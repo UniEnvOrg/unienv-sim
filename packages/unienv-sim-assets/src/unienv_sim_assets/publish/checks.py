@@ -101,10 +101,25 @@ def _gltf_uris(path):
             yield uri
 
 
+# MDL standard modules are builtins, not package files or portable inputs.
+_MDL_STANDARD = frozenset({"anno", "base", "debug", "df", "limits", "math", "scene", "state", "std", "tex"})
+# Both declaration forms name a module path, optionally absolute (leading ::):
+# `import [::]a[::b]::*;` / `import [::]a::name;` and `using [::]a[::b] import ...;`.
+_MDL_IMPORT = re.compile(r"(?m)^\s*(?:import\s+(::)?([A-Za-z_]\w*(?:::[A-Za-z_]\w*)*)::(?:\*|[A-Za-z_]\w*)"
+                         r"|using\s+(::)?([A-Za-z_]\w*(?:::[A-Za-z_]\w*)*)\s+import\b)")
+
+
 def _mdl_modules(path):
-    # Read local OmniPBR companion module names, never load or execute MDL.
-    # MDL standard/builtin modules are not package files or portable inputs.
-    for name in re.findall(r"(?m)^\s*import\s+([A-Za-z_]\w*)::\*\s*;", path.read_text(encoding="utf-8")):
+    # Read local companion module names (e.g. OmniGlass using OmniGlass_Opacity),
+    # never load or execute MDL. A single-component module that is not a
+    # standard module must be a file beside this one; deeper paths
+    # (::nvidia::core_definitions) belong to installed libraries.
+    names = set()
+    for match in _MDL_IMPORT.finditer(path.read_text(encoding="utf-8")):
+        module = match[2] or match[4]
+        if "::" not in module and module not in _MDL_STANDARD:
+            names.add(module)
+    for name in sorted(names):
         yield name + ".mdl"
 
 

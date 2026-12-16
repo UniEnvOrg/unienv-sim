@@ -3327,3 +3327,21 @@ def test_physics_change_does_not_reuse_parent_g7(project):
     p.stage(out=second)
     row, = p.verify(second)
     assert "reused_from" not in row["gates"]["G7"]
+
+
+def test_mdl_closure_reads_using_declarations(tmp_path):
+    """OmniGlass.mdl pulls OmniGlass_Opacity.mdl with `using`, not `import ...::*`."""
+    path = tmp_path / "OmniGlass.mdl"
+    path.write_text("\n".join([
+        "mdl 1.4;",
+        "import ::anno::*;",
+        "import ::base::*;",
+        "import ::nvidia::core_definitions::*;",
+        "using OmniGlass_Opacity import OmniGlass_Opacity;",
+        "  using ::Helper import *;",
+        "import Local::*;",
+        "import Other::thing;",
+        "// import Commented::*;",
+        "export material OmniGlass() = OmniGlass_Opacity();",
+    ]))
+    assert list(checks._mdl_modules(path)) == ["Helper.mdl", "Local.mdl", "OmniGlass_Opacity.mdl", "Other.mdl"]
