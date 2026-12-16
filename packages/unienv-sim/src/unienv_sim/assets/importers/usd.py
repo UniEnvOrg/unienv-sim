@@ -816,8 +816,19 @@ class _Reader:
             st = texture.GetInput("st")
             edge = st.GetConnectedSource() if st else None
             uv = self.s.Shader(edge[0].GetPrim()) if edge else None
-            if uv and uv.GetIdAttr().Get() == "UsdTransform2d":
-                return True  # Includes legacy uniform scales other than one.
+            if not uv or uv.GetIdAttr().Get() != "UsdTransform2d":
+                continue
+            # Ignore exporter-inserted identity mappings. A driven control is
+            # never assumed constant even if its default value is identity.
+            for name, identity in (("scale", (1., 1.)), ("rotation", 0.), ("translation", (0., 0.))):
+                control = uv.GetInput(name)
+                if not control:
+                    continue
+                if control.HasConnectedSource() or control.GetAttr().GetNumTimeSamples():
+                    return True
+                value = control.Get(self.time)
+                if value is not None and not np.array_equal(value, identity):
+                    return True
         return False
 
     def mesh_material(self, prim, binding, shape):
@@ -1009,7 +1020,8 @@ class _Reader:
                 dx, dy = value(uv, "translation", (0., 0.))
                 degrees = value(uv, "rotation", 0.)
                 if (not np.isfinite((sx, sy, dx, dy, degrees)).all() or sx == 0 or sy == 0
-                        or any(connection(uv, k) for k in ("scale", "translation", "rotation"))
+                        or any(uv.GetInput(k) and uv.GetInput(k).HasConnectedSource()
+                               for k in ("scale", "translation", "rotation"))
                         or any(a.GetAttr().ValueMightBeTimeVarying() for a in uv.GetInputs())):
                     return error(f"unsupported UV transform for {name}")
                 angle = np.deg2rad(degrees)
