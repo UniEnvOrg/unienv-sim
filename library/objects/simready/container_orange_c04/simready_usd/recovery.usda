@@ -1,0 +1,24 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./sm_container_orange_c04_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    def PhysicsFixedJoint "weld_sm_lid_c04_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_body_c04_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_lid_c04_obj_00>
+        point3f physics:localPos0 = (0.016247962, -0.00046432493, 0.4370449)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+}
+

@@ -1,0 +1,334 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv articulation, per-body mass and collision overrides for NVIDIA SimReady electricalsystem_starter_b01."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/recovery.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "piniongear_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (0.0012937762, -0.000017190256, 0.000013778857)
+            float3 physics:diagonalInertia = (0.000043852357, 0.00004385236, 0.00006430494)
+            float physics:mass = 0.17738
+            quatf physics:principalAxes = (0.5, 0.5, 0.5, 0.5)
+
+            over "piniongear_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "UniEnvCollision" (
+                prepend references = @./collision.usda@</CollisionPieces/body_piniongear_01_obj_00>
+            )
+            {
+                token visibility = "invisible"
+
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/piniongear_01_obj_00/VisualMaterials/m_opaque__metal__chrome_a01>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/piniongear_01_obj_00/VisualMaterials/m_opaque__metal__chrome_a01>
+                }
+
+                over "hull_02" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/piniongear_01_obj_00/VisualMaterials/m_opaque__metal__chrome_a01>
+                }
+
+                over "hull_03" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/piniongear_01_obj_00/VisualMaterials/m_opaque__metal__chrome_a01>
+                }
+
+                over "hull_04" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/piniongear_01_obj_00/VisualMaterials/m_opaque__metal__chrome_a01>
+                }
+
+                over "hull_05" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/piniongear_01_obj_00/VisualMaterials/m_opaque__metal__chrome_a01>
+                }
+            }
+        }
+
+        over "ring_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (-1.0407348e-8, -5.4221044e-10, -6.548362e-11)
+            float3 physics:diagonalInertia = (0.000004986897, 0.0000049868977, 0.000009536975)
+            float physics:mass = 0.076440625
+            quatf physics:principalAxes = (0.70710677, -0, -0.70710677, -0)
+
+            over "ring_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "UniEnvCollision" (
+                prepend references = @./collision.usda@</CollisionPieces/body_ring_01_obj_00>
+            )
+            {
+                token visibility = "invisible"
+
+                over "hull_06" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__bronzePolished_a01>
+                }
+
+                over "hull_07" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__bronzePolished_a01>
+                }
+            }
+        }
+
+        over "electricalStarter_01_obj_00" (
+            prepend apiSchemas = ["PhysicsMassAPI", "PhysicsArticulationRootAPI", "PhysicsFilteredPairsAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (0.054141555, -0.064357884, 0.049137536)
+            float3 physics:diagonalInertia = (0.037395246, 0.06330165, 0.085434474)
+            prepend rel physics:filteredPairs = [
+                </RootNode/Geometry/piniongear_01_obj_00>,
+                </RootNode/Geometry/ring_01_obj_00>,
+            ]
+            float physics:mass = 7.67875
+            quatf physics:principalAxes = (0.70442516, 0.7034041, 0.060572617, -0.07306725)
+
+            over "electricalStarter_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "UniEnvCollision" (
+                prepend references = @./collision.usda@</CollisionPieces/body_electricalStarter_01_obj_00>
+            )
+            {
+                token visibility = "invisible"
+
+                over "hull_08" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/electricalStarter_01_obj_00/VisualMaterials/m_opaque__metal__steel_a01>
+                }
+
+                over "hull_09" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/electricalStarter_01_obj_00/VisualMaterials/m_opaque__metal__steel_a01>
+                }
+
+                over "hull_10" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/electricalStarter_01_obj_00/VisualMaterials/m_opaque__metal__steel_a01>
+                }
+
+                over "hull_11" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/electricalStarter_01_obj_00/VisualMaterials/m_opaque__metal__steel_a01>
+                }
+
+                over "hull_12" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/electricalStarter_01_obj_00/VisualMaterials/m_opaque__metal__steel_a01>
+                }
+
+                over "hull_13" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/electricalStarter_01_obj_00/VisualMaterials/m_opaque__metal__steel_a01>
+                }
+
+                over "hull_14" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/electricalStarter_01_obj_00/VisualMaterials/m_opaque__metal__steel_a01>
+                }
+
+                over "hull_15" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/electricalStarter_01_obj_00/VisualMaterials/m_opaque__metal__steel_a01>
+                }
+
+                over "hull_16" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/electricalStarter_01_obj_00/VisualMaterials/m_opaque__metal__steel_a01>
+                }
+
+                over "hull_17" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/electricalStarter_01_obj_00/VisualMaterials/m_opaque__metal__steel_a01>
+                }
+
+                over "hull_18" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/electricalStarter_01_obj_00/VisualMaterials/m_opaque__metal__steel_a01>
+                }
+
+                over "hull_19" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/electricalStarter_01_obj_00/VisualMaterials/m_opaque__metal__steel_a01>
+                }
+
+                over "hull_20" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/electricalStarter_01_obj_00/VisualMaterials/m_opaque__metal__steel_a01>
+                }
+
+                over "hull_21" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/electricalStarter_01_obj_00/VisualMaterials/m_opaque__metal__steel_a01>
+                }
+
+                over "hull_22" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/electricalStarter_01_obj_00/VisualMaterials/m_opaque__metal__steel_a01>
+                }
+
+                over "hull_23" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/electricalStarter_01_obj_00/VisualMaterials/m_opaque__metal__steel_a01>
+                }
+
+                over "hull_24" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/electricalStarter_01_obj_00/VisualMaterials/m_opaque__metal__steel_a01>
+                }
+
+                over "hull_25" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/electricalStarter_01_obj_00/VisualMaterials/m_opaque__metal__steel_a01>
+                }
+
+                over "hull_26" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/electricalStarter_01_obj_00/VisualMaterials/m_opaque__metal__steel_a01>
+                }
+
+                over "hull_27" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/electricalStarter_01_obj_00/VisualMaterials/m_opaque__metal__steel_a01>
+                }
+            }
+        }
+    }
+
+    over "Joints"
+    {
+        over "joint_piniongear_01_joint_00" (
+            delete apiSchemas = ["PhysicsDriveAPI:linear"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
+            customData = {
+                bool unienvSimPassiveDamping = 1
+            }
+        )
+        {
+            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:maxForce = inf
+            float drive:angular:physics:stiffness = 0
+            float drive:angular:physics:targetPosition = 0
+            float drive:angular:physics:targetVelocity = 0
+            uniform token drive:angular:physics:type = "force"
+            bool physics:collisionEnabled = 0
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
+            float physxJointAxis:angular:staticFrictionEffort = 0.0001
+        }
+
+        over "joint_ring_01_joint_00" (
+            delete apiSchemas = ["PhysicsDriveAPI:linear"]
+            prepend apiSchemas = ["PhysicsDriveAPI:angular", "PhysxJointAxisAPI:angular"]
+            customData = {
+                bool unienvSimPassiveDamping = 1
+            }
+        )
+        {
+            float drive:angular:physics:damping = 0.000004363323
+            float drive:angular:physics:maxForce = inf
+            float drive:angular:physics:stiffness = 0
+            float drive:angular:physics:targetPosition = 0
+            float drive:angular:physics:targetVelocity = 0
+            uniform token drive:angular:physics:type = "force"
+            bool physics:collisionEnabled = 0
+            float physxJointAxis:angular:dynamicFrictionEffort = 0.0001
+            float physxJointAxis:angular:staticFrictionEffort = 0.0001
+        }
+    }
+}
+

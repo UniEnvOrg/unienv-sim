@@ -1,0 +1,80 @@
+id = "objects/simready/paint_container_bottle_blue_a04"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "paint bottle"
+noun_aliases = ["watercolor bottle"]
+language_annotations = ["paint bottle", "open blue watercolor bottle", "short blue bottle with a threaded neck and a black dropper cap lying beside it"]
+description = "Fixed parts are combined in one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "paint_container_bottle_blue_a04"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_paint_container_bottle_blue_a01_alb.png",
+  "simready_usd/Textures/t_paint_container_bottle_blue_a01_nor.png",
+  "simready_usd/Textures/t_paint_container_bottle_blue_a01_orm.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_paint_container_bottle_blue_a04_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"simready_usd/recovery.usda" = "repo:simready_usd/recovery.usda"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "simready_usd/recovery.usda"]
+text = "paint_container_bottle_blue_a04 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 1 loose part group welded to the main body at their authored pose (body_01_obj_00): cap_01_obj_00 (bottle cap). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/paint_container_bottle_blue_a04"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/paint_container_bottle_blue_a04"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 0.17306218055546282
+mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. body_01_mesh_00: 0.15571 kg estimated (6.2284074e-05 m³ summed convex pieces × bound density 2500 kg/m³ (physics_mat_m_opaque__glass__paint_container_bottle_a01, minimum 0.1 g); authored mass 0.255486 kg rejected as implausible (implied density 4101.95 kg/m³); estimated 0.15571 kg); cap_01_mesh_00: 0.0173522 kg pinned (authored COM and inertia)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Short blue bottle with a threaded neck and a black dropper cap lying beside it."

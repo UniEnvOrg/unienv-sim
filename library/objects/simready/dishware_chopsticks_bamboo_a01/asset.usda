@@ -1,0 +1,82 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides: NVIDIA SimReady dishware_chopsticks_bamboo_a01; one rigid body. Upstream visual transforms are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/recovery.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over Xform "Geometry" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.031267088, 0.00003743776, 0.0042054406)
+        float3 physics:diagonalInertia = (3.3490568e-7, 0.000024772084, 0.000025068637)
+        bool physics:kinematicEnabled = 0
+        float physics:mass = 0.0069666
+        quatf physics:principalAxes = (1, 0.000025625533, -4.4773383e-8, 0.000003328494)
+        bool physics:rigidBodyEnabled = 1
+
+        over "chopstick_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "chopstick_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "chopstick_02_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            over "chopstick_02_mesh_00" (
+                instanceable = false
+            )
+            {
+                over "chopstick_02_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+        }
+
+        def Scope "CollisionPieces" (
+            prepend references = @./collision.usda@</CollisionPieces>
+        )
+        {
+            over "hull_00" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__chopsticks_bamboo_a01>
+            }
+
+            over "hull_01" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__chopsticks_bamboo_a01>
+            }
+        }
+    }
+
+    over "weld_chopstick_01_obj_00" (
+        active = false
+    )
+    {
+    }
+}
+

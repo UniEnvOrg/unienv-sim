@@ -1,0 +1,64 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./sm_utensil_set_wooden_b01_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    def PhysicsFixedJoint "weld_woodenSpatula_01_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/bodySnand_01_obj_00>
+        rel physics:body1 = </RootNode/Geometry/woodenSpatula_01_obj_00>
+        point3f physics:localPos0 = (0, 0, 0)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_woodenSpoon_01_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/bodySnand_01_obj_00>
+        rel physics:body1 = </RootNode/Geometry/woodenSpoon_01_obj_00>
+        point3f physics:localPos0 = (0, 0, 0)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_woodenSpoon_02_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/bodySnand_01_obj_00>
+        rel physics:body1 = </RootNode/Geometry/woodenSpoon_02_obj_00>
+        point3f physics:localPos0 = (0, 0, 0)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_woodenSpoon_03_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/bodySnand_01_obj_00>
+        rel physics:body1 = </RootNode/Geometry/woodenSpoon_03_obj_00>
+        point3f physics:localPos0 = (0, 0, 0)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_woodenSpoon_04_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/bodySnand_01_obj_00>
+        rel physics:body1 = </RootNode/Geometry/woodenSpoon_04_obj_00>
+        point3f physics:localPos0 = (0, 0, 0)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+}
+

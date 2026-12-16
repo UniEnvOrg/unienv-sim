@@ -1,0 +1,24 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./sm_dishware_chopsticks_bamboo_a01_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    def PhysicsFixedJoint "weld_chopstick_01_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/chopstick_02_obj_00>
+        rel physics:body1 = </RootNode/Geometry/chopstick_01_obj_00>
+        point3f physics:localPos0 = (3.463059e-11, -0.0130496435, -9.896077e-14)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+}
+

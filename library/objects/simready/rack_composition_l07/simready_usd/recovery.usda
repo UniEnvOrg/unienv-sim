@@ -1,0 +1,334 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./sm_rack_composition_l07_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    def PhysicsFixedJoint "weld_sm_cardboardbox1_a09_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardbox1_a09_obj_00>
+        point3f physics:localPos0 = (-0.4104271, 0.29492188, 1.2230835)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardbox2_a09_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardbox2_a09_obj_00>
+        point3f physics:localPos0 = (-1.1686859, 0.29492188, 1.2230835)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardbox3_a09_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardbox3_a09_obj_00>
+        point3f physics:localPos0 = (1.1479187, -0.30419922, 1.225769)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardbox4_a09_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardbox4_a09_obj_00>
+        point3f physics:localPos0 = (1.1036987, -0.27148438, 0.62323)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardbox5_a09_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardbox5_a09_obj_00>
+        point3f physics:localPos0 = (0.32335293, -0.22851491, 1.2239358)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardbox6_a09_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardbox6_a09_obj_00>
+        point3f physics:localPos0 = (1.0644684, 0.26586914, 1.2237549)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardbox7_a09_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardbox7_a09_obj_00>
+        point3f physics:localPos0 = (-1.1106529, -0.21606445, 0.62371826)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardbox8_a09_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardbox8_a09_obj_00>
+        point3f physics:localPos0 = (0.36470032, 0.29589844, 0.62353516)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen1_a01_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen1_a01_obj_00>
+        point3f physics:localPos0 = (1.1353073, 0.27398103, 0.6233789)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen1_a02_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen1_a02_obj_00>
+        point3f physics:localPos0 = (0.3186059, -0.22998172, 0.6233808)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen1_a03_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen1_a03_obj_00>
+        point3f physics:localPos0 = (1.1498642, -0.27850723, 2.4235382)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen2_a01_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen2_a01_obj_00>
+        point3f physics:localPos0 = (-1.1634824, -0.24412915, 2.4235382)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen2_a02_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen2_a02_obj_00>
+        point3f physics:localPos0 = (1.156807, 0.3099728, 2.4235382)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen2_a03_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen2_a03_obj_00>
+        point3f physics:localPos0 = (-0.38661194, 0.30312347, 2.4235382)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen3_a01_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen3_a01_obj_00>
+        point3f physics:localPos0 = (-1.1008759, 0.3142147, 0.6233789)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen3_a02_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen3_a02_obj_00>
+        point3f physics:localPos0 = (-1.1355896, 0.3197117, 2.4235382)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen3_a03_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen3_a03_obj_00>
+        point3f physics:localPos0 = (0.36683655, 0.3375625, 2.4235382)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen4_a01_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen4_a01_obj_00>
+        point3f physics:localPos0 = (-0.33454904, 0.29475978, 0.6233789)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen4_a02_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen4_a02_obj_00>
+        point3f physics:localPos0 = (-0.3736648, 0.32480624, 1.8235474)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen4_a03_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen4_a03_obj_00>
+        point3f physics:localPos0 = (-0.40085208, -0.24740025, 2.4235382)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen5_a01_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen5_a01_obj_00>
+        point3f physics:localPos0 = (-1.1287767, 0.3048401, 1.8235474)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen5_a02_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen5_a02_obj_00>
+        point3f physics:localPos0 = (1.1567688, -0.24576566, 1.8235474)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen5_a03_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen5_a03_obj_00>
+        point3f physics:localPos0 = (-0.3633995, -0.2594319, 1.8235476)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen6_a01_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen6_a01_obj_00>
+        point3f physics:localPos0 = (0.38448715, 0.3308639, 1.8235474)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen6_a02_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen6_a02_obj_00>
+        point3f physics:localPos0 = (1.156807, 0.3204937, 1.8235474)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen6_a04_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen6_a04_obj_00>
+        point3f physics:localPos0 = (-0.38584518, -0.23870844, 1.227524)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen7_a01_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen7_a01_obj_00>
+        point3f physics:localPos0 = (-1.12603, -0.2561608, 1.8246307)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen7_a02_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen7_a02_obj_00>
+        point3f physics:localPos0 = (0.40158844, 0.29697415, 1.223572)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen8_a01_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen8_a01_obj_00>
+        point3f physics:localPos0 = (0.3986206, -0.22150418, 1.8235474)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen8_a02_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen8_a02_obj_00>
+        point3f physics:localPos0 = (0.40332407, -0.23475644, 2.4235382)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen9_a02_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen9_a02_obj_00>
+        point3f physics:localPos0 = (-0.3801003, -0.27111644, 0.6233808)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_cardboardboxopen_a05_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_l18_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_cardboardboxopen_a05_obj_00>
+        point3f physics:localPos0 = (-1.1628647, -0.24665642, 1.2235718)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+}
+

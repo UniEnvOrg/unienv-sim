@@ -1,0 +1,77 @@
+id = "objects/simready/utensil_knife_set_a01"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "kitchen knife block"
+noun_aliases = ["knife set"]
+language_annotations = ["kitchen knife block", "wooden kitchen knife block", "angled wooden block with brown handles projecting from the top and side"]
+description = "Fixed parts are combined in one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "utensil_knife_set_a01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_utensil_knife_set_a01_alb.png",
+  "simready_usd/Textures/t_utensil_knife_set_a01_nor.png",
+  "simready_usd/Textures/t_utensil_knife_set_a01_orm.png",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/payloads/materials/OmniPBR.mdl",
+  "simready_usd/payloads/materials/OmniPBRBase.mdl",
+  "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl",
+  "simready_usd/runnables/physics/mujoco.usd",
+  "simready_usd/runnables/physics/newton.usd",
+  "simready_usd/runnables/physics/physx.usd",
+  "simready_usd/sm_utensil_knife_set_a01_01.usda",
+]
+
+[files]
+"simready_usd/recovery.usda" = "repo:simready_usd/recovery.usda"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "simready_usd/recovery.usda"]
+text = "utensil_knife_set_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 7 loose part groups welded to the main body at their authored pose (stand_01_obj_00): knife_01_obj_00 (knife), knife_02_obj_00 (knife), knife_03_obj_00 (knife), knife_04_obj_00 (knife), knife_05_obj_00 (knife), knife_06_obj_00 (knife), scissors_01_obj_00 (scissors). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_knife_set_a01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_knife_set_a01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl", "simready_usd/payloads/materials/OmniPBRBase.mdl", "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 6.566514243303299
+mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. knife_06_mesh_00: 0.265152 kg pinned (fitted COM and inertia); knife_02_mesh_00: 0.69709 kg pinned (fitted COM and inertia); knife_03_mesh_00: 0.395776 kg pinned (fitted COM and inertia); stand_01_mesh_00: 3.21363 kg pinned (authored COM and inertia); knife_01_mesh_00: 0.703447 kg pinned (fitted COM and inertia); knife_05_mesh_00: 0.010696 kg estimated (wood oriented solid 1.94471e-05 m³ at 550 kg/m³; authored mass 0.229476 kg rejected as implausible (implied density 11800 kg/m³); estimated 0.010696 kg); knife_04_mesh_00: 0.597178 kg pinned (fitted COM and inertia); scissors_01_mesh_00: 0.68354 kg estimated (8.7074992e-05 m³ summed convex pieces × bound density 7850 kg/m³ (physics_mat_m_opaque__metal__utensil_knife_set_a01, minimum 0.1 g); authored mass 0.88336 kg rejected as implausible (implied density 10144.8 kg/m³); estimated 0.68354 kg)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Angled wooden block with brown handles projecting from the top and side."

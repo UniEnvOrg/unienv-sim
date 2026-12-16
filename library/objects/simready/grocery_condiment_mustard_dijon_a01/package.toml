@@ -1,0 +1,80 @@
+id = "objects/simready/grocery_condiment_mustard_dijon_a01"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "mustard jar"
+noun_aliases = ["Dijon mustard"]
+language_annotations = ["mustard jar", "brown mustard jar with a spoon", "rounded ochre container with a cork stopper and a slender wooden spoon beside it"]
+description = "Fixed parts are combined in one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "grocery_condiment_mustard_dijon_a01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_grocery_condiment_mustard_dijon_a01_alb.png",
+  "simready_usd/Textures/t_grocery_condiment_mustard_dijon_a01_nor.png",
+  "simready_usd/Textures/t_grocery_condiment_mustard_dijon_a01_orm.png",
+  "simready_usd/Textures/t_grocery_condiment_mustard_spoon_a01_alb.png",
+  "simready_usd/Textures/t_grocery_condiment_mustard_spoon_a01_nor.png",
+  "simready_usd/Textures/t_grocery_condiment_mustard_spoon_a01_orm.png",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/payloads/materials/OmniPBR.mdl",
+  "simready_usd/payloads/materials/OmniPBRBase.mdl",
+  "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl",
+  "simready_usd/runnables/physics/mujoco.usd",
+  "simready_usd/runnables/physics/newton.usd",
+  "simready_usd/runnables/physics/physx.usd",
+  "simready_usd/sm_grocery_condiment_mustard_dijon_a01_01.usda",
+]
+
+[files]
+"simready_usd/recovery.usda" = "repo:simready_usd/recovery.usda"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "simready_usd/recovery.usda"]
+text = "grocery_condiment_mustard_dijon_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 1 loose part group welded to the main body at their authored pose (mustard_01_obj_00): spoon_01_obj_00 (spoon). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_condiment_mustard_dijon_a01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_condiment_mustard_dijon_a01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl", "simready_usd/payloads/materials/OmniPBRBase.mdl", "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 0.5749012
+mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. spoon_01_mesh_00: 0.0026242 kg estimated (wood oriented solid 4.7713e-06 m³ at 550 kg/m³; authored mass 0.0396351 kg rejected as implausible (implied density 8307 kg/m³); estimated 0.0026242 kg); cap_01_mesh_00: 0.015977 kg estimated (wood oriented solid 2.90492e-05 m³ at 550 kg/m³; authored mass 0.0560216 kg rejected as implausible (implied density 1928.51 kg/m³); estimated 0.015977 kg); mustard_01_mesh_00: 0.5563 kg estimated (Estimate for grocery_condiment_mustard_dijon_a01: 0.5563 kg from 8.22 × 8.22 × 11.10 cm overall, 72% of the bounding volume at 1.03 kg/L for filled food/drink.; authored mass 1.8119 kg rejected as implausible (implied density 3879.65 kg/m³); estimated 0.5563 kg)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Rounded ochre container with a cork stopper and a slender wooden spoon beside it."

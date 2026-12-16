@@ -1,0 +1,23 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./sm_scaffold_rolling_steel_a03_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Joints"
+    {
+        over "joint_sm_platform_a03_joint_00"
+        {
+            float physics:breakForce = inf
+            float physics:breakTorque = inf
+        }
+    }
+}
+

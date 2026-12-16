@@ -1,0 +1,104 @@
+id = "objects/simready/rack_composition_a20"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "storage rack"
+noun_aliases = ["warehouse shelving"]
+language_annotations = ["storage rack", "three-level rack with wooden crates", "metal frame with a large pale wooden crate on top and small boxes below"]
+description = "Fixed parts are combined in one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "rack_composition_a20"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_Albedo.png",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_Normal.png",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_ORM.png",
+  "simready_usd/Textures/T_HeavyDutyWoodCrate_A1_Body_Albedo.png",
+  "simready_usd/Textures/T_HeavyDutyWoodCrate_A1_Body_Normal.png",
+  "simready_usd/Textures/T_HeavyDutyWoodCrate_A1_Body_ORM.png",
+  "simready_usd/Textures/T_HeavyDutyWoodCrate_A1_Pallet_Albedo.png",
+  "simready_usd/Textures/T_Metal_Painted_White_Rough_A_Normal.png",
+  "simready_usd/Textures/T_Metal_Painted_White_Rough_A_ORM.png",
+  "simready_usd/Textures/T_WoodPalletCollar_A1_Tile_Albedo.png",
+  "simready_usd/Textures/T_WoodPalletCollar_A1_Tile_Normal.png",
+  "simready_usd/Textures/T_WoodPalletCollar_A1_Tile_ORM.png",
+  "simready_usd/Textures/T_WoodPalletCollar_A1_Trim_Albedo.png",
+  "simready_usd/Textures/T_WoodPalletCollar_A1_Trim_Normal.png",
+  "simready_usd/Textures/T_WoodPalletCollar_A1_Trim_ORM.png",
+  "simready_usd/Textures/T_Wood_New_A1_Albedo.png",
+  "simready_usd/Textures/T_Wood_New_A1_Normal.png",
+  "simready_usd/Textures/T_Wood_New_A1_ORM.png",
+  "simready_usd/Textures/T_Wood_Pressed_A1_Albedo.png",
+  "simready_usd/Textures/T_Wood_Pressed_A1_Normal.png",
+  "simready_usd/Textures/T_Wood_Pressed_A1_ORM.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_tile01_albedo.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_tile01_normal.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_tile01_orm.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_trim_Albedo.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_trim_normal.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_trim_orm.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_rack_composition_a20_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"simready_usd/recovery.usda" = "repo:simready_usd/recovery.usda"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "simready_usd/recovery.usda"]
+text = "rack_composition_a20 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 8 loose part groups welded to the main body at their authored pose (sm_rack_storage_bulk_a03_obj_00): sm_box_cube_a06_obj_00 (box), sm_box_flat1_a10_obj_00 (box), sm_box_flat2_a10_obj_00 (box), sm_crate_wood_heavyDuty_a02_obj_00 (crate), sm_pallet_block_a04_obj_00 (pallet), sm_pallet_collar_wood_a03_obj_00 (pallet collar), sm_pallet_collar_wood_a04_obj_00 (pallet collar), sm_pallet_collar_wood_a09_obj_00 (pallet collar). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/rack_composition_a20"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/rack_composition_a20"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 6656.31310158968
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_box_flat1_a10_mesh_00: 0.426114 kg pinned (authored COM and inertia); sm_pallet_collar_wood_a09_mesh_00: 979.639 kg pinned (authored COM and inertia); sm_box_flat2_a10_mesh_00: 0.426114 kg pinned (fitted COM and inertia); sm_pallet_collar_wood_a03_mesh_00: 806.308 kg pinned (authored COM and inertia); sm_pallet_block_a04_mesh_00: 410.643 kg pinned (fitted COM and inertia); sm_rack_storage_bulk_a03_mesh_00: 2135.09 kg pinned (authored COM and inertia); sm_box_cube_a06_mesh_00: 1.52435 kg pinned (fitted COM and inertia); sm_crate_wood_heavyDuty_a02_mesh_00: 940.195 kg pinned (authored COM and inertia); sm_pallet_collar_wood_a04_mesh_00: 1382.06 kg pinned (authored COM and inertia)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Metal frame with a large pale wooden crate on top and small boxes below."

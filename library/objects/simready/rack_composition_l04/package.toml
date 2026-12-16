@@ -1,0 +1,101 @@
+id = "objects/simready/rack_composition_l04"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "storage rack"
+noun_aliases = ["warehouse shelving"]
+language_annotations = ["storage rack", "four shelves of parts bins", "blue posts and yellow rails carrying brown and white open cartons of assorted boxes"]
+description = "Fixed parts are combined in one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "rack_composition_l04"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/T_CorrugatedBoxes_A1_Tile_Albedo.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A1_Tile_Normal.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A1_Tile_ORM.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A1_Trim_Albedo.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A1_Trim_Normal.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A1_Trim_ORM.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A2_Tile_Albedo.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A2_Tile_Normal.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A2_Tile_ORM.png",
+  "simready_usd/Textures/T_Metal_Glossy_A_Albedo.png",
+  "simready_usd/Textures/T_Metal_Glossy_A_Normal.png",
+  "simready_usd/Textures/T_Metal_Glossy_A_ORM.png",
+  "simready_usd/Textures/T_Metal_Painted_White_Rough_A_Normal.png",
+  "simready_usd/Textures/T_Metal_Painted_White_Rough_A_ORM.png",
+  "simready_usd/Textures/T_box_paper_office_burgundy_a_Albedo.png",
+  "simready_usd/Textures/T_box_paper_office_burgundy_a_Normal.png",
+  "simready_usd/Textures/T_box_paper_office_burgundy_a_ORM.png",
+  "simready_usd/Textures/T_box_paper_office_dark_mint_a_Albedo.png",
+  "simready_usd/Textures/T_box_paper_office_dark_mint_a_Normal.png",
+  "simready_usd/Textures/T_box_paper_office_dark_mint_a_ORM.png",
+  "simready_usd/Textures/t_painted_a_normal.png",
+  "simready_usd/Textures/t_paper_stack_a_albedo.png",
+  "simready_usd/Textures/t_paper_stack_a_normal.png",
+  "simready_usd/Textures/t_paper_stack_a_orm.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_rack_composition_l04_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"simready_usd/recovery.usda" = "repo:simready_usd/recovery.usda"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "simready_usd/recovery.usda"]
+text = "rack_composition_l04 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 16 loose part groups welded to the main body at their authored pose (sm_rack_l16_obj_00): sm_cardboardboxopen1_a01_obj_00 (open carton), sm_cardboardboxopen1_a03_obj_00 (open carton), sm_cardboardboxopen1_a04_obj_00 (open carton), sm_cardboardboxopen1_a05_obj_00 (open carton), sm_cardboardboxopen1_a06_obj_00 (open carton), sm_cardboardboxopen2_a01_obj_00 (open carton), sm_cardboardboxopen2_a03_obj_00 (open carton), sm_cardboardboxopen2_a04_obj_00 (open carton), sm_cardboardboxopen2_a05_obj_00 (open carton), sm_cardboardboxopen2_a06_obj_00 (open carton), sm_cardboardboxopen3_a03_obj_00 (open carton), sm_cardboardboxopen3_a04_obj_00 (open carton), sm_cardboardboxopen3_a05_obj_00 (open carton), sm_cardboardboxopen3_a06_obj_00 (open carton), sm_cardboardboxopen4_a06_obj_00 (open carton), sm_cardboardboxopen_a02_obj_00 (open carton). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/rack_composition_l04"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/rack_composition_l04"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 1154.2082862854004
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_cardboardboxopen1_a06_mesh_00: 3.42176 kg pinned (authored COM; fitted inertia); sm_cardboardboxopen3_a06_mesh_00: 2.18391 kg pinned (authored COM and inertia); sm_cardboardboxopen2_a01_mesh_00: 2.59619 kg pinned (authored COM and inertia); sm_cardboardboxopen_a02_mesh_00: 3.23345 kg pinned (authored COM and inertia); sm_cardboardboxopen1_a04_mesh_00: 3.01988 kg pinned (authored COM and inertia); sm_cardboardboxopen3_a03_mesh_00: 1.16244 kg pinned (authored COM; fitted inertia); sm_cardboardboxopen1_a03_mesh_00: 3.34362 kg pinned (authored COM and inertia); sm_cardboardboxopen2_a03_mesh_00: 3.34362 kg pinned (authored COM and inertia); sm_cardboardboxopen2_a04_mesh_00: 2.34124 kg pinned (authored COM and inertia); sm_cardboardboxopen1_a01_mesh_00: 2.29337 kg pinned (authored COM; fitted inertia); sm_cardboardboxopen3_a05_mesh_00: 2.67976 kg pinned (authored COM and inertia); sm_cardboardboxopen2_a06_mesh_00: 2.12629 kg pinned (authored COM and inertia); sm_rack_l16_mesh_00: 1111.23 kg pinned (authored COM and inertia); sm_cardboardboxopen4_a06_mesh_00: 2.7331 kg pinned (authored COM and inertia); sm_cardboardboxopen2_a05_mesh_00: 2.98789 kg pinned (authored COM and inertia); sm_cardboardboxopen3_a04_mesh_00: 2.34124 kg pinned (authored COM and inertia); sm_cardboardboxopen1_a05_mesh_00: 3.16848 kg pinned (authored COM and inertia)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Blue posts and yellow rails carrying brown and white open cartons of assorted boxes."

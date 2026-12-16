@@ -1,0 +1,23 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./sm_engineComponent_cylinder_piston_b01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Joints"
+    {
+        over "joint_head_01_joint_00"
+        {
+            float physics:breakForce = inf
+            float physics:breakTorque = inf
+        }
+    }
+}
+

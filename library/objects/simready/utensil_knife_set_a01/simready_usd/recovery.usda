@@ -1,0 +1,84 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./sm_utensil_knife_set_a01_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    def PhysicsFixedJoint "weld_knife_01_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/stand_01_obj_00>
+        rel physics:body1 = </RootNode/Geometry/knife_01_obj_00>
+        point3f physics:localPos0 = (7.45058e-9, 2.7939695e-9, -3.7252903e-8)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (0.385476, 0.5927864, -0.42505065, -0.56510574)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_knife_02_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/stand_01_obj_00>
+        rel physics:body1 = </RootNode/Geometry/knife_02_obj_00>
+        point3f physics:localPos0 = (0, -4.656613e-10, -3.7252903e-8)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (0.40666243, 0.57846844, 0.40664864, 0.57847804)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_knife_03_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/stand_01_obj_00>
+        rel physics:body1 = </RootNode/Geometry/knife_03_obj_00>
+        point3f physics:localPos0 = (3.7252903e-9, 0, -7.450581e-9)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (0.36809152, 0.6037455, -0.39740422, -0.5848674)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_knife_04_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/stand_01_obj_00>
+        rel physics:body1 = </RootNode/Geometry/knife_04_obj_00>
+        point3f physics:localPos0 = (0, 0, -3.72529e-8)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (0.41192168, 0.57474405, 0.44327626, 0.5509047)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_knife_05_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/stand_01_obj_00>
+        rel physics:body1 = </RootNode/Geometry/knife_05_obj_00>
+        point3f physics:localPos0 = (-7.45058e-9, 7.450582e-9, -3.7252903e-8)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (0.42124766, 0.5679352, 0.42107257, 0.56806505)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_knife_06_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/stand_01_obj_00>
+        rel physics:body1 = </RootNode/Geometry/knife_06_obj_00>
+        point3f physics:localPos0 = (-4.6248e-16, -7.450582e-9, 2.2351742e-8)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (0.36426702, 0.6305481, -0.4310754, -0.53281575)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_scissors_01_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/stand_01_obj_00>
+        rel physics:body1 = </RootNode/Geometry/scissors_01_obj_00>
+        point3f physics:localPos0 = (0, -7.450581e-9, -7.450581e-9)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (0.6929761, 0.14065517, -0.140747, 0.6929578)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+}
+

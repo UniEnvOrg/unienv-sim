@@ -1,0 +1,85 @@
+id = "objects/simready/fireextinguisher_abc_a03"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "fire extinguisher"
+noun_aliases = ["extinguisher"]
+language_annotations = ["fire extinguisher", "red fire extinguisher with a hose", "upright red cylinder with a black hose clipped to one side and silver handles on top"]
+description = "Fixed parts are combined in one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "fireExtinguisher_abc_a03"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/T_ABCFireExtinguisher_A01_Body_Albedo.png",
+  "simready_usd/Textures/T_ABCFireExtinguisher_A01_Body_Normal.png",
+  "simready_usd/Textures/T_ABCFireExtinguisher_A01_Body_ORM.png",
+  "simready_usd/Textures/T_ABCFireExtinguisher_A01_Decal_Albedo.png",
+  "simready_usd/Textures/T_ABCFireExtinguisher_A01_Decal_Normal.png",
+  "simready_usd/Textures/T_ABCFireExtinguisher_A01_Decal_ORM.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_fireExtinguisher_abc_a03_01.usd",
+  "simready_usd/source_assets/OmniGlass.mdl",
+  "simready_usd/source_assets/OmniGlass_Opacity.mdl",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"simready_usd/recovery.usda" = "repo:simready_usd/recovery.usda"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "simready_usd/recovery.usda"]
+text = "fireExtinguisher_abc_a03 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 1 loose part group welded to the main body at their authored pose (sm_fireExtinguisher_a03_obj_00): sm_glass_a03_obj_00 (glass insert). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/fireExtinguisher_abc_a03"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/fireExtinguisher_abc_a03"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", "simready_usd/source_assets/OmniGlass_Opacity.mdl", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 9.344956267431641
+mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. sm_glass_a03_mesh_00: 0.0011109 kg estimated (glass oriented solid 4.53445e-07 m³ at 2450 kg/m³; authored mass 0.0319556 kg rejected as implausible (implied density 70472.9 kg/m³); estimated 0.0011109 kg); sm_fireExtinguisher_a03_obj_00: 9.34385 kg pinned (authored COM and inertia)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Upright red cylinder with a black hose clipped to one side and silver handles on top."

@@ -1,0 +1,94 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./sm_rack_composition_a20_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    def PhysicsFixedJoint "weld_sm_box_cube_a06_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_storage_bulk_a03_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_box_cube_a06_obj_00>
+        point3f physics:localPos0 = (0.0704071, 0.3625179, 1.3075956)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_box_flat1_a10_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_storage_bulk_a03_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_box_flat1_a10_obj_00>
+        point3f physics:localPos0 = (0.16517211, -0.022453917, 1.3079449)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_box_flat2_a10_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_storage_bulk_a03_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_box_flat2_a10_obj_00>
+        point3f physics:localPos0 = (0.16166073, -0.022504417, 1.4129248)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_crate_wood_heavyDuty_a02_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_storage_bulk_a03_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_crate_wood_heavyDuty_a02_obj_00>
+        point3f physics:localPos0 = (-0.4196129, -0.024421263, 2.4017963)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_pallet_block_a04_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_storage_bulk_a03_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_pallet_block_a04_obj_00>
+        point3f physics:localPos0 = (-0.65402013, -0.025266435, 1.308354)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_pallet_collar_wood_a03_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_storage_bulk_a03_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_pallet_collar_wood_a03_obj_00>
+        point3f physics:localPos0 = (0.5797187, 0.03456042, 0.2325391)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_pallet_collar_wood_a04_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_storage_bulk_a03_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_pallet_collar_wood_a04_obj_00>
+        point3f physics:localPos0 = (-0.5877086, 0.050860845, 0.21823215)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_sm_pallet_collar_wood_a09_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_rack_storage_bulk_a03_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_pallet_collar_wood_a09_obj_00>
+        point3f physics:localPos0 = (0.7066803, 0.0015658023, 1.3080901)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+}
+

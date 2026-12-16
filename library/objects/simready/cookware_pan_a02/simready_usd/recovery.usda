@@ -1,0 +1,24 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./sm_cookware_pan_a02_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    def PhysicsFixedJoint "weld_pan_01_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/lid_01_obj_00>
+        rel physics:body1 = </RootNode/Geometry/pan_01_obj_00>
+        point3f physics:localPos0 = (6.482263e-7, 7.7274606e-14, -0.08669467)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+}
+

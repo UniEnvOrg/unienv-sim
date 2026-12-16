@@ -1,0 +1,24 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./sm_fireExtinguisher_abc_a03_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    def PhysicsFixedJoint "weld_sm_glass_a03_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/sm_fireExtinguisher_a03_obj_00>
+        rel physics:body1 = </RootNode/Geometry/sm_glass_a03_obj_00>
+        point3f physics:localPos0 = (0.034273006, 0.0396789, -0.009669751)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+}
+

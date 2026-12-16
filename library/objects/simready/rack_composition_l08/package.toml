@@ -1,0 +1,91 @@
+id = "objects/simready/rack_composition_l08"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "storage rack"
+noun_aliases = ["warehouse shelving"]
+language_annotations = ["storage rack", "sparsely stocked metal shelves", "blue posts and yellow rails framing four gray shelves with scattered groups of white and brown cartons"]
+description = "Fixed parts are combined in one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "rack_composition_l08"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/T_CorrugatedBoxes_A1_Tile_Albedo.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A1_Tile_Normal.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A1_Tile_ORM.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A1_Trim_Albedo.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A1_Trim_Normal.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A1_Trim_ORM.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A2_Tile_Albedo.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A2_Tile_Normal.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A2_Tile_ORM.png",
+  "simready_usd/Textures/T_Metal_Glossy_A_Albedo.png",
+  "simready_usd/Textures/T_Metal_Glossy_A_Normal.png",
+  "simready_usd/Textures/T_Metal_Glossy_A_ORM.png",
+  "simready_usd/Textures/T_Metal_Painted_White_Rough_A_Normal.png",
+  "simready_usd/Textures/T_Metal_Painted_White_Rough_A_ORM.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_rack_composition_l08_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"simready_usd/recovery.usda" = "repo:simready_usd/recovery.usda"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "simready_usd/recovery.usda"]
+text = "rack_composition_l08 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 52 loose part groups welded to the main body at their authored pose (sm_rack_l18_obj_00): sm_boxes_I08_obj_01 (boxed load), sm_boxes_I08_obj_02 (boxed load), sm_boxes_I08_obj_03 (boxed load), sm_boxes_I08_obj_04 (boxed load), sm_boxes_I08_obj_05 (boxed load), sm_boxes_I08_obj_06 (boxed load), sm_boxes_I08_obj_07 (boxed load), sm_boxes_I08_obj_08 (boxed load), sm_boxes_I08_obj_09 (boxed load), sm_boxes_I08_obj_10 (boxed load), sm_boxes_I08_obj_11 (boxed load), sm_boxes_I08_obj_12 (boxed load), sm_boxes_I08_obj_13 (boxed load), sm_boxes_I08_obj_14 (boxed load), sm_boxes_I08_obj_15 (boxed load), sm_boxes_I08_obj_16 (boxed load), sm_boxes_I08_obj_17 (boxed load), sm_boxes_I08_obj_18 (boxed load), sm_boxes_I08_obj_19 (boxed load), sm_boxes_I08_obj_20 (boxed load), sm_boxes_I08_obj_21 (boxed load), sm_boxes_I08_obj_22 (boxed load), sm_boxes_I08_obj_23 (boxed load), sm_boxes_I08_obj_24 (boxed load), sm_boxes_I08_obj_25 (boxed load), sm_boxes_I08_obj_26 (boxed load), sm_boxes_I08_obj_27 (boxed load), sm_boxes_I08_obj_28 (boxed load), sm_boxes_I08_obj_29 (boxed load), sm_boxes_I08_obj_30 (boxed load), sm_boxes_I08_obj_31 (boxed load), sm_boxes_I08_obj_32 (boxed load), sm_boxes_I08_obj_33 (boxed load), sm_boxes_I08_obj_34 (boxed load), sm_boxes_I08_obj_35 (boxed load), sm_boxes_I08_obj_36 (boxed load), sm_boxes_I08_obj_37 (boxed load), sm_boxes_I08_obj_38 (boxed load), sm_boxes_I08_obj_39 (boxed load), sm_boxes_I08_obj_40 (boxed load), sm_boxes_I08_obj_41 (boxed load), sm_boxes_I08_obj_42 (boxed load), sm_boxes_I08_obj_43 (boxed load), sm_boxes_I08_obj_44 (boxed load), sm_boxes_I08_obj_45 (boxed load), sm_boxes_I08_obj_46 (boxed load), sm_boxes_I08_obj_47 (boxed load), sm_boxes_I08_obj_48 (boxed load), sm_boxes_I08_obj_49 (boxed load), sm_boxes_I08_obj_50 (boxed load), sm_boxes_I08_obj_51 (boxed load), sm_boxes_l08_obj_00 (boxed load). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/rack_composition_l08"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/rack_composition_l08"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 1556.54541015625
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_rack_l18_mesh_00: 1504.55 kg pinned (authored COM and inertia); sm_boxes_I08_mesh_00: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_25: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_35: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_30: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_38: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_40: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_42: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_44: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_46: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_22: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_34: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_32: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_24: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_29: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_51: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_32: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_51: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_49: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_24: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_26: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_27: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_29: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_32: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_34: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_36: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_37: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_39: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_41: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_43: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_45: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_47: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_21: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_18: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_20: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_19: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_02: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_03: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_04: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_05: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_06: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_07: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_18: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_09: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_10: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_11: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_12: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_01: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_15: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_17: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_14: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_16: 1 kg pinned (fitted COM and inertia); sm_boxes_I08_mesh_13: 1 kg pinned (fitted COM and inertia)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Blue posts and yellow rails framing four gray shelves with scattered groups of white and brown cartons."

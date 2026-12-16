@@ -1,0 +1,1404 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides: NVIDIA SimReady rack_composition_l08; one rigid body. Upstream visual transforms are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/recovery.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over Xform "Geometry" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.0011508812, 0.0022953127, 0.049959734)
+        float3 physics:diagonalInertia = (1723.373, 2867.439, 3580.2026)
+        bool physics:kinematicEnabled = 0
+        float physics:mass = 1556.5454
+        quatf physics:principalAxes = (0.7053114, 0.708892, 0.0017822155, -0.0021828646)
+        bool physics:rigidBodyEnabled = 1
+
+        over "sm_rack_l18_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_rack_l18_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_l08_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_25" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_25" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_35" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_35" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_30" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_30" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_38" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_38" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_40" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_40" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_42" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_42" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_44" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_44" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_46" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_46" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_22" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_22" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_34" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_34" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_32" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_32" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_24" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_24" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_29" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_29" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_51" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_51" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_48" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_32" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_50" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_51" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_49" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_49" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_23" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_24" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_26" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_26" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_27" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_27" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_28" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_29" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_31" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_32" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_33" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_34" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_36" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_36" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_37" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_37" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_39" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_39" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_41" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_41" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_43" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_43" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_45" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_45" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_47" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_47" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_21" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_21" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_18" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_18" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_20" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_20" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_19" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_19" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_02" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_02" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_03" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_03" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_04" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_04" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_05" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_05" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_06" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_06" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_07" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_07" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_08" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_18" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_09" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_09" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_10" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_10" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_11" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_11" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_12" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_12" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_01" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_01" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_15" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_15" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_17" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_17" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_14" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_14" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_16" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_16" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "sm_boxes_I08_obj_13" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "sm_boxes_I08_mesh_13" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        def Scope "CollisionPieces" (
+            prepend references = @./collision.usda@</CollisionPieces>
+        )
+        {
+            over "hull_00" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_opaque__metal__painted_blue_a>
+            }
+
+            over "hull_01" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_l08_obj_00/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_02" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_25/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_03" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_35/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_04" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_30/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_05" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_38/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_06" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_40/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_07" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_42/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_08" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_44/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_09" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_46/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_22/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_34/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_32/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_24/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_29/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_51/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_48/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_50/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_49/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_23/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_26/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_27/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_28/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_31/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_33/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_25" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_36/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_26" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_37/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_27" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_39/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_28" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_41/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_29" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_43/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_30" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_45/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_31" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_47/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_32" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_21/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_33" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_18/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_34" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_20/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_35" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_19/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_36" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_02/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_37" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_03/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_38" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_04/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_39" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_05/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_40" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_06/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_41" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_07/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_42" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_08/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_43" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_09/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_44" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_10/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_45" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_11/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_46" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_12/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_47" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_01/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_48" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_15/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_49" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_17/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_50" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_14/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_51" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_16/VisualMaterials/opaque__cardboard__brown_a>
+            }
+
+            over "hull_52" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/sm_boxes_I08_obj_13/VisualMaterials/opaque__cardboard__brown_a>
+            }
+        }
+    }
+
+    over "weld_sm_boxes_I08_obj_01" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_02" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_03" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_04" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_05" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_06" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_07" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_08" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_09" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_10" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_11" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_12" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_13" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_14" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_15" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_16" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_17" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_18" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_19" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_20" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_21" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_22" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_23" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_24" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_25" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_26" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_27" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_28" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_29" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_30" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_31" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_32" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_33" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_34" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_35" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_36" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_37" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_38" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_39" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_40" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_41" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_42" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_43" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_44" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_45" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_46" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_47" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_48" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_49" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_50" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_I08_obj_51" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_sm_boxes_l08_obj_00" (
+        active = false
+    )
+    {
+    }
+}
+

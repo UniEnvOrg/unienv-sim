@@ -1,0 +1,100 @@
+id = "objects/simready/rack_composition_a04"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "storage rack"
+noun_aliases = ["warehouse shelving"]
+language_annotations = ["storage rack", "four-level rack with boxed goods", "dark metal shelves loaded with wooden pallets and assorted white and brown cartons"]
+description = "Fixed parts are combined in one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "rack_composition_a04"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/T_Metal_Glossy_A_Albedo.png",
+  "simready_usd/Textures/T_Metal_Glossy_A_Normal.png",
+  "simready_usd/Textures/T_Metal_Glossy_A_ORM.png",
+  "simready_usd/Textures/T_Metal_Painted_White_Rough_A_Normal.png",
+  "simready_usd/Textures/T_Metal_Painted_White_Rough_A_ORM.png",
+  "simready_usd/Textures/T_Wood_New_A1_Albedo.png",
+  "simready_usd/Textures/T_Wood_New_A1_Normal.png",
+  "simready_usd/Textures/T_Wood_New_A1_ORM.png",
+  "simready_usd/Textures/T_Wood_Pressed_A1_Albedo.png",
+  "simready_usd/Textures/T_Wood_Pressed_A1_Normal.png",
+  "simready_usd/Textures/T_Wood_Pressed_A1_ORM.png",
+  "simready_usd/Textures/T_Wood_Recycled_A1_Albedo.png",
+  "simready_usd/Textures/T_Wood_Recycled_A1_Normal.png",
+  "simready_usd/Textures/T_Wood_Recycled_A1_ORM.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_tile01_albedo.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_tile01_normal.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_tile01_orm.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_tile02_albedo.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_tile02_normal.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_tile02_orm.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_trim_Albedo.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_trim_normal.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_trim_orm.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_rack_composition_a04_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"simready_usd/recovery.usda" = "repo:simready_usd/recovery.usda"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "simready_usd/recovery.usda"]
+text = "rack_composition_a04 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 15 loose part groups welded to the main body at their authored pose (sm_bulkstoragerack_a04_obj_00): sm_box_cube_brown1_b07_obj_00 (box), sm_box_cube_brown2_b07_obj_00 (box), sm_box_cube_brown_b09_obj_00 (box), sm_box_printer_white_b02_obj_00 (box), sm_pallet_block_a02_obj_00 (pallet), sm_pallet_block_a05_obj_00 (pallet), sm_pallet_block_a07_obj_00 (pallet), sm_pallet_wood_recycled1_a01_obj_00 (pallet), sm_pallet_wood_recycled2_a01_obj_00 (pallet), sm_pallet_wood_recycled3_a01_obj_00 (pallet), sm_pallet_wood_recycled4_a01_obj_00 (pallet), sm_pallet_wood_recycled5_a01_obj_00 (pallet), sm_pallet_wood_recycled_a02_obj_00 (pallet), sm_pallet_wood_recycled_a03_obj_00 (pallet), sm_pallet_wood_recycled_a04_obj_00 (pallet). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/rack_composition_a04"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/rack_composition_a04"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 5328.414482802153
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_box_cube_brown2_b07_mesh_00: 2.33744 kg pinned (authored COM; fitted inertia); authored mass kept; hull volume overstates solid volume for this open/hollow part; sm_pallet_wood_recycled_a03_mesh_00: 242.34 kg pinned (authored COM and inertia); sm_pallet_wood_recycled3_a01_mesh_00: 102.012 kg pinned (authored COM and inertia); sm_box_cube_brown1_b07_mesh_00: 2.33744 kg pinned (authored COM and inertia); sm_pallet_wood_recycled_a04_mesh_00: 317.045 kg pinned (authored COM and inertia); sm_pallet_wood_recycled4_a01_mesh_00: 102.186 kg pinned (authored COM and inertia); sm_pallet_block_a05_mesh_00: 499.749 kg pinned (authored COM and inertia); sm_pallet_block_a07_mesh_00: 320.733 kg pinned (authored COM and inertia); sm_pallet_wood_recycled5_a01_mesh_00: 104.04 kg pinned (authored COM and inertia); sm_bulkstoragerack_a04_mesh_00: 2829.73 kg pinned (authored COM and inertia); sm_pallet_wood_recycled1_a01_mesh_00: 102.234 kg pinned (authored COM and inertia); sm_box_cube_brown_b09_mesh_00: 5.09736 kg pinned (authored COM and inertia); sm_pallet_wood_recycled_a02_mesh_00: 173.188 kg pinned (authored COM and inertia); sm_box_printer_white_b02_mesh_00: 0.28197 kg pinned (authored COM and inertia); sm_pallet_wood_recycled2_a01_mesh_00: 102.663 kg pinned (authored COM and inertia); sm_pallet_block_a02_mesh_00: 422.442 kg pinned (authored COM and inertia)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Dark metal shelves loaded with wooden pallets and assorted white and brown cartons."

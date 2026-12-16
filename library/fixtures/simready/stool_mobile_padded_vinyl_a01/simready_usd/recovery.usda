@@ -1,0 +1,47 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./sm_stool_mobile_padded_vinyl_a01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Joints"
+    {
+        over "joint_sm_wheel4_a01_joint_00"
+        {
+            float physics:breakForce = inf
+            float physics:breakTorque = inf
+        }
+
+        over "joint_sm_wheel5_a01_joint_00"
+        {
+            float physics:breakForce = inf
+            float physics:breakTorque = inf
+        }
+
+        over "joint_sm_wheel2_a01_joint_00"
+        {
+            float physics:breakForce = inf
+            float physics:breakTorque = inf
+        }
+
+        over "joint_sm_wheel1_a01_joint_00"
+        {
+            float physics:breakForce = inf
+            float physics:breakTorque = inf
+        }
+
+        over "joint_sm_wheel3_a01_joint_00"
+        {
+            float physics:breakForce = inf
+            float physics:breakTorque = inf
+        }
+    }
+}
+

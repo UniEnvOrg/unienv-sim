@@ -1,0 +1,91 @@
+id = "objects/simready/rack_composition_l10"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "storage rack"
+noun_aliases = ["warehouse shelving"]
+language_annotations = ["storage rack", "four shelves with spaced cartons", "blue uprights with diagonal braces and yellow rails holding rows of brown and white boxes"]
+description = "Fixed parts are combined in one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "rack_composition_l10"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/T_Metal_Glossy_A_Albedo.png",
+  "simready_usd/Textures/T_Metal_Glossy_A_Normal.png",
+  "simready_usd/Textures/T_Metal_Glossy_A_ORM.png",
+  "simready_usd/Textures/T_Metal_Painted_White_Rough_A_Normal.png",
+  "simready_usd/Textures/T_Metal_Painted_White_Rough_A_ORM.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_tile01_albedo.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_tile01_normal.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_tile01_orm.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_tile02_albedo.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_tile02_normal.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_tile02_orm.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_trim_Albedo.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_trim_normal.png",
+  "simready_usd/Textures/t_corrugatedboxes_b01_trim_orm.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_rack_composition_l10_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"simready_usd/recovery.usda" = "repo:simready_usd/recovery.usda"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "simready_usd/recovery.usda"]
+text = "rack_composition_l10 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 42 loose part groups welded to the main body at their authored pose (sm_rack_l18_obj_00): sm_boxes_I10_obj_01 (boxed load), sm_boxes_I10_obj_02 (boxed load), sm_boxes_I10_obj_03 (boxed load), sm_boxes_I10_obj_04 (boxed load), sm_boxes_I10_obj_05 (boxed load), sm_boxes_I10_obj_06 (boxed load), sm_boxes_I10_obj_07 (boxed load), sm_boxes_I10_obj_08 (boxed load), sm_boxes_I10_obj_09 (boxed load), sm_boxes_I10_obj_10 (boxed load), sm_boxes_I10_obj_11 (boxed load), sm_boxes_I10_obj_12 (boxed load), sm_boxes_I10_obj_13 (boxed load), sm_boxes_I10_obj_14 (boxed load), sm_boxes_I10_obj_15 (boxed load), sm_boxes_I10_obj_16 (boxed load), sm_boxes_I10_obj_17 (boxed load), sm_boxes_I10_obj_18 (boxed load), sm_boxes_I10_obj_19 (boxed load), sm_boxes_I10_obj_20 (boxed load), sm_boxes_I10_obj_21 (boxed load), sm_boxes_I10_obj_22 (boxed load), sm_boxes_I10_obj_23 (boxed load), sm_boxes_I10_obj_24 (boxed load), sm_boxes_I10_obj_25 (boxed load), sm_boxes_I10_obj_26 (boxed load), sm_boxes_I10_obj_27 (boxed load), sm_boxes_I10_obj_28 (boxed load), sm_boxes_I10_obj_29 (boxed load), sm_boxes_I10_obj_30 (boxed load), sm_boxes_I10_obj_31 (boxed load), sm_boxes_I10_obj_32 (boxed load), sm_boxes_I10_obj_33 (boxed load), sm_boxes_I10_obj_34 (boxed load), sm_boxes_I10_obj_35 (boxed load), sm_boxes_I10_obj_36 (boxed load), sm_boxes_I10_obj_37 (boxed load), sm_boxes_I10_obj_38 (boxed load), sm_boxes_I10_obj_39 (boxed load), sm_boxes_I10_obj_40 (boxed load), sm_boxes_l10_obj_00 (boxed load), sm_boxes_l10_obj_01 (boxed load). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/rack_composition_l10"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/rack_composition_l10"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 1546.544677734375
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_rack_l18_mesh_00: 1504.54 kg pinned (authored COM and inertia); sm_boxes_I10_mesh_00: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_18: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_35: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_35: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_19: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_36: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_01: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_06: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_18: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_36: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_36: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_18: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_19: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_01: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_30: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_18: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_36: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_07: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_07: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_36: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_36: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_35: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_35: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_18: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_19: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_07: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_06: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_30: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_18: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_00: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_36: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_01_1: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_19: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_35: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_18: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_19: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_00: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_07: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_19: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_19: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_19: 1 kg pinned (fitted COM and inertia); sm_boxes_I10_mesh_19: 1 kg pinned (fitted COM and inertia)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Blue uprights with diagonal braces and yellow rails holding rows of brown and white boxes."

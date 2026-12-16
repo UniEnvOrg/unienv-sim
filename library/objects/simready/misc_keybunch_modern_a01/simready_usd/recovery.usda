@@ -1,0 +1,74 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./sm_misc_keyBunch_modern_a01_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    def PhysicsFixedJoint "weld_key_01_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/key_04_obj_00>
+        rel physics:body1 = </RootNode/Geometry/key_01_obj_00>
+        point3f physics:localPos0 = (-0.0042216065, 0.004861129, -0.005707505)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_key_02_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/key_04_obj_00>
+        rel physics:body1 = </RootNode/Geometry/key_02_obj_00>
+        point3f physics:localPos0 = (-0.007539771, -0.013640509, -0.00892054)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_key_03_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/key_04_obj_00>
+        rel physics:body1 = </RootNode/Geometry/key_03_obj_00>
+        point3f physics:localPos0 = (-0.0037240952, 0.005859966, -0.00011648889)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_key_05_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/key_04_obj_00>
+        rel physics:body1 = </RootNode/Geometry/key_05_obj_00>
+        point3f physics:localPos0 = (-0.010299882, 0.006226904, -0.006690266)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_key_06_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/key_04_obj_00>
+        rel physics:body1 = </RootNode/Geometry/key_06_obj_00>
+        point3f physics:localPos0 = (-0.003979004, -0.014883847, -0.0051593697)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+
+    def PhysicsFixedJoint "weld_ring_01_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/key_04_obj_00>
+        rel physics:body1 = </RootNode/Geometry/ring_01_obj_00>
+        point3f physics:localPos0 = (-0.007052177, -0.0036537442, -0.007215407)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+}
+

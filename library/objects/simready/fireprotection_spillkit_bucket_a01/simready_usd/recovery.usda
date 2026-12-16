@@ -1,0 +1,24 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./sm_fireProtection_spillKit_bucket_a01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    def PhysicsFixedJoint "weld_lid_01_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/bucket_01_obj_01>
+        rel physics:body1 = </RootNode/Geometry/lid_01_obj_00>
+        point3f physics:localPos0 = (-0.00001419922, 8.2138826e-8, 0.470943)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+}
+

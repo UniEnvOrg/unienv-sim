@@ -1,0 +1,24 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./sm_serviceTool_inflator_b01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    def PhysicsFixedJoint "weld_accumulator_01_obj_00"
+    {
+        rel physics:body0 = </RootNode/Geometry/body_01_obj_00>
+        rel physics:body1 = </RootNode/Geometry/accumulator_01_obj_00>
+        point3f physics:localPos0 = (-0.0103183165, 0, 0.013591807)
+        point3f physics:localPos1 = (0, 0, 0)
+        quatf physics:localRot0 = (1, 0, 0, 0)
+        quatf physics:localRot1 = (1, 0, 0, 0)
+    }
+}
+

@@ -1,0 +1,77 @@
+id = "objects/simready/utensil_set_wooden_b01"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "wooden utensil set"
+noun_aliases = ["kitchen utensil holder"]
+language_annotations = ["wooden utensil set", "wire basket of wooden utensils", "tall round wire holder filled with wood spoons and spatulas"]
+description = "Fixed parts are combined in one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "utensil_set_wooden_b01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_utensilWooden_b01_alb.png",
+  "simready_usd/Textures/t_utensilWooden_b01_nor.png",
+  "simready_usd/Textures/t_utensilWooden_b01_orm.png",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/payloads/materials/OmniPBR.mdl",
+  "simready_usd/payloads/materials/OmniPBRBase.mdl",
+  "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl",
+  "simready_usd/runnables/physics/mujoco.usd",
+  "simready_usd/runnables/physics/newton.usd",
+  "simready_usd/runnables/physics/physx.usd",
+  "simready_usd/sm_utensil_set_wooden_b01_01.usda",
+]
+
+[files]
+"simready_usd/recovery.usda" = "repo:simready_usd/recovery.usda"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "simready_usd/recovery.usda"]
+text = "utensil_set_wooden_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 5 loose part groups welded to the main body at their authored pose (bodySnand_01_obj_00): woodenSpatula_01_obj_00 (wooden spatula), woodenSpoon_01_obj_00 (wooden spoon), woodenSpoon_02_obj_00 (wooden spoon), woodenSpoon_03_obj_00 (wooden spoon), woodenSpoon_04_obj_00 (wooden spoon). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_set_wooden_b01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_set_wooden_b01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl", "simready_usd/payloads/materials/OmniPBRBase.mdl", "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 2.295564143234253
+mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. woodenSpoon_03_mesh_00: 0.021654 kg estimated (wood oriented solid 3.93717e-05 m³ at 550 kg/m³; authored mass 0.154192 kg rejected as implausible (implied density 3916.31 kg/m³); estimated 0.021654 kg); woodenSpoon_01_mesh_00: 0.013189 kg estimated (wood oriented solid 2.39798e-05 m³ at 550 kg/m³; authored mass 0.0989216 kg rejected as implausible (implied density 4125.21 kg/m³); estimated 0.013189 kg); woodenSpoon_04_mesh_00: 0.016233 kg estimated (wood oriented solid 2.9515e-05 m³ at 550 kg/m³; authored mass 0.123544 kg rejected as implausible (implied density 4185.81 kg/m³); estimated 0.016233 kg); bodySnand_01_mesh_00: 2.20246 kg pinned (authored COM and inertia); woodenSpoon_02_mesh_00: 0.01419 kg estimated (wood oriented solid 2.57995e-05 m³ at 550 kg/m³; authored mass 0.107753 kg rejected as implausible (implied density 4176.55 kg/m³); estimated 0.01419 kg); woodenSpatula_01_mesh_00: 0.02784 kg estimated (wood oriented solid 5.06187e-05 m³ at 550 kg/m³; authored mass 0.213909 kg rejected as implausible (implied density 4225.89 kg/m³); estimated 0.02784 kg)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Tall round wire holder filled with wood spoons and spatulas."

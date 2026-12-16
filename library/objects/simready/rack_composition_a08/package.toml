@@ -1,0 +1,106 @@
+id = "objects/simready/rack_composition_a08"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "storage rack"
+noun_aliases = ["warehouse shelving"]
+language_annotations = ["storage rack", "metal rack of flat cartons", "tall shelf unit with stacks of folded cardboard above two boxes on pallets"]
+description = "Fixed parts are combined in one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "rack_composition_a08"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/T_Metal_Painted_White_Rough_A_Normal.png",
+  "simready_usd/Textures/T_Metal_Painted_White_Rough_A_ORM.png",
+  "simready_usd/Textures/T_Metal_Rough_A_Albedo.png",
+  "simready_usd/Textures/T_Metal_Rough_A_Normal.png",
+  "simready_usd/Textures/T_Metal_Rough_A_ORM.png",
+  "simready_usd/Textures/T_Plastic_Rope_White_A1_Normal.png",
+  "simready_usd/Textures/T_Plastic_Rope_White_A1_ORM.png",
+  "simready_usd/Textures/T_Wood_New_A1_Albedo.png",
+  "simready_usd/Textures/T_Wood_New_A1_Normal.png",
+  "simready_usd/Textures/T_Wood_New_A1_ORM.png",
+  "simready_usd/Textures/T_Wood_Pressed_A1_Albedo.png",
+  "simready_usd/Textures/T_Wood_Pressed_A1_Normal.png",
+  "simready_usd/Textures/T_Wood_Pressed_A1_ORM.png",
+  "simready_usd/Textures/t_cardboardboxesfolded_a01_tile02_albedo.png",
+  "simready_usd/Textures/t_cardboardboxesfolded_a01_tile02_normal.png",
+  "simready_usd/Textures/t_cardboardboxesfolded_a01_tile02_orm.png",
+  "simready_usd/Textures/t_cardboardboxesfolded_a01_tile_albedo.png",
+  "simready_usd/Textures/t_cardboardboxesfolded_a01_tile_normal.png",
+  "simready_usd/Textures/t_cardboardboxesfolded_a01_tile_orm.png",
+  "simready_usd/Textures/t_cardboardboxesfolded_a01_trim_albedo.png",
+  "simready_usd/Textures/t_cardboardboxesfolded_a01_trim_normal.png",
+  "simready_usd/Textures/t_cardboardboxesfolded_a01_trim_orm.png",
+  "simready_usd/Textures/t_largecardboardboxe_a01_tile_albedo.png",
+  "simready_usd/Textures/t_largecardboardboxe_a01_tile_normal.png",
+  "simready_usd/Textures/t_largecardboardboxe_a01_tile_orm.png",
+  "simready_usd/Textures/t_largecardboardboxe_a01_trim_albedo.png",
+  "simready_usd/Textures/t_largecardboardboxe_a01_trim_normal.png",
+  "simready_usd/Textures/t_largecardboardboxe_a01_trim_orm.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_rack_composition_a08_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"simready_usd/recovery.usda" = "repo:simready_usd/recovery.usda"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "simready_usd/recovery.usda"]
+text = "rack_composition_a08 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 10 loose part groups welded to the main body at their authored pose (sm_rack_storage_bulk_a04_obj_00): sm_cardboardboxesfolded1_a02_obj_00 (folded cartons), sm_cardboardboxesfolded1_a05_obj_00 (folded cartons), sm_cardboardboxesfolded1_a06_obj_00 (folded cartons), sm_cardboardboxesfolded2_a02_obj_00 (folded cartons), sm_cardboardboxesfolded2_a05_obj_00 (folded cartons), sm_cardboardboxesfolded2_a06_obj_00 (folded cartons), sm_cardboardboxesfolded_a01_obj_00 (folded cartons), sm_cardboardboxesfolded_a04_obj_00 (folded cartons), sm_largecardboardboxe_a01_obj_00 (large carton), sm_largecardboardboxe_a03_obj_00 (large carton). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/rack_composition_a08"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/rack_composition_a08"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+collision_basis = "Source PhysicsScene RootNode/PhysicsScene deactivated; scene settings come from the host world"
+author = "UniEnv"
+mass_kg = 4123.353980243206
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_cardboardboxesfolded1_a05_mesh_00: 34.2746 kg pinned (authored COM and inertia); sm_cardboardboxesfolded_a04_mesh_00: 11.104 kg pinned (authored COM and inertia); sm_cardboardboxesfolded1_a06_mesh_00: 91.083 kg pinned (authored COM; fitted inertia); sm_cardboardboxesfolded2_a06_mesh_00: 91.083 kg pinned (authored COM and inertia); sm_largecardboardboxe_a01_mesh_00: 528.233 kg pinned (authored COM and inertia); sm_cardboardboxesfolded2_a05_mesh_00: 34.2746 kg pinned (authored COM and inertia); sm_largecardboardboxe_a03_mesh_00: 480.712 kg pinned (authored COM and inertia); sm_rack_storage_bulk_a04_mesh_00: 2829.73 kg pinned (authored COM and inertia); sm_cardboardboxesfolded1_a02_mesh_00: 11.1041 kg pinned (authored COM and inertia); sm_cardboardboxesfolded2_a02_mesh_00: 11.1041 kg pinned (authored COM and inertia); sm_cardboardboxesfolded_a01_mesh_00: 0.652624 kg pinned (authored COM and inertia)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Tall shelf unit with stacks of folded cardboard above two boxes on pallets."
