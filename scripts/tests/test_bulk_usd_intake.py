@@ -900,3 +900,38 @@ def test_link_budget_cannot_drop_solids():
         Physics.CollisionAPI.Apply(Geom.Cube.Define(stage, f'/Body/c{i}').GetPrim())
     with pytest.raises(ValueError, match='per-link collider budget'):
         replace_colliders(stage)
+
+
+@pytest.mark.parametrize('retry_ok', [True, False])
+def test_artvip_retry_bad_coacd_per_mesh(monkeypatch, retry_ok):
+    import _bulk_artvip as av
+    from unienv_sim.assets import _intake_coacd
+    trimesh = pytest.importorskip('trimesh')
+    stage = Usd.Stage.CreateInMemory()
+    prim = Geom.Mesh.Define(stage, '/body/panel').GetPrim()
+    shape = trimesh.creation.icosphere(subdivisions=2)
+    shape.update_faces(range(len(shape.faces) - 1))  # open shell, no shortcut
+    cube = trimesh.creation.box()
+    solid = (cube.vertices, cube.faces)
+    calls = []
+
+    def decompose(vertices, faces, options, stats):
+        calls.append(options['seed'])
+        if options['seed'] == 42:
+            return [solid, (vertices, faces)]  # bad volume after one good piece
+        return [solid] * (2 if retry_ok else 33)
+
+    monkeypatch.setattr(_intake_coacd, 'decompose', decompose)
+    stats = {}
+    result = av._fit_part(prim, shape, False, stats, True)
+    assert calls == [42, 43]
+    if retry_ok:
+        assert len(result) == 2 and not stats
+    else:
+        hull, = result
+        assert hull.is_volume and len(hull.vertices) <= 48
+        assert stats['budget_hulls'] == ['body/panel']
+        assert stats['budget_notes'] == ['CoACD failed on body/panel; replaced by a single convex hull']
+    with pytest.raises(ValueError, match='Non-solid CoACD piece'):
+        av._fit_part(prim, shape, False, {}, False)
+    assert calls == [42, 43, 42]

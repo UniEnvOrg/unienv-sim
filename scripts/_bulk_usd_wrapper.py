@@ -550,7 +550,7 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
                     static_slabs = planar_colliders(stage, stats)
                 replaced, count, slabs, baked = replace_colliders(
                     stage, stats=stats, static_slabs=static_slabs,
-                    static_frame=placement if static else None)
+                    static_frame=placement if static else None, retry_coacd=warehouse is None)
         finally:
             # Keep measurements from processed parts even if a later
             # part fails volume validation or decomposition.

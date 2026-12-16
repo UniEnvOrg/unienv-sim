@@ -175,22 +175,26 @@ def _a2_hulls(shape, stats):
     return _pieces(shape, stats)
 
 
-def _pieces(shape, stats=None):
+class _InvalidDecomposition(ValueError):
+    """A completed CoACD call violated the per-mesh count or volume check."""
+
+
+def _pieces(shape, stats=None, *, seed=42):
     from unienv_sim.assets._intake_coacd import decompose
     import trimesh
     # Same quality/seed as the ABO baseline; cap each source mesh at 32 parts.
     options = dict(
         threshold=.055, max_convex_hull=32, preprocess_mode='off' if shape.is_volume else 'auto',
         preprocess_resolution=50, resolution=2200, mcts_nodes=12, mcts_iterations=50,
-        mcts_max_depth=3, decimate=True, max_ch_vertex=48, seed=42)
+        mcts_max_depth=3, decimate=True, max_ch_vertex=48, seed=seed)
     parts = decompose(shape.vertices, shape.faces, options, stats)
     if not 1 <= len(parts) <= 32:
-        raise ValueError(f'Invalid CoACD piece count: {len(parts)}')
+        raise _InvalidDecomposition(f'Invalid CoACD piece count: {len(parts)}')
     for vertices, faces in parts:
         hull = trimesh.Trimesh(vertices, faces)
         hull.fix_normals()
         if not hull.is_volume:
-            raise ValueError('Non-solid CoACD piece')
+            raise _InvalidDecomposition('Non-solid CoACD piece')
         yield hull
 
 
@@ -343,7 +347,27 @@ def _budget(link, active, parts, stats, cache):
         raise ValueError(f'Cannot meet per-link collider budget on {link.GetPath()}: {total} pieces')
 
 
-def replace_colliders(stage, *, stats=None, static_slabs=(), static_frame=None):
+def _fit_part(prim, shape, planar, stats, retry_coacd):
+    try:
+        return list(_pieces(shape, stats) if planar else _a2_hulls(shape, stats))
+    except _InvalidDecomposition:
+        if not retry_coacd:
+            raise
+    # Discard the entire invalid result, including any valid prefix. Keep
+    # other meshes (or disconnected slab parts) at their original fidelity.
+    try:
+        return list(_pieces(shape, stats, seed=43))
+    except _InvalidDecomposition:
+        hull = _budget_hull(shape)
+        path = str(prim.GetPath())[1:]
+        if not planar:  # Slab pieces already have their own subtotal in collision_basis.
+            stats.setdefault('budget_hulls', []).append(path)
+        stats.setdefault('budget_notes', []).append(
+            f'CoACD failed on {path}; replaced by a single convex hull')
+        return [hull]
+
+
+def replace_colliders(stage, *, stats=None, static_slabs=(), static_frame=None, retry_coacd=False):
     if stats is None:
         stats = {}
     cache = Geom.XformCache()
@@ -374,8 +398,7 @@ def replace_colliders(stage, *, stats=None, static_slabs=(), static_frame=None):
             parts, planar, reflected = result
             groups = []
             for shape, convex in parts:
-                hulls = [shape.convex_hull] if convex else list(
-                    _pieces(shape, stats) if planar else _a2_hulls(shape, stats))
+                hulls = [shape.convex_hull] if convex else _fit_part(prim, shape, planar, stats, retry_coacd)
                 groups.append(hulls)
                 by_link[link].append((prim, shape, planar, hulls))
             pending.append((prim, link, approx, groups, planar, reflected, parts[0][1]))
