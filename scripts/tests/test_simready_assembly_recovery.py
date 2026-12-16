@@ -1,0 +1,95 @@
+import math
+
+import numpy as np
+import pytest
+
+pytest.importorskip("pxr.Usd")
+from pxr import Gf, Usd, UsdGeom, UsdPhysics as P
+
+from library.objects.simready.assembly_recovery import recover
+
+
+def _source(tmp_path):
+    path = tmp_path / "source.usda"
+    stage = Usd.Stage.CreateNew(str(path))
+    stage.SetDefaultPrim(UsdGeom.Xform.Define(stage, "/Root").GetPrim())
+    for name, x, angle, size in [("Bin", 5, -20, 1), ("Trolley", 1, 45, 2)]:
+        body = UsdGeom.Xform.Define(stage, "/Root/" + name)
+        body.AddTranslateOp().Set((x, 2, 1))
+        body.AddRotateXYZOp().Set((angle, 10, -angle))
+        P.RigidBodyAPI.Apply(body.GetPrim())
+        UsdGeom.Cube.Define(stage, body.GetPath().AppendChild("Mesh")).CreateSizeAttr(size)
+    P.MassAPI.Apply(stage.GetPrimAtPath("/Root/Bin")).CreateMassAttr(3)
+    stage.GetRootLayer().Save()
+    return path, stage
+
+
+def _matrices(stage):
+    cache = UsdGeom.XformCache()
+    return {p.GetPath(): cache.GetLocalToWorldTransform(p) for p in stage.Traverse() if p.HasAPI(P.RigidBodyAPI)}
+
+
+def test_weld_disjoint_bodies_preserves_authored_world_pose_and_mass(tmp_path):
+    path, native = _source(tmp_path)
+    before = _matrices(native)
+    data = path.read_bytes()
+    note = recover(path, roles={"Bin": "payload bin"})
+    assert "Bin (payload bin)" in note and "not separable" in note
+    assert path.read_bytes() == data
+    stage = Usd.Stage.Open(str(tmp_path / "recovery.usda"))
+    assert _matrices(stage) == before
+    joint, = [P.FixedJoint(p) for p in stage.Traverse() if p.IsA(P.Joint)]
+    assert joint and joint.GetJointEnabledAttr().Get()
+    parent, = joint.GetBody0Rel().GetTargets()
+    child, = joint.GetBody1Rel().GetTargets()
+    assert (parent.name, child.name) == ("Trolley", "Bin")
+    assert P.MassAPI(stage.GetPrimAtPath(child)).GetMassAttr().Get() == 3
+    assert not stage.GetPrimAtPath(parent).HasAPI(P.MassAPI)
+    anchor = Gf.Matrix4d(1).SetRotate(Gf.Quatd(joint.GetLocalRot0Attr().Get()))
+    anchor.SetTranslateOnly(Gf.Vec3d(joint.GetLocalPos0Attr().Get()))
+    np.testing.assert_allclose(np.asarray(anchor * before[parent]), np.asarray(before[child]), atol=1e-6)
+
+
+@pytest.mark.parametrize("kind", [P.RevoluteJoint, P.PrismaticJoint])
+def test_locked_joint_is_fixed_without_moving_child(tmp_path, kind):
+    path, stage = _source(tmp_path)
+    joint = kind.Define(stage, "/Root/locked")
+    joint.CreateBody0Rel().SetTargets(["/Root/Trolley"])
+    joint.CreateBody1Rel().SetTargets(["/Root/Bin"])
+    joint.CreateLowerLimitAttr(0)
+    joint.CreateUpperLimitAttr(0)
+    stage.GetRootLayer().Save()
+    assert "locked had zero-width limits" in recover(path, fix_locked=True)
+    out = Usd.Stage.Open(str(tmp_path / "recovery.usda"))
+    fixed = P.FixedJoint.Get(out, joint.GetPath())
+    assert fixed and fixed.GetBody1Rel().GetTargets() == joint.GetBody1Rel().GetTargets()
+    assert _matrices(out) == _matrices(stage)
+
+
+def test_break_thresholds_only(tmp_path):
+    path, stage = _source(tmp_path)
+    joint = P.RevoluteJoint.Define(stage, "/Root/hinge")
+    joint.CreateBreakForceAttr(15)
+    joint.CreateBreakTorqueAttr(50)
+    joint.CreateUpperLimitAttr(40)
+    stage.GetRootLayer().Save()
+    assert "breakForce/breakTorque not represented" in recover(path, omit_breaks=True)
+    out = Usd.Stage.Open(str(tmp_path / "recovery.usda"))
+    hinge = P.RevoluteJoint.Get(out, joint.GetPath())
+    assert hinge.GetBreakForceAttr().Get() == hinge.GetBreakTorqueAttr().Get() == math.inf
+    assert hinge.GetUpperLimitAttr().Get() == 40
+
+
+def test_larger_group_wins_even_when_its_bounds_are_smaller(tmp_path):
+    path, stage = _source(tmp_path)
+    parent = UsdGeom.Xform.Define(stage, "/Root/Plate").GetPrim()
+    P.RigidBodyAPI.Apply(parent)
+    hinge = P.RevoluteJoint.Define(stage, "/Root/hinge")
+    hinge.CreateBody0Rel().SetTargets(["/Root/Plate"])
+    hinge.CreateBody1Rel().SetTargets(["/Root/Bin/Mesh"])
+    stage.GetRootLayer().Save()
+    recover(path, roles={"Trolley": "separate cart"})
+    out = Usd.Stage.Open(str(tmp_path / "recovery.usda"))
+    weld = P.FixedJoint.Get(out, "/Root/weld_Trolley")
+    assert weld.GetBody0Rel().GetTargets() == [parent.GetPath()]
+    assert P.RevoluteJoint.Get(out, hinge.GetPath())
