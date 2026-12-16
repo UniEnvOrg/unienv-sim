@@ -236,7 +236,7 @@ def test_quarter_turn_preserves_exact_srgb_texels(graph):
 
 
 def _import_graph(graph, tmp_path, *, subset=False, interface=False, animated=False, connected=False,
-                  omit_wrap=False, **transform):
+                  omit_wrap=False, identity=False, **transform):
     from pxr import Sdf, Usd, UsdPhysics, UsdShade
 
     add, save = graph
@@ -258,8 +258,10 @@ def _import_graph(graph, tmp_path, *, subset=False, interface=False, animated=Fa
         var.ConnectToSource(source)
     if omit_wrap:
         stage.GetPrimAtPath('/Mat/diffuseColor_tex').RemoveProperty('inputs:wrapS')
-    if animated or connected:
+    if animated or connected or identity:
         scale = UsdShade.Shader.Get(stage, '/Mat/diffuseColor_xf').GetInput('scale')
+    if identity:
+        scale.Set((1., 1.))
     if animated:
         scale.Set((1., 1.), 0.)
         scale.Set((2., 2.), 1.)
@@ -297,7 +299,7 @@ def test_ordinary_transform_has_extended_samples(graph, tmp_path):
 
 @pytest.mark.parametrize('control', ['animated', 'connected'])
 def test_ordinary_unsupported_control_uses_raw_st_and_warns_once(graph, tmp_path, control):
-    result = _import_graph(graph, tmp_path, scale=(2., 2.), **{control: True})
+    result = _import_graph(graph, tmp_path, scale=(2., 2.), identity=True, **{control: True})
     loss, = [e for e in result.loss.entries if e.feature == 'usd_texture_transform']
     assert 'UV transform' in loss.detail
     assert loss.category == 'approximated'
@@ -320,6 +322,16 @@ def test_missing_wrap_only_warns_when_a_transform_is_ignored(graph, tmp_path, sc
 
 def test_ordinary_tint_without_uv_transform_preserves_legacy_material(graph, tmp_path):
     result = _import_graph(graph, tmp_path, controls=((.5, .25, .125, 1.), (0.,)*4))
+    visual, = result.ir.links[0].visuals
+    assert visual.material.base_color == (.5, .25, .125, 1.)
+    assert not visual.material.texture_samples
+    assert result.ir.provenance.importer_version == '19'
+    assert 'usd_texture_transform' not in result.loss.features()
+
+
+def test_ordinary_static_identity_transform_preserves_legacy_tint(graph, tmp_path):
+    result = _import_graph(graph, tmp_path, scale=(2., 2.), identity=True,
+                           controls=((.5, .25, .125, 1.), (0.,)*4))
     visual, = result.ir.links[0].visuals
     assert visual.material.base_color == (.5, .25, .125, 1.)
     assert not visual.material.texture_samples
