@@ -1,0 +1,45 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides: NVIDIA SimReady fuelsystem_fuel_injector_c01; one rigid body. Upstream visual transforms are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_fuelSystem_fuel_injector_c01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "injector_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (0.0059064524, 0.003643008, 0.006783127)
+            float3 physics:diagonalInertia = (1.88689e-7, 4.8254304e-7, 6.0833247e-7)
+            bool physics:kinematicEnabled = 0
+            float physics:mass = 0.0046042
+            quatf physics:principalAxes = (0.9991701, 0.000004219709, 0.0011049793, -0.040716425)
+            bool physics:rigidBodyEnabled = 1
+
+            over "injector_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+            }
+        }
+    }
+}
+

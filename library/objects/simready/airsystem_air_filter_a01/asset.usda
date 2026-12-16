@@ -1,0 +1,45 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides: NVIDIA SimReady airsystem_air_filter_a01; one rigid body. Upstream visual transforms are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_airSystem_air_filter_a01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "filter_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (0.01019, -0.00172, 0.04693)
+            float3 physics:diagonalInertia = (0.0010100001, 0.0015800002, 0.0015900001)
+            bool physics:kinematicEnabled = 0
+            float physics:mass = 0.29873
+            quatf physics:principalAxes = (0.5, -0.5, -0.5, -0.5)
+            bool physics:rigidBodyEnabled = 1
+
+            over "filter_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+            }
+        }
+    }
+}
+

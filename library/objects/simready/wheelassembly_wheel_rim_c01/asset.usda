@@ -1,0 +1,45 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides: NVIDIA SimReady wheelassembly_wheel_rim_c01; one rigid body. Upstream visual transforms are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_wheelAssembly_wheel_rim_c01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "wheel_rim_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (0.03469, -0.0009, 0.26237097)
+            float3 physics:diagonalInertia = (1.1137422, 1.1333715, 1.3921752)
+            bool physics:kinematicEnabled = 0
+            float physics:mass = 28.96697
+            quatf physics:principalAxes = (0.70710677, -0, -0.70710677, -0)
+            bool physics:rigidBodyEnabled = 1
+
+            over "wheel_rim_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+            }
+        }
+    }
+}
+

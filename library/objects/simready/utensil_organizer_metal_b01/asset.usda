@@ -1,0 +1,2292 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides: NVIDIA SimReady utensil_organizer_metal_b01; one rigid body. Upstream visual transforms are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_utensil_organizer_metal_b01_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "body_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (8.601065e-10, 1.0456894e-8, 0.04586506)
+            float3 physics:diagonalInertia = (0.13583045, 0.33961383, 0.42816693)
+            bool physics:kinematicEnabled = 0
+            float physics:mass = 9.463
+            quatf physics:principalAxes = (1, -8.386277e-9, 7.176487e-11, -5.0372567e-11)
+            bool physics:rigidBodyEnabled = 1
+
+            over "contact_grid_0_00_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_00_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_00_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_00_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_00_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_00_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_00_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_01_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_01_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_01_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_01_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_01_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_01_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_01_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_02_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_02_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_02_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_02_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_02_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_02_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_02_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_03_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_03_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_03_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_03_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_03_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_03_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_03_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_04_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_04_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_04_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_04_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_04_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_04_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_04_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_05_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_05_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_05_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_05_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_05_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_05_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_05_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_06_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_06_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_06_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_06_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_06_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_06_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_06_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_07_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_07_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_07_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_07_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_07_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_07_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_07_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_08_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_08_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_08_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_08_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_08_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_08_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_08_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_09_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_09_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_09_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_09_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_09_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_09_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_09_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_10_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_10_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_10_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_10_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_10_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_10_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_10_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_11_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_11_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_11_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_11_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_11_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_11_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_11_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_12_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_12_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_12_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_12_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_12_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_12_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_12_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_13_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_13_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_13_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_13_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_13_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_13_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_13_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_14_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_14_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_14_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_14_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_14_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_14_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_0_14_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_00_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_00_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_00_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_00_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_00_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_00_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_00_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_01_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_01_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_01_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_01_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_01_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_01_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_01_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_02_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_02_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_02_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_02_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_02_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_02_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_02_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_03_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_03_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_03_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_03_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_03_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_03_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_03_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_04_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_04_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_04_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_04_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_04_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_04_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_04_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_05_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_05_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_05_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_05_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_05_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_05_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_05_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_06_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_06_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_06_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_06_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_06_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_06_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_06_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_07_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_07_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_07_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_07_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_07_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_07_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_07_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_08_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_08_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_08_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_08_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_08_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_08_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_grid_1_08_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_top_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_top_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_top_02"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_top_03"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_top_04"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_top_05"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_top_06"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_top_07"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_top_08"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_top_09"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_top_10"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_top_11"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_top_12"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_top_13"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_top_14"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_top_15"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_foot_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_foot_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_foot_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_foot_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_02" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_03" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_04" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_05" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_06" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_07" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_08" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_09" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_10" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_11" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_12" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_13" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_14" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_15" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_16" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_17" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_18" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_19" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_20" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_21" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_22" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_23" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_24" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_25" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_26" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_27" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_28" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_29" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_30" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_31" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_32" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_33" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_34" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_35" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_36" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_37" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_38" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_39" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_40" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_41" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_42" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_43" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_44" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_45" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_46" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_47" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_48" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_49" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_50" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_51" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_52" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_53" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_54" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_55" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_56" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_57" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_58" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_59" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_60" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_61" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_62" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_63" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_64" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_65" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_66" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_67" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_68" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_69" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_70" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_71" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_72" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_73" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_74" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_75" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_76" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_77" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_78" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_79" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_80" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_81" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_82" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_83" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_84" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_85" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_86" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_87" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_88" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_89" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_90" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_91" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_92" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_93" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_94" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_95" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_96" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_97" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_98" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_99" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_100" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_101" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_102" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_103" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_104" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_105" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_106" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_107" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_108" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_109" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_110" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_111" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_112" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_113" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_114" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_115" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_116" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_117" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_118" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_119" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_120" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_121" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_122" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_123" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_124" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_125" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_126" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_127" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_128" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_129" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_130" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_131" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_132" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_133" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_134" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_135" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_136" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_137" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_138" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_139" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_140" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_141" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_142" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_143" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_144" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_145" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_146" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_147" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_148" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_149" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_150" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_151" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_152" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_153" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_154" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_155" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_156" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_157" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_158" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_159" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_160" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_161" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_162" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_163" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_164" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_165" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_166" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_167" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_168" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_169" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_170" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_171" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_172" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_173" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_174" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_175" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_176" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_177" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_178" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_179" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_180" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_181" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_182" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_183" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_184" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_185" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_186" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+
+                over "hull_187" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__utensil_organizer_metal_b01>
+                }
+            }
+        }
+    }
+}
+

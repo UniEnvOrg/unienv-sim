@@ -1,0 +1,228 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides: NVIDIA SimReady utensil_rollingpin_wooden_a04; one rigid body. Upstream visual transforms are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_utensil_rollingPin_wooden_a04_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "base_01_obj_01" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (2.0778865e-8, -1.1329706e-9, 0.017863344)
+            float3 physics:diagonalInertia = (0.000025440007, 0.002021272, 0.002021272)
+            bool physics:kinematicEnabled = 0
+            float physics:mass = 0.20277238
+            quatf physics:principalAxes = (0.5, 0.5, 0.5, 0.5)
+            bool physics:rigidBodyEnabled = 1
+
+            over "contact_wood_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wood_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wood_02"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wood_03"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wood_04"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wood_05"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wood_06"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wood_07"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wood_08"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wood_09"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wood_10"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wood_11"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wood_12"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wood_13"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wood_14"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wood_15"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__utensil_rollingPin_wooden_a04>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__utensil_rollingPin_wooden_a04>
+                }
+
+                over "hull_02" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__utensil_rollingPin_wooden_a04>
+                }
+
+                over "hull_03" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__utensil_rollingPin_wooden_a04>
+                }
+
+                over "hull_04" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__utensil_rollingPin_wooden_a04>
+                }
+
+                over "hull_05" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__utensil_rollingPin_wooden_a04>
+                }
+
+                over "hull_06" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__utensil_rollingPin_wooden_a04>
+                }
+
+                over "hull_07" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__utensil_rollingPin_wooden_a04>
+                }
+
+                over "hull_08" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__utensil_rollingPin_wooden_a04>
+                }
+
+                over "hull_09" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__utensil_rollingPin_wooden_a04>
+                }
+
+                over "hull_10" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__utensil_rollingPin_wooden_a04>
+                }
+
+                over "hull_11" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__utensil_rollingPin_wooden_a04>
+                }
+
+                over "hull_12" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__utensil_rollingPin_wooden_a04>
+                }
+
+                over "hull_13" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__utensil_rollingPin_wooden_a04>
+                }
+
+                over "hull_14" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__utensil_rollingPin_wooden_a04>
+                }
+
+                over "hull_15" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__utensil_rollingPin_wooden_a04>
+                }
+            }
+        }
+    }
+}
+

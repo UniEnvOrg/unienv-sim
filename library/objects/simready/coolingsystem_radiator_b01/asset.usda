@@ -1,0 +1,45 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides: NVIDIA SimReady coolingsystem_radiator_b01; one rigid body. Upstream visual transforms are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_coolingSystem_radiator_b01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "radiator_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (0.021786522, 0.0013189324, 0.25830007)
+            float3 physics:diagonalInertia = (0.39555597, 0.54534346, 0.9328348)
+            bool physics:kinematicEnabled = 0
+            float physics:mass = 17.078
+            quatf physics:principalAxes = (0.47604108, 0.5233796, 0.47695926, 0.521506)
+            bool physics:rigidBodyEnabled = 1
+
+            over "radiator_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+            }
+        }
+    }
+}
+
