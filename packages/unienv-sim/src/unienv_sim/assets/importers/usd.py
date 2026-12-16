@@ -358,7 +358,7 @@ class _Reader:
         for target, owner in _joint_targets(p, self.stage, self.prims):
             if owner is None:
                 # A fixed link can be a joint endpoint without a rigid-body schema.
-                if target and target.IsA(g.Xformable):
+                if target and target.IsA(g.Xformable) and target.GetPath() not in self.link_names:
                     self.add_link(target, names)
             elif owner in self.frames and owner not in reflected_endpoints:
                 body = self.stage.GetPrimAtPath(owner)

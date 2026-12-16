@@ -278,3 +278,38 @@ def test_isolated_reflection_keeps_previous_ir(monkeypatch, disabled_joint):
     assert ir.provenance.importer_version == '19'
     monkeypatch.setattr(usd, '_reflected_rotation', lambda *_: None)
     assert _ir_document(usd.read_stage(stage)) == _ir_document(ir)
+
+
+def _shared_fixed_endpoint():
+    pytest.importorskip('pxr.Usd')
+    from pxr import Usd, UsdGeom as G, UsdPhysics as P
+
+    stage = Usd.Stage.CreateInMemory()
+    G.SetStageMetersPerUnit(stage, 1.)
+    G.SetStageUpAxis(stage, 'Z')
+    base = G.Xform.Define(stage, '/Mount')
+    for name in ('Left', 'Right'):
+        body = G.Xform.Define(stage, '/' + name)
+        P.RigidBodyAPI.Apply(body.GetPrim())
+        joint = P.RevoluteJoint.Define(stage, '/Hinge' + name)
+        joint.CreateBody0Rel().SetTargets([base.GetPath()])
+        joint.CreateBody1Rel().SetTargets([body.GetPath()])
+    return stage
+
+
+def test_shared_nonrigid_endpoint_is_added_once(monkeypatch):
+    from unienv_sim.assets.importers import usd
+
+    stage = _shared_fixed_endpoint()
+    add_link = usd._Reader.add_link
+    seen = []
+
+    def record(reader, prim, names):
+        seen.append(prim.GetName())
+        return add_link(reader, prim, names)
+
+    monkeypatch.setattr(usd._Reader, 'add_link', record)
+    ir = usd.read_stage(stage)
+    assert seen.count('Mount') == 1
+    assert [link.name for link in ir.links].count('Mount') == 1
+    assert {j.child for j in ir.joints if j.parent == 'Mount'} == {'Left', 'Right'}
