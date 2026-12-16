@@ -1,0 +1,75 @@
+id = "fixtures/artvip/loft_bed_with_desk_bed_and_table006"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_bed_and_table_006.usd" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table006/source/model_bed_and_table_006.usd"
+"source/resource/img/0392f7e5670de79ebc49926adf3e3dbd.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table006/source/resource/img/0392f7e5670de79ebc49926adf3e3dbd.png"
+"source/resource/img/07e39e45f0c76ab147f5bb9b120fc050.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table006/source/resource/img/07e39e45f0c76ab147f5bb9b120fc050.png"
+"source/resource/img/27a3cb7250da99978eebfb140269070c.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table006/source/resource/img/27a3cb7250da99978eebfb140269070c.png"
+"source/resource/img/393bb4da8d0cbb51a242b117a2868e40.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table006/source/resource/img/393bb4da8d0cbb51a242b117a2868e40.png"
+"source/resource/img/4da47624e557a2a50289d00f4c6f9a48.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table006/source/resource/img/4da47624e557a2a50289d00f4c6f9a48.png"
+"source/resource/img/62fb367850a808643b3943749186f849.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table006/source/resource/img/62fb367850a808643b3943749186f849.png"
+"source/resource/img/6614d75e8dc14e382c32d77b41bf2c4c.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table006/source/resource/img/6614d75e8dc14e382c32d77b41bf2c4c.png"
+"source/resource/img/833c564687bd022ba40f82f7f68288a6.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table006/source/resource/img/833c564687bd022ba40f82f7f68288a6.png"
+"source/resource/img/838a74cfd415af576e959295af25b410.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table006/source/resource/img/838a74cfd415af576e959295af25b410.png"
+"source/resource/img/9d93a278ed28969d461418906e73b0d4.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table006/source/resource/img/9d93a278ed28969d461418906e73b0d4.png"
+"source/resource/img/f36a8bf7a466a2ef00fe311b656c72b0.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table006/source/resource/img/f36a8bf7a466a2ef00fe311b656c72b0.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table006/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table006/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP loft_bed_with_desk_bed_and_table006, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. 2 loose part groups welded to the main body at their authored pose (E_bed_22): E_blanket_65 (blanket), E_pillow_121 (pillow). Payload items are not separable in this package. Collisions between welded E_blanket_65 and the other bodies of its welded island filtered, as for one rigid part. Collisions between welded E_pillow_121 and the other bodies of its welded island filtered, as for one rigid part. Original visual geometry retained. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 44. Source SDF collider replaced by 231 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/large_furniture/loft_bed_with_desk/bed%20and%20table006"
+source_id = "loft_bed_with_desk_bed_and_table006"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "c4e1e8f8b66368c0e668aaddd077b116afb81249871a130d845b408f2bfdcc26"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+assembly_notes = ["2 loose part groups welded to the main body at their authored pose (E_bed_22): E_blanket_65 (blanket), E_pillow_121 (pillow). Payload items are not separable in this package.", "Collisions between welded E_blanket_65 and the other bodies of its welded island filtered, as for one rigid part", "Collisions between welded E_pillow_121 and the other bodies of its welded island filtered, as for one rigid part"]
+convex_shortcuts = 44
+disabled_colliders = ["root/E_door_1/E_Component52_10/P_f19fd1e30201d315", "root/E_door_1/E_Component52_10/P_2db52f6581846315", "root/E_door_1/E_Component51_11/P_12b162116f03ac26", "root/E_door_1/E_Component51_11/P_75ade51deeade426", "root/E_door_1/E_Component200_12/P_8f3070cc8955ac26", "root/E_door_1/E_Component200_12/P_2175cfb7fb8dac26", "root/E_door_1/E_Component146_2/P_ebe7e53220bb7315", "root/E_door_1/E_Component148_3/P_9ac024917a7bd315", "root/E_door_1/E_Component149_4/P_acb9e2714de3d315", "root/E_door_1/E_Component150_5/P_96ac358952b67315", "root/E_door_1/E_Component151_6/P_5cf42602583d315", "root/E_door_1/E_Component152_7/P_d4c0948b72c3d315", "root/E_door_1/E_Component153_8/P_6b26dc301a9ed315", "root/E_door_1/E_handle_9/P_268772078f47d315", "root/E_door_1_13/E_Component66_14/P_2acc53b23721b826", "root/E_door_1_13/E_Component71_15/P_aeb18667c573ac26", "root/E_door_1_13/E_Component72_16/P_9b2e7b318ceb6426", "root/E_door_1_13/E_Component69_17/P_a174e7d747382c26", "root/E_door_1_13/E_Component70_18/P_9a2379ca6dbfac26", "root/E_door_1_13/E_Component67_19/P_6ce7f25599c9ec26", "root/E_door_1_13/E_Component68_20/P_fe6fff0330f4bc26", "root/E_door_1_13/E_Component63_21/P_3fff7cf99003ac26", "root/E_bed_22/E_Component58_23/P_ebe21b706bedac26", "root/E_bed_22/E_Component55_24/P_7fb94975b3c3ac26", "root/E_bed_22/E_Component54_25/P_850e7f885cd66c26", "root/E_bed_22/E_Component60_26/P_7bfe3bdc6212c26", "root/E_bed_22/E_Component61_27/P_779a7729224b5e26", "root/E_bed_22/E_Component59_28/P_f2575df289f3ac26", "root/E_bed_22/E_Component56_29/P_4da38c2c69af4826", "root/E_bed_22/E_Component56_30/P_522bb461dc367506", "root/E_bed_22/E_Component53_31/P_f5eafdadb1fac26", "root/E_bed_22/E_Component57_32/P_3d345ea8e381e826", "root/E_bed_22/E_Component59_33/P_66152ffa79c3ac26", "root/E_bed_22/E_Component60_34/P_c31619329f102c26", "root/E_bed_22/E_Component233_35/P_8d8046900663ac26", "root/E_bed_22/E_Component232_36/P_baefac59e59bac26", "root/E_bed_22/E_Component230_37/P_8c84b1f6d11a1ce6", "root/E_bed_22/E_Component235_38/P_ac46cace224cc5e6", "root/E_bed_22/E_Component231_39/P_9060caaac357ac26", "root/E_bed_22/E_Component229_40/P_3a4a5faab543ac26", "root/E_bed_22/E_Component237_41/P_79e5471e2dfcc026", "root/E_bed_22/E_Component239_42/P_e2861320ec538538", "root/E_bed_22/E_Component231_43/P_d0aa987506549938", "root/E_bed_22/E_Component238_44/P_237b4802eff28738", "root/E_bed_22/E_Component232_45/P_1b7f0bb4c7f18538", "root/E_bed_22/E_Component228_46/P_1a91f87e82d7c538", "root/E_bed_22/E_Component230_47/P_1828385333e74538", "root/E_bed_22/E_Component225_48/P_6d8ef42b38aaa738", "root/E_bed_22/E_Component234_49/P_b436a2f43de30538", "root/E_bed_22/E_Component232_50/P_f2ccf1963636c538", "root/E_bed_22/E_Component227_51/P_3836612f9c3b8538", "root/E_bed_22/E_Component229_52/P_b62a15e4606b8538", "root/E_bed_22/E_cabinet_53/P_efb00ce4c5282538", "root/E_bed_22/E_cabinet_53/P_5be684eaff438538", "root/E_bed_22/E_Component84_54/P_b63929a58298a538", "root/E_bed_22/E_tabletop_55/P_4032377865c38538", "root/E_bed_22/E_ladder_107/E_Component20_108/P_7fa593c28e213759", "root/E_bed_22/E_ladder_107/E_Component24_109/P_bfe53b18ac84dcd9", "root/E_bed_22/E_ladder_107/E_Component22_110/P_5d0fe4ae13033759", "root/E_bed_22/E_ladder_107/E_Component17_111/P_ca6e57d43fc33759", "root/E_bed_22/E_ladder_107/E_Component23_112/P_6a9d45c5c573759", "root/E_bed_22/E_ladder_107/E_Component18_113/P_78afea27c2833759", "root/E_bed_22/E_ladder_107/E_Component21_114/P_15b27ed90716bf59", "root/E_bed_22/E_ladder_107/E_Component19_115/P_cda7cd02bd53e759", "root/E_door_2_57/E_Group_58/P_32eb51e4f29d0538", "root/E_door_2_57/E_handle_2_59/P_c58ca47ad3b243f8", "root/E_drawer_1_60/E_Group_61/P_c5de80eb02568538", "root/E_drawer_1_60/E_com_1_62/P_d5a090ce2bab8538", "root/E_drawer_1_60/E_handle_1_63/P_b32a7ccc9a118538"]
+
+[attribution.physics]
+mass_kg = 75.97351187707321
+unclamped_kg = 75.97351187707321
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('E_door_1', 'E_door_1_13')]. These parts may pass through each other when moved."
+collision_basis = "Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 44. Source SDF collider replaced by 231 CoACD convex pieces"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell wood, clamped to loft_bed_with_desk range [30, 220] kg"
+
+[metadata]
+noun = "loft bed"
+language_annotations = ["loft bed", "A dark metal loft bed with a ladder, storage and a wood-toned desk underneath. The pillow and blanket are fixed in place."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A dark metal loft bed with a ladder, storage and a wood-toned desk underneath. The pillow and blanket are fixed in place."

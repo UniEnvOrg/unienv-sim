@@ -1,0 +1,75 @@
+id = "fixtures/artvip/water_dispenser"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_water_dispenser.usd" = "intake:fixtures/artvip/water_dispenser/source/model_water_dispenser.usd"
+"source/resource/img/d846fda25545cb9059aa12fed2a8373d.png" = "intake:fixtures/artvip/water_dispenser/source/resource/img/d846fda25545cb9059aa12fed2a8373d.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/water_dispenser/source/resource/material.usd"
+"source/resource/v_69323/link_0_0.usd" = "intake:fixtures/artvip/water_dispenser/source/resource/v_69323/link_0_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP water_dispenser, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 2 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Wrapper edits: duplicate joint names made unique. 2 loose part groups welded to the main body at their authored pose (E_body_11): E_Teapot_01_93 (teapot), E_Teapot_02_88 (teapot). Payload items are not separable in this package. Collisions between welded E_Teapot_01_93 and the other bodies of its welded island filtered, as for one rigid part. Collisions between welded E_Teapot_02_88 and the other bodies of its welded island filtered, as for one rigid part. Original visual geometry retained. Source SDF collider replaced by 40 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/water%20dispenser/water_dispenser"
+source_id = "water_dispenser"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_water_dispenser.usd"]
+scripts_removed = []
+original_sha256 = "4d73bc0767cfdaf28829d1f14b6696252e39ab5ecf92145ec6724912a84cb873"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+assembly_notes = ["2 loose part groups welded to the main body at their authored pose (E_body_11): E_Teapot_01_93 (teapot), E_Teapot_02_88 (teapot). Payload items are not separable in this package.", "Collisions between welded E_Teapot_01_93 and the other bodies of its welded island filtered, as for one rigid part", "Collisions between welded E_Teapot_02_88 and the other bodies of its welded island filtered, as for one rigid part"]
+blocked_mdl_outputs = ["root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume", "root/materials/Tinted_Glass_R02.outputs:mdl:displacement", "root/materials/Tinted_Glass_R02.outputs:mdl:surface", "root/materials/Tinted_Glass_R02.outputs:mdl:volume"]
+disabled_colliders = ["root/E_body_11/P_d568f4443e2c10ce", "root/E_body_11/E_Displayscreen_22/P_12978dec08abc2dd", "root/E_Openthedoor_15/P_15c6b94f936bb4f8", "root/E_Openthedoorbelow_19/P_91de1aab50d247d8"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl", "./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Glass/Tinted_Glass_R02.mdl"]
+original_layer_sha256 = ["4d73bc0767cfdaf28829d1f14b6696252e39ab5ecf92145ec6724912a84cb873"]
+
+[attribution.mdl_preview_from]
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+"root/materials/Tinted_Glass_R02" = "preset:Tinted_Glass_R02"
+
+[attribution.renamed_joints]
+"root/E_Openthedoor_15/RevoluteJoint" = "E_Openthedoor_15_RevoluteJoint"
+"root/E_Openthedoorbelow_19/RevoluteJoint" = "E_Openthedoorbelow_19_RevoluteJoint"
+
+[attribution.physics]
+mass_kg = 53.114702282643485
+unclamped_kg = 53.114702282643485
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('E_Openthedoor_15', 'E_Openthedoorbelow_19')]. These parts may pass through each other when moved."
+collision_basis = "Source SDF collider replaced by 40 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to water_dispenser range [4, 60] kg"
+
+[metadata]
+noun = "water dispenser"
+language_annotations = ["water dispenser", "A white water dispenser with a raised control panel and two teapots fixed on top."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A white water dispenser with a raised control panel and two teapots fixed on top."
