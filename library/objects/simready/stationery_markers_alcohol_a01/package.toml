@@ -1,0 +1,83 @@
+id = "objects/simready/stationery_markers_alcohol_a01"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+"source/Textures/t_stationery_markers_alcohol_a_box_albedo.png" = "intake:objects/simready/stationery_markers_alcohol_a01/source/Textures/t_stationery_markers_alcohol_a_box_albedo.png"
+"source/Textures/t_stationery_markers_alcohol_a_box_normal.png" = "intake:objects/simready/stationery_markers_alcohol_a01/source/Textures/t_stationery_markers_alcohol_a_box_normal.png"
+"source/Textures/t_stationery_markers_alcohol_a_box_orm.png" = "intake:objects/simready/stationery_markers_alcohol_a01/source/Textures/t_stationery_markers_alcohol_a_box_orm.png"
+"source/Textures/t_stationery_markers_alcohol_a_box_rough.png" = "intake:objects/simready/stationery_markers_alcohol_a01/source/Textures/t_stationery_markers_alcohol_a_box_rough.png"
+"source/Textures/t_stationery_markers_alcohol_albedo.png" = "intake:objects/simready/stationery_markers_alcohol_a01/source/Textures/t_stationery_markers_alcohol_albedo.png"
+"source/Textures/t_stationery_markers_alcohol_color_albedo.png" = "intake:objects/simready/stationery_markers_alcohol_a01/source/Textures/t_stationery_markers_alcohol_color_albedo.png"
+"source/Textures/t_stationery_markers_alcohol_color_normal.png" = "intake:objects/simready/stationery_markers_alcohol_a01/source/Textures/t_stationery_markers_alcohol_color_normal.png"
+"source/Textures/t_stationery_markers_alcohol_color_orm.png" = "intake:objects/simready/stationery_markers_alcohol_a01/source/Textures/t_stationery_markers_alcohol_color_orm.png"
+"source/Textures/t_stationery_markers_alcohol_normal.png" = "intake:objects/simready/stationery_markers_alcohol_a01/source/Textures/t_stationery_markers_alcohol_normal.png"
+"source/Textures/t_stationery_markers_alcohol_orm.png" = "intake:objects/simready/stationery_markers_alcohol_a01/source/Textures/t_stationery_markers_alcohol_orm.png"
+"source/sm_stationery_markers_alcohol_a01_simready_01.usd" = "intake:objects/simready/stationery_markers_alcohol_a01/source/sm_stationery_markers_alcohol_a01_simready_01.usd"
+
+[licenses]
+"**" = "CC-BY-4.0"
+
+[attribution]
+text = "NVIDIA Physical AI SimReady Warehouse OpenUSD Dataset, NVIDIA Corporation, CC BY 4.0. UniEnv authored a standing wrapper, inertia and dry contact. Enabled rigid body dynamics. Estimated mass. Source physics material references an online library not covered by the dataset; default contact material used. MDL references removed; materials approximated by UsdPreviewSurface. Original visual geometry retained. Collision simplified to one convex hull per pen and one for the holder (source has 74 collider meshes)."
+source = "https://huggingface.co/datasets/nvidia/PhysicalAI-SimReady-Warehouse-01/blob/c7fe115cb79c7ddbd0532630d7768b5736b0ecc4/Props/general/HandManipulation/stationery_markers_alcohol_a/sm_stationery_markers_alcohol_a01_simready_01.usd"
+source_id = "sm_stationery_markers_alcohol_a01_simready_01"
+notices = ["NOTICE"]
+license_source = "https://huggingface.co/datasets/nvidia/PhysicalAI-SimReady-Warehouse-01/blob/c7fe115cb79c7ddbd0532630d7768b5736b0ecc4/README.md"
+modified = ["asset.usda", "source/sm_stationery_markers_alcohol_a01_simready_01.usd"]
+scripts_removed = []
+original_sha256 = "5cde36079f3c6ea16bbea576516d2a905254028bdd883efc0da0e8e455b4bb02"
+source_up = "Z"
+yaw_deg = 90.0
+drives_removed = 0
+world_anchors = 0
+collapsed_datums = 0
+joints_swapped = 0
+source_meters_per_unit = 1.0
+blocked_mdl_outputs = ["RootNode/Materials/opaque__plastic__unique_markers_alcohol_detail_a.outputs:mdl:displacement", "RootNode/Materials/opaque__plastic__unique_markers_alcohol_detail_a.outputs:mdl:surface", "RootNode/Materials/opaque__plastic__unique_markers_alcohol_detail_a.outputs:mdl:volume", "RootNode/Materials/opaque__plastic__unique_markers_alcohol_tip_a.outputs:mdl:displacement", "RootNode/Materials/opaque__plastic__unique_markers_alcohol_tip_a.outputs:mdl:surface", "RootNode/Materials/opaque__plastic__unique_markers_alcohol_tip_a.outputs:mdl:volume", "RootNode/Materials/opaque__plastic__unique_markers_alcohol_body_a.outputs:mdl:displacement", "RootNode/Materials/opaque__plastic__unique_markers_alcohol_body_a.outputs:mdl:surface", "RootNode/Materials/opaque__plastic__unique_markers_alcohol_body_a.outputs:mdl:volume", "RootNode/Materials/opaque__plastic__unique_markers_alcohol_box_a.outputs:mdl:displacement", "RootNode/Materials/opaque__plastic__unique_markers_alcohol_box_a.outputs:mdl:surface", "RootNode/Materials/opaque__plastic__unique_markers_alcohol_box_a.outputs:mdl:volume", "RootNode/Materials/trans__plastic__unique_markers_alcohol_box_a.outputs:mdl:displacement", "RootNode/Materials/trans__plastic__unique_markers_alcohol_box_a.outputs:mdl:surface", "RootNode/Materials/trans__plastic__unique_markers_alcohol_box_a.outputs:mdl:volume"]
+marker_hulls = 13
+disabled_colliders = ["RootNode/Geometry/sm_stationery_markers_alcohol_yellow_green_a01_01/sm_stationery_markers_alcohol_yellow_green_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_yellow_green_a01_01/sm_stationery_markers_alcohol_yellow_green_a01_tip_01", "RootNode/Geometry/sm_stationery_markers_alcohol_yellow_green_a01_01/sm_cap_a01_01/sm_cap_a01_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_yellow_green_a01_01/sm_cap_a01_01/sm_cap_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_yellow_green_a01_01/sm_cap_a02_01/sm_cap_a02_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_yellow_green_a01_01/sm_cap_a02_01/sm_cap_a02_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_violet_a01_01/sm_cap_a01_01/sm_cap_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_violet_a01_01/sm_cap_a01_01/sm_cap_a01_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_violet_a01_01/sm_stationery_markers_alcohol_violet_a01_tip_01", "RootNode/Geometry/sm_stationery_markers_alcohol_violet_a01_01/sm_cap_a02_01/sm_cap_a02_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_violet_a01_01/sm_cap_a02_01/sm_cap_a02_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_violet_a01_01/sm_stationery_markers_alcohol_violet_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_vermilion_a01_01/sm_stationery_markers_alcohol_vermilion_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_vermilion_a01_01/sm_stationery_markers_alcohol_vermilion_a01_tip_01", "RootNode/Geometry/sm_stationery_markers_alcohol_vermilion_a01_01/sm_cap_a01_01/sm_cap_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_vermilion_a01_01/sm_cap_a01_01/sm_cap_a01_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_vermilion_a01_01/sm_cap_a02_01/sm_cap_a02_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_vermilion_a01_01/sm_cap_a02_01/sm_cap_a02_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_ultramarine_a01_01/sm_stationery_markers_alcohol_ultramarine_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_ultramarine_a01_01/sm_stationery_markers_alcohol_ultramarine_a01_tip_01", "RootNode/Geometry/sm_stationery_markers_alcohol_ultramarine_a01_01/sm_cap_a01_01/sm_cap_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_ultramarine_a01_01/sm_cap_a01_01/sm_cap_a01_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_ultramarine_a01_01/sm_cap_a02_01/sm_cap_a02_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_ultramarine_a01_01/sm_cap_a02_01/sm_cap_a02_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_prussian_blue_a01_01/sm_stationery_markers_alcohol_prussian_blue_a01_tip_01", "RootNode/Geometry/sm_stationery_markers_alcohol_prussian_blue_a01_01/sm_stationery_markers_alcohol_prussian_blue_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_prussian_blue_a01_01/sm_cap_a01_01/sm_cap_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_prussian_blue_a01_01/sm_cap_a01_01/sm_cap_a01_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_prussian_blue_a01_01/sm_cap_a02_01/sm_cap_a02_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_prussian_blue_a01_01/sm_cap_a02_01/sm_cap_a02_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_pink_a01_01/sm_stationery_markers_alcohol_pink_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_pink_a01_01/sm_stationery_markers_alcohol_pink_a01_tip_01", "RootNode/Geometry/sm_stationery_markers_alcohol_pink_a01_01/sm_cap_a01_01/sm_cap_a01_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_pink_a01_01/sm_cap_a01_01/sm_cap_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_pink_a01_01/sm_cap_a02_01/sm_cap_a02_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_pink_a01_01/sm_cap_a02_01/sm_cap_a02_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_light_blue_a01_01/sm_stationery_markers_alcohol_light_blue_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_light_blue_a01_01/sm_stationery_markers_alcohol_light_blue_a01_tip_01", "RootNode/Geometry/sm_stationery_markers_alcohol_light_blue_a01_01/sm_cap_a01_01/sm_cap_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_light_blue_a01_01/sm_cap_a01_01/sm_cap_a01_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_light_blue_a01_01/sm_cap_a02_01/sm_cap_a02_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_light_blue_a01_01/sm_cap_a02_01/sm_cap_a02_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_lemon_yellow_a01_01/sm_stationery_markers_alcohol_lemon_yellow_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_lemon_yellow_a01_01/sm_stationery_markers_alcohol_lemon_yellow_a01_tip_01", "RootNode/Geometry/sm_stationery_markers_alcohol_lemon_yellow_a01_01/sm_cap_a01_01/sm_cap_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_lemon_yellow_a01_01/sm_cap_a01_01/sm_cap_a01_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_lemon_yellow_a01_01/sm_cap_a02_01/sm_cap_a02_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_lemon_yellow_a01_01/sm_cap_a02_01/sm_cap_a02_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_forest_green_a01_01/sm_stationery_markers_alcohol_forest_green_a01_tip_01", "RootNode/Geometry/sm_stationery_markers_alcohol_forest_green_a01_01/sm_stationery_markers_alcohol_forest_green_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_forest_green_a01_01/sm_cap_a01_01/sm_cap_a01_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_forest_green_a01_01/sm_cap_a01_01/sm_cap_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_forest_green_a01_01/sm_cap_a02_01/sm_cap_a02_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_forest_green_a01_01/sm_cap_a02_01/sm_cap_a02_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_chrome_orange_a01_01/sm_stationery_markers_alcohol_chrome_orange_a01_tip_01", "RootNode/Geometry/sm_stationery_markers_alcohol_chrome_orange_a01_01/sm_stationery_markers_alcohol_chrome_orange_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_chrome_orange_a01_01/sm_cap_a01_01/sm_cap_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_chrome_orange_a01_01/sm_cap_a01_01/sm_cap_a01_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_chrome_orange_a01_01/sm_cap_a02_01/sm_cap_a02_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_chrome_orange_a01_01/sm_cap_a02_01/sm_cap_a02_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_burnt_sienna_a01_01/sm_stationery_markers_alcohol_burnt_sienna_a01_tip_01", "RootNode/Geometry/sm_stationery_markers_alcohol_burnt_sienna_a01_01/sm_stationery_markers_alcohol_burnt_sienna_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_burnt_sienna_a01_01/sm_cap_a01_01/sm_cap_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_burnt_sienna_a01_01/sm_cap_a01_01/sm_cap_a01_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_burnt_sienna_a01_01/sm_cap_a02_01/sm_cap_a02_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_burnt_sienna_a01_01/sm_cap_a02_01/sm_cap_a02_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_box_a01_01/sm_stationery_markers_alcohol_box_a01_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_box_a01_01/sm_stationery_markers_alcohol_box_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_forest_green_a01_02/sm_stationery_markers_alcohol_forest_green_a01_tip_01", "RootNode/Geometry/sm_stationery_markers_alcohol_forest_green_a01_02/sm_stationery_markers_alcohol_forest_green_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_forest_green_a01_02/sm_cap_a01_01/sm_cap_a01_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_forest_green_a01_02/sm_cap_a01_01/sm_cap_a01_body_01", "RootNode/Geometry/sm_stationery_markers_alcohol_forest_green_a01_02/sm_cap_a02_01/sm_cap_a02_detail_01", "RootNode/Geometry/sm_stationery_markers_alcohol_forest_green_a01_02/sm_cap_a02_01/sm_cap_a02_body_01"]
+removed_physics_references = ["RootNode/Materials/physics_plastic: omniverse://simready.ov.nvidia.com/NVIDIA/Assets/simready_content/materials/physics/physics_plastic.usda"]
+layer_sha256 = ["sm_stationery_markers_alcohol_a01_simready_01.usd: 5cde36079f3c6ea16bbea576516d2a905254028bdd883efc0da0e8e455b4bb02 -> 2b72ea446eaa5ffee7d3273787880b53758bd87e5e4ed68b9de79240d3f40c52"]
+mdl_paths_removed = ["OmniPBR.mdl", "OmniPBR.mdl", "OmniPBR.mdl", "OmniPBR.mdl", "OmniGlass.mdl"]
+original_layer_sha256 = ["5cde36079f3c6ea16bbea576516d2a905254028bdd883efc0da0e8e455b4bb02"]
+
+[attribution.mdl_preview_from]
+"RootNode/Materials/opaque__plastic__unique_markers_alcohol_detail_a" = "omnipbr-inputs"
+"RootNode/Materials/opaque__plastic__unique_markers_alcohol_tip_a" = "omnipbr-inputs"
+"RootNode/Materials/opaque__plastic__unique_markers_alcohol_body_a" = "omnipbr-inputs"
+"RootNode/Materials/opaque__plastic__unique_markers_alcohol_box_a" = "omnipbr-inputs"
+"RootNode/Materials/trans__plastic__unique_markers_alcohol_box_a" = "omnipbr-inputs"
+
+[attribution.physics]
+mass_kg = 0.38892384125770774
+unclamped_kg = 0.38892384125770774
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Collision simplified to one convex hull per pen and one for the holder (source has 74 collider meshes)"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to marker_pen range [0.005, 1] kg"
+
+[metadata]
+noun = "marker set"
+language_annotations = ["marker set", "marker set with twelve white pens, multicoloured caps and a clear case with a pale green band"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "marker set with twelve white pens, multicoloured caps and a clear case with a pale green band"
