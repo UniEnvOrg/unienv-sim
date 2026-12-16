@@ -565,6 +565,70 @@ def test_artvip_reflected_convex_hull_bakes_points_without_decomposition():
     assert np.allclose(sorted(map(tuple, actual)), sorted(map(tuple, expected)))
 
 
+@pytest.mark.parametrize('scale', [(-1., 1., 1.), (-1., -1., -1.), (1., 1., 1.)])
+def test_artvip_compensated_hull_preserves_world_geometry(scale):
+    import numpy as np
+    from _bulk_artvip import replace_colliders
+    points = [(0., 0., 0.), (.25, 0., 0.), (.25, .5, 0.), (.25, .5, .125)]
+    stage, body, child, source = _panel(points)
+    source.GetFaceVertexCountsAttr().Set([3] * 4)
+    source.GetFaceVertexIndicesAttr().Set([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3])
+    body.AddTranslateOp().Set((1., 2., 3.))
+    body.AddScaleOp().Set(scale)
+    child.AddScaleOp().Set((-1., 1., 1.))  # A3 always generates a replacement here.
+    stats = {}
+    assert replace_colliders(stage, stats=stats)[1] == 1
+    piece = Geom.Mesh.Get(stage, '/body/UniEnvConvex_0000')
+    mirrored = np.prod(scale) < 0
+    assert stats.get('collider_reflection_compensated', []) == (['body/UniEnvConvex_0000'] if mirrored else [])
+    assert len(piece.GetOrderedXformOps()) == int(mirrored)
+    cache = Geom.XformCache()
+    world = cache.GetLocalToWorldTransform(piece.GetPrim())
+    assert world.GetDeterminant3() > 0
+    old = cache.GetLocalToWorldTransform(source.GetPrim())
+    before = sorted(tuple(old.Transform(Gf.Vec3d(p))) for p in points)
+    after = sorted(tuple(world.Transform(Gf.Vec3d(p))) for p in piece.GetPointsAttr().Get())
+    np.testing.assert_allclose(after, before, atol=1e-12, rtol=0)
+
+
+def test_artvip_compensated_source_hull_is_exact_guide_sibling():
+    from pxr import UsdShade
+    from _bulk_artvip import replace_colliders
+    points = [(0., 0., 0.), (.25, 0., 0.), (.25, .5, 0.), (.25, .5, .125)]
+    stage, body, _, source = _panel(points)
+    body.AddScaleOp().Set((-1., 1., 1.))
+    source.AddTranslateOp().Set((.2, .3, .4))
+    source.AddScaleOp().Set((2., 3., 4.))
+    source.GetFaceVertexCountsAttr().Set([3] * 4)
+    source.GetFaceVertexIndicesAttr().Set([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3])
+    material = UsdShade.Material.Define(stage, '/Contact')
+    Physics.MaterialAPI.Apply(material.GetPrim())
+    UsdShade.MaterialBindingAPI.Apply(source.GetPrim()).Bind(material, materialPurpose='physics')
+    transform = source.GetLocalTransformation()
+    stats = {}
+    assert replace_colliders(stage, stats=stats) == ({'/body/child/panel': 'convexHull'}, 1, {}, {})
+    assert stats['compensated_source_colliders'] == ['body/child/panel']
+    path, = stats['collider_reflection_compensated']
+    copy = Geom.Mesh.Get(stage, '/' + path)
+    assert copy.GetPrim().GetParent() == source.GetPrim().GetParent()
+    assert source.GetLocalTransformation() == transform and source.GetPurposeAttr().Get() == 'default'
+    assert list(map(tuple, source.GetPointsAttr().Get())) == points
+    assert not Physics.CollisionAPI(source).GetCollisionEnabledAttr().Get()
+    assert copy.GetPurposeAttr().Get() == 'guide' and Physics.CollisionAPI(copy).GetCollisionEnabledAttr().Get()
+    assert Physics.MeshCollisionAPI(copy).GetApproximationAttr().Get() == 'convexHull'
+    bound, _ = UsdShade.MaterialBindingAPI(copy.GetPrim()).ComputeBoundMaterial('physics')
+    assert bound.GetPath() == material.GetPath()
+    assert copy.GetFaceVertexCountsAttr().Get() == source.GetFaceVertexCountsAttr().Get()
+    assert copy.GetFaceVertexIndicesAttr().Get() == source.GetFaceVertexIndicesAttr().Get()
+    cache = Geom.XformCache()
+    old = cache.GetLocalToWorldTransform(source.GetPrim())
+    new = cache.GetLocalToWorldTransform(copy.GetPrim())
+    assert old.GetDeterminant3() < 0 < new.GetDeterminant3()
+    for a, b in zip(points, copy.GetPointsAttr().Get(), strict=True):
+        assert Gf.Vec3d(a) == -Gf.Vec3d(b)
+        assert old.Transform(Gf.Vec3d(a)) == new.Transform(Gf.Vec3d(b))
+
+
 @pytest.mark.parametrize('meters', [1., .01])
 def test_flat_square_shell_has_positive_margin_after_usd_rounding(meters):
     import numpy as np

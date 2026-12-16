@@ -550,7 +550,8 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
                     static_slabs = planar_colliders(stage, stats)
                 replaced, count, slabs, baked = replace_colliders(
                     stage, stats=stats, static_slabs=static_slabs,
-                    static_frame=placement if static else None, retry_coacd=warehouse is None)
+                    static_frame=placement if static else None, retry_coacd=warehouse is None,
+                    compensate_reflections=warehouse is None)
         finally:
             # Keep measurements from processed parts even if a later
             # part fails volume validation or decomposition.
@@ -584,15 +585,23 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
         shortcuts = stats.get('convex_shortcuts', 0)
         if shortcuts:
             basis.append(f'Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): {shortcuts}')
-        decomposed = count - planar - lossless - shortcuts - len(stats.get('budget_hulls', ()))
+        copies = stats.get('compensated_source_colliders', ())
+        decomposed = count - planar - lossless - shortcuts - len(copies) - len(stats.get('budget_hulls', ()))
         if decomposed:
-            modes = {mode for path, mode in replaced.items() if path not in slabs and not baked.get(path)}
+            modes = {mode for path, mode in replaced.items()
+                     if path not in slabs and not baked.get(path) and path[1:] not in copies}
             kind = 'SDF' if modes == {'sdf'} else 'non-convex'
             basis.append(f'Source {kind} collider replaced by {decomposed} CoACD convex pieces')
         if planar:
             changes['planar_colliders'] = [p.removeprefix('/') for p, n in slabs.items() if n]
             unit = 'piece' if planar == 1 else 'pieces'
             basis.append(f'Source planar collider replaced by a 2 mm slab ({planar} convex {unit})')
+        if stats.get('collider_reflection_compensated'):
+            basis.append('Collision hulls under mirrored bodies are authored with a compensating point reflection '
+                         'so every simulator sees positive shape scale; world geometry unchanged')
+            if copies:
+                basis.append(f'{len(copies)} source convex-hull colliders replaced by exact compensated copies; '
+                             'the source meshes remain visual-only: ' + ', '.join(copies))
         physics['collision_basis'] = '. '.join(basis)
     layer.Save()
     if stage.GetCompositionErrors():

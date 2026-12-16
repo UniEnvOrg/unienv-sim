@@ -198,14 +198,53 @@ def _pieces(shape, stats=None, *, seed=42):
         yield hull
 
 
-def author_hull(stage, link, index, hull):
+def _author_points(piece, points, compensation):
+    # UsdPhysics decomposes a reflected world transform as three negative
+    # meshScale values, which Newton refuses. Cancel the sign twice, in
+    # the innermost frame, without changing world vertices or face order.
+    points = np.asarray(points, dtype=np.float32)
+    if compensation is not None:
+        piece.AddScaleOp().Set((-1., -1., -1.))
+        points = -points
+        compensation.setdefault('collider_reflection_compensated', []).append(str(piece.GetPath())[1:])
+    piece.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(points))
+
+
+def _copy_reflected_hull(prim, stats):
+    """Preserve the source as a visual; give physics an exact guide sibling."""
+    from pxr import UsdShade
+    mesh = Geom.Mesh(prim)
+    path = prim.GetPath().ReplaceName('UniEnvCompensated_' + prim.GetName())
+    stage = prim.GetStage()
+    if stage.GetPrimAtPath(path):
+        raise ValueError(f'Collision piece name already in use: {path}')
+    piece = Geom.Mesh.Define(stage, path)
+    piece.CreatePurposeAttr(Geom.Tokens.guide)
+    piece.CreateSubdivisionSchemeAttr(Geom.Tokens.none)
+    if mesh.GetOrderedXformOps():
+        piece.AddTransformOp().Set(mesh.GetLocalTransformation())
+    piece.SetResetXformStack(mesh.GetResetXformStack())
+    _author_points(piece, mesh.GetPointsAttr().Get(), stats)
+    piece.CreateFaceVertexCountsAttr(mesh.GetFaceVertexCountsAttr().Get())
+    piece.CreateFaceVertexIndicesAttr(mesh.GetFaceVertexIndicesAttr().Get())
+    piece.CreateOrientationAttr(mesh.GetOrientationAttr().Get())
+    Physics.CollisionAPI.Apply(piece.GetPrim()).CreateCollisionEnabledAttr(True)
+    Physics.MeshCollisionAPI.Apply(piece.GetPrim()).CreateApproximationAttr('convexHull')
+    material, _ = UsdShade.MaterialBindingAPI(prim).ComputeBoundMaterial('physics')
+    if material:
+        UsdShade.MaterialBindingAPI.Apply(piece.GetPrim()).Bind(material, materialPurpose='physics')
+    Physics.CollisionAPI(prim).CreateCollisionEnabledAttr(False)
+    stats.setdefault('compensated_source_colliders', []).append(str(prim.GetPath())[1:])
+
+
+def author_hull(stage, link, index, hull, *, compensation=None):
     path = link.GetPath().AppendChild(f'UniEnvConvex_{index:04d}')
     if stage.GetPrimAtPath(path):
         raise ValueError(f'Collision piece name already in use: {path}')
     piece = Geom.Mesh.Define(stage, path)
     piece.CreatePurposeAttr(Geom.Tokens.guide)
     piece.CreateSubdivisionSchemeAttr(Geom.Tokens.none)
-    piece.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(np.asarray(hull.vertices, dtype=np.float32)))
+    _author_points(piece, hull.vertices, compensation)
     piece.CreateFaceVertexCountsAttr([3] * len(hull.faces))
     piece.CreateFaceVertexIndicesAttr(hull.faces.ravel().tolist())
     Physics.CollisionAPI.Apply(piece.GetPrim()).CreateCollisionEnabledAttr(True)
@@ -367,11 +406,13 @@ def _fit_part(prim, shape, planar, stats, retry_coacd):
         return [hull]
 
 
-def replace_colliders(stage, *, stats=None, static_slabs=(), static_frame=None, retry_coacd=False):
+def replace_colliders(stage, *, stats=None, static_slabs=(), static_frame=None, retry_coacd=False,
+                      compensate_reflections=True):
     if stats is None:
         stats = {}
     cache = Geom.XformCache()
     pending = []
+    copies = []
     active = defaultdict(list)
     by_link = defaultdict(list)
     for prim in stage.Traverse():
@@ -394,7 +435,11 @@ def replace_colliders(stage, *, stats=None, static_slabs=(), static_frame=None, 
             continue
         approx = prim.GetAttribute('physics:approximation').Get() or 'none'
         result = _collider(Geom.Mesh(prim), link, cache, approx, stats)
-        if result is not None:
+        if result is None:
+            if (compensate_reflections and approx == 'convexHull'
+                    and cache.GetLocalToWorldTransform(prim).GetDeterminant3() < 0):
+                copies.append(prim)
+        else:
             parts, planar, reflected = result
             groups = []
             for shape, convex in parts:
@@ -408,9 +453,10 @@ def replace_colliders(stage, *, stats=None, static_slabs=(), static_frame=None, 
     replaced, slabs, baked = {}, {}, {}
     for prim, link, approx, groups, planar, reflected, convex in pending:
         start = count
+        mirrored = compensate_reflections and cache.GetLocalToWorldTransform(link).GetDeterminant3() < 0
         for hulls in groups:
             for hull in hulls:
-                author_hull(stage, link, count, hull)
+                author_hull(stage, link, count, hull, compensation=stats if mirrored else None)
                 count += 1
         Physics.CollisionAPI(prim).CreateCollisionEnabledAttr(False)
         path = str(prim.GetPath())
@@ -419,4 +465,9 @@ def replace_colliders(stage, *, stats=None, static_slabs=(), static_frame=None, 
             slabs[path] = count - start
         if reflected:
             baked[path] = not planar and convex
+    # One for one: retain budget accounting and existing piece numbering.
+    for prim in copies:
+        _copy_reflected_hull(prim, stats)
+        replaced[str(prim.GetPath())] = 'convexHull'
+        count += 1
     return replaced, count, slabs, baked
