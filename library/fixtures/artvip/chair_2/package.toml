@@ -1,0 +1,71 @@
+id = "fixtures/artvip/chair_2"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_chair_2.usd" = "intake:fixtures/artvip/chair_2/source/model_chair_2.usd"
+"source/resource/img/0760c406ac536d9eced5f72d108446fd.png" = "intake:fixtures/artvip/chair_2/source/resource/img/0760c406ac536d9eced5f72d108446fd.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/chair_2/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/chair_2/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP chair_2, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). 2 unbound source MDL materials deactivated (unused by any geometry). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. CoACD timeout on root/E_body_2/P_6f7e3f49fb8e9281; retried on a 1912-face decimated copy. Source SDF collider replaced by 18 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/chair/chair_2"
+source_id = "chair_2"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_chair_2.usd"]
+scripts_removed = []
+original_sha256 = "42d92d9eb510b1d5071fd12766bbd9f634a6b9bcd1b287d738f6852d793d2199"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+deactivated_mdl_materials = ["root/materials/Metal_Ceramic_Brakes_Clean", "root/materials/Metal_Ceramic_Brakes_Dark"]
+blocked_mdl_outputs = ["root/materials/Pristine_Metal_Black_Paint.outputs:mdl:displacement", "root/materials/Pristine_Metal_Black_Paint.outputs:mdl:surface", "root/materials/Pristine_Metal_Black_Paint.outputs:mdl:volume"]
+budget_notes = ["CoACD timeout on root/E_body_2/P_6f7e3f49fb8e9281; retried on a 1912-face decimated copy"]
+disabled_colliders = ["root/E_leg1_1/P_fac2b68435c63978", "root/E_body_2/P_6f7e3f49fb8e9281", "root/E_body_2/backrest/P_5e99ba55e4b65281", "root/E_cushion_3/P_9ac0e97989bf8281", "root/E_cushion_3/P_78651a782bf1ba81"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Automotive/Imperfect/Metal/Metal_Ceramic_Brakes_Clean.mdl", "./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Automotive/Imperfect/Metal/Metal_Ceramic_Brakes_Dark.mdl", "./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Automotive/Pristine/Metal/Pristine_Metal_Black_Paint.mdl"]
+original_layer_sha256 = ["42d92d9eb510b1d5071fd12766bbd9f634a6b9bcd1b287d738f6852d793d2199"]
+
+[attribution.mdl_preview_from]
+"root/materials/Pristine_Metal_Black_Paint" = "preset:Pristine_Metal_Black_Paint"
+
+[attribution.physics]
+mass_kg = 3.9945826233260693
+unclamped_kg = 3.9945826233260693
+mass_distribution = "Integrated solid collider volumes; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "CoACD timeout on root/E_body_2/P_6f7e3f49fb8e9281; retried on a 1912-face decimated copy. Source SDF collider replaced by 18 CoACD convex pieces"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid wood, clamped to chair range [2, 30] kg"
+
+[metadata]
+noun = "chair"
+language_annotations = ["chair", "A dark brown wooden folding chair with a slatted seat and backrest."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A dark brown wooden folding chair with a slatted seat and backrest."

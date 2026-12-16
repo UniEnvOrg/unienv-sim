@@ -1,0 +1,79 @@
+id = "fixtures/artvip/refrigerator_fridge_3"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_fridge_3.usda" = "intake:fixtures/artvip/refrigerator_fridge_3/source/model_fridge_3.usda"
+"source/resource/material.usda" = "intake:fixtures/artvip/refrigerator_fridge_3/source/resource/material.usda"
+"source/resource/v_0/link_default_0.usda" = "intake:fixtures/artvip/refrigerator_fridge_3/source/resource/v_0/link_default_0.usda"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP refrigerator_fridge_3, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. Omniverse scripting properties removed. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 3 from a UniEnv preset table). 2 unbound source MDL materials deactivated (unused by any geometry). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 2. Source SDF collider replaced by 268 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (3 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/refrigerator/fridge_3"
+source_id = "refrigerator_fridge_3"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_fridge_3.usda"]
+scripts_removed = ["./resource/refrigherator_control.py"]
+original_sha256 = "2b85e270b1283a21bed82fe624783daf11688d61b52d1e4d98204c01a7f5f71c"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 6
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+deactivated_mdl_materials = ["root/materials/Metal_Ceramic_Brakes_Clean", "root/materials/Metal_Ceramic_Brakes_Clean_01"]
+blocked_mdl_outputs = ["root/materials/Metal_Black_Paint.outputs:mdl:displacement", "root/materials/Metal_Black_Paint.outputs:mdl:surface", "root/materials/Metal_Black_Paint.outputs:mdl:volume", "root/materials/Aluminum_Anodized_Black.outputs:mdl:displacement", "root/materials/Aluminum_Anodized_Black.outputs:mdl:surface", "root/materials/Aluminum_Anodized_Black.outputs:mdl:volume", "root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume"]
+convex_shortcuts = 2
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+disabled_colliders = ["root/E_door1_1/E_drawer1_3/P_c7b2cb60ec1b640a", "root/E_door1_1/E_drawer2_4/P_68fa70b68ef8f80a", "root/E_door1_1/E_drawer3_5/P_b622befcfd9cb00a", "root/E_door1_1/E_drawer4_6/P_e60bb0b2fb35b80a", "root/E_door1_1/handle/P_d8556f288a64b80a", "root/E_body_8/E_light_15/P_6f4b45a156abd47e", "root/E_body_8/E_Group_9/P_8961e951809cd00a", "root/E_body_8/E_Group_9/P_dd96101e90c9a47e", "root/E_body_8/E_Group_9/P_714b68aab209a47e", "root/E_body_8/E_Group_9/P_73ddc0365396ffbe", "root/E_body_8/E_Group_9/P_48c2015da7b8e47e", "root/E_body_8/E_Group_9/P_ac34215a1e109c7e", "root/E_body_8/E_Group_9/P_f1332915c064e47e", "root/E_body_8/E_Group_9/P_8616213c3f9a47e", "root/E_body_8/E_Group_9/P_dfd764d500a7847e", "root/E_body_8/E_Group_9/P_9ad9b5fd4c69a47e", "root/E_body_8/E_shelf_10/P_8b207c125b41a47e", "root/E_body_8/E_shelf_10/P_968161410af4647e", "root/E_body_8/E_shelf_10/P_755ae4f67fd1a47e", "root/E_body_8/E_shelf_11/P_c7329aced8c9a47e", "root/E_body_8/E_shelf_11/P_2a9fbe496a01647e", "root/E_body_8/E_shelf_11/P_64ef50f972c9a47e", "root/E_body_8/E_shelf_12/P_2621366b0ebfa47e", "root/E_body_8/E_shelf_12/P_72a034da806d607e", "root/E_body_8/E_shelf_12/P_4b5655a2f389a47e", "root/E_body_8/E_shelf_13/P_82968a58db70a47e", "root/E_body_8/E_shelf_13/P_a459e66ee871a47e", "root/E_body_8/E_shelf_13/P_5a99477d91c9a47e", "root/E_body_8/E_shelf_14/P_912df29d6da1a47e", "root/E_body_8/E_shelf_14/P_c1ee3f68f7b7d47e", "root/E_drawer5_16/P_cd9d497fd8fa47e", "root/E_drawer5_16/P_9af2911f9fba10fb", "root/E_drawer6_17/P_834f6299076190fb", "root/E_drawer6_17/P_c3c9d6863a9a90fb", "root/E_drawer6_17/P_649f01f485b090fb", "root/E_door2_7/handle/P_83d32e1f09f5b80a", "root/E_drawer7_19/P_b4bef432ae53d0fb", "root/E_drawer7_19/P_663f5d0c4cac94fb", "root/E_drawer7_19/P_14f047563cc990fb", "root/E_drawer8_20/P_1f7a2b8a3587d8fb", "root/E_drawer8_20/P_8b28f77cbfe4534b", "root/E_drawer8_20/P_f1791ad1854990fb"]
+planar_colliders = ["root/E_body_8/E_Group_9/P_dfd764d500a7847e", "root/E_body_8/E_Group_9/P_9ad9b5fd4c69a47e"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Automotive/Imperfect/Metal/Metal_Ceramic_Brakes_Clean.mdl", "./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Automotive/Imperfect/Metal/Metal_Black_Paint.mdl", "./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Automotive/Imperfect/Metal/Metal_Ceramic_Brakes_Clean.mdl", "./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Metals/Aluminum_Anodized_Black.mdl", "./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl"]
+original_layer_sha256 = ["2b85e270b1283a21bed82fe624783daf11688d61b52d1e4d98204c01a7f5f71c"]
+
+[attribution.mdl_preview_from]
+"root/materials/Metal_Black_Paint" = "preset:Metal_Black_Paint"
+"root/materials/Aluminum_Anodized_Black" = "preset:Aluminum_Anodized_Black"
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+
+[attribution.physics]
+mass_kg = 180.0
+unclamped_kg = 300.5095257785885
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 3 link pairs whose collision solids intersect at the rest pose: [('E_door2_7', 'E_drawer6_17'), ('E_door2_7', 'E_drawer7_19'), ('E_door2_7', 'E_drawer8_20')]. These parts may pass through each other when moved."
+collision_basis = "Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 2. Source SDF collider replaced by 268 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (3 convex pieces)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to refrigerator range [20, 180] kg"
+
+[metadata]
+noun = "refrigerator"
+language_annotations = ["refrigerator", "A tall grey refrigerator with two stacked doors and black handles."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A tall grey refrigerator with two stacked doors and black handles."

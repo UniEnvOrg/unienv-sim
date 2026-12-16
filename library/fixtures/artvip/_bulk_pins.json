@@ -2916,6 +2916,18 @@
       "sha256": "4d077c2e9a4702cd00019625ee287a8c77cff0946e57b28c82896c7d672d9f07",
       "size": 5061910
     },
+    "Articulated_objects/major_appliances/refrigerator/fridge_3/model_fridge_3.usda": {
+      "sha256": "2b85e270b1283a21bed82fe624783daf11688d61b52d1e4d98204c01a7f5f71c",
+      "size": 91519584
+    },
+    "Articulated_objects/major_appliances/refrigerator/fridge_3/resource/material.usda": {
+      "sha256": "e06c63dd8112fbb63ec3390ac378f4067c2a2d4191602d1262ec703d7dedd07a",
+      "size": 25289
+    },
+    "Articulated_objects/major_appliances/refrigerator/fridge_3/resource/v_0/link_default_0.usda": {
+      "sha256": "919dced91b11c6463a6ca4b4172325c75b5278d4cdcb2e2e50ad75a2f39eea12",
+      "size": 54576460
+    },
     "Articulated_objects/major_appliances/refrigerator/fridge_4/model_fridge_4.usd": {
       "sha256": "0bb429ffcd3c4f5acdb7bfc73ed91a18a3d1a0c1684d8e4adc6c7fe7bce5891a",
       "size": 17439847
@@ -4163,6 +4175,22 @@
     "Articulated_objects/small_furniture/chair/chair_1/resource/v_0/link_default_0.usda": {
       "sha256": "55f529990161fbb115c108cbca8eec2ac3cca6169a31b71842cabf4deab10d64",
       "size": 9972120
+    },
+    "Articulated_objects/small_furniture/chair/chair_2/model_chair_2.usd": {
+      "sha256": "42d92d9eb510b1d5071fd12766bbd9f634a6b9bcd1b287d738f6852d793d2199",
+      "size": 765336
+    },
+    "Articulated_objects/small_furniture/chair/chair_2/resource/img/0760c406ac536d9eced5f72d108446fd.png": {
+      "sha256": "014c40c881b5ae4739e0a428eb4c96e05c5c1ae6c5fc86c872db9f0fa5b66903",
+      "size": 44308
+    },
+    "Articulated_objects/small_furniture/chair/chair_2/resource/material.usd": {
+      "sha256": "00f3355906734f9b401861fe06a71755eccf5d4903c16a4aa804123790939a04",
+      "size": 2995
+    },
+    "Articulated_objects/small_furniture/chair/chair_2/resource/v_0/link_default_0.usd": {
+      "sha256": "639fd506e851d3a7db944a369770747b3240aec3caeabd0f57a9fd3b993b1093",
+      "size": 711850
     },
     "Articulated_objects/small_furniture/chair/office chair004/model office chair001.usd": {
       "sha256": "893c58183354a25be87e6e9b48c18e67a6af1496bd48d3287a5fb77161d6b8c9",
