@@ -16,7 +16,7 @@ from pxr import Gf, Sdf, Usd, UsdGeom as Geom, UsdPhysics as Physics, UsdUtils
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import _bulk_usd_sources as sources
 import bulk_usd_intake as bulk
-from _bulk_usd_wrapper import _check_colliders, _orient_joints, _passive, _unique_joint_names
+from _bulk_usd_wrapper import _check_colliders, _orient_joints, _passive, _repair_artvip_joints, _unique_joint_names
 sys.path.pop(0)
 
 
@@ -678,3 +678,92 @@ def test_unique_joint_names_in_wrapper():
         assert prim.HasAPI(Physics.LimitAPI, 'rotY')
         assert Physics.LimitAPI(prim, 'rotY').GetHighAttr().Get() == 60.
     assert not _unique_joint_names(wrapper)
+
+
+def _two_bodies(gap_mm):
+    stage = Usd.Stage.CreateInMemory()
+    Geom.SetStageMetersPerUnit(stage, .001)
+    base = Geom.Xform.Define(stage, '/base')
+    door = Geom.Xform.Define(stage, '/door')
+    door.AddTranslateOp().Set((100, 0, 0))
+    door.AddRotateZOp().Set(90.)
+    for body in (base, door):
+        Physics.RigidBodyAPI.Apply(body.GetPrim())
+    hinge = Physics.RevoluteJoint.Define(stage, '/hinge')
+    hinge.CreateBody0Rel().SetTargets(['/base'])
+    hinge.CreateBody1Rel().SetTargets(['/door'])
+    hinge.CreateLocalPos0Attr((100 + gap_mm, 0, 0))
+    hinge.CreateLocalRot0Attr(Gf.Quatf(Gf.Rotation(Gf.Vec3d.ZAxis(), 91).GetQuat()))
+    return stage, hinge, door
+
+
+def test_artvip_child_frame_from_parent_pivot():
+    stage, hinge, door = _two_bodies(3.)
+    pose = door.GetLocalTransformation()
+    report = _repair_artvip_joints(stage)
+    assert report['joint_anchor_corrections'][0].endswith('source mismatch 3 mm / 1°')
+    assert door.GetLocalTransformation() == pose
+    assert hinge.GetLocalPos1Attr().Get() == pytest.approx((0., -3., 0.))
+    rotation = Gf.Rotation(Gf.Quatd(hinge.GetLocalRot1Attr().Get()).GetNormalized())
+    assert rotation.GetAngle() == pytest.approx(1., abs=1e-5)
+    assert not _repair_artvip_joints(stage)
+
+
+def test_artvip_large_gap_refused():
+    stage, hinge, _ = _two_bodies(12.)
+    with pytest.raises(ValueError, match='joint anchor gap'):
+        _repair_artvip_joints(stage)
+    hinge.CreateLocalPos0Attr((100, 0, 0))
+    hinge.GetLocalRot0Attr().Set(Gf.Quatf(1))
+    with pytest.raises(ValueError, match='joint anchor gap'):
+        _repair_artvip_joints(stage)
+
+
+def test_artvip_tree_gets_one_root():
+    stage, _, _ = _two_bodies(0.)
+    assert _repair_artvip_joints(stage)['articulation_root'] == 'articulation root authored on base'
+    assert [p.GetName() for p in stage.Traverse() if p.HasAPI(Physics.ArticulationRootAPI)] == ['base']
+
+
+def test_artvip_disconnected_roots_refused():
+    stage, _, _ = _two_bodies(0.)
+    Physics.RigidBodyAPI.Apply(Geom.Xform.Define(stage, '/other').GetPrim())
+    with pytest.raises(ValueError, match='expected one root'):
+        _repair_artvip_joints(stage)
+
+
+def test_slab_subnanometre_edges_and_vertex_contact():
+    import numpy as np
+    from _bulk_artvip import _slab
+
+    points = np.array([[0, 0], [1e-10, 0], [1, 0], [1, 1], [0, 1],
+                       [2, 1], [2, 2], [1, 2], [3, 0], [3.0001, 0], [3, .0001]])
+    faces = [[0, 1, 4], [1, 2, 3], [1, 3, 4], [3, 5, 6], [3, 6, 7], [8, 9, 10]]
+    stats = {}
+    parts = _slab(points, faces, np.zeros(3), np.eye(3), np.eye(3), stats)
+    assert len(parts) == 2
+    assert all(slab.is_volume and convex for slab, convex in parts)
+    assert stats['slab_dropped_parts'] == 1
+    assert stats['slab_dropped_area_m2'] == pytest.approx(5e-9)
+
+
+@pytest.mark.parametrize('width, height, fill', [(.1, .1, True), (2., 1., False)])
+def test_touching_slab_holes(width, height, fill):
+    import numpy as np
+    from _bulk_artvip import _slab
+
+    # 10 mm square. The triangular hole touches the bottom edge at (5, 0).
+    points = np.array([[0, 0], [5, 0], [10, 0], [10, 10], [0, 10],
+                       [5 - width/2, height], [5 + width/2, height]]) * .001
+    faces = [[0, 1, 5], [1, 2, 6], [2, 3, 6], [3, 4, 6], [4, 5, 6], [4, 0, 5]]
+    stats = {}
+    (slab, _), = _slab(points, faces, np.zeros(3), np.eye(3), np.eye(3), stats)
+    assert slab.is_volume
+    if fill:
+        assert stats['slab_filled_holes'] == 1
+        assert stats['slab_filled_area_m2'] == pytest.approx(5e-9)
+        assert slab.volume == pytest.approx(100e-6 * .002)
+    else:
+        assert stats['slab_filled_holes'] == 0
+        assert stats['slab_notes'] == ['separated touching rings (1 µm)']
+        assert 98.9e-6 * .002 < slab.volume < 99e-6 * .002
