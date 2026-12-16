@@ -1107,14 +1107,16 @@ def test_loose_part_requires_reviewed_role():
     assert joint.GetBody1Rel().GetTargets() == [Sdf.Path('/root/E_Teapot_01_93')]
 
 
-def test_world_anchor_loop():
+def test_redundant_world_anchor_in_main_tree_is_deactivated():
     stage = _anchored_pair()
     hinge = Physics.RevoluteJoint.Define(stage, '/root/hinge')
     hinge.CreateBody0Rel().SetTargets(['/root/main'])
     hinge.CreateBody1Rel().SetTargets(['/root/door'])
     Physics.FixedJoint.Define(stage, '/root/second').CreateBody1Rel().SetTargets(['/root/door'])
-    with pytest.raises(ValueError, match='world anchor loop'):
-        _orient_joints(stage, False)
+    changes = _orient_joints(stage, False)
+    assert changes['world_anchors'] == 2 and 'assembly_notes' not in changes
+    assert not stage.GetPrimAtPath('/root/second').IsActive()
+    assert hinge.GetBody0Rel().GetTargets() == [Sdf.Path('/root/main')]
 
 
 def test_single_anchor_layer_byte_identical():

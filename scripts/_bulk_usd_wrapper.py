@@ -214,7 +214,9 @@ def _connect_artvip(stage, original, roles):
         if path not in bodies:
             raise ValueError(f'Expected rigid body for world joint {j.GetPath()}: {path}')
         if bodies[path] in groups[main]:
-            raise ValueError(f'world anchor loop: {j.GetPath()}')
+            # Redundant anchor on a body already jointed to the main tree:
+            # deactivate it as before (placement decides fixation).
+            continue
         # Empty endpoints are in *source* world, before the standing transform.
         xf = Geom.XformCache().GetLocalToWorldTransform(original.GetPrimAtPath(main))
         rotation = recovery._rotation(xf)
@@ -234,9 +236,9 @@ def _connect_artvip(stage, original, roles):
     return notes, swapped
 
 
-def _orient_joints(stage, thor, *, original=None, artvip_id=None):
+def _orient_joints(stage, thor, *, original=None, artvip_id=None, reanchor=True):
     notes, swapped = [], 0
-    if not thor:
+    if reanchor and not thor:
         notes, swapped = _connect_artvip(stage, original or stage, _LOOSE_ROLES.get(artvip_id, {}))
     joints, roots = [], set()
     anchors = 0
@@ -593,7 +595,8 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
         _warehouse_units(original, stage, placement, warehouse.scale)
     extent_m = _stand(stage, up, yaw, placement)
     changes = dict(source_up=up, yaw_deg=yaw, drives_removed=_passive(stage))
-    changes.update(_orient_joints(stage, thor, original=original, artvip_id=artvip_id))
+    changes.update(_orient_joints(stage, thor, original=original, artvip_id=artvip_id,
+                                 reanchor=warehouse is None))
     renamed = _unique_joint_names(stage)
     if renamed:
         changes['renamed_joints'] = renamed
