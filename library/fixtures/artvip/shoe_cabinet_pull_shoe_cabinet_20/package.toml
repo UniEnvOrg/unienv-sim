@@ -1,0 +1,67 @@
+id = "fixtures/artvip/shoe_cabinet_pull_shoe_cabinet_20"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_pull_shoe_cabinet_20.usd" = "intake:fixtures/artvip/shoe_cabinet_pull_shoe_cabinet_20/source/model_pull_shoe_cabinet_20.usd"
+"source/resource/img/05fc5d33cfdd19449b98e5b7c3f8920d.png" = "intake:fixtures/artvip/shoe_cabinet_pull_shoe_cabinet_20/source/resource/img/05fc5d33cfdd19449b98e5b7c3f8920d.png"
+"source/resource/img/15083db5d6ec59e0eb1c2f429ebfb943.png" = "intake:fixtures/artvip/shoe_cabinet_pull_shoe_cabinet_20/source/resource/img/15083db5d6ec59e0eb1c2f429ebfb943.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/shoe_cabinet_pull_shoe_cabinet_20/source/resource/material.usd"
+"source/resource/v_69323/link_0_0.usd" = "intake:fixtures/artvip/shoe_cabinet_pull_shoe_cabinet_20/source/resource/v_69323/link_0_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP shoe_cabinet_pull_shoe_cabinet_20, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 11 small collider meshes on E_body_516 simplified to single hulls to meet the per-link budget (largest simplified: 8.0 mm). 28 small collider meshes on E_drawer_5 simplified to single hulls to meet the per-link budget (largest simplified: 148.0 mm). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 7. Source SDF collider replaced by 403 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/shoe_cabinet/pull_shoe_cabinet_20"
+source_id = "shoe_cabinet_pull_shoe_cabinet_20"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "ee74db2ef08b86403f45b24a5854c387d8ab21373b0ba6d557cb11202b087ee9"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 1
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+convex_shortcuts = 7
+budget_hulls = ["root/E_body_516/E_part9_271/P_a8611645118d2c6", "root/E_body_516/E_part10_272/P_8bc6e365451942c6", "root/E_body_516/E_part19_32/P_c62f8fef4b91dafc", "root/E_body_516/E_part18_39/P_2fca3c912b91c70f", "root/E_body_516/E_part21_23/P_d483e2b28f655250", "root/E_body_516/E_part20_25/P_4691f576f737eedd", "root/E_body_516/E_part12_274/P_c54f3291abcc6dc9", "root/E_body_516/E_part13_275/P_fdca991794112165", "root/E_body_516/E_part23_356/P_e9c29654f01939b1", "root/E_body_516/E_part22_349/P_5875058baf92163b", "root/E_body_516/E_part16_246/P_fac94712b2565bf4", "root/E_drawer_5/E_part_34_276/P_b6e87cf3d9a717a4", "root/E_drawer_5/E_part_32_282/P_e7ccfe555fadbf1c", "root/E_drawer_5/E_part_33_562/P_109e1ff2265eeb18", "root/E_drawer_5/E_part_31_385/P_10322041ad8de63a", "root/E_drawer_5/E_part_30_400/P_ff0a2dc409e0ab0", "root/E_drawer_5/E_part_29_417/P_d318f988676d5e15", "root/E_drawer_5/E_part_2_504/P_a767484ee2dfe12a", "root/E_drawer_5/E_part_26_509/P_771c470e5e5644d9", "root/E_drawer_5/E_part_42_488/P_96ae6130188d22aa", "root/E_drawer_5/E_part_54_480/P_e0d2965a34561b8e", "root/E_drawer_5/E_part_46_408/P_8adfa36d2d81e849", "root/E_drawer_5/E_part_45_561/P_cb823ac05512fbbc", "root/E_drawer_5/E_part_38_422/P_df18e1b6fd408d49", "root/E_drawer_5/E_drawer_13_557/P_dccfe2e8141bf49d", "root/E_drawer_5/E_drawer_12_46/P_d2c6d26f40f05243", "root/E_drawer_5/E_drawer_15_542/P_ee8d03a52340db7", "root/E_drawer_5/E_drawer_13_557/P_e0ce9d54eab946ce", "root/E_drawer_5/E_drawer_12_46/P_8b5a9b9254fb7fe9", "root/E_drawer_5/E_drawer_15_542/P_880ceed4769935b", "root/E_drawer_5/E_drawer_14_550/P_57926f59e0aed17c", "root/E_drawer_5/E_drawer_14_550/P_9f22e86aa98c517c", "root/E_drawer_5/E_part_35_204/P_21abeed79ae007a4", "root/E_drawer_5/E_part_28_438/P_7abfde4ba706317c", "root/E_drawer_5/E_part_40_446/P_fd5724f47118dd64", "root/E_drawer_5/E_part_39_432/P_8e46e4475bcb39d7", "root/E_drawer_5/E_part_37_43/P_648b9f4f0c71d0be", "root/E_drawer_5/E_part_21_479/P_39f53bfeeefd927e", "root/E_drawer_5/E_part_20_541/P_d2db63ef125ea5db"]
+budget_notes = ["11 small collider meshes on E_body_516 simplified to single hulls to meet the per-link budget (largest simplified: 8.0 mm)", "28 small collider meshes on E_drawer_5 simplified to single hulls to meet the per-link budget (largest simplified: 148.0 mm)"]
+disabled_colliders = ["root/E_body_516/P_6567ec5e91fe14f4", "root/E_body_516/E_part6_103/P_e6694c2f67c09892", "root/E_body_516/E_part7_111/P_953bd1ad54752bf8", "root/E_body_516/E_part8_117/P_ee279e964828bf5e", "root/E_body_516/E_part17_229/P_820669dd26e16f5e", "root/E_body_516/E_part21_23/P_d483e2b28f655250", "root/E_body_516/E_part16_246/P_fac94712b2565bf4", "root/E_body_516/E_part20_25/P_4691f576f737eedd", "root/E_body_516/E_part9_271/P_a8611645118d2c6", "root/E_body_516/E_part10_272/P_8bc6e365451942c6", "root/E_body_516/E_part11_273/P_fda773b08a90e6a6", "root/E_body_516/E_part12_274/P_c54f3291abcc6dc9", "root/E_body_516/E_part13_275/P_fdca991794112165", "root/E_body_516/E_part19_32/P_c62f8fef4b91dafc", "root/E_body_516/E_part22_349/P_5875058baf92163b", "root/E_body_516/E_part23_356/P_e9c29654f01939b1", "root/E_body_516/E_part24_368/P_e03dde65fe486f11", "root/E_body_516/E_part25_387/P_be5365bc65123d24", "root/E_body_516/E_part18_39/P_2fca3c912b91c70f", "root/E_body_516/E_part14_403/P_51b5974ca0812165", "root/E_body_516/E_part15_411/P_df5ebe4e1766328b", "root/E_body_516/E_part27_515/P_e8ffc9277402a", "root/E_body_516/E_part26_535/P_3c7b97c92425099", "root/E_body_516/E_part1_61/P_463b1794af46bbb9", "root/E_body_516/E_part2_67/P_329acb4b6f305e5e", "root/E_body_516/E_part3_79/P_93983f8d75ec71c4", "root/E_body_516/E_part4_85/P_8dce0b1f44ac71c4", "root/E_body_516/E_part5_97/P_b8a2ca950c2a052a", "root/E_drawer_5/P_a04d0b549ecd0f03", "root/E_drawer_5/E_part_36_201/P_2b9dfdbec1cd8431", "root/E_drawer_5/E_part_35_204/P_21abeed79ae007a4", "root/E_drawer_5/E_part_34_276/P_b6e87cf3d9a717a4", "root/E_drawer_5/E_part_32_282/P_e7ccfe555fadbf1c", "root/E_drawer_5/E_part_31_385/P_10322041ad8de63a", "root/E_drawer_5/E_part_30_400/P_ff0a2dc409e0ab0", "root/E_drawer_5/E_part_46_408/P_8adfa36d2d81e849", "root/E_drawer_5/E_part_29_417/P_d318f988676d5e15", "root/E_drawer_5/E_part_38_422/P_df18e1b6fd408d49", "root/E_drawer_5/E_part_37_43/P_648b9f4f0c71d0be", "root/E_drawer_5/E_part_6_431/P_dc95f972bf485b5b", "root/E_drawer_5/E_part_39_432/P_8e46e4475bcb39d7", "root/E_drawer_5/E_part_28_438/P_7abfde4ba706317c", "root/E_drawer_5/E_part_40_446/P_fd5724f47118dd64", "root/E_drawer_5/E_part_41_457/P_2cb64d2ca93e5664", "root/E_drawer_5/E_part_17_461/P_e28e8455bc0ecd7d", "root/E_drawer_5/E_part_21_479/P_39f53bfeeefd927e", "root/E_drawer_5/E_part_54_480/P_e0d2965a34561b8e", "root/E_drawer_5/E_part_42_488/P_96ae6130188d22aa", "root/E_drawer_5/E_part_25_496/P_2297e5798124ecca", "root/E_drawer_5/E_part_43_501/P_c1f1c49f225f0f38", "root/E_drawer_5/E_part_2_504/P_a767484ee2dfe12a", "root/E_drawer_5/E_part_26_509/P_771c470e5e5644d9", "root/E_drawer_5/E_part_56_517/P_147b28cb99acc811", "root/E_drawer_5/E_part_55_518/P_486d7f884eba7811", "root/E_drawer_5/E_part_51_520/P_b429beb3976664e5", "root/E_drawer_5/E_part_24_540/P_f7a00241a8d4704a", "root/E_drawer_5/E_part_20_541/P_d2db63ef125ea5db", "root/E_drawer_5/E_part_23_548/P_d9b0621af74e6bb1", "root/E_drawer_5/E_part_19_549/P_687d27f09686a5db", "root/E_drawer_5/E_part_22_555/P_dd7d2f1941be7f17", "root/E_drawer_5/E_part_18_556/P_948bccf963c2b94a", "root/E_drawer_5/E_part_45_561/P_cb823ac05512fbbc", "root/E_drawer_5/E_part_33_562/P_109e1ff2265eeb18", "root/E_drawer_5/E_part_44_7/P_2e492d33fe1fbbc", "root/E_drawer_5/E_drawer_13_557/P_1a5964619714086d", "root/E_drawer_5/E_drawer_13_557/E_part_9_558/P_c9da8c9a0a726769", "root/E_drawer_5/E_drawer_13_557/P_324106d7aa48d486", "root/E_drawer_5/E_drawer_13_557/P_e0ce9d54eab946ce", "root/E_drawer_5/E_drawer_13_557/P_dccfe2e8141bf49d", "root/E_drawer_5/E_drawer_14_550/P_9f1101a9bad29c93", "root/E_drawer_5/E_drawer_14_550/E_part_10_551/P_bf239b7de6b5d8ce", "root/E_drawer_5/E_drawer_14_550/P_d49f35a33c14c113", "root/E_drawer_5/E_drawer_14_550/P_57926f59e0aed17c", "root/E_drawer_5/E_drawer_14_550/P_9f22e86aa98c517c", "root/E_drawer_5/E_drawer_12_46/P_10b816f60418c2ff", "root/E_drawer_5/E_drawer_12_46/E_part_16_47/P_7012106746cd7493", "root/E_drawer_5/E_drawer_12_46/P_40105081f10cada1", "root/E_drawer_5/E_drawer_12_46/P_8b5a9b9254fb7fe9", "root/E_drawer_5/E_drawer_12_46/P_d2c6d26f40f05243", "root/E_drawer_5/E_drawer_15_542/P_52193c15e0dc9953", "root/E_drawer_5/E_drawer_15_542/E_part_11_543/P_5bbb590cf43c42ff", "root/E_drawer_5/E_drawer_15_542/P_880ceed4769935b", "root/E_drawer_5/E_drawer_15_542/P_ee8d03a52340db7", "root/E_drawer_5/E_drawer_15_542/P_3018d383c30500a1"]
+
+[attribution.physics]
+mass_kg = 47.46173147766696
+unclamped_kg = 47.46173147766696
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 800 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "11 small collider meshes on E_body_516 simplified to single hulls to meet the per-link budget (largest simplified: 8.0 mm). 28 small collider meshes on E_drawer_5 simplified to single hulls to meet the per-link budget (largest simplified: 148.0 mm). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 7. Source SDF collider replaced by 403 CoACD convex pieces"
+material_class = "laminate"
+static_friction = 0.45
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell laminate, clamped to shoe_cabinet range [3, 100] kg"
+
+[metadata]
+noun = "shoe cabinet"
+language_annotations = ["shoe cabinet", "A tall narrow shoe cabinet with a white front panel and light wood sides."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A tall narrow shoe cabinet with a white front panel and light wood sides."

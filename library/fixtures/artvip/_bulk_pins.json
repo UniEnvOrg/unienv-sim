@@ -464,6 +464,42 @@
       "sha256": "4b1ba4def3826abe9eb2b478d38e4ac653466c7c651636b74ab2956a20970e47",
       "size": 1566545
     },
+    "Articulated_objects/lab_items/lab_bench/lab_bench001/D/\u5b9e\u9a8c\u5ba4/\u5b9e\u9a8c\u5ba4/USD/lab_bench001/resource/img/06765b98648f9263a71250f976cb083f.png": {
+      "sha256": "1fd73e860e4ebf0bc8cc8919d05cf3a0a1076c417eefc9715c9a7f922927edd2",
+      "size": 729
+    },
+    "Articulated_objects/lab_items/lab_bench/lab_bench001/D/\u5b9e\u9a8c\u5ba4/\u5b9e\u9a8c\u5ba4/USD/lab_bench001/resource/img/474b612e12f8d3449d5d3beb75d1b6af.png": {
+      "sha256": "28e6a285578ae0df0bb77010473b951c5ed113e5d06e0dd3da0173cfacbb4d7b",
+      "size": 631
+    },
+    "Articulated_objects/lab_items/lab_bench/lab_bench001/D/\u5b9e\u9a8c\u5ba4/\u5b9e\u9a8c\u5ba4/USD/lab_bench001/resource/img/877f390708c33c74fbabd5ea1b887144.png": {
+      "sha256": "f914124c827d868553bac91f81f54f90bca8fb54e63da54475f5c513faa447a9",
+      "size": 1596
+    },
+    "Articulated_objects/lab_items/lab_bench/lab_bench001/D/\u5b9e\u9a8c\u5ba4/\u5b9e\u9a8c\u5ba4/USD/lab_bench001/resource/img/b34614490170b5b5a1196c0c642293a6.png": {
+      "sha256": "2d6fc1ff870992fe3ada90c7e32e3b4df93ec50e364b93d5f35ee8aafcc31715",
+      "size": 739
+    },
+    "Articulated_objects/lab_items/lab_bench/lab_bench001/D/\u5b9e\u9a8c\u5ba4/\u5b9e\u9a8c\u5ba4/USD/lab_bench001/resource/img/c72303c3c45c5b2c119f48b0e60a805d.png": {
+      "sha256": "c1bbf369a68fe9e23f52507d2ff8294754a6d89492a2cfd8e258bb8b1f00b332",
+      "size": 1072
+    },
+    "Articulated_objects/lab_items/lab_bench/lab_bench001/D/\u5b9e\u9a8c\u5ba4/\u5b9e\u9a8c\u5ba4/USD/lab_bench001/resource/img/f9d1e7611903dc2dd00cafb4e6999a40.png": {
+      "sha256": "45916f3d5f1c772c9fb4f44346794a71710bb66ea7ebf0da26fdb726ee59848a",
+      "size": 54932
+    },
+    "Articulated_objects/lab_items/lab_bench/lab_bench001/D/\u5b9e\u9a8c\u5ba4/\u5b9e\u9a8c\u5ba4/USD/lab_bench001/resource/material.usd": {
+      "sha256": "6bf519c60e48fe1b52a2eb179e716a3405a7d724f886fccf298e7e5c84b886d5",
+      "size": 4822
+    },
+    "Articulated_objects/lab_items/lab_bench/lab_bench001/D/\u5b9e\u9a8c\u5ba4/\u5b9e\u9a8c\u5ba4/USD/lab_bench001/resource/v_0/link_0.usd": {
+      "sha256": "543a8d93a43be39e4f6cc84310be7d51c77e69ace9d7ac77e61031045215de97",
+      "size": 2123061
+    },
+    "Articulated_objects/lab_items/lab_bench/lab_bench001/model_lab_bench001.usd": {
+      "sha256": "006584c207e9fe824aa5e032ce43a94150b75b069ae4632a8c588ffcd584f037",
+      "size": 79535
+    },
     "Articulated_objects/lab_items/lab_cabinet/lab_cabinet001/model_lab_cabinet001.usd": {
       "sha256": "200ee55434f9a5e61beaa529efe63ed505a3699f525e7ce028e730d946408dc1",
       "size": 25171
@@ -4271,6 +4307,26 @@
     "Articulated_objects/small_furniture/shoe_cabinet/pull_shoe_cabinet_1/resource/v_0/link_default_0.usd": {
       "sha256": "46ef16ed248e228a4244f3a8e550ee62c9db2d52097ab2fd516c3644ff89f432",
       "size": 900886
+    },
+    "Articulated_objects/small_furniture/shoe_cabinet/pull_shoe_cabinet_20/model_pull_shoe_cabinet_20.usd": {
+      "sha256": "ee74db2ef08b86403f45b24a5854c387d8ab21373b0ba6d557cb11202b087ee9",
+      "size": 9199920
+    },
+    "Articulated_objects/small_furniture/shoe_cabinet/pull_shoe_cabinet_20/resource/img/05fc5d33cfdd19449b98e5b7c3f8920d.png": {
+      "sha256": "45f6a986b6a0233446a25e70b51c1058259a84daaa6cccb0742e44689c2c0d75",
+      "size": 357573
+    },
+    "Articulated_objects/small_furniture/shoe_cabinet/pull_shoe_cabinet_20/resource/img/15083db5d6ec59e0eb1c2f429ebfb943.png": {
+      "sha256": "1aa95b0d44e62a6cde3198e98b863dbbb9ea3c4da551cf674ac6cd351ee5063f",
+      "size": 272743
+    },
+    "Articulated_objects/small_furniture/shoe_cabinet/pull_shoe_cabinet_20/resource/material.usd": {
+      "sha256": "11e38314340d0e158ec06002d4032593f2c4d10ecb8649b68ef0528c6590a661",
+      "size": 3247
+    },
+    "Articulated_objects/small_furniture/shoe_cabinet/pull_shoe_cabinet_20/resource/v_69323/link_0_0.usd": {
+      "sha256": "648161ad3f635314f1bb66345f635a5fffac0e093678935116a86076faacdc09",
+      "size": 2594605
     },
     "Articulated_objects/small_furniture/shoe_cabinet/shoe_cabinet_1/model_shoe_cabinet_1.usda": {
       "sha256": "d0289e0fea764ed20818936bb8a931ddf069a81f5d0bc3d36814ed29e88d3ce4",
