@@ -1619,3 +1619,122 @@ def test_ordinary_transform_epoch_is_an_exact_usd_proof(tmp_path, route, step):
     assert rap._epoch_bump(rap._identity(DIGEST, route, 'object'), entry, route,
                            {'digest': DIGEST, 'render_key': DIGEST, 'kind': 'object'}, DIGEST)
     assert rap._remote_identity(record, DIGEST, route, 'object', None)['render_epoch'] == current
+
+
+def _still_pair(tmp_path, monkeypatch, *, change=None, different_ir=False):
+    from hashlib import sha256
+    from types import SimpleNamespace
+    from unienv_sim_assets.spec import package_digest
+
+    pid = 'objects/abo/example'
+    packages = {}
+    row = {}
+    store = tmp_path / 'store'
+    for index, field in enumerate(('parent', 'published')):
+        version = f'0.1.{index}'
+        path = tmp_path / version
+        path.mkdir()
+        meta = {'id': pid, 'kind': 'object', 'version': version, 'metadata': {'noun': ['ball', 'sphere'][index]}}
+        if index and change == 'metadata':
+            meta['metadata']['mass'] = 42
+        (path / 'package.json').write_text(json.dumps(meta))
+        (path / 'model.obj').write_text('new mesh' if index and change == 'mesh' else 'same mesh')
+        hashes = {p.name: sha256(p.read_bytes()).hexdigest() for p in path.iterdir()}
+        manifest = {'hashes': hashes, 'version': 1}
+        if index and change == 'manifest':
+            manifest['version'] = 2
+        if index and change == 'package_hash':
+            manifest['hashes']['package.json'] = '0' * 64
+        (path / 'manifest.json').write_text(json.dumps(manifest))
+        digest = package_digest({p.name: sha256(p.read_bytes()).hexdigest() for p in path.iterdir()})
+        ref = f'local://{pid}@{version}'
+        packages[ref] = rap.Package(ref, path, meta)
+        row[field] = f'hf://{rap.REPOS["public"]}/{pid}@{version}#{digest}'
+        if not index:
+            key = row['render_key'] = digest[7:]
+            for route in rap.PARENT_STILL_ROUTES:
+                folder = rap.render_dir(store / key, route)
+                folder.mkdir(parents=True)
+                (folder / 'still.webp').write_bytes(b'irrelevant bytes')
+                record = dict(ref=ref, content_hash=key, renderer=route, render_epoch=rap.render_epoch(route),
+                              motion_version=1, frames=1)
+                (folder / 'still.json').write_text(json.dumps(record))
+    monkeypatch.setattr(rap, '_find', packages.__getitem__)
+    monkeypatch.setattr(rap, '_load', lambda p: (SimpleNamespace(ir=SimpleNamespace(
+        content_hash=lambda: p.ref if different_ir else DIGEST)), None))
+    return ref, row, store
+
+
+def test_parent_still_copy_and_export_identity(tmp_path, monkeypatch):
+    from hashlib import sha256
+
+    ref, row, store = _still_pair(tmp_path, monkeypatch)
+    rap.reuse_stills_from_parent(ref, row, store)
+    key = row['published'].split(':')[-1]
+    for route in rap.PARENT_STILL_ROUTES:
+        image = rap.render_dir(store / key, route) / 'still.webp'
+        assert image.read_bytes() == b'irrelevant bytes'
+        record = json.loads(image.with_suffix('.json').read_bytes())
+        assert record['content_hash'] == key and record['ref'] == ref
+        assert record['reused_from'] == dict(ref=row['parent'], render_key=row['render_key'], ir_content_hash=DIGEST,
+                                             still_sha256=sha256(image.read_bytes()).hexdigest())
+        assert rap._ready_render(image, rap._committed, key, route, rap.render_epoch(route), 'object')
+    assert not (store / key / rap.FRAME).exists()
+
+
+@pytest.mark.parametrize('change', ['metadata', 'manifest', 'mesh', 'package_hash', 'ir', 'frame', 'epoch', 'hash'])
+def test_parent_still_refusals(tmp_path, monkeypatch, change):
+    ref, row, store = _still_pair(tmp_path, monkeypatch, change=change, different_ir=change == 'ir')
+    if change == 'hash':
+        row['still_sha256'] = {OVRTX: '0' * 64}
+    if change == 'epoch':
+        proof = rap.render_dir(store / row['render_key'], OVRTX) / 'still.json'
+        proof.write_text(json.dumps({**json.loads(proof.read_bytes()), 'render_epoch': 0}))
+    with pytest.raises(ValueError):
+        rap.reuse_stills_from_parent(ref, row, store,
+                                     routes=(rap.FRAME,) if change == 'frame' else rap.PARENT_STILL_ROUTES)
+    assert not (store / row['published'].split(':')[-1]).exists()
+
+
+@pytest.mark.parametrize('change', [None, 'epoch', 'hash', 'clip', 'revision'])
+def test_pinned_parent_still(tmp_path, monkeypatch, change):
+    from hashlib import sha256
+    from types import SimpleNamespace
+    import huggingface_hub
+
+    ref, row, store = _still_pair(tmp_path, monkeypatch)
+    image = tmp_path / 'remote.webp'
+    image.write_bytes(b'pinned bytes')
+    record = tmp_path / 'render.json'
+    proof = rap._identity(row['render_key'], OVRTX, 'object')
+    if change == 'epoch':
+        proof['render_epoch'] += 1
+    record.write_text(json.dumps(dict(proof, motion=change == 'clip')))
+    revision = 'a' * 40
+    folder = 'renders/objects/abo/example/0.1.0/ray-traced-pbr/'
+
+    class Parent:
+        def hf_hub_download(self, repo, path, **kw):
+            assert kw == dict(repo_type='dataset', revision=revision) and repo == rap.RENDERS_REPO
+            return {folder + 'render.json': record, folder + 'still.webp': image}[path]
+
+        def get_paths_info(self, repo, paths, **kw):
+            assert kw == dict(repo_type='dataset', revision=revision) and repo == rap.RENDERS_REPO
+            assert paths == [folder + 'still.webp']
+            digest = '0' * 64 if change == 'hash' else sha256(image.read_bytes()).hexdigest()
+            return [SimpleNamespace(path=paths[0], lfs=SimpleNamespace(sha256=digest))]
+
+    monkeypatch.setattr(huggingface_hub, 'HfApi', Parent)
+    options = dict(parent_store=tmp_path / 'empty', routes=(OVRTX,),
+                   revision='main' if change == 'revision' else revision)
+    key = row['published'].split(':')[-1]
+    if change:
+        with pytest.raises(ValueError):
+            rap.reuse_stills_from_parent(ref, row, store, **options)
+        assert not (store / key).exists()
+    else:
+        rap.reuse_stills_from_parent(ref, row, store, **options)
+        receipt = json.loads((rap.render_dir(store / key, OVRTX) / 'still.json').read_bytes())
+        assert receipt['render_key'] == receipt['content_hash'] == key
+        assert receipt['reused_from']['render_key'] == row['render_key']
+        assert receipt['reused_from']['still_sha256'] == sha256(image.read_bytes()).hexdigest()

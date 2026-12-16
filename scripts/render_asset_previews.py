@@ -3480,6 +3480,142 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     return {**summary, "commit": sha}
 
 
+# ----------------------------------------------------- metadata-only release stills
+PARENT_STILL_ROUTES = ("mujoco.gl", "mujoco.filament", "isaaclab-newton.ovrtx")
+METADATA_ONLY_FIELDS = ("version", "metadata.language_annotations", "metadata.language_provenance",
+                        "metadata.noun", "metadata.noun_aliases", "metadata.part_nouns", "metadata.variant_of",
+                        "attribution.text")
+
+
+def _unchanged_payload(package, pin):
+    """Compare the actual trees, not just the possibly stale metadata in a local lock."""
+    from unienv_sim_assets.spec import package_digest
+    from unienv_sim_assets.store import read_json
+
+    root = package.path
+    files = {path.relative_to(root).as_posix(): sha256(path.read_bytes()).hexdigest()
+             for path in root.rglob("*") if path.is_file()}
+    if package_digest(files) != pin.digest:
+        raise ValueError(f"{pin}: staged package does not match handoff digest")
+    manifest = read_json(root / "manifest.json")
+    files.pop("manifest.json")
+    if manifest["hashes"].pop("package.json") != files.pop("package.json"):
+        raise ValueError(f"{pin}: wrong package.json hash in manifest")
+    meta = read_json(root / "package.json")
+    if ((meta["id"], meta["version"]) != (pin.id, pin.spec) or meta["kind"] not in ("object", "fixture")
+            or part_refs(package)):
+        raise ValueError(f"{pin}: expected exact geometry leaf")
+    for field in METADATA_ONLY_FIELDS:
+        group, _, name = field.rpartition(".")
+        (meta.get(group, {}) if group else meta).pop(name, None)
+    # Distinguish e.g. false and 0, which compare equal as Python objects.
+    return json.dumps([meta, manifest, files], sort_keys=True, allow_nan=False)
+
+
+def _parent_proof(ref, row):
+    from unienv_sim_assets.ref import Version, parse_ref
+
+    parent, new = (parse_ref(row[key]) for key in ("parent", "published"))
+    if (not all(p.repo == REPOS["public"] and p.digest and p.spec for p in (parent, new))
+            or parent.id != new.id or Version.parse(parent.spec).precedence >= Version.parse(new.spec).precedence
+            or row["render_key"] != parent.digest[7:] or ref != f"local://{new.id}@{new.spec}"):
+        raise ValueError(f"{ref}: expected matching exact handoff pins")
+    old = _find(f"local://{parent.id}@{parent.spec}")
+    current = _find(ref)
+    if _unchanged_payload(old, parent) != _unchanged_payload(current, new):
+        raise ValueError(f"{ref}: not a metadata-only change")
+    before, after = (_load(p)[0] for p in (old, current))
+    ir_hash = before.ir.content_hash()
+    if ir_hash != after.ir.content_hash():
+        raise ValueError(f"{ref}: IR differs from parent")
+    return parent, new, ir_hash, current.metadata["kind"], after
+
+
+def _parent_media(root, pin, route, identity, revision, expected):
+    """Prefer committed local bytes, but bind even those to the pinned LFS object for live parents."""
+    from unienv_sim_assets.store import read_json
+
+    key = identity["render_key"]
+    media = render_dir(root / key, route, epoch=identity["render_epoch"]) / "still.webp"
+    record = None
+    if _committed(media):
+        record = read_json(media.with_suffix(".json"))
+        check = {**identity, "content_hash": key, "frames": 1}
+        check.pop("motion", None)
+        del check["render_key"], check["env"]  # these are encoded in the local store path
+        if (any(record.get(k) != v for k, v in check.items()) or record.get("motion")
+                or record.get("render_key", key) != key or record.get("env", identity["env"]) != identity["env"]
+                or record.get("studio", {}).get("hdri", {}).get("sha256", HDRI["sha256"]) != HDRI["sha256"]):
+            raise ValueError(f"{pin}/{route}: wrong local parent receipt")
+    if revision:
+        from huggingface_hub import HfApi
+
+        if not re.fullmatch("[0-9a-f]{40}", revision):
+            raise ValueError("Parent renders require a pinned commit")
+        tab = render_realization.ROUTE if route == OVPHYSX_STILL else route
+        folder = f"{MEDIA}/{pin.id}/{pin.spec}/{class_key(RENDERERS[tab])}"
+        api = HfApi()
+        args = {"repo_type": "dataset", "revision": revision}
+        still = f"{folder}/still.webp"
+        remote = read_json(Path(api.hf_hub_download(RENDERS_REPO, f"{folder}/{RECORD}", **args)))
+        if remote.get("motion") is not False or any(remote.get(k) != v for k, v in identity.items()):
+            raise ValueError(f"{pin}/{route}: wrong published parent receipt")
+        item, = api.get_paths_info(RENDERS_REPO, [still], **args)
+        if item.path != still or not item.lfs or (expected and item.lfs.sha256 != expected):
+            raise ValueError(f"{pin}/{route}: missing or conflicting LFS proof")
+        expected = item.lfs.sha256
+        if record is None:
+            media = Path(api.hf_hub_download(RENDERS_REPO, still, **args))
+            record = remote
+    if record is None:
+        raise ValueError(f"{pin}/{route}: no committed parent still")
+    data = media.read_bytes()
+    digest = sha256(data).hexdigest()
+    if not data or (expected is not None and digest != expected):
+        raise ValueError(f"{pin}/{route}: wrong still SHA-256")
+    return data, record, digest
+
+
+def reuse_stills_from_parent(ref, row, store, *, parent_store=None, revision=None, routes=PARENT_STILL_ROUTES):
+    """Copy only verified static route pairs. Frame is versioned and always drawn afresh."""
+    if not routes or not set(routes) <= {*PARENT_STILL_ROUTES, OVPHYSX_STILL}:
+        raise ValueError("Only GL, Filament and OVRTX stills can be reused")
+    parent, new, ir_hash, kind, asset = _parent_proof(ref, row)
+    key, previous = new.digest[7:], parent.digest[7:]
+    pending = []
+    with tempfile.TemporaryDirectory(dir=store) as scratch:
+        for route in routes:
+            transformed = _transformed_asset(asset, route)
+            identity = _identity(previous, route, kind, transformed=transformed)
+            if identity != _identity(key, route, kind, transformed=transformed) | {"render_key": previous}:
+                raise ValueError(f"{ref}/{route}: different render recipe")
+            data, record, digest = _parent_media(parent_store or store, parent, route, identity, revision,
+                                                 row.get("still_sha256", {}).get(route))
+            epoch = identity["render_epoch"]
+            final = render_dir(store / key, route, kind, epoch=epoch) / "still.webp"
+            image = Path(scratch) / f"{route}.webp"
+            image.write_bytes(data)
+            proof = {"render_key": previous, "ref": str(parent), "ir_content_hash": ir_hash, "still_sha256": digest}
+            if "render_key" in record:  # published render.json names the key differently from a store receipt
+                record["render_key"] = key
+            record.update(content_hash=key, ref=ref, reused_from=proof)
+            receipt = image.with_suffix(".json")
+            receipt.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+            if route == OVPHYSX_STILL:
+                from unienv_sim_assets.publish.ovrtx import _check_still
+
+                _check_still(image, receipt, key, expected_route=route)
+            if not _ready_render(image, _committed, key, route, epoch, kind):
+                raise ValueError(f"{ref}/{route}: reused parent receipt not exportable")
+            pending.append((image, receipt, final))
+        # No output until all requested routes have passed verification.
+        for image, receipt, final in pending:
+            if not _commit(image, receipt, final) and (final.read_bytes() != image.read_bytes()
+                    or final.with_suffix(".json").read_bytes() != receipt.read_bytes()):
+                raise ValueError(f"{ref}: conflicting committed still {final}")
+    return {"ref": ref, "parent": str(parent), "routes": routes, "ir_content_hash": ir_hash}
+
+
 def _rss_mb() -> dict:
     """This process's resident memory now and at its peak, in MB (None where the platform does not report it)."""
     try:
@@ -3502,6 +3638,11 @@ def main(argv=None):
     parser.add_argument("--physics", help="override the world that hosts the camera")
     parser.add_argument("--ffmpeg", help="ffmpeg with libvpx-vp9 (default: from PATH)")
     parser.add_argument("--hdri", help=f"local copy of the pinned HDRI (default: ${HDRI_ENV})")
+    parser.add_argument("--reuse-stills-from-parent", type=Path, metavar="HANDOFF_JSON",
+                        help="verify parent/published pins from reuse.json, reuse static GL, Filament and OVRTX for "
+                             "--ref local://id@new (both versions staged); render g13.frame separately")
+    parser.add_argument("--parent-store", type=Path, help="committed parent stills (defaults to --store)")
+    parser.add_argument("--parent-renders-revision", help="pinned renders commit; omit only for local-only parents")
     what = parser.add_mutually_exclusive_group(required=True)
     what.add_argument("--ref", action="append",
                       help="exact local ref of a staged package (repeatable: rendered in order in this process, "
@@ -3547,11 +3688,28 @@ def main(argv=None):
     parser.add_argument("--stages", help="release stage dirs whose sidecars give staged trees their parity rows "
                                          "(os.pathsep-separated; default: $UNIENV_SIM_ASSETS_STAGES)")
     args = parser.parse_args(argv)
-    if args.renderer == OVPHYSX_STILL and (not args.still_only or args.physics not in (None, "ovphysx")):
+    if (not args.reuse_stills_from_parent and args.renderer == OVPHYSX_STILL
+            and (not args.still_only or args.physics not in (None, "ovphysx"))):
         parser.error(f"{OVPHYSX_STILL} requires --still-only and OvPhysX physics")
     if args.renderer in NO_TORCH_JIT:  # before anything imports torch; also inherited by the per-card processes
         os.environ.setdefault("PYTORCH_JIT", "0")
     store = store_root(args.store)
+    if args.reuse_stills_from_parent:
+        from unienv_sim_assets.ref import parse_ref
+        from unienv_sim_assets.store import read_json
+
+        if not args.ref or not store or args.dry_run or args.physics or args.hdri:
+            parser.error("parent reuse requires --ref and a render store; no export or rendering overrides")
+        rows = read_json(args.reuse_stills_from_parent)
+        store.mkdir(parents=True, exist_ok=True)
+        for ref in args.ref:
+            result = reuse_stills_from_parent(ref, rows[parse_ref(ref).id], store, parent_store=args.parent_store,
+                                              revision=args.parent_renders_revision,
+                                              routes=(args.renderer,) if args.renderer else PARENT_STILL_ROUTES)
+            print(json.dumps(result), flush=True)
+        return 0
+    if args.parent_store or args.parent_renders_revision:
+        parser.error("parent options require --reuse-stills-from-parent")
     if args.export_docs:
         value = args.published or os.environ.get("UNIENV_SIM_ASSETS_PUBLISHED", "")
         roots = [p for p in re.split(rf"{re.escape(os.pathsep)}(?!//)", value) if p]  # keeps dir://
