@@ -170,18 +170,18 @@ def _a2_hulls(shape, stats):
         if hull.is_volume and hull.volume <= 1.10 * shape.volume:
             stats['convex_shortcuts'] = stats.get('convex_shortcuts', 0) + 1
             return [hull]
-    return _pieces(shape)
+    return _pieces(shape, stats)
 
 
-def _pieces(shape):
-    import coacd
+def _pieces(shape, stats=None):
+    from unienv_sim.assets._intake_coacd import decompose
     import trimesh
     # Same quality/seed as the ABO baseline; cap each source mesh at 32 parts.
-    parts = coacd.run_coacd(
-        coacd.Mesh(np.ascontiguousarray(shape.vertices), np.ascontiguousarray(shape.faces)),
+    options = dict(
         threshold=.055, max_convex_hull=32, preprocess_mode='off' if shape.is_volume else 'auto',
         preprocess_resolution=50, resolution=2200, mcts_nodes=12, mcts_iterations=50,
         mcts_max_depth=3, decimate=True, max_ch_vertex=48, seed=42)
+    parts = decompose(shape.vertices, shape.faces, options, stats)
     if not 1 <= len(parts) <= 32:
         raise ValueError(f'Invalid CoACD piece count: {len(parts)}')
     for vertices, faces in parts:
@@ -237,7 +237,7 @@ def replace_colliders(stage, *, stats=None, static_slabs=(), static_frame=None):
         # Planar slabs (A3) retain their own concavity policy.
         hulls = (hull for shape, convex in parts
                  for hull in ([shape.convex_hull] if convex else
-                              _pieces(shape) if planar else _a2_hulls(shape, stats)))
+                              _pieces(shape, stats) if planar else _a2_hulls(shape, stats)))
         for hull in hulls:
             author_hull(stage, link, count, hull)
             count += 1

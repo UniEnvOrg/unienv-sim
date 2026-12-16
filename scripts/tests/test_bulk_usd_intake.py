@@ -403,7 +403,7 @@ def test_a2_single_hull_for_closed_near_convex_only(monkeypatch):
     import _bulk_artvip as a2
 
     called = []
-    monkeypatch.setattr(a2, '_pieces', lambda mesh: called.append(mesh) or [])
+    monkeypatch.setattr(a2, '_pieces', lambda mesh, stats: called.append(mesh) or [])
     stats = {}
     cylinder = trimesh.creation.cylinder(radius=.02, height=.1)
     hull, = a2._a2_hulls(cylinder, stats)
@@ -790,3 +790,39 @@ def test_touching_slab_holes(width, height, fill):
         assert stats['slab_filled_holes'] == 0
         assert stats['slab_notes'] == ['separated touching rings (1 µm)']
         assert 98.9e-6 * .002 < slab.volume < 99e-6 * .002
+
+
+def test_a2_coacd_cache_report_is_not_attribution(tmp_path, monkeypatch):
+    import numpy as np
+    import trimesh
+    coacd = pytest.importorskip('coacd')
+    monkeypatch.setenv('UNIENV_COACD_CACHE', str(tmp_path / 'cache'))
+    # Exercise the real A2 path, including postprocessing and USD authoring.
+    calls = []
+    cube = trimesh.creation.box()
+    monkeypatch.setattr(coacd, 'run_coacd', lambda mesh, **kw: calls.append(kw) or [(cube.vertices, cube.faces)])
+    source = tmp_path / 'source' / 'elbow.usda'
+    source.parent.mkdir()
+    stage = Usd.Stage.CreateNew(str(source))
+    Geom.SetStageMetersPerUnit(stage, 1.)
+    body = Geom.Xform.Define(stage, '/body').GetPrim()
+    stage.SetDefaultPrim(body)
+    Physics.RigidBodyAPI.Apply(body)
+    panel = Geom.Mesh.Define(stage, '/body/mesh')
+    mesh = trimesh.creation.extrude_triangulation(
+        np.array([[0, 0], [3, 0], [3, 1], [1, 1], [1, 3], [0, 3]], dtype=float),
+        np.array([[0, 1, 2], [0, 2, 3], [0, 3, 5], [3, 4, 5]]), height=1.)
+    panel.CreatePointsAttr(mesh.vertices.tolist())
+    panel.CreateFaceVertexCountsAttr([3] * len(mesh.faces))
+    panel.CreateFaceVertexIndicesAttr(mesh.faces.ravel().tolist())
+    Physics.CollisionAPI.Apply(panel.GetPrim())
+    stage.GetRootLayer().Save()
+    category = tomllib.loads((bulk.HERE / '_bulk_categories.toml').read_text())['artvip']['chair']
+    for i in range(2):
+        report = {}
+        edits, _ = bulk.normalize(source, tmp_path / f'wrapper{i}.usda', category, thor=False, up='Z', yaw=0.,
+                                  report=report)
+        assert report['coacd_cache_hits'] == i and 'coacd_cache_hits' not in edits
+        assert report['convex_shortcuts'] == 0
+    assert len(calls) == 1
+    assert (tmp_path / 'wrapper0.usda').read_bytes() == (tmp_path / 'wrapper1.usda').read_bytes()

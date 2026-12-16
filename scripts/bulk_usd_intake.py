@@ -9,6 +9,8 @@ Re-run into a fresh output after review; retain the pin ledgers in the
 library alongside the recipes. --pins selects one external cumulative
 ledger instead (for a single collection). Never run concurrent writers on
 the same ledger. ArtVIP bulk publication requires separate licence approval.
+Set UNIENV_COACD_CACHE to a trusted scratch directory outside Git and
+package trees to reuse identical decompositions (off by default).
 """
 import argparse
 from datetime import date
@@ -21,6 +23,7 @@ from tempfile import TemporaryDirectory
 import tomllib
 from urllib.error import URLError
 
+from unienv_sim.assets import _intake_coacd
 from unienv_sim.assets.convert import AssetError
 from _bulk_artvip import reflected_sites
 from _bulk_usd_sources import ArtVIP, Pins, Thor
@@ -200,6 +203,7 @@ def prepare(collection, ids, out, pins=None, reviews=None, *, mirror=None):
             len({name.replace('-', '_') for name in names}) != len(names)):
         raise ValueError('Missing, invalid or duplicate package name')
     out = out.resolve()
+    _intake_coacd.check_directory(out / 'library', out / 'intake')
     out.mkdir(exist_ok=True, parents=True)
     report, ledgers = {}, {}
     for raw_name, name in zip(ids, names):

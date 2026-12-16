@@ -547,7 +547,10 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
         finally:
             # Keep measurements from processed parts even if a later
             # part fails volume validation or decomposition.
+            # Cache state belongs to the run report, never the attribution.
+            hits = stats.pop('coacd_cache_hits', 0)
             if report is not None:
+                report['coacd_cache_hits'] = hits
                 report['convex_shortcuts'] = stats.get('convex_shortcuts', 0)
                 report.update(stats)
         changes.update(stats)
