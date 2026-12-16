@@ -260,6 +260,32 @@ def scrub(text, *extra):
     return _ABS.sub("<path>", text)
 
 
+def _privacy_lines(path, suffix):
+    with path.open("rb") as stream:
+        if suffix == "usdc" or (suffix == "usd" and stream.read(8) == b"PXR-USDC"):
+            from pxr import Sdf, Tf
+
+            # Read the submitted bytes, not a cached layer or a composed stage.
+            # Include metadata and every variant without opening references.
+            try:
+                layer = Sdf.Layer.OpenAsAnonymous(str(path))
+                text = layer.ExportToString() if layer else None
+            except Tf.ErrorException:
+                text = None
+            if not text:
+                raise ValueError("Cannot inspect binary USD layer for privacy")
+            yield from text.splitlines()
+            return
+        stream.seek(0)
+        if suffix in _BINARY and b"\0" in stream.read(512):
+            if suffix == "usd":
+                raise ValueError("Cannot inspect binary USD layer for privacy")
+            return
+        stream.seek(0)
+        for line in stream:
+            yield line.decode("utf-8", errors="replace")
+
+
 def privacy(tree, paths, *, external=()):
     identity = {getpass.getuser(), socket.gethostname(), os.environ.get("USER", "")}
     identity = {s for s in identity if len(s) > 2 and s not in {"root", "localhost"}}
@@ -276,25 +302,22 @@ def privacy(tree, paths, *, external=()):
                 re.fullmatch(r"(?:previews?|logs?|recordings?|screenshots?)(?:[._-].+)?", part, re.I)
                 for part in path.relative_to(tree).parts):
             raise ValueError(f"File type or name not allowed in a source package: {name!r}")
-        if suffix in _TEXT or legal or locked_mdl:
-            with path.open("rb") as stream:
-                if suffix in _BINARY and (stream.read(8).startswith(b"PXR-USDC") or b"\0" in stream.read(512)):
-                    continue
-                stream.seek(0)
-                for line in stream:
-                    text = line.decode("utf-8", errors="replace")
-                    candidate = text
-                    if suffix in {"usd", "usda"}:
-                        # These SimReady fields can name a USD prim, not an
-                        # asset path. Exempt only the quoted selector under a
-                        # known exporter root; still scan the rest of the line.
-                        candidate = _USD_PRIM_SELECTOR.sub("", candidate)
-                        candidate = _USD_NON_FILE_METADATA.sub("", candidate)
-                    candidate = _URI.sub("", candidate)
-                    if locked_mdl:
-                        candidate = re.sub(r"/\*+(?=\s|$)", "", candidate)  # MDL comment opener.
-                    if _ABS.search(candidate) or (identity_re and identity_re.search(text)):
-                        raise ValueError(f"Private path, user or host in {name!r}")
+        if suffix in _TEXT or suffix == "usdc" or legal or locked_mdl:
+            for text in _privacy_lines(path, suffix):
+                candidate = text
+                if suffix in {"usd", "usda", "usdc"}:
+                    # These SimReady fields can name a USD prim, not an
+                    # asset path. Exempt only the quoted selector under a
+                    # known exporter root; still scan the rest of the line.
+                    candidate = _USD_PRIM_SELECTOR.sub("", candidate)
+                    candidate = _USD_NON_FILE_METADATA.sub("", candidate)
+                    # In USDA, @ delimits an asset path (also inside customData).
+                    candidate = candidate.replace("@", " ")
+                candidate = _URI.sub("", candidate)
+                if locked_mdl:
+                    candidate = re.sub(r"/\*+(?=\s|$)", "", candidate)  # MDL comment opener.
+                if _ABS.search(candidate) or (identity_re and identity_re.search(text)):
+                    raise ValueError(f"Private path, user or host in {name!r}")
 
 
 def check_published_digest(index, id, version, digest):

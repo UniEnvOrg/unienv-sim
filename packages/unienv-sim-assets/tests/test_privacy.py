@@ -89,3 +89,32 @@ def test_g10_still_scans_identity_next_to_omniverse_metadata(tmp_path, monkeypat
     name = write_usd(tmp_path, 'string boundCamera = "/OmniverseKit_Persp" # ' + identity)
     with pytest.raises(ValueError, match="Private path"):
         privacy(tmp_path, [name], external=[name])
+
+
+@pytest.mark.parametrize("suffix", ["usd", "usdc"])
+def test_privacy_scans_crate_metadata_and_fails_closed(tmp_path, suffix):
+    pytest.importorskip("pxr")
+    from pxr import Sdf
+
+    path = tmp_path / f"model.{suffix}"
+    layer = Sdf.Layer.CreateAnonymous()
+    prim = Sdf.CreatePrimInLayer(layer, "/RootNode")
+    prim.customData = {"label": "public"}
+    assert layer.Export(str(path), args={"format": "usdc"})
+    assert path.read_bytes().startswith(b"PXR-USDC")
+    privacy(tmp_path, [path.name])
+
+    prim.customData = {"default": Sdf.AssetPath("/home/example/texture.png")}
+    assert layer.Export(str(path), args={"format": "usdc"})
+    with pytest.raises(ValueError, match="Private path, user or host"):
+        privacy(tmp_path, [path.name])
+
+    path.write_bytes(b"PXR-USDC")
+    with pytest.raises(ValueError, match="Cannot inspect binary USD"):
+        privacy(tmp_path, [path.name])
+
+
+def test_g10_text_usd_asset_path_in_custom_data(tmp_path):
+    name = write_usd(tmp_path, 'asset inputs:file = @./a.png@ (customData = { asset default = @/home/example/a.png@ })')
+    with pytest.raises(ValueError, match="Private path"):
+        privacy(tmp_path, [name])
