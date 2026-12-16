@@ -108,9 +108,11 @@ over "root"
             rel material:binding:physics = </root/UniEnvDryContact>
             uniform token physics:approximation = "convexHull"
             bool physics:collisionEnabled = 1
-            point3f[] points = [(0.34549108, 0.00009996041, 1.0152), (0.34549108, 0.00009996041, 9.441376e-9), (-0.0000090356, -0.003000041, 9.441376e-9), (-0.0000090356, -0.003000041, 1.0152), (0.34550902, -0.0018999593, 1.0152), (0.34550902, -0.0018999593, 9.441376e-9), (0.000008908688, -0.004999961, 9.441376e-9), (0.000008908688, -0.004999961, 1.0152)]
+            point3f[] points = [(-0.34549108, -0.00009996041, -1.0152), (-0.34549108, -0.00009996041, -9.441376e-9), (0.0000090356, 0.003000041, -9.441376e-9), (0.0000090356, 0.003000041, -1.0152), (-0.34550902, 0.0018999593, -1.0152), (-0.34550902, 0.0018999593, -9.441376e-9), (-0.000008908688, 0.004999961, -9.441376e-9), (-0.000008908688, 0.004999961, -1.0152)]
             uniform token purpose = "guide"
             uniform token subdivisionScheme = "none"
+            float3 xformOp:scale = (-1, -1, -1)
+            uniform token[] xformOpOrder = ["xformOp:scale"]
         }
 
         over "P_7f38a71f97ec9fec" (
@@ -126,6 +128,24 @@ over "root"
         )
         {
             rel material:binding:physics = </root/UniEnvDryContact>
+            bool physics:collisionEnabled = 0
+        }
+
+        def Mesh "UniEnvCompensated_P_e1e61c84f5f4c831" (
+            prepend apiSchemas = ["PhysicsCollisionAPI", "PhysicsMeshCollisionAPI", "MaterialBindingAPI"]
+        )
+        {
+            int[] faceVertexCounts = [3, 3, 3, 3, 3, 3, 3, 3]
+            int[] faceVertexIndices = [0, 1, 2, 1, 0, 3, 4, 5, 6, 5, 4, 7, 8, 9, 10, 9, 8, 11, 12, 13, 14, 13, 12, 15]
+            rel material:binding:physics = </root/UniEnvDryContact>
+            uniform token orientation = "rightHanded"
+            uniform token physics:approximation = "convexHull"
+            bool physics:collisionEnabled = 1
+            point3f[] points = [(-6.938894e-21, 0.004, -1.0152), (-0.3455, -0.0031, -1.0152), (-0, -0, -1.0152), (-0.3455, 0.0009, -1.0152), (-0.3455, -0.0031, 1.110223e-16), (-0.3455, 0.0009, -1.0152), (-0.3455, 0.0009, 1.110223e-16), (-0.3455, -0.0031, -1.0152), (-0.3455, -0.0031, 1.110223e-16), (-6.938894e-21, 0.004, 1.110223e-16), (-0, -0, 1.110223e-16), (-0.3455, 0.0009, 1.110223e-16), (-0, -0, -1.0152), (-6.938894e-21, 0.004, 1.110223e-16), (-6.938894e-21, 0.004, -1.0152), (-0, -0, 1.110223e-16)]
+            uniform token purpose = "guide"
+            uniform token subdivisionScheme = "none"
+            float3 xformOp:scale = (-1, -1, -1)
+            uniform token[] xformOpOrder = ["xformOp:scale"]
         }
     }
 

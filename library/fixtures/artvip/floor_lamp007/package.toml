@@ -1,5 +1,5 @@
 id = "fixtures/artvip/floor_lamp007"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -23,7 +23,8 @@ LICENSE = "repo:LICENSE"
 "**" = "Apache-2.0"
 
 [attribution]
-text = "ArtVIP floor_lamp007, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 2. Source SDF collider replaced by 23 CoACD convex pieces."
+collider_reflection_compensated = ["root/E_knob_1/UniEnvConvex_0000", "root/E_knob_1/UniEnvConvex_0001"]
+text = "ArtVIP floor_lamp007, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 2. Source SDF collider replaced by 23 CoACD convex pieces. Collision hulls under mirrored bodies are authored with a compensating point reflection so every simulator sees positive shape scale; world geometry unchanged."
 source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/floor_lamp/floor%20lamp007"
 source_id = "floor_lamp007"
 notices = ["NOTICE", "LICENSE"]
@@ -46,7 +47,7 @@ mass_kg = 5.028352915545452
 unclamped_kg = 5.028352915545452
 mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
 collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
-collision_basis = "Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 2. Source SDF collider replaced by 23 CoACD convex pieces"
+collision_basis = "Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 2. Source SDF collider replaced by 23 CoACD convex pieces. Collision hulls under mirrored bodies are authored with a compensating point reflection so every simulator sees positive shape scale; world geometry unchanged"
 material_class = "steel"
 static_friction = 0.6
 dynamic_friction = 0.3

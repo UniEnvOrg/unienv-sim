@@ -1,5 +1,5 @@
 id = "fixtures/artvip/refrigerator_8"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -23,7 +23,8 @@ LICENSE = "repo:LICENSE"
 "**" = "Apache-2.0"
 
 [attribution]
-text = "ArtVIP refrigerator_8, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. Omniverse scripting properties removed. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 3. Source non-convex collider replaced by 134 CoACD convex pieces."
+collider_reflection_compensated = ["root/E_drawer_3_41/UniEnvConvex_0112", "root/E_drawer_3_41/UniEnvConvex_0113", "root/E_drawer_3_41/UniEnvConvex_0114", "root/E_drawer_3_41/UniEnvConvex_0115", "root/E_drawer_3_41/UniEnvConvex_0116", "root/E_drawer_3_41/UniEnvConvex_0117", "root/E_drawer_2_42/UniEnvConvex_0118", "root/E_drawer_2_42/UniEnvConvex_0119", "root/E_drawer_2_42/UniEnvConvex_0120", "root/E_drawer_2_42/UniEnvConvex_0121", "root/E_drawer_2_42/UniEnvConvex_0122", "root/E_drawer_2_42/UniEnvConvex_0123", "root/E_drawer_4_43/UniEnvConvex_0124", "root/E_drawer_4_43/UniEnvConvex_0125", "root/E_drawer_4_43/UniEnvConvex_0126", "root/E_drawer_4_43/UniEnvConvex_0127", "root/E_drawer_4_43/UniEnvConvex_0128", "root/E_drawer_4_43/UniEnvConvex_0129", "root/E_drawer_4_43/UniEnvConvex_0130", "root/E_drawer_2_44/UniEnvConvex_0131", "root/E_drawer_2_44/UniEnvConvex_0132", "root/E_drawer_2_44/UniEnvConvex_0133", "root/E_drawer_2_44/UniEnvConvex_0134", "root/E_drawer_2_44/UniEnvConvex_0135", "root/E_drawer_2_44/UniEnvConvex_0136"]
+text = "ArtVIP refrigerator_8, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. Omniverse scripting properties removed. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 3. Source non-convex collider replaced by 134 CoACD convex pieces. Collision hulls under mirrored bodies are authored with a compensating point reflection so every simulator sees positive shape scale; world geometry unchanged."
 source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/refrigerator/refrigerator_8"
 source_id = "refrigerator_8"
 notices = ["NOTICE", "LICENSE"]
@@ -51,7 +52,7 @@ mass_kg = 180.0
 unclamped_kg = 438.7386073757852
 mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
 collision_filter_basis = "Excluded 2 link pairs whose collision solids intersect at the rest pose: [('E_door1_5', 'E_door2_1'), ('E_door1_5', 'E_drawer_2_44')]. These parts may pass through each other when moved."
-collision_basis = "Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 3. Source non-convex collider replaced by 134 CoACD convex pieces"
+collision_basis = "Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 3. Source non-convex collider replaced by 134 CoACD convex pieces. Collision hulls under mirrored bodies are authored with a compensating point reflection so every simulator sees positive shape scale; world geometry unchanged"
 material_class = "steel"
 static_friction = 0.6
 dynamic_friction = 0.3

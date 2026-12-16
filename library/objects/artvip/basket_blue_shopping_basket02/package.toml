@@ -1,5 +1,5 @@
 id = "objects/artvip/basket_blue_shopping_basket02"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -25,7 +25,8 @@ LICENSE = "repo:LICENSE"
 "**" = "Apache-2.0"
 
 [attribution]
-text = "ArtVIP basket_blue_shopping_basket02, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (4 from authored OmniPBR/OmniGlass inputs, 0 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source non-convex collider replaced by 49 CoACD convex pieces."
+collider_reflection_compensated = ["root/body/UniEnvConvex_0000", "root/body/UniEnvConvex_0001", "root/body/UniEnvConvex_0002", "root/body/UniEnvConvex_0003", "root/body/UniEnvConvex_0004", "root/body/UniEnvConvex_0005", "root/body/UniEnvConvex_0006", "root/body/UniEnvConvex_0007", "root/body/UniEnvConvex_0008", "root/body/UniEnvConvex_0009", "root/body/UniEnvConvex_0010", "root/body/UniEnvConvex_0011", "root/body/UniEnvConvex_0012", "root/body/UniEnvConvex_0013", "root/body/UniEnvConvex_0014", "root/body/UniEnvConvex_0015", "root/body/UniEnvConvex_0016", "root/body/UniEnvConvex_0017", "root/body/UniEnvConvex_0018", "root/body/UniEnvConvex_0019", "root/body/UniEnvConvex_0020", "root/body/UniEnvConvex_0021", "root/body/UniEnvConvex_0022", "root/body/UniEnvConvex_0023", "root/body/UniEnvConvex_0024", "root/body/UniEnvConvex_0025", "root/body/UniEnvConvex_0026", "root/body/UniEnvConvex_0027", "root/body/UniEnvConvex_0028", "root/body/UniEnvConvex_0029", "root/body/UniEnvConvex_0030", "root/body/UniEnvConvex_0031", "root/body/UniEnvConvex_0032", "root/body/UniEnvConvex_0033", "root/body/UniEnvConvex_0034", "root/left_handle/UniEnvConvex_0035", "root/left_handle/UniEnvConvex_0036", "root/left_handle/UniEnvConvex_0037", "root/left_handle/UniEnvConvex_0038", "root/left_handle/UniEnvConvex_0039", "root/left_handle/UniEnvConvex_0040", "root/left_handle/UniEnvConvex_0041"]
+text = "ArtVIP basket_blue_shopping_basket02, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (4 from authored OmniPBR/OmniGlass inputs, 0 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source non-convex collider replaced by 49 CoACD convex pieces. Collision hulls under mirrored bodies are authored with a compensating point reflection so every simulator sees positive shape scale; world geometry unchanged."
 source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/basket/Blue%20shopping%20basket02"
 source_id = "basket_blue_shopping_basket02"
 notices = ["NOTICE", "LICENSE"]
@@ -56,7 +57,7 @@ mass_kg = 0.8224027236809248
 unclamped_kg = 0.8224027236809248
 mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
 collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
-collision_basis = "Source non-convex collider replaced by 49 CoACD convex pieces"
+collision_basis = "Source non-convex collider replaced by 49 CoACD convex pieces. Collision hulls under mirrored bodies are authored with a compensating point reflection so every simulator sees positive shape scale; world geometry unchanged"
 material_class = "abs"
 static_friction = 0.4
 dynamic_friction = 0.3

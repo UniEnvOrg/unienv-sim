@@ -1,5 +1,5 @@
 id = "fixtures/artvip/gas_cooker_cooker001"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -22,7 +22,9 @@ LICENSE = "repo:LICENSE"
 "**" = "Apache-2.0"
 
 [attribution]
-text = "ArtVIP gas_cooker_cooker001, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 7 reflected source colliders baked to link space (lossless). Source non-convex collider replaced by 54 CoACD convex pieces."
+collider_reflection_compensated = ["root/E_knob_2/UniEnvCompensated_P_3043a11d7e4fe936", "root/E_knob_2/UniEnvConvex_0034", "root/E_knob_2/UniEnvConvex_0035", "root/E_knob_2/UniEnvConvex_0036", "root/E_knob_2/UniEnvConvex_0037", "root/E_knob_2/UniEnvConvex_0038", "root/E_knob_2/UniEnvConvex_0039", "root/E_knob_2/UniEnvConvex_0040", "root/E_knob_2/UniEnvConvex_0041", "root/E_knob_2/UniEnvConvex_0042", "root/E_knob_2/UniEnvConvex_0043", "root/E_knob_2/UniEnvConvex_0044", "root/E_knob_2/UniEnvConvex_0045", "root/E_knob_2/UniEnvConvex_0046", "root/E_knob_2/UniEnvConvex_0047", "root/E_knob_2/UniEnvConvex_0048", "root/E_knob_2/UniEnvConvex_0049", "root/E_knob_2/UniEnvConvex_0050", "root/E_knob_2/UniEnvConvex_0051", "root/E_knob_2/UniEnvConvex_0052", "root/E_knob_2/UniEnvConvex_0053", "root/E_knob_2/UniEnvConvex_0054", "root/E_knob_2/UniEnvConvex_0055", "root/E_knob_2/UniEnvConvex_0056", "root/E_knob_2/UniEnvConvex_0057", "root/E_knob_2/UniEnvConvex_0058", "root/E_knob_2/UniEnvConvex_0059", "root/E_knob_2/UniEnvConvex_0060"]
+compensated_source_colliders = ["root/E_knob_2/P_3043a11d7e4fe936"]
+text = "ArtVIP gas_cooker_cooker001, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 7 reflected source colliders baked to link space (lossless). Source non-convex collider replaced by 54 CoACD convex pieces. Collision hulls under mirrored bodies are authored with a compensating point reflection so every simulator sees positive shape scale; world geometry unchanged. 1 source convex-hull colliders replaced by exact compensated copies; the source meshes remain visual-only: root/E_knob_2/P_3043a11d7e4fe936."
 source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/gas_cooker/cooker001"
 source_id = "gas_cooker_cooker001"
 notices = ["NOTICE", "LICENSE"]
@@ -36,7 +38,7 @@ drives_removed = 2
 world_anchors = 1
 collapsed_datums = 0
 joints_swapped = 0
-disabled_colliders = ["root/E_knob_1/P_9cdd9971f67c7cb3", "root/E_body_3/E_part_10/P_ac443feef4943136", "root/E_body_3/E_part2_11/P_f20c1c137457e936", "root/E_body_3/E_part3_12/P_bf5aabecf873b936", "root/E_body_3/E_part1_13/P_43b0c90520cfe936", "root/E_body_3/E_part4_9/P_7f85bf5f52f7e936", "root/E_body_3/E_part4_9/P_2171b5a620ee6936", "root/E_body_3/E_part4_9/P_1faf306f7bfb6936", "root/E_knob_2/P_cb553b9a192fe936"]
+disabled_colliders = ["root/E_knob_1/P_9cdd9971f67c7cb3", "root/E_body_3/E_part_10/P_ac443feef4943136", "root/E_body_3/E_part2_11/P_f20c1c137457e936", "root/E_body_3/E_part3_12/P_bf5aabecf873b936", "root/E_body_3/E_part1_13/P_43b0c90520cfe936", "root/E_body_3/E_part4_9/P_7f85bf5f52f7e936", "root/E_body_3/E_part4_9/P_2171b5a620ee6936", "root/E_body_3/E_part4_9/P_1faf306f7bfb6936", "root/E_knob_2/P_cb553b9a192fe936", "root/E_knob_2/P_3043a11d7e4fe936"]
 reflected_colliders = ["root/E_body_3/E_part_10/P_ac443feef4943136", "root/E_body_3/E_part2_11/P_f20c1c137457e936", "root/E_body_3/E_part3_12/P_bf5aabecf873b936", "root/E_body_3/E_part1_13/P_43b0c90520cfe936", "root/E_body_3/E_part4_9/P_7f85bf5f52f7e936", "root/E_body_3/E_part4_9/P_2171b5a620ee6936", "root/E_body_3/E_part4_9/P_1faf306f7bfb6936"]
 
 [attribution.physics]
@@ -44,7 +46,7 @@ mass_kg = 41.608581606337836
 unclamped_kg = 41.608581606337836
 mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
 collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
-collision_basis = "7 reflected source colliders baked to link space (lossless). Source non-convex collider replaced by 54 CoACD convex pieces"
+collision_basis = "7 reflected source colliders baked to link space (lossless). Source non-convex collider replaced by 54 CoACD convex pieces. Collision hulls under mirrored bodies are authored with a compensating point reflection so every simulator sees positive shape scale; world geometry unchanged. 1 source convex-hull colliders replaced by exact compensated copies; the source meshes remain visual-only: root/E_knob_2/P_3043a11d7e4fe936"
 material_class = "steel"
 static_friction = 0.6
 dynamic_friction = 0.3

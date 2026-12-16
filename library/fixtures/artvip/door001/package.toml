@@ -1,5 +1,5 @@
 id = "fixtures/artvip/door001"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -26,7 +26,8 @@ LICENSE = "repo:LICENSE"
 "**" = "Apache-2.0"
 
 [attribution]
-text = "ArtVIP door001, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 105 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (6 convex pieces). Removed an exact duplicate world anchor (FixedJoint0, identical to FixedJoint)."
+collider_reflection_compensated = ["root/E_bodyM1_1/UniEnvConvex_0000", "root/E_bodyM1_1/UniEnvConvex_0001", "root/E_bodyM1_1/UniEnvConvex_0002"]
+text = "ArtVIP door001, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 105 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (6 convex pieces). Removed an exact duplicate world anchor (FixedJoint0, identical to FixedJoint). Collision hulls under mirrored bodies are authored with a compensating point reflection so every simulator sees positive shape scale; world geometry unchanged."
 source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/door/door001"
 source_id = "door001"
 notices = ["NOTICE", "LICENSE"]
@@ -55,7 +56,7 @@ mass_kg = 23.30782578614504
 unclamped_kg = 23.30782578614504
 mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 600 kg/m³, normalized to assembly mass."
 collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
-collision_basis = "Source SDF collider replaced by 105 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (6 convex pieces)"
+collision_basis = "Source SDF collider replaced by 105 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (6 convex pieces). Collision hulls under mirrored bodies are authored with a compensating point reflection so every simulator sees positive shape scale; world geometry unchanged"
 material_class = "wood"
 static_friction = 0.5
 dynamic_friction = 0.3

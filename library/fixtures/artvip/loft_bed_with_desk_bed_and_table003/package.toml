@@ -1,5 +1,5 @@
 id = "fixtures/artvip/loft_bed_with_desk_bed_and_table003"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -45,7 +45,9 @@ LICENSE = "repo:LICENSE"
 "**" = "Apache-2.0"
 
 [attribution]
-text = "ArtVIP loft_bed_with_desk_bed_and_table003, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 8 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (4 convex pieces). E_door_31: thin-shell inertia given 2 mm thickness; E_door_32: thin-shell inertia given 2 mm thickness. Sheared pillow transforms factored; residual baked into mesh. 2 loose pillows welded to the bed at their authored pose; not separable in this package."
+collider_reflection_compensated = ["root/E_door_32/UniEnvCompensated_P_e1e61c84f5f4c831", "root/E_door_32/UniEnvConvex_0011"]
+compensated_source_colliders = ["root/E_door_32/P_e1e61c84f5f4c831"]
+text = "ArtVIP loft_bed_with_desk_bed_and_table003, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 8 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (4 convex pieces). E_door_31: thin-shell inertia given 2 mm thickness; E_door_32: thin-shell inertia given 2 mm thickness. Sheared pillow transforms factored; residual baked into mesh. 2 loose pillows welded to the bed at their authored pose; not separable in this package. Collision hulls under mirrored bodies are authored with a compensating point reflection so every simulator sees positive shape scale; world geometry unchanged. 1 source convex-hull colliders replaced by exact compensated copies; the source meshes remain visual-only: root/E_door_32/P_e1e61c84f5f4c831."
 source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/large_furniture/loft_bed_with_desk/bed%20and%20table003"
 source_id = "loft_bed_with_desk_bed_and_table003"
 notices = ["NOTICE", "LICENSE"]
@@ -66,7 +68,7 @@ slab_dropped_parts = 0
 slab_dropped_area_m2 = 0.0
 slab_filled_holes = 0
 slab_filled_area_m2 = 0.0
-disabled_colliders = ["root/E_body_1/E_bed_14/E_co_22/E_co_24/P_fd818c3e043b2f1e", "root/E_body_1/E_cabinet_3/E_shelf1_5/P_a587a7c1ae42ef1e", "root/E_body_1/E_cabinet_3/E_body_1_7/P_d8c779d4ac62671e", "root/E_door_31/P_feaa22082772a831", "root/E_door_32/P_7f38a71f97ec9fec"]
+disabled_colliders = ["root/E_body_1/E_bed_14/E_co_22/E_co_24/P_fd818c3e043b2f1e", "root/E_body_1/E_cabinet_3/E_shelf1_5/P_a587a7c1ae42ef1e", "root/E_body_1/E_cabinet_3/E_body_1_7/P_d8c779d4ac62671e", "root/E_door_31/P_feaa22082772a831", "root/E_door_32/P_7f38a71f97ec9fec", "root/E_door_32/P_e1e61c84f5f4c831"]
 planar_colliders = ["root/E_body_1/E_bed_14/E_co_22/E_co_24/P_fd818c3e043b2f1e", "root/E_body_1/E_cabinet_3/E_shelf1_5/P_a587a7c1ae42ef1e", "root/E_door_31/P_feaa22082772a831", "root/E_door_32/P_7f38a71f97ec9fec"]
 
 [attribution.physics]
@@ -75,7 +77,7 @@ unclamped_kg = 80.63523172190493
 mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 600 kg/m³, normalized to assembly mass."
 collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('E_pillow1_84', 'E_pillow_93')]. These parts may pass through each other when moved."
 inertia_notes = ["E_door_31: thin-shell inertia given 2 mm thickness", "E_door_32: thin-shell inertia given 2 mm thickness"]
-collision_basis = "Source SDF collider replaced by 8 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (4 convex pieces)"
+collision_basis = "Source SDF collider replaced by 8 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (4 convex pieces). Collision hulls under mirrored bodies are authored with a compensating point reflection so every simulator sees positive shape scale; world geometry unchanged. 1 source convex-hull colliders replaced by exact compensated copies; the source meshes remain visual-only: root/E_door_32/P_e1e61c84f5f4c831"
 material_class = "wood"
 static_friction = 0.5
 dynamic_friction = 0.3
