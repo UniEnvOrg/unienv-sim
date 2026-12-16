@@ -1,8 +1,10 @@
 """Material intake rewrites shading fields, not physical MJCF properties."""
 from collections import Counter
+from hashlib import sha256
 from pathlib import Path
 from struct import pack, unpack_from
 import sys
+from types import SimpleNamespace
 from xml.etree import ElementTree as ET
 
 import pytest
@@ -10,7 +12,7 @@ import pytest
 pytest.importorskip('unienv_sim_assets')
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from prepare_a6_intake import shade, split_wrist_stl, split_wrist_visuals
+from prepare_a6_intake import STAND, intake_files, shade, split_wrist_stl, split_wrist_visuals
 
 
 def test_mesh_scoped_materials_override_inline_rgba_without_touching_physics():
@@ -86,3 +88,24 @@ def test_wrist_mjcf_split_preserves_inertia_and_collider():
         visual = result.find(f".//geom[@mesh='{name}']")
         assert [visual.get(k) for k in ("group", "mass", "contype", "conaffinity")] == ["2", "0", "0", "0"]
         assert result.find(f".//mesh[@name='{name}']").get("file") == f"visual/{name}.STL"
+
+
+def test_stand_uses_locked_generator_output_and_legacy_notice(tmp_path):
+    legacy = tmp_path / "legacy"
+    (legacy / STAND).mkdir(parents=True)
+    (legacy / STAND / "LICENSE-Tianji-Marvin").write_bytes(b"notice")
+    generated = tmp_path / "stand"
+    generated.mkdir()
+    (generated / "tianji_stand.xml").write_bytes(b"<mujoco/>")
+    (generated / "SOURCE.txt").write_bytes(b"measurement")
+    files = {"LICENSE": b"notice", "model.xml": b"<mujoco/>", "SOURCE.txt": b"measurement"}
+    paths = {name: f"intake:{STAND}/{name}" for name in files}
+    paths["LICENSE"] += "-Tianji-Marvin"
+    spec = SimpleNamespace(id=STAND, files=paths, attribution={})
+    locked = SimpleNamespace(files={k: sha256(v).hexdigest() for k, v in files.items()})
+    with pytest.raises(ValueError, match="--stand-dir"):
+        list(intake_files(legacy, spec, locked))
+    assert {k: v for k, _, v in intake_files(legacy, spec, locked, stand_dir=generated)} == files
+    (generated / "SOURCE.txt").write_bytes(b"changed")
+    with pytest.raises(ValueError, match="Unexpected input bytes"):
+        list(intake_files(legacy, spec, locked, stand_dir=generated))

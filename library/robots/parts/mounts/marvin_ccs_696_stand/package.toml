@@ -1,16 +1,16 @@
 id = "robots/parts/mounts/marvin_ccs_696_stand"
-version = "0.1.0"
+version = "0.2.0"
 kind = "mount"
 
 [metadata]
 name = "Tianji Marvin CCS 696 — Stand"
-description = "Illustrative mounting stand for the Tianji Marvin CCS 696 dual-arm robot; separate from the metal base mount."
+description = "Mounting stand for the Tianji Marvin CCS 696 dual-arm robot, separate from the metal base mount. The mounting height is measured; other dimensions are approximate."
 
 [frame]
 up = "+z"
 front = "+x"
 origin = "mounting_plane"
-reason = "The illustrative stand is authored at its top mounting plane; the floor is 0.87 m below it."
+reason = "The origin is the mounting plane for marvin_ccs_696_base. The user's lab measurement on 2026-12-16 was 1.240 m from the floor to this plane (floor at z = -1.240 m)."
 
 [sources]
 "*" = "model.xml"
@@ -51,10 +51,31 @@ reason = "The illustrative stand is authored at its top mounting plane; the floo
 "**" = "LicenseRef-Tianji-Marvin"
 
 [attribution]
-"text" = "Illustrative stand for the Tianji Marvin CCS 696 by the UniEnv project, produced procedurally (including textures) in the legacy collection. Ships only in the gated non-commercial Marvin pilot. SOURCE.txt records the generation method and coordinate system."
+"text" = "Approximate stand for the Tianji Marvin CCS 696 by UniEnv, generated procedurally with textures in unienv-genesis. Relative to 0.1.0 the pedestal and canvas are longer; the apron collision hulls follow the new canvas, and the ballast, chassis rail and crossmember boxes and caster hulls move down 0.370 m. The mounting frame, deck collider and footprint are unchanged. Gated non-commercial Marvin collection only. See SOURCE.txt for the measurement and generation method."
 "notices" = ["LICENSE"]
-modified = ["model.xml"]
-material_input_sha256 = { "model.xml" = "f9dcec0f93ccf390830f934666c1297d65688e1b183514b28feb31d1d15d77cb" }
+modified = [
+    "SOURCE.txt",
+    "collision/apron_0.obj",
+    "collision/apron_1.obj",
+    "collision/apron_2.obj",
+    "collision/apron_3.obj",
+    "collision/apron_4.obj",
+    "collision/apron_5.obj",
+    "collision/apron_6.obj",
+    "collision/apron_7.obj",
+    "collision/caster_0.obj",
+    "collision/caster_1.obj",
+    "collision/caster_2.obj",
+    "collision/caster_3.obj",
+    "model.xml",
+    "stand_canvas.obj",
+    "stand_fasteners.obj",
+    "stand_polymer.obj",
+    "stand_powdercoat.obj",
+    "stand_rubber.obj",
+    "stand_zinc.obj",
+]
+material_input_sha256 = { "model.xml" = "dbe57a0066d0fbd781d89c5fd5a73b43f9730d63218c38d9ee8108738a131980" }
 
 material_factors_author = "UniEnv, original visual estimates of the physical finishes"
 base_color_source = "Original procedural UniEnv colours, canvas and nameplate albedo from E4."

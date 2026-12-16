@@ -14,6 +14,7 @@ from unienv_sim_assets.spec import read_lock, read_spec
 
 LIBRARY = Path(__file__).resolve().parents[1] / "library"
 FR3 = "robots/parts/arms/fr3"
+STAND = "robots/parts/mounts/marvin_ccs_696_stand"
 ROBOTIQ_ASSEMBLY = "robots/assembled/fr3__robotiq_2f85"
 
 
@@ -135,7 +136,7 @@ def split_wrist_visuals(source, mesh):
     return ET.tostring(doc, encoding="utf-8")
 
 
-def intake_files(source_dir, spec, locked):
+def intake_files(source_dir, spec, locked, *, stand_dir=None):
     """Yield declared intake files after validating legacy inputs against their pins."""
     unshaded = spec.attribution.get("material_input_sha256", {})
     addons = wrist_addons(source_dir, spec, locked)
@@ -146,7 +147,14 @@ def intake_files(source_dir, spec, locked):
         if name in addons:
             data = addons[name]
         else:
-            data = checked(source_dir / relative, unshaded.get(name, locked.files[name]))
+            path = source_dir / relative
+            # E4 still supplies the gated notice, but its historic 0.87 m stand
+            # is not the measured stand. Check the generator output directly.
+            if spec.id == STAND and name != "LICENSE":
+                if stand_dir is None:
+                    raise ValueError(f"{STAND} requires --stand-dir from make_tianji_stand.py")
+                path = stand_dir / ("tianji_stand.xml" if name == "model.xml" else name)
+            data = checked(path, unshaded.get(name, locked.files[name]))
         if name in unshaded:
             if name == "model.xml" and addons:
                 data = split_wrist_visuals(data, spec.attribution["visual_flange_split"]["mesh"])
@@ -154,8 +162,8 @@ def intake_files(source_dir, spec, locked):
         yield name, relative, data
 
 
-def prepare(out, *, fr3=None, marvin_ccs_696=None, tier=None, library=LIBRARY):
-    """Reproduce a locked intake from an E3 FR3 stage and an E4 NC stage."""
+def prepare(out, *, fr3=None, marvin_ccs_696=None, stand_dir=None, tier=None, library=LIBRARY):
+    """Reproduce a locked intake from E3 FR3, E4 NC and the regenerated stand."""
     out = out.resolve()
     if out.exists():
         raise ValueError(f"Use a new intake directory: {out}")
@@ -179,7 +187,7 @@ def prepare(out, *, fr3=None, marvin_ccs_696=None, tier=None, library=LIBRARY):
             if source_dir is None:
                 flag = "--fr3-library" if spec.id == FR3 else "--marvin-ccs-696-library"
                 raise ValueError(f"{spec.id} requires {flag}")
-            for name, relative, data in intake_files(source_dir, spec, locked):
+            for name, relative, data in intake_files(source_dir, spec, locked, stand_dir=stand_dir):
                 if sha256(data).hexdigest() != locked.files[name]:
                     raise ValueError(f"Generated intake differs from package lock: {relative}")
                 dest = root / relative
@@ -194,5 +202,7 @@ if __name__ == "__main__":
     parser.add_argument("--repo", choices=("public", "nc"), help="prepare only one tier (default: both)")
     parser.add_argument("--fr3-library", type=Path, help="local E3 stage with the pinned Menagerie FR3")
     parser.add_argument("--marvin-ccs-696-library", type=Path, help="local E4 stage with the gated Tianji Marvin CCS 696 inputs")
+    parser.add_argument("--stand-dir", type=Path, help="measured stand from unienv-genesis make_tianji_stand.py")
     args = parser.parse_args()
-    prepare(args.out, fr3=args.fr3_library, marvin_ccs_696=args.marvin_ccs_696_library, tier=args.repo)
+    prepare(args.out, fr3=args.fr3_library, marvin_ccs_696=args.marvin_ccs_696_library,
+            stand_dir=args.stand_dir, tier=args.repo)

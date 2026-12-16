@@ -31,13 +31,18 @@ with a local Git object store containing the commit named in the FR3 spec.
 Only the locked FR3 files are read from that stage. For NC, run
 `python -m unienv_sim_collection.stage_marvin_ccs_696 "$MARVIN_CCS_696_STAGE" --legacy "$LEGACY_ROBOTS"`
 with the verified E4 source closure. Do not use the old assembled response
-readback in place of the corrected E4 gains.
+readback in place of the corrected E4 gains. The E4 stand remains historical.
+For stand 0.2.0, set `UNIENV_GENESIS` to a unienv-genesis checkout at
+`2ae1d753f04a53b6b9867f210f81ae2e6acae458`. Run the generator with `bpy`
+5.3.0, NumPy 2.5.5 and Pillow 13.0.0. Of the stand files, only the licence
+notice still comes from E4.
 
 ```sh
 python scripts/prepare_a6_intake.py "$WORK/public-intake" --repo public \
   --fr3-library "$FR3_STAGE"
+python "$UNIENV_GENESIS/scripts/blender/make_tianji_stand.py" --out "$WORK/stand"
 python scripts/prepare_a6_intake.py "$WORK/nc-intake" --repo nc \
-  --marvin-ccs-696-library "$MARVIN_CCS_696_STAGE"
+  --marvin-ccs-696-library "$MARVIN_CCS_696_STAGE" --stand-dir "$WORK/stand"
 
 assets=unienv-sim-assets
 $assets stage --repo public --out "$WORK/public-stage" --intake "$WORK/public-intake" \
@@ -78,9 +83,10 @@ values are used. Both assemblies inherit the part materials.
 The YCB wrappers translate their visual and collision geoms and COM together
 so the collision AABB is centred in XY and starts at `z = 0`. The cracker box
 stays upright. The Tianji Marvin CCS 696 arms use the legacy runtime home. `marvin_ccs_696_dual`
-is rooted at the shared base mount, with the illustrative stand available
-as a separate mount. Those mounting origins are documented deviations, not
-floor-plane origins. The current locks include the `[frame]` declarations. See the [Marvin finishes
+is rooted at the shared base mount, with the stand available as a
+separate mount (1.240 m from floor to mounting plane in 0.2.0). Those mounting
+origins are documented deviations, not floor-plane origins. The current locks
+include the `[frame]` declarations. See the [Marvin finishes
 and shoulder split](robots/assembled/marvin_ccs_696_dual/README.md) for the figure
 materials, fixed shoulder ownership and collision evidence.
 

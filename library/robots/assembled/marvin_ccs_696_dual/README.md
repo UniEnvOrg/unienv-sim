@@ -50,19 +50,22 @@ was active; the maximum depth difference for common contacts was **0.45 µm**.
 
 G13 reports the existing, reasoned base and shoulder datum deviations. The
 left arm, right arm and dual still face +X at home, and the CPU generated a
-frame sheet for each part and the assembly. The stand's exact content and
-lock remain unchanged. Its OVRTX discrepancy is renderer-side (dropped PBR
+frame sheet for each part and the assembly. Stand 0.1.0 was unchanged in the
+shoulder split. Its OVRTX discrepancy is renderer-side (dropped PBR
 channels and visible welded collision proxies), not a defect in the stand's
 materials. With the A8 renderer fixes (`219d65f6`), the exact unchanged
 stand rendered in OVRTX with its canvas, nameplate, wheels and hardware. The
 loaded USD retained the canvas and nameplate texture bindings. No renderer
 changes are part of the asset update.
 
-To rebuild the NC intake from the approved local legacy closure:
+To rebuild the NC intake from the approved local legacy closure and regenerated
+stand, follow the [generator setup](../../../README.md#reproduce-the-local-preflight):
 
 ```sh
 python -m unienv_sim_collection.stage_marvin_ccs_696 "$WORK/marvin-ccs-696-local"
-python scripts/prepare_a6_intake.py "$WORK/nc-intake" --repo nc --marvin-ccs-696-library "$WORK/marvin-ccs-696-local"
+python "$UNIENV_GENESIS/scripts/blender/make_tianji_stand.py" --out "$WORK/stand"
+python scripts/prepare_a6_intake.py "$WORK/nc-intake" --repo nc \
+  --marvin-ccs-696-library "$WORK/marvin-ccs-696-local" --stand-dir "$WORK/stand"
 unienv-sim-assets stage --repo nc --target "dir://$WORK/empty-nc" \
   --peer-target "dir://$WORK/empty-public" --out "$WORK/nc-staged" --intake "$WORK/nc-intake" \
   robots/parts/arms/{marvin_ccs_696_left,marvin_ccs_696_right} robots/parts/mounts/{marvin_ccs_696_base,marvin_ccs_696_stand} \
