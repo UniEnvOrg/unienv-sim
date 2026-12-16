@@ -1136,6 +1136,26 @@ def test_static_inertia_tolerance_scales_to_small_objects(factor, expected):
     assert checks['inertia.mass'] == checks['inertia.tensor'] == {expected: 1}
 
 
+def test_static_skips_mjcf_intermediate_link_without_native_body():
+    from unienv_sim.assets.ir import AssetIR, Inertial, Link
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _static
+
+    inertia = Inertial(.2, inertia=(1e-3, 1e-3, 1e-3, 0., 0., 0.))
+    ir = AssetIR('sink', 'root', (Link('root', inertial=inertia), Link('__mj_intermediate_handle_1'),
+                                  Link('handle', inertial=inertia)))
+    audit = Audit('mujoco', ir, ParityTolerances())
+    body = {'mass': .2, 'tensor': [[1e-3, 0., 0.], [0., 1e-3, 0.], [0., 0., 1e-3]], 'com': (0., 0., 0.)}
+    _static(audit, {'bodies': {'root': body, 'handle': body}, 'empty_frames': {'__mj_intermediate_handle_1'}})
+    checks = audit.result()['checks']
+    assert checks['inertia'] == {'skipped': 1}
+    assert checks['inertia.mass'] == checks['inertia.tensor'] == {'passed': 2}
+    # A missing ordinary massless link still reports that its native mass is unobservable.
+    ir = AssetIR('sink', 'root', (Link('root', inertial=inertia), Link('frame')))
+    audit = Audit('mujoco', ir, ParityTolerances())
+    _static(audit, {'bodies': {'root': body}, 'empty_frames': {'frame'}})
+    assert audit.result()['checks']['inertia.mass'] == {'passed': 1, 'unavailable': 1}
+
+
 def test_soft_equality_reference_applies_nested_position_gain_overrides(tmp_path):
     mj = pytest.importorskip('mujoco')
     pytest.importorskip('unienv_sim_mujoco.spec')

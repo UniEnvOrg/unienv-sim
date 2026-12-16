@@ -14,6 +14,7 @@ from ._loaded_model import (array, contact_evidence, link_poses, neutralize_unpr
                             stepped_contact_evidence)
 from ._release_joint_checks import JOINT_POSE_MISMATCH_M, JOINT_POSE_MISMATCH_RAD
 from .importers.primitives import rotation
+from .importers.mjcf import is_virtual_link
 from .ir import MINIMAL_LINK_INERTIAL, Plane, SCALAR_JOINT_TYPES, TriangleMesh
 
 
@@ -370,6 +371,12 @@ def _static(a, model, placement=None, *, joints=True):
             continue
         observed = model.get('bodies', {}).get(link.name)
         i = link.inertial
+        if i is None and observed is None and is_virtual_link(link.name):
+            # The MJCF importer splits a multi-joint body into massless intermediate
+            # links. A native MJCF loader keeps one body, which owns all the mass.
+            a.item('inertia', link.name, 'skipped',
+                   detail='MJCF multi-joint intermediate link has no native body; the authored body owns its mass')
+            continue
         if i is None:
             if link.fixed_massless or link.name in frames:
                 _massless_inertia(a, link.name, observed or {})
