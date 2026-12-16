@@ -197,6 +197,8 @@ def _filter_welded_islands(stage, recovery, bodies, loose):
     for island in recovery._groups(stage, bodies, fixed).values():
         paths = {p.GetPath() for p in island}
         for path in sorted(loose & paths):
+            if len(paths) < 2:
+                continue
             api = Physics.FilteredPairsAPI.Apply(bodies[path])
             rel = api.CreateFilteredPairsRel()
             for other in sorted(paths - {path}):
@@ -255,7 +257,9 @@ def _connect_artvip(stage, original, roles):
     if len(groups) > 1:
         groups = recovery._groups(stage, bodies, joints)
         if len(groups) > 1:
-            loose = set(groups) - {recovery._main(groups)}
+            # Every body of a loose group, not only its root: fixed members
+            # join the main island too once the group is welded.
+            loose = {p.GetPath() for root in set(groups) - {recovery._main(groups)} for p in groups[root]}
             notes.append(recovery._weld(stage, bodies, joints, roles))
             notes.extend(_filter_welded_islands(stage, recovery, bodies, loose))
     return notes, swapped
