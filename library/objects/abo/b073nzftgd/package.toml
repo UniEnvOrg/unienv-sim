@@ -1,0 +1,65 @@
+id = "objects/abo/b073nzftgd"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "+x"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b073nzftgd/model.obj"
+"material.mtl" = "intake:objects/abo/b073nzftgd/material.mtl"
+"texture.png" = "intake:objects/abo/b073nzftgd/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b073nzftgd/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b073nzftgd/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b073nzftgd/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b073nzftgd/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b073nzftgd/collision/hull_03.obj"
+
+[metadata]
+"category" = "wall_mounted"
+"fixed" = true
+"graspable" = true
+"language_annotations" = ["print", "set of four framed geode prints", "grey set of four framed geode prints"]
+"material_class" = "paper"
+"mount" = { "normal" = "-x", "position_m" = [-0.014333265, -0.00911899, 0.31463425], "surface" = "wall" }
+"noun" = "print"
+"obb" = [[8.673617379884035e-19, 0.0, 0.30551529], [0.028666530000000134, 0.61103046, 0.61103058], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.3058512681803251
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["box_gripper_graspable", "wall_art", "print"]
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = []
+"original_obj_sha256" = "8d5bed306dec0795caefce1c9e26dd0118a59f5e5524a0bb88f1603d797d99d7"
+"override_reasons" = []
+"scale_basis" = "listing describes one component (one framed panel, welded mesh group 2, extents 0.2969 × 0.028667 × 0.2969 m). Retain the complete scan at native metric scale."
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mounted at the measured visual extremum; no emission or articulation. 4 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 100.00%; degenerate pieces may use a local bounding box instead."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/D/B073NZFTGD.glb"
+"source_id" = "B073NZFTGD"
+"source_sha256" = "383eb2eb75d3da22b7519077de6e825a0c58bb12795733c0c4bc45f1e2512c97"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B073NZFTGD: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/D/B073NZFTGD.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. listing describes one component (one framed panel, welded mesh group 2, extents 0.2969 × 0.028667 × 0.2969 m). Retain the complete scan at native metric scale."
+"winding_flipped" = false
+"original_listing" = "Amazon Brand – Rivet Set of 4 Silver Geodes Prints Wall Art Decor in Silver Frames, 12\" x 12\" Each, 24\" X 24\" Overall"
+"source_model" = "1-38069"

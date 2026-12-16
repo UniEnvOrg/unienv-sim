@@ -1,0 +1,61 @@
+id = "objects/abo/b07b4smr82"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07b4smr82/model.obj"
+"material.mtl" = "intake:objects/abo/b07b4smr82/material.mtl"
+"texture.png" = "intake:objects/abo/b07b4smr82/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07b4smr82/LICENSE-ABO.txt"
+"collision/outline.obj" = "intake:objects/abo/b07b4smr82/collision/outline.obj"
+
+[metadata]
+"category" = "rug"
+"fixed" = true
+"graspable" = true
+"language_annotations" = ["rug", "area rug", "grey area rug"]
+"material_class" = "fabric"
+"noun" = "rug"
+"obb" = [[0.0, 0.0, 0.00608842], [1.81925868, 1.20844734, 0.01217684], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.0920218768766057
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["222425_area_rugs_runners_pads", "box_gripper_graspable", "home_furniture_and_decor", "rug"]
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/outline.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = []
+"original_obj_sha256" = "34970e4f3f7b3b26e461270ac8b6f1b2b0f76fd58c6cb0d15c41198463132fe5"
+"override_reasons" = []
+"scale_basis" = "Listing size disregarded: 2.4384 × 3.048 × 0.007874 m vs scan 1.8193 × 1.2084 × 0.012177 m (category-size check)."
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Rigid convex footprint extruded over the measured thickness. Edge detail and recesses are simplified."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/2/B07B4SMR82.glb"
+"source_id" = "B07B4SMR82"
+"source_sha256" = "255d95c0217c05efb58852a6ddaa4a31d7153dbc988af30cee1ba05cd4e766d8"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07B4SMR82: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/2/B07B4SMR82.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. Listing size disregarded: 2.4384 × 3.048 × 0.007874 m vs scan 1.8193 × 1.2084 × 0.012177 m (category-size check)."
+"winding_flipped" = false
+"original_listing" = "Amazon Brand – Stone & Beam Floral Wool Area Rug, 8 x 10 Foot, Blue"
+"source_model" = "I95I8047BLU000F00"

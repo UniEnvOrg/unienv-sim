@@ -1,0 +1,67 @@
+id = "objects/abo/b07mbfdwy5"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07mbfdwy5/model.obj"
+"material.mtl" = "intake:objects/abo/b07mbfdwy5/material.mtl"
+"texture.png" = "intake:objects/abo/b07mbfdwy5/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07mbfdwy5/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07mbfdwy5/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07mbfdwy5/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07mbfdwy5/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07mbfdwy5/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07mbfdwy5/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07mbfdwy5/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07mbfdwy5/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07mbfdwy5/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07mbfdwy5/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b07mbfdwy5/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b07mbfdwy5/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b07mbfdwy5/collision/hull_11.obj"
+
+[metadata]
+"category" = "floor_lighting"
+"fixed" = true
+"graspable" = false
+"language_annotations" = ["floor lamp", "floor lamp with shelves", "black and white floor lamp with shelves"]
+"material_class" = "mixed"
+"noun" = "floor lamp"
+"obb" = [[0.0, 0.0, 0.79692513], [0.27903408, 0.27888869, 1.59385026], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.19725549372030332
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["floor_lamps", "lamp", "floor_lamp"]
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"scale_basis" = "Listing size disregarded: 0.3937 × 0.32715 × 0.51765 m vs scan 0.27903 × 0.27889 × 1.5939 m (category-size check)."
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. 12 bounded convex pieces from whole-scan CoACD (threshold 0.055, max 12 hulls per decomposition, seed 42). Small trims are omitted."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/5/B07MBFDWY5.glb"
+"source_id" = "B07MBFDWY5"
+"source_sha256" = "62675cdb274625262499256ee097739aab4624f94cf12f8fdfd4d21f410557ac"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07MBFDWY5: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/5/B07MBFDWY5.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. Listing size disregarded: 0.3937 × 0.32715 × 0.51765 m vs scan 0.27903 × 0.27889 × 1.5939 m (category-size check)."
+"original_listing" = "Amazon Brand – Ravenna Home Floor Lamp with Shelves, LED Light Bulb included, 62.75\"H, Black"
+"source_model" = "21943-001"

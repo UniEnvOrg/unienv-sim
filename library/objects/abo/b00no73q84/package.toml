@@ -1,0 +1,84 @@
+id = "objects/abo/b00no73q84"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b00no73q84/model.obj"
+"material.mtl" = "intake:objects/abo/b00no73q84/material.mtl"
+"texture.png" = "intake:objects/abo/b00no73q84/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b00no73q84/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b00no73q84/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b00no73q84/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b00no73q84/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b00no73q84/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b00no73q84/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b00no73q84/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b00no73q84/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b00no73q84/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b00no73q84/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b00no73q84/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b00no73q84/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b00no73q84/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b00no73q84/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b00no73q84/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b00no73q84/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b00no73q84/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b00no73q84/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b00no73q84/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b00no73q84/collision/hull_18.obj"
+"collision/hull_19.obj" = "intake:objects/abo/b00no73q84/collision/hull_19.obj"
+"collision/hull_20.obj" = "intake:objects/abo/b00no73q84/collision/hull_20.obj"
+"collision/hull_21.obj" = "intake:objects/abo/b00no73q84/collision/hull_21.obj"
+"collision/hull_22.obj" = "intake:objects/abo/b00no73q84/collision/hull_22.obj"
+
+[metadata]
+"category" = "tabletop_object"
+"fixed" = false
+"graspable" = true
+"language_annotations" = ["cable", "audio cable", "black audio cable"]
+"mass" = 0.09358446341986695
+"material_class" = "plastic"
+"noun" = "cable"
+"obb" = [[0.0, 0.0, 0.034289995], [0.19812, 0.43179994, 0.06857999], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.2375409031009205
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["accessory_or_part_or_supply", "audio_cables", "box_gripper_graspable", "cable"]
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj", "collision/hull_21.obj", "collision/hull_22.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = []
+"original_obj_sha256" = "c364877188c3d2598e8f037f52e959da803b009883b0890d89428fbc32557bb7"
+"override_reasons" = []
+"scale_basis" = "Listing size disregarded: 2.4384 × 0.006858 × 0.006858 m vs scan 0.19812 × 0.4318 × 0.06858 m (category-size check)."
+"simulation_model" = "Dynamic: 0.093584 kg from 910 kg/m³ and uniform material density integrated over the closed scan. Explicit COM and inertia tensor are estimates, not measurements. 23 bounded convex pieces. Connected components subdivided by 2 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 100.00%; degenerate pieces may use a local bounding box instead."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/4/B00NO73Q84.glb"
+"source_id" = "B00NO73Q84"
+"source_sha256" = "48e0821308d97cc7932107ffc088fe8ab6f885e2c83b77a7b1f58d1866fd94c9"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B00NO73Q84: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/4/B00NO73Q84.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. Listing size disregarded: 2.4384 × 0.006858 × 0.006858 m vs scan 0.19812 × 0.4318 × 0.06858 m (category-size check)."
+"winding_flipped" = false
+"original_listing" = "AmazonBasics 3.5 mm Male to Male Stereo Audio Cable, 8 Feet, 2.4 Meters"
+"source_model" = "AZ350001C"

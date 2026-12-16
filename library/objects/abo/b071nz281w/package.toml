@@ -1,0 +1,74 @@
+id = "objects/abo/b071nz281w"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b071nz281w/model.obj"
+"material.mtl" = "intake:objects/abo/b071nz281w/material.mtl"
+"texture.png" = "intake:objects/abo/b071nz281w/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b071nz281w/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b071nz281w/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b071nz281w/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b071nz281w/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b071nz281w/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b071nz281w/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b071nz281w/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b071nz281w/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b071nz281w/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b071nz281w/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b071nz281w/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b071nz281w/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b071nz281w/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b071nz281w/collision/hull_12.obj"
+
+[metadata]
+"category" = "ceiling_mounted"
+"fixed" = true
+"graspable" = false
+"language_annotations" = ["pendant light", "cylindrical pendant light", "white cylindrical pendant light"]
+"material_class" = "mixed"
+"mount" = { "normal" = "+z", "position_m" = [0.01202108, 0.06043402, 0.8629313700000001], "surface" = "ceiling" }
+"noun" = "pendant light"
+"obb" = [[0.0, 0.0, 0.4314657], [0.12323602, 0.12323602, 0.8629314], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.08714102542844099
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["light_fixture", "pendant_lights", "pendant_light"]
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [0, 1, 2, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42]
+"original_obj_sha256" = "b00156b0d3d6c2a5bb7b5ab4f266d919dc412e29562e1ab8cb6258ece530ca63"
+"override_reasons" = []
+"scale_basis" = "Listing size disregarded: 0.12065 × 0.12065 × 1.4732 m vs scan 0.12324 × 0.12324 × 0.86293 m (category-size check). Lamp rule 4: structured listing height 1.47320 m vs fixed scan height 0.86293 m, both footprint axes within tolerance."
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mounted at the measured visual extremum; no emission or articulation. 13 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 98.18%; degenerate pieces may use a local bounding box instead."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/W/B071NZ281W.glb"
+"source_id" = "B071NZ281W"
+"source_sha256" = "ea8245f99da5bd8889e086d1e3dbe50c2d6126aa3faeb430fe46976d3b37a7a6"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B071NZ281W: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/W/B071NZ281W.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. Listing size disregarded: 0.12065 × 0.12065 × 1.4732 m vs scan 0.12324 × 0.12324 × 0.86293 m (category-size check). Lamp rule 4: structured listing height 1.47320 m vs fixed scan height 0.86293 m, both footprint axes within tolerance."
+"winding_flipped" = false
+"original_listing" = "Amazon Brand – Stone & Beam Modern Farmhouse Glass Cylinder Pendant Light Fixture With Light Bulb - 4.75 Inch Shade, 10 - 58 Inch Cord, Oil-Rubbed Bronze"
+"source_model" = "IPL534A01ORB-A"

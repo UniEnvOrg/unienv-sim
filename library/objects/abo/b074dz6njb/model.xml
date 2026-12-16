@@ -1,0 +1,21 @@
+<mujoco model="abo_b074dz6njb">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <mesh name="scan" file="model.obj" />
+    <texture name="base_color" type="2d" file="texture.png" />
+    <material name="scan_finish" texture="base_color" metallic="0" roughness="0.66" />
+    <mesh name="hull_00" file="collision/hull_00.obj" />
+    <mesh name="hull_01" file="collision/hull_01.obj" />
+    <mesh name="hull_02" file="collision/hull_02.obj" />
+  </asset>
+  <worldbody>
+    <body name="object">
+      <freejoint name="free" />
+      <inertial pos="6.65449357335e-06 -5.82455108827e-05 0.0610849344268" mass="5.18616170256" fullinertia="0.00919694067363 0.0849082120313 0.0849702066085 1.69817459072e-08 -6.27109536288e-08 8.75440691551e-08" />
+      <geom name="scan_visual" type="mesh" mesh="scan" material="scan_finish" group="2" contype="0" conaffinity="0" pos="-0 -0 -0" quat="1 0 0 0" />
+      <geom name="hull_00" type="mesh" mesh="hull_00" pos="-0 -0 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_01" type="mesh" mesh="hull_01" pos="-0 -0 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="hull_02" type="mesh" mesh="hull_02" pos="-0 -0 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+    </body>
+  </worldbody>
+</mujoco>
