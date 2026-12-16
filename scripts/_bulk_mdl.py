@@ -3,7 +3,7 @@ from pathlib import Path
 import tomllib
 
 import numpy as np
-from pxr import Sdf, UsdShade
+from pxr import Sdf, Usd, UsdGeom, UsdShade
 
 T = Sdf.ValueTypeNames
 OMNI = {'OmniPBR.mdl', 'OmniPBR_ClearCoat.mdl', 'OmniPBR_Opacity.mdl', 'OmniGlass.mdl'}
@@ -93,9 +93,32 @@ def _author(material, values, textures):
     material.CreateSurfaceOutput().ConnectToSource(preview.CreateOutput('surface', T.Token))
 
 
+def _bound_materials(stage):
+    # Compute the effective binding (including ancestors, collections and
+    # binding strength), not simply the targets of authored relationships.
+    api = UsdShade.MaterialBindingAPI
+    purposes = set(api.GetMaterialPurposes())
+    geometry = []
+    for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
+        if prim.IsA(UsdGeom.Gprim) or prim.IsA(UsdGeom.Subset):
+            geometry.append(prim)
+        # The standard list misses application-specific purposes like physics.
+        for rel in prim.GetAuthoredRelationships():
+            name = rel.GetName()
+            if name.startswith('material:binding:'):
+                suffix = name.split(':')[2:]
+                if suffix[0] != 'collection':
+                    purposes.add(suffix[0])
+                elif len(suffix) == 3:  # collection:<purpose>:<bindingName>
+                    purposes.add(suffix[1])
+    return {m.GetPath() for purpose in purposes
+            for m in api.ComputeBoundMaterials(geometry, materialPurpose=purpose)[0] if m}
+
+
 def block_mdl(stage, root, assets):
     """Preserve existing universal previews, synthesize only missing ones."""
-    blocked, origins = [], {}
+    blocked, origins, unused = [], {}, []
+    bound = None
     materials = [UsdShade.Material(p) for p in stage.Traverse() if p.IsA(UsdShade.Material)]
     for material in materials:
         outputs = [out.GetAttr() for out in material.GetOutputs()
@@ -106,10 +129,8 @@ def block_mdl(stage, root, assets):
         if not shader or shader.GetIdAttr().Get() != 'UsdPreviewSurface':
             path = str(material.GetPath())
             mdl = material.ComputeSurfaceSource('mdl')[0]
-            if shader or not mdl:
-                raise ValueError(f'mdl-only: {path}')
-            module = _module(mdl, root, assets)
-            inputs = {i.GetBaseName(): value for i in mdl.GetInputs() if (value := i.Get()) is not None}
+            module = _module(mdl, root, assets) if mdl and not shader else None
+            inputs = {i.GetBaseName(): value for i in mdl.GetInputs() if (value := i.Get()) is not None} if mdl else {}
             if isinstance(module, dict):
                 values, textures = _omni('OmniPBR.mdl', {**module, **inputs}, root)
                 origin = 'omnipbr-wrapper'
@@ -120,11 +141,19 @@ def block_mdl(stage, root, assets):
                 values, textures = PRESETS[module[:-4]], {}
                 origin = 'preset:' + module[:-4]
             else:
-                raise ValueError(f'mdl-only: {path} ({module})')
+                if bound is None:
+                    bound = _bound_materials(stage)
+                if material.GetPath() in bound:
+                    raise ValueError(f'mdl-only: {path} ({module})')
+                unused.append(path)
+                continue
             _author(material, values, textures)
             origins[path.removeprefix('/')] = origin
         for attr in outputs:
             # An empty list, not ClearConnections (which reveals the sublayer).
             attr.SetConnections([])
             blocked.append(str(attr.GetPath()))
-    return blocked, origins
+    # Do not deactivate anything until all bindings have been resolved.
+    for path in unused:
+        stage.OverridePrim(path).SetActive(False)
+    return blocked, origins, unused

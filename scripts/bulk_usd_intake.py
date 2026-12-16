@@ -114,7 +114,7 @@ def author(directory, package, name, family, category, source, frame, review, *,
         if source.scripts:
             text += 'Omniverse scripting properties removed. '
         if source.mdl_paths:
-            if not edits.get('blocked_mdl_outputs'):
+            if not edits.get('blocked_mdl_outputs') and not edits.get('deactivated_mdl_materials'):
                 raise ValueError('mdl-only: no material fallback')
             edits['mdl_paths_removed'] = source.mdl_paths
             text += 'MDL references removed; materials approximated by UsdPreviewSurface. '
@@ -128,7 +128,7 @@ def author(directory, package, name, family, category, source, frame, review, *,
         if source.scripts:
             text += 'Omniverse scripting properties removed. '
         if source.mdl_paths:
-            if not edits.get('blocked_mdl_outputs'):
+            if not edits.get('blocked_mdl_outputs') and not edits.get('deactivated_mdl_materials'):
                 raise ValueError('mdl-only: no material fallback')
             edits['mdl_paths_removed'] = source.mdl_paths
             text += 'MDL references removed in favor of UsdPreviewSurface. '
@@ -142,6 +142,8 @@ def author(directory, package, name, family, category, source, frame, review, *,
         copyfile(LIBRARY / 'fixtures/artvip/cabinet_4/LICENSE', directory / 'LICENSE')
         notices.append('LICENSE')
         terms = 'See LICENSE.'
+    if unused := edits.get('deactivated_mdl_materials'):
+        text += f'{len(unused)} unbound source MDL materials deactivated (unused by any geometry). '
     if collection != 'warehouse':
         text += ('UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, '
                  'inertia and dry contact. ')

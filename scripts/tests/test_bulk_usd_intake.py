@@ -423,6 +423,39 @@ def test_artvip_mdl_requires_fallback_on_same_material(tmp_path, monkeypatch):
     shader = UsdShade.Material(loaded.GetPrimAtPath('/Root/metal')).ComputeSurfaceSource()[0]
     assert tuple(shader.GetInput('emissiveColor').Get()) == pytest.approx((1., .66, .38))
 
+    # Only the wrapper deactivates the unused, unsupported material.
+    UsdShade.MaterialBindingAPI(box).UnbindAllBindings()
+    mdl.SetSourceAsset(Sdf.AssetPath('./steel.mdl'), 'mdl')
+    s.GetRootLayer().Save()
+    out = tmp_path / 'unused'
+    item = bulk.prepare('artvip', [name], out)[name]
+    loaded, spec = _roundtrip(out, item['package'])
+    assert material.GetPrim().IsActive()
+    assert not loaded.GetPrimAtPath('/Root/metal').IsActive()
+    over = loaded.GetRootLayer().GetPrimAtPath('/Root/metal')
+    assert over.specifier == Sdf.SpecifierOver and not over.active
+    assert spec.attribution['deactivated_mdl_materials'] == ['Root/metal']
+    assert '1 unbound source MDL materials deactivated (unused by any geometry)' in spec.attribution['text']
+
+
+@pytest.mark.parametrize('target,purpose', [('/Root', 'preview'), ('/Root/mesh/part', 'full'),
+                                            ('/Root/mesh', 'physics')])
+def test_unsupported_mdl_bound_by_purpose(tmp_path, target, purpose):
+    from pxr import UsdShade
+    from _bulk_mdl import block_mdl
+
+    stage = Usd.Stage.CreateInMemory()
+    Geom.Xform.Define(stage, '/Root')
+    Geom.Mesh.Define(stage, '/Root/mesh')
+    Geom.Subset.Define(stage, '/Root/mesh/part')
+    material = UsdShade.Material.Define(stage, '/Mat')
+    mdl = UsdShade.Shader.Define(stage, '/Mat/Mdl')
+    material.CreateSurfaceOutput('mdl').ConnectToSource(mdl.CreateOutput('out', Sdf.ValueTypeNames.Token))
+    UsdShade.MaterialBindingAPI.Apply(stage.GetPrimAtPath(target)).Bind(material, materialPurpose=purpose)
+    with pytest.raises(ValueError, match='mdl-only: /Mat'):
+        block_mdl(stage, tmp_path, {})
+    assert material.GetPrim().IsActive()
+
 
 def test_a2_single_hull_for_closed_near_convex_only(monkeypatch):
     import numpy as np
@@ -689,6 +722,7 @@ def test_mdl_preview_from_scrubbed_source(tmp_path, name, origin):
     file = folder / 'model.usda'
     stage = Usd.Stage.CreateNew(str(file))
     material = UsdShade.Material.Define(stage, '/Mat')
+    UsdShade.MaterialBindingAPI.Apply(Geom.Cube.Define(stage, '/box').GetPrim()).Bind(material)
     mdl = UsdShade.Shader.Define(stage, '/Mat/Mdl')
     mdl.SetSourceAsset(Sdf.AssetPath('./Materials/' + name + '.mdl'), 'mdl')
     mdl.SetSourceAssetSubIdentifier('NotTheFilename', 'mdl')
@@ -708,7 +742,8 @@ def test_mdl_preview_from_scrubbed_source(tmp_path, name, origin):
         with pytest.raises(ValueError, match='mdl-only'):
             block_mdl(wrapper, folder, {file.name: names})
         return
-    blocked, origins = block_mdl(wrapper, folder, {file.name: names})
+    blocked, origins, unused = block_mdl(wrapper, folder, {file.name: names})
+    assert not unused
     assert blocked == ['/Mat.outputs:mdl:surface']
     assert origins == {'Mat': origin}
     m = UsdShade.Material(wrapper.GetPrimAtPath('/Mat'))

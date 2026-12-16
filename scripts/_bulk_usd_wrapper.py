@@ -658,7 +658,9 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
             changes.update(_repair_artvip_joints(stage))
         # Record selectors relative to the USD pseudo-root: absolute paths
         # would be ambiguous with host filesystem paths in attribution.
-        blocked, origins = block_mdl(stage, source.parent.resolve(), mdl_assets or {})
+        blocked, origins, unused = block_mdl(stage, source.parent.resolve(), mdl_assets or {})
+        if unused:
+            changes['deactivated_mdl_materials'] = [p.removeprefix('/') for p in unused]
         if origins:
             changes['mdl_preview_from'] = origins
         if blocked:
