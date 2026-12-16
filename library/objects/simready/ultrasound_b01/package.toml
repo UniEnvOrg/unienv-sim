@@ -1,0 +1,217 @@
+id = "objects/simready/ultrasound_b01"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "ultrasound_b01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_metal_glossy_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_glossy_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_glossy_a01_tile_orm.png",
+  "simready_usd/Textures/t_plastic_glossy_black_a01_tile_alb.png",
+  "simready_usd/Textures/t_plastic_glossy_black_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_glossy_black_a01_tile_orm.png",
+  "simready_usd/Textures/t_plastic_glossy_white_a01_tile_alb.png",
+  "simready_usd/Textures/t_plastic_glossy_white_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_glossy_white_a01_tile_orm.png",
+  "simready_usd/Textures/t_plastic_gray_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_gray_a01_tile_orm.png",
+  "simready_usd/Textures/t_rubber_new_a01_tile_alb.png",
+  "simready_usd/Textures/t_rubber_new_a01_tile_nor.png",
+  "simready_usd/Textures/t_rubber_new_a01_tile_orm.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_ultrasound_b01_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "ultrasound_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/ultrasound_b01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/ultrasound_b01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+collision_filter_basis = "Excluded 15 non-adjacent link pairs with overlapping collision solids at the rest pose (inscribed radius > 0.1 micrometre): [[\"button_03_obj_00\", \"button_04_obj_00\"], [\"button_04_obj_00\", \"button_12_obj_00\"], [\"button_04_obj_00\", \"button_13_obj_00\"], [\"button_04_obj_00\", \"button_14_obj_00\"], [\"button_04_obj_00\", \"button_15_obj_00\"], [\"button_04_obj_00\", \"button_16_obj_00\"], [\"button_04_obj_00\", \"button_17_obj_00\"], [\"button_04_obj_00\", \"button_18_obj_00\"], [\"button_06_obj_00\", \"button_20_obj_00\"], [\"button_08_obj_00\", \"button_21_obj_00\"], [\"button_21_obj_00\", \"button_33_obj_00\"], [\"button_34_obj_00\", \"button_35_obj_00\"], [\"button_63_obj_00\", \"button_64_obj_00\"], [\"button_67_obj_00\", \"button_68_obj_00\"], [\"button_71_obj_00\", \"button_72_obj_00\"]]. Filtered parts may pass through one another when moved."
+author = "UniEnv"
+mass_kg = 3.9798894760315306
+mass_basis = "Positive source masses kept. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem."
+collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
+joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
+retained_passive_springs = ["joint_button_98_joint_00", "joint_button_24_joint_00", "joint_button_82_joint_00", "joint_button_58_joint_00", "joint_button_102_joint_00", "joint_button_50_joint_00", "joint_button_96_joint_00", "joint_button_18_joint_00", "joint_button_38_joint_00", "joint_button_89_joint_00", "joint_button_85_joint_00", "joint_button_30_joint_00", "joint_button_71_joint_00", "joint_button_66_joint_00", "joint_button_45_joint_00", "joint_button_31_joint_00", "joint_button_16_joint_00", "joint_button_34_joint_00", "joint_button_42_joint_00", "joint_button_77_joint_00", "joint_button_25_joint_00", "joint_button_72_joint_00", "joint_button_51_joint_00", "joint_button_10_joint_00", "joint_button_23_joint_00", "joint_button_76_joint_00", "joint_button_75_joint_00", "joint_button_84_joint_00", "joint_button_32_joint_00", "joint_button_65_joint_00", "joint_button_100_joint_00", "joint_button_08_joint_00", "joint_button_87_joint_00", "joint_button_20_joint_00", "joint_button_92_joint_00", "joint_button_99_joint_00", "joint_button_68_joint_00", "joint_button_06_joint_00", "joint_button_40_joint_00", "joint_button_70_joint_00", "joint_button_78_joint_00", "joint_button_69_joint_00", "joint_button_47_joint_00", "joint_button_59_joint_00", "joint_button_17_joint_00", "joint_button_91_joint_00", "joint_button_14_joint_00", "joint_button_01_joint_00", "joint_button_44_joint_00", "joint_button_80_joint_00", "joint_button_94_joint_00", "joint_button_55_joint_00", "joint_button_27_joint_00", "joint_button_02_joint_00", "joint_button_39_joint_00", "joint_button_81_joint_00", "joint_button_33_joint_00", "joint_button_101_joint_00", "joint_button_52_joint_00", "joint_button_60_joint_00", "joint_button_07_joint_00", "joint_button_22_joint_00", "joint_button_29_joint_00", "joint_button_46_joint_00", "joint_button_04_joint_00", "joint_button_43_joint_00", "joint_button_09_joint_00", "joint_button_67_joint_00", "joint_button_73_joint_00", "joint_button_97_joint_00", "joint_button_49_joint_00", "joint_button_93_joint_00", "joint_button_54_joint_00", "joint_button_15_joint_00", "joint_button_11_joint_00", "joint_button_62_joint_00", "joint_button_41_joint_00", "joint_button_79_joint_00", "joint_button_86_joint_00", "joint_button_74_joint_00", "joint_button_63_joint_00", "joint_button_19_joint_00", "joint_button_13_joint_00", "joint_button_21_joint_00", "joint_button_37_joint_00", "joint_button_83_joint_00", "joint_button_88_joint_00", "joint_button_64_joint_00", "joint_button_36_joint_00", "joint_button_28_joint_00", "joint_button_103_joint_00", "joint_button_48_joint_00", "joint_button_95_joint_00", "joint_button_05_joint_00", "joint_button_61_joint_00", "joint_button_53_joint_00", "joint_button_03_joint_00", "joint_button_104_joint_00", "joint_button_12_joint_00", "joint_button_35_joint_00", "joint_button_26_joint_00", "joint_button_90_joint_00", "joint_button_56_joint_00", "joint_button_57_joint_00"]
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "ultrasound machine"
+noun_aliases = ["ultrasound scanner", "portable ultrasound"]
+language_annotations = ["ultrasound machine", "portable ultrasound machine with a handle", "folding ultrasound console with a large dark screen and a trackball among the controls"]
+
+[metadata.part_nouns]
+"button_01_obj_00" = "button"
+"button_02_obj_00" = "button"
+"button_03_obj_00" = "button"
+"button_04_obj_00" = "button"
+"button_05_obj_00" = "button"
+"button_06_obj_00" = "button"
+"button_07_obj_00" = "button"
+"button_08_obj_00" = "button"
+"button_09_obj_00" = "button"
+"button_100_obj_00" = "button"
+"button_101_obj_00" = "button"
+"button_102_obj_00" = "button"
+"button_103_obj_00" = "button"
+"button_104_obj_00" = "button"
+"button_10_obj_00" = "button"
+"button_11_obj_00" = "button"
+"button_12_obj_00" = "button"
+"button_13_obj_00" = "button"
+"button_14_obj_00" = "button"
+"button_15_obj_00" = "button"
+"button_16_obj_00" = "button"
+"button_17_obj_00" = "button"
+"button_18_obj_00" = "button"
+"button_19_obj_00" = "button"
+"button_20_obj_00" = "button"
+"button_21_obj_00" = "button"
+"button_22_obj_00" = "button"
+"button_23_obj_00" = "button"
+"button_24_obj_00" = "button"
+"button_25_obj_00" = "button"
+"button_26_obj_00" = "button"
+"button_27_obj_00" = "button"
+"button_28_obj_00" = "button"
+"button_29_obj_00" = "button"
+"button_30_obj_00" = "button"
+"button_31_obj_00" = "button"
+"button_32_obj_00" = "button"
+"button_33_obj_00" = "button"
+"button_34_obj_00" = "button"
+"button_35_obj_00" = "button"
+"button_36_obj_00" = "button"
+"button_37_obj_00" = "button"
+"button_38_obj_00" = "button"
+"button_39_obj_00" = "button"
+"button_40_obj_00" = "button"
+"button_41_obj_00" = "button"
+"button_42_obj_00" = "button"
+"button_43_obj_00" = "button"
+"button_44_obj_00" = "button"
+"button_45_obj_00" = "button"
+"button_46_obj_00" = "button"
+"button_47_obj_00" = "button"
+"button_48_obj_00" = "button"
+"button_49_obj_00" = "button"
+"button_50_obj_00" = "button"
+"button_51_obj_00" = "button"
+"button_52_obj_00" = "button"
+"button_53_obj_00" = "button"
+"button_54_obj_00" = "button"
+"button_55_obj_00" = "button"
+"button_56_obj_00" = "button"
+"button_57_obj_00" = "button"
+"button_58_obj_00" = "button"
+"button_59_obj_00" = "button"
+"button_60_obj_00" = "button"
+"button_61_obj_00" = "button"
+"button_62_obj_00" = "button"
+"button_63_obj_00" = "button"
+"button_64_obj_00" = "button"
+"button_65_obj_00" = "button"
+"button_66_obj_00" = "button"
+"button_67_obj_00" = "button"
+"button_68_obj_00" = "button"
+"button_69_obj_00" = "button"
+"button_70_obj_00" = "button"
+"button_71_obj_00" = "button"
+"button_72_obj_00" = "button"
+"button_73_obj_00" = "button"
+"button_74_obj_00" = "button"
+"button_75_obj_00" = "button"
+"button_76_obj_00" = "button"
+"button_77_obj_00" = "button"
+"button_78_obj_00" = "button"
+"button_79_obj_00" = "button"
+"button_80_obj_00" = "button"
+"button_81_obj_00" = "button"
+"button_82_obj_00" = "button"
+"button_83_obj_00" = "button"
+"button_84_obj_00" = "button"
+"button_85_obj_00" = "button"
+"button_86_obj_00" = "button"
+"button_87_obj_00" = "button"
+"button_88_obj_00" = "button"
+"button_89_obj_00" = "button"
+"button_90_obj_00" = "button"
+"button_91_obj_00" = "button"
+"button_92_obj_00" = "button"
+"button_93_obj_00" = "button"
+"button_94_obj_00" = "button"
+"button_95_obj_00" = "button"
+"button_96_obj_00" = "button"
+"button_97_obj_00" = "button"
+"button_98_obj_00" = "button"
+"button_99_obj_00" = "button"
+"knob_01_obj_00" = "knob"
+"knob_02_obj_00" = "knob"
+"knob_03_obj_00" = "knob"
+"knob_04_obj_00" = "knob"
+"knob_05_obj_00" = "knob"
+"knob_06_obj_00" = "knob"
+"knob_07_obj_00" = "knob"
+"knob_08_obj_00" = "knob"
+"knob_09_obj_00" = "knob"
+"knob_10_obj_01" = "knob"
+"knob_11_obj_00" = "knob"
+"slider_01_obj_00" = "lid"
+"slider_02_obj_00" = "lid"
+"slider_03_obj_00" = "lid"
+"slider_04_obj_00" = "lid"
+"slider_05_obj_00" = "lid"
+"slider_06_obj_00" = "lid"
+"slider_07_obj_00" = "lid"
+"slider_08_obj_00" = "lid"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Folding ultrasound console with a large dark screen and a trackball among the controls."

@@ -1,0 +1,644 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides: NVIDIA SimReady utensil_chopstickholder_bambooset_a01; one rigid body. Upstream visual transforms are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/recovery.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over Xform "Geometry" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.008081197, -0.0013208601, 0.08257843)
+        float3 physics:diagonalInertia = (0.00035540026, 0.0011446107, 0.0012067698)
+        bool physics:kinematicEnabled = 0
+        float physics:mass = 0.26668838
+        quatf physics:principalAxes = (0.6160388, 0.062881984, -0.78415227, 0.04058701)
+        bool physics:rigidBodyEnabled = 1
+
+        over "chopstick_05_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            over "chopstick_05_mesh_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "chopstick_07_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            over "chopstick_07_mesh_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "chopstick_02_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            over "chopstick_02_mesh_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "chopstick_08_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            over "chopstick_08_mesh_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "chopstick_03_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            over "chopstick_03_mesh_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "chopstick_04_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            over "chopstick_04_mesh_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "chopstick_11_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            over "chopstick_11_mesh_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "holder_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            over "contact_wall_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_02"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_03"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_04"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_05"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_06"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_07"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_08"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_09"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_10"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_11"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_12"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_13"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_14"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_15"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_16"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_17"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_18"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_19"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_20"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_21"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_22"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_23"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_24"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_25"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_26"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_27"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_28"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_29"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_30"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_31"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_32"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_33"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_34"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_35"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_36"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_37"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_38"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_39"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_40"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_41"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_42"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_43"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_44"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_45"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_46"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_47"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_48"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_49"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_50"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_51"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_52"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_53"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_54"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_55"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_56"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_57"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_58"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_59"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_60"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_61"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_62"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_63"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_bottom"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "holder_01_mesh_00"
+            {
+                over "holder_01_mesh_00"
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+        }
+
+        over "chopstick_09_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            over "chopstick_09_mesh_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "chopstick_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            over "chopstick_01_mesh_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "chopstick_06_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            over "chopstick_06_mesh_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "chopstick_10_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            over "chopstick_10_mesh_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        def Scope "CollisionPieces" (
+            prepend references = @./collision.usda@</CollisionPieces>
+        )
+        {
+            over "hull_00" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__set_chopstickHolder_bamboo_a01>
+            }
+
+            over "hull_01" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__set_chopstickHolder_bamboo_a01>
+            }
+
+            over "hull_02" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__set_chopstickHolder_bamboo_a01>
+            }
+
+            over "hull_03" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__set_chopstickHolder_bamboo_a01>
+            }
+
+            over "hull_04" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__set_chopstickHolder_bamboo_a01>
+            }
+
+            over "hull_05" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__set_chopstickHolder_bamboo_a01>
+            }
+
+            over "hull_06" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__set_chopstickHolder_bamboo_a01>
+            }
+
+            over "hull_07" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__set_chopstickHolder_bamboo_a01>
+            }
+
+            over "hull_08" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__set_chopstickHolder_bamboo_a01>
+            }
+
+            over "hull_09" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__set_chopstickHolder_bamboo_a01>
+            }
+
+            over "hull_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__set_chopstickHolder_bamboo_a01>
+            }
+
+            over "hull_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__set_chopstickHolder_bamboo_a01>
+            }
+
+            over "hull_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__set_chopstickHolder_bamboo_a01>
+            }
+
+            over "hull_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__set_chopstickHolder_bamboo_a01>
+            }
+        }
+    }
+
+    over "weld_chopstick_01_obj_00" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_chopstick_02_obj_00" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_chopstick_03_obj_00" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_chopstick_04_obj_00" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_chopstick_05_obj_00" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_chopstick_06_obj_00" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_chopstick_07_obj_00" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_chopstick_08_obj_00" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_chopstick_09_obj_00" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_chopstick_11_obj_00" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_holder_01_obj_00" (
+        active = false
+    )
+    {
+    }
+}
+

@@ -1,0 +1,80 @@
+id = "objects/simready/utensil_jar_small_b01"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "storage jar"
+noun_aliases = ["glass jar", "jar"]
+language_annotations = ["storage jar", "round glass jar with a screw lid", "plain cylindrical jar with rounded shoulders and a ridged gold-colored metal lid"]
+description = "The source parts are rigidly joined and represented as one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "utensil_jar_small_b01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_utensil_storage_jar_small_b01_alb.png",
+  "simready_usd/Textures/t_utensil_storage_jar_small_b01_opengl_nor.png",
+  "simready_usd/Textures/t_utensil_storage_jar_small_b01_orm.png",
+  "simready_usd/Textures/t_utensil_storage_jar_small_b01_rou.png",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/payloads/materials/OmniGlass.mdl",
+  "simready_usd/payloads/materials/OmniGlass_Opacity.mdl",
+  "simready_usd/payloads/materials/OmniPBR.mdl",
+  "simready_usd/payloads/materials/OmniPBRBase.mdl",
+  "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl",
+  "simready_usd/runnables/physics/mujoco.usd",
+  "simready_usd/runnables/physics/newton.usd",
+  "simready_usd/runnables/physics/physx.usd",
+  "simready_usd/sm_utensil_jar_small_b01_01.usda",
+]
+
+[files]
+"simready_usd/recovery.usda" = "intake:objects/simready/utensil_jar_small_b01/simready_usd/recovery.usda"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "simready_usd/recovery.usda"]
+text = "utensil_jar_small_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. source collider proxies (218 thin panels) replaced by a convex decomposition of the visible shell; welded contents not separable. 1 loose part group welded to the main body at their authored pose (base_01_obj_00): lid_01_obj_00 (lid). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_jar_small_b01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_jar_small_b01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniGlass.mdl", "simready_usd/payloads/materials/OmniGlass_Opacity.mdl", "simready_usd/payloads/materials/OmniPBR.mdl", "simready_usd/payloads/materials/OmniPBRBase.mdl", "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 0.6104413941502571
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. lid_01_obj_00: 0.124839 kg pinned (authored COM and inertia); base_01_obj_00: 0.485603 kg pinned (authored COM and inertia)."
+collision = "Build-time manifold-preprocessed CoACD per part (0 near-convex closed parts with ≤10% hull excess used single hulls, simplified where necessary), in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Plain cylindrical jar with rounded shoulders and a ridged gold-colored metal lid."

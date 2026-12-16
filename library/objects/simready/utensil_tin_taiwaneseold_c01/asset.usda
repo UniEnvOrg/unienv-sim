@@ -1,0 +1,816 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides: NVIDIA SimReady utensil_tin_taiwaneseold_c01; one rigid body. Upstream visual transforms are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/recovery.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over Xform "Geometry" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.0008052052, -0.00088142755, 0.08474709)
+        float3 physics:diagonalInertia = (0.0006836643, 0.0011355637, 0.0011356316)
+        bool physics:kinematicEnabled = 0
+        float physics:mass = 0.29973182
+        quatf physics:principalAxes = (0.6611068, -0.2571679, -0.6586921, -0.25085276)
+        bool physics:rigidBodyEnabled = 1
+
+        over "lid_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            over "contact_skirt_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_7"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_8"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_9"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_10"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_11"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_12"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_13"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_14"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_15"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_16"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_17"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_18"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_19"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_20"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_21"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_22"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_23"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_24"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_25"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_26"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_skirt_27"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_top"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "lid_01_mesh_00"
+            {
+                over "lid_01_mesh_00"
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+        }
+
+        over "body_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            over "contact_wall_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_7"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_8"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_9"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_10"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_11"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_12"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_13"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_14"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_15"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_16"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_17"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_18"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_19"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_20"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_21"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_22"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_23"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_24"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_25"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_26"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_wall_27"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_bottom"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_0"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_1"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_2"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_3"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_4"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_5"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_6"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_7"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_8"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_9"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_10"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_11"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_12"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_13"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_14"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_15"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_16"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_17"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_18"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_19"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_20"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_21"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_22"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_23"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_24"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_25"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_26"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_27"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_28"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_29"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_30"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_31"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_32"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_33"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_34"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_35"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_36"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_37"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_38"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_39"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_40"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_41"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_42"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_43"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_44"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_45"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_46"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_seat_47"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "body_01_mesh_00"
+            {
+                over "body_01_mesh_00"
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+        }
+
+        over "cap_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            over "contact_insert"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_flange"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "cap_01_mesh_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        def Scope "CollisionPieces" (
+            prepend references = @./collision.usda@</CollisionPieces>
+        )
+        {
+            over "hull_00" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_01" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_02" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_03" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_04" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_05" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_06" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_07" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_08" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_09" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_10" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_11" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_12" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_13" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_14" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_15" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_16" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_17" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_18" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_25" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_26" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+
+            over "hull_27" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_tin_taiwaneseOld_c01>
+            }
+        }
+    }
+
+    over "weld_cap_01_obj_00" (
+        active = false
+    )
+    {
+    }
+
+    over "weld_lid_01_obj_00" (
+        active = false
+    )
+    {
+    }
+}
+

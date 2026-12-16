@@ -1,0 +1,89 @@
+id = "objects/simready/warehouse_walllight_metalbracket_a01"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "warehouse_wallLight_metalBracket_a01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/T_MetalPainted_Gray_Worn_Albedo.png",
+  "simready_usd/Textures/T_Rubber_Black_Glossy_A_Albedo.png",
+  "simready_usd/Textures/T_Rubber_Black_Glossy_A_Normal.png",
+  "simready_usd/Textures/T_Steel_A1_Normal.png",
+  "simready_usd/Textures/T_Steel_A1_ORM.png",
+  "simready_usd/Textures/t_controlpanel_a01_decals_orm.png",
+  "simready_usd/Textures/t_lamp_a01_albedo.png",
+  "simready_usd/Textures/t_lamp_a01_emissive.png",
+  "simready_usd/Textures/t_lamp_a01_normal.png",
+  "simready_usd/Textures/t_lamp_a01_orm.png",
+  "simready_usd/Textures/t_metal_painted_rough_b_Normal.png",
+  "simready_usd/Textures/t_metal_painted_rough_b_ORM.png",
+  "simready_usd/Textures/t_metal_scratches_a_roughtnes.png",
+  "simready_usd/Textures/t_metalpainted_gray_metallic_b_normal.png",
+  "simready_usd/Textures/t_walllamp_a01_decal_albedo.png",
+  "simready_usd/Textures/t_warehouse_a01_rough_a.png",
+  "simready_usd/Textures/t_warehouse_a01_rough_b.png",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/payloads/materials/OmniPBR.mdl",
+  "simready_usd/payloads/materials/OmniPBRBase.mdl",
+  "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl",
+  "simready_usd/runnables/physics/mujoco.usd",
+  "simready_usd/runnables/physics/newton.usd",
+  "simready_usd/runnables/physics/physx.usd",
+  "simready_usd/sm_warehouse_wallLight_metalBracket_a01_01.usda",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "warehouse_wallLight_metalBracket_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/warehouse_wallLight_metalBracket_a01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/warehouse_wallLight_metalBracket_a01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl", "simready_usd/payloads/materials/OmniPBRBase.mdl", "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 76.38028717041016
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_base_a01_mesh_00: 76.3803 kg pinned (authored COM and inertia)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "light bracket"
+noun_aliases = ["wall bracket", "lamp bracket"]
+language_annotations = ["light bracket", "dark metal wall bracket", "slim triangular frame extending from a long vertical mounting bar"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Slim triangular frame extending from a long vertical mounting bar."
