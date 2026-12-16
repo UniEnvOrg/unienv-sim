@@ -896,17 +896,48 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
     return links, joints, mapped, groups, empty_frames, collider_paths, sdf_paths, limit_count
 
 
+def _link_visuals(body):
+    """Keep every direct child slot (even skipped ones); append descendants in USD order."""
+    direct = {child: i for i, child in enumerate(body.GetChildren())}
+    nested = len(direct)
+    prims = iter(Usd.PrimRange(body, Usd.TraverseInstanceProxies()))
+    for prim in prims:
+        if prim != body and (prim.GetCustomDataByKey("unienvSimLink") or prim.HasAPI(UsdPhysics.RigidBodyAPI)
+                             or prim.HasAPI(UsdPhysics.CollisionAPI)):
+            prims.PruneChildren()
+            continue
+        image = UsdGeom.Imageable(prim)
+        if image and (image.GetPurposeAttr().Get() in (UsdGeom.Tokens.guide, UsdGeom.Tokens.proxy)
+                      or image.GetVisibilityAttr().Get() == UsdGeom.Tokens.invisible):
+            prims.PruneChildren()
+            continue
+        if prim == body or not prim.IsA(UsdGeom.Gprim):
+            continue
+        if prim in direct:
+            yield direct[prim], prim
+        else:
+            yield nested, prim
+            nested += 1
+
+
 def attach_visuals(stage, handle, destinations, *, label=None):
     file, asset = open_asset(handle)
     source = find_links(asset, asset.GetDefaultPrim(), handle)
+    cache = UsdGeom.XformCache()
     for key, parent in destinations.items():
-        for i, child in enumerate(source[key].GetChildren()):
-            # Avoid importing nested child links, physics geometry or another articulation.
-            if child.GetCustomDataByKey("unienvSimLink") or child.HasAPI(UsdPhysics.RigidBodyAPI):
-                continue
-            if not child.IsA(UsdGeom.Gprim) or child.HasAPI(UsdPhysics.CollisionAPI):
-                continue
-            target = stage.DefinePrim(f"{parent.GetPath()}/Visual_{i}")
+        body = source[key]
+        for i, child in _link_visuals(body):
+            path = parent.GetPath().AppendChild(f"Visual_{i}")
+            # The reference already carries the Gprim's own transform. Bake only
+            # the intervening ancestors, relative to this link, into a wrapper.
+            matrix, reset = cache.ComputeRelativeTransform(child.GetParent(), body)
+            if reset or UsdGeom.Xformable(child).GetResetXformStack():
+                raise ValueError(f"Cannot attach USD visual {child.GetPath()} across resetXformStack "
+                                 f"relative to link {body.GetPath()}")
+            if child.GetParent() != body:
+                UsdGeom.Xform.Define(stage, path).AddTransformOp().Set(matrix)
+                path = path.AppendChild("mesh")
+            target = stage.DefinePrim(path)
             target.GetReferences().AddReference(file, child.GetPath())
             copy_material_binding(stage, file, child, target)
             for subset in UsdShade.MaterialBindingAPI(child).GetMaterialBindSubsets():

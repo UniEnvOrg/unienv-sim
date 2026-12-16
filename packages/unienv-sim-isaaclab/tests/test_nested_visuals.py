@@ -1,0 +1,124 @@
+"""Standalone USD attachment; no Kit or GPU needed."""
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+
+@pytest.fixture
+def visual_stage(tmp_path):
+    pytest.importorskip('pxr.Usd')
+    from pxr import Usd, UsdGeom
+    from unienv_sim.assets.ir import AssetIR, Link
+    from unienv_sim_isaaclab._usd import attach_visuals
+
+    path = str(tmp_path / 'source.usda')
+    src = Usd.Stage.CreateNew(path)
+    src.SetDefaultPrim(UsdGeom.Xform.Define(src, '/Asset').GetPrim())
+    UsdGeom.SetStageUpAxis(src, UsdGeom.Tokens.z)
+    UsdGeom.SetStageMetersPerUnit(src, 1.)
+    dst = Usd.Stage.CreateInMemory()
+    body = UsdGeom.Xform.Define(dst, '/Render')
+    for frame in (UsdGeom.Xform.Define(src, '/Asset/body'), body):
+        frame.AddTranslateOp().Set((1., 2., -3.))
+        frame.AddRotateXOp().Set(30.)
+    labels = []
+    handle = SimpleNamespace(ir=AssetIR('sample', 'body', (Link('body'),)), body_map={}, native=True,
+                             file=lambda target: path)
+
+    def attach():
+        src.GetRootLayer().Save()
+        attach_visuals(dst, handle, {'body': body.GetPrim()},
+                       label=lambda p, key, name: labels.append((str(p.GetPath()), key, name)))
+
+    return src, dst, labels, attach
+
+
+def test_nested_visual_pose_and_direct_child_indices(visual_stage):
+    from pxr import UsdGeom, UsdShade
+
+    src, dst, labels, attach = visual_stage
+    xf = UsdGeom.Xform.Define(src, '/Asset/body/group')
+    xf.AddTranslateOp().Set((.4, .2, .1))
+    xf.AddRotateZOp().Set(47.)
+    scope = UsdGeom.Scope.Define(src, '/Asset/body/group/more')
+    material = UsdShade.Material.Define(src, '/Asset/Looks/paint')
+    UsdShade.MaterialBindingAPI.Apply(scope.GetPrim()).Bind(material)
+    a = UsdGeom.Cube.Define(src, '/Asset/body/group/more/a')
+    a.AddTranslateOp().Set((.25, -.1, .7))
+    b = UsdGeom.Sphere.Define(src, '/Asset/body/group/more/b')
+    direct = UsdGeom.Cube.Define(src, '/Asset/body/direct')
+    direct.AddTranslateOp().Set((1., 0., 0.))
+    attach()
+    paths = ['/Render/Visual_2/mesh', '/Render/Visual_3/mesh', '/Render/Visual_1']
+    assert sorted(labels) == sorted(zip(paths, ['body'] * 3, ['a', 'b', 'direct']))
+    cache = UsdGeom.XformCache()
+    for path, expected in zip(paths, (a, b, direct)):
+        target = dst.GetPrimAtPath(path)
+        assert target.GetTypeName() == expected.GetPrim().GetTypeName()
+        np.testing.assert_allclose(cache.GetLocalToWorldTransform(target),
+                                   cache.GetLocalToWorldTransform(expected.GetPrim()), rtol=0., atol=1e-9)
+        if path.endswith('/mesh'):
+            ops = UsdGeom.Xformable(target.GetParent()).GetOrderedXformOps()
+            assert len(ops) == 1 and ops[0].GetOpType() == UsdGeom.XformOp.TypeTransform
+            assert UsdShade.MaterialBindingAPI(target).ComputeBoundMaterial()[0]
+    assert not dst.GetPrimAtPath('/Render/Visual_0')
+    assert not dst.GetPrimAtPath('/Render/Visual_1/mesh')
+
+
+def test_nested_mesh_subset_binding(visual_stage):
+    from pxr import UsdGeom, UsdShade
+
+    src, dst, labels, attach = visual_stage
+    UsdGeom.Scope.Define(src, '/Asset/body/group')
+    mesh = UsdGeom.Mesh.Define(src, '/Asset/body/group/shape')
+    mesh.CreatePointsAttr([(0., 0., 0.), (1., 0., 0.), (0., 1., 0.)])
+    mesh.CreateFaceVertexCountsAttr([3])
+    mesh.CreateFaceVertexIndicesAttr([0, 1, 2])
+    paint = UsdShade.Material.Define(src, '/Asset/Looks/paint')
+    subset = UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim()).CreateMaterialBindSubset('part', [0])
+    UsdShade.MaterialBindingAPI.Apply(subset.GetPrim()).Bind(paint)
+    attach()
+    assert labels == [('/Render/Visual_1/mesh', 'body', 'shape')]
+    part = dst.GetPrimAtPath('/Render/Visual_1/mesh/part')
+    assert UsdShade.MaterialBindingAPI(part).ComputeBoundMaterial()[0]
+
+
+def test_skip_nonvisual_branches(visual_stage):
+    from pxr import UsdGeom, UsdPhysics
+
+    src, dst, labels, attach = visual_stage
+    body = src.GetPrimAtPath('/Asset/body')
+    UsdPhysics.RigidBodyAPI.Apply(body)
+    body.SetCustomDataByKey('unienvSimLink', 'body')
+    for name in ('link', 'rigid', 'collision', 'guide', 'proxy', 'hidden', 'visual'):
+        path = '/Asset/body/' + name
+        parent = UsdGeom.Xform.Define(src, path)
+        UsdGeom.Cube.Define(src, path + '/box')
+        if name == 'link':
+            parent.GetPrim().SetCustomDataByKey('unienvSimLink', 'next')
+        elif name == 'rigid':
+            UsdPhysics.RigidBodyAPI.Apply(parent.GetPrim())
+        elif name == 'collision':
+            UsdPhysics.CollisionAPI.Apply(parent.GetPrim())
+        elif name in ('guide', 'proxy'):
+            parent.CreatePurposeAttr(name)
+        elif name == 'hidden':
+            parent.MakeInvisible()
+    collider = UsdGeom.Cube.Define(src, '/Asset/body/collider')
+    UsdPhysics.CollisionAPI.Apply(collider.GetPrim()).CreateCollisionEnabledAttr(False)
+    attach()
+    assert labels == [('/Render/Visual_8/mesh', 'body', 'box')]
+    assert len(dst.GetPrimAtPath('/Render').GetChildren()) == 1
+
+
+@pytest.mark.parametrize('on_shape', [False, True])
+def test_reset_stack_refused(visual_stage, on_shape):
+    from pxr import UsdGeom
+
+    src, _, _, attach = visual_stage
+    parent = UsdGeom.Xform.Define(src, '/Asset/body/group')
+    child = UsdGeom.Cube.Define(src, '/Asset/body/group/box')
+    (child if on_shape else parent).SetResetXformStack(True)
+    with pytest.raises(ValueError, match='group/box.*resetXformStack'):
+        attach()
