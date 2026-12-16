@@ -1,5 +1,5 @@
 id = "fixtures/artvip/gas_cooker_cooker003"
-version = "0.1.0"
+version = "0.2.0"
 kind = "fixture"
 
 [sources]
@@ -22,7 +22,9 @@ LICENSE = "repo:LICENSE"
 "**" = "Apache-2.0"
 
 [attribution]
-text = "ArtVIP gas_cooker_cooker003, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 31 CoACD convex pieces."
+collider_reflection_compensated = ["root/E_body_6/E_part1_8/UniEnvCompensated_P_3713f4b89e0de820", "root/E_body_6/UniEnvConvex_0000", "root/E_body_6/UniEnvConvex_0001", "root/E_body_6/UniEnvConvex_0002", "root/E_body_6/UniEnvConvex_0003", "root/E_body_6/UniEnvConvex_0004", "root/E_body_6/UniEnvConvex_0005", "root/E_body_6/UniEnvConvex_0006", "root/E_body_6/UniEnvConvex_0007", "root/E_body_6/UniEnvConvex_0008", "root/E_body_6/UniEnvConvex_0009", "root/E_body_6/UniEnvConvex_0010", "root/E_body_6/UniEnvConvex_0011", "root/E_body_6/UniEnvConvex_0012", "root/E_body_6/UniEnvConvex_0013", "root/E_body_6/UniEnvConvex_0014", "root/E_body_6/UniEnvConvex_0015", "root/E_body_6/UniEnvConvex_0016", "root/E_body_6/UniEnvConvex_0017", "root/E_body_6/UniEnvConvex_0018", "root/E_body_6/UniEnvConvex_0019", "root/E_body_6/UniEnvConvex_0020", "root/E_body_6/UniEnvConvex_0021", "root/E_body_6/UniEnvConvex_0022", "root/E_body_6/UniEnvConvex_0023", "root/E_body_6/UniEnvConvex_0024", "root/E_body_6/UniEnvConvex_0025", "root/E_body_6/UniEnvConvex_0026", "root/E_body_6/UniEnvConvex_0027", "root/E_body_6/UniEnvConvex_0028", "root/E_body_6/UniEnvConvex_0029", "root/E_body_6/UniEnvConvex_0030"]
+compensated_source_colliders = ["root/E_body_6/E_part1_8/P_3713f4b89e0de820"]
+text = "ArtVIP gas_cooker_cooker003, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 31 CoACD convex pieces. Collision hulls under mirrored bodies are authored with a compensating point reflection so every simulator sees positive shape scale; world geometry unchanged. 1 source convex-hull colliders replaced by exact compensated copies; the source meshes remain visual-only: root/E_body_6/E_part1_8/P_3713f4b89e0de820."
 source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/gas_cooker/cooker003"
 source_id = "gas_cooker_cooker003"
 notices = ["NOTICE", "LICENSE"]
@@ -36,14 +38,14 @@ drives_removed = 5
 world_anchors = 1
 collapsed_datums = 0
 joints_swapped = 0
-disabled_colliders = ["root/E_body_6/E_part_7/P_31c8cbe938f57820", "root/E_body_6/E_part_7/P_20113d1a6b0ce820"]
+disabled_colliders = ["root/E_body_6/E_part_7/P_31c8cbe938f57820", "root/E_body_6/E_part_7/P_20113d1a6b0ce820", "root/E_body_6/E_part1_8/P_3713f4b89e0de820"]
 
 [attribution.physics]
 mass_kg = 19.291323977140753
 unclamped_kg = 19.291323977140753
 mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
 collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
-collision_basis = "Source SDF collider replaced by 31 CoACD convex pieces"
+collision_basis = "Source SDF collider replaced by 31 CoACD convex pieces. Collision hulls under mirrored bodies are authored with a compensating point reflection so every simulator sees positive shape scale; world geometry unchanged. 1 source convex-hull colliders replaced by exact compensated copies; the source meshes remain visual-only: root/E_body_6/E_part1_8/P_3713f4b89e0de820"
 material_class = "steel"
 static_friction = 0.6
 dynamic_friction = 0.3
