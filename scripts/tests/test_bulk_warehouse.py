@@ -169,3 +169,40 @@ def test_decal_backed_or_slab(dynamic, gap):
         piece = UsdGeom.Mesh.Get(stage, '/Body/UniEnvConvex_0000')
         z = [p[2] for p in piece.GetPointsAttr().Get()]
         assert max(z) - min(z) == pytest.approx(.002, abs=1e-7)
+
+
+def test_marker_hulls_by_authored_subtree():
+    import numpy as np
+    import trimesh
+    from _bulk_warehouse import marker_hulls
+
+    stage = Usd.Stage.CreateInMemory()
+    root = UsdGeom.Xform.Define(stage, '/Root')
+    stage.SetDefaultPrim(root.GetPrim())
+    root.AddTranslateOp().Set((42, 0, 0))
+    UsdPhysics.RigidBodyAPI.Apply(root.GetPrim())
+    cube = trimesh.creation.box()
+    meshes = []
+    for i, name in enumerate(['box'] + list('abcdefghijkl')):
+        prefix = f'/Root/Geometry/sm_stationery_markers_alcohol_{name}_a01_01'
+        UsdGeom.Xform.Define(stage, prefix).AddTranslateOp().Set((i, 0, 0))
+        for j in range(2 if i == 0 else 6):
+            mesh = UsdGeom.Mesh.Define(stage, f'{prefix}/cap/part_{j}')
+            mesh.AddTranslateOp().Set((0, j, 0))
+            mesh.CreatePointsAttr(cube.vertices.tolist())
+            mesh.CreateFaceVertexCountsAttr([3] * len(cube.faces))
+            mesh.CreateFaceVertexIndicesAttr(cube.faces.ravel().tolist())
+            meshes.append(UsdPhysics.CollisionAPI.Apply(mesh.GetPrim()))
+    meshes[-1].CreateCollisionEnabledAttr(False)
+    with pytest.raises(ValueError, match='twelve'):
+        marker_hulls(stage, {})
+    meshes[-1].CreateCollisionEnabledAttr(True)
+    stats = {}
+    assert len(marker_hulls(stage, stats)) == 74
+    assert stats['marker_hulls'] == 13
+    assert not any(m.GetCollisionEnabledAttr().Get() for m in meshes)
+    for i in range(13):
+        mesh = UsdGeom.Mesh.Get(stage, f'/Root/UniEnvConvex_{i:04d}')
+        points = np.asarray(mesh.GetPointsAttr().Get())
+        assert points.min(axis=0).tolist() == [i - .5, -.5, -.5]
+        assert points.max(axis=0).tolist() == [i + .5, 5.5 if i else 1.5, .5]

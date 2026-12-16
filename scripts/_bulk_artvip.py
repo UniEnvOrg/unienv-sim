@@ -192,6 +192,20 @@ def _pieces(shape):
         yield hull
 
 
+def author_hull(stage, link, index, hull):
+    path = link.GetPath().AppendChild(f'UniEnvConvex_{index:04d}')
+    if stage.GetPrimAtPath(path):
+        raise ValueError(f'Collision piece name already in use: {path}')
+    piece = Geom.Mesh.Define(stage, path)
+    piece.CreatePurposeAttr(Geom.Tokens.guide)
+    piece.CreateSubdivisionSchemeAttr(Geom.Tokens.none)
+    piece.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(np.asarray(hull.vertices, dtype=np.float32)))
+    piece.CreateFaceVertexCountsAttr([3] * len(hull.faces))
+    piece.CreateFaceVertexIndicesAttr(hull.faces.ravel().tolist())
+    Physics.CollisionAPI.Apply(piece.GetPrim()).CreateCollisionEnabledAttr(True)
+    Physics.MeshCollisionAPI.Apply(piece.GetPrim()).CreateApproximationAttr('convexHull')
+
+
 def replace_colliders(stage, *, stats=None, static_slabs=(), static_frame=None):
     if stats is None:
         stats = {}
@@ -225,17 +239,7 @@ def replace_colliders(stage, *, stats=None, static_slabs=(), static_frame=None):
                  for hull in ([shape.convex_hull] if convex else
                               _pieces(shape) if planar else _a2_hulls(shape, stats)))
         for hull in hulls:
-            path = link.GetPath().AppendChild(f'UniEnvConvex_{count:04d}')
-            if stage.GetPrimAtPath(path):
-                raise ValueError(f'Collision piece name already in use: {path}')
-            piece = Geom.Mesh.Define(stage, path)
-            piece.CreatePurposeAttr(Geom.Tokens.guide)
-            piece.CreateSubdivisionSchemeAttr(Geom.Tokens.none)
-            piece.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(np.asarray(hull.vertices, dtype=np.float32)))
-            piece.CreateFaceVertexCountsAttr([3] * len(hull.faces))
-            piece.CreateFaceVertexIndicesAttr(hull.faces.ravel().tolist())
-            Physics.CollisionAPI.Apply(piece.GetPrim()).CreateCollisionEnabledAttr(True)
-            Physics.MeshCollisionAPI.Apply(piece.GetPrim()).CreateApproximationAttr('convexHull')
+            author_hull(stage, link, count, hull)
             count += 1
         Physics.CollisionAPI(prim).CreateCollisionEnabledAttr(False)
         path = str(prim.GetPath())

@@ -534,12 +534,16 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
             changes['blocked_mdl_outputs'] = [p.removeprefix('/') for p in blocked]
         stats = {}
         try:
-            static_slabs = ()
-            if warehouse is not None:
-                from _bulk_warehouse import planar_colliders
-                static_slabs = planar_colliders(stage, stats)
-            replaced, count, slabs, baked = replace_colliders(
-                stage, stats=stats, static_slabs=static_slabs, static_frame=placement)
+            if dynamic and source.stem == 'sm_stationery_markers_alcohol_a01_simready_01':
+                from _bulk_warehouse import marker_hulls
+                replaced = marker_hulls(stage, stats)
+            else:
+                static_slabs = ()
+                if warehouse is not None:
+                    from _bulk_warehouse import planar_colliders
+                    static_slabs = planar_colliders(stage, stats)
+                replaced, count, slabs, baked = replace_colliders(
+                    stage, stats=stats, static_slabs=static_slabs, static_frame=placement)
         finally:
             # Keep measurements from processed parts even if a later
             # part fails volume validation or decomposition.
@@ -554,6 +558,9 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
     _contact(stage, material)
     layer.Save()
     physics = _physics(stage, path, category, warehouse.csv_mass if warehouse else None, placement)
+    if 'marker_hulls' in changes:
+        physics['collision_basis'] = ('Collision simplified to one convex hull per pen and one for the holder '
+                                      '(source has 74 collider meshes)')
     if count:
         basis = []
         planar = sum(slabs.values())

@@ -12,7 +12,7 @@ from urllib.parse import quote
 import numpy as np
 from pxr import Ar, Sdf, UsdGeom as Geom, UsdPhysics as Physics
 
-from _bulk_artvip import collision_topology
+from _bulk_artvip import author_hull, collision_topology
 from _bulk_mdl import OMNI
 from _bulk_usd_sources import Source, USD, closure, download, local_path, scrub
 from _warehouse_mdl import parse_wrapper
@@ -229,6 +229,48 @@ def planar_colliders(stage, stats):
         else:
             slabs.add(prim)
     return slabs
+
+
+def marker_hulls(stage, stats):
+    """One solid per authored pen subtree and one for the common holder."""
+    import trimesh
+    from scipy.spatial import ConvexHull
+    root = stage.GetDefaultPrim()
+    geometry = root.GetPath().AppendChild('Geometry')
+    cache = Geom.XformCache()
+    to_link = cache.GetLocalToWorldTransform(root).GetInverse()
+    groups, sources = {}, []
+    for prim in stage.Traverse():
+        if not (prim.HasAPI(Physics.CollisionAPI) and Physics.CollisionAPI(prim).GetCollisionEnabledAttr().Get()):
+            continue
+        path = prim.GetPath()
+        if not prim.IsA(Geom.Mesh) or not path.HasPrefix(geometry):
+            raise ValueError(f'Unexpected marker collider: {path}')
+        group = path.MakeRelativePath(geometry).GetPrefixes()[0].name
+        if not re.fullmatch(r'sm_stationery_markers_alcohol_[a-z_]+_a01_0[12]', group):
+            raise ValueError(f'Unexpected marker group: {group}')
+        matrix = np.asarray(cache.GetLocalToWorldTransform(prim) * to_link)
+        points, _, indices = collision_topology(Geom.Mesh(prim))
+        groups.setdefault(group, []).append(points[np.unique(indices)] @ matrix[:3, :3] + matrix[3, :3])
+        sources.append(prim)
+    holder = 'sm_stationery_markers_alcohol_box_a01_01'
+    if len(groups) != 13 or holder not in groups or any(
+            len(parts) != (2 if key == holder else 6) for key, parts in groups.items()):
+        raise ValueError('Expected twelve six-mesh pens and one two-mesh holder')
+    for index, parts in enumerate(groups.values()):
+        # Hull at USD point precision. Keep tiny triangles on the rounded
+        # ends: removing them in a mesh cleanup pass opens the surface.
+        vertices = np.concatenate(parts).astype(np.float32)
+        hull = trimesh.Trimesh(vertices, ConvexHull(vertices).simplices, process=False)
+        hull.remove_unreferenced_vertices()
+        hull.fix_normals()
+        if not hull.is_volume:
+            raise ValueError('Non-solid marker hull')
+        author_hull(stage, root, index, hull)
+    for prim in sources:
+        Physics.CollisionAPI(prim).CreateCollisionEnabledAttr(False)
+    stats['marker_hulls'] = len(groups)
+    return [str(prim.GetPath()) for prim in sources]
 
 
 class Warehouse:
