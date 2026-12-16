@@ -1,0 +1,71 @@
+id = "fixtures/artvip/counter"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_cupboard.usd" = "intake:fixtures/artvip/counter/source/model_cupboard.usd"
+"source/resource/img/f91769dce698c58340e30044fea518cf.png" = "intake:fixtures/artvip/counter/source/resource/img/f91769dce698c58340e30044fea518cf.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/counter/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/counter/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP counter, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 169 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (12 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/large_furniture/counter/counter"
+source_id = "counter"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "52260a414f71a1644cc16790ffb2f96ad0aaa9bfc37fff1f5451ff2531a25b19"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 13
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+joint_anchor_corrections = ["joint RevoluteJoint_cupboard_down9 child anchor re-expressed from parent pivot; source mismatch 0.000210585 mm / 0°", "joint RevoluteJoint_cupboard_down12 child anchor re-expressed from parent pivot; source mismatch 0.00022811 mm / 0°"]
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+disabled_colliders = ["root/E_cabinet_1/E_body_11/E_Group_12/P_bc51258960a4c701", "root/E_cabinet_1/E_body_11/E_tabletop_13/P_b45938303750f481", "root/E_cabinet_1/E_body_14/E_Group_15/P_9454dc2cbcc7b481", "root/E_cabinet_1/E_body_14/E_tabletop_16/P_17fa2934fc3ff481", "root/E_cabinet_1/E_body_17/E_Group_18/P_9a22bda95f9df481", "root/E_cabinet_1/E_body_17/E_tabletop_19/P_1255f8c3548ff481", "root/E_cabinet_1/E_shelf_2/P_eddc5a878e0b2481", "root/E_cabinet_1/E_body_20/E_Group_21/P_eddca3607c17f481", "root/E_cabinet_1/E_body_20/E_tabletop_22/P_f307ba582785f481", "root/E_cabinet_1/E_body1_23/E_Group_24/P_1649baee1c87f481", "root/E_cabinet_1/E_body1_23/E_tabletop_25/P_ace8ba3564102481", "root/E_cabinet_1/E_body1_26/E_Group_27/P_42b981866540d481", "root/E_cabinet_1/E_body1_26/E_tabletop_28/P_b234da0c1fed4881", "root/E_cabinet_1/E_shelf11_29/E_part11_32/P_3aea4b3e47faf481", "root/E_cabinet_1/E_shelf11_29/E_part11_34/P_25ef1aa540e0eec1", "root/E_cabinet_1/E_shelf11_29/E_part11_36/P_e62de38bdab66e81", "root/E_cabinet_1/E_shelf11_29/E_part11_38/P_f8fc250941701b92", "root/E_cabinet_1/E_shelf11_29/E_part11_41/P_9f28e2cf166bad2", "root/E_cabinet_1/E_shelf11_29/E_part11_43/P_6046db25a13fcd92", "root/E_cabinet_1/E_shelf_4/P_9f8635edb5172801", "root/E_cabinet_1/E_cabinet2_45/E_basin_46/P_a98ec6eb646a4d92", "root/E_cabinet_1/E_shelf_5/P_9a786f9c30aff481", "root/E_cabinet_1/E_cabinet3_51/E_Group_52/P_d5a1d87f634fcd92", "root/E_cabinet_1/E_cabinet3_51/E_Group_52/P_2f152b639e7cd92", "root/E_cabinet_1/E_cabinet3_51/E_tabletop_55/P_b68076101b664d92", "root/E_cabinet_1/E_cabinet3_56/E_Group_57/P_f95175b6bf63cd92", "root/E_cabinet_1/E_cabinet3_56/E_Group_57/P_d0de670b933fcd92", "root/E_cabinet_1/E_cabinet3_56/E_tabletop_60/P_fb47c04e217cd92", "root/E_cabinet_1/E_shelf_6/P_dd11c193373ff481", "root/E_cabinet_1/E_shelf_7/P_e0db38e91de2f481"]
+planar_colliders = ["root/E_cabinet_1/E_body_11/E_tabletop_13/P_b45938303750f481", "root/E_cabinet_1/E_body_14/E_tabletop_16/P_17fa2934fc3ff481", "root/E_cabinet_1/E_body_17/E_tabletop_19/P_1255f8c3548ff481", "root/E_cabinet_1/E_body_20/E_tabletop_22/P_f307ba582785f481", "root/E_cabinet_1/E_body1_23/E_tabletop_25/P_ace8ba3564102481", "root/E_cabinet_1/E_body1_26/E_tabletop_28/P_b234da0c1fed4881", "root/E_cabinet_1/E_cabinet3_51/E_tabletop_55/P_b68076101b664d92", "root/E_cabinet_1/E_cabinet3_56/E_tabletop_60/P_fb47c04e217cd92"]
+
+[attribution.physics]
+mass_kg = 250.0
+unclamped_kg = 506.23516571745836
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 800 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 169 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (12 convex pieces)"
+material_class = "laminate"
+static_friction = 0.45
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell laminate, clamped to counter range [8, 250] kg"
+
+[metadata]
+noun = "counter"
+language_annotations = ["counter", "two parallel white service counter runs forming an aisle, with open shelving and raised dividers"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "two parallel white service counter runs forming an aisle, with open shelving and raised dividers"

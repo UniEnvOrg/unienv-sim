@@ -1,0 +1,62 @@
+id = "fixtures/artvip/forklift_dolly"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_dolly.usd" = "intake:fixtures/artvip/forklift_dolly/source/model_dolly.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/forklift_dolly/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/forklift_dolly/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP forklift_dolly, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 228 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/industrial_machinery/forklift/dolly"
+source_id = "forklift_dolly"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "f2c6fa6f8a54d4e867db7dafe743b8e7ed6df2b69aee231808b30fd634f4d5b6"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_2/E_link_10/P_7f07d24d5289ef70", "root/E_body_2/E_link2_11/P_952c600b0614d970", "root/E_body_2/E_axle_12/P_f91ff61b4c634f70", "root/E_body_2/E_axle_12/P_fac9f6164f99ef70", "root/E_body_2/E_link6_3/P_a339474370727d70", "root/E_body_2/E_link6_3/P_7562cc2f4c21ef70", "root/E_body_2/E_link9_4/P_318999aa27fe4f70", "root/E_body_2/E_auto_body_5/P_6b2075e49698df70", "root/E_body_2/E_link8_6/P_bcf4c1586132af70", "root/E_body_2/E_link8_6/P_da10b2929919ef70", "root/E_body_2/E_link8_7/P_ba0618f3650b6f70", "root/E_body_2/E_link8_7/P_7c35723ef93c0f70", "root/E_body_2/E_link4_8/P_bbf58b72ccd9ef70", "root/E_body_2/E_link3_9/P_67b5aa1a0774ef70", "root/E_brake_13/P_a548852fa2f3eb70", "root/E_link7_14/P_ca89f0b3554bab70", "root/E_tool_cart_handle_15/E_link11_16/P_cbe99eea0c445ba0", "root/E_tool_cart_handle_15/E_link13_17/P_ade078434155c2b0", "root/E_tool_cart_handle_15/E_link12_18/P_1d050c912e36f70", "root/E_tool_cart_handle_15/E_handle_19/P_3bbdb30342d5ef70", "root/E_tool_cart_handle_15/E_link10_20/P_1a4ba8e71219ef70"]
+
+[attribution.physics]
+mass_kg = 55.13805604746353
+unclamped_kg = 55.13805604746353
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 228 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to forklift range [30, 8000] kg"
+
+[metadata]
+noun = "pallet jack"
+language_annotations = ["pallet jack", "A yellow pallet jack with a black upright handle."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A yellow pallet jack with a black upright handle."

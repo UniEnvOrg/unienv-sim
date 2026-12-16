@@ -1,0 +1,62 @@
+id = "fixtures/artvip/elevator"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_elevator.usd" = "intake:fixtures/artvip/elevator/source/model_elevator.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/elevator/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/elevator/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP elevator, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 65 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/industrial_machinery/elevator/elevator"
+source_id = "elevator"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "f8bf3b07eb0c657387238f0d32d0c40d42e00cdb85b57525cd40fcd944d84771"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/P_9bf4e6ac4adb9e9a", "root/E_lifting_platform_1_2/E_roller_10/P_58a585a3e6e963fa", "root/E_lifting_platform_1_2/E_roller_11/P_17c5334e002d03fa", "root/E_lifting_platform_1_2/E_roller_12/P_968a66c411d8fffa", "root/E_lifting_platform_1_2/E_roller_13/P_d5d11c3791cd23fa", "root/E_lifting_platform_1_2/E_roller_14/P_2dfc59b0d9b1bc7d", "root/E_lifting_platform_1_2/E_roller_15/P_886aff0f86f4507d", "root/E_lifting_platform_1_2/E_roller_16/P_77818a10adb0907d", "root/E_lifting_platform_1_2/E_roller_17/P_a20d17c041854f7d", "root/E_lifting_platform_1_2/E_roller_18/P_208570482848de7d", "root/E_lifting_platform_1_2/E_roller_19/P_8e33d0b9d5d7a87d", "root/E_lifting_platform_1_2/E_roller_20/P_63281b2ca567507d", "root/E_lifting_platform_1_2/E_Group_3/P_fbdf27f06c38b689", "root/E_lifting_platform_1_2/E_liftingplatform_2_4/P_fba59ee23c68f789", "root/E_lifting_platform_1_2/E_baffle1_5/P_2997be556c557789", "root/E_lifting_platform_1_2/E_baffle1_5/P_c574be6d03171789", "root/E_lifting_platform_1_2/E_baffle1_5/P_9cdf506aa7c855fa", "root/E_lifting_platform_1_2/E_baffle2_6/P_e6de7b19632163fa", "root/E_lifting_platform_1_2/E_baffle2_6/P_4d5f90dca5e163fa", "root/E_lifting_platform_1_2/E_baffle2_6/P_67d315c1443d63fa", "root/E_lifting_platform_1_2/E_roller_7/P_584ae07af547c4fa", "root/E_lifting_platform_1_2/E_roller_8/P_a03eef8d322b5dfa", "root/E_lifting_platform_1_2/E_roller_9/P_acc7ad77b31b63fa", "root/E_liftingplatform_3_21/E_roller_22/P_f9f0c8f9a404207d", "root/E_liftingplatform_3_21/E_roller_23/P_5e476da16bd0907d", "root/E_liftingplatform_3_21/E_roller_24/P_2312b42c2521507d", "root/E_liftingplatform_3_21/E_roller_25/P_1e927133a5cd3bfe", "root/E_liftingplatform_3_21/E_roller_26/P_daef6a44c8213bfe", "root/E_liftingplatform_3_21/E_roller_27/P_30e25aff5d6d0b7e", "root/E_liftingplatform_3_21/E_roller_28/P_b8d3dc572a113bfe", "root/E_liftingplatform_3_21/E_roller_29/P_997b4e1a2e233bfe", "root/E_liftingplatform_3_21/E_roller_30/P_d7bc3f4dfacd3bfe", "root/E_liftingplatform_3_21/E_baffle3_31/P_9d2f687a3dabdbfe", "root/E_liftingplatform_3_21/E_baffle3_31/P_a26fe97dc9eebbfe", "root/E_liftingplatform_3_21/E_baffle3_31/P_26119f0744617bfe", "root/E_liftingplatform_3_21/E_roller_32/P_41b03ca171cb9bfe", "root/E_liftingplatform_3_21/E_roller_33/P_4d2ef44719813bfe", "root/E_liftingplatform_3_21/E_roller_34/P_722068154154c86c", "root/E_liftingplatform_3_21/E_baffle4_35/P_7525823f7321286c", "root/E_liftingplatform_3_21/E_baffle4_35/P_39538f5285fba86c", "root/E_liftingplatform_3_21/E_baffle4_35/P_7728584360e9436c", "root/E_liftingplatform_3_21/E_roller_36/P_22e8e6f49c51286c", "root/E_liftingplatform_3_21/E_roller_37/P_b24152ee3621286c", "root/E_liftingplatform_3_21/E_liftingplatform_4_38/P_6248d3f182b1286c"]
+
+[attribution.physics]
+mass_kg = 384.85139243260454
+unclamped_kg = 384.85139243260454
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 65 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to elevator range [200, 2500] kg"
+
+[metadata]
+noun = "lift"
+language_annotations = ["lift", "A yellow single-column lift with two metal platforms at its base."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A yellow single-column lift with two metal platforms at its base."

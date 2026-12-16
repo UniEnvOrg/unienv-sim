@@ -1,0 +1,76 @@
+id = "fixtures/artvip/refrigerator_fridge_4"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_fridge_4.usd" = "intake:fixtures/artvip/refrigerator_fridge_4/source/model_fridge_4.usd"
+"source/resource/img/8feec021b4686f692e85c68a8d16f9a3.png" = "intake:fixtures/artvip/refrigerator_fridge_4/source/resource/img/8feec021b4686f692e85c68a8d16f9a3.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/refrigerator_fridge_4/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/refrigerator_fridge_4/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP refrigerator_fridge_4, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. Omniverse scripting properties removed. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 309 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (3 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/refrigerator/fridge_4"
+source_id = "refrigerator_fridge_4"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_fridge_4.usd"]
+scripts_removed = ["./resource/refrigherator_control.py"]
+original_sha256 = "0bb429ffcd3c4f5acdb7bfc73ed91a18a3d1a0c1684d8e4adc6c7fe7bce5891a"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 6
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume"]
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+disabled_colliders = ["root/E_door1_1/E_Group_2/P_663352ca4555a26f", "root/E_door1_1/E_Group_2/P_21272265809a7a6f", "root/E_door1_1/E_Group_2/P_f0d6d0793837826f", "root/E_door1_1/E_Group_2/P_c589c5c3cbc7926f", "root/E_door1_1/E_Group_2/P_7d949c02b063826f", "root/E_door1_1/E_drawer1_3/P_6d7300ee9127826f", "root/E_door1_1/E_drawer2_4/P_d39404f1df33826f", "root/E_door1_1/E_drawer3_5/P_1a0127ab6a0e5b7c", "root/E_door1_1/E_drawer4_6/P_e105946e39415b7c", "root/E_door1_1/E_panel_7/P_d302f8fb689c7b7c", "root/E_body_9/E_Group_10/P_f9b0c69a7d4f1b7c", "root/E_body_9/E_Group_10/P_4d18409d51575b7c", "root/E_body_9/E_Group_10/P_9b55d06dcfb5b7c", "root/E_body_9/E_Group_10/P_1e7fce1dd3fb5b7c", "root/E_body_9/E_Group_10/P_1fa6d1deecdfdb7c", "root/E_body_9/E_Group_10/P_f9a8b62b97875b7c", "root/E_body_9/E_Group_10/P_8cae18b158e6fb7c", "root/E_body_9/E_Group_10/P_c1e27531bbeb5b7c", "root/E_body_9/E_Group_10/P_2db637b778b75b7c", "root/E_body_9/E_light_16/P_39bf563ee522a48c", "root/E_body_9/E_shelf_11/P_d861ee7f294b5b7c", "root/E_body_9/E_shelf_11/P_48ccd57644b6c47c", "root/E_body_9/E_shelf_11/P_41b22e3e8ca6b48c", "root/E_body_9/E_shelf_12/P_35bbf70ccf13c48c", "root/E_body_9/E_shelf_12/P_b65d740f986b748c", "root/E_body_9/E_shelf_12/P_1f8c163fd03b348c", "root/E_body_9/E_shelf_13/P_3b049ccbab3fe08c", "root/E_body_9/E_shelf_13/P_137d231024956c8c", "root/E_body_9/E_shelf_13/P_f9547072e696b48c", "root/E_body_9/E_shelf_14/P_c670f2eb9986538c", "root/E_body_9/E_shelf_14/P_73caddd6ec60348c", "root/E_body_9/E_shelf_14/P_71f79a4ccfb348c", "root/E_body_9/E_shelf_15/P_b56b7974a5cb48c", "root/E_body_9/E_shelf_15/P_d1cfa7acd48b348c", "root/E_drawer5_19/P_a79c3b0fc7986792", "root/E_drawer5_19/P_65fae8c2fcc57d92", "root/E_door2_8/P_9124951faadd5b7c", "root/E_door2_8/P_438f003c4cec5b7c", "root/E_door2_8/P_b38e4d3f28a75b7c", "root/E_door2_8/P_13c98e8c32bb5b7c", "root/E_drawer6_21/P_382ffabf3d18f192", "root/E_drawer6_21/P_1dd18f11dcf46d92", "root/E_drawer6_21/P_3572dc6f5df9cb92", "root/E_drawer8_18/P_aba31bec8fbb348c", "root/E_drawer8_18/P_3a23270b2c1ed48c", "root/E_drawer8_18/P_c53e152ac867890c", "root/E_drawer7_19/P_92738b39b97b348c", "root/E_drawer7_19/P_a3a5c04278fee10c", "root/E_drawer7_19/P_7e5a57a2197e748c"]
+planar_colliders = ["root/E_body_9/E_Group_10/P_8cae18b158e6fb7c", "root/E_body_9/E_Group_10/P_2db637b778b75b7c"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl"]
+original_layer_sha256 = ["0bb429ffcd3c4f5acdb7bfc73ed91a18a3d1a0c1684d8e4adc6c7fe7bce5891a"]
+
+[attribution.mdl_preview_from]
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+
+[attribution.physics]
+mass_kg = 180.0
+unclamped_kg = 297.77111989492414
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('E_door2_8', 'E_drawer8_18')]. These parts may pass through each other when moved."
+collision_basis = "Source SDF collider replaced by 309 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (3 convex pieces)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to refrigerator range [20, 180] kg"
+
+[metadata]
+noun = "refrigerator"
+language_annotations = ["refrigerator", "A tall white refrigerator with a dark vertical strip on its upper doors."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A tall white refrigerator with a dark vertical strip on its upper doors."

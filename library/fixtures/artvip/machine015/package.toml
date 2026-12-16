@@ -1,0 +1,62 @@
+id = "fixtures/artvip/machine015"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_machine015_0.usd" = "intake:fixtures/artvip/machine015/source/model_machine015_0.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/machine015/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/machine015/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP machine015, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 44 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/industrial_machinery/machine/machine015"
+source_id = "machine015"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "fb1210c5fc50268d84c34f15f48adfbd2fd42952f82a0f64901ef7e5e5ae31f6"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/E_Component389_10/P_4a14c4e982d2a5ec", "root/E_body_1/E_Component393_11/P_1213e8f646ace3ec", "root/E_body_1/E_Component394_12/P_a3792d4f401a23ec", "root/E_body_1/E_Component394_13/P_e6c482f4a343e3ec", "root/E_body_1/E_Component394_14/P_23781dac6296e3ec", "root/E_body_1/E_Component394_15/P_23129688569f13ec", "root/E_body_1/E_Component380_2/P_372a9560cce3e3ec", "root/E_body_1/E_Component382_3/P_2a9c7079cde3e3ec", "root/E_body_1/E_Component383_4/P_f1713e32955afbec", "root/E_body_1/E_Component384_5/P_85ae6ac1eac5e3ec", "root/E_body_1/E_Component385_6/P_d6d9f2f0d2e3e3ec", "root/E_body_1/E_Component386_7/P_3133ec0c37d963ec", "root/E_body_1/E_Component387_8/P_cd7f3b9363996bec", "root/E_body_1/E_Component388_9/P_558e336df7d3e3ec", "root/E_knob_16/E_Group_17/P_e3ec5c6ce32433ec", "root/E_knob_16/E_Component390_18/P_a80f0af4576d23ec", "root/E_button_19/P_c03794793e4441ec", "root/E_knob_20/E_Group_21/P_889b604cb6a3e3ec", "root/E_knob_20/E_Component390_22/P_7f9c0b3aa30983ec"]
+
+[attribution.physics]
+mass_kg = 59.94058540431284
+unclamped_kg = 59.94058540431284
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 44 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to machine range [30, 15000] kg"
+
+[metadata]
+noun = "industrial machine"
+language_annotations = ["industrial machine", "A black and white industrial machine with a flat platform and an upright head."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A black and white industrial machine with a flat platform and an upright head."

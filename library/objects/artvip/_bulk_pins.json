@@ -280,6 +280,46 @@
       "sha256": "74899c0f091fac718ebff5788d5ebc15bbb6755f3e6578e6add38cfe47b2c984",
       "size": 288375
     },
+    "Articulated_objects/household_items/clock/clock002/model_clock_002.usd": {
+      "sha256": "513f8b482fae082b6220d4200e01cde7b4fdf50aa99698acdabdf0913577809a",
+      "size": 22018
+    },
+    "Articulated_objects/household_items/clock/clock002/resource/img/04b3e7b95ce9471055af580eb52d90fb.png": {
+      "sha256": "e5156020ad06da84f31b6e78f5af43ce9342af1540893fee30096124069bc36b",
+      "size": 88718
+    },
+    "Articulated_objects/household_items/clock/clock002/resource/img/5631d9184f2b488a701d473c046f70f7.png": {
+      "sha256": "e5156020ad06da84f31b6e78f5af43ce9342af1540893fee30096124069bc36b",
+      "size": 88718
+    },
+    "Articulated_objects/household_items/clock/clock002/resource/material.usd": {
+      "sha256": "0caaaf8a6a9da5d026c757036ead010b5310cc3d3c7d669c29e6bd5655d00ffa",
+      "size": 2341
+    },
+    "Articulated_objects/household_items/clock/clock002/resource/v_0/link_default_0.usd": {
+      "sha256": "03007c03969d9554b1675b17f6a79080e548434255d5e98afe8da1d9c82de4eb",
+      "size": 689508
+    },
+    "Articulated_objects/household_items/clock/clock003/model_clock_003.usd": {
+      "sha256": "fd2d4d54deef6546e983d8c8d8fb74f8dcbc033266e0283267d2e29c03fe45db",
+      "size": 20490
+    },
+    "Articulated_objects/household_items/clock/clock003/resource/img/88c02021ea590a2096a261c92cade201.png": {
+      "sha256": "40c9e778f2ecb0f74720148c08cba852bfc61675749ca5272dc922fc8163c89e",
+      "size": 86402
+    },
+    "Articulated_objects/household_items/clock/clock003/resource/img/ccfc5071009d4b6ba1a9676ebcb8f576.png": {
+      "sha256": "3fd6abddeed7b5fd3738793a6401372891de4262f057a3c6107530de2db9b2bb",
+      "size": 146188
+    },
+    "Articulated_objects/household_items/clock/clock003/resource/material.usd": {
+      "sha256": "97758595881a313aef9339a2a89ae209a2f8941d62f73f7b69cf1c546239684e",
+      "size": 2337
+    },
+    "Articulated_objects/household_items/clock/clock003/resource/v_0/link_default_0.usd": {
+      "sha256": "fe9070893c8043c084f5dc95ae9014c9c1e4792dfc11332189a655df70607d1d",
+      "size": 756839
+    },
     "Articulated_objects/household_items/clock/clock005/model_clock_005.usd": {
       "sha256": "f7ca314f8095213733a9da3c7644472ebe8dd243709e4f233123785da10cd495",
       "size": 21616
@@ -339,6 +379,22 @@
     "Articulated_objects/household_items/clock/clock009/resource/v_0/link_default_0.usd": {
       "sha256": "301b898129feb431a75ab454738eeca1c4ffe7a9168e081b9f2a2d0097c93825",
       "size": 2412766
+    },
+    "Articulated_objects/household_items/clock/clock010/model_clock_010.usd": {
+      "sha256": "ad0533942aa2cae337ce9bafce56709b1ab5b17612edbe60a202548575509edf",
+      "size": 261478
+    },
+    "Articulated_objects/household_items/clock/clock010/resource/img/5113f4f57adac1d4fa40f775bf370f2d.png": {
+      "sha256": "cd44b671841f02c39115948ab2c3f3b49f2bff015710b73a029fcc0929338d4e",
+      "size": 40606
+    },
+    "Articulated_objects/household_items/clock/clock010/resource/material.usd": {
+      "sha256": "15ed2686a2fbd9b9477768a0303a21cc384fc97955f13fefed1f0daf1b426670",
+      "size": 2442
+    },
+    "Articulated_objects/household_items/clock/clock010/resource/v_0/link_default_0.usd": {
+      "sha256": "ee756727b39a34dab912a9585d5c981261fc245bef289370d9eafb800f952cc1",
+      "size": 2693099
     },
     "Articulated_objects/household_items/clock/clock011/model_clock_011.usd": {
       "sha256": "880f9110c1319ae07fa7c1fa0c23874565ffda6a21433b53ccfaab7c82e1a870",
@@ -1128,6 +1184,22 @@
       "sha256": "0807f7d7e25d3bdcba9ea1a96f884a4b221909cf83c8e41795eb6ce744b90c98",
       "size": 13741571
     },
+    "Articulated_objects/household_items/toolbox/clamshell _tool_box_7/model_clamshell _tool_box_7.usd": {
+      "sha256": "fe17fc4198364bd3177917ab714fef6dc8204a34b139e780121e580e1c24001a",
+      "size": 148050
+    },
+    "Articulated_objects/household_items/toolbox/clamshell _tool_box_7/resource/img/c75ce19b6e182848cdafec63bd5f5532.png": {
+      "sha256": "6937ee4bdb8b1ef2782b5061eb2acd0c03d55dc911b1dc97535e4d5e68e2d443",
+      "size": 115821
+    },
+    "Articulated_objects/household_items/toolbox/clamshell _tool_box_7/resource/material.usd": {
+      "sha256": "704cd3648a5e6fc859c66e42703c53dc8f02419d648e94ff7801758c1ad5987a",
+      "size": 2066
+    },
+    "Articulated_objects/household_items/toolbox/clamshell _tool_box_7/resource/v_0/link_default_0.usd": {
+      "sha256": "9b35dee33c78b5eaf5bc2774db3902e06bebc25149ea25fd5b98e6ff967e8419",
+      "size": 1104201
+    },
     "Articulated_objects/household_items/toolbox/clamshell_tool_box_1/model_clamshell_tool_box_1.usd": {
       "sha256": "60f9d31874e506fbad3cc00627cfb391ac7cea1c2a059c414a989e33a8c41302",
       "size": 13265
@@ -1639,6 +1711,26 @@
     "Articulated_objects/small_appliances/sound/sound004/resource/v_0/link_0.usd": {
       "sha256": "2ca4406a599790d6e7c9182358433fd70bea816e97df080d947f79bfc8c22ea8",
       "size": 2093872
+    },
+    "Articulated_objects/small_appliances/sound/sound005/model sound005.usd": {
+      "sha256": "9ff0dcddad0c577550c8ec9fb5dd13977229570ac0d4ee8d31e5c7297fb1174c",
+      "size": 34545
+    },
+    "Articulated_objects/small_appliances/sound/sound005/resource/img/220c87e29f65c54d8e0c76af57c38920.png": {
+      "sha256": "27be1e77758333e7a6691031364dc41d73000434ad56e10a28a94f31e8333675",
+      "size": 17011
+    },
+    "Articulated_objects/small_appliances/sound/sound005/resource/img/efe1dd592b422e240fec46ac18150823.png": {
+      "sha256": "0b78c26fc1bedd1a853e62051e05d9836af74263e98d4a40218740a392ef37cd",
+      "size": 16521
+    },
+    "Articulated_objects/small_appliances/sound/sound005/resource/material.usd": {
+      "sha256": "5e046754a96d42a9d6e40e7408c32e5b190a5563b0c12b30c1e61a3e2cf3e306",
+      "size": 3064
+    },
+    "Articulated_objects/small_appliances/sound/sound005/resource/v_0/link_0.usd": {
+      "sha256": "0986b89b2fa8ced58b657381bc8e4755dcbc22f2adf4178c25fd2117d0dde4b1",
+      "size": 4925428
     }
   },
   "revision": "d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e"

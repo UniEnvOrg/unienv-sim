@@ -1,0 +1,62 @@
+id = "fixtures/artvip/floor_lamp004"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_floor_lamp_004.usd" = "intake:fixtures/artvip/floor_lamp004/source/model_floor_lamp_004.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/floor_lamp004/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/floor_lamp004/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP floor_lamp004, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 77 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/floor_lamp/floor%20lamp004"
+source_id = "floor_lamp004"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "9165aabc30934e3ff8290a9e6142486f1d6d278884aac236aacec340563bc42e"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 1
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/E_lamp_10/P_e383e8331f1a3ff9", "root/E_body_1/E_pole_11/P_b0b58387d3f4fff9", "root/E_body_1/E_pole_12/P_1a29e7a8b02a3ff9", "root/E_body_1/E_bulb4_13/P_380e690b86323ff9", "root/E_body_1/E_bulb7_14/P_e1f236438c48f1f9", "root/E_body_1/E_bulb6_15/P_9e908fcf5288bff9", "root/E_body_1/E_pole_16/P_d07abd5bfa703ff9", "root/E_body_1/E_bulb5_17/P_1e596f6d67667ff9", "root/E_body_1/E_pole_18/P_981f52b6b3153ff9", "root/E_body_1/E_bulb3_19/P_e1380f8591854ff9", "root/E_body_1/E_bulb_2/P_ca989883db3866ef", "root/E_body_1/E_bulb4_20/P_2e606c18263853f9", "root/E_body_1/E_pole_21/P_d42d6fad499a3ff9", "root/E_body_1/E_lamp_22/P_d2cfaf456a4877f9", "root/E_body_1/E_bulb2_23/P_49c08f62eaecfff9", "root/E_body_1/E_pole_24/P_1f635d4a8f3a2906", "root/E_body_1/E_bulb5_25/P_112a987dc75fd906", "root/E_body_1/E_bulb6_26/P_5e4ce060c9e21906", "root/E_body_1/E_bulb7_27/P_54526a2504711906", "root/E_body_1/E_pole_28/P_c3404f5f98521906", "root/E_body_1/E_bulb7_29/P_e6b124358b8e1906", "root/E_body_1/E_bulb2_3/P_dd38abb04aad66ef", "root/E_body_1/E_bulb4_30/P_2c7808ec2ce65906", "root/E_body_1/E_bulb5_31/P_310013f18b5fd906", "root/E_body_1/E_bulb6_32/P_36ddb30028181906", "root/E_body_1/E_bulb_33/P_ebbec3f312b3d906", "root/E_body_1/E_bulb3_34/P_930efde4ca1a1906", "root/E_body_1/E_bulb_35/P_ad2f10884f1a1906", "root/E_body_1/E_pole_36/P_482b429128f75986", "root/E_body_1/E_bulb3_37/P_7ba22ca597ffb106", "root/E_body_1/E_bulb2_4/P_931ec6e9119a66ef", "root/E_body_1/E_bulb1_5/P_5d158497fdfa66ef", "root/E_body_1/E_bulb1_6/P_b0fe52dadd97ceef", "root/E_body_1/E_lamp_7/P_18588482562c5ff9", "root/E_body_1/E_bulb1_8/P_8bcb995bce5d1ff9", "root/E_body_1/E_base_9/P_4d85c218097cbff9", "root/E_button_38/P_43b07df99a741906"]
+
+[attribution.physics]
+mass_kg = 25.0
+unclamped_kg = 42.59366868611952
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 77 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to floor_lamp range [1, 25] kg"
+
+[metadata]
+noun = "floor lamp"
+language_annotations = ["floor lamp", "A slim black floor lamp with staggered vertical light bars and a circular base."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A slim black floor lamp with staggered vertical light bars and a circular base."

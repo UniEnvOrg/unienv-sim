@@ -1,0 +1,72 @@
+id = "fixtures/artvip/wardrobe_open_wardrobe_8"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_open_wardrobe_8.usd" = "intake:fixtures/artvip/wardrobe_open_wardrobe_8/source/model_open_wardrobe_8.usd"
+"source/resource/img/42c3936f93c90ed840f01384e8f2c729.png" = "intake:fixtures/artvip/wardrobe_open_wardrobe_8/source/resource/img/42c3936f93c90ed840f01384e8f2c729.png"
+"source/resource/img/919584c1e15f84208e486f3c131ca94d.png" = "intake:fixtures/artvip/wardrobe_open_wardrobe_8/source/resource/img/919584c1e15f84208e486f3c131ca94d.png"
+"source/resource/img/c0da8e781f626ab906f6862de23613f7.png" = "intake:fixtures/artvip/wardrobe_open_wardrobe_8/source/resource/img/c0da8e781f626ab906f6862de23613f7.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/wardrobe_open_wardrobe_8/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/wardrobe_open_wardrobe_8/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP wardrobe_open_wardrobe_8, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 2 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 81 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/large_furniture/wardrobe/open_wardrobe_8"
+source_id = "wardrobe_open_wardrobe_8"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_open_wardrobe_8.usd"]
+scripts_removed = []
+original_sha256 = "8083e18bfdd311624ad3ed78a5aba2b6a91d9a5350967feb546e40f5e4939771"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Plastic.outputs:mdl:displacement", "root/materials/Plastic.outputs:mdl:surface", "root/materials/Plastic.outputs:mdl:volume", "root/materials/Plastic_01.outputs:mdl:displacement", "root/materials/Plastic_01.outputs:mdl:surface", "root/materials/Plastic_01.outputs:mdl:volume"]
+disabled_colliders = ["root/E_door_1_1/door_1/P_9694d138f0b6b5a7", "root/E_door_1_1/door_1/P_5140e29932b40922", "root/E_door_1_1/door_1/P_35bb3ac512c1602a", "root/E_door_1_1/handle_1/P_8ce25e812ce70da7", "root/E_door_2_2/door_2/P_7c563798af2ba9a7", "root/E_door_2_2/door_2/P_459852c26cfcb2a7", "root/E_door_2_2/door_2/P_5670039b3e9d35a7", "root/E_door_2_2/handle_2/P_9ccec44050f6bfa7", "root/E_door_3_3/door_3/P_c223c4d08e0934dd", "root/E_door_3_3/door_3/P_606198aed39698dd", "root/E_door_3_3/door_3/P_deec03ff2bdee0dd", "root/E_door_3_3/handle_3/P_e7eacb975be3e0dd", "root/E_door_4_4/door_4/P_8f291bcbe49d05ad", "root/E_door_4_4/door_4/P_90c6be1448b7e0dd", "root/E_door_4_4/door_4/P_9a34e1a067c5ebdd", "root/E_door_4_4/handle_4/P_b88955b227a3e0dd", "root/E_body_5/P_434445f63db860dd", "root/E_body_5/P_87331d732522e0dd", "root/E_body_5/P_6def472e6189cd50", "root/E_body_5/P_42e39f790a73cd50", "root/E_body_5/P_b935d383f49fcd50"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Plastics/Plastic.mdl", "./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Plastics/Plastic.mdl"]
+original_layer_sha256 = ["8083e18bfdd311624ad3ed78a5aba2b6a91d9a5350967feb546e40f5e4939771"]
+
+[attribution.mdl_preview_from]
+"root/materials/Plastic" = "preset:Plastic"
+"root/materials/Plastic_01" = "preset:Plastic"
+
+[attribution.physics]
+mass_kg = 197.96671554655586
+unclamped_kg = 197.96671554655586
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 800 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 3 link pairs whose collision solids intersect at the rest pose: [('E_door_1_1', 'E_door_2_2'), ('E_door_2_2', 'E_door_3_3'), ('E_door_3_3', 'E_door_4_4')]. These parts may pass through each other when moved."
+collision_basis = "Source SDF collider replaced by 81 CoACD convex pieces"
+material_class = "laminate"
+static_friction = 0.45
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell laminate, clamped to wardrobe range [20, 300] kg"
+
+[metadata]
+noun = "wardrobe"
+language_annotations = ["wardrobe", "A tall white wardrobe with panelled doors and round handles."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A tall white wardrobe with panelled doors and round handles."

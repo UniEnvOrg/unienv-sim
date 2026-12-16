@@ -1,0 +1,62 @@
+id = "fixtures/artvip/gas_cooker_cooker006"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_cooker_006.usd" = "intake:fixtures/artvip/gas_cooker_cooker006/source/model_cooker_006.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/gas_cooker_cooker006/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/gas_cooker_cooker006/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP gas_cooker_cooker006, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 523 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/gas_cooker/cooker006"
+source_id = "gas_cooker_cooker006"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "c3555da38fdcd4b59cae1a79202f39263212ede65b8101c7ca5eb4aa4fa315db"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 5
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/P_e72e0f78d0591844", "root/E_body_1/P_ab9c3a5cf36bbebd", "root/E_body_1/P_8e6bd207370104bd", "root/E_body_1/P_927a62f78385ccbd", "root/E_body_1/P_a00da76f66c27b1d", "root/E_knob_2/P_1b90879d9e29b47d", "root/E_knob_2/P_5723687b720240bd", "root/E_knob_2/P_5ed23785037104bd", "root/E_knob_3/P_fcca024351b33324", "root/E_knob_3/P_dd900579158a7124", "root/E_knob_3/P_e005f94099c8b924", "root/E_knob_4/P_d3d45ec0167588a4", "root/E_knob_4/P_d4c4f31ceef7b124", "root/E_knob_4/P_5a2f36fa68c09524", "root/E_knob_5/P_d1e1784d45a7f124", "root/E_knob_5/P_918dd8a1c9f8f124", "root/E_knob_5/P_857b405c1af23124", "root/E_knob_6/P_7d1195f83fae4524", "root/E_knob_6/P_dd879121b4f5b124", "root/E_knob_6/P_27ee36421a1e3124"]
+
+[attribution.physics]
+mass_kg = 18.8106076680299
+unclamped_kg = 18.8106076680299
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 523 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to gas_cooker range [3, 100] kg"
+
+[metadata]
+noun = "gas cooktop"
+language_annotations = ["gas cooktop", "A silver gas cooktop with five burners and black supports."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A silver gas cooktop with five burners and black supports."

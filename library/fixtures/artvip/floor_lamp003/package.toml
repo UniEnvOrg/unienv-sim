@@ -1,0 +1,62 @@
+id = "fixtures/artvip/floor_lamp003"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_floor_lamp_003.usd" = "intake:fixtures/artvip/floor_lamp003/source/model_floor_lamp_003.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/floor_lamp003/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/floor_lamp003/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP floor_lamp003, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 318 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/floor_lamp/floor%20lamp003"
+source_id = "floor_lamp003"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "67fdc2c8a6c97aaed133ed24f3baf27f85535b01c02f43ba9b17ca1c888844d4"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 5
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/E_Group_2/P_b1835e22debc9532", "root/E_body_1/E_Group_2/P_f19f8ada65b79532", "root/E_body_1/E_part_3/P_a317e5174f841532", "root/E_body_1/E_part_4/P_c468d351e3641532", "root/E_body_1/E_part1_5/P_6342643a75d0f532", "root/E_body_1/E_part_6/P_e79d64921674ee54", "root/E_body_1/E_part_7/P_f92c8ff59e38ee54", "root/E_button_8/P_54e762be799a9654", "root/E_lamp_19/E_Group_19/P_6b55f92e08aa306e", "root/E_lamp_19/E_Group_19/P_b1ef3b02a683a06e", "root/E_lamp_19/E_bulb_20/P_a61fba67e643a06e", "root/E_lamp_16/E_Group_16/P_12a6b5a141a84764", "root/E_lamp_16/E_Group_16/P_bbe3ddc90433c764", "root/E_lamp_16/E_bulb_17/P_7b51a1dd833be06e", "root/E_lamp_13/E_Group_13/P_c76fa54d9254c764", "root/E_lamp_13/E_Group_13/P_ef20bc0dc403c764", "root/E_lamp_13/E_bulb_14/P_c65138087cb9c764", "root/E_lamp_10/E_Group_10/P_3231b9cded48be54", "root/E_lamp_10/E_Group_10/P_dbc9497e8063ee54", "root/E_lamp_10/E_bulb_11/P_3f44f5e476e72e54"]
+
+[attribution.physics]
+mass_kg = 16.034527918371765
+unclamped_kg = 16.034527918371765
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 318 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to floor_lamp range [1, 25] kg"
+
+[metadata]
+noun = "floor lamp"
+language_annotations = ["floor lamp", "A black floor lamp with four conical shades and a round base."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A black floor lamp with four conical shades and a round base."

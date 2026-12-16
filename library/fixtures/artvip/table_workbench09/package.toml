@@ -1,0 +1,74 @@
+id = "fixtures/artvip/table_workbench09"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_lab_bench001.usd" = "intake:fixtures/artvip/table_workbench09/source/model_lab_bench001.usd"
+"source/resource/img/877f390708c33c74fbabd5ea1b887144.png" = "intake:fixtures/artvip/table_workbench09/source/resource/img/877f390708c33c74fbabd5ea1b887144.png"
+"source/resource/img/b34614490170b5b5a1196c0c642293a6.png" = "intake:fixtures/artvip/table_workbench09/source/resource/img/b34614490170b5b5a1196c0c642293a6.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/table_workbench09/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/table_workbench09/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP table_workbench09, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Wrapper edits: duplicate joint names made unique. Original visual geometry retained. Source SDF collider replaced by 163 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/table/workbench09"
+source_id = "table_workbench09"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "fd4569bf58cae5c2a7b4860959e515412f5da40efebf854e4b1b5582f61b6add"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 8
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_door2_1/E_Group_2/P_ce7319eb0b2552f3", "root/E_door2_1/E_handleM1_3/P_3e6ebce49b34d2f3", "root/E_drawer1_10/E_Group_11/P_7044178f2c760bd9", "root/E_drawer1_10/E_handle_12/P_7205854541de2bd9", "root/E_door3_13/E_Group_14/P_9a993e93bf422bd9", "root/E_door3_13/E_handleM1_15/P_fc337adbc49c6fd9", "root/E_drawer1_16/E_Group_17/P_c58e7ff5c9acbd9", "root/E_drawer1_16/E_handle_18/P_3a2ae56d5f64f3d9", "root/E_drawer1_19/E_Group_20/P_bed07d5207512bd9", "root/E_drawer1_19/E_handle_21/P_aa82832f20052bd9", "root/E_drawer1_22/E_Group_23/P_3d1f326bbd352bd9", "root/E_drawer1_22/E_handle_24/P_18e6f0bf1c312bd9", "root/E_body_25/E__Defintion244M1_26/P_1683aabd71355659", "root/E_body_25/E__Defintion249_27/P_2d109b3fb01ac9d9", "root/E_body_25/E_tabletop1_28/P_c5d5bbe3b1417bd9", "root/E_body_25/E_tabletop1_28/P_92621f78fa61ebd9", "root/E_body_25/E__Defintion139_29/P_4c9f37017e7a7a99", "root/E_body_25/E__Defintion109_30/P_d7f9877e8851a7d9", "root/E_body_25/E_Socket_31/E_Socket_32/E__Defintion7_33/P_696cfdb46373abd9", "root/E_body_25/E_Socket_31/E_Socket_32/E__Defintion13M1_34/P_4f1e34bfcc80ebd9", "root/E_body_25/E_Socket_31/E_Socket_35/E__Defintion7_36/P_d7bf833197ca8159", "root/E_body_25/E_Socket_31/E_Socket_35/E__Defintion23_37/P_d44c1e234af9bd9", "root/E_body_25/E_Socket_31/E_Socket_38/E__Defintion7_39/P_4061aac99d052bd9", "root/E_body_25/E_Socket_31/E_Socket_38/E__Defintion13M1_40/P_9ed7f5f82d052bd9", "root/E_drawer1_4/E_Group_5/P_967569510aad2f3", "root/E_drawer1_4/E_handle_6/P_76712d59941552f3", "root/E_drawer1_7/E_Group_8/P_9411e91fd81cc959", "root/E_drawer1_7/E_handle_9/P_4524ff848b622bd9"]
+
+[attribution.renamed_joints]
+"root/E_door2_1/RevoluteJoint" = "E_door2_1_RevoluteJoint"
+"root/E_door3_13/RevoluteJoint" = "E_door3_13_RevoluteJoint"
+"root/E_drawer1_10/PrismaticJoint" = "E_drawer1_10_PrismaticJoint"
+"root/E_drawer1_16/PrismaticJoint" = "E_drawer1_16_PrismaticJoint"
+"root/E_drawer1_19/PrismaticJoint" = "E_drawer1_19_PrismaticJoint"
+"root/E_drawer1_22/PrismaticJoint" = "E_drawer1_22_PrismaticJoint"
+"root/E_drawer1_4/PrismaticJoint" = "E_drawer1_4_PrismaticJoint"
+"root/E_drawer1_7/PrismaticJoint" = "E_drawer1_7_PrismaticJoint"
+
+[attribution.physics]
+mass_kg = 150.0
+unclamped_kg = 503.0708210325893
+mass_distribution = "Integrated solid collider volumes; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 4 link pairs whose collision solids intersect at the rest pose: [('E_drawer1_10', 'E_drawer1_4'), ('E_drawer1_16', 'E_drawer1_22'), ('E_drawer1_19', 'E_drawer1_22'), ('E_drawer1_4', 'E_drawer1_7')]. These parts may pass through each other when moved."
+collision_basis = "Source SDF collider replaced by 163 CoACD convex pieces"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid wood, clamped to table range [2, 150] kg"
+
+[metadata]
+noun = "desk"
+language_annotations = ["desk", "A long white desk with two drawer units and black plinths."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A long white desk with two drawer units and black plinths."

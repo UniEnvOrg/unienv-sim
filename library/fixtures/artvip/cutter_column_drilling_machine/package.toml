@@ -1,0 +1,65 @@
+id = "fixtures/artvip/cutter_column_drilling_machine"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_column drilling machine_0.usd" = "intake:fixtures/artvip/cutter_column_drilling_machine/source/model_column drilling machine_0.usd"
+"source/origin/model_column drilling machine_0_base.usd" = "intake:fixtures/artvip/cutter_column_drilling_machine/source/origin/model_column drilling machine_0_base.usd"
+"source/resource/img/7462bad8767b9564dcf4ba72987e2a9d.png" = "intake:fixtures/artvip/cutter_column_drilling_machine/source/resource/img/7462bad8767b9564dcf4ba72987e2a9d.png"
+"source/resource/img/877f390708c33c74fbabd5ea1b887144.png" = "intake:fixtures/artvip/cutter_column_drilling_machine/source/resource/img/877f390708c33c74fbabd5ea1b887144.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/cutter_column_drilling_machine/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/cutter_column_drilling_machine/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP cutter_column_drilling_machine, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 424 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/industrial_machinery/cutter/column%20drilling%20machine"
+source_id = "cutter_column_drilling_machine"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "f84667d205131bcdac550570cd0eeb7878a10fe72f0159b049160fa0b52fe1c0"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_button_mv_1/P_6eaea595ecdc8a64", "root/E_knob_mv_6/E_handle04_mv_10/P_daece95e305c8a64", "root/E_knob_mv_6/E_handle04_mv_10/P_205c1aff7e4c8a64", "root/E_knob_mv_6/E_handle04_mv_10/P_8a5ee421168a1264", "root/E_knob_mv_6/E_Group_mv_7/P_41d1f9cd376a8a64", "root/E_knob_mv_6/E_handle02_mv_8/P_b65e1a103d8bfa64", "root/E_knob_mv_6/E_handle02_mv_8/P_f86bf0c7cb27fa64", "root/E_knob_mv_6/E_handle02_mv_8/P_c4492da3a01df0e4", "root/E_knob_mv_6/E_handle03_mv_9/P_c1de96fba973ea64", "root/E_knob_mv_6/E_handle03_mv_9/P_372460fa5fcc8a64", "root/E_knob_mv_6/E_handle03_mv_9/P_1ad920dc16c8a64", "root/E_body_mv_11/E_Group_mv_12/P_891f3c38e4fc8a64", "root/E_body_mv_11/E_Group_mv_12/P_3a7ae1fa20b48a64", "root/E_body_mv_11/E_Group_mv_12/P_d3b7623858328a64", "root/E_body_mv_11/E_part_mv_13/P_c7669b07bae8eb64", "root/E_body_mv_11/E_part_1_mv_14/P_29bab8ba21db0264", "root/E_body_mv_11/E_part_2_mv_15/P_9f14ff8bc65c8a64", "root/E_body_mv_11/E_part_3_mv_16/P_fffc6767a0e48a64", "root/E_body_mv_11/E_part_5_mv_17/P_5fa0ae6658a97b64", "root/E_body_mv_11/E_part_5_mv_17/P_335f0dca1bd7aa64", "root/E_body_mv_11/E_part_6_mv_18/P_78d2cbd5f6990a64", "root/E_body_mv_11/E_part_7_mv_19/P_32535062d1708024", "root/E_body_mv_11/E_part_8_mv_20/P_b869ee5c225c8a64", "root/E_body_mv_11/E_pillar_mv_22/P_be508f4ce5a40a64", "root/E_body_mv_11/E_pillar_mv_22/P_ef58e4701f3b4a64", "root/E_body_mv_11/E_pillar_mv_22/P_dbc7a77894f88a64", "root/E_workbench_mv_2/E_board_mv_3/P_bea36ed7a4e18a64", "root/E_workbench_mv_2/E_link01_mv_4/P_4888590b800c8264", "root/E_workbench_mv_2/E_link02_mv_5/P_7c1adfa4fa004a64", "root/E_handle_mv_23/E_Group_mv_24/P_a4c9f5b6048a64", "root/E_handle_mv_23/E_link_mv_25/P_5a1297d81c9c8a64", "root/E_handle_mv_23/E_handle01_mv_26/P_4b570cf001e48a64", "root/E_handle_mv_23/E_handle01_mv_26/P_b5bda45610348a64"]
+
+[attribution.physics]
+mass_kg = 20.018437270599076
+unclamped_kg = 20.018437270599076
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 424 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to cutter range [2, 500] kg"
+
+[metadata]
+noun = "drill press"
+language_annotations = ["drill press", "A drill press with a blue top and a metal work platform."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A drill press with a blue top and a metal work platform."

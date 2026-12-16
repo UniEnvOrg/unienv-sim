@@ -1,0 +1,64 @@
+id = "objects/artvip/sound005"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model sound005.usd" = "intake:objects/artvip/sound005/source/model sound005.usd"
+"source/resource/img/220c87e29f65c54d8e0c76af57c38920.png" = "intake:objects/artvip/sound005/source/resource/img/220c87e29f65c54d8e0c76af57c38920.png"
+"source/resource/img/efe1dd592b422e240fec46ac18150823.png" = "intake:objects/artvip/sound005/source/resource/img/efe1dd592b422e240fec46ac18150823.png"
+"source/resource/material.usd" = "intake:objects/artvip/sound005/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:objects/artvip/sound005/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP sound005, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 295 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_appliances/sound/sound005"
+source_id = "sound005"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "9ff0dcddad0c577550c8ec9fb5dd13977229570ac0d4ee8d31e5c7297fb1174c"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 5
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/E_Component26_10/P_f048451dfc04b5d8", "root/E_body_1/E_Component27_11/P_b6a2e728ee5f3dd8", "root/E_body_1/E_Component28_12/P_f4c2376f5ca1f5d8", "root/E_body_1/E_Component29_13/P_12d87a2492b7b9d8", "root/E_body_1/E_Component34_14/P_8893c7f41816b5d8", "root/E_body_1/E_Component35_15/P_650183debe90b5d8", "root/E_body_1/E_Component36_16/P_29af1594995db1d8", "root/E_body_1/E_Component37_17/P_19ac12a08b0495d8", "root/E_body_1/E_Component38_18/P_ba51bf2d06a6f5d8", "root/E_body_1/E_Component_2/P_deb5734c8139c946", "root/E_body_1/E_Component19_3/P_b3b9bf74e34ad946", "root/E_body_1/E_Component20_4/P_e8f9467f9442aa18", "root/E_body_1/E_Component21_5/P_78f1293a612cb5d8", "root/E_body_1/E_Component22_6/P_c1d333088f66b5d8", "root/E_body_1/E_Component23_7/P_ca75d548cab997d8", "root/E_body_1/E_Component24_8/P_27f930ddbb82b5d8", "root/E_body_1/E_Component25_9/P_88120185dc33b5d8", "root/E_knob_19/P_39c0dec4bd06b5d8", "root/E_knob_19/P_51a40d4b22b555d8", "root/E_button_20/P_f470275a4acab5d8", "root/E_button_2_21/P_a2db26a23d54b5d8", "root/E_button_3_22/P_2ca4ea65ff2303d8", "root/E_button_4_23/P_1f1d99cd050b5d8"]
+
+[attribution.physics]
+mass_kg = 1.1298326563041063
+unclamped_kg = 1.1298326563041063
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 295 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to sound range [0.1, 20] kg"
+
+[metadata]
+noun = "speaker"
+language_annotations = ["speaker", "A red and black portable speaker with a red carrying strap."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A red and black portable speaker with a red carrying strap."

@@ -1,0 +1,63 @@
+id = "fixtures/artvip/table_workbench01"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_desk014.usd" = "intake:fixtures/artvip/table_workbench01/source/model_desk014.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/table_workbench01/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/table_workbench01/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP table_workbench01, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 6 reflected source colliders baked to link space (lossless). Source SDF collider replaced by 66 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/table/workbench01"
+source_id = "table_workbench01"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "49210f77a3c0cff26b818113aaa369edc7762c8ac74b6c94c8576b72030b3ce3"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_table_1/E_cabinet_3/E_shelf_10/P_4a2006e40647a6c2", "root/E_table_1/E_cabinet_3/E_Group_4/P_36f27f3b24a87a34", "root/E_table_1/E_cabinet_3/E_shelf2_5/P_aec7a56e930d9a34", "root/E_table_1/E_cabinet_3/E_shelf4_6/P_899ebf3029872a34", "root/E_table_1/E_cabinet_3/E_shelf5_7/P_a1e7cf5326f786c2", "root/E_table_1/E_cabinet_3/E_shelf3_8/P_98e36e148fc6e6c2", "root/E_table_1/E_cabinet_3/E_sheli1_9/P_470af1b5be9386c2", "root/E_table_1/E_cabinet_11/E_Group_12/P_5a3a8342421beec2", "root/E_table_1/E_cabinet_11/E_shelf2_13/P_d77bed38400ec6c2", "root/E_table_1/E_cabinet_11/E_shelf4_14/P_5829ee075f336ec2", "root/E_table_1/E_cabinet_11/E_shelf5_15/P_a86a224e859e9cc2", "root/E_table_1/E_cabinet_11/E_shelf3_16/P_d944a8b52b5856c2", "root/E_table_1/E_cabinet_11/E_sheli1_17/P_281fcbaefd3226c2", "root/E_table_1/E_cabinet_11/E_shelf_18/P_21c8a042931a86c2", "root/E_table_1/E_tabletop_19/P_b188da1103bac4c2", "root/E_table_1/E_Group_2/P_3626b9fc96c74234", "root/E_table_1/E_Group_2/P_88f07b3505979a34", "root/E_door_20/P_217c4405c0c6f6c2", "root/E_door1_21/P_42cb1b30f09786c2", "root/E_door_22/P_bcd38d1876b786c2", "root/E_door1_23/P_add3db6383a142c2"]
+reflected_colliders = ["root/E_table_1/E_cabinet_3/E_shelf_10/P_4a2006e40647a6c2", "root/E_table_1/E_cabinet_3/E_shelf2_5/P_aec7a56e930d9a34", "root/E_table_1/E_cabinet_3/E_shelf4_6/P_899ebf3029872a34", "root/E_table_1/E_cabinet_3/E_shelf5_7/P_a1e7cf5326f786c2", "root/E_table_1/E_cabinet_3/E_shelf3_8/P_98e36e148fc6e6c2", "root/E_table_1/E_cabinet_3/E_sheli1_9/P_470af1b5be9386c2", "root/E_table_1/E_cabinet_11/E_Group_12/P_5a3a8342421beec2"]
+
+[attribution.physics]
+mass_kg = 150.0
+unclamped_kg = 196.18739373270935
+mass_distribution = "Integrated solid collider volumes; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "6 reflected source colliders baked to link space (lossless). Source SDF collider replaced by 66 CoACD convex pieces"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid wood, clamped to table range [2, 150] kg"
+
+[metadata]
+noun = "desk"
+language_annotations = ["desk", "A black double desk with a white divider and white end panels."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A black double desk with a white divider and white end panels."

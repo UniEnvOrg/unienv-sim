@@ -1,0 +1,69 @@
+id = "fixtures/artvip/machine003"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_machine003_0.usd" = "intake:fixtures/artvip/machine003/source/model_machine003_0.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/machine003/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/machine003/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP machine003, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 183 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (8 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/industrial_machinery/machine/machine003"
+source_id = "machine003"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "3845dd91ed540415e57a629fc283220a4e102a95ec9274ae7430192a029f88b2"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 1
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+disabled_colliders = ["root/E_leg_1/E_keyboard_2/P_414c21e34d3b446c", "root/E_leg_1/E_keyboard_2/P_118c70d2471e846c", "root/E_leg_1/E_Component1661_3/P_fa861ab307cac46c", "root/E_leg_1/E_Component1643_4/P_1f48cde2d63e846c", "root/E_leg_1/E_Component1646_5/P_52bf9afa573f846c", "root/E_leg_1/E_Component1660_6/P_3a91e85fbcc5c46c", "root/E_leg_1/E_Component1659_7/P_f9cf9375f0c1846c", "root/E_leg_1/E_screen_8/P_f9401a28d098a46c", "root/E_leg_1/E_screen_8/P_e75a6ea6883b246c", "root/E_body_9/E_Component1624_10/P_d3663e771dbe846c", "root/E_body_9/E_Component1620_11/P_f20e39e24c847eec", "root/E_body_9/E_Component1626_12/P_490d9fcf46dd046c", "root/E_body_9/E_Component1633_13/P_398b8cced1e6846c", "root/E_body_9/E_Component1623_14/P_e069dbe078793d6c", "root/E_body_9/E_Component1627_15/P_a21cd8e6ebe846c", "root/E_body_9/E_Component1648_16/P_d5675065bd7f846c", "root/E_body_9/E_Component1652_17/P_5ac3bdf7b087c46c", "root/E_body_9/E_Component1635_18/P_cdc72a4af13e846c", "root/E_body_9/E_Component1636_19/P_9bb043169d846c", "root/E_body_9/E_Component1625_20/P_509ff9953a7446c", "root/E_body_9/E_Component1634_21/P_3497158670d24c6c", "root/E_body_9/E_Component1621_22/P_c1adb7df31031c6c", "root/E_body_9/E_Component1622_23/P_9cbae11cafc1806c", "root/E_body_9/E_Component1628_24/P_1aa0dfc0b6efe46c", "root/E_body_9/E_Component1628_24/P_54683e1421be846c", "root/E_body_9/E_Component1629_25/P_6f1bb5169353166c", "root/E_body_9/E_Component1621_26/P_e1d446338fbe846c", "root/E_body_9/E_Component1621_27/P_b161d2b5864e846c", "root/E_body_9/E_Component1631_28/P_dc851519ed5a846c", "root/E_body_9/E_Component1630_29/P_eaf10d613da846c", "root/E_body_9/E_Component1632_30/P_4347d92634fe846c", "root/E_body_9/E_Component1654_31/P_a0e19fad79fe846c", "root/E_body_9/E_Component1656_32/P_791557128f37c46c", "root/E_body_9/E_Component1664_33/P_faee4ea1bbe846c", "root/E_body_9/E_Component1664_33/P_f8cd05552b36846c", "root/E_body_9/E_Component1638_34/P_c08f8799339d646c", "root/E_body_9/E_Component1663_35/P_d4a920afdb2f4c6c", "root/E_body_9/E_Component1644_36/P_7a641303ab7e846c", "root/E_body_9/E_Component1644_36/P_5ef35352dbbe846c", "root/E_body_9/E_Component1640_37/P_a61391104b45846c", "root/E_body_9/E_Component1647_38/P_5b77da65c291146c", "root/E_body_9/E_Component1655_39/P_b61e7d762f8a846c", "root/E_body_9/E_Component1658_40/P_d2f1e3e4fbe846c", "root/E_body_9/E_Component1662_41/P_f0283f9d81aa846c", "root/E_body_9/E_Component1639_42/P_3d6aa9d574a6cc6c", "root/E_body_9/E_Component1641_43/P_8023ad599f9c046c", "root/E_body_9/E_Component1649_44/P_b989fc4b16be846c", "root/E_body_9/E_Component1645_45/P_61a096892abe846c", "root/E_body_9/E_Component1645_45/P_70c28325fc9a846c", "root/E_body_9/E_Component1653_46/P_534f4f7523cc046c", "root/E_body_9/E_Component1651_47/P_dd56338cc488646c", "root/E_body_9/E_Component1637_48/P_5f42d65ef7de846c", "root/E_body_9/E_Component1650_49/P_8580451a31144c6c", "root/E_body_9/E_Component1657_50/P_da6972a3d22e446c"]
+planar_colliders = ["root/E_leg_1/E_screen_8/P_e75a6ea6883b246c", "root/E_body_9/E_Component1628_24/P_54683e1421be846c", "root/E_body_9/E_Component1644_36/P_5ef35352dbbe846c", "root/E_body_9/E_Component1645_45/P_70c28325fc9a846c"]
+
+[attribution.physics]
+mass_kg = 307.50175557456964
+unclamped_kg = 307.50175557456964
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 183 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (8 convex pieces)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to machine range [30, 15000] kg"
+
+[metadata]
+noun = "industrial machine"
+language_annotations = ["industrial machine", "An enclosed industrial machine with a monitor on one side and a signal tower on top."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "An enclosed industrial machine with a monitor on one side and a signal tower on top."

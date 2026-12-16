@@ -1,0 +1,64 @@
+id = "objects/artvip/clock003"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_clock_003.usd" = "intake:objects/artvip/clock003/source/model_clock_003.usd"
+"source/resource/img/88c02021ea590a2096a261c92cade201.png" = "intake:objects/artvip/clock003/source/resource/img/88c02021ea590a2096a261c92cade201.png"
+"source/resource/img/ccfc5071009d4b6ba1a9676ebcb8f576.png" = "intake:objects/artvip/clock003/source/resource/img/ccfc5071009d4b6ba1a9676ebcb8f576.png"
+"source/resource/material.usd" = "intake:objects/artvip/clock003/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:objects/artvip/clock003/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP clock003, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 221 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/clock/clock003"
+source_id = "clock003"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "fd2d4d54deef6546e983d8c8d8fb74f8dcbc033266e0283267d2e29c03fe45db"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_pointer_1/P_21f15c322df31723", "root/E_body_3/E_Component114_10/P_f9610bee0faf9c68", "root/E_body_3/E_Component106M1_11/P_adcecf565585868", "root/E_body_3/E_Component115_12/P_30999abf35e57c68", "root/E_body_3/E_Component104M1_13/P_d2252efbcb79c068", "root/E_body_3/E_Component113_14/P_35863dab05dd5c68", "root/E_body_3/E_Component98M1_15/P_c2516279750edc68", "root/E_body_3/E_Component111M1_16/P_31d4dc5a46b8dc68", "root/E_body_3/E_Component107M1_17/P_35877eab1217dc68", "root/E_body_3/E_Component108M1_18/P_44de5a9e98c8dc68", "root/E_body_3/E_Component105M1_19/P_d25f70af3b0f5c68", "root/E_body_3/E_Component112_20/P_f96e2286f4b3f868", "root/E_body_3/E_Component96M1_21/P_455d0fbf42f91c68", "root/E_body_3/E_Component122_22/P_32bf25c59984bc68", "root/E_body_3/E_Component100M1_23/P_3be6395313d3ba68", "root/E_body_3/E_Component99M1_24/P_9f7c9969f71fcc68", "root/E_body_3/E_Component97M1_25/P_9ef3504a2b6e4468", "root/E_body_3/E_Component116_26/P_f08b155097c8dc68", "root/E_body_3/E_Component118_27/P_58e7636ea548c8d5", "root/E_body_3/E_Component102M1_28/P_e4766627565c10d5", "root/E_body_3/E_Component121_29/P_650a6107fde688d5", "root/E_body_3/E_Component95M1_30/P_bb8decfd1bd8c8d5", "root/E_body_3/E_Component103M1_31/P_db9a9c8c700fa8d5", "root/E_body_3/E_Component119_4/P_d15c1e1b9db0dc68", "root/E_body_3/E_Component123_5/P_1d00fa0324c9dc68", "root/E_body_3/E_Component117_6/P_88ce0d5b5128dc68", "root/E_body_3/E_Component120_7/P_e49574dda3c8dc68", "root/E_body_3/E_Component101M1_8/P_3ec498f5ec3c7e68", "root/E_body_3/E_Component94M1_9/P_3d69497600729a68", "root/E_pointer1_2/P_8afb1c2fd326e585"]
+
+[attribution.physics]
+mass_kg = 0.4839768889952378
+unclamped_kg = 0.4839768889952378
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 221 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to clock range [0.1, 5] kg"
+
+[metadata]
+noun = "clock"
+language_annotations = ["clock", "A round wall clock with a black rim and Roman numerals."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A round wall clock with a black rim and Roman numerals."

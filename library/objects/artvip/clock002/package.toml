@@ -1,0 +1,64 @@
+id = "objects/artvip/clock002"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_clock_002.usd" = "intake:objects/artvip/clock002/source/model_clock_002.usd"
+"source/resource/img/04b3e7b95ce9471055af580eb52d90fb.png" = "intake:objects/artvip/clock002/source/resource/img/04b3e7b95ce9471055af580eb52d90fb.png"
+"source/resource/img/5631d9184f2b488a701d473c046f70f7.png" = "intake:objects/artvip/clock002/source/resource/img/5631d9184f2b488a701d473c046f70f7.png"
+"source/resource/material.usd" = "intake:objects/artvip/clock002/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:objects/artvip/clock002/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP clock002, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 124 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/clock/clock002"
+source_id = "clock002"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "513f8b482fae082b6220d4200e01cde7b4fdf50aa99698acdabdf0913577809a"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_3/E_Component140M1_10/P_5ed118242953924a", "root/E_body_3/E_Component130_11/P_48493470a6eba24a", "root/E_body_3/E_Component126M1_12/P_6d5dc95d3bbcba4a", "root/E_body_3/E_Component126M1_12/P_e924e9d3a05d124a", "root/E_body_3/E_Component126M1_12/P_3e16184d0201124a", "root/E_body_3/E_Component143M1_13/P_8b754937c4cd024a", "root/E_body_3/E_Component137M1_14/P_7bc4203e763124a", "root/E_body_3/E_Component139M1_15/P_b3c40c749dd43a4a", "root/E_body_3/E_Component141M1_16/P_a237f258aa4ffa4a", "root/E_body_3/E_Component145_17/P_4191f2decafc924a", "root/E_body_3/E_Component138M1_18/P_c14e759d9d8cb24a", "root/E_body_3/E_Component133M1_19/P_b24a9a33b55b524a", "root/E_body_3/E_Component129_20/P_bc5799038cf3124a", "root/E_body_3/E_Component131_21/P_d2c2c110305534d1", "root/E_body_3/E_Component124M1_22/P_94982baf85d29eb1", "root/E_body_3/E_Component125M1_23/P_336860141884eb1", "root/E_body_3/E_Component135M1_4/P_2f8801b23a03124a", "root/E_body_3/E_Component142M1_5/P_1ed33a8d5c14924a", "root/E_body_3/E_Component136M1_6/P_b9d652c739c4924a", "root/E_body_3/E_Component128_7/P_7013842cefdfd24a", "root/E_body_3/E_Component134M1_8/P_98fe4b68f4e2a44a", "root/E_body_3/E_Component127_9/P_cca8e3131224924a"]
+
+[attribution.physics]
+mass_kg = 0.701124330225449
+unclamped_kg = 0.701124330225449
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 124 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to clock range [0.1, 5] kg"
+
+[metadata]
+noun = "clock"
+language_annotations = ["clock", "A round wooden wall clock with dark numerals."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A round wooden wall clock with dark numerals."

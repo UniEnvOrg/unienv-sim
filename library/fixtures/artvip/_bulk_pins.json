@@ -60,6 +60,30 @@
       "sha256": "3cfb0968c6f2165789bd70ae47d01fdd4dbf373c9821e726138b61b31d2b5c23",
       "size": 4618723
     },
+    "Articulated_objects/industrial_machinery/cutter/column drilling machine/model_column drilling machine_0.usd": {
+      "sha256": "f84667d205131bcdac550570cd0eeb7878a10fe72f0159b049160fa0b52fe1c0",
+      "size": 33730
+    },
+    "Articulated_objects/industrial_machinery/cutter/column drilling machine/origin/model_column drilling machine_0_base.usd": {
+      "sha256": "da59814e9d37d2387081b16e5d30ad924bea7c45473ee29ca5ea4a6d10c5f5b4",
+      "size": 1258
+    },
+    "Articulated_objects/industrial_machinery/cutter/column drilling machine/resource/img/7462bad8767b9564dcf4ba72987e2a9d.png": {
+      "sha256": "584dccb60c403bfb98c487fd2dd66363934d19c85bef2e7fcb7c5d9e1ab9a313",
+      "size": 8752
+    },
+    "Articulated_objects/industrial_machinery/cutter/column drilling machine/resource/img/877f390708c33c74fbabd5ea1b887144.png": {
+      "sha256": "f914124c827d868553bac91f81f54f90bca8fb54e63da54475f5c513faa447a9",
+      "size": 1596
+    },
+    "Articulated_objects/industrial_machinery/cutter/column drilling machine/resource/material.usd": {
+      "sha256": "97e9a7bcb1dabc0e179471b8e66789590dec5f9274601401b4d400f930a0e771",
+      "size": 2826
+    },
+    "Articulated_objects/industrial_machinery/cutter/column drilling machine/resource/v_0/link_0.usd": {
+      "sha256": "41e1ac2fa7bd8c6e50f58ceaf3e8751b55df78fa0956b762f0fc7998ba3982bc",
+      "size": 436585
+    },
     "Articulated_objects/industrial_machinery/cutter/sawmill/model_sawmill_0.usd": {
       "sha256": "407beddd248ce2b2f38f31811b93a0e129fbaaafabeca644c67f23fe50b9eee2",
       "size": 18516
@@ -84,6 +108,30 @@
       "sha256": "57c89fac685c554ec2abd3e574dfa413294962719bb6f13d0ab6d70f3b1896ce",
       "size": 507932
     },
+    "Articulated_objects/industrial_machinery/elevator/elevator/model_elevator.usd": {
+      "sha256": "f8bf3b07eb0c657387238f0d32d0c40d42e00cdb85b57525cd40fcd944d84771",
+      "size": 23506
+    },
+    "Articulated_objects/industrial_machinery/elevator/elevator/resource/material.usd": {
+      "sha256": "a548cba7bab3d47cdc6b406565994a0a6f8aa690f0c83e1dbe0e5a86c208c585",
+      "size": 1655
+    },
+    "Articulated_objects/industrial_machinery/elevator/elevator/resource/v_0/link_0.usd": {
+      "sha256": "9aa9836fe026d2c7bf5a054fb16ccdc14efb574bdda9db6aadb43dfdbacc632c",
+      "size": 715789
+    },
+    "Articulated_objects/industrial_machinery/forklift/dolly/model_dolly.usd": {
+      "sha256": "f2c6fa6f8a54d4e867db7dafe743b8e7ed6df2b69aee231808b30fd634f4d5b6",
+      "size": 35586
+    },
+    "Articulated_objects/industrial_machinery/forklift/dolly/resource/material.usd": {
+      "sha256": "bbf0b610ed73628d5c6a87167bf2e4b3e9f441f9be79cb81620d18a6b690d3d2",
+      "size": 1439
+    },
+    "Articulated_objects/industrial_machinery/forklift/dolly/resource/v_0/link_0.usd": {
+      "sha256": "5d80c2bc91969475ccadc008ecf8c61e15a6ca1405de460ab24ec89cf2c88892",
+      "size": 8216890
+    },
     "Articulated_objects/industrial_machinery/machine/AOI_Zenith/model_AO_Zenith_0.usd": {
       "sha256": "b8877544176f2740ffba9a7062603641c8ee7c566b1c5f1e7fca819d2069e27b",
       "size": 18124
@@ -100,6 +148,18 @@
       "sha256": "d54b8ac3aaeba2d078293ee67b36c72f27fbd2d63d3013ce422b9f372700a0db",
       "size": 9571585
     },
+    "Articulated_objects/industrial_machinery/machine/cnc_machine_tools/model_cnc_machine_tools_0.usd": {
+      "sha256": "ccde236390d4cdec715ef5956ffc43a30232503988ba64d2b1bd0a09cc32e8e5",
+      "size": 27597
+    },
+    "Articulated_objects/industrial_machinery/machine/cnc_machine_tools/resource/material.usd": {
+      "sha256": "4d04ea7e8d7fa394af8757ec02081b6f80b6cfa2a602527b32a6c90be04620e6",
+      "size": 1831
+    },
+    "Articulated_objects/industrial_machinery/machine/cnc_machine_tools/resource/v_0/link_0.usd": {
+      "sha256": "e9070f7436e416ebf9ec8a5e3b4d7903ef2267ae2e00f5c2660eaeb94bed3d28",
+      "size": 149313
+    },
     "Articulated_objects/industrial_machinery/machine/machine002/model_machine002_0.usd": {
       "sha256": "0c3b8a53ae71339bd7a24369206253044a0844b16026b18dabda999af1255283",
       "size": 18221
@@ -111,6 +171,30 @@
     "Articulated_objects/industrial_machinery/machine/machine002/resource/v_0/link_0.usd": {
       "sha256": "546e07a44d6aa0249df4ea5e013be0e6ae26374dcc24e993854ac0ca5c713f14",
       "size": 138844
+    },
+    "Articulated_objects/industrial_machinery/machine/machine003/model_machine003_0.usd": {
+      "sha256": "3845dd91ed540415e57a629fc283220a4e102a95ec9274ae7430192a029f88b2",
+      "size": 19473
+    },
+    "Articulated_objects/industrial_machinery/machine/machine003/resource/material.usd": {
+      "sha256": "ccae1598750ea1916d4bb0ab33bd80fdfdb7ce8566ac0c222769ae4d8d10dc43",
+      "size": 2450
+    },
+    "Articulated_objects/industrial_machinery/machine/machine003/resource/v_0/link_0.usd": {
+      "sha256": "b41608a0f7483ab56d657a1c075aa49fdb37a61ac3915feec88e60e07cdf4f55",
+      "size": 318098
+    },
+    "Articulated_objects/industrial_machinery/machine/machine003_1/model_machine003_1_0.usd": {
+      "sha256": "8e35c3b3797ac3fe50c2d367b8e359e2b5d3de4d7ffa07cac86b8956f63d0354",
+      "size": 18098
+    },
+    "Articulated_objects/industrial_machinery/machine/machine003_1/resource/material.usd": {
+      "sha256": "17f71d692150052500b396f9b502ace42854a2a94fcabf15968eaa7277d9dce1",
+      "size": 2445
+    },
+    "Articulated_objects/industrial_machinery/machine/machine003_1/resource/v_0/link_0.usd": {
+      "sha256": "d243dec72eca6a253acfc244626fcdf68c4b397c887561d3993302c60383f9a3",
+      "size": 318288
     },
     "Articulated_objects/industrial_machinery/machine/machine011/model_machine011_0.usd": {
       "sha256": "481d8de70ccc9311df507c6789a835ba287354922f746ab7ba9fa310118600ad",
@@ -127,6 +211,30 @@
     "Articulated_objects/industrial_machinery/machine/machine011/resource/v_0/link_0.usd": {
       "sha256": "e15ba4df89b59b41c006e3c43cfec4f1856805defef9516cbb3ab1dc197dd6c4",
       "size": 9311716
+    },
+    "Articulated_objects/industrial_machinery/machine/machine012/model_machine012_0.usd": {
+      "sha256": "a2d2609b142d8da6eb5988e35840a02f88e1de28b3cbf1c827dcf7c26adea65e",
+      "size": 40240
+    },
+    "Articulated_objects/industrial_machinery/machine/machine012/resource/material.usd": {
+      "sha256": "35d4993608d90e18ae4c611c7ce0c59c1581f23b8f0414b13a55ac59874640e4",
+      "size": 4615
+    },
+    "Articulated_objects/industrial_machinery/machine/machine012/resource/v_0/link_0.usd": {
+      "sha256": "268949e32744ba10c6ff0841d6ca3fd83cdddb14ffdd647f1295e649375f67b8",
+      "size": 254571
+    },
+    "Articulated_objects/industrial_machinery/machine/machine015/model_machine015_0.usd": {
+      "sha256": "fb1210c5fc50268d84c34f15f48adfbd2fd42952f82a0f64901ef7e5e5ae31f6",
+      "size": 21513
+    },
+    "Articulated_objects/industrial_machinery/machine/machine015/resource/material.usd": {
+      "sha256": "e51fe68cf4998a484f77414bffd8ae8ca9ab0027e09c344cb46624ef32dfb30d",
+      "size": 1832
+    },
+    "Articulated_objects/industrial_machinery/machine/machine015/resource/v_0/link_0.usd": {
+      "sha256": "f1d47c34b8e0c85e331ec779451bcfd34ed6454ca68ba596eb137f44476913f2",
+      "size": 93436
     },
     "Articulated_objects/industrial_machinery/machine/machine016/model_machine016_0.usd": {
       "sha256": "c4f2efa2b5ffbe8624e6648fd9f8aa7369dcc7799284452b14b9377e18f509c5",
@@ -151,6 +259,18 @@
     "Articulated_objects/industrial_machinery/machine/machine017/resource/v_0/link_0.usd": {
       "sha256": "7289e112777a5cf8a908bc06076c378c88edb0cb6d9e8893caae1ccb557bf3ea",
       "size": 155019
+    },
+    "Articulated_objects/industrial_machinery/machine/machine018/model_machine018_0.usd": {
+      "sha256": "a0ee8ec6f0af9b1a9ed85673141f7538fb488b7a0df1ec2819bd1561d74531a8",
+      "size": 32664
+    },
+    "Articulated_objects/industrial_machinery/machine/machine018/resource/material.usd": {
+      "sha256": "ff64b96d70a826bed8ae9c740b49b1262bdec73110f937037f5a867f472feca9",
+      "size": 1559
+    },
+    "Articulated_objects/industrial_machinery/machine/machine018/resource/v_0/link_0.usd": {
+      "sha256": "36e550cf83ed0c998977ca6e3c780cd29b54011236e64c7474e8da8c58e24c85",
+      "size": 252263
     },
     "Articulated_objects/industrial_machinery/machine/woodworking machinery/model_woodworking machinery_0.usd": {
       "sha256": "6a8c8ab2f1d76c78e75ed426195b74099913d615c811edc39a6d756226b32e3d",
@@ -255,6 +375,78 @@
     "Articulated_objects/lab_items/lab_cabinet/lab_cabinet002/resource/v_0/link_0.usd": {
       "sha256": "bb7ab7ac8644338760165a21837829f774ebf43265907a090e6af0e7c5a71357",
       "size": 145223
+    },
+    "Articulated_objects/lab_items/lab_cabinet/lab_cabinet003/model_cabinet.usd": {
+      "sha256": "50f62618a9fae4a8d5e0518a5d9d0323e0904acfd4175b2219308fb441152bd7",
+      "size": 19354
+    },
+    "Articulated_objects/lab_items/lab_cabinet/lab_cabinet003/resource/img/06765b98648f9263a71250f976cb083f.png": {
+      "sha256": "1fd73e860e4ebf0bc8cc8919d05cf3a0a1076c417eefc9715c9a7f922927edd2",
+      "size": 729
+    },
+    "Articulated_objects/lab_items/lab_cabinet/lab_cabinet003/resource/img/b34614490170b5b5a1196c0c642293a6.png": {
+      "sha256": "2d6fc1ff870992fe3ada90c7e32e3b4df93ec50e364b93d5f35ee8aafcc31715",
+      "size": 739
+    },
+    "Articulated_objects/lab_items/lab_cabinet/lab_cabinet003/resource/material.usd": {
+      "sha256": "b844ef58892ab7a686cb780d44c3a76a29e40542864710db3166b74b55fa0921",
+      "size": 2592
+    },
+    "Articulated_objects/lab_items/lab_cabinet/lab_cabinet003/resource/v_0/link_0.usd": {
+      "sha256": "84c48b6471ac9f4e05ff8c2f7b8ff4f8a55e502e6586739f19b637452223592b",
+      "size": 408977
+    },
+    "Articulated_objects/lab_items/lab_cabinet/lab_cabinet004/model_cabinet001.usd": {
+      "sha256": "74c121f6e32785f722cd8e6a7e3c61dd57d0719d7dfc86482e0e903577b6589d",
+      "size": 29952
+    },
+    "Articulated_objects/lab_items/lab_cabinet/lab_cabinet004/resource/img/06765b98648f9263a71250f976cb083f.png": {
+      "sha256": "1fd73e860e4ebf0bc8cc8919d05cf3a0a1076c417eefc9715c9a7f922927edd2",
+      "size": 729
+    },
+    "Articulated_objects/lab_items/lab_cabinet/lab_cabinet004/resource/img/877f390708c33c74fbabd5ea1b887144.png": {
+      "sha256": "f914124c827d868553bac91f81f54f90bca8fb54e63da54475f5c513faa447a9",
+      "size": 1596
+    },
+    "Articulated_objects/lab_items/lab_cabinet/lab_cabinet004/resource/img/b34614490170b5b5a1196c0c642293a6.png": {
+      "sha256": "2d6fc1ff870992fe3ada90c7e32e3b4df93ec50e364b93d5f35ee8aafcc31715",
+      "size": 739
+    },
+    "Articulated_objects/lab_items/lab_cabinet/lab_cabinet004/resource/img/c72303c3c45c5b2c119f48b0e60a805d.png": {
+      "sha256": "c1bbf369a68fe9e23f52507d2ff8294754a6d89492a2cfd8e258bb8b1f00b332",
+      "size": 1072
+    },
+    "Articulated_objects/lab_items/lab_cabinet/lab_cabinet004/resource/material.usd": {
+      "sha256": "55107c078162c6f9847a1c12243ec59e42ab39e443361143c86c15b0963e22a9",
+      "size": 3321
+    },
+    "Articulated_objects/lab_items/lab_cabinet/lab_cabinet004/resource/v_0/link_0.usd": {
+      "sha256": "29bb8bc0a8e3122d726053506dd44f0676e25670d3cc0e7b088651042ca3044d",
+      "size": 578308
+    },
+    "Articulated_objects/lab_items/lab_cabinet/poison_cabinet001/model_poison_cabinet001.usd": {
+      "sha256": "cf8b47aafa0273b7d766611c6008395321d000d21d6d01b4a92b48d32c0dc256",
+      "size": 50147
+    },
+    "Articulated_objects/lab_items/lab_cabinet/poison_cabinet001/resource/img/877f390708c33c74fbabd5ea1b887144.png": {
+      "sha256": "f914124c827d868553bac91f81f54f90bca8fb54e63da54475f5c513faa447a9",
+      "size": 1596
+    },
+    "Articulated_objects/lab_items/lab_cabinet/poison_cabinet001/resource/img/b34614490170b5b5a1196c0c642293a6.png": {
+      "sha256": "2d6fc1ff870992fe3ada90c7e32e3b4df93ec50e364b93d5f35ee8aafcc31715",
+      "size": 739
+    },
+    "Articulated_objects/lab_items/lab_cabinet/poison_cabinet001/resource/img/f5653e9dc1322ae87a0c85e3dc0c74f2.png": {
+      "sha256": "bf3c50cac16233e3672f79c88a2d34acd6ed71b0aadfbe6a5eff455512190f96",
+      "size": 52693
+    },
+    "Articulated_objects/lab_items/lab_cabinet/poison_cabinet001/resource/material.usd": {
+      "sha256": "67e9be7519e42b719c63a3151e19385b4def9204d5d6ae860d5194b1d3d85b64",
+      "size": 3251
+    },
+    "Articulated_objects/lab_items/lab_cabinet/poison_cabinet001/resource/v_0/link_0.usd": {
+      "sha256": "fdb0f78c05ca9042fcc904cbf3931e37a44d20fbf6bbc550b8a21cc680e28066",
+      "size": 237866
     },
     "Articulated_objects/lab_items/microscope/microscope/model_microscope.usd": {
       "sha256": "5b091f7b824e518eee9097893284594c9eead89c353e92b1808c7edd45f2ec59",
@@ -376,6 +568,22 @@
       "sha256": "5c3ebe3800c5785dd13e9a6bdbea1975bef83175200b3f2657daa89b9aacbc9c",
       "size": 155243
     },
+    "Articulated_objects/lab_items/small_instrument/oscillator/model_oscillator.usd": {
+      "sha256": "4defbc9667c95d44408701db75488fc3f0124b7b106b8953e79fb44a23d9824c",
+      "size": 31652
+    },
+    "Articulated_objects/lab_items/small_instrument/oscillator/resource/img/2cb231de00b09793617a009abb444841.png": {
+      "sha256": "3dec9de186ef33c0ca8728910a68a847bdb276e22f229d14766f2ae60ed48fbd",
+      "size": 16058
+    },
+    "Articulated_objects/lab_items/small_instrument/oscillator/resource/material.usd": {
+      "sha256": "0576e62562de55f1ff6e207dac4496871767194f5e4ef4f0fda9ec9e3f254ff5",
+      "size": 2793
+    },
+    "Articulated_objects/lab_items/small_instrument/oscillator/resource/v_0/link_0.usd": {
+      "sha256": "47e779a1732090b652945a5f3b395182dc93e714849f22c5070cec259bdaef5e",
+      "size": 963854
+    },
     "Articulated_objects/lab_items/small_instrument/shaker/model_shaker.usd": {
       "sha256": "1b3affabaf10c38951969ea8c9f82ffe9d50e9564d178063f9762caab2ee11d0",
       "size": 60914
@@ -391,6 +599,22 @@
     "Articulated_objects/lab_items/small_instrument/shaker/resource/v_69323/link_0.usd": {
       "sha256": "1c66269a464dd053ef25a6f6ac90941a492b8b0901e406f481baf608e92e09a1",
       "size": 1683191
+    },
+    "Articulated_objects/large_furniture/counter/counter/model_cupboard.usd": {
+      "sha256": "52260a414f71a1644cc16790ffb2f96ad0aaa9bfc37fff1f5451ff2531a25b19",
+      "size": 29924
+    },
+    "Articulated_objects/large_furniture/counter/counter/resource/img/f91769dce698c58340e30044fea518cf.png": {
+      "sha256": "06c0ee196163e9546a40111beaaf666104b7ccf73e25be9f84cb4b678c74d499",
+      "size": 74447
+    },
+    "Articulated_objects/large_furniture/counter/counter/resource/material.usd": {
+      "sha256": "b81eed1d0016e2c4863e6c24a61f09a56aac10030cd840cf63b171ad4d626a37",
+      "size": 2672
+    },
+    "Articulated_objects/large_furniture/counter/counter/resource/v_0/link_0.usd": {
+      "sha256": "e45aaa68cec67317c7f39af154d578da753d45cbd52e35088e05834523568057",
+      "size": 527814
     },
     "Articulated_objects/large_furniture/cupboard/cupboard_1/model_cupboard_1.usd": {
       "sha256": "5d835c7b29828cff206014f760e50b151633a23372f3f5019cee476e90c48f3e",
@@ -1072,6 +1296,46 @@
       "sha256": "e20acdc6e4860dee520cd4d7ae38d867e0b388a824df481b15dc377272a2c85d",
       "size": 18351551
     },
+    "Articulated_objects/large_furniture/wardrobe/open_wardrobe_2/model_open_wardrobe_2.usd": {
+      "sha256": "8c90f98988c78f33b5ae006e38fc790eb2cef0e6c983303532469162acb62fb8",
+      "size": 7664270
+    },
+    "Articulated_objects/large_furniture/wardrobe/open_wardrobe_2/resource/img/4a783fd1745fe664549d88f0be8c3980.png": {
+      "sha256": "551c1d224256e753deebb7f5358919164cd072a5ea04d41075eb680037d85f56",
+      "size": 125366
+    },
+    "Articulated_objects/large_furniture/wardrobe/open_wardrobe_2/resource/img/4be0cf8ac697ae249f9d9f5c04a83d07.png": {
+      "sha256": "917bb87a10f63ffb0e06e6ae54382e9cc1cd8d80982fcd5fcdcc969175714c5c",
+      "size": 310090
+    },
+    "Articulated_objects/large_furniture/wardrobe/open_wardrobe_2/resource/img/ac0c3d814f4087c2a38fc0327b4b12f0.png": {
+      "sha256": "551c1d224256e753deebb7f5358919164cd072a5ea04d41075eb680037d85f56",
+      "size": 125366
+    },
+    "Articulated_objects/large_furniture/wardrobe/open_wardrobe_2/resource/material.usd": {
+      "sha256": "f7b0309296f193d05a6c20bd4a87a33007db58800fe3b69bb952f65fcad2b377",
+      "size": 3489
+    },
+    "Articulated_objects/large_furniture/wardrobe/open_wardrobe_2/resource/v_0/link_default_0.usd": {
+      "sha256": "f661dda28303d5cd8ac52e854493fdd07fa3a31a2d4b5af190993a5d883e2a5c",
+      "size": 9005659
+    },
+    "Articulated_objects/large_furniture/wardrobe/open_wardrobe_20/model_open_wardrobe_20.usd": {
+      "sha256": "fb87239459bfdc32606290f1789f3e7bec6456ece4feefe4ebe974445f549788",
+      "size": 1538463
+    },
+    "Articulated_objects/large_furniture/wardrobe/open_wardrobe_20/resource/img/b046d199a7d946de79288b07b11bcdf4.png": {
+      "sha256": "36c22a8fae7449a697e649388f2c2cb36a7ea31b8cbad575fb2a47c1a9dabd40",
+      "size": 1243966
+    },
+    "Articulated_objects/large_furniture/wardrobe/open_wardrobe_20/resource/material.usd": {
+      "sha256": "a449ff4eaf868520833ea84cb3650db2aba272abf36cb03cb372bb23780be139",
+      "size": 2739
+    },
+    "Articulated_objects/large_furniture/wardrobe/open_wardrobe_20/resource/v_69323/link_0_0.usd": {
+      "sha256": "f3a0817e951481492924c44400dd9e11cfb4e91957fd4e103facf3e1d2675d88",
+      "size": 405828
+    },
     "Articulated_objects/large_furniture/wardrobe/open_wardrobe_21/open_wardrobe_21.usdc": {
       "sha256": "79da7ad053f98f2c7eef785af9bc07f7e82ee8d42f7c77aa1f12e8cb7c8157af",
       "size": 2907439
@@ -1168,6 +1432,30 @@
       "sha256": "cff5215fe15b9dfc5e0d0209a917789cc0b2a8d714bf6131875d0913ad2ed543",
       "size": 1734792
     },
+    "Articulated_objects/large_furniture/wardrobe/open_wardrobe_8/model_open_wardrobe_8.usd": {
+      "sha256": "8083e18bfdd311624ad3ed78a5aba2b6a91d9a5350967feb546e40f5e4939771",
+      "size": 76276517
+    },
+    "Articulated_objects/large_furniture/wardrobe/open_wardrobe_8/resource/img/42c3936f93c90ed840f01384e8f2c729.png": {
+      "sha256": "3dd0d4a327ce16196e029503db391efbdaecb6e4e26f97567281846b533a9466",
+      "size": 155571
+    },
+    "Articulated_objects/large_furniture/wardrobe/open_wardrobe_8/resource/img/919584c1e15f84208e486f3c131ca94d.png": {
+      "sha256": "d22b2828028582501d9453b9bbb3b2e698bf09027450ad0d8306f10bd3c5ecc1",
+      "size": 98755
+    },
+    "Articulated_objects/large_furniture/wardrobe/open_wardrobe_8/resource/img/c0da8e781f626ab906f6862de23613f7.png": {
+      "sha256": "addb13cd2d809ab04ec8e6c20858faef207b78413ad19c33849ce094872a1550",
+      "size": 155479
+    },
+    "Articulated_objects/large_furniture/wardrobe/open_wardrobe_8/resource/material.usd": {
+      "sha256": "d1348ae17366a3583b6ad2f606ee631d9a4643581fc9bd8f6f4dbd0f4aa7cd19",
+      "size": 3893
+    },
+    "Articulated_objects/large_furniture/wardrobe/open_wardrobe_8/resource/v_0/link_default_0.usd": {
+      "sha256": "eaa7d80fb6dd5a691eec28651f44e77e3e0e8fe684515a1c310322ce0a5290e8",
+      "size": 35682776
+    },
     "Articulated_objects/large_furniture/wardrobe/open_wardrobe_9/model_open_wardrobe_9.usd": {
       "sha256": "7c209fc7a925bef53ac7a0b6ff10c579920811fc218e99f37513a676bfb501da",
       "size": 1609832
@@ -1235,6 +1523,22 @@
     "Articulated_objects/large_furniture/wardrobe/wardrobe_2/resource/v_0/link_default_0.usda": {
       "sha256": "d39326d6e2a3a73abf026ca4bbbb80d6aca9201e5e2bf29ca194c398698378fc",
       "size": 311085
+    },
+    "Articulated_objects/large_furniture/wardrobe/wardrobe_21/model_wardrobe_21.usd": {
+      "sha256": "6c12cd893f42abf499e1f8bfdc32bd18523a3958cc50e7b1e240fc4431cf0988",
+      "size": 678746
+    },
+    "Articulated_objects/large_furniture/wardrobe/wardrobe_21/resource/img/8d1519dd3367130f62e97b92b34c75cb.png": {
+      "sha256": "413a3641c2dc9091a5b185516ef633ddf200e4a49741bb66b9e7bcb24db1a47e",
+      "size": 78035
+    },
+    "Articulated_objects/large_furniture/wardrobe/wardrobe_21/resource/material.usd": {
+      "sha256": "9ea88742c6edae4beda9cf92eb12f378b084078325854d53bb93435319174c20",
+      "size": 2922
+    },
+    "Articulated_objects/large_furniture/wardrobe/wardrobe_21/resource/v_0/link_default_0.usd": {
+      "sha256": "48112615a53f9af5b055acad950ab2ce0894abe3fad4a2c72c8659f7e025c31d",
+      "size": 761374
     },
     "Articulated_objects/large_furniture/wardrobe/wardrobe_3/model_wardrobe_3.usd": {
       "sha256": "7e2ef490aeefa310fdd2c03dbd1bb91a7ec02a18749578a5ccb9df8337765468",
@@ -1492,6 +1796,18 @@
       "sha256": "a1bce700f7368b9b6b43dd4e2db4ddccf8a208b92609c2262c4f4499e946ffc5",
       "size": 779154
     },
+    "Articulated_objects/major_appliances/gas_cooker/cooker006/model_cooker_006.usd": {
+      "sha256": "c3555da38fdcd4b59cae1a79202f39263212ede65b8101c7ca5eb4aa4fa315db",
+      "size": 17190
+    },
+    "Articulated_objects/major_appliances/gas_cooker/cooker006/resource/material.usd": {
+      "sha256": "fd84f17cac86951fe0a3d04641e870b5dcadc5ead4b96eccfc8a13731e785134",
+      "size": 1779
+    },
+    "Articulated_objects/major_appliances/gas_cooker/cooker006/resource/v_0/link_default_0.usd": {
+      "sha256": "c70a6ba6dbc71a03bbb7573b312551c1333b84734bdac5a7a46636bd1ac37fe9",
+      "size": 22422581
+    },
     "Articulated_objects/major_appliances/gas_cooker/cooker007/model_cooker_007.usd": {
       "sha256": "0d14d0ef8321a29480a5e2517e322ad45e67704d0c0f1329d4d204796e9d0b5e",
       "size": 13364
@@ -1515,6 +1831,46 @@
     "Articulated_objects/major_appliances/gas_cooker/cooker008/resource/v_0/link_default_0.usd": {
       "sha256": "485ee9141bb34c275a2b5efe39fd1bb8f3754c0dd182ecd5e0956b3998dc522a",
       "size": 1641852
+    },
+    "Articulated_objects/major_appliances/large_scale_steamer/steamer/model_steamer.usd": {
+      "sha256": "4e55c7b61d4d919bb3f95718f989045451d314af431c0bfad1c6d3041573ab1c",
+      "size": 150645
+    },
+    "Articulated_objects/major_appliances/large_scale_steamer/steamer/resource/img/a6fd36f6b488554b3c84bcf54e779f2f.png": {
+      "sha256": "021de89847c94cd88b16b75a3c97036964260c7e4214d0eb68850a05ff7a8fb1",
+      "size": 66161
+    },
+    "Articulated_objects/major_appliances/large_scale_steamer/steamer/resource/img/b15e5d1e46fa9b89c8bf31ef034183aa.png": {
+      "sha256": "ee25ee3ae0158a763f552eacca6359ef0904053f2a9986eeb62a16442c3641ff",
+      "size": 66163
+    },
+    "Articulated_objects/major_appliances/large_scale_steamer/steamer/resource/img/d438f4d059eeeacfd5b456e12da150df.png": {
+      "sha256": "529b4fd30fdbccd7f72a6325e22d8584115325299e54752843c63c538f9ae46e",
+      "size": 66165
+    },
+    "Articulated_objects/major_appliances/large_scale_steamer/steamer/resource/img/eeba0d9279cfe9306b869db4ef50ae0c.png": {
+      "sha256": "4f9e43be76096b35d2b9e47cf88302debdf586c2f8695b4e9db568142c6ef788",
+      "size": 66163
+    },
+    "Articulated_objects/major_appliances/large_scale_steamer/steamer/resource/material.usd": {
+      "sha256": "7137bc95a40e9ac3f330b54bf64375d2a31151e0b7daca43ef0ec8e5087b73f6",
+      "size": 3523
+    },
+    "Articulated_objects/major_appliances/large_scale_steamer/steamer/resource/v_0/link_0.usd": {
+      "sha256": "514ba644abe2f52b22db185e72c49958095fa92b5a1b404e2e519aef38794115",
+      "size": 12958761
+    },
+    "Articulated_objects/major_appliances/range_hood/extractor_001/model_extractor_001.usd": {
+      "sha256": "495eea11eb4712aaa3998fd42729bd1ec2767905b16fb1416827e1d3a871ea4f",
+      "size": 19692
+    },
+    "Articulated_objects/major_appliances/range_hood/extractor_001/resource/material.usd": {
+      "sha256": "63acd87be8161d4af3f98a2b48632c61adba25d6bd0e46124b16916a2d250e77",
+      "size": 1592
+    },
+    "Articulated_objects/major_appliances/range_hood/extractor_001/resource/v_0/link_default_0.usd": {
+      "sha256": "78ad4f077d45aa539d3e135623d577c793a0d37681bd426e6e40d24914a58870",
+      "size": 3804697
     },
     "Articulated_objects/major_appliances/range_hood/extractor_003/model_extractor_003.usd": {
       "sha256": "8082da1f5a4160af9a3f953f14057f85df6de6bf7c94b1498647ca4641b28902",
@@ -1656,6 +2012,50 @@
       "sha256": "a9154f1321b36104c43a67566426e38bb8e1a1e4884f3e139cc9f6e74beaf456",
       "size": 1537602
     },
+    "Articulated_objects/major_appliances/refrigerator/fridge_1/model_fridge_1.usd": {
+      "sha256": "d868b731edc4def57a78b4f76d76b5cb71d99e57183df998c458b04719bb31db",
+      "size": 4228507
+    },
+    "Articulated_objects/major_appliances/refrigerator/fridge_1/resource/img/038d2d0dcfa46929fb5a5ba10cedc88d.png": {
+      "sha256": "7e663bd27008b1a66283bad32e0108fa633b83ed54f84bcf3d74e0f5ebda0175",
+      "size": 20424
+    },
+    "Articulated_objects/major_appliances/refrigerator/fridge_1/resource/material.usd": {
+      "sha256": "2f2ff3d9ed4be3c9aa0ec4e9ec86de58d1b33a0db51e7e88c75ad31771eeeb26",
+      "size": 3644
+    },
+    "Articulated_objects/major_appliances/refrigerator/fridge_1/resource/v_0/link_default_0.usd": {
+      "sha256": "d3f5f5e4c246cb4fc1f6d926a92a734f22ac1f5cda89489b17f021769313d0d5",
+      "size": 5134553
+    },
+    "Articulated_objects/major_appliances/refrigerator/fridge_2/model_fridge_2.usd": {
+      "sha256": "23f2402661656515948826824c05e2bffcf3ceef74bf0c46f0e2d1ebaaf0a549",
+      "size": 4209489
+    },
+    "Articulated_objects/major_appliances/refrigerator/fridge_2/resource/material.usd": {
+      "sha256": "1d54a244b5b764438ff93d094809d757e0c148712ce56edea6d49c8d933eff29",
+      "size": 2502
+    },
+    "Articulated_objects/major_appliances/refrigerator/fridge_2/resource/v_0/link_default_0.usd": {
+      "sha256": "4d077c2e9a4702cd00019625ee287a8c77cff0946e57b28c82896c7d672d9f07",
+      "size": 5061910
+    },
+    "Articulated_objects/major_appliances/refrigerator/fridge_4/model_fridge_4.usd": {
+      "sha256": "0bb429ffcd3c4f5acdb7bfc73ed91a18a3d1a0c1684d8e4adc6c7fe7bce5891a",
+      "size": 17439847
+    },
+    "Articulated_objects/major_appliances/refrigerator/fridge_4/resource/img/8feec021b4686f692e85c68a8d16f9a3.png": {
+      "sha256": "9caeea8c965335b6e8d2d02b01e7dc2f62bb70f8a6a575540593c7eb473d5017",
+      "size": 13534
+    },
+    "Articulated_objects/major_appliances/refrigerator/fridge_4/resource/material.usd": {
+      "sha256": "0e367f8ff62a16be637d1ec4105dd0d71b60deb80f9653b97275388413a5eaa7",
+      "size": 4135
+    },
+    "Articulated_objects/major_appliances/refrigerator/fridge_4/resource/v_0/link_default_0.usd": {
+      "sha256": "45960a265abdb52ebd469c01df90c17ad1222342133a163941a6159472c4b539",
+      "size": 14998631
+    },
     "Articulated_objects/major_appliances/refrigerator/refrigerator_1/model_refrigerator_1.usd": {
       "sha256": "a1c95462e4a4e3a0cccda70256d4e7a3af6f29856739df1a13f0fdfb126e2d0b",
       "size": 4033038
@@ -1696,6 +2096,22 @@
       "sha256": "2659479ca9537d8b042a5a8756c2c9e7f674420ecb670799a837e0a74eb2ebcf",
       "size": 7722344
     },
+    "Articulated_objects/major_appliances/refrigerator/refrigerator_7/model_refrigerator_7.usd": {
+      "sha256": "ef4b8060e418fde7e2b8402100cdea3d2b8c05db9a0bb8e9e02eb78dc53238a8",
+      "size": 5636978
+    },
+    "Articulated_objects/major_appliances/refrigerator/refrigerator_7/resource/img/a0b9200f0f743068c564c4856c694b54.png": {
+      "sha256": "cbffbc8f62b578b691fd7b1fd82cea18605e19bad1e3ac3aff68b52af2a5752e",
+      "size": 18044
+    },
+    "Articulated_objects/major_appliances/refrigerator/refrigerator_7/resource/material.usd": {
+      "sha256": "404b0418f2e5b1e3ef2a45bcd87ef78349402093b3759499b22f375af37eebc2",
+      "size": 3819
+    },
+    "Articulated_objects/major_appliances/refrigerator/refrigerator_7/resource/v_0/link_default_0.usd": {
+      "sha256": "247113d4d04cc70fe4c1bd0e93a8ebd0412d2fa0b9485ca206ce09f0fe27f4ec",
+      "size": 6926730
+    },
     "Articulated_objects/major_appliances/refrigerator/refrigerator_8/model_refrigerator_8.usd": {
       "sha256": "8a941218b7461d3cf424e53b60f334bee43ea6ea4068b979f65b8f9d28544799",
       "size": 5132797
@@ -1711,6 +2127,34 @@
     "Articulated_objects/major_appliances/refrigerator/refrigerator_8/resource/v_0/link_default_0.usd": {
       "sha256": "ac75759445444f52d71e80a4e1a5376ae3a70a78ee484993ffa9f5e1e298974a",
       "size": 5795831
+    },
+    "Articulated_objects/major_appliances/standing fan/big_electric_fan_1/model_big_electric_fan_1.usd": {
+      "sha256": "a6989eb09b2c5f3c6b426c58e8f01b504f566f757047fe0e0881a80af17910e6",
+      "size": 456465
+    },
+    "Articulated_objects/major_appliances/standing fan/big_electric_fan_1/resource/material.usd": {
+      "sha256": "e26859a93f18ed5be6c6a9c8aa9529f2add964c8c55b0330e559d64d9c219321",
+      "size": 1945
+    },
+    "Articulated_objects/major_appliances/standing fan/big_electric_fan_1/resource/v_0/link_default_0.usd": {
+      "sha256": "93be2f5592d73fad81258900837fbb0a970d5360533c9a7430644218cf1bb1c3",
+      "size": 12036456
+    },
+    "Articulated_objects/major_appliances/standing fan/big_electric_fan_3/model_big_electric_fan_3.usd": {
+      "sha256": "0087f60c2bb3b25a3a7f3a0944c9dcc6709520e194681b697939002fb3f72edf",
+      "size": 33984
+    },
+    "Articulated_objects/major_appliances/standing fan/big_electric_fan_3/resource/img/877f390708c33c74fbabd5ea1b887144.png": {
+      "sha256": "f914124c827d868553bac91f81f54f90bca8fb54e63da54475f5c513faa447a9",
+      "size": 1596
+    },
+    "Articulated_objects/major_appliances/standing fan/big_electric_fan_3/resource/material.usd": {
+      "sha256": "cfe402dc80d9a6bafecc01db7377205c7e50322d90ef5b188e620186667983f8",
+      "size": 2440
+    },
+    "Articulated_objects/major_appliances/standing fan/big_electric_fan_3/resource/v_0/link_default_0.usd": {
+      "sha256": "7ce2af6698cc330747fff0ebc8262ada7968cce7a9e5407bbec0dced6768b341",
+      "size": 1488526
     },
     "Articulated_objects/major_appliances/standing fan/big_electric_fan_4/model_big_electric_fan_4.usd": {
       "sha256": "54c5ac335fcb04e84db233c3bf10e74e5d92a57a96765569649082410208fae4",
@@ -1747,6 +2191,26 @@
     "Articulated_objects/major_appliances/toilet/closestool_2/resource/v_0/link_default_0.usd": {
       "sha256": "da07981094523d0da2b4c3689656fbd4a80290de7a6da8913c1a267476f95093",
       "size": 7308724
+    },
+    "Articulated_objects/major_appliances/toilet/closestool_3/model_closestool_3.usd": {
+      "sha256": "3666d2ac3b4cfbb3775eb5a9c9804196ffd00ffb55bc335f3b5054a6e899846e",
+      "size": 16746049
+    },
+    "Articulated_objects/major_appliances/toilet/closestool_3/resource/img/9fceba7671aba83d7fb9070a1830d719.png": {
+      "sha256": "7d57ea445b76589d2b1f0157de685ecb3ec58494a0c600966541d3d36ac33c8f",
+      "size": 25753
+    },
+    "Articulated_objects/major_appliances/toilet/closestool_3/resource/img/d908cd3aab546d9a99482b96b154f0fe.png": {
+      "sha256": "d4be0a0cae6b0517de3b5065d2ca52da5e64c62a0754a81b4fca94197b092913",
+      "size": 13817
+    },
+    "Articulated_objects/major_appliances/toilet/closestool_3/resource/material.usd": {
+      "sha256": "a4af4cbcdd4a3d40c6d6013e8fded478db03202306c66733fa0080bc99fd7367",
+      "size": 3902
+    },
+    "Articulated_objects/major_appliances/toilet/closestool_3/resource/v_0/link_default_0.usd": {
+      "sha256": "2d9e52c0fe08e402efa4ecf93d651c76378d74b310a71aed6071d2cefd30b56c",
+      "size": 21471052
     },
     "Articulated_objects/major_appliances/toilet/closestool_4/model_closestool_4.usd": {
       "sha256": "3d1abe306b449cfe6d2cf44391ee076ae7d333b8ef9616656a200d377da77ef3",
@@ -1799,6 +2263,42 @@
     "Articulated_objects/major_appliances/washing_machine/WashingMachine/resource/v_69323/link_0_0.usd": {
       "sha256": "ed5fe278c225234075ae43e92a4651ced7267218bcc53c7de2cf39b0b1c2bc58",
       "size": 400666
+    },
+    "Articulated_objects/major_appliances/washing_machine/dryer_washer_3/model_dryer_washer_3.usd": {
+      "sha256": "847939143997421d8376ef5005f11c9c23d83c0ac8b32ab599d07f8d67b00654",
+      "size": 16567
+    },
+    "Articulated_objects/major_appliances/washing_machine/dryer_washer_3/resource/img/05a5946063e41c8d367312a0e4fdee35.png": {
+      "sha256": "d23cc106f7c59f2044857b58ab01a801ee21dd2d23e91d02177554d9006a3700",
+      "size": 154102
+    },
+    "Articulated_objects/major_appliances/washing_machine/dryer_washer_3/resource/img/35ff6a21aa6646e7b2a7ebb9e4b1f07a.png": {
+      "sha256": "c79385601721e9d19f72f1024586759e29f269958767be4e8e91e5e1002d3158",
+      "size": 219848
+    },
+    "Articulated_objects/major_appliances/washing_machine/dryer_washer_3/resource/img/3f6557f6988769ac809c555b72ee0ef6.png": {
+      "sha256": "7022a84bba4bb96a5ad25a2ff4b53f8bd0fee48f246763ecf9752c57c718ed54",
+      "size": 643
+    },
+    "Articulated_objects/major_appliances/washing_machine/dryer_washer_3/resource/img/8240158e45d4a303d20f1cbef9ee4e16.png": {
+      "sha256": "03581213b5d34186de9745dc57c2b5c066320280c0b0cd7f79a9fc9523673d17",
+      "size": 9928
+    },
+    "Articulated_objects/major_appliances/washing_machine/dryer_washer_3/resource/img/d7314e105d552e3a05b879e7ea33e3ff.png": {
+      "sha256": "7022a84bba4bb96a5ad25a2ff4b53f8bd0fee48f246763ecf9752c57c718ed54",
+      "size": 643
+    },
+    "Articulated_objects/major_appliances/washing_machine/dryer_washer_3/resource/img/f9b4e0d511448ef977870817e8afdc8d.png": {
+      "sha256": "a226f16196809de339f4757134d73517313286263b168fcbcee0f015d847668f",
+      "size": 10266
+    },
+    "Articulated_objects/major_appliances/washing_machine/dryer_washer_3/resource/material.usd": {
+      "sha256": "0ccde4bdf59cc06d0f0678b9be28ebeff5b8c68c6ec389df85d871095a8f21cc",
+      "size": 3984
+    },
+    "Articulated_objects/major_appliances/washing_machine/dryer_washer_3/resource/v_0/link_default_0.usd": {
+      "sha256": "dd1fef1d1d431a74c14c5c3df3209f12a1bc2e1e3a3e897edfe32da837ad63f7",
+      "size": 6407865
     },
     "Articulated_objects/major_appliances/washing_machine/dryer_washer_4/model_dryer_washer_4.usd": {
       "sha256": "409bbfed65d7590c7452dd82ec96784558ecfcdc7e4325edb7193ae90848742d",
@@ -2156,6 +2656,62 @@
       "sha256": "ddb8187bb1f20d4e681b7bd11e5c9bf4c0b5c1a67944acada4d18f7a0a3c3517",
       "size": 2448280
     },
+    "Articulated_objects/small_appliances/rice cooker/rice_cooker_3/model_rice_cooker_3.usd": {
+      "sha256": "8c0479311a7114321f2ce9d88a6f82d5a232ebbab3a9dba906a22a67a59c5cb7",
+      "size": 481429
+    },
+    "Articulated_objects/small_appliances/rice cooker/rice_cooker_3/resource/img/09dd9ecd4fb9e00b03ca464501983caa.png": {
+      "sha256": "5c5c4ddf1aecc6e538f16b41c69db5d4250080d27ef5254cfba4eb7d61784509",
+      "size": 404891
+    },
+    "Articulated_objects/small_appliances/rice cooker/rice_cooker_3/resource/img/0ad300bf9bd0dd8dae4726bf48c7acfa.png": {
+      "sha256": "8b34e93f64087f354074cf02bf1067f4b89cad652749476739c14566b37c2da0",
+      "size": 31347
+    },
+    "Articulated_objects/small_appliances/rice cooker/rice_cooker_3/resource/img/0e4b5708e2630c48c9129a2bf4859133.png": {
+      "sha256": "1101f23a960978beef1ae36cdead77cc7a06192db99fbfd6b3b7980f2c183a86",
+      "size": 5358
+    },
+    "Articulated_objects/small_appliances/rice cooker/rice_cooker_3/resource/img/156646c464e72245a3d07f3170c7773c.png": {
+      "sha256": "308366345a38bbec8a6376a0240d30cf802bf1a81b3e97736445bc4aa3daf9ac",
+      "size": 402027
+    },
+    "Articulated_objects/small_appliances/rice cooker/rice_cooker_3/resource/img/3f25bd8a9e871ceeb9906834e1bbb0af.png": {
+      "sha256": "e4f6ad6648d2ee790ae0f9887596ed7ab6f2c169ab4d10b9249422311e25de1c",
+      "size": 10227
+    },
+    "Articulated_objects/small_appliances/rice cooker/rice_cooker_3/resource/img/6a3f9fb0bc82b85f16ee8ea922225aa6.png": {
+      "sha256": "9734bd3dae4a310956af1b14d20e72e39bc71d9ee1058aa720e38e747eabd38e",
+      "size": 42991
+    },
+    "Articulated_objects/small_appliances/rice cooker/rice_cooker_3/resource/img/76be100db043e7ae0ebfc39a05ebd0ed.png": {
+      "sha256": "4067066d327e5f17e32569b0281e065fe9daeab820616a9e63e736171dc7c7fa",
+      "size": 1573
+    },
+    "Articulated_objects/small_appliances/rice cooker/rice_cooker_3/resource/img/aa55ca1246da77f59359168c90877c2e.png": {
+      "sha256": "d1d9ddeeeee995f70e31f6c7573ab6d51c0d99690682f964a29f8941d114286c",
+      "size": 164986
+    },
+    "Articulated_objects/small_appliances/rice cooker/rice_cooker_3/resource/img/b1bbd9553df2dff823159b5250b3a152.png": {
+      "sha256": "55bc1a54f5a893fef0340604f8d0d00f87fe7864d65e8c51b0b3c5626c56f727",
+      "size": 5590
+    },
+    "Articulated_objects/small_appliances/rice cooker/rice_cooker_3/resource/img/d0fa41c3104388e577a30ee4422772a0.png": {
+      "sha256": "d1d9ddeeeee995f70e31f6c7573ab6d51c0d99690682f964a29f8941d114286c",
+      "size": 164986
+    },
+    "Articulated_objects/small_appliances/rice cooker/rice_cooker_3/resource/img/fa67210e0bdb8548222f0a94d8b9d154.png": {
+      "sha256": "5383e6bc5cbf5e8360282dd4638afd728e33be6b18022846f1fd211724ca97fc",
+      "size": 42991
+    },
+    "Articulated_objects/small_appliances/rice cooker/rice_cooker_3/resource/material.usd": {
+      "sha256": "0b34e287da5ef99f22005efd2059d5823be91ab1e365e01ef35efc0234b014ac",
+      "size": 5045
+    },
+    "Articulated_objects/small_appliances/rice cooker/rice_cooker_3/resource/v_0/link_default_0.usd": {
+      "sha256": "f95f495e96b0455f6421cd2aed966bbe5c701f692ac9b5b11388186cef4764e0",
+      "size": 5024405
+    },
     "Articulated_objects/small_appliances/rice cooker/rice_cooker_7/model_rice_cooker_7.usd": {
       "sha256": "7cb4aac32c389578d50746c9f5ae1af209544c7a645ac9fb74c4d4a4626c70ed",
       "size": 23675
@@ -2276,6 +2832,22 @@
       "sha256": "6ee2534f683eb588580f6b4636f8b5c8f9e5c19cc5bea418a2f8cab052110c7e",
       "size": 101000
     },
+    "Articulated_objects/small_appliances/television/television003/model_television003.usd": {
+      "sha256": "fd45d44d7e3a4e5c081d9de47c8cbf19e3c1b78e69907e9952b0a9acbea718c3",
+      "size": 85730
+    },
+    "Articulated_objects/small_appliances/television/television003/resource/img/09abd1bf71ec52e69a6d8fbe6b2f2e8e.png": {
+      "sha256": "4a239989b7473b65334c8f9560b1785e89b3494fa90f7b9ae740cef8a37e1097",
+      "size": 18680
+    },
+    "Articulated_objects/small_appliances/television/television003/resource/material.usd": {
+      "sha256": "b6803bc1e895d6dc0bfa4b42a68f222f15007a339306c687e6fb6dc7c40dc169",
+      "size": 2486
+    },
+    "Articulated_objects/small_appliances/television/television003/resource/v_0/link_0.usd": {
+      "sha256": "e043b5a228c9f5f99560f2f6dc700d552c94ac7a4e30de9b6c87e755548578c0",
+      "size": 5473777
+    },
     "Articulated_objects/small_appliances/television/television004/model_television004_0.usd": {
       "sha256": "fae53368c4f55f11910bdd1ac612aa64119c1e3153291bb344f246735006fd04",
       "size": 28289
@@ -2323,6 +2895,22 @@
     "Articulated_objects/small_appliances/water dispenser/water_dispenser_8/resource/v_0/link_default_0.usd": {
       "sha256": "ffc89b21eaca933cba8ab4a91aff98f0e2b24821b3bf072f189684ba0507c4d8",
       "size": 5777092
+    },
+    "Articulated_objects/small_furniture/bookcase/bookcase006/model_bookcase006.usd": {
+      "sha256": "58739fc67db97600a0631c9dfeccb2530049ac294f3bf420eed40c87e834f2af",
+      "size": 101612
+    },
+    "Articulated_objects/small_furniture/bookcase/bookcase006/resource/img/cd533f2422421107f71e75c46ec189ea.png": {
+      "sha256": "75eb48566fad6bb010dda649607ad002538a45faaa136c7e08fb0c55057ad57b",
+      "size": 828127
+    },
+    "Articulated_objects/small_furniture/bookcase/bookcase006/resource/material.usd": {
+      "sha256": "245fb03707362c860f83e724d85c8767e9ea6e8a86a8f12646ac363f7481fe53",
+      "size": 2066
+    },
+    "Articulated_objects/small_furniture/bookcase/bookcase006/resource/v_0/link_0.usd": {
+      "sha256": "00288284d652593d2ef7758a0d0f8c497100ff86c0330b319855f2dda954764b",
+      "size": 72170
     },
     "Articulated_objects/small_furniture/cabinet/Collected_S1_2/S1_2.usdc": {
       "sha256": "2b8a5a44014aeae9d1113fe4ff34709e36aefd190a01e622a2b5e465b1b5a616",
@@ -2508,6 +3096,46 @@
       "sha256": "1eafc01ab131b4b38dde7086fc0b06275b8ab6036da12ebe5cce6fdc1c237851",
       "size": 9132958
     },
+    "Articulated_objects/small_furniture/chair/office chair005/model_office_chair002.usd": {
+      "sha256": "80de8b0d579ca5ccc0819108e2d934ebb468f25e4505a5dcc0cbc53e9dbf7a74",
+      "size": 43592
+    },
+    "Articulated_objects/small_furniture/chair/office chair005/resource/img/00d9fc6026cd0d5f696a8c68acc9f51b.png": {
+      "sha256": "6c18c5eeaf7d8520e2826df77a204defd4fe1801124f1eb5ef9ec0b3cb40a13f",
+      "size": 4723
+    },
+    "Articulated_objects/small_furniture/chair/office chair005/resource/img/37cbd88c78e37016ff8cbe38a018afab.png": {
+      "sha256": "1cd60007c745b986a082924e553840c43055b6175ecce21fa4d0d260aae72950",
+      "size": 4723
+    },
+    "Articulated_objects/small_furniture/chair/office chair005/resource/material.usd": {
+      "sha256": "0fb1754882cfaf81c41c46aa1fe2ee6fca412ce48e023b15f29e99b4bfbd411e",
+      "size": 2328
+    },
+    "Articulated_objects/small_furniture/chair/office chair005/resource/v_0/link_0.usd": {
+      "sha256": "50b6b179cea04c29c6fa6ca75fe377305e7e6d92823512d010dc5ff415077f7b",
+      "size": 6529489
+    },
+    "Articulated_objects/small_furniture/chair/office chair008/model_chair.usd": {
+      "sha256": "97442fb3e88f76244797f1c7761959dfb47c70413256e07502facf8692f9f3a9",
+      "size": 39418
+    },
+    "Articulated_objects/small_furniture/chair/office chair008/resource/img/938ed90986dfe274f8071e3ec3781b62.png": {
+      "sha256": "a18f3e9548a9a06ae996b6a2979d59d89c8727ede83b37ef58fcc308f2ced075",
+      "size": 229954
+    },
+    "Articulated_objects/small_furniture/chair/office chair008/resource/img/a58ed0afb614b07b3cd7b09588ac8bd1.png": {
+      "sha256": "8f766c5ffaef93d341ba501874b1d5f29337f0d3f20f596b046b72a6c5b25b47",
+      "size": 223595
+    },
+    "Articulated_objects/small_furniture/chair/office chair008/resource/material.usd": {
+      "sha256": "0a20c31a8d55fd5a5e23fab826f753a9d38d8be6a46d1e867a5c756aa9ac5290",
+      "size": 2775
+    },
+    "Articulated_objects/small_furniture/chair/office chair008/resource/v_0/link_0.usd": {
+      "sha256": "92617a5cbf73ff6cd91b368dfc51103e5bcbb5808275c55d545cbb6ed5dec0dc",
+      "size": 5975936
+    },
     "Articulated_objects/small_furniture/door/Entrance_door/model_Entrance_door.usd": {
       "sha256": "2fb9c8cb561189becf5eb5b378c3768fceca5631d3a8d70dac972ec6719b5f79",
       "size": 11643
@@ -2535,6 +3163,26 @@
     "Articulated_objects/small_furniture/door/door002/resource/v_0/link_0.usd": {
       "sha256": "a9799c221703fab3dede8c6233eb3d3f530f465dcdf29661c2cd74ec4aae2765",
       "size": 12955
+    },
+    "Articulated_objects/small_furniture/door/fire_rated_door/model_door.usd": {
+      "sha256": "65bf529a4ba0b3a305f8059f462e5cfbd7a7694519e7475c26b74fbe7060e5e6",
+      "size": 27524
+    },
+    "Articulated_objects/small_furniture/door/fire_rated_door/resource/img/96e78f7f55798ed3f17ca35aa3110d2f.png": {
+      "sha256": "d935351fa4c37a0c48676550af8886a19af2a1992117b629d31c83407bb68162",
+      "size": 663
+    },
+    "Articulated_objects/small_furniture/door/fire_rated_door/resource/img/aa66f49974eb3e0ed059fd0a4133d41d.png": {
+      "sha256": "f914124c827d868553bac91f81f54f90bca8fb54e63da54475f5c513faa447a9",
+      "size": 1596
+    },
+    "Articulated_objects/small_furniture/door/fire_rated_door/resource/material.usd": {
+      "sha256": "459176b3c8207cd0704f909e98f04a86a0b2f0d9d3ec1b804f28256aef347997",
+      "size": 2556
+    },
+    "Articulated_objects/small_furniture/door/fire_rated_door/resource/v_0/link_0.usd": {
+      "sha256": "c73f9393f3dd27afb9d319fbae8780cf53fab0bed330146ee378f410805fb233",
+      "size": 248406
     },
     "Articulated_objects/small_furniture/easel/easel/model_easel_0.usd": {
       "sha256": "e92c6f9f618c768ef8e35e96d52dbcfba22d764c13f4b95e01ebf5457218fb7e",
@@ -2892,6 +3540,30 @@
       "sha256": "dcc0a5a0ce0b0a499d6c080948b7f9f12747942a21d9991cd86cdc329aa7aad8",
       "size": 1601461
     },
+    "Articulated_objects/small_furniture/floor_lamp/floor lamp003/model_floor_lamp_003.usd": {
+      "sha256": "67fdc2c8a6c97aaed133ed24f3baf27f85535b01c02f43ba9b17ca1c888844d4",
+      "size": 1354663
+    },
+    "Articulated_objects/small_furniture/floor_lamp/floor lamp003/resource/material.usd": {
+      "sha256": "78a18d25b7fe885062b924e225b83b3d8f70e9b7b118e808e9fb425fe61d23f1",
+      "size": 1550
+    },
+    "Articulated_objects/small_furniture/floor_lamp/floor lamp003/resource/v_0/link_default_0.usd": {
+      "sha256": "f365da6cc4a32c24291428531053f42ae164ec6b8c33ea7d0e27b002e8a9ef8b",
+      "size": 1548729
+    },
+    "Articulated_objects/small_furniture/floor_lamp/floor lamp004/model_floor_lamp_004.usd": {
+      "sha256": "9165aabc30934e3ff8290a9e6142486f1d6d278884aac236aacec340563bc42e",
+      "size": 25554
+    },
+    "Articulated_objects/small_furniture/floor_lamp/floor lamp004/resource/material.usd": {
+      "sha256": "835f72f964be596cd8d528008685578eafb74f4e94ddbd57c5139f0629016ca5",
+      "size": 1498
+    },
+    "Articulated_objects/small_furniture/floor_lamp/floor lamp004/resource/v_0/link_default_0.usd": {
+      "sha256": "531d55ceb0a94f03792fbd22ef90f103368330f0ed7d44afaa070f0fd869a855",
+      "size": 642135
+    },
     "Articulated_objects/small_furniture/floor_lamp/floor lamp005/model_floor_lamp_005.usd": {
       "sha256": "babcbef80593b2298f280df74e938a0435b0ad10ca37e081ec0aa4e52f806de0",
       "size": 15674
@@ -3068,6 +3740,38 @@
       "sha256": "c4ca788a033a5324b3bfbdd4c90d4776b7d70fd700ee4aed3ee3e3fc15d242fa",
       "size": 1776798
     },
+    "Articulated_objects/small_furniture/table/dressing table001/model_dressing_table_001.usd": {
+      "sha256": "90b86c44f8b1a9965d21adc1f4b3db2d46a303b26808f847a7ff2def6a3e6c87",
+      "size": 25392
+    },
+    "Articulated_objects/small_furniture/table/dressing table001/resource/img/7f02604667d9217016f0b5ca9e155edf.png": {
+      "sha256": "1b7f1b1fa66e53277d5ab394b9df2cab0c3edd283ec1ce9475afca4a25e91602",
+      "size": 12551
+    },
+    "Articulated_objects/small_furniture/table/dressing table001/resource/material.usd": {
+      "sha256": "5fe75b3e333e5508c7e213612f410bf228377e758b993b7d818ffcef53557f84",
+      "size": 2496
+    },
+    "Articulated_objects/small_furniture/table/dressing table001/resource/v_0/link_0.usd": {
+      "sha256": "61ca7e2d57fead01520f1f09f74cb1de447e51275565cb8643a7365b1b018132",
+      "size": 4419489
+    },
+    "Articulated_objects/small_furniture/table/dressing table002/model_dressing_table_002.usd": {
+      "sha256": "141e149aa1eea18f3bd796ecc337e55b6bcc20d197633a013b25fe786527a73b",
+      "size": 43751
+    },
+    "Articulated_objects/small_furniture/table/dressing table002/resource/img/5f9735f515084d85dad86cf03658cc5d.png": {
+      "sha256": "9bb5a4cb75b0ea59dc3c5528614f6668662310e726acce2a1bf5dccb485cf876",
+      "size": 43703
+    },
+    "Articulated_objects/small_furniture/table/dressing table002/resource/material.usd": {
+      "sha256": "dbd31d4847f6e6b4257be511c4d32287c8c87a604571c6cec19a564914c7997e",
+      "size": 2655
+    },
+    "Articulated_objects/small_furniture/table/dressing table002/resource/v_0/link_0.usd": {
+      "sha256": "b81110b36e6a3bc746db551df0a3f7b725a30c8f22eccb4629ff4b2867988c39",
+      "size": 27200303
+    },
     "Articulated_objects/small_furniture/table/dressing table005/model_dressing_table_005.usd": {
       "sha256": "729f24407822666391a7620c5c95906065be75018c6abe8d197b14402754d8f9",
       "size": 34422
@@ -3144,6 +3848,22 @@
       "sha256": "b7f689a06054200815ab0e2f2fe4474b1d25d09f2a36cfc03af777aba038a4e5",
       "size": 1027428
     },
+    "Articulated_objects/small_furniture/table/table_3/model_table_3.usd": {
+      "sha256": "df23eb3585a66871749c7abead7daec3a2d4631950332359c5f73c2272176acc",
+      "size": 1577705
+    },
+    "Articulated_objects/small_furniture/table/table_3/resource/img/d5a8cd8947957f4093b9e92bdf644920.png": {
+      "sha256": "817a0857ecfa6daf1aaa7e625a376ecbcef3536660bcbaf6e57583f75ff3196d",
+      "size": 2255403
+    },
+    "Articulated_objects/small_furniture/table/table_3/resource/material.usd": {
+      "sha256": "ce22084e2c8ccf629f9c3e56625f011ddf58a02fd4fae025a114b27e9414d484",
+      "size": 3224
+    },
+    "Articulated_objects/small_furniture/table/table_3/resource/v_0/link_default_0.usd": {
+      "sha256": "f997c475053ead92d6c02ae695fd3db7b53b509ee83f63b3ebd5d0817e6942f6",
+      "size": 623595
+    },
     "Articulated_objects/small_furniture/table/table_4/model_table_4.usd": {
       "sha256": "10ad5700f6121e98b80adccdf0e228ec02bbf6cac705c82bc827cf3d2cb4553a",
       "size": 14406
@@ -3155,6 +3875,22 @@
     "Articulated_objects/small_furniture/table/table_4/resource/v_0/link_default_0.usd": {
       "sha256": "4544d124b3175de7c5a1c0394f46c81c39709d86218f414c0cff0c265f2a2070",
       "size": 25912
+    },
+    "Articulated_objects/small_furniture/table/table_5/model_table_5.usd": {
+      "sha256": "37b211add383a8d2a3399aafafc840121e007f0d0a8c988eefa4e4ce4aaa927f",
+      "size": 195148
+    },
+    "Articulated_objects/small_furniture/table/table_5/resource/img/2e43ad740c19d6780310cc78e6dbb73b.png": {
+      "sha256": "862399ad20996ce952bb7c2da1e535db6936eb7de7433ebd7da2a28afc3ec776",
+      "size": 85690
+    },
+    "Articulated_objects/small_furniture/table/table_5/resource/material.usd": {
+      "sha256": "a9e2dd9aa1887631e61fce25c6111e35a52fe4f251f6d85d74cd044fb55a294c",
+      "size": 2180
+    },
+    "Articulated_objects/small_furniture/table/table_5/resource/v_0/link_default_0.usd": {
+      "sha256": "56b23b512f39d3c03d39fb0f04b37a304f3655da04ed1e9d0c8ff309f929135e",
+      "size": 217830
     },
     "Articulated_objects/small_furniture/table/table_7/model_table_7.usd": {
       "sha256": "72a6e28917aa178e223b34a69b84fab11c99035ee9a65571149fb705bc7820b8",
@@ -3171,6 +3907,18 @@
     "Articulated_objects/small_furniture/table/table_7/resource/v_0/link_default_0.usd": {
       "sha256": "aceb3b68984897e90b6c8929a1b1681151e9bf9a10563edde58240a8960ab802",
       "size": 3789311
+    },
+    "Articulated_objects/small_furniture/table/workbench01/model_desk014.usd": {
+      "sha256": "49210f77a3c0cff26b818113aaa369edc7762c8ac74b6c94c8576b72030b3ce3",
+      "size": 24276
+    },
+    "Articulated_objects/small_furniture/table/workbench01/resource/material.usd": {
+      "sha256": "1e6143ecc0024f1706d070c78c04f89f26ea8eb1904c0b027bc395413520e246",
+      "size": 1493
+    },
+    "Articulated_objects/small_furniture/table/workbench01/resource/v_0/link_0.usd": {
+      "sha256": "84589baa5b47c90a36ef493dae6ac992e64c44fdd84e82b1169db0d3f0313bc5",
+      "size": 494494
     },
     "Articulated_objects/small_furniture/table/workbench02/model_desk013.usd": {
       "sha256": "c861b00e69ec28b997d48d36dcdb577bef98759aafceac36227b3e0178729d80",
@@ -3228,6 +3976,26 @@
       "sha256": "576aea2cd86df22f509d188a1d1b2afc3ff97d577f4f1dd5fcd217ed64ae5bd9",
       "size": 172250
     },
+    "Articulated_objects/small_furniture/table/workbench05/model_desk010.usd": {
+      "sha256": "1c8d0fb535b794a97c355fbb0cf84e5ba99c062984e23773e5ffcdfdfe1107cd",
+      "size": 20465
+    },
+    "Articulated_objects/small_furniture/table/workbench05/resource/img/00307c89796ec09a6db3d8c5ad24ed18.png": {
+      "sha256": "f0db461a2d94b1d37e3ac7103e2e13306b3529ef9a0e049623ca1b23b8226408",
+      "size": 44887
+    },
+    "Articulated_objects/small_furniture/table/workbench05/resource/img/d4cde65b08e3503e047507bc132eb726.png": {
+      "sha256": "55a168bf0b00c0bcc8da0f3388183c35698dd5bf4c3ff2bc724c21efd21f5ceb",
+      "size": 43407
+    },
+    "Articulated_objects/small_furniture/table/workbench05/resource/material.usd": {
+      "sha256": "7ea33ae8d443c588caed8548db530d3f54c8a48063c79ab7cd1e17a1195e1bfb",
+      "size": 2420
+    },
+    "Articulated_objects/small_furniture/table/workbench05/resource/v_0/link_0.usd": {
+      "sha256": "435e2d44f326b8b86d1735f7730becafcafb88cf5596ef760ae238d0f6784f06",
+      "size": 8789979
+    },
     "Articulated_objects/small_furniture/table/workbench06/model_desk009.usd": {
       "sha256": "479c4b6998af93b18058ac002353c33cfe0d6575c394bc5038b17f19db5a522a",
       "size": 18663
@@ -3280,6 +4048,46 @@
       "sha256": "d6caf8cf5892a8898968c649dc60841addaa9291e9f45c76c303317a7ec6ca79",
       "size": 1442482
     },
+    "Articulated_objects/small_furniture/table/workbench09/model_lab_bench001.usd": {
+      "sha256": "fd4569bf58cae5c2a7b4860959e515412f5da40efebf854e4b1b5582f61b6add",
+      "size": 17203
+    },
+    "Articulated_objects/small_furniture/table/workbench09/resource/img/877f390708c33c74fbabd5ea1b887144.png": {
+      "sha256": "f914124c827d868553bac91f81f54f90bca8fb54e63da54475f5c513faa447a9",
+      "size": 1596
+    },
+    "Articulated_objects/small_furniture/table/workbench09/resource/img/b34614490170b5b5a1196c0c642293a6.png": {
+      "sha256": "2d6fc1ff870992fe3ada90c7e32e3b4df93ec50e364b93d5f35ee8aafcc31715",
+      "size": 739
+    },
+    "Articulated_objects/small_furniture/table/workbench09/resource/material.usd": {
+      "sha256": "bc52e2ca39a7b0114fff3bb401988a392f7408087ddc376acdbc5e730152dcfe",
+      "size": 2651
+    },
+    "Articulated_objects/small_furniture/table/workbench09/resource/v_0/link_0.usd": {
+      "sha256": "8e7af9a29a5d755e0ca713c22842e76fa2404cda9cc429b88c41c8e005440fd7",
+      "size": 162796
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table007/model_tea_table_001.usd": {
+      "sha256": "f740c03d2e9a4efec3652d8f36cf45bbf346b8560445c5a645d4d32195543bd9",
+      "size": 30305
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table007/resource/img/dcd1476e7c13a7feb3bcd13fb886f612.png": {
+      "sha256": "fadfe20612bb8130dcbff2b5f44321811d52dc87e213abcf4acb24570280b09e",
+      "size": 110004
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table007/resource/img/f8ac8f2767f28150cb461b0f48a7a1b8.png": {
+      "sha256": "1612cab7db635cc3803daf635ab5181b8608b4867042cef4f73093944f83858d",
+      "size": 48703
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table007/resource/material.usd": {
+      "sha256": "4e4b80115642b010c7b8df87fcaf57ddf2738051590b089296556091afdae8e3",
+      "size": 2423
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table007/resource/v_0/link_0.usd": {
+      "sha256": "89d8797c086f0960cd078ad418d0ec4d56933b1da3d34ee1ef0d20e7fab2fe10",
+      "size": 193159
+    },
     "Articulated_objects/small_furniture/tea_table/tea table008/model_tea_table_002.usd": {
       "sha256": "ea156a7e5a2b8a851fd8be73572b94887752f3ca2aad6c6ef8b92957c59a117e",
       "size": 20427
@@ -3300,6 +4108,30 @@
       "sha256": "55bbcf3fe81d59629ddcfa6ec449bacbb5649cb7829d4ba986b52eafb5b641b7",
       "size": 1963244
     },
+    "Articulated_objects/small_furniture/tea_table/tea table009/model_tea_table_003.usd": {
+      "sha256": "f55508239229cc7a81202d7ced16b4af3e790f616f841b629c47141892eb0ddd",
+      "size": 23220
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table009/resource/img/4fd6a6542d3bfcb168b1f460d8c3fa19.png": {
+      "sha256": "0f1cf099a09148a0b3cb1ae7824514d65c5e83c06ce37c10bd6c872e9db09f29",
+      "size": 355144
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table009/resource/img/97f9d79570fd85139e9d4a2a3591b54d.png": {
+      "sha256": "7cbd08e66a6ba398fbf7debaadb707978d4a7d746f2da1d034bd417f7e0cf08d",
+      "size": 71189
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table009/resource/img/fb92bc36aa576d50c0d44ff50d854f06.png": {
+      "sha256": "ff3bef38a711cf004b5a7d14969cb9ee9da19dad54aea7fbaf371caaa714c494",
+      "size": 38531
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table009/resource/material.usd": {
+      "sha256": "67f697b1a9b3e675f5925f3f2ee772b3851c7180d37c30505ebbfa0f80669893",
+      "size": 2578
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table009/resource/v_0/link_0.usd": {
+      "sha256": "481821c232a40a352355af46e1db140a249c5b60d5b677acd0489bdb0605561f",
+      "size": 6132237
+    },
     "Articulated_objects/small_furniture/tea_table/tea table010/model_tea_table_004.usd": {
       "sha256": "0cd047b49f5e074f275ea45cf9e33ced4ab3c72672b134d6da8aebdd9c62d149",
       "size": 17828
@@ -3319,6 +4151,46 @@
     "Articulated_objects/small_furniture/tea_table/tea table010/resource/v_0/link_0.usd": {
       "sha256": "739499915bc4f6ce30af1391c6da09c600a53f941932ac5e8b1afa7a4a4bf92c",
       "size": 8121827
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table011/model_tea_table_005.usd": {
+      "sha256": "ee504850f36f73579de3b0670c13319043f2a7d69fb51108574fdd098c83ccb3",
+      "size": 23864
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table011/resource/img/30f65945123f467cdee90c0305415674.png": {
+      "sha256": "1a6739660117e63f7d0a3d0161022cc124d7907ba4f64fd1abc9fcc0c869072d",
+      "size": 147858
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table011/resource/img/8cbf1678bffad180f94cded9ec377e8e.png": {
+      "sha256": "1a6739660117e63f7d0a3d0161022cc124d7907ba4f64fd1abc9fcc0c869072d",
+      "size": 147858
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table011/resource/material.usd": {
+      "sha256": "4ebdb69932be8da34eb5849e81e21f042bcced34257194742189fa594c2c68bb",
+      "size": 2494
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table011/resource/v_0/link_0.usd": {
+      "sha256": "516a889f70aa3e0aaf4015431fc2e67be2157f4e58d44eafaf685f982cf16195",
+      "size": 4537997
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table012/model_tea_table_006.usd": {
+      "sha256": "364ffd1b4a0cedb3e43088326a0614b61085c0454a01f24062e84517b67262bb",
+      "size": 35476
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table012/resource/img/136ce8048933fe7aeb496bfc0b933ece.png": {
+      "sha256": "3ca0999b52ff4a46ce781edc84e20c161ce8cd72c859536443016cf976a223ce",
+      "size": 116165
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table012/resource/img/f972a299710545a2267ddb677e829b2c.png": {
+      "sha256": "22ea08233963cacfe7751c83742ef4aa1b36fb054d0d125e063b174ff7d307a8",
+      "size": 114551
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table012/resource/material.usd": {
+      "sha256": "c689bcbc57436c134ad47a05f6d2b498d7ddd7974ed240a0e7eb86a369cbba8f",
+      "size": 2596
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table012/resource/v_0/link_0.usd": {
+      "sha256": "d50db64b9439d53130b3d456f38872defb4db716e47cf76f31c3882c4bcc5f1c",
+      "size": 9599681
     }
   },
   "revision": "d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e"

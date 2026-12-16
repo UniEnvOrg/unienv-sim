@@ -1,0 +1,73 @@
+id = "fixtures/artvip/rice_cooker_3"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_rice_cooker_3.usd" = "intake:fixtures/artvip/rice_cooker_3/source/model_rice_cooker_3.usd"
+"source/resource/img/09dd9ecd4fb9e00b03ca464501983caa.png" = "intake:fixtures/artvip/rice_cooker_3/source/resource/img/09dd9ecd4fb9e00b03ca464501983caa.png"
+"source/resource/img/0ad300bf9bd0dd8dae4726bf48c7acfa.png" = "intake:fixtures/artvip/rice_cooker_3/source/resource/img/0ad300bf9bd0dd8dae4726bf48c7acfa.png"
+"source/resource/img/0e4b5708e2630c48c9129a2bf4859133.png" = "intake:fixtures/artvip/rice_cooker_3/source/resource/img/0e4b5708e2630c48c9129a2bf4859133.png"
+"source/resource/img/156646c464e72245a3d07f3170c7773c.png" = "intake:fixtures/artvip/rice_cooker_3/source/resource/img/156646c464e72245a3d07f3170c7773c.png"
+"source/resource/img/3f25bd8a9e871ceeb9906834e1bbb0af.png" = "intake:fixtures/artvip/rice_cooker_3/source/resource/img/3f25bd8a9e871ceeb9906834e1bbb0af.png"
+"source/resource/img/6a3f9fb0bc82b85f16ee8ea922225aa6.png" = "intake:fixtures/artvip/rice_cooker_3/source/resource/img/6a3f9fb0bc82b85f16ee8ea922225aa6.png"
+"source/resource/img/76be100db043e7ae0ebfc39a05ebd0ed.png" = "intake:fixtures/artvip/rice_cooker_3/source/resource/img/76be100db043e7ae0ebfc39a05ebd0ed.png"
+"source/resource/img/aa55ca1246da77f59359168c90877c2e.png" = "intake:fixtures/artvip/rice_cooker_3/source/resource/img/aa55ca1246da77f59359168c90877c2e.png"
+"source/resource/img/b1bbd9553df2dff823159b5250b3a152.png" = "intake:fixtures/artvip/rice_cooker_3/source/resource/img/b1bbd9553df2dff823159b5250b3a152.png"
+"source/resource/img/d0fa41c3104388e577a30ee4422772a0.png" = "intake:fixtures/artvip/rice_cooker_3/source/resource/img/d0fa41c3104388e577a30ee4422772a0.png"
+"source/resource/img/fa67210e0bdb8548222f0a94d8b9d154.png" = "intake:fixtures/artvip/rice_cooker_3/source/resource/img/fa67210e0bdb8548222f0a94d8b9d154.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/rice_cooker_3/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/rice_cooker_3/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP rice_cooker_3, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 409 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_appliances/rice%20cooker/rice_cooker_3"
+source_id = "rice_cooker_3"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "8c0479311a7114321f2ce9d88a6f82d5a232ebbab3a9dba906a22a67a59c5cb7"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_handle_2/P_f669370424e90d2f", "root/E_body_3/P_fbc953f260f10d2f", "root/E_body_3/P_9f7b62084594ef2f", "root/E_body_3/P_1934724f06562d2f", "root/E_body_3/P_d6f95cd86fcd9d2f", "root/E_body_3/P_4d16f8d497d1452f", "root/E_body_3/P_b0979de56f38fd2f", "root/E_body_3/P_85e5d6c1c4b5bd2f", "root/E_body_3/P_a25be3c4965acd2f", "root/E_body_3/E_Liner_1/P_da017e9a5202cd2f", "root/E_body_3/E_Liner_1/P_bf0a1e1b82c93417", "root/E_button_4/P_b5f34b9e4ce90d2f", "root/E_lid_5/P_fa299d777900c32f", "root/E_lid_5/P_a439e98aa5a90d2f", "root/E_lid_5/P_7b501e85d6270d2f", "root/E_lid_5/P_d26b671e1ca7663e", "root/E_lid_5/P_1951424822cf663e", "root/E_lid_5/P_4a19081711e8e63e", "root/E_lid_5/P_8b569e79cbd8e63e", "root/E_lid_5/P_787bc6009c6ae63e", "root/E_lid_5/P_ea310833d403e63e", "root/E_lid_5/P_1b86d1dea6e8e63e", "root/E_lid_5/P_6346743f25cee63e"]
+
+[attribution.physics]
+mass_kg = 12.0
+unclamped_kg = 33.26729115919748
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 409 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to rice_cooker range [1, 12] kg"
+
+[metadata]
+noun = "rice cooker"
+language_annotations = ["rice cooker", "A white rice cooker with an orange display and a folding handle."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A white rice cooker with an orange display and a folding handle."

@@ -1,0 +1,64 @@
+id = "fixtures/artvip/chair_office_chair008"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_chair.usd" = "intake:fixtures/artvip/chair_office_chair008/source/model_chair.usd"
+"source/resource/img/938ed90986dfe274f8071e3ec3781b62.png" = "intake:fixtures/artvip/chair_office_chair008/source/resource/img/938ed90986dfe274f8071e3ec3781b62.png"
+"source/resource/img/a58ed0afb614b07b3cd7b09588ac8bd1.png" = "intake:fixtures/artvip/chair_office_chair008/source/resource/img/a58ed0afb614b07b3cd7b09588ac8bd1.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/chair_office_chair008/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/chair_office_chair008/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP chair_office_chair008, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 152 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/chair/office%20chair008"
+source_id = "chair_office_chair008"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "97442fb3e88f76244797f1c7761959dfb47c70413256e07502facf8692f9f3a9"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 12
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/P_d51986ff5c7a87e8", "root/E_cushion_3/E_cushion1_10/P_78a1b7ef64602cc6", "root/E_cushion_3/E_cushion1_10/P_2ae2fb340d9cd4c6", "root/E_cushion_3/E_cushion1_10/P_9c310596fd97bcc6", "root/E_cushion_3/E_Group_4/P_acf847a4cd054097", "root/E_cushion_3/E_backrest2_5/P_669270b494a94097", "root/E_cushion_3/E_backrest2_5/P_d029ed3fc9a20097", "root/E_cushion_3/E_link3_6/P_1506b4b0e109a097", "root/E_cushion_3/E_link3_6/P_33713bd130054097", "root/E_cushion_3/E_link3_6/P_453db2690bec4097", "root/E_cushion_3/E_cover_7/P_216620ce615e9906", "root/E_cushion_3/E_cover2_8/P_c8f69825c88d2cc6", "root/E_cushion_3/E_link1_9/P_b8855cdd98914cc6", "root/E_link_11/P_ca319c059f8d2cc6", "root/E_link_12/P_80e708fe1f052cc6", "root/E_link_13/P_821154c0c7a4a6c6", "root/E_link_14/P_351108581ae52cc6", "root/E_link_15/P_6dcd2e3bcd052cc6", "root/E_wheel_16/E_wheel1_17/P_2a8b44f51d3c7b86", "root/E_wheel_16/E_wheel2_18/P_de43cd0399051946", "root/E_wheel3_19/E_wheel1_20/P_bac6ef11ce051946", "root/E_wheel3_19/E_wheel2_21/P_10ebde7413def946", "root/E_switch_2/P_225c5131e06b4097", "root/E_switch_2/P_27be7daf9824e097", "root/E_switch_2/P_2e3b3de7b111c097", "root/E_wheel4_22/E_wheel2_23/P_cc1c0cd33500a946", "root/E_wheel4_22/E_wheel1_24/P_56077484659d1946", "root/E_whell5_25/E_wheel1_26/P_793a86de977c7146", "root/E_whell5_25/E_wheel2_27/P_71e47b7569051946", "root/E_whell6_28/E_wheel1_29/P_bc844fd496a66946", "root/E_whell6_28/E_wheel2_30/P_593e1e86911e05b8"]
+
+[attribution.physics]
+mass_kg = 12.165608547344688
+unclamped_kg = 12.165608547344688
+mass_distribution = "Integrated solid collider volumes; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 152 CoACD convex pieces"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid wood, clamped to chair range [2, 30] kg"
+
+[metadata]
+noun = "office chair"
+language_annotations = ["office chair", "An office chair with a dark padded seat, a mesh back and white armrests."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "An office chair with a dark padded seat, a mesh back and white armrests."

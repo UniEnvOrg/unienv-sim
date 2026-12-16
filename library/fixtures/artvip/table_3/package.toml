@@ -1,0 +1,65 @@
+id = "fixtures/artvip/table_3"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_table_3.usd" = "intake:fixtures/artvip/table_3/source/model_table_3.usd"
+"source/resource/img/d5a8cd8947957f4093b9e92bdf644920.png" = "intake:fixtures/artvip/table_3/source/resource/img/d5a8cd8947957f4093b9e92bdf644920.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/table_3/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/table_3/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP table_3, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. Omniverse scripting properties removed. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 10 reflected source colliders baked to link space (lossless). Source SDF collider replaced by 92 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/table/table_3"
+source_id = "table_3"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_table_3.usd"]
+scripts_removed = ["./resource/table_control.py"]
+original_sha256 = "df23eb3585a66871749c7abead7daec3a2d4631950332359c5f73c2272176acc"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 10
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_door_1/P_f5e960b073f39c0", "root/E_door_1/P_e05e6a93c7339fc0", "root/E_door_1/handle/P_1edd46bf759c2b1", "root/E_body_4/E_part7_10/P_b365a439ea2178c9", "root/E_body_4/E_part2_11/P_95c03f5f7b327ec9", "root/E_body_4/E_part11_12/P_99e76006e3e64c9", "root/E_body_4/E_part8_13/P_4f27eca2af9f10c9", "root/E_body_4/E_part3_14/P_bbcaee3cfef138c9", "root/E_body_4/E_part10_15/P_77e4376cd7150c49", "root/E_body_4/E_part1_16/P_ddb3cb12e41d90c9", "root/E_body_4/E_part13_17/P_cc6baca07fc9d8c9", "root/E_body_4/E_part14_18/P_5c9d184ad49051d9", "root/E_body_4/E_part9_5/P_6832238484c7dcc9", "root/E_body_4/E_part4_6/P_7b800b520f53f0c9", "root/E_body_4/E_part5_7/P_c43381f7533158c9", "root/E_body_4/E_part12_8/P_538fde005aff78c9", "root/E_body_4/E_part6_9/P_e0430e0b0c31f8c9", "root/E_drawer2_19/P_1f02dc8d224b9a59", "root/E_drawer2_19/P_423afa05cbf111d9", "root/E_drawer2_19/handle/P_22b6d8537ebaf1d9", "root/E_door2_2/P_f187e2b97f279fc0", "root/E_door2_2/P_2357e179594b5fc0", "root/E_door2_2/handle/P_cfceded1537a7c0", "root/E_drawer2_20/P_9eac9b4840618659", "root/E_drawer2_20/P_3e0917c157bf51d9", "root/E_drawer2_20/handle/P_1ca13441d02f51d9", "root/E_drawer2_21/P_6867351e97ff51d9", "root/E_drawer2_21/P_870a3e54f73011d9", "root/E_drawer2_21/handle/P_ed329518434351d9", "root/E_drawer2_22/P_91f7eb388dff51d9", "root/E_drawer2_22/P_86f7245decbc51d9", "root/E_drawer2_22/handle/P_3f537d05bf9751d9", "root/E_drawer2_23/P_6ffe5f81caff2ae3", "root/E_drawer2_23/P_b148382c629f2ae3", "root/E_drawer2_23/handle/P_5b630845c7d52ae3", "root/E_drawer2_24/P_1a320a9521772ae3", "root/E_drawer2_24/P_b8f2fd6c2c4beae3", "root/E_drawer2_24/handle/P_34a14d849eaf2ae3", "root/E_drawer2_25/P_a46e317014992ae3", "root/E_drawer2_25/P_22737ba834782ae3", "root/E_drawer2_25/handle/P_dee1477b26a90ae3", "root/E_drawer2_3/P_7259a5475c9389c0", "root/E_drawer2_3/P_83e22f684fc851c0", "root/E_drawer2_3/handle/P_355166f55ff9fc0"]
+reflected_colliders = ["root/E_body_4/E_part7_10/P_b365a439ea2178c9", "root/E_body_4/E_part2_11/P_95c03f5f7b327ec9", "root/E_body_4/E_part11_12/P_99e76006e3e64c9", "root/E_body_4/E_part8_13/P_4f27eca2af9f10c9", "root/E_body_4/E_part10_15/P_77e4376cd7150c49", "root/E_body_4/E_part9_5/P_6832238484c7dcc9", "root/E_body_4/E_part4_6/P_7b800b520f53f0c9", "root/E_body_4/E_part5_7/P_c43381f7533158c9", "root/E_body_4/E_part12_8/P_538fde005aff78c9", "root/E_body_4/E_part6_9/P_e0430e0b0c31f8c9"]
+original_layer_sha256 = ["df23eb3585a66871749c7abead7daec3a2d4631950332359c5f73c2272176acc"]
+
+[attribution.physics]
+mass_kg = 142.09448506546568
+unclamped_kg = 142.09448506546568
+mass_distribution = "Integrated solid collider volumes; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "10 reflected source colliders baked to link space (lossless). Source SDF collider replaced by 92 CoACD convex pieces"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid wood, clamped to table range [2, 150] kg"
+
+[metadata]
+noun = "desk"
+language_annotations = ["desk", "A wooden desk with overhead shelving and two stacks of drawers."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A wooden desk with overhead shelving and two stacks of drawers."

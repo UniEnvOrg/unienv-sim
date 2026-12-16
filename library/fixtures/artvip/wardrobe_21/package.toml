@@ -1,0 +1,63 @@
+id = "fixtures/artvip/wardrobe_21"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_wardrobe_21.usd" = "intake:fixtures/artvip/wardrobe_21/source/model_wardrobe_21.usd"
+"source/resource/img/8d1519dd3367130f62e97b92b34c75cb.png" = "intake:fixtures/artvip/wardrobe_21/source/resource/img/8d1519dd3367130f62e97b92b34c75cb.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/wardrobe_21/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/wardrobe_21/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP wardrobe_21, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 109 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/large_furniture/wardrobe/wardrobe_21"
+source_id = "wardrobe_21"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "6c12cd893f42abf499e1f8bfdc32bd18523a3958cc50e7b1e240fc4431cf0988"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 10
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/E_part4_6/E_part12_10/P_be62ba19a0150521", "root/E_body_1/E_part4_6/E_part13_11/P_2e837f541ef65521", "root/E_body_1/E_part4_6/E_Group_7/P_cf31b8bf043998a9", "root/E_body_1/E_part4_6/E_part10_8/P_6b31e19fd7544521", "root/E_body_1/E_part4_6/E_part11_9/P_3fa2f9aff7a64521", "root/E_body_1/E_part5_12/P_de37184a7d724521", "root/E_body_1/E_part6_13/P_ec9836ade1b74521", "root/E_body_1/E_part7_14/P_5ed37d096eda4521", "root/E_body_1/E_part8_15/P_e878f12996610521", "root/E_body_1/E_part9_16/P_719421db4fb84521", "root/E_body_1/E_part14_17/P_1982816344184521", "root/E_body_1/E_part15_18/P_f792a843c40a8521", "root/E_body_1/E_Group_2/P_29ae35487d7258a9", "root/E_body_1/E_part1_3/P_d5485e88184298a9", "root/E_body_1/E_part2_4/P_d786bf9945a258a9", "root/E_body_1/E_part3_5/P_925e68a13e3258a9", "root/E_door_19/P_1da9be8c22185ae1", "root/E_door1_20/P_4a49f108a6522e21", "root/E_drawer_21/P_9c0f90fe5e2d0521", "root/E_drawer2_22/P_803d0b8dddae4521", "root/E_drawer3_23/P_a0d3c24fc30e4521", "root/E_drawer1_24/P_5f407780055a9521", "root/E_drawer_25/P_85eab3267cc7521", "root/E_drawer2_26/P_8c66283dd0554521", "root/E_drawer3_27/P_88cf1b9b78a56521", "root/E_drawer1_28/P_cf075b55bddc4521"]
+
+[attribution.physics]
+mass_kg = 300.0
+unclamped_kg = 385.16855368931897
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 800 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 5 link pairs whose collision solids intersect at the rest pose: [('E_door1_20', 'E_door_19'), ('E_door1_20', 'E_drawer1_28'), ('E_door1_20', 'E_drawer2_26'), ('E_door1_20', 'E_drawer3_27'), ('E_door1_20', 'E_drawer_25')]. These parts may pass through each other when moved."
+collision_basis = "Source SDF collider replaced by 109 CoACD convex pieces"
+material_class = "laminate"
+static_friction = 0.45
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell laminate, clamped to wardrobe range [20, 300] kg"
+
+[metadata]
+noun = "wardrobe"
+language_annotations = ["wardrobe", "A wide wardrobe with grey doors and dark open shelving on one side."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A wide wardrobe with grey doors and dark open shelving on one side."

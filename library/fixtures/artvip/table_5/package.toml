@@ -1,0 +1,64 @@
+id = "fixtures/artvip/table_5"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_table_5.usd" = "intake:fixtures/artvip/table_5/source/model_table_5.usd"
+"source/resource/img/2e43ad740c19d6780310cc78e6dbb73b.png" = "intake:fixtures/artvip/table_5/source/resource/img/2e43ad740c19d6780310cc78e6dbb73b.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/table_5/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/table_5/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP table_5, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. Omniverse scripting properties removed. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 85 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/table/table_5"
+source_id = "table_5"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_table_5.usd"]
+scripts_removed = ["./resource/table_control.py"]
+original_sha256 = "37b211add383a8d2a3399aafafc840121e007f0d0a8c988eefa4e4ce4aaa927f"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/E_part2_2/P_6e1c0a073942840", "root/E_body_1/E_part3_3/P_766ad9c3665a840", "root/E_body_1/E_part1_4/P_80bd5adeab25a840", "root/E_body_1/E_part4_5/P_b5a57c263ce22840", "root/E_body_1/E_desktop_6/P_8a9cd2e26993d840", "root/E_body_1/E_leg_7/P_31c16674ae54a840", "root/E_drawer2_8/E_part3_11/P_f2561706cee5a840", "root/E_drawer2_8/E_part1_9/P_9e59d7ec08254840", "root/E_drawer2_8/E_handle_10/P_546fb0674a206440", "root/E_drawer2_12/E_part1_13/P_4f8d17bad4f5a840", "root/E_drawer2_12/E_part3_15/P_73c900dfeb8ba840", "root/E_drawer2_12/E_handle_14/P_cea2fb23dc83a840", "root/E_drawer2_16/E_part1_17/P_c7d880e40d162840", "root/E_drawer2_16/E_part3_19/P_fcc306e1621ba840", "root/E_drawer2_16/E_handle_18/P_5d25dcfb6c292940", "root/E_drawer2_20/E_part1_21/P_edf0df83983ba840", "root/E_drawer2_20/E_part3_23/P_df9a6ef4639594b9", "root/E_drawer2_20/E_handle_22/P_9a9771121e2594b9"]
+original_layer_sha256 = ["37b211add383a8d2a3399aafafc840121e007f0d0a8c988eefa4e4ce4aaa927f"]
+
+[attribution.physics]
+mass_kg = 62.069120439589625
+unclamped_kg = 62.069120439589625
+mass_distribution = "Integrated solid collider volumes; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 85 CoACD convex pieces"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid wood, clamped to table range [2, 150] kg"
+
+[metadata]
+noun = "desk"
+language_annotations = ["desk", "A white desk with drawers at the left end."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A white desk with drawers at the left end."

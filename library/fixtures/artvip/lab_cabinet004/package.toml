@@ -1,0 +1,73 @@
+id = "fixtures/artvip/lab_cabinet004"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_cabinet001.usd" = "intake:fixtures/artvip/lab_cabinet004/source/model_cabinet001.usd"
+"source/resource/img/06765b98648f9263a71250f976cb083f.png" = "intake:fixtures/artvip/lab_cabinet004/source/resource/img/06765b98648f9263a71250f976cb083f.png"
+"source/resource/img/877f390708c33c74fbabd5ea1b887144.png" = "intake:fixtures/artvip/lab_cabinet004/source/resource/img/877f390708c33c74fbabd5ea1b887144.png"
+"source/resource/img/b34614490170b5b5a1196c0c642293a6.png" = "intake:fixtures/artvip/lab_cabinet004/source/resource/img/b34614490170b5b5a1196c0c642293a6.png"
+"source/resource/img/c72303c3c45c5b2c119f48b0e60a805d.png" = "intake:fixtures/artvip/lab_cabinet004/source/resource/img/c72303c3c45c5b2c119f48b0e60a805d.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/lab_cabinet004/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/lab_cabinet004/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP lab_cabinet004, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Wrapper edits: duplicate joint names made unique. Original visual geometry retained. Source SDF collider replaced by 332 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/lab_items/lab_cabinet/lab_cabinet004"
+source_id = "lab_cabinet004"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "74c121f6e32785f722cd8e6a7e3c61dd57d0719d7dfc86482e0e903577b6589d"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_body_1/E_ComponentM12_10/P_9041aab42b30e9d5", "root/E_body_1/E_ComponentM12_11/P_f36537b35d68d66d", "root/E_body_1/E_ComponentM4_12/P_89e85c4cbe90d66d", "root/E_body_1/E_ComponentM4_13/P_c7c5ae8bb130d66d", "root/E_body_1/E_ComponentM4_14/P_ce671519bf94666d", "root/E_body_1/E_ComponentM4_15/P_aed218df563ec66d", "root/E_body_1/E_leg_18/P_b0f830452ba7566d", "root/E_body_1/E_leg_18/P_1267125812d9a66d", "root/E_body_1/E_shelf_19/E_Group_20/P_e0724ab0da3cd66d", "root/E_body_1/E_shelf_19/E_part_21/P_39f0e20ed67cd66d", "root/E_body_1/E_shelf_19/E_part_22/P_fc530825b8d0d66d", "root/E_body_1/E_shelf_19/E_part_23/P_d75e81f64ad0566d", "root/E_body_1/E_shelf_19/E_part_24/P_174211ffd750d66d", "root/E_body_1/E_shelf_19/E_part_25/P_6aeb731face7566d", "root/E_body_1/E_shelf_19/E_part_26/P_8ae149599600d66d", "root/E_body_1/E_ComponentM1_2/P_937c4c3c870fb9d5", "root/E_body_1/E_cabinet001_27/E_ComponentM2_28/P_305d0a5fa7cdb66d", "root/E_body_1/E_cabinet001_27/E_ComponentM203_29/P_b6dfa6167c3b926d", "root/E_body_1/E_cabinet001_27/E_ComponentM203_29/P_4c06ced872d8d66d", "root/E_body_1/E_cabinet001_27/E_ComponentM2_30/P_7b0b6ba22184d66d", "root/E_body_1/E_cabinet001_27/E_ComponentM2_31/P_8cb6bd4db674c306", "root/E_body_1/E_cabinet001_27/E_leg001_32/E_leg_33/P_86b293d2f250c306", "root/E_body_1/E_cabinet001_27/E_leg001_32/E_leg_34/P_fc3faf2f2470c306", "root/E_body_1/E_cabinet001_27/E_leg001_32/E_leg_35/P_bbde1d191a1f8306", "root/E_body_1/E_cabinet001_27/E_leg001_32/E_leg_36/P_cbb071767d0b2306", "root/E_body_1/E_tabletop_3/P_e2405934f1e0e9d5", "root/E_body_1/E_ComponentM1_4/P_8755842ebaba89d5", "root/E_body_1/E_ComponentM8_5/P_103e1bd2e399a9d5", "root/E_body_1/E_ComponentM8_6/P_b6493df15958c4d5", "root/E_body_1/E_ComponentM8_7/P_904532e5f6b749d5", "root/E_body_1/E_ComponentM4_8/P_28f96a178c8f19d5", "root/E_body_1/E_ComponentM4_9/P_d71fe2b0a4e4e9d5", "root/E_drawer2_37/E_ComponentM2_38/P_f32773ea766cc306", "root/E_drawer2_37/E_ComponentM2_39/P_d5c15f93b9a02cc6", "root/E_drawer2_37/E_ComponentM2_40/P_7e523d320650c306", "root/E_drawer2_37/E_ComponentM2_41/P_fcedd78e5ad70706", "root/E_drawer2_37/E_partM1_42/E_Group_43/P_e0d777802a5bb06", "root/E_drawer2_37/E_partM1_42/E_ComponentM199_44/P_1f83a8193dd0c306", "root/E_drawer_45/E_ComponentM2_46/P_a5c50b084bb58306", "root/E_drawer_45/E_ComponentM2_47/P_dd4e4e903550c306", "root/E_drawer_45/E_ComponentM2_48/P_40cef89ea6c38306", "root/E_drawer_45/E_ComponentM2_49/P_574485be04346b06", "root/E_drawer_45/E_ComponentM202_50/P_f089da60e9040686", "root/E_drawer_45/E_handleM1_51/E_ComponentM197_52/P_b6fb7a4e171c4306", "root/E_drawer_45/E_handleM1_51/E_ComponentM197_53/P_6d497f1f456b4306", "root/E_drawer1_54/E_ComponentM2_55/P_cc66bbb531ee2f9c", "root/E_drawer1_54/E_ComponentM2_56/P_efe76249ad10af9c", "root/E_drawer1_54/E_ComponentM2_57/P_56510b2292a6af9c", "root/E_drawer1_54/E_ComponentM2_58/P_e9c660a615cc2f9c", "root/E_drawer1_54/E_ComponentM198_59/P_3922d05dea758d9c", "root/E_drawer1_54/E_handleM1_60/E_ComponentM197_61/P_832dd2049f09ef9c", "root/E_drawer1_54/E_handleM1_60/E_ComponentM197_62/P_7ddbe720dae6af9c", "root/E_drawer1_63/E_ComponentM2_64/P_692044879b7faf9c", "root/E_drawer1_63/E_ComponentM2_65/P_a79605c32030af9c", "root/E_drawer1_63/E_ComponentM2_66/P_d6f33b6da0e07f9c", "root/E_drawer1_63/E_ComponentM2_67/P_941682f93c6caf9c", "root/E_drawer1_63/E_ComponentM198_68/P_dd651c47e250af9c", "root/E_drawer1_63/E_handleM1_69/E_ComponentM197_70/P_9e317b6fae7b49c", "root/E_drawer1_63/E_handleM1_69/E_ComponentM197_71/P_b3142e8f1e77af9c"]
+reflected_colliders = ["root/E_drawer_45/E_handleM1_51/E_ComponentM197_52/P_b6fb7a4e171c4306", "root/E_drawer1_54/E_handleM1_60/E_ComponentM197_61/P_832dd2049f09ef9c", "root/E_drawer1_63/E_handleM1_69/E_ComponentM197_70/P_9e317b6fae7b49c"]
+
+[attribution.renamed_joints]
+"root/E_drawer1_54/PrismaticJoint" = "E_drawer1_54_PrismaticJoint"
+"root/E_drawer1_63/PrismaticJoint" = "E_drawer1_63_PrismaticJoint"
+"root/E_drawer2_37/PrismaticJoint" = "E_drawer2_37_PrismaticJoint"
+"root/E_drawer_45/PrismaticJoint" = "E_drawer_45_PrismaticJoint"
+
+[attribution.physics]
+mass_kg = 218.08471057783225
+unclamped_kg = 218.08471057783225
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 332 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to lab_cabinet range [8, 300] kg"
+
+[metadata]
+noun = "laboratory workbench"
+language_annotations = ["laboratory workbench", "A white laboratory workbench with an overhead shelf and a dark-edged work surface."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A white laboratory workbench with an overhead shelf and a dark-edged work surface."

@@ -1,0 +1,64 @@
+id = "fixtures/artvip/bookcase006"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_bookcase006.usd" = "intake:fixtures/artvip/bookcase006/source/model_bookcase006.usd"
+"source/resource/img/cd533f2422421107f71e75c46ec189ea.png" = "intake:fixtures/artvip/bookcase006/source/resource/img/cd533f2422421107f71e75c46ec189ea.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/bookcase006/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/bookcase006/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP bookcase006, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 66 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/bookcase/bookcase006"
+source_id = "bookcase006"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "58739fc67db97600a0631c9dfeccb2530049ac294f3bf420eed40c87e834f2af"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 6
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+joint_anchor_corrections = ["joint RevoluteJoint_bookcase006_right child anchor re-expressed from parent pivot; source mismatch 0.000125885 mm / 0°"]
+disabled_colliders = ["root/E_door_19/P_a6a4d0fbc13b5fc4", "root/E_door1_20/P_63cb465d4941afc4", "root/E_door_39/P_b5d0ebd7f33c5fc4", "root/E_door1_40/P_675ca35e4a6f5fc4", "root/E_door_50/P_65b2269b1632a3c4", "root/E_door1_51/P_68072992854fd8c4", "root/E_cabinet_42/E_shelf4_42/P_b8ba4262cc0227c4", "root/E_cabinet_42/E_body_43/P_cfa1a96ab8d05fc4", "root/E_cabinet_42/E_shelf_44/P_26870966134cdfc4", "root/E_cabinet_42/E_shelf3_45/P_aad1c55ebb8f5fc4", "root/E_cabinet_42/E_shelf1_46/P_2e7c8c9197c35fc4", "root/E_cabinet_42/E_shelf2_47/P_aecd936a86889fc4", "root/E_cabinet_42/E_shelf5_48/P_4abe6011dff75fc4", "root/E_cabinet_42/E_shelf6_49/P_81a869f9ca729fc4", "root/E_cabinet_42/E_cabinet_30/E_shelf4_31/P_c612b3ddb4f75fc4", "root/E_cabinet_42/E_cabinet_30/E_body_32/P_223c9d63b7b3dfc4", "root/E_cabinet_42/E_cabinet_30/E_shelf_33/P_3f4e37210cf75fc4", "root/E_cabinet_42/E_cabinet_30/E_shelf3_34/P_56f2faf101b75fc4", "root/E_cabinet_42/E_cabinet_30/E_shelf1_35/P_152a7f001e8d3fc4", "root/E_cabinet_42/E_cabinet_30/E_shelf2_36/P_e57a60f8c2626fc4", "root/E_cabinet_42/E_cabinet_30/E_shelf5_37/P_32a687cc79ecebc4", "root/E_cabinet_42/E_cabinet_30/E_shelf6_38/P_5cde291e2f9240c4", "root/E_cabinet_42/E_cabinet_21/E_shelf4_22/P_4a85deab8d925fc4", "root/E_cabinet_42/E_cabinet_21/E_body_23/P_3f9f7b1efcd75fc4", "root/E_cabinet_42/E_cabinet_21/E_shelf_24/P_733aa6dffd03ffc4", "root/E_cabinet_42/E_cabinet_21/E_shelf3_25/P_cc5cf71688df5fc4", "root/E_cabinet_42/E_cabinet_21/E_shelf1_26/P_ae426ca56cf75fc4", "root/E_cabinet_42/E_cabinet_21/E_shelf2_27/P_b1c05c43cc5d02c4", "root/E_cabinet_42/E_cabinet_21/E_shelf5_28/P_86ec5001a4eacfc4", "root/E_cabinet_42/E_cabinet_21/E_shelf6_29/P_72315c0cce2e97c4", "root/E_cabinet_42/E_cabinet_10/E_shelf4_11/P_a8d220ce27df86b3", "root/E_cabinet_42/E_cabinet_10/E_body_12/P_319d2946f106b3", "root/E_cabinet_42/E_cabinet_10/E_shelf_13/P_d78c06fd01ff46b3", "root/E_cabinet_42/E_cabinet_10/E_shelf3_14/P_dd3c29cfa87d1fc4", "root/E_cabinet_42/E_cabinet_10/E_shelf1_15/P_e27f12a01e7940c4", "root/E_cabinet_42/E_cabinet_10/E_shelf2_16/P_9661f34e36575fc4", "root/E_cabinet_42/E_cabinet_10/E_shelf5_17/P_6c470d249f84944", "root/E_cabinet_42/E_cabinet_10/E_shelf6_18/P_e99fd967cb475fc4", "root/E_cabinet_42/E_cabinet_1/E_shelf4_2/P_26ab91d09ceda1", "root/E_cabinet_42/E_cabinet_1/E_body_3/P_f26d674eb7e90da1", "root/E_cabinet_42/E_cabinet_1/E_shelf_4/P_b86f36d62c92cda1", "root/E_cabinet_42/E_cabinet_1/E_shelf3_5/P_d55fd50bb1960da1", "root/E_cabinet_42/E_cabinet_1/E_shelf1_6/P_3e66732c30c90da1", "root/E_cabinet_42/E_cabinet_1/E_shelf2_7/P_b9c3b78beecbada1", "root/E_cabinet_42/E_cabinet_1/E_shelf5_8/P_b5ca6c50c0ef2da1", "root/E_cabinet_42/E_cabinet_1/E_shelf6_9/P_f685f2af97636da1"]
+
+[attribution.physics]
+mass_kg = 180.0
+unclamped_kg = 593.8890602676341
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 800 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 3 link pairs whose collision solids intersect at the rest pose: [('E_door1_20', 'E_door_19'), ('E_door1_40', 'E_door_39'), ('E_door1_51', 'E_door_50')]. These parts may pass through each other when moved."
+collision_basis = "Source SDF collider replaced by 66 CoACD convex pieces"
+material_class = "laminate"
+static_friction = 0.45
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell laminate, clamped to bookcase range [8, 180] kg"
+
+[metadata]
+noun = "bookcase"
+language_annotations = ["bookcase", "A wide bookcase with dark open shelves between wood-grain doors."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A wide bookcase with dark open shelves between wood-grain doors."

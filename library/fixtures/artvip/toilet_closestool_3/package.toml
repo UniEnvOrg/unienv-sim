@@ -1,0 +1,71 @@
+id = "fixtures/artvip/toilet_closestool_3"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_closestool_3.usd" = "intake:fixtures/artvip/toilet_closestool_3/source/model_closestool_3.usd"
+"source/resource/img/9fceba7671aba83d7fb9070a1830d719.png" = "intake:fixtures/artvip/toilet_closestool_3/source/resource/img/9fceba7671aba83d7fb9070a1830d719.png"
+"source/resource/img/d908cd3aab546d9a99482b96b154f0fe.png" = "intake:fixtures/artvip/toilet_closestool_3/source/resource/img/d908cd3aab546d9a99482b96b154f0fe.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/toilet_closestool_3/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/toilet_closestool_3/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP toilet_closestool_3, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 193 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/toilet/closestool_3"
+source_id = "toilet_closestool_3"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "3666d2ac3b4cfbb3775eb5a9c9804196ffd00ffb55bc335f3b5054a6e899846e"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 17
+slab_filled_area_m2 = 9.70450000000321e-09
+disabled_colliders = ["root/E_toiletlid_1/P_bf71d41fb43091da", "root/E_toiletlid_1/P_f229e50e4539eb0d", "root/E_toiletlid_1/P_6ca8591b2a89eb0d", "root/E_toiletseat_2/P_bc05e5dc0689bf37", "root/E_toiletseat_2/P_fc5f5ed3c0889f37", "root/E_toiletseat_2/P_251caaa73c14bf37", "root/E_button_3/P_c53dcf13b089bf37", "root/E_button_3/P_caa8af2da6616f37", "root/E_button_3/P_53e80d7be5539d23", "root/E_body_4/E_Component23_5/P_e355a2fbb6b41d23", "root/E_body_4/E_base_6/P_b51f63815d799d23", "root/E_body_4/E_cisternlid_7/P_a90f9691f39df723", "root/E_body_4/E_cisternlid_7/P_f3165eaa325d9d23", "root/E_body_4/E_cisternlid_7/P_1d6f067b7dc2fd23", "root/E_body_4/E_Component32_8/P_c6275bb784c22f23", "root/E_body_4/E_Component32_8/P_63c829cebddf3523", "root/E_body_4/E_Component23_9/P_4678d229aca06c2c"]
+planar_colliders = ["root/E_button_3/P_caa8af2da6616f37"]
+
+[attribution.physics]
+mass_kg = 12.0
+unclamped_kg = 10.415307729608175
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 2300 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('E_toiletlid_1', 'E_toiletseat_2')]. These parts may pass through each other when moved."
+collision_basis = "Source SDF collider replaced by 193 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)"
+material_class = "ceramic_tile"
+static_friction = 0.6
+dynamic_friction = 0.4
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell ceramic_tile, clamped to toilet range [12, 65] kg"
+
+[metadata]
+noun = "toilet"
+language_annotations = ["toilet", "A white toilet with a curved lid and a dark strip along the back."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A white toilet with a curved lid and a dark strip along the back."
