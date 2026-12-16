@@ -234,7 +234,9 @@ def test_quarter_turn_preserves_exact_srgb_texels(graph):
     img = baked_samples(out, geom, image)['base_color_texture']
     assert np.array_equal(np.asarray(img), np.rot90(np.asarray(PIXELS)[..., :3], k=-1))
 
-def _import_graph(graph, tmp_path, *, subset=False, interface=False, animated=False, connected=False, **transform):
+
+def _import_graph(graph, tmp_path, *, subset=False, interface=False, animated=False, connected=False,
+                  omit_wrap=False, **transform):
     from pxr import Sdf, Usd, UsdPhysics, UsdShade
 
     add, save = graph
@@ -254,7 +256,10 @@ def _import_graph(graph, tmp_path, *, subset=False, interface=False, animated=Fa
         var = UsdShade.Shader.Get(stage, '/Mat/UV').GetInput('varname')
         var.GetAttr().Clear()
         var.ConnectToSource(source)
-    scale = UsdShade.Shader.Get(stage, '/Mat/diffuseColor_xf').GetInput('scale')
+    if omit_wrap:
+        stage.GetPrimAtPath('/Mat/diffuseColor_tex').RemoveProperty('inputs:wrapS')
+    if animated or connected:
+        scale = UsdShade.Shader.Get(stage, '/Mat/diffuseColor_xf').GetInput('scale')
     if animated:
         scale.Set((1., 1.), 0.)
         scale.Set((2., 2.), 1.)
@@ -295,6 +300,28 @@ def test_ordinary_unsupported_control_uses_raw_st_and_warns_once(graph, tmp_path
     result = _import_graph(graph, tmp_path, scale=(2., 2.), **{control: True})
     loss, = [e for e in result.loss.entries if e.feature == 'usd_texture_transform']
     assert 'UV transform' in loss.detail
+    assert loss.category == 'approximated'
     visual, = result.ir.links[0].visuals
     assert visual.geometry.texcoords[0] == ((0., 0.), (1., 0.), (0., 1.))
     assert visual.material.base_color_texture == 'diffuseColor.png'
+
+
+@pytest.mark.parametrize('scale', [1., 2.])
+def test_missing_wrap_only_warns_when_a_transform_is_ignored(graph, tmp_path, scale):
+    result = _import_graph(graph, tmp_path, omit_wrap=True, scale=(scale, scale))
+    losses = [e for e in result.loss.entries if e.feature == 'usd_texture_transform']
+    assert len(losses) == int(scale != 1.)
+    assert result.ir.provenance.importer_version == '19'
+    visual, = result.ir.links[0].visuals
+    assert visual.material.base_color_texture == 'diffuseColor.png'
+    assert not visual.material.texture_samples
+    assert visual.geometry.texcoords[0] == ((0., 0.), (1., 0.), (0., 1.))
+
+
+def test_ordinary_tint_without_uv_transform_preserves_legacy_material(graph, tmp_path):
+    result = _import_graph(graph, tmp_path, controls=((.5, .25, .125, 1.), (0.,)*4))
+    visual, = result.ir.links[0].visuals
+    assert visual.material.base_color == (.5, .25, .125, 1.)
+    assert not visual.material.texture_samples
+    assert result.ir.provenance.importer_version == '19'
+    assert 'usd_texture_transform' not in result.loss.features()
