@@ -806,28 +806,50 @@ class _Reader:
                    "Use disjoint face material subsets with a supported UsdPreviewSurface, or use native USD.")
         self.f.check()
 
+    def has_uv_transform(self, shader):
+        """Check the entire graph even if an unrelated input was rejected first."""
+        for attr in shader.GetInputs():
+            source = attr.GetConnectedSource()
+            texture = self.s.Shader(source[0].GetPrim()) if source else None
+            if not texture or texture.GetIdAttr().Get() != "UsdUVTexture":
+                continue
+            st = texture.GetInput("st")
+            edge = st.GetConnectedSource() if st else None
+            uv = self.s.Shader(edge[0].GetPrim()) if edge else None
+            if uv and uv.GetIdAttr().Get() == "UsdTransform2d":
+                return True  # Includes legacy uniform scales other than one.
+        return False
+
     def mesh_material(self, prim, binding, shape):
         """Read an ordinary mesh binding, keeping the legacy fallback for unsupported graphs."""
-        effective, _ = binding.ComputeBoundMaterial(self.s.Tokens.preview)
+        effective, rel = binding.ComputeBoundMaterial(self.s.Tokens.preview)
+        # The preview lookup normally returns the all-purpose binding. Avoid a
+        # second lookup (and duplicate native warnings for legacy bindings).
+        preview_only = rel and rel.GetName().startswith(("material:binding:preview", "material:binding:collection:preview:"))
+        default = binding.ComputeBoundMaterial()[0] if preview_only else effective
         shader = effective.ComputeSurfaceSource()[0] if effective else None
-        if not shader or shader.GetIdAttr().Get() != "UsdPreviewSurface":
-            return shape, self.material(prim)
+        # Preserve the existing IR and diagnostics for all other ordinary materials.
+        # UsdUVTexture.scale tints RGBA, and is not itself a UV transform.
+        if not shader or shader.GetIdAttr().Get() != "UsdPreviewSurface" or not self.has_uv_transform(shader):
+            return shape, self.material(prim, bound=default)
 
         def unsupported(message):
             self.loss(prim, "usd_texture_transform", message, action="approximated")
 
+        # TriangleMesh uses () for missing UVs; _MeshArrays uses None.
+        has_texcoords = shape.texcoords is not None and len(shape.texcoords) > 0
         try:
-            usage = self.texture_usage(shader, bool(shape.texcoords), unsupported)
-        except (TypeError, ValueError, AttributeError) as exc:
+            usage = self.texture_usage(shader, has_texcoords, unsupported)
+        except (TypeError, ValueError) as exc:
             # A mistyped shader input can fail before the graph checks run.
             unsupported(f"invalid texture graph input: {exc}")
             usage = None
         if usage is None:
-            return shape, self.material(prim)
+            return shape, self.material(prim, bound=default)
         uv_scale, zero_packed, extended = usage
         material = self.material(prim, bound=effective, zero_packed_scalar=zero_packed,
                                  extended_textures=bool(extended))
-        if zero_packed or effective != binding.ComputeBoundMaterial()[0]:
+        if zero_packed or effective.GetPrim() != default.GetPrim():
             self.has_mesh_texture_edits = True
         if not extended and uv_scale == 1.:
             return shape, material
@@ -963,6 +985,8 @@ class _Reader:
             if any(a.GetAttr().ValueMightBeTimeVarying() for a in node.GetInputs()):
                 return error(f"time-varying texture controls for {name}")
             fp = value(node, "file", None)
+            if fp is not None and not hasattr(fp, "resolvedPath"):
+                return error(f"invalid texture asset for {name}")
             path = fp.resolvedPath if fp else None
             if fp and fp.path and (not path or not Path(path).is_file()):
                 return error(f"missing resolved texture for {name}")
