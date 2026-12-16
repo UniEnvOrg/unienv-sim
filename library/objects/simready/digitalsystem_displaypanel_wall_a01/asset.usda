@@ -1,0 +1,95 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides: NVIDIA SimReady digitalsystem_displaypanel_wall_a01; one rigid body. Upstream visual transforms are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_digitalSystem_displayPanel_wall_a01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over Xform "Geometry" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.22123496, -0.023676198, 0.81283545)
+        float3 physics:diagonalInertia = (857.3461, 2840.6357, 3678.449)
+        bool physics:kinematicEnabled = 0
+        float physics:mass = 4753.8
+        quatf physics:principalAxes = (0.49439692, 0.5062795, 0.5055636, 0.4936174)
+        bool physics:rigidBodyEnabled = 1
+
+        over "body_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "body_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "screen_01_obj_01" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "screen_01_mesh_01" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        def Scope "CollisionPieces" (
+            prepend references = @./collision.usda@</CollisionPieces>
+        )
+        {
+            over "hull_00" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_gray_a01>
+            }
+
+            over "hull_01" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_gray_a01>
+            }
+
+            over "hull_02" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_gray_a01>
+            }
+
+            over "hull_03" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__scratchedGlossy_a01>
+            }
+        }
+    }
+
+    over "Joints"
+    {
+        over "joint_screen_01_joint_00" (
+            active = false
+        )
+        {
+        }
+    }
+}
+

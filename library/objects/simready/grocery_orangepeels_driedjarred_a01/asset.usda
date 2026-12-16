@@ -1,0 +1,69 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides: NVIDIA SimReady grocery_orangepeels_driedjarred_a01; one rigid body. Upstream visual transforms are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_grocery_orangePeels_driedJarred_a01_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "grocery_orangePeels_driedJarred_a01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.00020783552, 0.00009186034, 0.08977216)
+            float3 physics:diagonalInertia = (0.0041786507, 0.011429573, 0.011454087)
+            bool physics:kinematicEnabled = 0
+            float physics:mass = 3.4809
+            quatf physics:principalAxes = (0.37656572, -0.59916043, -0.37588468, -0.59826064)
+            bool physics:rigidBodyEnabled = 1
+
+            over "grocery_orangePeels_driedJarred_a01_mesh_00" (
+                instanceable = false
+            )
+            {
+                over "grocery_orangePeels_driedJarred_a01_mesh_00" (
+                    delete apiSchemas = ["PhysicsMassAPI"]
+                )
+                {
+                    bool physics:collisionEnabled = 0
+                }
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__glassJar_a01>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__glassJar_a01>
+                }
+
+                over "hull_02" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__glassJar_a01>
+                }
+            }
+        }
+    }
+}
+

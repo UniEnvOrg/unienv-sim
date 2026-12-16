@@ -1,0 +1,183 @@
+id = "fixtures/simready/warehouse_conveyorbelt_a20"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "warehouse_conveyorBelt_a20"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_ORM.png",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_alb.png",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_nor.png",
+  "simready_usd/Textures/T_ConveyorBelt_A01_Trim_Albedo.png",
+  "simready_usd/Textures/T_ConveyorBelt_A01_Trim_Normal.png",
+  "simready_usd/Textures/T_ConveyorBelt_A01_Trim_ORM.png",
+  "simready_usd/Textures/T_ConveyorsBelt_A01_Decal_Albedo.png",
+  "simready_usd/Textures/t_metal_painted_gray_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_painted_gray_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_painted_gray_a01_tile_orm.png",
+  "simready_usd/Textures/t_metal_steelScratched_a01_alb.png",
+  "simready_usd/Textures/t_metal_steelScratched_a01_nor.png",
+  "simready_usd/Textures/t_metal_steelScratched_a01_orm.png",
+  "simready_usd/Textures/tile_grey_plastic_a01_alb.png",
+  "simready_usd/Textures/tile_grey_plastic_a01_nor.png",
+  "simready_usd/Textures/tile_grey_plastic_a01_orm.png",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/payloads/materials/OmniPBR.mdl",
+  "simready_usd/payloads/materials/OmniPBRBase.mdl",
+  "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl",
+  "simready_usd/runnables/physics/mujoco.usd",
+  "simready_usd/runnables/physics/newton.usd",
+  "simready_usd/runnables/physics/physx.usd",
+  "simready_usd/sm_warehouse_conveyorBelt_a20_01.usda",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "warehouse_conveyorBelt_a20 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/warehouse_conveyorBelt_a20"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/warehouse_conveyorBelt_a20"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl", "simready_usd/payloads/materials/OmniPBRBase.mdl", "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+collision_filter_basis = "Excluded 69 non-adjacent link pairs with overlapping collision solids at the rest pose (inscribed radius > 0.1 micrometre): [[\"part_roller_01_obj_00\", \"part_roller_02_obj_00\"], [\"part_roller_02_obj_00\", \"part_roller_03_obj_00\"], [\"part_roller_03_obj_00\", \"part_roller_04_obj_00\"], [\"part_roller_04_obj_00\", \"part_roller_05_obj_00\"], [\"part_roller_05_obj_00\", \"part_roller_06_obj_00\"], [\"part_roller_06_obj_00\", \"part_roller_07_obj_00\"], [\"part_roller_06_obj_01\", \"part_roller_07_obj_01\"], [\"part_roller_07_obj_00\", \"part_roller_08_obj_00\"], [\"part_roller_07_obj_01\", \"part_roller_08_obj_01\"], [\"part_roller_08_obj_00\", \"part_roller_09_obj_00\"], [\"part_roller_09_obj_00\", \"part_roller_10_obj_00\"], [\"part_roller_09_obj_01\", \"part_roller_10_obj_01\"], [\"part_roller_10_obj_00\", \"part_roller_11_obj_00\"], [\"part_roller_10_obj_01\", \"part_roller_11_obj_01\"], [\"part_roller_11_obj_00\", \"part_roller_12_obj_00\"], [\"part_roller_11_obj_01\", \"part_roller_12_obj_01\"], [\"part_roller_12_obj_00\", \"part_roller_13_obj_00\"], [\"part_roller_12_obj_01\", \"part_roller_13_obj_01\"], [\"part_roller_13_obj_00\", \"part_roller_14_obj_00\"], [\"part_roller_13_obj_01\", \"part_roller_14_obj_01\"], [\"part_roller_14_obj_00\", \"part_roller_15_obj_00\"], [\"part_roller_14_obj_01\", \"part_roller_15_obj_01\"], [\"part_roller_15_obj_00\", \"part_roller_16_obj_00\"], [\"part_roller_15_obj_01\", \"part_roller_16_obj_01\"], [\"part_roller_16_obj_00\", \"part_roller_17_obj_00\"], [\"part_roller_16_obj_01\", \"part_roller_17_obj_01\"], [\"part_roller_17_obj_00\", \"part_roller_18_obj_00\"], [\"part_roller_17_obj_01\", \"part_roller_18_obj_01\"], [\"part_roller_18_obj_00\", \"part_roller_19_obj_00\"], [\"part_roller_19_obj_00\", \"part_roller_20_obj_00\"], [\"part_roller_20_obj_00\", \"part_roller_21_obj_00\"], [\"part_roller_20_obj_01\", \"part_roller_21_obj_01\"], [\"part_roller_21_obj_00\", \"part_roller_22_obj_00\"], [\"part_roller_22_obj_00\", \"part_roller_23_obj_00\"], [\"part_roller_23_obj_00\", \"part_roller_24_obj_00\"], [\"part_roller_24_obj_00\", \"part_roller_25_obj_00\"], [\"part_roller_25_obj_00\", \"part_roller_26_obj_00\"], [\"part_roller_26_obj_00\", \"part_roller_27_obj_00\"], [\"part_roller_27_obj_00\", \"part_roller_28_obj_00\"], [\"part_roller_28_obj_00\", \"part_roller_29_obj_00\"], [\"part_roller_29_obj_00\", \"part_roller_30_obj_00\"], [\"part_roller_30_obj_00\", \"part_roller_31_obj_00\"], [\"part_roller_31_obj_00\", \"part_roller_32_obj_00\"], [\"part_roller_32_obj_00\", \"part_roller_33_obj_00\"], [\"part_roller_33_obj_00\", \"part_roller_34_obj_00\"], [\"part_roller_34_obj_00\", \"part_roller_35_obj_00\"], [\"part_roller_35_obj_00\", \"part_roller_36_obj_00\"], [\"part_roller_36_obj_00\", \"part_roller_37_obj_00\"], [\"part_roller_37_obj_00\", \"part_roller_38_obj_00\"], [\"part_roller_38_obj_00\", \"part_roller_39_obj_00\"], [\"part_roller_39_obj_00\", \"part_roller_40_obj_00\"], [\"part_roller_40_obj_00\", \"part_roller_41_obj_00\"], [\"part_roller_41_obj_00\", \"part_roller_42_obj_00\"], [\"part_roller_42_obj_00\", \"part_roller_43_obj_00\"], [\"part_roller_43_obj_00\", \"part_roller_44_obj_00\"], [\"part_roller_44_obj_00\", \"part_roller_45_obj_00\"], [\"part_roller_45_obj_00\", \"part_roller_46_obj_00\"], [\"part_roller_46_obj_00\", \"part_roller_47_obj_00\"], [\"part_roller_47_obj_00\", \"part_roller_48_obj_00\"], [\"part_roller_48_obj_00\", \"part_roller_49_obj_00\"], [\"part_roller_49_obj_00\", \"part_roller_50_obj_00\"], [\"part_roller_50_obj_00\", \"part_roller_51_obj_00\"], [\"part_roller_51_obj_00\", \"part_roller_52_obj_00\"], [\"part_roller_52_obj_00\", \"part_roller_53_obj_00\"], [\"part_roller_53_obj_00\", \"part_roller_54_obj_00\"], [\"part_roller_54_obj_00\", \"part_roller_55_obj_00\"], [\"part_roller_55_obj_00\", \"part_roller_56_obj_00\"], [\"part_roller_56_obj_00\", \"part_roller_57_obj_00\"], [\"part_roller_57_obj_00\", \"part_roller_58_obj_00\"]]. Filtered parts may pass through one another when moved."
+author = "UniEnv"
+mass_kg = 468.6151085328311
+mass_basis = "Positive source masses kept. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem."
+collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
+joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "conveyor junction"
+noun_aliases = ["roller conveyor"]
+language_annotations = ["conveyor junction", "angled roller junction", "silver roller track with a diagonal branch on a gray metal frame"]
+
+[metadata.part_nouns]
+"part_roller_01_obj_00" = "roller"
+"part_roller_01_obj_01" = "roller"
+"part_roller_02_obj_00" = "roller"
+"part_roller_02_obj_01" = "roller"
+"part_roller_03_obj_00" = "roller"
+"part_roller_03_obj_01" = "roller"
+"part_roller_04_obj_00" = "roller"
+"part_roller_04_obj_01" = "roller"
+"part_roller_05_obj_00" = "roller"
+"part_roller_05_obj_01" = "roller"
+"part_roller_06_obj_00" = "roller"
+"part_roller_06_obj_01" = "roller"
+"part_roller_07_obj_00" = "roller"
+"part_roller_07_obj_01" = "roller"
+"part_roller_08_obj_00" = "roller"
+"part_roller_08_obj_01" = "roller"
+"part_roller_09_obj_00" = "roller"
+"part_roller_09_obj_01" = "roller"
+"part_roller_10_obj_00" = "roller"
+"part_roller_10_obj_01" = "roller"
+"part_roller_11_obj_00" = "roller"
+"part_roller_11_obj_01" = "roller"
+"part_roller_12_obj_00" = "roller"
+"part_roller_12_obj_01" = "roller"
+"part_roller_13_obj_00" = "roller"
+"part_roller_13_obj_01" = "roller"
+"part_roller_14_obj_00" = "roller"
+"part_roller_14_obj_01" = "roller"
+"part_roller_15_obj_00" = "roller"
+"part_roller_15_obj_01" = "roller"
+"part_roller_16_obj_00" = "roller"
+"part_roller_16_obj_01" = "roller"
+"part_roller_17_obj_00" = "roller"
+"part_roller_17_obj_01" = "roller"
+"part_roller_18_obj_00" = "roller"
+"part_roller_18_obj_01" = "roller"
+"part_roller_19_obj_00" = "roller"
+"part_roller_19_obj_01" = "roller"
+"part_roller_20_obj_00" = "roller"
+"part_roller_20_obj_01" = "roller"
+"part_roller_21_obj_00" = "roller"
+"part_roller_21_obj_01" = "roller"
+"part_roller_22_obj_00" = "roller"
+"part_roller_22_obj_01" = "roller"
+"part_roller_23_obj_00" = "roller"
+"part_roller_23_obj_01" = "roller"
+"part_roller_24_obj_00" = "roller"
+"part_roller_24_obj_01" = "roller"
+"part_roller_25_obj_00" = "roller"
+"part_roller_25_obj_01" = "roller"
+"part_roller_26_obj_00" = "roller"
+"part_roller_26_obj_01" = "roller"
+"part_roller_27_obj_00" = "roller"
+"part_roller_27_obj_01" = "roller"
+"part_roller_28_obj_00" = "roller"
+"part_roller_28_obj_01" = "roller"
+"part_roller_29_obj_00" = "roller"
+"part_roller_29_obj_01" = "roller"
+"part_roller_30_obj_00" = "roller"
+"part_roller_30_obj_01" = "roller"
+"part_roller_31_obj_00" = "roller"
+"part_roller_31_obj_01" = "roller"
+"part_roller_32_obj_00" = "roller"
+"part_roller_32_obj_01" = "roller"
+"part_roller_33_obj_00" = "roller"
+"part_roller_33_obj_01" = "roller"
+"part_roller_34_obj_00" = "roller"
+"part_roller_35_obj_00" = "roller"
+"part_roller_36_obj_00" = "roller"
+"part_roller_37_obj_00" = "roller"
+"part_roller_38_obj_00" = "roller"
+"part_roller_39_obj_00" = "roller"
+"part_roller_40_obj_00" = "roller"
+"part_roller_41_obj_00" = "roller"
+"part_roller_42_obj_00" = "roller"
+"part_roller_43_obj_00" = "roller"
+"part_roller_44_obj_00" = "roller"
+"part_roller_45_obj_00" = "roller"
+"part_roller_46_obj_00" = "roller"
+"part_roller_47_obj_00" = "roller"
+"part_roller_48_obj_00" = "roller"
+"part_roller_49_obj_00" = "roller"
+"part_roller_50_obj_00" = "roller"
+"part_roller_51_obj_00" = "roller"
+"part_roller_52_obj_00" = "roller"
+"part_roller_53_obj_00" = "roller"
+"part_roller_54_obj_00" = "roller"
+"part_roller_55_obj_00" = "roller"
+"part_roller_56_obj_00" = "roller"
+"part_roller_57_obj_00" = "roller"
+"part_roller_58_obj_00" = "roller"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "Silver roller track with a diagonal branch on a gray metal frame."

@@ -1,0 +1,83 @@
+id = "objects/simready/decor_photoframe_a02"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "photo frame"
+noun_aliases = ["picture frame"]
+language_annotations = ["photo frame", "standing photo frame", "portrait frame with a thick dark gray border and a slender rear support"]
+description = "The source parts are rigidly joined and represented as one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "decor_photoframe_a02"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_metal_painted_gray_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_painted_gray_a01_tile_orm.png",
+  "simready_usd/Textures/t_miscPhotoframe_a02_alb.png",
+  "simready_usd/Textures/t_plastic_scratched_white_b01_tile_alb.png",
+  "simready_usd/Textures/t_plastic_scratched_white_b01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_scratched_white_b01_tile_orm.png",
+  "simready_usd/Textures/t_wood_paintClean_a02_tile_nor.png",
+  "simready_usd/Textures/t_wood_paintClean_a02_tile_orm.png",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/payloads/materials/OmniGlass.mdl",
+  "simready_usd/payloads/materials/OmniGlass_Opacity.mdl",
+  "simready_usd/payloads/materials/OmniPBR.mdl",
+  "simready_usd/payloads/materials/OmniPBRBase.mdl",
+  "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl",
+  "simready_usd/runnables/physics/mujoco.usd",
+  "simready_usd/runnables/physics/newton.usd",
+  "simready_usd/runnables/physics/physx.usd",
+  "simready_usd/sm_decor_photoframe_a02_01.usda",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "decor_photoframe_a02 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/decor_photoframe_a02"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/decor_photoframe_a02"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniGlass.mdl", "simready_usd/payloads/materials/OmniGlass_Opacity.mdl", "simready_usd/payloads/materials/OmniPBR.mdl", "simready_usd/payloads/materials/OmniPBRBase.mdl", "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 0.18331
+mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. glass_01_mesh_00: 0.0106 kg estimated (glass oriented solid 4.32657e-06 m³ at 2450 kg/m³; used estimate instead of source 0.31087 kg (7.185e+04 kg/m³) for open or out-of-range source); body_01_mesh_00: 0.17271 kg estimated (0.00018179834 m³ summed convex pieces × bound density 950 kg/m³ (physics_mat_m_opaque__plastic__scratched_white_b01, minimum 0.1 g); used estimate instead of source 0.57286 kg (3151 kg/m³) for open or out-of-range source)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Portrait frame with a thick dark gray border and a slender rear support."
