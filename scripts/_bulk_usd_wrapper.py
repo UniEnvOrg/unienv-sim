@@ -16,12 +16,39 @@ from _bulk_mdl import block_mdl
 from _molmospaces_surface_mass import estimate
 
 
-def _stand(stage, up, yaw):
+def _warehouse_units(original, stage, placement):
+    """The native IsaacLab loader requires metres. Never rescale source files."""
+    unit = Geom.GetStageMetersPerUnit(original)
+    if unit == 1.:
+        return
+    if unit != .01:
+        raise ValueError(f'Unexpected Warehouse units: {unit}')
+    Geom.SetStageMetersPerUnit(stage, 1.)
+    root = Geom.Xformable(placement)
+    old = root.GetOrderedXformOps()
+    scale = root.AddScaleOp(Geom.XformOp.PrecisionDouble, 'uniEnvMeters')
+    scale.Set(Gf.Vec3d(unit))
+    root.SetXformOpOrder([scale, *old], root.GetResetXformStack())
+    # Compare every mesh in SI before applying A5 yaw or grounding. Also
+    # catches resetXformStack descendants that would bypass the unit op.
+    before, after = Geom.XformCache(), Geom.XformCache()
+    for prim in original.Traverse():
+        if not prim.IsA(Geom.Mesh):
+            continue
+        wrapped = stage.GetPrimAtPath(prim.GetPath().ReplacePrefix(
+            original.GetDefaultPrim().GetPath(), placement.GetPath()))
+        src = np.asarray(before.GetLocalToWorldTransform(prim))[:, :3] * unit
+        dst = np.asarray(after.GetLocalToWorldTransform(wrapped))[:, :3]
+        if not np.allclose(src, dst, rtol=1e-8, atol=1e-9):
+            raise ValueError(f'Warehouse metric transform mismatch: {prim.GetPath()}')
+
+
+def _stand(stage, up, yaw, placement=None):
     # The THOR converter reports Z even on Y-up geometry. Use reviewed
     # collection defaults, not the layer token. Apply yaw about *standing* Z.
     standing = {'Y': Gf.Quatd(.5, .5, .5, .5), 'Z': Gf.Quatd(1.)}[up]
     rotation = Gf.Rotation(Gf.Vec3d.ZAxis(), yaw).GetQuat() * standing
-    root = Geom.Xformable(stage.GetDefaultPrim())
+    root = Geom.Xformable(placement or stage.GetDefaultPrim())
     old = root.GetOrderedXformOps()
     orient = root.AddOrientOp(Geom.XformOp.PrecisionDouble, 'uniEnvStanding')
     orient.Set(rotation)
@@ -263,7 +290,13 @@ def _contact(stage, material):
             UsdShade.MaterialBindingAPI.Apply(p).Bind(mat, materialPurpose='physics')
 
 
-def _distribute(ir, category, base):
+def _density_screen(mass, volume, material):
+    # SimReady D-/D+ density screen on summed convex volumes, ±10%.
+    high = 10000 if material in ('steel', 'aluminium') else 3000
+    return volume > 0 and 27 <= mass / volume <= high * 1.1
+
+
+def _distribute(ir, category, base, csv_mass=None):
     name = category['material']
     density = material_class(name).density
     lo, hi = category['mass_kg_range']
@@ -288,9 +321,25 @@ def _distribute(ir, category, base):
     if not math.isfinite(raw) or raw <= 0:
         raise ValueError('No usable mass geometry')
     total = float(min(hi, max(lo, raw)))
+    screen = {}
+    if csv_mass is not None and math.isfinite(csv_mass) and csv_mass > 0:
+        from scipy.spatial import ConvexHull
+        volume = 0.
+        for link in ir.links:
+            for geom in link.collisions:
+                vertices = getattr(geom.geometry, 'vertices', ())
+                if not len(vertices):
+                    raise ValueError('Expected mesh for Warehouse mass screen')
+                points = np.asarray(vertices)
+                if np.linalg.matrix_rank(points - points.mean(axis=0)) == 3:
+                    volume += ConvexHull(points).volume
+        used = _density_screen(csv_mass, volume, name)
+        screen.update(source_mass_kg=csv_mass, hull_volume_m3=volume, source_mass_used=used)
+        if used:
+            total = csv_mass
     scale = total if category['shell'] else total / raw
     scaled = {k: (m * scale, c, I * scale) for k, (m, c, I) in parts.items()}
-    return scaled, dict(mass_kg=total, unclamped_kg=float(raw),
+    return scaled, dict(**screen, mass_kg=total, unclamped_kg=float(raw),
                         mass_distribution=f'{distribution}; estimate at {density:g} kg/m³, normalized to assembly mass.')
 
 
@@ -317,7 +366,7 @@ def _thicken_shell(moments, mass, meters):
     return True
 
 
-def _physics(stage, path, category):
+def _physics(stage, path, category, csv_mass=None, placement=None):
     # Read the composed stage, not the file import which rebases a lone
     # dynamic link onto the model origin. Author SI integrals in link space.
     ir = read_stage(stage)
@@ -328,10 +377,14 @@ def _physics(stage, path, category):
     if not collisions:
         raise ValueError('no-collider')
     bottom = min(float(points[:, 2].min()) for points in collisions.values())
-    offset = stage.GetDefaultPrim().GetAttribute('xformOp:translate:uniEnvBase')
+    placement = placement or stage.GetDefaultPrim()
+    offset = placement.GetAttribute('xformOp:translate:uniEnvBase')
     x, y, _ = offset.Get()
     offset.Set(Gf.Vec3d(x, y, -bottom / Geom.GetStageMetersPerUnit(stage)))
-    parts, result = _distribute(ir, category, path.parent)
+    if placement != stage.GetDefaultPrim():
+        # Static fixture: the standing transform is inside the link frame.
+        ir = read_stage(stage)
+    parts, result = _distribute(ir, category, path.parent, csv_mass)
     result['collision_filter_basis'] = _home_filters(stage, ir)
     cache = Geom.XformCache()
     meters = Geom.GetStageMetersPerUnit(stage)
@@ -397,7 +450,12 @@ def _unique_joint_names(stage):
     return renamed
 
 
-def _check_colliders(stage):
+def _check_colliders(stage, *, dynamic=False):
+    if dynamic and not any(p.HasAPI(Physics.RigidBodyAPI)
+                           and Physics.RigidBodyAPI(p).GetRigidBodyEnabledAttr().Get()
+                           and not Physics.RigidBodyAPI(p).GetKinematicEnabledAttr().Get()
+                           for p in stage.Traverse()):
+        raise ValueError('no-collider: no dynamic owner')
     # A nested body's collider cannot stand in for its parent's.
     owners = set()
     for p in stage.Traverse():
@@ -412,26 +470,57 @@ def _check_colliders(stage):
             raise ValueError(f'no-collider: {p.GetPath()}')
 
 
-def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=None):
+def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=None, warehouse=None):
     original = Usd.Stage.Open(str(source))
     if original.GetCompositionErrors() or not original.GetDefaultPrim():
         raise ValueError('Invalid USD composition or default prim')
     stage = Usd.Stage.CreateNew(str(path))
     layer = stage.GetRootLayer()
-    layer.subLayerPaths = ['./source/' + source.name]
-    layer.defaultPrim = original.GetDefaultPrim().GetName()
+    static = warehouse is not None and category['kind'] == 'fixture'
+    if static:
+        # The native static scene root is also the IR link frame. Keep it
+        # identity and apply units, yaw and grounding to the reference below.
+        stage.SetDefaultPrim(Geom.Xform.Define(stage, '/UniEnv').GetPrim())
+        placement = Geom.Xform.Define(stage, '/UniEnv/Source').GetPrim()
+        placement.GetReferences().AddReference('./source/' + source.name)
+    else:
+        layer.subLayerPaths = ['./source/' + source.name]
+        layer.defaultPrim = original.GetDefaultPrim().GetName()
+        placement = stage.GetDefaultPrim()
     Geom.SetStageUpAxis(stage, Geom.Tokens.z)
     Geom.SetStageMetersPerUnit(stage, Geom.GetStageMetersPerUnit(original))
     Physics.SetStageKilogramsPerUnit(stage, Physics.GetStageKilogramsPerUnit(original))
-    _stand(stage, up, yaw)
+    if warehouse is not None:
+        _warehouse_units(original, stage, placement)
+    _stand(stage, up, yaw, placement)
     changes = dict(source_up=up, yaw_deg=yaw, drives_removed=_passive(stage))
     changes.update(_orient_joints(stage, thor))
     renamed = _unique_joint_names(stage)
     if renamed:
         changes['renamed_joints'] = renamed
     count = 0
+    if warehouse is not None:
+        changes['source_meters_per_unit'] = Geom.GetStageMetersPerUnit(original)
+    dynamic = warehouse is not None and category['kind'] == 'object'
+    if warehouse is not None:
+        if any(p.HasAPI(Physics.RigidBodyAPI) or p.IsA(Physics.Joint) for p in stage.Traverse()):
+            raise ValueError('Expected static Warehouse source')
+        root = stage.GetDefaultPrim()
+        root.SetDisplayName(root.GetDisplayName() or root.GetName())
+        root.SetCustomDataByKey("unienvSimLink", True)
+        for site in warehouse.removed:
+            relative = site.removeprefix('/RootNode/')
+            stage.OverridePrim(placement.GetPath().AppendPath(relative)).GetReferences().SetReferences([])
+        if dynamic:
+            Physics.RigidBodyAPI.Apply(stage.GetDefaultPrim()).CreateRigidBodyEnabledAttr(True)
+        else:
+            # Give the static geometry an actual link for the mass integrals,
+            # not the USD pseudo-root. MassAPI does not enable dynamics.
+            Physics.MassAPI.Apply(stage.GetDefaultPrim())
+            stage.GetDefaultPrim().SetCustomDataByKey("unienvSimSceneRoot", True)
     if not thor:
-        changes.update(_repair_artvip_joints(stage))
+        if warehouse is None:
+            changes.update(_repair_artvip_joints(stage))
         # Record selectors relative to the USD pseudo-root: absolute paths
         # would be ambiguous with host filesystem paths in attribution.
         blocked, origins = block_mdl(stage, source.parent.resolve(), mdl_assets or {})
@@ -441,7 +530,12 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
             changes['blocked_mdl_outputs'] = [p.removeprefix('/') for p in blocked]
         stats = {}
         try:
-            replaced, count, slabs, baked = replace_colliders(stage, stats=stats)
+            static_slabs = ()
+            if warehouse is not None:
+                from _bulk_warehouse import planar_colliders
+                static_slabs = planar_colliders(stage, stats)
+            replaced, count, slabs, baked = replace_colliders(
+                stage, stats=stats, static_slabs=static_slabs, static_frame=placement)
         finally:
             # Keep measurements from processed parts even if a later
             # part fails volume validation or decomposition.
@@ -450,11 +544,11 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
         changes.update(stats)
         if replaced:
             changes['disabled_colliders'] = [p.removeprefix('/') for p in replaced]
-    _check_colliders(stage)
+    _check_colliders(stage, dynamic=dynamic)
     material = material_class(category['material'])
     _contact(stage, material)
     layer.Save()
-    physics = _physics(stage, path, category)
+    physics = _physics(stage, path, category, warehouse.csv_mass if warehouse else None, placement)
     if count:
         basis = []
         planar = sum(slabs.values())

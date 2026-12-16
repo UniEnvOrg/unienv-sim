@@ -151,7 +151,7 @@ def _tiles(path):
     return tiles
 
 
-def _inputs(material, root):
+def _inputs(material, root, default_uv=None):
     """Collect both Preview and MDL asset fields, keyed by the authored layer site."""
     sites, readers, fallbacks = {}, set(), {}
     for p in Usd.PrimRange(material, Usd.TraverseInstanceProxies()):
@@ -193,12 +193,14 @@ def _inputs(material, root):
                 and fb.Get() is not None
             ):
                 fallbacks[path] = tuple(fb.Get())
+    if not readers and default_uv:
+        readers.add(default_uv)
     if len(readers) != 1 or not all(readers):
         raise Hold("udim: expected one named UV set")
     return sites, readers.pop(), fallbacks
 
 
-def _materials(stage, root):
+def _materials(stage, root, default_uv=None):
     materials = {}
     for p in stage.Traverse(Usd.TraverseInstanceProxies()):
         if not p.IsA(UsdShade.Material):
@@ -211,7 +213,7 @@ def _materials(stage, root):
             if a.GetTypeName() == Sdf.ValueTypeNames.Asset and a.Get()
         ):
             continue
-        sites, uv, fallbacks = _inputs(p, root)
+        sites, uv, fallbacks = _inputs(p, root, default_uv)
         channels = {
             path: _tiles(path)
             for path in sorted(set(sites.values()))
@@ -345,7 +347,7 @@ def _write_maps(materials, dest, workers):
     return changes
 
 
-def build(source, entry, dest, *, workers=1):
+def build(source, entry, dest, *, workers=1, default_uv=None):
     """Create the derivatives for a screened source, leaving all other layers pinned.
 
     The caller supplies the package-relative USD entry point and a new, empty
@@ -368,7 +370,7 @@ def build(source, entry, dest, *, workers=1):
     stage = Usd.Stage.Open(str(source / entry))
     if stage.GetCompositionErrors() or not stage.GetDefaultPrim():
         raise Hold("udim: incomplete USD composition")
-    materials = _materials(stage, source)
+    materials = _materials(stage, source, default_uv)
     wrapper = Usd.Stage.CreateInMemory()
     wrapper.SetDefaultPrim(wrapper.OverridePrim(stage.GetDefaultPrim().GetPath()))
     UsdGeom.SetStageUpAxis(wrapper, UsdGeom.GetStageUpAxis(stage))

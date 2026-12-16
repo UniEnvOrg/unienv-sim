@@ -106,3 +106,17 @@ trash_can = { kind = "object", noun = "trash can", material = "abs", mass_kg_ran
 wardrobe = { kind = "fixture", noun = "wardrobe", material = "laminate", mass_kg_range = [20, 300], shell = true }
 washing_machine = { kind = "fixture", noun = "washing machine", material = "steel", mass_kg_range = [25, 130], shell = true }
 water_dispenser = { kind = "fixture", noun = "water dispenser", material = "steel", mass_kg_range = [4, 60], shell = true }
+
+[warehouse]
+spray_bottle = { kind = "object", noun = "spray bottle", material = "abs", mass_kg_range = [0.03, 1.5], shell = true }
+acrylic_paint = { kind = "object", noun = "paint jar", material = "abs", mass_kg_range = [0.01, 0.5], shell = true }
+gouache_paint = { kind = "object", noun = "paint jar", material = "abs", mass_kg_range = [0.01, 0.5], shell = true }
+paint_tube = { kind = "object", noun = "paint tube", material = "abs", mass_kg_range = [0.005, 0.3], shell = true }
+marker_pen = { kind = "object", noun = "marker", material = "abs", mass_kg_range = [0.005, 1], shell = true }
+cork = { kind = "object", noun = "cork", material = "wood", mass_kg_range = [0.001, 0.2], shell = false }
+cutting_tool = { kind = "object", noun = "box cutter", material = "abs", mass_kg_range = [0.01, 0.5], shell = false }
+scissors = { kind = "object", noun = "scissors", material = "steel", mass_kg_range = [0.02, 0.4], shell = false }
+duct_tape = { kind = "object", noun = "duct tape", material = "fabric", mass_kg_range = [0.02, 1], shell = false }
+hand_truck = { kind = "object", noun = "hand truck", material = "steel", mass_kg_range = [5, 30], shell = true }
+signage = { kind = "fixture", noun = "specification sign", material = "abs", mass_kg_range = [0.5, 10], shell = true }
+crate = { kind = "object", noun = "crate", material = "wood", mass_kg_range = [8, 200], shell = true }

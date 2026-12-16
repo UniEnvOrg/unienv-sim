@@ -1,4 +1,4 @@
-"""Portable preview networks for ArtVIP materials. Never load an MDL module."""
+"""Portable preview networks for ArtVIP and Warehouse materials. Never load an MDL module."""
 from pathlib import Path
 import tomllib
 
@@ -110,7 +110,10 @@ def block_mdl(stage, root, assets):
                 raise ValueError(f'mdl-only: {path}')
             module = _module(mdl, root, assets)
             inputs = {i.GetBaseName(): value for i in mdl.GetInputs() if (value := i.Get()) is not None}
-            if module == 'OmniGlass.mdl' or (module in OMNI and inputs):
+            if isinstance(module, dict):
+                values, textures = _omni('OmniPBR.mdl', {**module, **inputs}, root)
+                origin = 'omnipbr-wrapper'
+            elif module == 'OmniGlass.mdl' or (module in OMNI and inputs):
                 values, textures = _omni(module, inputs, root)
                 origin = 'omnipbr-inputs' if inputs else 'omniglass-defaults'
             elif module and module.endswith('.mdl') and module[:-4] in PRESETS:

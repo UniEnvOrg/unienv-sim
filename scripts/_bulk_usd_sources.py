@@ -1,4 +1,4 @@
-"""Pinned, local-only USD closures for the two bulk intake adapters."""
+"""Pinned, local-only USD closures for the bulk intake adapters."""
 from dataclasses import dataclass, field
 import gzip
 from hashlib import sha256
@@ -92,7 +92,7 @@ class Source:
     mdl_assets: dict = field(default_factory=dict)
 
 
-def scrub(path, *, mdl_assets=None):
+def scrub(path, *, mdl_assets=None, full_paths=False):
     """Remove script and MDL source references before resolving any layer dependencies."""
     from pxr import Sdf
     layer = Sdf.Layer.FindOrOpen(str(path))
@@ -110,7 +110,7 @@ def scrub(path, *, mdl_assets=None):
                 raise ValueError('Unexpected MDL source property')
             mdl.append(prop.default.path)
             if mdl_assets is not None:
-                mdl_assets[str(prop.owner.path)] = PurePosixPath(prop.default.path).name
+                mdl_assets[str(prop.owner.path)] = prop.default.path if full_paths else PurePosixPath(prop.default.path).name
             prop.owner.RemoveProperty(prop)
             continue
         if key.name != 'omni:scripting:scripts' or not isinstance(prop, Sdf.AttributeSpec):
@@ -134,7 +134,7 @@ def local_path(folder, parent, ref):
     return dest
 
 
-def closure(root, fetch=None):
+def closure(root, fetch=None, *, expand=None):
     """Check arcs one layer at a time *before* allowing USD to resolve anything.
 
     Only fetch dependencies under the selected directory. USD's composed closure
@@ -159,7 +159,12 @@ def closure(root, fetch=None):
             refs = set(_mdl_modules(path))
         else:
             continue
-        pending.extend(local_path(folder, path.parent, ref) for ref in sorted(refs))
+        for ref in sorted(refs):
+            dest = local_path(folder, path.parent, ref)
+            if expand and '<UDIM>' in dest.name:
+                pending.extend(expand(dest))
+            else:
+                pending.append(dest)
     layers, files, missing = UsdUtils.ComputeAllDependencies(Sdf.AssetPath(str(root)))
     resolved = {Path(p).resolve() for p in [*files, *(layer.realPath for layer in layers)]}
     if missing or not resolved <= seen:

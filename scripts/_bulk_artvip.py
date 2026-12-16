@@ -1,4 +1,4 @@
-"""ArtVIP-only wrapper edits for portable materials and dynamic collision."""
+"""Bulk USD wrapper edits for portable materials and dynamic collision."""
 import numpy as np
 from pxr import UsdGeom as Geom, UsdPhysics as Physics, Vt
 
@@ -100,11 +100,8 @@ def _slab(points, faces, origin, basis, metric, stats):
     return pieces
 
 
-def _collider(mesh, link, cache, approx, stats):
-    """Convert the collision mesh, including any intervening Xforms, to link space."""
-    import trimesh
+def collision_topology(mesh):
     prim = mesh.GetPrim()
-    matrix = np.asarray(cache.GetLocalToWorldTransform(prim) * cache.GetLocalToWorldTransform(link).GetInverse())
     points = np.asarray(mesh.GetPointsAttr().Get(), dtype=float)
     counts = np.asarray(mesh.GetFaceVertexCountsAttr().Get())
     indices = np.asarray(mesh.GetFaceVertexIndicesAttr().Get())
@@ -113,6 +110,15 @@ def _collider(mesh, link, cache, approx, stats):
             counts.sum() != indices.size or min(counts) < 3 or min(indices) < 0 or max(indices) >= len(points)
             or mesh.GetHoleIndicesAttr().Get()):
         raise ValueError(f'Invalid collision topology: {prim.GetPath()}')
+    return points, counts, indices
+
+
+def _collider(mesh, link, cache, approx, stats):
+    """Convert the collision mesh, including any intervening Xforms, to link space."""
+    import trimesh
+    prim = mesh.GetPrim()
+    matrix = np.asarray(cache.GetLocalToWorldTransform(prim) * cache.GetLocalToWorldTransform(link).GetInverse())
+    points, counts, indices = collision_topology(mesh)
     # A single negative axis is factored into three negative meshScale
     # entries by UsdPhysics. Bake the full mesh-to-body map into vertices;
     # Newton then imports a collider with identity local scale.
@@ -174,7 +180,7 @@ def _pieces(shape):
         yield hull
 
 
-def replace_colliders(stage, *, stats=None):
+def replace_colliders(stage, *, stats=None, static_slabs=(), static_frame=None):
     if stats is None:
         stats = {}
     cache = Geom.XformCache()
@@ -187,10 +193,13 @@ def replace_colliders(stage, *, stats=None):
         while link and not link.HasAPI(Physics.RigidBodyAPI):
             link = link.GetParent()
         if not link:
-            continue
-        body = Physics.RigidBodyAPI(link)
-        if not body.GetRigidBodyEnabledAttr().Get() or body.GetKinematicEnabledAttr().Get():
-            continue
+            if prim not in static_slabs:
+                continue
+            link = static_frame or stage.GetDefaultPrim()
+        else:
+            body = Physics.RigidBodyAPI(link)
+            if not body.GetRigidBodyEnabledAttr().Get() or body.GetKinematicEnabledAttr().Get():
+                continue
         approx = prim.GetAttribute('physics:approximation').Get() or 'none'
         result = _collider(Geom.Mesh(prim), link, cache, approx, stats)
         if result is not None:

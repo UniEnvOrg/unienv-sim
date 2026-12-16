@@ -3,3 +3,11 @@
 [molmospaces]
 # Example syntax: ikea_foo = { up = "Z", yaw = 90 }
 [artvip]
+
+[warehouse]
+# Nozzle, load end and printed face respectively face -Y in source.
+sm_cleaning_bottle_spray_a01_simready_01 = { yaw = 90 }
+sm_convertiblesteelhandtruck_a02_red_01_physics = { yaw = 90 }
+sm_rackspecificationtable_a01_01_physics = { yaw = 90 }
+# The paint name, not the barcode, faces +Y in source.
+sm_paint_container_jar_blue_b01_simready_01 = { yaw = -90 }

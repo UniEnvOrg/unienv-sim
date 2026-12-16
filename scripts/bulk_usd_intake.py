@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare bulk THOR or ArtVIP packages, without staging or publishing.
+"""Prepare bulk THOR, Warehouse or ArtVIP packages, without staging or publishing.
 
 --ids is a text file of source IDs, one per line. Use a scratch --out:
 its library/ and intake/ are the corresponding inputs to `stage`. Initial
@@ -25,10 +25,11 @@ from unienv_sim.assets.convert import AssetError
 from _bulk_artvip import reflected_sites
 from _bulk_usd_sources import ArtVIP, Pins, Thor
 from _bulk_usd_wrapper import normalize
+from _bulk_warehouse import Warehouse, REPO, package_name
 
 HERE = Path(__file__).resolve().parent
 LIBRARY = HERE.parent / 'library'
-ADAPTERS = {'molmospaces': Thor, 'artvip': ArtVIP}
+ADAPTERS = {'molmospaces': Thor, 'artvip': ArtVIP, 'warehouse': Warehouse}
 
 
 def thor_family(name, categories):
@@ -58,13 +59,16 @@ def _toml(path, identity, sections):
 
 def author(directory, package, name, family, category, source, frame, review, *, report=None):
     kind, collection, _ = package.split('/')
+    if collection == 'simready':
+        collection = 'warehouse'
     thor = collection == 'molmospaces'
     up = frame.get('up', 'Y' if thor else 'Z')
     yaw = float(frame.get('yaw', 0))
     if not math.isfinite(yaw) or up not in ('Y', 'Z'):
         raise ValueError('Invalid frame correction')
     edits, physics = normalize(source.root, directory / 'asset.usda', category, thor=thor, up=up, yaw=yaw,
-                               mdl_assets=source.mdl_assets, report=report)
+                               mdl_assets=source.mdl_assets, report=report,
+                               warehouse=source if collection == 'warehouse' else None)
     origins = edits.pop('mdl_preview_from', {})
     renamed = edits.pop('renamed_joints', {})
     mass_method = 'shell' if category['shell'] else 'solid'
@@ -77,6 +81,37 @@ def author(directory, package, name, family, category, source, frame, review, *,
         text = (f'MolmoSpaces THOR {name}. Model(s) by the Allen Institute for AI (Ai2), CC BY 4.0. '
                 'Converter filesystem metadata removed. ')
         terms = 'https://creativecommons.org/licenses/by/4.0/legalcode.en'
+    elif collection == 'warehouse':
+        repo = REPO
+        license_id = 'CC-BY-4.0'
+        terms = 'https://creativecommons.org/licenses/by/4.0/legalcode.en'
+        text = ('NVIDIA Physical AI SimReady Warehouse OpenUSD Dataset, NVIDIA Corporation, CC BY 4.0. '
+                'UniEnv authored a standing wrapper, inertia and dry contact. ')
+        if edits['source_meters_per_unit'] == .01:
+            text += 'Units normalised to metres in the wrapper (0.01 scale); source layers unchanged by unit conversion. '
+        if kind == 'objects':
+            text += 'Enabled rigid body dynamics. '
+        if physics.get('source_mass_used'):
+            physics['mass_basis'] = 'Warehouse CSV, screened against summed convex hull volume'
+            text += 'CSV mass. '
+        else:
+            text += 'Estimated mass. '
+        if edits.get('backed_planar_colliders'):
+            text += 'Planar decal collider disabled; backing panel collider retained. '
+        if source.removed:
+            text += ('Source physics material references an online library not covered by the dataset; '
+                     'default contact material used. ')
+            edits['removed_physics_references'] = [f'{p[1:]}: {url}' for p, url in source.removed.items()]
+        edits['layer_sha256'] = source.hashes
+        if source.scripts:
+            text += 'Omniverse scripting properties removed. '
+        if source.mdl_paths:
+            if not edits.get('blocked_mdl_outputs'):
+                raise ValueError('mdl-only: no material fallback')
+            edits['mdl_paths_removed'] = source.mdl_paths
+            text += 'MDL references removed; materials approximated by UsdPreviewSurface. '
+        if source.atlas:
+            text += source.atlas + ' '
     else:
         repo = 'X-Humanoid/ArtVIP'
         license_id = 'Apache-2.0'
@@ -99,14 +134,16 @@ def author(directory, package, name, family, category, source, frame, review, *,
         copyfile(LIBRARY / 'fixtures/artvip/cabinet_4/LICENSE', directory / 'LICENSE')
         notices.append('LICENSE')
         terms = 'See LICENSE.'
-    text += ('UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, '
-             'inertia and dry contact. ')
+    if collection != 'warehouse':
+        text += ('UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, '
+                 'inertia and dry contact. ')
     if renamed:
         text += 'Wrapper edits: duplicate joint names made unique. '
     if 'disabled_colliders' in edits:
         text += 'Original visual geometry retained. ' + physics['collision_basis'] + '.'
     else:
-        text += 'Original visual and collider geometry retained.'
+        text += ('Original visual and remaining collider geometry retained.' if edits.get('backed_planar_colliders')
+                 else 'Original visual and collider geometry retained.')
     if physics.get('inertia_notes'):
         text += ' ' + '; '.join(physics['inertia_notes']) + '.'
     (directory / 'NOTICE').write_text(f'{text}\nSource: {source.url}\n{terms}\n', encoding='utf-8')
@@ -146,8 +183,10 @@ def author(directory, package, name, family, category, source, frame, review, *,
     return result
 
 
-def prepare(collection, ids, out, pins=None, reviews=None):
-    adapter = ADAPTERS[collection]()
+def prepare(collection, ids, out, pins=None, reviews=None, *, mirror=None):
+    if mirror and collection != 'warehouse':
+        raise ValueError('--mirror is Warehouse only')
+    adapter = Warehouse(mirror) if collection == 'warehouse' else ADAPTERS[collection]()
     categories = tomllib.loads((HERE / '_bulk_categories.toml').read_text())[collection]
     frames = tomllib.loads((HERE / '_bulk_yaw.toml').read_text())[collection]
     ids = list(ids)
@@ -163,8 +202,10 @@ def prepare(collection, ids, out, pins=None, reviews=None):
         try:
             family = (thor_family(name, categories) if collection == 'molmospaces' else adapter.entry(name)[0])
             category = categories[family]
-            group = Path(category['kind'] + 's') / collection
-            package = (group / name.replace('-', '_')).as_posix()
+            warehouse = collection == 'warehouse'
+            group = Path(category['kind'] + 's') / ('simready' if warehouse else collection)
+            slug = package_name(name, LIBRARY) if warehouse else name.replace('-', '_')
+            package = (group / slug).as_posix()
             target = out / 'library' / package
             intake = out / 'intake' / package
             if target.exists() or intake.exists():
@@ -206,9 +247,10 @@ def main():
     parser.add_argument('--out', type=Path, required=True)
     parser.add_argument('--pins', type=Path)
     parser.add_argument('--reviews', type=Path)
+    parser.add_argument('--mirror', type=Path, help='Local Warehouse snapshot at the pinned revision')
     args = parser.parse_args()
     report = prepare(args.collection, args.ids.read_text().split(), args.out, args.pins,
-                     json.loads(args.reviews.read_text()) if args.reviews else None)
+                     json.loads(args.reviews.read_text()) if args.reviews else None, mirror=args.mirror)
     if any('hold' in row for row in report.values()):
         raise SystemExit('One or more items held; see intake report')
 
