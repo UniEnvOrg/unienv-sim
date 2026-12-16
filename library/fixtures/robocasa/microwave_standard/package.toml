@@ -16,9 +16,10 @@ name = "legacy-robocasa"
 url = "hf://datasets/UniEnvOrg/unienv_genesis_collection_assets"
 rev = "2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5"
 path = "objects/robocasa/microwave_standard"
-include = ["model.xml", "visuals/image0.png", "visuals/material_0.png", "visuals/microwave2_0.obj", "visuals/microwave2_door_0.obj"]
+include = ["visuals/image0.png", "visuals/material_0.png", "visuals/microwave2_0.obj", "visuals/microwave2_door_0.obj"]
 
 [files]
+"model.xml" = "repo:model.xml"
 "LICENSE" = "repo:LICENSE"
 "NOTICE" = "repo:NOTICE"
 "visuals/material.mtl" = "repo:visuals/material.mtl"
@@ -27,11 +28,15 @@ include = ["model.xml", "visuals/image0.png", "visuals/material_0.png", "visuals
 "**" = "CC-BY-4.0"
 
 [attribution]
-text = "RoboCasa kitchen fixture, repackaged by UniEnv Genesis. Geometry and physics below are the exact pinned legacy repackaging. The legacy packager localized references and retained the authored collision geoms. A neutral OBJ material sidecar closes the dangling upstream mtllib; actual colour, texture and finishes remain bound by MJCF."
+original_model_sha256 = "03ee074d4b107da350a891a6df6f00536c025db9f78b37c5a4591e085665d34c"
+derived_model_sha256 = "d4a26a632c6554f7b5efb4465f9d140d29f7c8f35d303d4afce010cc14f638ce"
+text = "RoboCasa kitchen fixture, repackaged by UniEnv Genesis. Legacy MJCF: objects/robocasa/microwave_standard/model.xml at 2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5; derived: 13 collision proxies moved to MJCF group 3 (robosuite hides them when rendering); collision unchanged. A neutral OBJ material sidecar closes the dangling upstream mtllib; actual colour, texture and finishes remain bound by MJCF."
 source = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/tree/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/robocasa/microwave_standard"
 license_source = "https://github.com/robocasa/robocasa/blob/756598a5be52e052339bb2d957426e39015c2afb/README.md#license"
 notices = ["LICENSE", "NOTICE"]
 modified = ["model.xml", "visuals/material.mtl"]
 
 [metadata]
-language_annotations = ["furniture", "kitchen appliance", "microwave with side-hinged door"]
+noun = "microwave"
+language_annotations = ["microwave", "microwave oven", "black microwave with silver trim and a keypad on the right"]
+language_provenance = { source = "visual-review", basis = "RoboCasa legacy descriptions checked against rendered geometry and finishes." }

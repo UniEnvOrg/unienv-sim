@@ -34,4 +34,6 @@ notices = ["LICENSE", "NOTICE"]
 modified = ["meshes/panel_body_baked.obj", "meshes/panel_door_door_baked.obj", "model.xml"]
 
 [metadata]
-language_annotations = ["furniture", "kitchen cabinet", "solid kitchen cabinet filler panel"]
+noun = "panel"
+language_annotations = ["panel", "cabinet panel", "red cabinet filler panel with a pale front"]
+language_provenance = { source = "visual-review", basis = "RoboCasa legacy descriptions checked against rendered geometry and finishes." }

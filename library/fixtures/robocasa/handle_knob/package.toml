@@ -33,4 +33,6 @@ notices = ["LICENSE", "NOTICE"]
 modified = ["meshes/handle_baked.obj", "model.xml"]
 
 [metadata]
-language_annotations = ["furniture", "cabinet handle", "round metal cabinet knob"]
+noun = "knob"
+language_annotations = ["knob", "cabinet pull", "round light gray cabinet knob"]
+language_provenance = { source = "visual-review", basis = "RoboCasa legacy descriptions checked against rendered geometry and finishes." }

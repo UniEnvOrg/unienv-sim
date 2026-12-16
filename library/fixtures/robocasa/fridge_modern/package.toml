@@ -16,9 +16,10 @@ name = "legacy-robocasa"
 url = "hf://datasets/UniEnvOrg/unienv_genesis_collection_assets"
 rev = "2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5"
 path = "objects/robocasa/fridge_modern"
-include = ["model.xml", "visuals/image0.png", "visuals/image2.png", "visuals/image5.png", "visuals/material_0.png", "visuals/model_0.obj", "visuals/model_1.obj", "visuals/model_2.obj", "visuals/model_3.obj"]
+include = ["visuals/image0.png", "visuals/image2.png", "visuals/image5.png", "visuals/material_0.png", "visuals/model_0.obj", "visuals/model_1.obj", "visuals/model_2.obj", "visuals/model_3.obj"]
 
 [files]
+"model.xml" = "repo:model.xml"
 "LICENSE" = "repo:LICENSE"
 "NOTICE" = "repo:NOTICE"
 "visuals/material.mtl" = "repo:visuals/material.mtl"
@@ -27,11 +28,15 @@ include = ["model.xml", "visuals/image0.png", "visuals/image2.png", "visuals/ima
 "**" = "CC-BY-4.0"
 
 [attribution]
-text = "RoboCasa kitchen fixture, repackaged by UniEnv Genesis. Geometry and physics below are the exact pinned legacy repackaging. The legacy packager localized references and retained the authored collision geoms. Legacy mesh repairs for zero-volume native imports are retained: model_1_vis. A neutral OBJ material sidecar closes the dangling upstream mtllib; actual colour, texture and finishes remain bound by MJCF."
+original_model_sha256 = "811e449b493fbd63298f80a612fa29f41785b629a8249be88962b53a18e11175"
+derived_model_sha256 = "2c3b345c7eb9eb75acd498f9b9ad034578e28432c6b770fa3a19af23e271570f"
+text = "RoboCasa kitchen fixture, repackaged by UniEnv Genesis. Legacy MJCF: objects/robocasa/fridge_modern/model.xml at 2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5; derived: 1 collision proxies moved to MJCF group 3 (robosuite hides them when rendering); collision unchanged. Legacy mesh repairs for zero-volume native imports are retained: model_1_vis. A neutral OBJ material sidecar closes the dangling upstream mtllib; actual colour, texture and finishes remain bound by MJCF."
 source = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/tree/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/robocasa/fridge_modern"
 license_source = "https://github.com/robocasa/robocasa/blob/756598a5be52e052339bb2d957426e39015c2afb/README.md#license"
 notices = ["LICENSE", "NOTICE"]
 modified = ["model.xml", "visuals/material.mtl"]
 
 [metadata]
-language_annotations = ["furniture", "kitchen appliance", "modern refrigerator"]
+noun = "refrigerator"
+language_annotations = ["refrigerator", "fridge", "silver refrigerator with a recessed dispenser and twin vertical handles"]
+language_provenance = { source = "visual-review", basis = "RoboCasa legacy descriptions checked against rendered geometry and finishes." }

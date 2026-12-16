@@ -16,9 +16,10 @@ name = "legacy-robocasa"
 url = "hf://datasets/UniEnvOrg/unienv_genesis_collection_assets"
 rev = "2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5"
 path = "objects/robocasa/microwave_pack_1"
-include = ["model.xml", "visuals/door_0.obj", "visuals/door_1.obj", "visuals/door_2.obj", "visuals/image2.png", "visuals/image5.png", "visuals/image7.png", "visuals/material_0.png", "visuals/model_0.obj", "visuals/model_1.obj", "visuals/model_2.obj"]
+include = ["visuals/door_0.obj", "visuals/door_1.obj", "visuals/door_2.obj", "visuals/image2.png", "visuals/image5.png", "visuals/image7.png", "visuals/material_0.png", "visuals/model_0.obj", "visuals/model_1.obj", "visuals/model_2.obj"]
 
 [files]
+"model.xml" = "repo:model.xml"
 "LICENSE" = "repo:LICENSE"
 "NOTICE" = "repo:NOTICE"
 "visuals/material.mtl" = "repo:visuals/material.mtl"
@@ -27,11 +28,15 @@ include = ["model.xml", "visuals/door_0.obj", "visuals/door_1.obj", "visuals/doo
 "**" = "CC-BY-4.0"
 
 [attribution]
-text = "RoboCasa kitchen fixture, repackaged by UniEnv Genesis. Geometry and physics below are the exact pinned legacy repackaging. The legacy packager localized references and retained the authored collision geoms. A neutral OBJ material sidecar closes the dangling upstream mtllib; actual colour, texture and finishes remain bound by MJCF."
+original_model_sha256 = "26c17c3bc3c4f017a69f127564f7c26187caeae5b399501d70530e46b8438437"
+derived_model_sha256 = "49fd8e3fe6d74505541d584d701e030bf763efacba52cb2544296098ce6c573f"
+text = "RoboCasa kitchen fixture, repackaged by UniEnv Genesis. Legacy MJCF: objects/robocasa/microwave_pack_1/model.xml at 2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5; derived: 13 collision proxies moved to MJCF group 3 (robosuite hides them when rendering); collision unchanged. A neutral OBJ material sidecar closes the dangling upstream mtllib; actual colour, texture and finishes remain bound by MJCF."
 source = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/tree/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/robocasa/microwave_pack_1"
 license_source = "https://github.com/robocasa/robocasa/blob/756598a5be52e052339bb2d957426e39015c2afb/README.md#license"
 notices = ["LICENSE", "NOTICE"]
 modified = ["model.xml", "visuals/material.mtl"]
 
 [metadata]
-language_annotations = ["furniture", "kitchen appliance", "microwave with hinged door"]
+noun = "microwave"
+language_annotations = ["microwave", "microwave oven", "gray microwave with a silver handle and a black keypad"]
+language_provenance = { source = "visual-review", basis = "RoboCasa legacy descriptions checked against rendered geometry and finishes." }

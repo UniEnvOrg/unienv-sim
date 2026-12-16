@@ -33,4 +33,6 @@ notices = ["LICENSE", "NOTICE"]
 modified = ["meshes/back_baked.obj", "meshes/bottom_baked.obj", "meshes/drawer_door_door_baked.obj", "meshes/drawer_door_handle_handle_baked.obj", "meshes/drawer_door_handle_handle_connector_bottom_baked.obj", "meshes/drawer_door_handle_handle_connector_top_baked.obj", "meshes/inner_back_baked.obj", "meshes/inner_bottom_baked.obj", "meshes/inner_left_baked.obj", "meshes/inner_right_baked.obj", "meshes/left_baked.obj", "meshes/right_baked.obj", "meshes/top_baked.obj", "model.xml"]
 
 [metadata]
-language_annotations = ["furniture", "kitchen drawer", "kitchen drawer unit with bar handle"]
+noun = "drawer"
+language_annotations = ["drawer", "kitchen drawer", "white kitchen drawer with a silver bar handle"]
+language_provenance = { source = "visual-review", basis = "RoboCasa legacy descriptions checked against rendered geometry and finishes." }

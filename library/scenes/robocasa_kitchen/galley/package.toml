@@ -33,4 +33,6 @@ notices = ["LICENSE", "NOTICE"]
 modified = ["model.xml"]
 
 [metadata]
-language_annotations = ["galley", "kitchen shell"]
+noun = "kitchen"
+language_annotations = ["kitchen", "galley kitchen shell", "empty galley kitchen shell with warm white walls"]
+language_provenance = { source = "visual-review", basis = "RoboCasa legacy descriptions checked against rendered geometry and finishes." }

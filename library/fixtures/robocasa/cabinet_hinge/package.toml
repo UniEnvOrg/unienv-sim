@@ -33,4 +33,6 @@ notices = ["LICENSE", "NOTICE"]
 modified = ["meshes/back_baked.obj", "meshes/bottom_baked.obj", "meshes/cabinet_hinge_left_door_door_baked.obj", "meshes/cabinet_hinge_left_door_handle_handle_baked.obj", "meshes/cabinet_hinge_left_door_handle_handle_connector_bottom_baked.obj", "meshes/cabinet_hinge_left_door_handle_handle_connector_top_baked.obj", "meshes/cabinet_hinge_right_door_door_baked.obj", "meshes/cabinet_hinge_right_door_handle_handle_baked.obj", "meshes/cabinet_hinge_right_door_handle_handle_connector_bottom_baked.obj", "meshes/cabinet_hinge_right_door_handle_handle_connector_top_baked.obj", "meshes/left_baked.obj", "meshes/right_baked.obj", "meshes/shelf_baked.obj", "meshes/top_baked.obj", "model.xml"]
 
 [metadata]
-language_annotations = ["furniture", "kitchen cabinet", "wooden double-door kitchen cabinet"]
+noun = "cabinet"
+language_annotations = ["cabinet", "kitchen cabinet", "white double-door kitchen cabinet with two silver handles"]
+language_provenance = { source = "visual-review", basis = "RoboCasa legacy descriptions checked against rendered geometry and finishes." }

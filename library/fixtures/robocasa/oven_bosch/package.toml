@@ -16,9 +16,10 @@ name = "legacy-robocasa"
 url = "hf://datasets/UniEnvOrg/unienv_genesis_collection_assets"
 rev = "2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5"
 path = "objects/robocasa/oven_bosch"
-include = ["model.xml", "visuals/image0.png", "visuals/image3.png", "visuals/material_0.png", "visuals/model_0.obj", "visuals/model_1.obj"]
+include = ["visuals/image0.png", "visuals/image3.png", "visuals/material_0.png", "visuals/model_0.obj", "visuals/model_1.obj"]
 
 [files]
+"model.xml" = "repo:model.xml"
 "LICENSE" = "repo:LICENSE"
 "NOTICE" = "repo:NOTICE"
 "visuals/material.mtl" = "repo:visuals/material.mtl"
@@ -27,11 +28,15 @@ include = ["model.xml", "visuals/image0.png", "visuals/image3.png", "visuals/mat
 "**" = "CC-BY-4.0"
 
 [attribution]
-text = "RoboCasa kitchen fixture, repackaged by UniEnv Genesis. Geometry and physics below are the exact pinned legacy repackaging. The legacy packager localized references and retained the authored collision geoms. A neutral OBJ material sidecar closes the dangling upstream mtllib; actual colour, texture and finishes remain bound by MJCF."
+original_model_sha256 = "0bdf226557f1c1aba4e8bd85078dc79b3baa3b81398d79eeafc712ccabe583eb"
+derived_model_sha256 = "d04a629e9640246bb103e2b2d150e5977f8e03d22862760dc6e3754c454018e2"
+text = "RoboCasa kitchen fixture, repackaged by UniEnv Genesis. Legacy MJCF: objects/robocasa/oven_bosch/model.xml at 2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5; derived: 1 collision proxies moved to MJCF group 3 (robosuite hides them when rendering); collision unchanged. A neutral OBJ material sidecar closes the dangling upstream mtllib; actual colour, texture and finishes remain bound by MJCF."
 source = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/tree/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/robocasa/oven_bosch"
 license_source = "https://github.com/robocasa/robocasa/blob/756598a5be52e052339bb2d957426e39015c2afb/README.md#license"
 notices = ["LICENSE", "NOTICE"]
 modified = ["model.xml", "visuals/material.mtl"]
 
 [metadata]
-language_annotations = ["furniture", "kitchen appliance", "built-in kitchen oven"]
+noun = "oven"
+language_annotations = ["oven", "built-in oven", "black oven with a silver front and a dark window"]
+language_provenance = { source = "visual-review", basis = "RoboCasa legacy descriptions checked against rendered geometry and finishes." }
