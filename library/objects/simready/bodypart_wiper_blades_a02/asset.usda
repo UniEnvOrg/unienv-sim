@@ -20,11 +20,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.025714276, -0.0037877061, -0.0000026469802)
-            float3 physics:diagonalInertia = (0.000018177741, 0.0009951144, 0.0010084629)
+            point3f physics:centerOfMass = (0.024490729, -0.00055526977, -1.6141898e-7)
+            float3 physics:diagonalInertia = (0.00016189925, 0.010554356, 0.0107048275)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 0.094236
-            quatf physics:principalAxes = (0.000037500537, -0.7071323, -0.7070813, 0.00014137095)
+            float physics:mass = 0.551892
+            quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
             bool physics:rigidBodyEnabled = 1
 
             over "wiperBlade_01_mesh_00" (

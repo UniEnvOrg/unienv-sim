@@ -1,5 +1,5 @@
 id = "objects/simready/food_produce_bocchoy_a03"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ include = [".metadata/LICENSE.txt", "simready_usd/payloads/MuJoCo/disabled.usda"
 
 [attribution]
 modified = ["asset.usda", "collision.usda", "simready_usd/payloads/materials.usda", "textures/udim_atlas/m_opaque__plant__bocchoy_a03_0_Albedo.png", "textures/udim_atlas/m_opaque__plant__bocchoy_a03_1_Normal.png", "udim.usdc"]
-text = "food_produce_bocChoy_a03 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. materials.usda modified: UDIM paths → atlas. UDIM textures (3 tiles) packed into a single 8192×8192 atlas per channel, UVs remapped; tiles downscaled ×0.996094. Other layers and MDL referenced externally."
+text = "food_produce_bocChoy_a03 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. materials.usda modified: UDIM paths → atlas. UDIM textures (3 tiles) packed into a single 8192×8192 atlas per channel, UVs remapped; tiles downscaled ×0.996094. Other layers and MDL referenced externally. 0.1.1: Mass now uses the authored source value."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_produce_bocChoy_a03"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_produce_bocChoy_a03"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -40,8 +40,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.89905
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. bocchoy_01_mesh_00: 0.89905 kg estimated (0.00085624247 m³ summed convex pieces × nominal density 1050 kg/m³ (m_opaque__plant__bocchoy_a03, minimum 0.1 g); used estimate instead of source 0.38223 kg (446.4 kg/m³) for open or out-of-range source)."
+mass_kg = 0.3822300136089325
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. bocchoy_01_mesh_00: 0.38223 kg pinned (fitted COM and inertia)."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

@@ -1,5 +1,5 @@
 id = "objects/simready/interiorpart_dashboard_panel_assembly_c01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ include = [".metadata/LICENSE.txt", "simready_usd/payloads/MuJoCo/disabled.usda"
 
 [attribution]
 modified = ["asset.usda", "collision.usda", "simready_usd/payloads/materials.usda", "textures/udim_atlas/m_opaque__plastic__interiorPart_dashboard_panel_assembly_c01_0_alb.png", "textures/udim_atlas/m_opaque__plastic__interiorPart_dashboard_panel_assembly_c01_1_nor.png", "textures/udim_atlas/m_opaque__plastic__interiorPart_dashboard_panel_assembly_c01_2_orm.png", "udim.usdc"]
-text = "interiorPart_dashboard_panel_assembly_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. materials.usda modified: UDIM paths → atlas. UDIM textures (2 tiles) packed into a single 8192×4096 atlas per channel, UVs remapped; tiles downscaled ×0.996094. Other layers and MDL referenced externally."
+text = "interiorPart_dashboard_panel_assembly_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. materials.usda modified: UDIM paths → atlas. UDIM textures (2 tiles) packed into a single 8192×4096 atlas per channel, UVs remapped; tiles downscaled ×0.996094. Other layers and MDL referenced externally. 0.1.1: Mass now uses the authored source value."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/interiorPart_dashboard_panel_assembly_c01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/interiorPart_dashboard_panel_assembly_c01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -41,8 +41,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 147.2
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. dashboard_01_mesh_00: 147.2 kg estimated (0.15494795 m³ summed convex pieces × bound density 950 kg/m³ (physics_mat_m_opaque__plastic__interiorpart_dashboard_panel_assembly_c01, minimum 0.1 g); used estimate instead of source 12.464 kg (80.44 kg/m³) for open or out-of-range source)."
+mass_kg = 12.464354515075684
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. dashboard_01_mesh_00: 12.46435 kg pinned (authored COM and inertia)."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

@@ -1,5 +1,5 @@
 id = "objects/simready/bodypart_door_assembled_c01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -75,7 +75,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "bodyPart_door_assembled_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "bodyPart_door_assembled_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. 0.1.1: Mass now uses the authored source values."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/bodyPart_door_assembled_c01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/bodyPart_door_assembled_c01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -83,8 +83,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", 
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 107.93479994773865
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. body_01_obj_00: 105.79 kg estimated (0.11135907 m³ summed convex pieces × bound density 950 kg/m³ (physics_mat_m_opaque__plastic__polyurethanerough_black_a01, minimum 0.1 g); used estimate instead of source 54.47 kg (489.1 kg/m³) for open or out-of-range source); glass_01_obj_00: 2.1448 kg pinned (authored COM and inertia)."
+mass_kg = 56.61480116844177
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. body_01_obj_00: 54.47 kg pinned (authored COM and inertia); glass_01_obj_00: 2.1448 kg pinned (authored COM and inertia)."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

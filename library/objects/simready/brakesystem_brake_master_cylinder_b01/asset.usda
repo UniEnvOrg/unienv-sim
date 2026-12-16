@@ -20,11 +20,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.030783286, -0.001569693, 0.054339543)
-            float3 physics:diagonalInertia = (0.0061905026, 0.037784282, 0.03827214)
+            point3f physics:centerOfMass = (-0.0074852025, 0.025286132, 0.012307254)
+            float3 physics:diagonalInertia = (0.0054281205, 0.029034667, 0.030756503)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 6.3015
-            quatf physics:principalAxes = (0.99607074, 0.08669152, 0.006937785, -0.016717471)
+            float physics:mass = 3.19966
+            quatf physics:principalAxes = (1, 0, 0, 0)
             bool physics:rigidBodyEnabled = 1
 
             over "brakeCylinder_01_mesh_00" (

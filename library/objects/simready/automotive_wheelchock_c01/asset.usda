@@ -19,11 +19,11 @@ over "RootNode"
             prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
         )
         {
-            point3f physics:centerOfMass = (-0.012925336, 0.00007513243, 0.031978253)
-            float3 physics:diagonalInertia = (0.0009472284, 0.0020841397, 0.002413087)
+            point3f physics:centerOfMass = (0.009027228, -6.171201e-8, 0.049537297)
+            float3 physics:diagonalInertia = (0.0008289333, 0.0017339526, 0.00188147)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 0.63288
-            quatf physics:principalAxes = (0.98207474, 0.0005816303, 0.18848783, -0.0010744026)
+            float physics:mass = 0.41471332
+            quatf physics:principalAxes = (1, 0, 0, 0)
             bool physics:rigidBodyEnabled = 1
 
             over "sm_automotive_wheelChock_c01_mesh_00" (

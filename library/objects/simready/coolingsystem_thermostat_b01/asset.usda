@@ -20,11 +20,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.00006965797, -0.00003974436, 0.057432435)
-            float3 physics:diagonalInertia = (0.0004505353, 0.00084691576, 0.0008569335)
+            point3f physics:centerOfMass = (1.0804721e-7, 0.00022802608, 0.06198079)
+            float3 physics:diagonalInertia = (0.00041452848, 0.00068319036, 0.0006924436)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 0.53978
-            quatf physics:principalAxes = (0.7047237, 0.0329849, -0.70748866, 0.04166917)
+            float physics:mass = 0.15081175
+            quatf physics:principalAxes = (0.70710677, -0, -0.70710677, -0)
             bool physics:rigidBodyEnabled = 1
 
             over "thermostatB_01_mesh_00" (

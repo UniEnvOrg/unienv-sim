@@ -20,11 +20,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.014359768, 0.00037224637, -0.00018971525)
-            float3 physics:diagonalInertia = (0.0041355365, 0.0055048903, 0.00773925)
+            point3f physics:centerOfMass = (0.008970218, -0.011193468, 0.0015094262)
+            float3 physics:diagonalInertia = (0.001346499, 0.0014435305, 0.0024086554)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 2.7206
-            quatf physics:principalAxes = (0.9911576, -0.0022923523, -0.0015306463, -0.13266121)
+            float physics:mass = 0.33848733
+            quatf physics:principalAxes = (1, 0, 0, 0)
             bool physics:rigidBodyEnabled = 1
 
             over "fuelPump_01_mesh_00" (

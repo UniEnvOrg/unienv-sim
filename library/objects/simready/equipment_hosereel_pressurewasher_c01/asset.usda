@@ -20,11 +20,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.00076134905, 0.011698841, 0.2215737)
-            float3 physics:diagonalInertia = (2.5039651, 4.118619, 4.870545)
+            point3f physics:centerOfMass = (-0.028227773, 0.020105036, 0.27839166)
+            float3 physics:diagonalInertia = (1.0918252, 1.813467, 1.93925)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 192.92
-            quatf physics:principalAxes = (0.3969042, -0.49329954, -0.5190268, -0.57422453)
+            float physics:mass = 55.06853
+            quatf physics:principalAxes = (0.5, -0.5, -0.5, -0.5)
             bool physics:rigidBodyEnabled = 1
 
             over "pressureWasher_01_mesh_00" (

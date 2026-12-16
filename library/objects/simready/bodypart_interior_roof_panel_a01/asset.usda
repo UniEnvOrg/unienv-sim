@@ -20,11 +20,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.073053405, -0.0018943272, 0.06352166)
-            float3 physics:diagonalInertia = (11.8017645, 20.176489, 31.697752)
+            point3f physics:centerOfMass = (0.3435499, 1.8141809e-7, 0.06167668)
+            float3 physics:diagonalInertia = (1.1600199, 2.5197413, 3.647557)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 86.757
-            quatf physics:principalAxes = (0.9997612, -0.00044488, 0.0180268, 0.012344335)
+            float physics:mass = 4.101843
+            quatf physics:principalAxes = (1, 0, 0, 0)
             bool physics:rigidBodyEnabled = 1
 
             over "roofPanel_01_mesh_00" (

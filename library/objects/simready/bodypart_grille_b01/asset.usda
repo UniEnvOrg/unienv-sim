@@ -20,11 +20,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.037687477, -0.00051816413, 0.11268364)
-            float3 physics:diagonalInertia = (1.5811796, 17.677542, 18.449036)
+            point3f physics:centerOfMass = (0.031978093, -5.4933963e-7, 0.113811284)
+            float3 physics:diagonalInertia = (0.48678923, 5.265375, 5.317124)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 156.71
-            quatf physics:principalAxes = (0.2402779, -0.6647722, -0.66556853, 0.23950566)
+            float physics:mass = 44.350887
+            quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
             bool physics:rigidBodyEnabled = 1
 
             over "grille_01_mesh_00" (

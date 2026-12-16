@@ -20,11 +20,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.044721745, 0.0018827501, 0.20267442)
-            float3 physics:diagonalInertia = (11.666338, 65.53844, 66.21172)
+            point3f physics:centerOfMass = (0.09138239, -2.7123093e-7, 0.23591027)
+            float3 physics:diagonalInertia = (25.290955, 141.76886, 143.31396)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 184.06
-            quatf physics:principalAxes = (0.18276845, 0.6834644, 0.6829234, 0.18190035)
+            float physics:mass = 142.30205
+            quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
             bool physics:rigidBodyEnabled = 1
 
             over "bumperFront_01_mesh_00" (

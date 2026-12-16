@@ -19,11 +19,11 @@ over "RootNode"
             prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
         )
         {
-            point3f physics:centerOfMass = (0.049675606, 0.0021821589, 0.7584398)
-            float3 physics:diagonalInertia = (82.493416, 102.98243, 106.36547)
+            point3f physics:centerOfMass = (0.2995645, -0.048548616, 0.879337)
+            float3 physics:diagonalInertia = (30.761745, 49.68298, 63.26416)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 291.68
-            quatf physics:principalAxes = (0.9978113, 0.01562602, 0.0641189, -0.004139665)
+            float physics:mass = 34.10416
+            quatf physics:principalAxes = (0.70710677, 0.70710677, 0, 0)
             bool physics:rigidBodyEnabled = 1
 
             over "sm_ibcTank_heater_a01_mesh_00" (

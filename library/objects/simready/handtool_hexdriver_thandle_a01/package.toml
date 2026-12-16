@@ -1,5 +1,5 @@
 id = "objects/simready/handtool_hexdriver_thandle_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -72,7 +72,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "handTool_hexDriver_tHandle_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "handTool_hexDriver_tHandle_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. 0.1.1: Mass now uses the authored source values."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/handTool_hexDriver_tHandle_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/handTool_hexDriver_tHandle_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -80,8 +80,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 6.205646833368301
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. tool6_01_mesh_00: 0.218258 kg pinned (authored COM and inertia); base_01_mesh_00: 4.6918 kg estimated (0.00059768015 m³ summed convex pieces × bound density 7850 kg/m³ (physics_mat_m_opaque__metal__steelenamel_orange_a01, minimum 0.1 g); used estimate instead of source 3.9925 kg (6680 kg/m³) for open or out-of-range source); tool8_01_mesh_00: 0.1801 kg estimated (0.00018958107 m³ summed convex pieces × bound density 950 kg/m³ (physics_mat_m_opaque__plastic__orange_a01, minimum 0.1 g); used estimate instead of source 0.37031 kg (1953 kg/m³) for open or out-of-range source); tool7_01_mesh_00: 0.1845 kg estimated (0.00019421521 m³ summed convex pieces × bound density 950 kg/m³ (physics_mat_m_opaque__plastic__orange_a01, minimum 0.1 g); used estimate instead of source 0.28746 kg (1480 kg/m³) for open or out-of-range source); tool1_01_mesh_00: 0.50898 kg estimated (6.4837818e-05 m³ summed convex pieces × bound density 7850 kg/m³ (physics_mat_m_opaque__metal__glossy_a01, minimum 0.1 g); used estimate instead of source 0.084922 kg (1310 kg/m³) for open or out-of-range source); tool2_01_mesh_00: 0.093518 kg pinned (authored COM and inertia); tool4_01_mesh_00: 0.13614 kg estimated (0.00014330653 m³ summed convex pieces × bound density 950 kg/m³ (physics_mat_m_opaque__plastic__orange_a01, minimum 0.1 g); used estimate instead of source 0.1444 kg (1008 kg/m³) for open or out-of-range source); tool5_01_mesh_00: 0.11995 kg estimated (0.00012626757 m³ summed convex pieces × bound density 950 kg/m³ (physics_mat_m_opaque__plastic__orange_a01, minimum 0.1 g); used estimate instead of source 0.17567 kg (1391 kg/m³) for open or out-of-range source); tool3_01_mesh_00: 0.072401 kg estimated (7.6211219e-05 m³ summed convex pieces × bound density 950 kg/m³ (physics_mat_m_opaque__plastic__orange_a01, minimum 0.1 g); used estimate instead of source 0.10783 kg (1415 kg/m³) for open or out-of-range source)."
+mass_kg = 5.474908582866192
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. tool6_01_mesh_00: 0.2182578 kg pinned (authored COM and inertia); base_01_mesh_00: 3.992535 kg pinned (authored COM and inertia); tool8_01_mesh_00: 0.3703149 kg pinned (authored COM and inertia); tool7_01_mesh_00: 0.2874552 kg pinned (authored COM and inertia); tool1_01_mesh_00: 0.08492187 kg pinned (authored COM and inertia); tool2_01_mesh_00: 0.093518 kg pinned (authored COM and inertia); tool4_01_mesh_00: 0.1444039 kg pinned (authored COM and inertia); tool5_01_mesh_00: 0.1756725 kg pinned (authored COM and inertia); tool3_01_mesh_00: 0.1078294 kg pinned (authored COM and inertia)."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

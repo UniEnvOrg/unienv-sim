@@ -1,5 +1,5 @@
 id = "objects/simready/fixture_trashbin_withdispenser_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ include = [".metadata/LICENSE.txt", "simready_usd/payloads/MuJoCo/disabled.usda"
 
 [attribution]
 modified = ["asset.usda", "collision.usda", "simready_usd/payloads/materials.usda", "textures/udim_atlas/m_opaque__metal__trashBin_withDispenser_a01_0_alb.png", "textures/udim_atlas/m_opaque__metal__trashBin_withDispenser_a01_1_nor.png", "textures/udim_atlas/m_opaque__metal__trashBin_withDispenser_a01_2_orm.png", "textures/udim_atlas/m_opaque__metal__trashBin_withDispenser_a01_3_orm1001.png", "textures/udim_atlas/m_opaque__paper__trashBin_withDispenser_a01_3_orm1002.png", "udim.usdc"]
-text = "fixture_trashBin_withDispenser_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. materials.usda modified: UDIM paths → atlas. UDIM textures (2 tiles) packed into a single 8192×4096 atlas per channel, UVs remapped; tiles downscaled ×0.996094. Other layers and MDL referenced externally."
+text = "fixture_trashBin_withDispenser_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. materials.usda modified: UDIM paths → atlas. UDIM textures (2 tiles) packed into a single 8192×4096 atlas per channel, UVs remapped; tiles downscaled ×0.996094. Other layers and MDL referenced externally. 0.1.1: Mass now uses the authored source value."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/fixture_trashBin_withDispenser_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/fixture_trashBin_withDispenser_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -43,8 +43,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 648.29
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. trashbinpaper_01_mesh_00: 648.29 kg estimated (0.082584588 m³ summed convex pieces × bound density 7850 kg/m³ (physics_mat_m_opaque__metal__trashbin_withdispenser_a01, minimum 0.1 g); used estimate instead of source 164.54 kg (1992 kg/m³) for open or out-of-range source)."
+mass_kg = 164.54115295410156
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. trashbinpaper_01_mesh_00: 164.5412 kg pinned (authored COM and inertia)."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

@@ -1,5 +1,5 @@
 id = "objects/simready/automotive_wheelchock_c01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "automotive_wheelChock_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "automotive_wheelChock_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. 0.1.1: Mass now uses the authored source value."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/automotive_wheelChock_c01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/automotive_wheelChock_c01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -56,8 +56,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.63288
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. sm_automotive_wheelChock_c01_mesh_00: 0.63288 kg estimated (0.00066619055 m³ summed convex pieces × bound density 950 kg/m³ (physics_mat_m_opaque__plastic__wheelchock_c01, minimum 0.1 g); used estimate instead of source 0.41471 kg (622.5 kg/m³) for open or out-of-range source)."
+mass_kg = 0.4147133231163025
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_automotive_wheelChock_c01_mesh_00: 0.4147133 kg pinned (authored COM and inertia)."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

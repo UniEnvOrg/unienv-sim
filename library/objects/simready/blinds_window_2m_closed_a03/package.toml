@@ -1,5 +1,5 @@
 id = "objects/simready/blinds_window_2m_closed_a03"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -60,7 +60,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "blinds_window_2m_closed_a03 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "blinds_window_2m_closed_a03 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. 0.1.1: Mass now uses the authored source value."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/blinds_window_2m_closed_a03"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/blinds_window_2m_closed_a03"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -68,8 +68,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 22.841
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. blindsClosed_01_mesh_00: 22.841 kg estimated (area 0.42 × 20.142241 m² × 2.7 kg/m² (physics_mat_m_opaque__plastic__glossy_white_a01) (minimum 0.1 g); used estimate instead of source 45.124 kg (143.7 kg/m³) for open or out-of-range source)."
+mass_kg = 45.12420654296875
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. blindsClosed_01_mesh_00: 45.12421 kg pinned (authored COM; fitted inertia)."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"
