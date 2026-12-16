@@ -1026,3 +1026,105 @@ def test_artvip_retry_bad_coacd_per_mesh(monkeypatch, retry_ok):
     with pytest.raises(ValueError, match='Non-solid CoACD piece'):
         av._fit_part(prim, shape, False, {}, False)
     assert calls == [42, 43, 42]
+
+
+def _anchored_pair(child='door', scale=(2., 3., 1.)):
+    stage = Usd.Stage.CreateInMemory()
+    stage.SetDefaultPrim(Geom.Xform.Define(stage, '/root').GetPrim())
+    base = Geom.Xform.Define(stage, '/root/main')
+    base.AddTranslateOp().Set(Gf.Vec3d(2, 0, 1))
+    base.AddRotateZOp().Set(90.)
+    base.AddScaleOp().Set(Gf.Vec3f(*scale))
+    Geom.Cube.Define(stage, '/root/main/shape')
+    Physics.RigidBodyAPI.Apply(base.GetPrim())
+    Physics.FixedJoint.Define(stage, '/root/anchor').CreateBody1Rel().SetTargets(['/root/main'])
+    part = Geom.Xform.Define(stage, '/root/' + child)
+    part.AddTranslateOp().Set(Gf.Vec3d(-1, 2, 1))
+    Physics.RigidBodyAPI.Apply(part.GetPrim())
+    return stage
+
+
+@pytest.mark.parametrize('reverse', [False, True])
+def test_reanchor_oven_world_hinge_before_standing(reverse):
+    source = _anchored_pair()
+    joint = Physics.RevoluteJoint.Define(source, '/root/hinge')
+    joint.CreateAxisAttr('X')
+    joint.CreateLowerLimitAttr(0.)
+    joint.CreateUpperLimitAttr(80.)
+    Physics.DriveAPI.Apply(joint.GetPrim(), 'angular').CreateStiffnessAttr(12.)
+    (joint.CreateBody0Rel() if reverse else joint.CreateBody1Rel()).SetTargets(['/root/door'])
+    pivot = Gf.Vec3d(-1, 2, 1)
+    (joint.CreateLocalPos1Attr() if reverse else joint.CreateLocalPos0Attr()).Set(Gf.Vec3f(pivot))
+    stage = Usd.Stage.CreateInMemory()
+    stage.GetRootLayer().subLayerPaths = [source.GetRootLayer().identifier]
+    Geom.Xform.Get(stage, '/root').AddTranslateOp().Set(Gf.Vec3d(5, 6, 7))
+    changes = _orient_joints(stage, False, original=source)
+    assert changes['world_anchors'] == 1
+    assert changes['joints_swapped'] == int(reverse)
+    assert changes['assembly_notes'] == [
+        'World revolute joint root/hinge re-anchored to root/main at its authored world frame']
+    hinge = Physics.RevoluteJoint.Get(stage, '/root/hinge')
+    assert hinge.GetBody0Rel().GetTargets() == [Sdf.Path('/root/main')]
+    assert hinge.GetBody1Rel().GetTargets() == [Sdf.Path('/root/door')]
+    assert hinge.GetLocalPos1Attr().Get() == Gf.Vec3f(0)
+    assert hinge.GetAxisAttr().Get() == 'X'
+    assert Physics.DriveAPI(hinge.GetPrim(), 'angular').GetStiffnessAttr().Get() == 12.
+    assert (hinge.GetLowerLimitAttr().Get(), hinge.GetUpperLimitAttr().Get()) == ((-80., 0.) if reverse else (0., 80.))
+    xf = Geom.XformCache().GetLocalToWorldTransform(source.GetPrimAtPath('/root/main'))
+    assert (xf.Transform(Gf.Vec3d(hinge.GetLocalPos0Attr().Get())) - pivot).GetLength() < 1e-9
+    local_axis = Gf.Quatd(hinge.GetLocalRot0Attr().Get()).GetNormalized().Transform(Gf.Vec3d.XAxis())
+    assert (xf.TransformDir(local_axis).GetNormalized() - Gf.Vec3d.XAxis()).GetLength() < 1e-9
+
+
+@pytest.mark.parametrize('scale', [(0., 1., 1.), (-1., 1., 1.)])
+def test_refuse_invalid_main_frame(scale):
+    stage = _anchored_pair(scale=scale)
+    Physics.RevoluteJoint.Define(stage, '/root/j').CreateBody1Rel().SetTargets(['/root/door'])
+    with pytest.raises(ValueError, match='singular or reflected'):
+        _orient_joints(stage, False)
+
+
+def test_reanchor_fixed_mirror():
+    stage = _anchored_pair('mirror')
+    joint = Physics.FixedJoint.Define(stage, '/root/mirror_anchor')
+    joint.CreateBody1Rel().SetTargets(['/root/mirror'])
+    joint.CreateLocalPos0Attr(Gf.Vec3f(-1, 2, 1))
+    assert _orient_joints(stage, False)['world_anchors'] == 1
+    assert joint.GetBody0Rel().GetTargets() == [Sdf.Path('/root/main')]
+    assert joint.GetLocalPos0Attr().Get() == Gf.Vec3f(1, 1, 0)
+    assert joint.GetBody1Rel().GetTargets() == [Sdf.Path('/root/mirror')]
+    assert joint.GetLocalPos1Attr().Get() == Gf.Vec3f(0)
+
+
+def test_loose_part_requires_reviewed_role():
+    stage = _anchored_pair('E_Teapot_01_93')
+    with pytest.raises(ValueError, match='reviewed role'):
+        _orient_joints(stage, False)
+    changes = _orient_joints(stage, False, artvip_id='water_dispenser')
+    assert 'E_Teapot_01_93 (teapot)' in changes['assembly_notes'][0]
+    joint = Physics.FixedJoint.Get(stage, '/root/weld_E_Teapot_01_93')
+    assert joint.GetLocalPos0Attr().Get() == Gf.Vec3f(1, 1, 0)
+    assert joint.GetBody1Rel().GetTargets() == [Sdf.Path('/root/E_Teapot_01_93')]
+
+
+def test_world_anchor_loop():
+    stage = _anchored_pair()
+    hinge = Physics.RevoluteJoint.Define(stage, '/root/hinge')
+    hinge.CreateBody0Rel().SetTargets(['/root/main'])
+    hinge.CreateBody1Rel().SetTargets(['/root/door'])
+    Physics.FixedJoint.Define(stage, '/root/second').CreateBody1Rel().SetTargets(['/root/door'])
+    with pytest.raises(ValueError, match='world anchor loop'):
+        _orient_joints(stage, False)
+
+
+def test_single_anchor_layer_byte_identical():
+    source = _anchored_pair()
+    hinge = Physics.RevoluteJoint.Define(source, '/root/hinge')
+    hinge.CreateBody0Rel().SetTargets(['/root/main'])
+    hinge.CreateBody1Rel().SetTargets(['/root/door'])
+    old, new = Usd.Stage.CreateInMemory(), Usd.Stage.CreateInMemory()
+    for stage in (old, new):
+        stage.GetRootLayer().subLayerPaths = [source.GetRootLayer().identifier]
+    old.GetPrimAtPath('/root/anchor').SetActive(False)
+    assert _orient_joints(new, False) == dict(world_anchors=1, collapsed_datums=0, joints_swapped=0)
+    assert old.GetRootLayer().ExportToString() == new.GetRootLayer().ExportToString()

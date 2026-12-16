@@ -1,6 +1,9 @@
 """Author standing, passive physical overrides over source assets."""
 from collections import defaultdict, deque
+from functools import cache
+import importlib.util
 import math
+from pathlib import Path
 
 import numpy as np
 from pxr import Gf, Usd, UsdGeom as Geom, UsdPhysics as Physics, UsdShade
@@ -162,7 +165,79 @@ def _reverse(j):
             hi.Set(-a)
 
 
-def _orient_joints(stage, thor):
+# Reviewed loose groups, by ArtVIP package slug and source body name.
+_LOOSE_ROLES = {
+    'loft_bed_with_desk_bed_and_table002': {'E_pillow_242': 'pillow', 'E_pillow_1_243': 'pillow'},
+    'loft_bed_with_desk_bed_and_table003': {'E_pillow1_84': 'pillow', 'E_pillow_93': 'pillow'},
+    'loft_bed_with_desk_bed_and_table006': {'E_pillow_121': 'pillow', 'E_blanket_65': 'blanket'},
+    'loft_bed_with_desk_bed_and_table009': {'E_pillow1_150': 'pillow', 'E_pillow2_151': 'pillow'},
+    'water_dispenser': {'E_Teapot_01_93': 'teapot', 'E_Teapot_02_88': 'teapot'},
+}
+
+
+@cache
+def _assembly_recovery():
+    path = Path(__file__).resolve().parents[1] / 'library/objects/simready/assembly_recovery.py'
+    spec = importlib.util.spec_from_file_location('assembly_recovery', path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def _connect_artvip(stage, original, roles):
+    """Preserve world joints of secondary components before removing the base anchor."""
+    bodies = {p.GetPath(): p for p in stage.Traverse()
+              if p.HasAPI(Physics.RigidBodyAPI) and Physics.RigidBodyAPI(p).GetRigidBodyEnabledAttr().Get()}
+    if len(bodies) < 2:
+        return [], 0
+    joints, anchors = [], []
+    for p in stage.Traverse():
+        if not p.IsA(Physics.Joint):
+            continue
+        j = Physics.Joint(p)
+        if not j.GetJointEnabledAttr().Get():
+            continue
+        a, b = (_body(j, i).GetTargets() for i in (0, 1))
+        if len(a) > 1 or len(b) > 1 or not (a or b):
+            raise ValueError('Invalid joint endpoints')
+        if a and b:
+            joints.append(j)
+        else:
+            anchors.append((j, (a or b)[0], 1 if a else 0))
+    recovery = _assembly_recovery()
+    groups = recovery._groups(stage, bodies, joints)
+    main = recovery._main(groups)
+    notes, swapped = [], 0
+    for j, path, empty in anchors:
+        if path == main:
+            continue
+        if path not in bodies:
+            raise ValueError(f'Expected rigid body for world joint {j.GetPath()}: {path}')
+        if bodies[path] in groups[main]:
+            raise ValueError(f'world anchor loop: {j.GetPath()}')
+        # Empty endpoints are in *source* world, before the standing transform.
+        xf = Geom.XformCache().GetLocalToWorldTransform(original.GetPrimAtPath(main))
+        rotation = recovery._rotation(xf)
+        _body(j, empty).SetTargets([main])
+        if empty == 1:
+            _reverse(j)
+            swapped += 1
+        pos, rot = j.GetLocalPos0Attr(), j.GetLocalRot0Attr()
+        pos.Set(Gf.Vec3f(xf.GetInverse().Transform(Gf.Vec3d(pos.Get()))))
+        rot.Set(Gf.Quatf((rotation.GetInverse() * Gf.Quatd(rot.Get())).GetNormalized()))
+        joints.append(j)
+        kind = j.GetPrim().GetTypeName().removeprefix('Physics').removesuffix('Joint').lower()
+        notes.append(f'World {kind or "generic"} joint {str(j.GetPath())[1:]} re-anchored to '
+                     f'{str(main)[1:]} at its authored world frame')
+    if len(groups) > 1 and len(recovery._groups(stage, bodies, joints)) > 1:
+        notes.append(recovery._weld(stage, bodies, joints, roles))
+    return notes, swapped
+
+
+def _orient_joints(stage, thor, *, original=None, artvip_id=None):
+    notes, swapped = [], 0
+    if not thor:
+        notes, swapped = _connect_artvip(stage, original or stage, _LOOSE_ROLES.get(artvip_id, {}))
     joints, roots = [], set()
     anchors = 0
     for p in list(stage.Traverse()):
@@ -202,13 +277,15 @@ def _orient_joints(stage, thor):
             if child not in depth:
                 depth[child] = depth[node] + 1
                 queue.append(child)
-    swapped = 0
     for j in joints:
         a, b = _ends(j)
         if depth.get(a, 0) > depth.get(b, 0):
             _reverse(j)
             swapped += 1
-    return dict(world_anchors=anchors, collapsed_datums=collapsed, joints_swapped=swapped)
+    changes = dict(world_anchors=anchors, collapsed_datums=collapsed, joints_swapped=swapped)
+    if notes:
+        changes['assembly_notes'] = notes
+    return changes
 
 
 def _repair_artvip_joints(stage):
@@ -490,7 +567,8 @@ def deactivate_physics_scenes(stage):
     return f'Source PhysicsScene {names} deactivated; scene settings come from the host world'
 
 
-def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=None, warehouse=None):
+def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=None, warehouse=None,
+              artvip_id=None):
     original = Usd.Stage.Open(str(source))
     if original.GetCompositionErrors() or not original.GetDefaultPrim():
         raise ValueError('Invalid USD composition or default prim')
@@ -515,7 +593,7 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
         _warehouse_units(original, stage, placement, warehouse.scale)
     extent_m = _stand(stage, up, yaw, placement)
     changes = dict(source_up=up, yaw_deg=yaw, drives_removed=_passive(stage))
-    changes.update(_orient_joints(stage, thor))
+    changes.update(_orient_joints(stage, thor, original=original, artvip_id=artvip_id))
     renamed = _unique_joint_names(stage)
     if renamed:
         changes['renamed_joints'] = renamed

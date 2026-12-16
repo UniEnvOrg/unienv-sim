@@ -61,7 +61,7 @@ def _toml(path, identity, sections):
 
 
 def author(directory, package, name, family, category, source, frame, review, *, report=None):
-    kind, collection, _ = package.split('/')
+    kind, collection, slug = package.split('/')
     if isinstance(source, WarehouseSource):
         collection = 'warehouse'
     thor = collection == 'molmospaces'
@@ -70,7 +70,7 @@ def author(directory, package, name, family, category, source, frame, review, *,
     if not math.isfinite(yaw) or up not in ('Y', 'Z'):
         raise ValueError('Invalid frame correction')
     edits, physics = normalize(source.root, directory / 'asset.usda', category, thor=thor, up=up, yaw=yaw,
-                               mdl_assets=source.mdl_assets, report=report,
+                               mdl_assets=source.mdl_assets, report=report, artvip_id=slug,
                                warehouse=source if collection == 'warehouse' else None)
     origins = edits.pop('mdl_preview_from', {})
     renamed = edits.pop('renamed_joints', {})
@@ -149,6 +149,8 @@ def author(directory, package, name, family, category, source, frame, review, *,
         text += 'Planar decal collider disabled; backing panel collider retained. '
     if renamed:
         text += 'Wrapper edits: duplicate joint names made unique. '
+    for note in edits.get('assembly_notes', []):
+        text += note.rstrip('.') + '. '
     if 'disabled_colliders' in edits:
         text += 'Original visual geometry retained. ' + physics['collision_basis'] + '.'
     else:
@@ -189,7 +191,7 @@ def author(directory, package, name, family, category, source, frame, review, *,
     })
     result = {k: v for k, v in (('mdl_preview_from', origins), ('renamed_joints', renamed)) if v}
     result.update((key, value) for key, value in edits.items()
-                  if key.startswith('slab_') or key in ('articulation_root', 'joint_anchor_corrections'))
+                  if key.startswith('slab_') or key in ('articulation_root', 'joint_anchor_corrections', 'assembly_notes'))
     return result
 
 
