@@ -1,0 +1,61 @@
+id = "objects/simready/suspension_coilover_front_remotereservoir_b01"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "suspension_coilover_front_remoteReservoir_b01"
+include = [".metadata/LICENSE.txt", "simready_usd/materials/OmniPBR/OmniPBR.mdl", "simready_usd/materials/OmniPBR/OmniPBRBase.mdl", "simready_usd/materials/OmniPBR/OmniPBR_ClearCoat.mdl", "simready_usd/runnables/physics/mujoco.usda", "simready_usd/runnables/physics/newton.usda", "simready_usd/runnables/physics/physx.usda"]
+
+[files]
+"simready_usd/sm_suspension_coilover_front_remoteReservoir_b01_01.usd" = "intake:objects/simready/suspension_coilover_front_remotereservoir_b01/simready_usd/sm_suspension_coilover_front_remoteReservoir_b01_01.usd"
+"textures/udim_atlas/m_opaque__metal__suspensionCoiloverFrontRemoteReservoir_a01_0_alb.png" = "intake:objects/simready/suspension_coilover_front_remotereservoir_b01/textures/udim_atlas/m_opaque__metal__suspensionCoiloverFrontRemoteReservoir_a01_0_alb.png"
+"textures/udim_atlas/m_opaque__metal__suspensionCoiloverFrontRemoteReservoir_a01_1_nor.png" = "intake:objects/simready/suspension_coilover_front_remotereservoir_b01/textures/udim_atlas/m_opaque__metal__suspensionCoiloverFrontRemoteReservoir_a01_1_nor.png"
+"textures/udim_atlas/m_opaque__metal__suspensionCoiloverFrontRemoteReservoir_a01_2_orm.png" = "intake:objects/simready/suspension_coilover_front_remotereservoir_b01/textures/udim_atlas/m_opaque__metal__suspensionCoiloverFrontRemoteReservoir_a01_2_orm.png"
+"textures/udim_atlas/m_opaque__metal__suspensionCoiloverFrontRemoteReservoir_a01_3_orm1001.png" = "intake:objects/simready/suspension_coilover_front_remotereservoir_b01/textures/udim_atlas/m_opaque__metal__suspensionCoiloverFrontRemoteReservoir_a01_3_orm1001.png"
+"udim.usdc" = "intake:objects/simready/suspension_coilover_front_remotereservoir_b01/udim.usdc"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "simready_usd/sm_suspension_coilover_front_remoteReservoir_b01_01.usd", "textures/udim_atlas/m_opaque__metal__suspensionCoiloverFrontRemoteReservoir_a01_0_alb.png", "textures/udim_atlas/m_opaque__metal__suspensionCoiloverFrontRemoteReservoir_a01_1_nor.png", "textures/udim_atlas/m_opaque__metal__suspensionCoiloverFrontRemoteReservoir_a01_2_orm.png", "textures/udim_atlas/m_opaque__metal__suspensionCoiloverFrontRemoteReservoir_a01_3_orm1001.png", "udim.usdc"]
+text = "suspension_coilover_front_remoteReservoir_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv retained the source mass, center of mass and inertia, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. sm_suspension_coilover_front_remoteReservoir_b01_01.usd modified: UDIM paths → atlas. UDIM textures (2 tiles) packed into a single 8192×4096 atlas per channel, UVs remapped; tiles downscaled ×0.996094. Other layers and MDL referenced externally. Portable import triangulates non-simple visual face 337280 with the OpenUSD fan; the source geometry is unchanged."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/suspension_coilover_front_remoteReservoir_b01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/suspension_coilover_front_remoteReservoir_b01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/materials/OmniPBR/OmniPBR.mdl", "simready_usd/materials/OmniPBR/OmniPBRBase.mdl", "simready_usd/materials/OmniPBR/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 12.329752922058105
+mass_basis = "Pinned USD body_01_obj_00 mass (12.329753 kg), center of mass, principal axes and diagonal inertia. Source density check: 1527 kg/m³ over 0.00807261 m³ of collision pieces."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "coilover"
+noun_aliases = ["shock absorber", "suspension strut"]
+language_annotations = ["coilover", "front coilover with an orange spring", "suspension strut with a silver top plate and a narrow reservoir beside the damper"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Suspension strut with a silver top plate and a narrow reservoir beside the damper."

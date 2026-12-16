@@ -1,0 +1,226 @@
+id = "objects/simready/testingtool_brake_test_benches_a01"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "testingTool_brake_test_benches_a01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_brakeTestBenches_a01_alb.png",
+  "simready_usd/Textures/t_brakeTestBenches_a01_nor.png",
+  "simready_usd/Textures/t_brakeTestBenches_a01_orm.png",
+  "simready_usd/Textures/t_brakeTestBenches_a02_alb.png",
+  "simready_usd/Textures/t_brakeTestBenches_a02_nor.png",
+  "simready_usd/Textures/t_brakeTestBenches_a02_orm.png",
+  "simready_usd/Textures/t_brakeTestBenches_a03_alb.png",
+  "simready_usd/Textures/t_brakeTestBenches_a03_nor.png",
+  "simready_usd/Textures/t_brakeTestBenches_a03_orm.png",
+  "simready_usd/Textures/t_metal_chromeScratched_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_chromeScratched_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_chromeScratched_a01_tile_orm.png",
+  "simready_usd/Textures/t_metal_goldPolished_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_goldPolished_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_goldPolished_a01_tile_orm.png",
+  "simready_usd/Textures/t_metal_paintedRough_white_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_paintedRough_white_a01_tile_orm.png",
+  "simready_usd/Textures/t_metal_paintedWorn_gray_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_paintedWorn_gray_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_paintedWorn_gray_a01_tile_orm.png",
+  "simready_usd/Textures/t_metal_painted_a05_tile_nor.png",
+  "simready_usd/Textures/t_metal_painted_a05_tile_orm.png",
+  "simready_usd/Textures/t_metal_steelMate_gray_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_steelMate_gray_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_steelMate_gray_a01_tile_orm.png",
+  "simready_usd/Textures/t_metal_steel_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_steel_a01_tile_orm.png",
+  "simready_usd/Textures/t_plastic_black_a01_tile_alb.png",
+  "simready_usd/Textures/t_plastic_black_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_black_a01_tile_orm.png",
+  "simready_usd/Textures/t_plastic_emissive_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_emissive_a01_tile_orm.png",
+  "simready_usd/Textures/t_plastic_glossy_black_a01_tile_alb.png",
+  "simready_usd/Textures/t_plastic_glossy_black_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_glossy_black_a01_tile_orm.png",
+  "simready_usd/Textures/t_plastic_gray_a01_tile_alb.png",
+  "simready_usd/Textures/t_plastic_gray_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_gray_a01_tile_orm.png",
+  "simready_usd/Textures/t_plastic_red_a01_tile_alb.png",
+  "simready_usd/Textures/t_plastic_red_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_red_a01_tile_orm.png",
+  "simready_usd/Textures/t_plastic_yellow_a01_tile_alb.png",
+  "simready_usd/Textures/t_plastic_yellow_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_yellow_a01_tile_orm.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_testingTool_brake_test_benches_a01_01.usd",
+  "simready_usd/source_assets/OmniGlass.mdl",
+  "simready_usd/source_assets/OmniGlass_Opacity.mdl",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "testingTool_brake_test_benches_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Portable import triangulates non-simple visual face 97221 with the OpenUSD fan; the source geometry is unchanged."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/testingTool_brake_test_benches_a01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/testingTool_brake_test_benches_a01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", "simready_usd/source_assets/OmniGlass_Opacity.mdl", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 3010.529599952046
+mass_basis = "Positive source masses kept. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem."
+collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
+joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
+retained_passive_springs = ["joint_button_04_joint_00", "joint_button_03_joint_00", "joint_button_02_joint_00", "joint_button_05_joint_00", "joint_button_01_joint_00"]
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "brake test bench"
+noun_aliases = ["brake testing machine"]
+language_annotations = ["brake test bench", "enclosed brake test bench with a green hood", "cream-colored test cabinet with a hanging monitor and keyboard"]
+
+[metadata.part_nouns]
+"arm_01_obj_00" = "arm"
+"arm_02_obj_00" = "arm"
+"button_01_obj_00" = "button"
+"button_02_obj_00" = "button"
+"button_03_obj_00" = "button"
+"button_04_obj_00" = "button"
+"button_05_obj_00" = "button"
+"display_01_obj_00" = "monitor"
+"doorFrame_01_obj_00" = "door frame"
+"door_01_obj_00" = "door"
+"door_02_obj_00" = "door"
+"key_01_obj_00" = "key"
+"key_02_obj_00" = "key"
+"key_03_obj_00" = "key"
+"key_04_obj_00" = "key"
+"key_05_obj_00" = "key"
+"key_06_obj_00" = "key"
+"key_07_obj_00" = "key"
+"key_08_obj_00" = "key"
+"key_09_obj_00" = "key"
+"key_10_obj_00" = "key"
+"key_11_obj_00" = "key"
+"key_12_obj_00" = "key"
+"key_13_obj_00" = "key"
+"key_14_obj_00" = "key"
+"key_15_obj_00" = "key"
+"key_16_obj_00" = "key"
+"key_17_obj_00" = "key"
+"key_18_obj_00" = "key"
+"key_19_obj_00" = "key"
+"key_20_obj_00" = "key"
+"key_21_obj_00" = "key"
+"key_22_obj_00" = "key"
+"key_23_obj_00" = "key"
+"key_24_obj_00" = "key"
+"key_25_obj_00" = "key"
+"key_26_obj_00" = "key"
+"key_27_obj_00" = "key"
+"key_28_obj_00" = "key"
+"key_29_obj_00" = "key"
+"key_30_obj_00" = "key"
+"key_31_obj_00" = "key"
+"key_32_obj_00" = "key"
+"key_33_obj_00" = "key"
+"key_34_obj_00" = "key"
+"key_35_obj_00" = "key"
+"key_36_obj_00" = "key"
+"key_37_obj_00" = "key"
+"key_38_obj_00" = "key"
+"key_39_obj_00" = "key"
+"key_40_obj_00" = "key"
+"key_41_obj_00" = "key"
+"key_42_obj_00" = "key"
+"key_43_obj_00" = "key"
+"key_44_obj_00" = "key"
+"key_45_obj_00" = "key"
+"key_46_obj_00" = "key"
+"key_47_obj_00" = "key"
+"key_48_obj_00" = "key"
+"key_49_obj_00" = "key"
+"key_50_obj_00" = "key"
+"key_51_obj_00" = "key"
+"key_52_obj_00" = "key"
+"key_53_obj_00" = "key"
+"key_54_obj_00" = "key"
+"key_55_obj_00" = "key"
+"key_56_obj_00" = "key"
+"key_57_obj_00" = "key"
+"key_58_obj_00" = "key"
+"key_59_obj_00" = "key"
+"key_60_obj_00" = "key"
+"key_61_obj_00" = "key"
+"key_62_obj_00" = "key"
+"key_63_obj_00" = "key"
+"key_64_obj_00" = "key"
+"key_65_obj_00" = "key"
+"key_66_obj_00" = "key"
+"key_67_obj_00" = "key"
+"key_68_obj_00" = "key"
+"key_69_obj_00" = "key"
+"key_70_obj_00" = "key"
+"key_71_obj_00" = "key"
+"key_72_obj_00" = "key"
+"key_73_obj_00" = "key"
+"key_74_obj_00" = "key"
+"key_75_obj_00" = "key"
+"key_76_obj_00" = "key"
+"key_77_obj_00" = "key"
+"key_78_obj_00" = "key"
+"key_79_obj_00" = "key"
+"key_80_obj_00" = "key"
+"key_81_obj_00" = "key"
+"key_82_obj_00" = "key"
+"key_83_obj_00" = "key"
+"key_84_obj_00" = "key"
+"key_85_obj_00" = "key"
+"key_86_obj_00" = "key"
+"key_87_obj_00" = "key"
+"key_88_obj_00" = "key"
+"switch_01_obj_00" = "switch"
+"switch_02_obj_00" = "switch"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Cream-colored test cabinet with a hanging monitor and keyboard."
