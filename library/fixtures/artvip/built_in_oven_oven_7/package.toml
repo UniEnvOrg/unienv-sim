@@ -1,0 +1,78 @@
+id = "fixtures/artvip/built_in_oven_oven_7"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_oven_7.usda" = "intake:fixtures/artvip/built_in_oven_oven_7/source/model_oven_7.usda"
+"source/resource/img/193116b25df41ff14917a3c16fd529b7.png" = "intake:fixtures/artvip/built_in_oven_oven_7/source/resource/img/193116b25df41ff14917a3c16fd529b7.png"
+"source/resource/img/99929411c475f3e440c964cfae228724.png" = "intake:fixtures/artvip/built_in_oven_oven_7/source/resource/img/99929411c475f3e440c964cfae228724.png"
+"source/resource/material.usda" = "intake:fixtures/artvip/built_in_oven_oven_7/source/resource/material.usda"
+"source/resource/v_0/link_default_0.usda" = "intake:fixtures/artvip/built_in_oven_oven_7/source/resource/v_0/link_default_0.usda"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP built-in_oven_oven_7, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 4. Source SDF collider replaced by 142 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (5 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/built-in%20oven/oven_7"
+source_id = "built-in_oven_oven_7"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_oven_7.usda"]
+scripts_removed = []
+original_sha256 = "c672762ce31b3f2bd32fc510d503bb48f74f8591553c3943e5b3bd4b55234063"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume"]
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+convex_shortcuts = 4
+disabled_colliders = ["root/E_grill_1/P_c5b2b2e5f95b86e0", "root/E_grill_1_2/P_b29f99e026db14b4", "root/E_grill_3_3/P_6bd3f837d203f6b4", "root/E_body_6/P_ef393c49d7df14b4", "root/E_body_6/P_9cdf0c50b9db14b4", "root/E_body_6/P_8aef3a3e719e54b4", "root/E_body_6/P_4322d9a4247714b4", "root/E_body_6/P_ce35ddc88d09193a", "root/E_body_6/P_a9043c034fe8ed3a", "root/E_body_6/P_91abded9e6e2ed3a", "root/E_body_6/P_a781c86df65c4d3a", "root/E_body_6/E_heating_tube_4/P_fd4bf467ce6294b4", "root/E_body_6/E_heating_tube_4/P_c7ac475c3caee0b4", "root/E_body_6/E_light_5/P_43693653f7cd14b4", "root/E_door_7/P_f27c581ef8fa6d3a", "root/E_door_7/P_815ea6bd1208453a", "root/E_door_7/P_6af4cbe688c2ed3a", "root/E_door_7/P_1628c8c968beed3a", "root/E_door_7/P_30ba4401034ed3a", "root/E_door_7/handle/P_49f279657d1aed3a"]
+planar_colliders = ["root/E_body_6/P_a781c86df65c4d3a", "root/E_door_7/P_30ba4401034ed3a"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl"]
+original_layer_sha256 = ["c672762ce31b3f2bd32fc510d503bb48f74f8591553c3943e5b3bd4b55234063"]
+
+[attribution.mdl_preview_from]
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+
+[attribution.physics]
+mass_kg = 23.719451796890002
+unclamped_kg = 23.719451796890002
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 4. Source SDF collider replaced by 142 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (5 convex pieces)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to built-in_oven range [20, 70] kg"
+
+[metadata]
+noun = "built-in oven"
+language_annotations = ["built-in oven", "A dark grey built-in oven with a black control panel, a wide door window and sliding wire racks."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A dark grey built-in oven with a black control panel, a wide door window and sliding wire racks."

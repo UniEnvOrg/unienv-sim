@@ -1,0 +1,71 @@
+id = "fixtures/artvip/table_dressing_table007"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_dressing_table_007.usd" = "intake:fixtures/artvip/table_dressing_table007/source/model_dressing_table_007.usd"
+"source/resource/img/7f02604667d9217016f0b5ca9e155edf.png" = "intake:fixtures/artvip/table_dressing_table007/source/resource/img/7f02604667d9217016f0b5ca9e155edf.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/table_dressing_table007/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/table_dressing_table007/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP table_dressing_table007, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 7. Source SDF collider replaced by 121 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/table/dressing%20table007"
+source_id = "table_dressing_table007"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "08f570f0d33e1fc6aed004a4eedcdc5bb30c313ddd350a98188e7cbcef546f21"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+convex_shortcuts = 7
+disabled_colliders = ["root/E_door_1/P_65f02f5d15b08d42", "root/E_table_4/E_cabinet_7/E_tabletop1_10/P_7d832bca11e3d9dc", "root/E_table_4/E_cabinet_7/E_Group_8/P_777dffb6a1179dc", "root/E_table_4/E_cabinet_7/E_shelf_9/P_ab9b42b89a2e79dc", "root/E_table_4/E_tabletop_11/P_3ae6ec457dccb9dc", "root/E_table_4/E_tabletop_11/Cube", "root/E_table_4/E_Group_5/P_78f49555fc6339dc", "root/E_table_4/E_leg_6/P_d3172038fcf8b9dc", "root/E_drawer_1_12/E_Group_13/P_74d75891d42d79dc", "root/E_drawer_1_12/E_Group_13/P_b67957edd6e05bdc", "root/E_drawer_1_12/E_handle_1_14/P_c1a1e8f485bb79dc", "root/E_mirror_15/E_com_16/P_9fb6bf922d08f9dc", "root/E_mirror_15/E_com_17/P_263d670e42a179dc", "root/E_mirror_15/E_com_18/P_53323ca642ba1875", "root/E_mirror_15/E_com_18/P_8a592ef4a9aa6675", "root/E_mirror_15/E_com_18/P_d539cae7520e80f5", "root/E_door_2/P_f629dd3e07b8e9dc", "root/E_door_1_3/P_d8e4ab7099fc99dc", "root/E_door_1_3/P_f19b014fd5979dc"]
+planar_colliders = ["root/E_door_1_3/P_f19b014fd5979dc"]
+
+[attribution.physics]
+mass_kg = 89.00210166059009
+unclamped_kg = 89.00210166059009
+mass_distribution = "Integrated solid collider volumes; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 7. Source SDF collider replaced by 121 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid wood, clamped to table range [2, 150] kg"
+
+[metadata]
+noun = "dressing table"
+language_annotations = ["dressing table", "A pale dressing table with shallow drawers, a low side cabinet and a round mirror above it."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A pale dressing table with shallow drawers, a low side cabinet and a round mirror above it."

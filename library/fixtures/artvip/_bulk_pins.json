@@ -356,6 +356,26 @@
       "sha256": "30095f144523065c7e17b8d73f06c9f057cfa588f245958d5fc0d885fcf33747",
       "size": 23059
     },
+    "Articulated_objects/lab_items/small_instrument/friability_tester/model_friability_tester.usd": {
+      "sha256": "2d34330d03468b6ba0f06ad10dcb5c62cd277795355f1e3836a5c618cafdcdd8",
+      "size": 14907
+    },
+    "Articulated_objects/lab_items/small_instrument/friability_tester/resource/img/171afd3ba3dba901aded86ae4b9bfd57.png": {
+      "sha256": "734a9ab1d91946bb4757758b4c2436bd0e6435478ded245fe489c9d728ae8bb9",
+      "size": 34985
+    },
+    "Articulated_objects/lab_items/small_instrument/friability_tester/resource/img/ee197a314ede9e4414d4c6ced6ab6dd8.png": {
+      "sha256": "acee65b6bcca30c80eb5ff29d3615eaa7d8c021fcdfc857db0edead8aaa5f1c5",
+      "size": 4942
+    },
+    "Articulated_objects/lab_items/small_instrument/friability_tester/resource/material.usd": {
+      "sha256": "0b7988430e1832d4ecb89d4462a4457c382a37421da97cb963696e4550bc8c22",
+      "size": 3320
+    },
+    "Articulated_objects/lab_items/small_instrument/friability_tester/resource/v_0/link_0.usd": {
+      "sha256": "5c3ebe3800c5785dd13e9a6bdbea1975bef83175200b3f2657daa89b9aacbc9c",
+      "size": 155243
+    },
     "Articulated_objects/lab_items/small_instrument/shaker/model_shaker.usd": {
       "sha256": "1b3affabaf10c38951969ea8c9f82ffe9d50e9564d178063f9762caab2ee11d0",
       "size": 60914
@@ -371,6 +391,654 @@
     "Articulated_objects/lab_items/small_instrument/shaker/resource/v_69323/link_0.usd": {
       "sha256": "1c66269a464dd053ef25a6f6ac90941a492b8b0901e406f481baf608e92e09a1",
       "size": 1683191
+    },
+    "Articulated_objects/large_furniture/cupboard/cupboard_1/model_cupboard_1.usd": {
+      "sha256": "5d835c7b29828cff206014f760e50b151633a23372f3f5019cee476e90c48f3e",
+      "size": 23428543
+    },
+    "Articulated_objects/large_furniture/cupboard/cupboard_1/resource/img/00d3552442dcaca20cc8f1a455bb576f.png": {
+      "sha256": "df3f616d1d8486e3a39e61cba1ab399c7f65c1e60f8d43627cbd3eec266ee6c1",
+      "size": 17011
+    },
+    "Articulated_objects/large_furniture/cupboard/cupboard_1/resource/img/2c4a5fc66e02311804c69a2b8c528519.png": {
+      "sha256": "1cd7203264109e820bad246f3525d4a7c9e28709010f59a44e177bd63fba2ff0",
+      "size": 51977
+    },
+    "Articulated_objects/large_furniture/cupboard/cupboard_1/resource/img/64aadc1eb199bad92ec7119ee5c5fcbd.png": {
+      "sha256": "1145d74acb3eb63619f760f69cafbdf42a94a769183a08dd06eb8999d02dc10e",
+      "size": 144161
+    },
+    "Articulated_objects/large_furniture/cupboard/cupboard_1/resource/img/8c4d501e06d6abdc7fa9b8b13c1e2348.png": {
+      "sha256": "cbc99bf9b86503b8753d2b16fd0b68e1edebd6142028509da171d16d0401c8f1",
+      "size": 160543
+    },
+    "Articulated_objects/large_furniture/cupboard/cupboard_1/resource/img/ab4d39615426734ae4a48f9ed08ce956.png": {
+      "sha256": "950fdd8fb05e23c983b2c516e0ebbed8daf8a6b293a41aa5282ba236e2f8eaf8",
+      "size": 17011
+    },
+    "Articulated_objects/large_furniture/cupboard/cupboard_1/resource/img/b51bc6d7df590bdb3ab9a8c9547ca7cf.png": {
+      "sha256": "1715739f7ebb308cfa2472cdb52e40b487a8d907bc5931ce4f66f596a939e940",
+      "size": 1477
+    },
+    "Articulated_objects/large_furniture/cupboard/cupboard_1/resource/img/c29c4991c70eb9dad24bf0abf2f9f3f5.png": {
+      "sha256": "9419a6491b4a9696149716b28bd72ca185b9970de12870e74ed45304fe870522",
+      "size": 142560
+    },
+    "Articulated_objects/large_furniture/cupboard/cupboard_1/resource/img/ce2d864770f7da59e8d912b997419174.png": {
+      "sha256": "6c6f14a3f1230f49298e4113f22661a5f1710d7849afeaf03daaf3661d1bbcac",
+      "size": 5984
+    },
+    "Articulated_objects/large_furniture/cupboard/cupboard_1/resource/img/ffb595afe3e8c00020340c3bb652ac81.png": {
+      "sha256": "37b61f0d237938e7384cb7e084706a510da64eaefb85f2241e5f4e6299c3e204",
+      "size": 17011
+    },
+    "Articulated_objects/large_furniture/cupboard/cupboard_1/resource/material.usd": {
+      "sha256": "c928b4e908369b6ba30cf4aecc09b628deb9c9201615c8775216322a7f8cfac6",
+      "size": 6379
+    },
+    "Articulated_objects/large_furniture/cupboard/cupboard_1/resource/v_0/link_default_0.usd": {
+      "sha256": "56afd0205641d0e36ee8e2e1d4a1e703d39c3d8eb1686eb06ed12d12008c32d1",
+      "size": 22541605
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/model_bed_and_table_003.usd": {
+      "sha256": "96243889b978ed385511b036063ad7bdba7cd68ee220c9dfdbea9407c0447717",
+      "size": 154649
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/09f53da6af24bfceaee6107af1fc1b73.png": {
+      "sha256": "47af74372938eb41f6870124f40c243f58f8d6682f6fef09d46f984bd40691c0",
+      "size": 182564
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/0bb6b3f9889390f15252739bc260ddc1.png": {
+      "sha256": "c0ad386a06783dacbba6da3e395f3c3a1bd4b180de8525087dbf8dcf8fadfd28",
+      "size": 522427
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/10694661b66ed7b1a51378812525c06e.png": {
+      "sha256": "28b8c935fd6685f64c4430295c0b23e0c76fcb286f3fe4035db74ae49cf1df1f",
+      "size": 51372
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/13b53340f1e92a2b7c1aa2b7c30dedd0.png": {
+      "sha256": "cf1b83018560bae1ee3cf6f7786448da897833edecadd2ba61a8af798c6e0c7d",
+      "size": 74195
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/148af9b74f22e5cce8bb2a6ccdd5ddca.png": {
+      "sha256": "ddde9d989915e5f0cd54726e62f7f2e7a1aa2905b9e5e00daaf5f1425dfc60a8",
+      "size": 81818
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/27f39e98119b4b244faf990e2fe66d8f.png": {
+      "sha256": "7b7f73b3248664f79f08dc2ca296507dc38704a801bd6def59a916c5738d5fab",
+      "size": 300821
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/3ccdf5eb90656e8ae32c009b019bf53a.png": {
+      "sha256": "90bd62fce6aa49a0d98186389e80a10a6503a00387d06395537fc60af465b90c",
+      "size": 24393
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/3e9fc991788455405ed166e73bf59c4e.png": {
+      "sha256": "ba392d13301b509be909a94031a0ff706e5cac3ad7aaa0ce35b02ef2e8c98b40",
+      "size": 95688
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/3f267d985e7bd1413d8450af6fc19b45.png": {
+      "sha256": "98f9c5d79ddb7b16342ac9babd1db359322fd1ef4a51d3ccfc9b2cff83a27f14",
+      "size": 9256
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/542e55b292a3ab4874892b83eb8989c2.png": {
+      "sha256": "230f3eed9c0ef118b2e8d577d3d0be99893d9b7f78496726d3d12c84637a9149",
+      "size": 107477
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/66d5f9bf801f32100f552134118e2d63.png": {
+      "sha256": "26baf9a7d210709df2937e0cb38a537768f9c417d10f058b5b9b144e11c26a0f",
+      "size": 69613
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/689e379423b706bdbf90c6d5e743bdd3.png": {
+      "sha256": "256f7371fec44460b66f618970169cabaa655ffed93179aeb7b725b55c731c9b",
+      "size": 65227
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/6ce1111db58228823b377b3b36e68c73.png": {
+      "sha256": "a314f08f8bbc268eb949c5838c9f8eabcb334444edd979f669028239299056d2",
+      "size": 327625
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/7e1230197a3c9b805612612c8b413859.png": {
+      "sha256": "47af74372938eb41f6870124f40c243f58f8d6682f6fef09d46f984bd40691c0",
+      "size": 182564
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/816260459430664f29349deffa716e2a.png": {
+      "sha256": "cae73ba70105138ed5b1ad5a2f16ccfb3c9bf2364d339923d72de503b8b501c6",
+      "size": 130377
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/86a7fed107bc5e8f9f61c72e1e5579ec.png": {
+      "sha256": "8236ca7d3b254a83e58c1135602c1d4d6c49edba7fcefdc82e98438742e8402e",
+      "size": 25600
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/88ee158646abfb6a4e2e13877a3a9d12.png": {
+      "sha256": "bea47a85d4d0863b039232c7cb6b17de2020102bffdfe39b682d268b45fca931",
+      "size": 300675
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/ad91308bc4aa6fa82c13ea827b31c895.png": {
+      "sha256": "02041bce39d3bb0e951c861bf441c6ebe641e25c0cb20942fafb4f697a2678f6",
+      "size": 72933
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/af3ee257fdf4e5a5ad439cded81957bd.png": {
+      "sha256": "51dd106fa4ec86c15e3061cda109c58a6a3014fababa7ce178269002082108b2",
+      "size": 54865
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/c01cc550d0699866c99c1d2af30947a7.png": {
+      "sha256": "c8ebd798b1186c12593306fed81d174efc1bb11f6505b58f6eeee322148193fa",
+      "size": 876335
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/c12735d1e3749426f9f8e15a7d375eb3.png": {
+      "sha256": "7a99379b95835c146b193e522e86e10a8ed5946715aa23e44b51b210b1d933cb",
+      "size": 981316
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/dae0efafc3787a8f1d77025e87372525.png": {
+      "sha256": "7232deac9e57c2b34003e87be2bb6bde19eba9a8645b68a91fe0b21992670eeb",
+      "size": 6349
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/img/ea47f1460ac5329add20e65683b95ec8.png": {
+      "sha256": "4e75941e590863cd29acb5ca0a4df92284c2ef6cbeb752eb79e26c85b53e30d9",
+      "size": 28112
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/material.usd": {
+      "sha256": "b15bba167fdb759a5ebd42a9777f8f960f8b4d7d3f950f619c13745930da79a7",
+      "size": 9012
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table003/resource/v_0/link_default_0.usd": {
+      "sha256": "a064f346379c44fe7fd98554e5b065ac9ebb5c9b34f9b25afc05f70a3e660711",
+      "size": 11069667
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table004/model_bed_and_table_004.usd": {
+      "sha256": "e5e33c85de169121484c2a148772059ae4949185c1e2843c1b94dfdf03746f1e",
+      "size": 65657
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table004/resource/img/148af9b74f22e5cce8bb2a6ccdd5ddca.png": {
+      "sha256": "ddde9d989915e5f0cd54726e62f7f2e7a1aa2905b9e5e00daaf5f1425dfc60a8",
+      "size": 81818
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table004/resource/img/66d5f9bf801f32100f552134118e2d63.png": {
+      "sha256": "26baf9a7d210709df2937e0cb38a537768f9c417d10f058b5b9b144e11c26a0f",
+      "size": 69613
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table004/resource/img/689e379423b706bdbf90c6d5e743bdd3.png": {
+      "sha256": "256f7371fec44460b66f618970169cabaa655ffed93179aeb7b725b55c731c9b",
+      "size": 65227
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table004/resource/img/6b26b9ef44a65b71ce1bbbe0bfbb28b8.png": {
+      "sha256": "24d0e6146426ce6ee604b4afb8d9862554f798332e379539d6c626f60fea3e74",
+      "size": 69344
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table004/resource/img/6ce1111db58228823b377b3b36e68c73.png": {
+      "sha256": "a314f08f8bbc268eb949c5838c9f8eabcb334444edd979f669028239299056d2",
+      "size": 327625
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table004/resource/img/877f390708c33c74fbabd5ea1b887144.png": {
+      "sha256": "f914124c827d868553bac91f81f54f90bca8fb54e63da54475f5c513faa447a9",
+      "size": 1596
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table004/resource/img/a5dc49fee2a503d5cccde218cfbce965.png": {
+      "sha256": "29de3e49f10482cebb1332c2d1f548746509483f65fc180c2d7a24cf310fdde0",
+      "size": 70136
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table004/resource/img/af3ee257fdf4e5a5ad439cded81957bd.png": {
+      "sha256": "51dd106fa4ec86c15e3061cda109c58a6a3014fababa7ce178269002082108b2",
+      "size": 54865
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table004/resource/material.usd": {
+      "sha256": "aacb73b2e1c3144eaac8770f73f76c0ad0b7bc3235dcbf54e6badfed9ffaa5e8",
+      "size": 4846
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table004/resource/v_0/link_0.usd": {
+      "sha256": "a7df4a49ebe70f5478535afe57fc854d3acd2361506d9f2f0d13ca0959d4f6c2",
+      "size": 6990388
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table005/model_bed_and_table_005.usd": {
+      "sha256": "aa0416d95ad4dff0c3107ede73cb88a4be48617da672e812671d597adf74fde2",
+      "size": 55540
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table005/resource/img/6b26b9ef44a65b71ce1bbbe0bfbb28b8.png": {
+      "sha256": "24d0e6146426ce6ee604b4afb8d9862554f798332e379539d6c626f60fea3e74",
+      "size": 69344
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table005/resource/img/6ce1111db58228823b377b3b36e68c73.png": {
+      "sha256": "a314f08f8bbc268eb949c5838c9f8eabcb334444edd979f669028239299056d2",
+      "size": 327625
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table005/resource/img/877f390708c33c74fbabd5ea1b887144.png": {
+      "sha256": "7baff867a5d763bdbed99cd98d791c80b62f8b9645c1cb92619de158b2dccb32",
+      "size": 1596
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table005/resource/img/a5dc49fee2a503d5cccde218cfbce965.png": {
+      "sha256": "29de3e49f10482cebb1332c2d1f548746509483f65fc180c2d7a24cf310fdde0",
+      "size": 70136
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table005/resource/material.usd": {
+      "sha256": "02bf233899c052a230ca9413241d91a9d616638a3d8480f36445dd43b07e9080",
+      "size": 3459
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table005/resource/v_0/link_0.usd": {
+      "sha256": "3f40b8df2e172fe38cccfe6ff199c095b2cecbfbb38324769d309965b35278aa",
+      "size": 5709731
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table007/model_bed_and_table_007.usd": {
+      "sha256": "7d4c102bccc558c12a0d0153c2c8a3a33ef7a5f1a840520c8fea8ea468b79ac1",
+      "size": 5936848
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table007/resource/img/0392f7e5670de79ebc49926adf3e3dbd.png": {
+      "sha256": "082b7ca382625042b564cddede85b13602a0569b64bbf4bc6e153a36bf68bceb",
+      "size": 93745
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table007/resource/img/07e39e45f0c76ab147f5bb9b120fc050.png": {
+      "sha256": "f12059177b530fcad2498c601ddd35ef15c6b94a91216550ea50a4a4672e63e0",
+      "size": 63366
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table007/resource/img/27a3cb7250da99978eebfb140269070c.png": {
+      "sha256": "15bf0c34f0e1b51a11506206afcf55a6d4fe264dafffd81bab420dda4743facf",
+      "size": 39824
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table007/resource/img/393bb4da8d0cbb51a242b117a2868e40.png": {
+      "sha256": "c7a4a7fd0ddade43a71191d9034406a981c62cc786f50befd281c501c2a69873",
+      "size": 189385
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table007/resource/img/4da47624e557a2a50289d00f4c6f9a48.png": {
+      "sha256": "c12ce0043d1626710884e177d731435812c5af9af5da882bf72ccc8293b81ce8",
+      "size": 38066
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table007/resource/img/62fb367850a808643b3943749186f849.png": {
+      "sha256": "e9a2c1a2dd295273686e89ce573c72ad084ff14a3537657852a64a3d922da2d0",
+      "size": 51347
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table007/resource/img/6614d75e8dc14e382c32d77b41bf2c4c.png": {
+      "sha256": "15bf0c34f0e1b51a11506206afcf55a6d4fe264dafffd81bab420dda4743facf",
+      "size": 39824
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table007/resource/img/833c564687bd022ba40f82f7f68288a6.png": {
+      "sha256": "e6015bdbf338fe3352181ce24adf46cce5606441e9d5831810470fa60dff6d3d",
+      "size": 203055
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table007/resource/img/838a74cfd415af576e959295af25b410.png": {
+      "sha256": "81f756a038165e357572a46adf1bc24254bb65c466c6e0357943e9ff22da14a1",
+      "size": 52761
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table007/resource/img/877f390708c33c74fbabd5ea1b887144.png": {
+      "sha256": "7baff867a5d763bdbed99cd98d791c80b62f8b9645c1cb92619de158b2dccb32",
+      "size": 1596
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table007/resource/img/9d93a278ed28969d461418906e73b0d4.png": {
+      "sha256": "a9d63c598b515f33aed56e60f946b527113e19cdf90c720e09d4c24b7a5a8276",
+      "size": 62979
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table007/resource/img/f36a8bf7a466a2ef00fe311b656c72b0.png": {
+      "sha256": "45d71c2cb19a6aef6ca6835322544614cfdb1432a3ee21c565b7eb144199ec46",
+      "size": 105683
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table007/resource/material.usd": {
+      "sha256": "7eccdd81cc71b5d2c372c1a815a1be7eba5f37b6715bdcd64ca5332c82287e4b",
+      "size": 5690
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table007/resource/v_0/link_0.usd": {
+      "sha256": "f7bf66da235bce439aa8f55570758281c5bc5f6c4db5101b89932a567aa5f755",
+      "size": 33964668
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/model_bed_and_table_008.usd": {
+      "sha256": "d1ddc76bb82dc9cc8b9ab99378dbd6a3a01282e50789e43f1d01706de08ddf38",
+      "size": 1877214
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/img/0bb6b3f9889390f15252739bc260ddc1.png": {
+      "sha256": "c0ad386a06783dacbba6da3e395f3c3a1bd4b180de8525087dbf8dcf8fadfd28",
+      "size": 522427
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/img/10694661b66ed7b1a51378812525c06e.png": {
+      "sha256": "28b8c935fd6685f64c4430295c0b23e0c76fcb286f3fe4035db74ae49cf1df1f",
+      "size": 51372
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/img/13b53340f1e92a2b7c1aa2b7c30dedd0.png": {
+      "sha256": "cf1b83018560bae1ee3cf6f7786448da897833edecadd2ba61a8af798c6e0c7d",
+      "size": 74195
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/img/148af9b74f22e5cce8bb2a6ccdd5ddca.png": {
+      "sha256": "ddde9d989915e5f0cd54726e62f7f2e7a1aa2905b9e5e00daaf5f1425dfc60a8",
+      "size": 81818
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/img/27f39e98119b4b244faf990e2fe66d8f.png": {
+      "sha256": "7b7f73b3248664f79f08dc2ca296507dc38704a801bd6def59a916c5738d5fab",
+      "size": 300821
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/img/3ccdf5eb90656e8ae32c009b019bf53a.png": {
+      "sha256": "90bd62fce6aa49a0d98186389e80a10a6503a00387d06395537fc60af465b90c",
+      "size": 24393
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/img/3e9fc991788455405ed166e73bf59c4e.png": {
+      "sha256": "ba392d13301b509be909a94031a0ff706e5cac3ad7aaa0ce35b02ef2e8c98b40",
+      "size": 95688
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/img/3f267d985e7bd1413d8450af6fc19b45.png": {
+      "sha256": "98f9c5d79ddb7b16342ac9babd1db359322fd1ef4a51d3ccfc9b2cff83a27f14",
+      "size": 9256
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/img/66d5f9bf801f32100f552134118e2d63.png": {
+      "sha256": "26baf9a7d210709df2937e0cb38a537768f9c417d10f058b5b9b144e11c26a0f",
+      "size": 69613
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/img/689e379423b706bdbf90c6d5e743bdd3.png": {
+      "sha256": "256f7371fec44460b66f618970169cabaa655ffed93179aeb7b725b55c731c9b",
+      "size": 65227
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/img/6ce1111db58228823b377b3b36e68c73.png": {
+      "sha256": "a314f08f8bbc268eb949c5838c9f8eabcb334444edd979f669028239299056d2",
+      "size": 327625
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/img/816260459430664f29349deffa716e2a.png": {
+      "sha256": "cae73ba70105138ed5b1ad5a2f16ccfb3c9bf2364d339923d72de503b8b501c6",
+      "size": 130377
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/img/86a7fed107bc5e8f9f61c72e1e5579ec.png": {
+      "sha256": "8236ca7d3b254a83e58c1135602c1d4d6c49edba7fcefdc82e98438742e8402e",
+      "size": 25600
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/img/88ee158646abfb6a4e2e13877a3a9d12.png": {
+      "sha256": "bea47a85d4d0863b039232c7cb6b17de2020102bffdfe39b682d268b45fca931",
+      "size": 300675
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/img/af3ee257fdf4e5a5ad439cded81957bd.png": {
+      "sha256": "51dd106fa4ec86c15e3061cda109c58a6a3014fababa7ce178269002082108b2",
+      "size": 54865
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/img/c01cc550d0699866c99c1d2af30947a7.png": {
+      "sha256": "c8ebd798b1186c12593306fed81d174efc1bb11f6505b58f6eeee322148193fa",
+      "size": 876335
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/img/c12735d1e3749426f9f8e15a7d375eb3.png": {
+      "sha256": "7a99379b95835c146b193e522e86e10a8ed5946715aa23e44b51b210b1d933cb",
+      "size": 981316
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/img/dae0efafc3787a8f1d77025e87372525.png": {
+      "sha256": "7232deac9e57c2b34003e87be2bb6bde19eba9a8645b68a91fe0b21992670eeb",
+      "size": 6349
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/img/ea47f1460ac5329add20e65683b95ec8.png": {
+      "sha256": "4e75941e590863cd29acb5ca0a4df92284c2ef6cbeb752eb79e26c85b53e30d9",
+      "size": 28112
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/material.usd": {
+      "sha256": "6441abcb1888b0370753c45650efc237a616b9a369a9888d2eed36ca850745d3",
+      "size": 7197
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table008/resource/v_0/link_0.usd": {
+      "sha256": "f69dfe7a173c89a954192e155ff2635c79e66e733846277849ccd795637b83a6",
+      "size": 5372133
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/model_bed_and_table_009.usd": {
+      "sha256": "47aaf7fc9a0ffb5854b7dcb471396c784687065f30104b0f69e0cb6fca10fda9",
+      "size": 272085
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/06724fab2e2701d761178a1ea68ea231.png": {
+      "sha256": "1184f606acc5dd767e15cd2c687ed962b18d43f51e05f2c52fdc58ff0098b9f6",
+      "size": 94808
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/081dbecf54bf50e84cb5c8beb98b23bd.png": {
+      "sha256": "21df77bfb4aeff8e4a72642be70b0be5773766d08ebbf7907b38a932c1d2e675",
+      "size": 79995
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/08861d745219990d40074652dbc2fe7e.png": {
+      "sha256": "abfbd4f3b9503d293a77d33d727aa828552e3f28468e1077f8d92b7239392cc0",
+      "size": 65656
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/0901309eff4bb2dc081523d4efc7b204.png": {
+      "sha256": "10afa553ff44bda637b4d3969e9a9dbd5ad2ad8149a49845e8c0ce43f4836669",
+      "size": 58366
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/1019a876aa33674d09ae43d58ed6899e.png": {
+      "sha256": "07e7290bbd45e192139e969dd4ae1fd5a50e58c8d28f7f6a3a15ec22d1cb9b3d",
+      "size": 33387
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/12af888c093fab4c074b676e47066acd.png": {
+      "sha256": "d748a74f33872aca36dffd784005f53efb71021808793e44a27276d64be99519",
+      "size": 88971
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/132bab23e822eafc3dbffe3398bc696f.png": {
+      "sha256": "2c84b1740b9fd8cb9d52a93a9bfb69654b78c883dc09c0b3f8eced234b1e6009",
+      "size": 78175
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/1e9eba0e26ba1f03b75c5ac7890f56b8.png": {
+      "sha256": "32078a63b2f60e3db6df6c069adb38d392e835065b567e9b3a0b7c234905bdaf",
+      "size": 121825
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/257cd10c4c24a0d45b19f5c2dee3e4b5.png": {
+      "sha256": "3700ed5cdc36948813f353384bc1f2eb6468d9cc79952f5f680d6de02893cbf0",
+      "size": 104112
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/2f0cf7870d67ebab90db242a34bcb276.png": {
+      "sha256": "4873d6fa496d848a29ea34c20a5af5164b1ea5602391871f789bba414b53d421",
+      "size": 70397
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/3646f2dba06c8adfe249b79892953743.png": {
+      "sha256": "19c899106f68c38f4b0ad4d3f85494be52bdf69564ef71835f66728a2da99c97",
+      "size": 61211
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/38a222a2ccdbefb036d4609a32e0c4e5.png": {
+      "sha256": "229cbf7ed73e7c57c64541d61267d74cf6bf1a55e03b957567751e7b3480a7e4",
+      "size": 57324
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/38a254f8c46055e2f15028176ec69a3b.png": {
+      "sha256": "086dc79a014314327a91c86b0193b0cc5d59c3d496b4f38cbcc413476ca2635b",
+      "size": 109755
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/3e11452ed47a56c064c13a1716e0f783.png": {
+      "sha256": "da6d3ce1b5ea849bb904177dff2404a0c34394909968c3ecdd286e5eca125a21",
+      "size": 44534
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/4280266135aa9b49dd4a38ca2783869c.png": {
+      "sha256": "d32429c760844dbd5f5e7e1d4ee908f20d04621225fc881e62073d1122825726",
+      "size": 60947
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/460c27d8f4ca10311312d52ab44c821d.png": {
+      "sha256": "bfcc71aa4d3c4d56f2b034d36070398353d11a63afae7fcf9b6e9a188f4c64bc",
+      "size": 107029
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/464f86d163e7a2308e14624ad5ca262d.png": {
+      "sha256": "36208233f1aac3111f2238d91a1326ebef6e5c8f3678fb6d612a67ba81cb9734",
+      "size": 89546
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/49ee20cdc5f8188b1b0a86455f498d80.png": {
+      "sha256": "91f4ae3f6298bda8c7d716240f1440f269d1730a3a47bbc871e4042ba7adc4f7",
+      "size": 41947
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/4cbb98ea16a72c7e5e7fbbd76d4374e1.png": {
+      "sha256": "abfbd4f3b9503d293a77d33d727aa828552e3f28468e1077f8d92b7239392cc0",
+      "size": 65656
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/4cf7782404fdd7e5d808a9a1db35de68.png": {
+      "sha256": "80e2e4194b3a4f50e867518b27e0c59a229ec39fc6c11f2141786c2a30773c8c",
+      "size": 118641
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/52af859927993b6c120dec03438846cc.png": {
+      "sha256": "977413950ff6f9d62dcba589702f0c377b2abc5af024b06d51ecc4ea61b1ae63",
+      "size": 52523
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/54dcf77f68d93d234630a7ca8e3076d8.png": {
+      "sha256": "7892eb99d7be9156389d1aac4e2334d8150b322ffeace3a41cdaf8cd0bb63f56",
+      "size": 20831
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/5bace067daa26822d869904d73621596.png": {
+      "sha256": "20bd02388aa8efc50a4b7ad7c08929a0234caf4fd75d00c86d298febe6237172",
+      "size": 72236
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/61871b92fc11eeeadaf57e7f8d1cb8ba.png": {
+      "sha256": "01339beb0ecda0c2b0ec09d16bc9e4cdccf75a7104a0c42afb32781b8d1883aa",
+      "size": 77687
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/672b047b451fb6e7e2fc9728e39956a8.png": {
+      "sha256": "5dbe903bf4b89cb0ce64cec093cf8715ff85f420d8fccdee8f55b47137ee86b6",
+      "size": 102938
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/6765daace4a9c1c0371d7ced6072daec.png": {
+      "sha256": "9b3ffc1ff3f3243ffae37b0ce4885538fd472bf030727fcd79cd11ffd081ad7c",
+      "size": 78746
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/69021e18b5c1a89c913eb3d3204d16c9.png": {
+      "sha256": "05506110d6231546bdc7b613a2db8b6034b5d0c46fc775f957f7fcc08b24610c",
+      "size": 45646
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/6c011eb8322bed8fc34465f46068717f.png": {
+      "sha256": "cef6602630a772ab1183093e3d2376f4b5bb253352ef84801e64e019ded15978",
+      "size": 107292
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/6d5c34b05aae0e24430a18477cd090aa.png": {
+      "sha256": "38ec1668e44ca022f1ced29ead34d485d9a5375c98169ae834c7a849a018454e",
+      "size": 34236
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/6e25613cfc3163577a14ca56f99ccc69.png": {
+      "sha256": "53d1e725767505d3656ae51b2f47284ec0044f04dc6d5c808d6336360215b7c4",
+      "size": 63505
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/6faf304334be4f91222af50207600dca.png": {
+      "sha256": "2dfd5415916a0ec51d13338b51ff0e85bfaedc69cff4c4864ae5f347f8ed25a1",
+      "size": 90986
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/708bfe2b6b7ac2f0e3bebb3b44ed47d4.png": {
+      "sha256": "5b37029d42577d42b79b1533041b99d8fb54a289638d55379e8f869d2e9371fc",
+      "size": 53877
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/719846ac7bc8a8ba2fecd08c02c77424.png": {
+      "sha256": "431f3c13f145ab4b6a61a1c5b3b5b6843c121bd849f066ae663f4ef5a6567c16",
+      "size": 59409
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/809266e7040aa9c0db198ed2abc88300.png": {
+      "sha256": "4f51c204ffb113f043aa919d53ee6197124a14a93c8a653f9fe06abea1123fa8",
+      "size": 95729
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/876859e7f2cda0a0062722d13a790595.png": {
+      "sha256": "8d27b9fb7ae737986e3c9fba66343232e9e741ba0423485a8810037a0fc23550",
+      "size": 86364
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/89922c513100435f52d1097654053921.png": {
+      "sha256": "05506110d6231546bdc7b613a2db8b6034b5d0c46fc775f957f7fcc08b24610c",
+      "size": 45646
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/89a158f3806aff235a8ee691b42aeec0.png": {
+      "sha256": "2396288bc0de61e4958fab79ec3d9132817612dba2ffb307a0a1d22d2d6fbe4c",
+      "size": 270905
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/8e1ba5831223a69732fc4bffcac78e74.png": {
+      "sha256": "b60a107be68481a16d09433a753c3b244feed123ec65e3b1bc6a65f50599ff19",
+      "size": 111642
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/9ac2db13ae4b12f77f9ddf2777dfea5a.png": {
+      "sha256": "ef5fd2df193ae9355a20bfeb08e6ca46229b2193cc35f8a7c203827ec7ce8fdc",
+      "size": 63345
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/9db6e466bb10a03e11756eb39a39b492.png": {
+      "sha256": "dae4871610b2b85b2362cb6e1f892bb4159ce91bbd222083a6ad1b6fdc5e6956",
+      "size": 102686
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/9e5c1a0fd7b80941b49233725e3b29f6.png": {
+      "sha256": "30f5ace515ba7560c85bdbedfbacde982a091e4f53caf1364f3fc704af63ae2a",
+      "size": 61213
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/9ea56e97fafc34d4d4655bf8b6de9e65.png": {
+      "sha256": "1184f606acc5dd767e15cd2c687ed962b18d43f51e05f2c52fdc58ff0098b9f6",
+      "size": 94808
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/a530e512a88d6776591f7513699f827a.png": {
+      "sha256": "ca89f60d10884d2ac1062464863576e975f2f3597d234a2907714b68d013e022",
+      "size": 164869
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/a7579d7ce0ba7d8a7f50b85a3a5e73e0.png": {
+      "sha256": "2c84b1740b9fd8cb9d52a93a9bfb69654b78c883dc09c0b3f8eced234b1e6009",
+      "size": 78175
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/ab9e1473f9347cede681968eb631a8ff.png": {
+      "sha256": "c23f87cde2968ff127eab645ade2d473c76f0ce992ceacfa3da014133c34123d",
+      "size": 87946
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/ad36a6df1af9632f7d8ba9081e810b67.png": {
+      "sha256": "c06b8f5cbb8536e98ccb6cb53e5e6219ce0ffb3a60f6698e52ba6151cca64cf3",
+      "size": 119199
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/ad5b69728f5786dd1cd43d5ca27ad82f.png": {
+      "sha256": "1829018c4985fe65c3a579fddf306610d5215624780fe87d397489bef16c011f",
+      "size": 100187
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/b092317267731bc348804b05611e3379.png": {
+      "sha256": "c29fc8ff8ca1fda901c93cd05ed8221943ffae4663b7347cfd07357ed51d3bf2",
+      "size": 165699
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/b2173cc08666f8ae6e5f486082ad8019.png": {
+      "sha256": "4873d6fa496d848a29ea34c20a5af5164b1ea5602391871f789bba414b53d421",
+      "size": 70397
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/b29e376091a33ab8ad90161deb317f5f.png": {
+      "sha256": "c06b8f5cbb8536e98ccb6cb53e5e6219ce0ffb3a60f6698e52ba6151cca64cf3",
+      "size": 119199
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/b5ecf0faa8f58d07276901925fa6f7bf.png": {
+      "sha256": "dae4871610b2b85b2362cb6e1f892bb4159ce91bbd222083a6ad1b6fdc5e6956",
+      "size": 102686
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/bf515b2232a85cd7a22a731689471948.png": {
+      "sha256": "cef6602630a772ab1183093e3d2376f4b5bb253352ef84801e64e019ded15978",
+      "size": 107292
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/c4bf4f85984b40531dfe765adce4bbf3.png": {
+      "sha256": "5a557865a37f17ebc041c79fd9ce8d12399d0037d88aaf4385076a7f380dadc7",
+      "size": 47883
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/cad094d5ccedb28eb95de870191c074a.png": {
+      "sha256": "086dc79a014314327a91c86b0193b0cc5d59c3d496b4f38cbcc413476ca2635b",
+      "size": 109755
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/ceaf60b78184ad785a8774338858e196.png": {
+      "sha256": "ef371b71c754c883cad3cd22d325c04f9d10c462c449bea2218bb7942e7a53cd",
+      "size": 104865
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/dd8f69a618179508a0c9b63656bb2a95.png": {
+      "sha256": "d98fcd1c545452a6fe8ec2e0f8460dd222b05a9c2a4c93459110b5efc2574a71",
+      "size": 135413
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/dffa313c290168b7dc49ec1ff0a3df3e.png": {
+      "sha256": "80e2e4194b3a4f50e867518b27e0c59a229ec39fc6c11f2141786c2a30773c8c",
+      "size": 118641
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/e9fe70a10cbbca9f85963d43ae99af31.png": {
+      "sha256": "36208233f1aac3111f2238d91a1326ebef6e5c8f3678fb6d612a67ba81cb9734",
+      "size": 89546
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/ea3518920afd337c7d7ab97bff02dcf1.png": {
+      "sha256": "074231794cb9b3d5efc64d64ddfc9ec0e0c807347da4124c32cb41138bb9fbab",
+      "size": 67447
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/ec370c401c4f7041ed5fd093d42434ac.png": {
+      "sha256": "f68861c9dfbef332ec032736f262e35d11ce6a14d7201b770228424fda18670b",
+      "size": 66765
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/edc34b73d8f7f4da3121c3f26c9a4737.png": {
+      "sha256": "229cbf7ed73e7c57c64541d61267d74cf6bf1a55e03b957567751e7b3480a7e4",
+      "size": 57324
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/f1ac39b0332feaf1b9a79735d9d82b24.png": {
+      "sha256": "76647fbe1b704b5c3044e123be9ddaeee7846487e21f113da7e2db89197d1b87",
+      "size": 95603
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/f7eed22dec51866388e92e09a3b4b889.png": {
+      "sha256": "5dbe903bf4b89cb0ce64cec093cf8715ff85f420d8fccdee8f55b47137ee86b6",
+      "size": 102938
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/f91bfcb1e2ba74558c00ef6b15db5d0b.png": {
+      "sha256": "2e11723d370caba642630c8afd7499536d1dee4598d39bdbab9e57a91b532f6f",
+      "size": 251298
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/fbcd3e4610408b34bcbfa59c52c86c26.png": {
+      "sha256": "950fdd8fb05e23c983b2c516e0ebbed8daf8a6b293a41aa5282ba236e2f8eaf8",
+      "size": 17011
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/img/ff8cb41f3e2f41d858f617add08f4361.png": {
+      "sha256": "5d7a30ec73c28fb2d258f6eeed1e2a381ed2228e1ec941a733c0d5339596bc26",
+      "size": 73822
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/material.usd": {
+      "sha256": "05537a06f43626937c68c723eb08158a19f773e899225844551ff5ca5c14e41d",
+      "size": 17991
+    },
+    "Articulated_objects/large_furniture/loft_bed_with_desk/bed and table009/resource/v_0/link_0.usd": {
+      "sha256": "48eadfb72faf799f9925ec6d2c960dc92829603319adfd1dce62a4370e407f8a",
+      "size": 25558192
     },
     "Articulated_objects/large_furniture/wardrobe/open_wardrobe_1/model_open_wardrobe_1.usd": {
       "sha256": "4912055730a2560b93fe14570ca03587398f00a627d4b88d8f641204747857bf",
@@ -612,6 +1280,46 @@
       "sha256": "674895e8aeea94a66b501c42ca2e917267a8e1364647a6e09ae81648fd710c90",
       "size": 187401
     },
+    "Articulated_objects/major_appliances/built-in oven/oven_7/model_oven_7.usda": {
+      "sha256": "c672762ce31b3f2bd32fc510d503bb48f74f8591553c3943e5b3bd4b55234063",
+      "size": 5011417
+    },
+    "Articulated_objects/major_appliances/built-in oven/oven_7/resource/img/193116b25df41ff14917a3c16fd529b7.png": {
+      "sha256": "51837113694066ae9f87f25d87e6ac8abdd1857a6fb07ca1a7af8737c00f8aa5",
+      "size": 4723
+    },
+    "Articulated_objects/major_appliances/built-in oven/oven_7/resource/img/99929411c475f3e440c964cfae228724.png": {
+      "sha256": "721ee7ae64ecca4d8eb55d935ff04b375c69a01b9782cec97599d8966c6f1edb",
+      "size": 22119
+    },
+    "Articulated_objects/major_appliances/built-in oven/oven_7/resource/material.usda": {
+      "sha256": "dacdbe7b3d2c0ea50bde75e28f43aafd849614a83874545c15a88bf02b2e6bef",
+      "size": 16433
+    },
+    "Articulated_objects/major_appliances/built-in oven/oven_7/resource/v_0/link_default_0.usda": {
+      "sha256": "c81c33477dd32a6da4d4165d509083376a714510e42c7aeda1c153fc377a675b",
+      "size": 24171004
+    },
+    "Articulated_objects/major_appliances/built-in oven/oven_8/model_oven_8.usd": {
+      "sha256": "3ee38f64172c4a8b944e5306cad982f0bde9a216fcfc4d664caf89381fb65cc6",
+      "size": 8063474
+    },
+    "Articulated_objects/major_appliances/built-in oven/oven_8/resource/img/193116b25df41ff14917a3c16fd529b7.png": {
+      "sha256": "51837113694066ae9f87f25d87e6ac8abdd1857a6fb07ca1a7af8737c00f8aa5",
+      "size": 4723
+    },
+    "Articulated_objects/major_appliances/built-in oven/oven_8/resource/img/74eb9738f9bd213caff67ad688cea7f0.png": {
+      "sha256": "e4587f23237dee0194d9520ba34cc72c21141aab4c130b19d73a0749759de97f",
+      "size": 30696
+    },
+    "Articulated_objects/major_appliances/built-in oven/oven_8/resource/material.usd": {
+      "sha256": "0c0315d26d003f28f8d3d4c7c573a7ba0e6efe46a28ad32877931e83b0f26cd7",
+      "size": 3938
+    },
+    "Articulated_objects/major_appliances/built-in oven/oven_8/resource/v_0/link_default_0.usd": {
+      "sha256": "58ca74ae46c7259258c9de608fdb29cb25489adc63ec59a145d7a3b00aea325c",
+      "size": 8059337
+    },
     "Articulated_objects/major_appliances/ceiling_fan/ceiling fan001/model_ceiling fan001.usd": {
       "sha256": "bfd3c0a924d8e9beb7c9863de79a63380b9ca07a54ea25c4a631b842558f1090",
       "size": 20485
@@ -824,6 +1532,18 @@
       "sha256": "621a58d6beaca447ab4c44032fe39e6e958b6236dab4e18563e2f1e86dbfb394",
       "size": 1495652
     },
+    "Articulated_objects/major_appliances/range_hood/extractor_004/model_extractor_004.usd": {
+      "sha256": "200b89437c2e133b2e15332f3d1a6ac5b3cd9303a9322c496a8ee48f924a2b59",
+      "size": 113968
+    },
+    "Articulated_objects/major_appliances/range_hood/extractor_004/resource/material.usd": {
+      "sha256": "e1363a248058e038e08975be0561b04b5cb09f086f177d6c78c7982932efdcaf",
+      "size": 1714
+    },
+    "Articulated_objects/major_appliances/range_hood/extractor_004/resource/v_0/link_default_0.usd": {
+      "sha256": "cff26095ed15d797992d8ec090c25a1a914ac0f1b2b723e01b53fb1a89810931",
+      "size": 976927
+    },
     "Articulated_objects/major_appliances/range_hood/extractor_005/model_extractor_005.usd": {
       "sha256": "917ec6921b005af744426057c521a03da82283e393fa53797aa29eff5d60fab0",
       "size": 12967
@@ -859,6 +1579,34 @@
     "Articulated_objects/major_appliances/range_hood/extractor_006/resource/v_0/link_default_0.usd": {
       "sha256": "eca30371b0c77db31092ec8d4f0bd10474116c0b83ec5a92a56ca775bcd1740a",
       "size": 988655
+    },
+    "Articulated_objects/major_appliances/range_hood/extractor_007/model_extractor_007.usd": {
+      "sha256": "91df52e8491ae9f0485c6f47ace55f6e80df4c774d5ac9bd36e6267ce711a0bf",
+      "size": 54155
+    },
+    "Articulated_objects/major_appliances/range_hood/extractor_007/resource/img/bab8629545b917cfc954bf1792fdac8f.png": {
+      "sha256": "c7b90bc7dd18135dc801f744de5d2ed0f2a1bd56bfb65fc4217a67cb3c4e8bbe",
+      "size": 55023
+    },
+    "Articulated_objects/major_appliances/range_hood/extractor_007/resource/material.usd": {
+      "sha256": "9aedb286c249f0d3b1c34b39a0180cf0f11fce8f98cc2a0fceebe0fc1823e42b",
+      "size": 2530
+    },
+    "Articulated_objects/major_appliances/range_hood/extractor_007/resource/v_0/link_default_0.usd": {
+      "sha256": "866220dd3ba60ff8012824a0ee40b195cea8d19bd1fb16924297eb8e49804fd5",
+      "size": 2188449
+    },
+    "Articulated_objects/major_appliances/range_hood/extractor_008/model_extractor_008.usd": {
+      "sha256": "5d94d69b6abb2945d69c2dd8070338864e2b2f270c1ddafcb46b413cc58290ba",
+      "size": 18346
+    },
+    "Articulated_objects/major_appliances/range_hood/extractor_008/resource/material.usd": {
+      "sha256": "f9bcfe9af3bf06194b9fa152c763d450476b58bcaa829ff727e7865340b77299",
+      "size": 1888
+    },
+    "Articulated_objects/major_appliances/range_hood/extractor_008/resource/v_0/link_default_0.usd": {
+      "sha256": "de5564476394ea5d8573c893d68d57fe876858b3487ec4c87fa793c5d3f3b1da",
+      "size": 1797649
     },
     "Articulated_objects/major_appliances/range_hood/extractor_009/model_extractor_009.usd": {
       "sha256": "b532979d29bd7198fa85de84bdbd1785767971f14f57091fa2c34d7873efef90",
@@ -908,6 +1656,34 @@
       "sha256": "a9154f1321b36104c43a67566426e38bb8e1a1e4884f3e139cc9f6e74beaf456",
       "size": 1537602
     },
+    "Articulated_objects/major_appliances/refrigerator/refrigerator_1/model_refrigerator_1.usd": {
+      "sha256": "a1c95462e4a4e3a0cccda70256d4e7a3af6f29856739df1a13f0fdfb126e2d0b",
+      "size": 4033038
+    },
+    "Articulated_objects/major_appliances/refrigerator/refrigerator_1/resource/img/29b128a8827050eb5a09591904c88616.png": {
+      "sha256": "448d1b556e8b7996e82add988b11c33aba91fbdb14eb75241cdfcd7d2b816d38",
+      "size": 200503
+    },
+    "Articulated_objects/major_appliances/refrigerator/refrigerator_1/resource/img/c9040245b2fdb7190b9dc547e40ed4c4.png": {
+      "sha256": "534298537021ebaaa57ecf6ee47f573dc3e27caa52a5177267aaff27bbb9d028",
+      "size": 41366
+    },
+    "Articulated_objects/major_appliances/refrigerator/refrigerator_1/resource/img/edf46719c7820d2d21d8972a743f2cf0.png": {
+      "sha256": "3153833093592a59c051f5d1d2101f46a5606bacfac98dc86b15c1c2dc44fdfe",
+      "size": 67632
+    },
+    "Articulated_objects/major_appliances/refrigerator/refrigerator_1/resource/img/f3a27732e20c4193a3f1d5d251dc61f0.png": {
+      "sha256": "f6c14014cf5c5d82085b086ed503b01aef7c88835cee22f1b7653be0a8126483",
+      "size": 303234
+    },
+    "Articulated_objects/major_appliances/refrigerator/refrigerator_1/resource/material.usd": {
+      "sha256": "008b9b9b83febdca746c7f3f284a167e61c555e5a1c87d9ea84336b0553a838a",
+      "size": 4322
+    },
+    "Articulated_objects/major_appliances/refrigerator/refrigerator_1/resource/v_0/link_default_0.usd": {
+      "sha256": "bff06bd59042624b262fd6adc901c67fc28abc6bab991a9ed3ccac9937c7a9cb",
+      "size": 2572878
+    },
     "Articulated_objects/major_appliances/refrigerator/refrigerator_6/model_refrigerator_6.usd": {
       "sha256": "43e8bdecffa897ee126c50de435451ce804684e01814d6121b1fa325e83e4020",
       "size": 6280618
@@ -919,6 +1695,22 @@
     "Articulated_objects/major_appliances/refrigerator/refrigerator_6/resource/v_0/link_default_0.usd": {
       "sha256": "2659479ca9537d8b042a5a8756c2c9e7f674420ecb670799a837e0a74eb2ebcf",
       "size": 7722344
+    },
+    "Articulated_objects/major_appliances/refrigerator/refrigerator_8/model_refrigerator_8.usd": {
+      "sha256": "8a941218b7461d3cf424e53b60f334bee43ea6ea4068b979f65b8f9d28544799",
+      "size": 5132797
+    },
+    "Articulated_objects/major_appliances/refrigerator/refrigerator_8/resource/img/913ae627d4d2eb2c3ec34c9a163deada.png": {
+      "sha256": "1c767246cd518c9e9aee0c2857ba24403314b874cfaa25922379f715074566cc",
+      "size": 10070
+    },
+    "Articulated_objects/major_appliances/refrigerator/refrigerator_8/resource/material.usd": {
+      "sha256": "6b84e10793e654e9ffce580b414435bd6e412ededa84099f8ea4cb87ca546881",
+      "size": 3729
+    },
+    "Articulated_objects/major_appliances/refrigerator/refrigerator_8/resource/v_0/link_default_0.usd": {
+      "sha256": "ac75759445444f52d71e80a4e1a5376ae3a70a78ee484993ffa9f5e1e298974a",
+      "size": 5795831
     },
     "Articulated_objects/major_appliances/standing fan/big_electric_fan_4/model_big_electric_fan_4.usd": {
       "sha256": "54c5ac335fcb04e84db233c3bf10e74e5d92a57a96765569649082410208fae4",
@@ -2292,6 +3084,22 @@
       "sha256": "63bee03e5d74c79fc617c01b69752bc1394bdf29ebf3817a006f23c01aa31932",
       "size": 13196315
     },
+    "Articulated_objects/small_furniture/table/dressing table007/model_dressing_table_007.usd": {
+      "sha256": "08f570f0d33e1fc6aed004a4eedcdc5bb30c313ddd350a98188e7cbcef546f21",
+      "size": 46376
+    },
+    "Articulated_objects/small_furniture/table/dressing table007/resource/img/7f02604667d9217016f0b5ca9e155edf.png": {
+      "sha256": "1b7f1b1fa66e53277d5ab394b9df2cab0c3edd283ec1ce9475afca4a25e91602",
+      "size": 12551
+    },
+    "Articulated_objects/small_furniture/table/dressing table007/resource/material.usd": {
+      "sha256": "52ab42cbba1941716fd9ee73d08b8dbb76bfd11b87d546aec8ba317ddf6b2f55",
+      "size": 2433
+    },
+    "Articulated_objects/small_furniture/table/dressing table007/resource/v_0/link_0.usd": {
+      "sha256": "14cbbd4db465aa70066e23269b3f4ae2b96929e884bea8a5461d32fde050b53a",
+      "size": 20014325
+    },
     "Articulated_objects/small_furniture/table/dressing table008/model_dressing_table_008.usd": {
       "sha256": "7c8d675a034db3fa15ceeea0cb5bc30b7e969b08d4c688d3b420f2785f163197",
       "size": 28910
@@ -2491,6 +3299,26 @@
     "Articulated_objects/small_furniture/tea_table/tea table008/resource/v_0/link_0.usd": {
       "sha256": "55bbcf3fe81d59629ddcfa6ec449bacbb5649cb7829d4ba986b52eafb5b641b7",
       "size": 1963244
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table010/model_tea_table_004.usd": {
+      "sha256": "0cd047b49f5e074f275ea45cf9e33ced4ab3c72672b134d6da8aebdd9c62d149",
+      "size": 17828
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table010/resource/img/30f65945123f467cdee90c0305415674.png": {
+      "sha256": "1a6739660117e63f7d0a3d0161022cc124d7907ba4f64fd1abc9fcc0c869072d",
+      "size": 147858
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table010/resource/img/4fd6a6542d3bfcb168b1f460d8c3fa19.png": {
+      "sha256": "0f1cf099a09148a0b3cb1ae7824514d65c5e83c06ce37c10bd6c872e9db09f29",
+      "size": 355144
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table010/resource/material.usd": {
+      "sha256": "beeb31f914d68a71a59a7fdd86825cc75489a84321fab258037e4d1edd62301f",
+      "size": 2428
+    },
+    "Articulated_objects/small_furniture/tea_table/tea table010/resource/v_0/link_0.usd": {
+      "sha256": "739499915bc4f6ce30af1391c6da09c600a53f941932ac5e8b1afa7a4a4bf92c",
+      "size": 8121827
     }
   },
   "revision": "d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e"

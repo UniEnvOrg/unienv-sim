@@ -1,0 +1,76 @@
+id = "fixtures/artvip/loft_bed_with_desk_bed_and_table007"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_bed_and_table_007.usd" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table007/source/model_bed_and_table_007.usd"
+"source/resource/img/0392f7e5670de79ebc49926adf3e3dbd.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table007/source/resource/img/0392f7e5670de79ebc49926adf3e3dbd.png"
+"source/resource/img/07e39e45f0c76ab147f5bb9b120fc050.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table007/source/resource/img/07e39e45f0c76ab147f5bb9b120fc050.png"
+"source/resource/img/27a3cb7250da99978eebfb140269070c.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table007/source/resource/img/27a3cb7250da99978eebfb140269070c.png"
+"source/resource/img/393bb4da8d0cbb51a242b117a2868e40.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table007/source/resource/img/393bb4da8d0cbb51a242b117a2868e40.png"
+"source/resource/img/4da47624e557a2a50289d00f4c6f9a48.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table007/source/resource/img/4da47624e557a2a50289d00f4c6f9a48.png"
+"source/resource/img/62fb367850a808643b3943749186f849.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table007/source/resource/img/62fb367850a808643b3943749186f849.png"
+"source/resource/img/6614d75e8dc14e382c32d77b41bf2c4c.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table007/source/resource/img/6614d75e8dc14e382c32d77b41bf2c4c.png"
+"source/resource/img/833c564687bd022ba40f82f7f68288a6.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table007/source/resource/img/833c564687bd022ba40f82f7f68288a6.png"
+"source/resource/img/838a74cfd415af576e959295af25b410.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table007/source/resource/img/838a74cfd415af576e959295af25b410.png"
+"source/resource/img/877f390708c33c74fbabd5ea1b887144.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table007/source/resource/img/877f390708c33c74fbabd5ea1b887144.png"
+"source/resource/img/9d93a278ed28969d461418906e73b0d4.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table007/source/resource/img/9d93a278ed28969d461418906e73b0d4.png"
+"source/resource/img/f36a8bf7a466a2ef00fe311b656c72b0.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table007/source/resource/img/f36a8bf7a466a2ef00fe311b656c72b0.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table007/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table007/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP loft_bed_with_desk_bed_and_table007, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 30. Source SDF collider replaced by 240 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/large_furniture/loft_bed_with_desk/bed%20and%20table007"
+source_id = "loft_bed_with_desk_bed_and_table007"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "7d4c102bccc558c12a0d0153c2c8a3a33ef7a5f1a840520c8fea8ea468b79ac1"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 6
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+convex_shortcuts = 30
+disabled_colliders = ["root/E_bed_1/E_Component232_10/P_db26a1520243da8", "root/E_bed_1/E_Component230_11/P_d4f8845e7405bda8", "root/E_bed_1/E_Component235_12/P_6fd208a430843da8", "root/E_bed_1/E_Component231_13/P_8adbd109b7f63da8", "root/E_bed_1/E_Component229_14/P_7f722200278ccda8", "root/E_bed_1/E_Component237_15/P_e9ab008046243da8", "root/E_bed_1/E_Component239_16/P_7a9822ac6be9bda8", "root/E_bed_1/E_Component231_17/P_f3e9238b5d37d1a8", "root/E_bed_1/E_Component238_18/P_d2c18cc7ad843da8", "root/E_bed_1/E_Component232_19/P_ec6c6a3a46543da8", "root/E_bed_1/E_Component55_2/P_8b51e2fba3df7da8", "root/E_bed_1/E_Component228_20/P_13a35a6adb20f5a8", "root/E_bed_1/E_Component230_21/P_93409ad7aee80328", "root/E_bed_1/E_Component225_22/P_b97539ca6bfb7da8", "root/E_bed_1/E_Component234_23/P_981a220d56b15a8", "root/E_bed_1/E_Component232_24/P_38a722d7d07e3da8", "root/E_bed_1/E_Component227_25/P_af72da05903416b9", "root/E_bed_1/E_Component229_26/P_56068b5af2856df9", "root/E_bed_1/E_Component84_27/P_aa7bd0e0df0d1eb9", "root/E_bed_1/E_cabinet_28/P_e38123f2f72416b9", "root/E_bed_1/E_cabinet_28/P_627450038fb16b9", "root/E_bed_1/E_mattress_29/P_b158ab045fff6b9", "root/E_bed_1/E_Component60_3/P_128cede8117ca5a8", "root/E_bed_1/E_tabletop_30/P_31587a41c5af99b9", "root/E_bed_1/E_Component60_31/P_b481c72b0a4816b9", "root/E_bed_1/E_Component61_4/P_4bd90023bc043da8", "root/E_bed_1/E_Component59_5/P_85843f21ff243da8", "root/E_bed_1/E_Component53_6/P_89631b0366323da8", "root/E_bed_1/E_Component59_7/P_a4457c4c28243da8", "root/E_bed_1/E_Component60_8/P_69a519808ab4ff28", "root/E_bed_1/E_Component233_9/P_eb91913ec3d3da8", "root/E_bed_1/E_ladder_53/E_Component20_54/P_497ea43d208e16b9", "root/E_bed_1/E_ladder_53/E_Component24_55/P_ac97cd4fc78416b9", "root/E_bed_1/E_ladder_53/E_Component22_56/P_ecb818b6da004fca", "root/E_bed_1/E_ladder_53/E_Component17_57/P_415c6ebab7bc6fca", "root/E_bed_1/E_ladder_53/E_Component23_58/P_378f0f33ba4fefca", "root/E_bed_1/E_ladder_53/E_Component18_59/P_bc7567c40cc4de4a", "root/E_bed_1/E_ladder_53/E_Component21_60/P_da891a343b56bca", "root/E_bed_1/E_ladder_53/E_Component19_61/P_7b42dfcddf23efca", "root/E_door_2_32/E_Group_33/P_23c2e2dd7b32eeb9", "root/E_door_2_32/E_handle_2_34/P_cb3fad52133416b9", "root/E_drawer_1_35/E_Group_36/P_98d6e70fe42416b9", "root/E_drawer_1_35/E_com_1_37/P_c5722573465e96b9", "root/E_drawer_1_35/E_handle_1_38/P_7c4e9495bf9416b9", "root/E_door_3_39/E_Group_40/P_605b8a3698a416b9", "root/E_door_3_39/E_handle_3_41/P_915c746b2ef03eb9", "root/E_door_3_39/E_handle_3_41/P_dcc5c5f20eb0b6b9", "root/E_door_4_42/E_Group_43/P_a5b006c9680d6b9", "root/E_door_4_42/E_handle_3_44/P_457b9433abe066b9", "root/E_door_4_42/E_handle_3_44/P_29fbb8762ed3aeb9", "root/E_door_4_45/E_Group_46/P_f022ece6aaa396b9", "root/E_door_4_45/E_handle_3_47/P_15b0b994a1a6cb9", "root/E_door_4_45/E_handle_3_47/P_7e1ba1e33d5216b9", "root/E_door_3_48/E_Group_49/P_404ff4b59391f6b9", "root/E_door_3_48/E_handle_3_50/P_9f453049d41416b9", "root/E_door_3_48/E_handle_3_50/P_6e8c4e473f2416b9"]
+reflected_colliders = ["root/E_door_3_39/E_handle_3_41/P_915c746b2ef03eb9", "root/E_door_3_39/E_handle_3_41/P_dcc5c5f20eb0b6b9", "root/E_door_3_48/E_handle_3_50/P_9f453049d41416b9", "root/E_door_3_48/E_handle_3_50/P_6e8c4e473f2416b9"]
+
+[attribution.physics]
+mass_kg = 71.17235857688841
+unclamped_kg = 71.17235857688841
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('E_door_4_42', 'E_door_4_45')]. These parts may pass through each other when moved."
+collision_basis = "Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 30. Source SDF collider replaced by 240 CoACD convex pieces"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell wood, clamped to loft_bed_with_desk range [30, 220] kg"
+
+[metadata]
+noun = "loft bed with desk"
+language_annotations = ["loft bed with desk", "A dark grey loft bed with a side ladder, a wood-toned desktop and a tall white cupboard underneath."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A dark grey loft bed with a side ladder, a wood-toned desktop and a tall white cupboard underneath."

@@ -1,0 +1,79 @@
+id = "fixtures/artvip/loft_bed_with_desk_bed_and_table004"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_bed_and_table_004.usd" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table004/source/model_bed_and_table_004.usd"
+"source/resource/img/148af9b74f22e5cce8bb2a6ccdd5ddca.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table004/source/resource/img/148af9b74f22e5cce8bb2a6ccdd5ddca.png"
+"source/resource/img/66d5f9bf801f32100f552134118e2d63.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table004/source/resource/img/66d5f9bf801f32100f552134118e2d63.png"
+"source/resource/img/689e379423b706bdbf90c6d5e743bdd3.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table004/source/resource/img/689e379423b706bdbf90c6d5e743bdd3.png"
+"source/resource/img/6b26b9ef44a65b71ce1bbbe0bfbb28b8.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table004/source/resource/img/6b26b9ef44a65b71ce1bbbe0bfbb28b8.png"
+"source/resource/img/6ce1111db58228823b377b3b36e68c73.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table004/source/resource/img/6ce1111db58228823b377b3b36e68c73.png"
+"source/resource/img/877f390708c33c74fbabd5ea1b887144.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table004/source/resource/img/877f390708c33c74fbabd5ea1b887144.png"
+"source/resource/img/a5dc49fee2a503d5cccde218cfbce965.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table004/source/resource/img/a5dc49fee2a503d5cccde218cfbce965.png"
+"source/resource/img/af3ee257fdf4e5a5ad439cded81957bd.png" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table004/source/resource/img/af3ee257fdf4e5a5ad439cded81957bd.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table004/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/loft_bed_with_desk_bed_and_table004/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP loft_bed_with_desk_bed_and_table004, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 28 reflected source colliders baked to link space (lossless). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 14. Source SDF collider replaced by 180 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/large_furniture/loft_bed_with_desk/bed%20and%20table004"
+source_id = "loft_bed_with_desk_bed_and_table004"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "e5e33c85de169121484c2a148772059ae4949185c1e2843c1b94dfdf03746f1e"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 11
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+convex_shortcuts = 14
+disabled_colliders = ["root/E_drawer_1/P_661e9aa7abc32a37", "root/E_drawer_1/P_86521ef27fb43237", "root/E_drawer_2/P_f67aaedc3f1ab437", "root/E_drawer_2/P_9ba2fd928556a37", "root/E_drawer_20/P_a4f4f2628c0b0318", "root/E_drawer_20/P_a26769f6c4950318", "root/E_drawer_21/P_9f134110816a0318", "root/E_drawer_21/P_1e13f40c737f17e8", "root/E_drawer_22/P_ae074ea6e7af8318", "root/E_drawer_22/P_7b1fd6a8765a0318", "root/E_drawer_23/P_b309dfe7c97b0318", "root/E_drawer_23/P_e355acd587068318", "root/E_body_24/E_bed_26/E_Group_27/P_46f9dfcfbd92db27", "root/E_body_24/E_bed_26/E_mattress_28/P_c9845a7fb1cadb27", "root/E_body_24/E_bed_26/E_pillow_29/P_e9f4fc7a65dc7b27", "root/E_body_24/E_bed_26/E_co4_30/P_58f3e01903849b27", "root/E_body_24/E_bed_26/E_co10_31/P_97ec709fbde0ab27", "root/E_body_24/E_bed_26/E_co5_32/P_379613887d6d7327", "root/E_body_24/E_bed_26/E_co6_33/P_3ce5a49426735b27", "root/E_body_24/E_bed_26/E_co10_34/P_69514e7747a1ab27", "root/E_body_24/E_bed_26/E_co9_35/P_d6b9c8c836486b27", "root/E_body_24/E_bed_26/E_co9_36/P_bef5082c7acadb27", "root/E_body_24/E_bed_26/E_co9_37/P_9ffc95fa1cd2db27", "root/E_body_24/E_bed_26/E_co5_38/P_2d28587e76504b27", "root/E_body_24/E_bed_26/E_co3_39/P_a1c7df26f73adb27", "root/E_body_24/E_bed_26/E_co8_40/P_d82ed6307d8adb27", "root/E_body_24/E_bed_26/E_co7_41/P_b5c77833a32c7b27", "root/E_body_24/E_bed_26/E_co1_42/P_6f309462c0285b27", "root/E_body_24/E_bed_26/E_co5_43/P_5a87447728dfdb27", "root/E_body_24/E_bed_26/E_tabletop_44/P_82a6f574ad8ac693", "root/E_body_24/E_bed_26/E_co11_45/P_97ffa0e2ebef0693", "root/E_body_24/E_bed_26/E_co12_46/P_d770d28889a99693", "root/E_body_24/E_bed_26/E_co11_47/P_6a80bac8c3eac693", "root/E_body_24/E_bed_26/E_co_48/P_b7396da67611c693", "root/E_body_24/E_bed_26/E_co2_49/P_cf1e709213b8b593", "root/E_body_24/E_bed_26/E_co2_49/P_406ec44ddc762a93", "root/E_body_24/E_bed_26/E_co2_49/P_761068609fdbc693", "root/E_body_24/E_bed_26/E_shelf_50/E_co_51/P_6b5e799c280e693", "root/E_body_24/E_bed_26/E_shelf_50/E_part1_52/P_6ca4e429bde4c693", "root/E_body_24/E_bed_26/E_shelf_50/E_part1_52/P_cd9ef3110c160693", "root/E_body_24/E_bed_26/E_shelf_50/E_co1_53/P_2a644bfda76e0693", "root/E_body_24/E_bed_26/E_shelf_50/E_co1_54/P_b15f2728b08ac693", "root/E_body_24/E_cabinet2_55/E_Component5_56/P_18ab8b5bb10b0693", "root/E_body_24/E_cabinet2_55/E_Component5_57/P_a2d98f74074d4693", "root/E_body_24/E_cabinet2_55/E_Component5_58/P_6bd604f238436693", "root/E_body_24/E_cabinet2_55/E_Component5_59/P_fcd066f51bb97a93", "root/E_body_24/E_cabinet1_60/E_com1_61/P_195ed5dc52a71b30", "root/E_body_24/E_cabinet1_60/E_com5_62/P_8fddf24cd6893330", "root/E_body_24/E_cabinet1_60/E_com1_63/P_8a042221a973d330", "root/E_body_24/E_cabinet1_60/E_com3_64/P_88536052c560b330", "root/E_body_24/E_cabinet1_60/E_com4_65/P_fc708b605fd9efb0", "root/E_body_24/E_cabinet1_60/E_com5_66/P_1b8248d531d3b330", "root/E_body_24/E_cabinet1_60/E_com4_67/P_5fa01110906ab330", "root/E_body_24/E_cabinet1_60/E_com2_68/P_6465bd09733cb330", "root/E_body_24/E_cabinet1_60/E_com7_69/P_32bd13acc7f2d330", "root/E_body_24/E_cabinet1_60/E_com6_70/P_c5bfd7290d8ab330", "root/E_body_24/E_cabinet1_60/E_com8_71/P_e89fa6ae3b1e1b30", "root/E_body_24/E_cabinet1_60/E_com_72/P_7d0f5f7f82683330", "root/E_drawer_3/P_59f287e00b822a37", "root/E_drawer_3/P_60a5a08d6c786a37"]
+reflected_colliders = ["root/E_body_24/E_bed_26/E_mattress_28/P_c9845a7fb1cadb27", "root/E_body_24/E_bed_26/E_pillow_29/P_e9f4fc7a65dc7b27", "root/E_body_24/E_bed_26/E_co4_30/P_58f3e01903849b27", "root/E_body_24/E_bed_26/E_co10_31/P_97ec709fbde0ab27", "root/E_body_24/E_bed_26/E_co5_32/P_379613887d6d7327", "root/E_body_24/E_bed_26/E_co6_33/P_3ce5a49426735b27", "root/E_body_24/E_bed_26/E_co10_34/P_69514e7747a1ab27", "root/E_body_24/E_bed_26/E_co9_35/P_d6b9c8c836486b27", "root/E_body_24/E_bed_26/E_co9_36/P_bef5082c7acadb27", "root/E_body_24/E_bed_26/E_co9_37/P_9ffc95fa1cd2db27", "root/E_body_24/E_bed_26/E_co5_38/P_2d28587e76504b27", "root/E_body_24/E_bed_26/E_co3_39/P_a1c7df26f73adb27", "root/E_body_24/E_bed_26/E_co8_40/P_d82ed6307d8adb27", "root/E_body_24/E_bed_26/E_co7_41/P_b5c77833a32c7b27", "root/E_body_24/E_bed_26/E_co1_42/P_6f309462c0285b27", "root/E_body_24/E_bed_26/E_co5_43/P_5a87447728dfdb27", "root/E_body_24/E_bed_26/E_tabletop_44/P_82a6f574ad8ac693", "root/E_body_24/E_bed_26/E_co11_45/P_97ffa0e2ebef0693", "root/E_body_24/E_bed_26/E_co12_46/P_d770d28889a99693", "root/E_body_24/E_bed_26/E_co11_47/P_6a80bac8c3eac693", "root/E_body_24/E_bed_26/E_co_48/P_b7396da67611c693", "root/E_body_24/E_bed_26/E_co2_49/P_cf1e709213b8b593", "root/E_body_24/E_bed_26/E_co2_49/P_406ec44ddc762a93", "root/E_body_24/E_bed_26/E_co2_49/P_761068609fdbc693", "root/E_body_24/E_bed_26/E_shelf_50/E_part1_52/P_6ca4e429bde4c693", "root/E_body_24/E_bed_26/E_shelf_50/E_part1_52/P_cd9ef3110c160693", "root/E_body_24/E_cabinet1_60/E_com1_61/P_195ed5dc52a71b30", "root/E_body_24/E_cabinet1_60/E_com5_62/P_8fddf24cd6893330", "root/E_body_24/E_cabinet1_60/E_com1_63/P_8a042221a973d330", "root/E_body_24/E_cabinet1_60/E_com3_64/P_88536052c560b330", "root/E_body_24/E_cabinet1_60/E_com4_65/P_fc708b605fd9efb0", "root/E_body_24/E_cabinet1_60/E_com5_66/P_1b8248d531d3b330", "root/E_body_24/E_cabinet1_60/E_com4_67/P_5fa01110906ab330", "root/E_body_24/E_cabinet1_60/E_com2_68/P_6465bd09733cb330", "root/E_body_24/E_cabinet1_60/E_com_72/P_7d0f5f7f82683330"]
+planar_colliders = ["root/E_body_24/E_bed_26/E_co2_49/P_406ec44ddc762a93"]
+
+[attribution.physics]
+mass_kg = 176.37725341155567
+unclamped_kg = 176.37725341155567
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 2 link pairs whose collision solids intersect at the rest pose: [('E_drawer_1', 'E_drawer_2'), ('E_drawer_2', 'E_drawer_3')]. These parts may pass through each other when moved."
+collision_basis = "28 reflected source colliders baked to link space (lossless). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 14. Source SDF collider replaced by 180 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell wood, clamped to loft_bed_with_desk range [30, 220] kg"
+
+[metadata]
+noun = "loft bed with desk"
+language_annotations = ["loft bed with desk", "A white loft bed with a built-in desk, a two-door cabinet and wood-grain steps with pull-out drawers."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A white loft bed with a built-in desk, a two-door cabinet and wood-grain steps with pull-out drawers."

@@ -1,0 +1,82 @@
+id = "fixtures/artvip/refrigerator_1"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_refrigerator_1.usd" = "intake:fixtures/artvip/refrigerator_1/source/model_refrigerator_1.usd"
+"source/resource/img/29b128a8827050eb5a09591904c88616.png" = "intake:fixtures/artvip/refrigerator_1/source/resource/img/29b128a8827050eb5a09591904c88616.png"
+"source/resource/img/c9040245b2fdb7190b9dc547e40ed4c4.png" = "intake:fixtures/artvip/refrigerator_1/source/resource/img/c9040245b2fdb7190b9dc547e40ed4c4.png"
+"source/resource/img/edf46719c7820d2d21d8972a743f2cf0.png" = "intake:fixtures/artvip/refrigerator_1/source/resource/img/edf46719c7820d2d21d8972a743f2cf0.png"
+"source/resource/img/f3a27732e20c4193a3f1d5d251dc61f0.png" = "intake:fixtures/artvip/refrigerator_1/source/resource/img/f3a27732e20c4193a3f1d5d251dc61f0.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/refrigerator_1/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/refrigerator_1/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP refrigerator_1, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. Omniverse scripting properties removed. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 2 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 13 reflected source colliders baked to link space (lossless). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 10. Source non-convex collider replaced by 346 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (9 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/refrigerator/refrigerator_1"
+source_id = "refrigerator_1"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_refrigerator_1.usd"]
+scripts_removed = ["./resource/refrigherator_control.py"]
+original_sha256 = "a1c95462e4a4e3a0cccda70256d4e7a3af6f29856739df1a13f0fdfb126e2d0b"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 11
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume", "root/materials/Light_2900K.outputs:mdl:displacement", "root/materials/Light_2900K.outputs:mdl:surface", "root/materials/Light_2900K.outputs:mdl:volume"]
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+convex_shortcuts = 10
+disabled_colliders = ["root/E_drawer1_1/P_dfab5a5b236efea9", "root/E_door_l1_9/E_Group_10/P_8f31b9fb65b6fea9", "root/E_door_l1_9/E_Group_10/P_25f33d89b8d8bea9", "root/E_door_l1_9/E_Group_10/P_b980edce9642fea9", "root/E_door_l1_9/E_box_l3_11/P_8bff47b627154aa9", "root/E_door_l1_9/E_box_l2_12/P_ce3a297634db3ea9", "root/E_door_l1_9/E_box_l1_13/P_617895eb7ceefea9", "root/E_body_16/E_com_17/E_Group_18/P_19b1df93fe5a578f", "root/E_body_16/E_com_17/E_Group_18/P_600b29cd530ad78f", "root/E_body_16/E_com_17/E_Group_18/P_e72d729b0d12d78f", "root/E_body_16/E_com_17/E_Group_18/P_a80519dae448578f", "root/E_body_16/E_com_17/E_Group_18/P_9ab6f676f8e85f8f", "root/E_body_16/E_com_17/E_part_1_19/P_307a0d648a1358f", "root/E_body_16/E_com_17/E_part_2_20/P_f2ca3c83076ed78f", "root/E_body_16/E_com_17/E_part_3_21/P_7c20730970fa738f", "root/E_body_16/E_com_17/E_part_4_22/E_Group_23/P_3391e65a02a4578f", "root/E_body_16/E_com_17/E_part_4_22/E_Group_23/P_f4dad544fb29d78f", "root/E_body_16/E_com_17/E_part_4_22/E_Group_24/P_27f870b887e2d78f", "root/E_body_16/E_com_17/E_part_7_27/E_Group_28/P_2d3731352e3a278f", "root/E_body_16/E_com_17/E_part_7_27/E_Group_28/P_38c7d6d1e328d78f", "root/E_body_16/E_com_17/E_part_7_27/E_Group_29/P_1451bec2230ed78f", "root/E_body_16/E_com_17/E_part_8_30/P_4fdaabf2363a78f", "root/E_body_16/E_com_17/E_paty_9_31/E_Group_32/P_db78d4083ca4b38f", "root/E_body_16/E_com_17/E_paty_9_31/E_Group_33/P_6299fa3b32607f8f", "root/E_body_16/E_com_17/E_paty_9_31/E_Group_34/P_c98bab0bed46578f", "root/E_body_16/E_com_17/E_paty_9_31/E_Group_35/P_c35dc5d70636978f", "root/E_body_16/E_com_17/E_Group_42/P_28525ce74d6ed78f", "root/E_body_16/E_com_17/E_Group_42/P_e630dde20d8af78f", "root/E_body_16/E_com_17/E_Group_42/P_1a96bfb5d6f76d0f", "root/E_body_16/E_com_17/E_Group_42/P_8333fbe056f3378f", "root/E_body_16/E_com_17/E_Group_42/P_70f48a06085a678f", "root/E_body_16/E_com_17/E_part_1_43/P_508fc97b5c1448f", "root/E_body_16/E_com_17/E_part_2_44/P_af0af852cd0ed78f", "root/E_body_16/E_com_17/E_part_4_46/E_Group_47/P_a3f8b9015cbcf78f", "root/E_body_16/E_com_17/E_part_5_49/P_2e121fcdcf4c978f", "root/E_body_16/E_com_17/E_part_5_49/P_6f87e104076ed78f", "root/E_body_16/E_com_17/E_part_6_50/P_739388b7d76ed78f", "root/E_body_16/E_com_17/E_part_6_50/P_b85b5787fc1b7f8f", "root/E_body_16/E_com_17/E_part_7_51/E_Group_52/P_be0ebb5caf1a0f8f", "root/E_body_16/E_com_17/E_part_7_51/E_Group_52/P_4ce1828923d8d78f", "root/E_body_16/E_com_17/E_part_7_51/E_Group_53/P_74b3326444fece95", "root/E_body_16/E_com_17/E_part_8_54/P_45af9318c76eb095", "root/E_body_16/E_com_17/E_paty_9_55/E_Group_57/P_7a745cd3c2e9e895", "root/E_body_16/E_com_17/E_paty_9_55/E_Group_59/P_13ca91e742323095", "root/E_body_16/E_com_17/E_paty_9_55/E_Group_56/P_1ec960aca1757095", "root/E_body_16/E_com_17/E_paty_9_55/E_Group_58/P_580f7c92fe707095", "root/E_body_16/E_com_17/E_paty_10_60/E_Group_61/P_26ddf075b62db095", "root/E_body_16/E_com_17/E_paty_10_60/E_Group_62/P_77c63ff87b208a95", "root/E_body_16/E_com_17/E_paty_10_60/E_Group_63/P_92600855696b1325", "root/E_body_16/E_com_17/E_paty_10_60/E_Group_64/P_ea639ec29a19b095", "root/E_body_16/E_shelf2_65/P_b6532d9508eeb095", "root/E_body_16/E_shelf_66/P_85127afada4bd495", "root/E_body_16/E_shelf1_67/P_76529f3c6f775095", "root/E_door_r1_2/E_Group_3/P_911c1f36de9afea9", "root/E_door_r1_2/E_Group_3/P_6f4cc1dfdbb5f6a9", "root/E_door_r1_2/E_Group_3/P_d79e74abc3b83ea9", "root/E_door_r1_2/E_box_r1_4/P_80e87ca1a8d5fea9", "root/E_door_r1_2/E_box_r2_5/P_2d0345df117614a9", "root/E_door_r1_2/E_box_r3_6/P_196dcf6a79e7f759", "root/E_door_r1_2/E_face_7/P_4509995a682270a9", "root/E_door_r1_2/E_face_7/P_d4abba57486be2a9", "root/E_door_r1_2/E_part1_8/P_af6f9220a8befea9", "root/E_drawer_4_68/P_37b91aa2f5123095", "root/E_drawer_2_69/P_2373cb753d15d095", "root/E_drawer_3_70/P_6d036996c752a095", "root/E_drawer_3_71/P_8e27911423aeb095", "root/E_drawer_2_72/P_b9b0d8bb276eb095", "root/E_drawer_4_73/P_57f0f8c2e3c54095"]
+reflected_colliders = ["root/E_body_16/E_com_17/E_part_3_21/P_7c20730970fa738f", "root/E_body_16/E_com_17/E_part_4_22/E_Group_23/P_3391e65a02a4578f", "root/E_body_16/E_com_17/E_part_4_22/E_Group_23/P_f4dad544fb29d78f", "root/E_body_16/E_com_17/E_part_4_22/E_Group_24/P_27f870b887e2d78f", "root/E_body_16/E_com_17/E_part_8_30/P_4fdaabf2363a78f", "root/E_body_16/E_com_17/E_Group_42/P_28525ce74d6ed78f", "root/E_body_16/E_com_17/E_Group_42/P_e630dde20d8af78f", "root/E_body_16/E_com_17/E_Group_42/P_1a96bfb5d6f76d0f", "root/E_body_16/E_com_17/E_Group_42/P_8333fbe056f3378f", "root/E_body_16/E_com_17/E_Group_42/P_70f48a06085a678f", "root/E_body_16/E_com_17/E_part_1_43/P_508fc97b5c1448f", "root/E_body_16/E_com_17/E_part_2_44/P_af0af852cd0ed78f", "root/E_body_16/E_com_17/E_part_5_49/P_2e121fcdcf4c978f", "root/E_body_16/E_com_17/E_part_5_49/P_6f87e104076ed78f", "root/E_body_16/E_com_17/E_part_6_50/P_739388b7d76ed78f", "root/E_body_16/E_com_17/E_part_6_50/P_b85b5787fc1b7f8f", "root/E_body_16/E_com_17/E_part_7_51/E_Group_52/P_be0ebb5caf1a0f8f", "root/E_body_16/E_com_17/E_part_7_51/E_Group_52/P_4ce1828923d8d78f", "root/E_body_16/E_com_17/E_part_7_51/E_Group_53/P_74b3326444fece95", "root/E_body_16/E_com_17/E_paty_9_55/E_Group_57/P_7a745cd3c2e9e895", "root/E_body_16/E_com_17/E_paty_9_55/E_Group_59/P_13ca91e742323095", "root/E_body_16/E_com_17/E_paty_9_55/E_Group_56/P_1ec960aca1757095", "root/E_body_16/E_com_17/E_paty_9_55/E_Group_58/P_580f7c92fe707095", "root/E_body_16/E_com_17/E_paty_10_60/E_Group_61/P_26ddf075b62db095", "root/E_body_16/E_com_17/E_paty_10_60/E_Group_62/P_77c63ff87b208a95", "root/E_body_16/E_com_17/E_paty_10_60/E_Group_63/P_92600855696b1325", "root/E_body_16/E_com_17/E_paty_10_60/E_Group_64/P_ea639ec29a19b095", "root/E_door_r1_2/E_box_r1_4/P_80e87ca1a8d5fea9", "root/E_door_r1_2/E_box_r2_5/P_2d0345df117614a9", "root/E_door_r1_2/E_box_r3_6/P_196dcf6a79e7f759"]
+planar_colliders = ["root/E_body_16/E_com_17/E_Group_18/P_e72d729b0d12d78f", "root/E_body_16/E_com_17/E_Group_18/P_a80519dae448578f", "root/E_body_16/E_com_17/E_part_4_22/E_Group_23/P_f4dad544fb29d78f", "root/E_body_16/E_com_17/E_part_7_27/E_Group_28/P_38c7d6d1e328d78f", "root/E_body_16/E_com_17/E_Group_42/P_e630dde20d8af78f", "root/E_body_16/E_com_17/E_Group_42/P_8333fbe056f3378f", "root/E_body_16/E_com_17/E_part_4_46/E_Group_47/P_a3f8b9015cbcf78f", "root/E_body_16/E_com_17/E_part_7_51/E_Group_52/P_4ce1828923d8d78f", "root/E_door_r1_2/E_face_7/P_d4abba57486be2a9"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl", "./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Emissives/Light_2900K.mdl"]
+original_layer_sha256 = ["a1c95462e4a4e3a0cccda70256d4e7a3af6f29856739df1a13f0fdfb126e2d0b"]
+
+[attribution.mdl_preview_from]
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+"root/materials/Light_2900K" = "preset:Light_2900K"
+
+[attribution.physics]
+mass_kg = 180.0
+unclamped_kg = 391.0562131904694
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 5 link pairs whose collision solids intersect at the rest pose: [('E_door_l1_9', 'E_door_r1_2'), ('E_door_l1_9', 'E_door_r2_15'), ('E_door_r1_2', 'E_door_r2_14'), ('E_drawer_2_69', 'E_drawer_4_68'), ('E_drawer_2_72', 'E_drawer_4_73')]. These parts may pass through each other when moved."
+collision_basis = "13 reflected source colliders baked to link space (lossless). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 10. Source non-convex collider replaced by 346 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (9 convex pieces)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to refrigerator range [20, 180] kg"
+
+[metadata]
+noun = "refrigerator"
+language_annotations = ["refrigerator", "A tall taupe refrigerator with four doors, a narrow dark display and white shelves inside."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A tall taupe refrigerator with four doors, a narrow dark display and white shelves inside."
