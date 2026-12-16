@@ -15,6 +15,12 @@ over "root"
     double3 xformOp:translate:uniEnvBase = (-0.0044867562852501375, 0.006290402086162564, -0.00003240821388317272)
     uniform token[] xformOpOrder = ["xformOp:translate:uniEnvBase", "xformOp:orient:uniEnvStanding"]
 
+    over "PhysicsScene" (
+        active = false
+    )
+    {
+    }
+
     over "E_knob6_mv_25" (
         prepend apiSchemas = ["PhysicsMassAPI"]
     )

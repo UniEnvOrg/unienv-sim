@@ -1,5 +1,5 @@
 id = "fixtures/artvip/machine_turning_lathe"
-version = "0.1.0"
+version = "0.1.1"
 kind = "fixture"
 
 [sources]
@@ -24,7 +24,7 @@ LICENSE = "repo:LICENSE"
 "**" = "Apache-2.0"
 
 [attribution]
-text = "ArtVIP machine_turning_lathe, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Planar decal collider disabled; backing panel collider retained. Original visual geometry retained. 1 planar slab components under 20 mm on E_lathe_mv_1 dropped to meet the per-link budget. 4 small collider meshes on E_lathe_mv_1 simplified to single hulls to meet the per-link budget (largest simplified: 61.5 mm). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 6. Source non-convex collider replaced by 816 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (29 convex pieces)."
+text = "ArtVIP machine_turning_lathe, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Planar decal collider disabled; backing panel collider retained. Original visual geometry retained. 1 planar slab components under 20 mm on E_lathe_mv_1 dropped to meet the per-link budget. 4 small collider meshes on E_lathe_mv_1 simplified to single hulls to meet the per-link budget (largest simplified: 61.5 mm). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 6. Source non-convex collider replaced by 816 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (29 convex pieces). Source PhysicsScene root/PhysicsScene deactivated; scene settings come from the host world."
 source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/industrial_machinery/machine/turning%20lathe"
 source_id = "machine_turning_lathe"
 notices = ["NOTICE", "LICENSE"]
@@ -56,7 +56,7 @@ mass_kg = 54.43199786852073
 unclamped_kg = 54.43199786852073
 mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
 collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('E_component5_mv_51', 'E_knob5_mv_28')]. These parts may pass through each other when moved."
-collision_basis = "1 planar slab components under 20 mm on E_lathe_mv_1 dropped to meet the per-link budget. 4 small collider meshes on E_lathe_mv_1 simplified to single hulls to meet the per-link budget (largest simplified: 61.5 mm). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 6. Source non-convex collider replaced by 816 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (29 convex pieces)"
+collision_basis = "1 planar slab components under 20 mm on E_lathe_mv_1 dropped to meet the per-link budget. 4 small collider meshes on E_lathe_mv_1 simplified to single hulls to meet the per-link budget (largest simplified: 61.5 mm). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 6. Source non-convex collider replaced by 816 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (29 convex pieces). Source PhysicsScene root/PhysicsScene deactivated; scene settings come from the host world"
 material_class = "steel"
 static_friction = 0.6
 dynamic_friction = 0.3
