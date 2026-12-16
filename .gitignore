@@ -20,3 +20,6 @@ __nyx_cache__/
 # Local asset intake reports; keep these out of package source control.
 /library/objects/simready/batch-*.md
 /.asset-audits/
+
+# MuJoCo writes warnings to the working directory
+MUJOCO_LOG.TXT
