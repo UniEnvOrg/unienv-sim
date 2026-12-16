@@ -3235,11 +3235,14 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
             if (not store or not card.get("media", {}).get("frame") or card.get("correction_pending")
                     or pid in held or any(fnmatch(pid, p) for p in exclude)):
                 continue
-            if (not card.get("render_key") or (pid, version) not in frozen
-                    or recipe_key(pid, version) != card["render_key"]):
+            if not card.get("render_key") or (pid, version) not in frozen:
+                continue
+            digest = card["render_key"]
+            if not (store / digest).is_dir():
+                continue  # nothing to refresh; skip the remote recipe lookup (the still check below would skip it too)
+            if recipe_key(pid, version) != digest:
                 continue
             path = f"{MEDIA}/{pid}/{version}/frame"
-            digest = card["render_key"]
             epoch, edits = _store_epoch([(store / digest, _committed)], FRAME, kind, digest)
             target = render_dir(store / digest, FRAME, kind, epoch=epoch) / "still.webp"
             if not _committed(target):
