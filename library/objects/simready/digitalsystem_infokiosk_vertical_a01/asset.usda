@@ -1,0 +1,126 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides: NVIDIA SimReady digitalsystem_infokiosk_vertical_a01; one rigid body. Upstream visual transforms are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./udim.usdc@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over Xform "Geometry" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (-0.012435993, -0.0011208092, 0.6314298)
+        float3 physics:diagonalInertia = (8.351938, 37.81449, 45.02519)
+        bool physics:kinematicEnabled = 0
+        float physics:mass = 177.19693
+        quatf physics:principalAxes = (0.71940553, 0.00082695513, -0.6945898, 0.000014618524)
+        bool physics:rigidBodyEnabled = 1
+
+        over "screen_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            over "screen_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "digitalSystem_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            over "digitalSystem_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "glass_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "glass_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        def Scope "CollisionPieces" (
+            prepend references = @./collision.usda@</CollisionPieces>
+        )
+        {
+            over "hull_00" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__digitalSystem_infoKiosk_screen_01>
+            }
+
+            over "hull_01" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__digitalSystem_infoKiosk_screen_01>
+            }
+
+            over "hull_02" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__digitalSystem_infoKiosk_vertical_a01>
+            }
+
+            over "hull_03" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__digitalSystem_infoKiosk_vertical_a01>
+            }
+
+            over "hull_04" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__digitalSystem_infoKiosk_vertical_a01>
+            }
+
+            over "hull_05" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__clean_a01>
+            }
+        }
+    }
+
+    over "Joints"
+    {
+        over "joint_screen_01_joint_00" (
+            active = false
+        )
+        {
+        }
+
+        over "joint_glass_01_joint_00" (
+            active = false
+        )
+        {
+        }
+    }
+}
+

@@ -1,0 +1,60 @@
+id = "objects/simready/ibctank_heater_a01"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "ibcTank_heater_a01"
+include = [".metadata/LICENSE.txt", "simready_usd/Textures/T_Aluminium_Brushed_A1_Albedo.png", "simready_usd/Textures/T_Aluminium_Brushed_A1_Normal.png", "simready_usd/Textures/T_Aluminium_Brushed_A1_ORM.png", "simready_usd/Textures/T_Metal_Rough_A_Albedo.png", "simready_usd/Textures/T_Metal_Rough_A_Normal.png", "simready_usd/Textures/T_Metal_Rough_A_ORM.png", "simready_usd/Textures/T_Plastic_Black_A_Albedo.png", "simready_usd/Textures/T_Plastic_Black_A_Normal.png", "simready_usd/Textures/T_Plastic_Black_A_ORM.png", "simready_usd/Textures/T_Plastic_Black_B_Albedo.png", "simready_usd/Textures/T_Plastic_Black_B_Normal.png", "simready_usd/Textures/T_Plastic_Black_B_ORM.png", "simready_usd/Textures/T_Plastic_Glossy_White_A_Albedo.png", "simready_usd/Textures/T_Plastic_Glossy_White_A_Normal.png", "simready_usd/Textures/T_Plastic_Glossy_White_A_ORM.png", "simready_usd/Textures/T_Plastic_Gray_A_Normal.png", "simready_usd/Textures/T_Plastic_Gray_A_ORM.png", "simready_usd/Textures/T_Plastic_Green_A_Albedo.png", "simready_usd/Textures/T_Plastic_Green_A_Normal.png", "simready_usd/Textures/T_Plastic_Green_A_ORM.png", "simready_usd/payloads/MuJoCo/disabled.usda", "simready_usd/payloads/MuJoCo/enabled.usda", "simready_usd/payloads/Newton/disabled.usda", "simready_usd/payloads/Newton/enabled.usda", "simready_usd/payloads/PhysX/disabled.usda", "simready_usd/payloads/PhysX/enabled.usda", "simready_usd/payloads/Physics/physics.usda", "simready_usd/payloads/base.usda", "simready_usd/payloads/geometries.usd", "simready_usd/payloads/instances.usda", "simready_usd/payloads/instances_mujoco.usda", "simready_usd/payloads/instances_newton.usda", "simready_usd/payloads/instances_physx.usda", "simready_usd/sm_ibcTank_heater_a01_01.usd", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[files]
+"simready_usd/payloads/materials.usda" = "intake:objects/simready/ibctank_heater_a01/simready_usd/payloads/materials.usda"
+"textures/udim_atlas/opaque__nylon__unique_heater_a_0_Albedo.png" = "intake:objects/simready/ibctank_heater_a01/textures/udim_atlas/opaque__nylon__unique_heater_a_0_Albedo.png"
+"textures/udim_atlas/opaque__nylon__unique_heater_a_1_Normal.png" = "intake:objects/simready/ibctank_heater_a01/textures/udim_atlas/opaque__nylon__unique_heater_a_1_Normal.png"
+"textures/udim_atlas/opaque__nylon__unique_heater_a_2_ORM.png" = "intake:objects/simready/ibctank_heater_a01/textures/udim_atlas/opaque__nylon__unique_heater_a_2_ORM.png"
+"udim.usdc" = "intake:objects/simready/ibctank_heater_a01/udim.usdc"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "simready_usd/payloads/materials.usda", "textures/udim_atlas/opaque__nylon__unique_heater_a_0_Albedo.png", "textures/udim_atlas/opaque__nylon__unique_heater_a_1_Normal.png", "textures/udim_atlas/opaque__nylon__unique_heater_a_2_ORM.png", "udim.usdc"]
+text = "ibcTank_heater_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. materials.usda modified: UDIM paths → atlas. UDIM textures (3 tiles) packed into a single 2056×2056 atlas per channel, UVs remapped. Other layers and MDL referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/ibcTank_heater_a01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/ibcTank_heater_a01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 291.68
+mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. sm_ibcTank_heater_a01_mesh_00: 291.68 kg estimated (0.30703425 m³ summed convex pieces × bound density 950 kg/m³ (physics_mat_opaque__plastic__black_a, minimum 0.1 g); used estimate instead of source 34.104 kg (111.1 kg/m³) for open or out-of-range source)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "tank heater"
+noun_aliases = ["heating jacket", "heater blanket"]
+language_annotations = ["tank heater", "black tank heater", "box-shaped padded heating jacket with a cable running down one side"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "Box-shaped padded heating jacket with a cable running down one side."

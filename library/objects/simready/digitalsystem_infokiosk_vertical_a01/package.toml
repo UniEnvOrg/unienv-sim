@@ -1,0 +1,62 @@
+id = "objects/simready/digitalsystem_infokiosk_vertical_a01"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "information kiosk"
+noun_aliases = ["digital kiosk", "display stand"]
+language_annotations = ["information kiosk", "tall black information kiosk", "freestanding kiosk with a vertical screen and a low rounded base"]
+description = "The source parts are rigidly joined and represented as one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "digitalSystem_infoKiosk_vertical_a01"
+include = [".metadata/LICENSE.txt", "simready_usd/payloads/MuJoCo/disabled.usda", "simready_usd/payloads/MuJoCo/enabled.usda", "simready_usd/payloads/Newton/disabled.usda", "simready_usd/payloads/Newton/enabled.usda", "simready_usd/payloads/PhysX/disabled.usda", "simready_usd/payloads/PhysX/enabled.usda", "simready_usd/payloads/Physics/physics.usda", "simready_usd/payloads/base.usda", "simready_usd/payloads/geometries.usd", "simready_usd/payloads/instances.usda", "simready_usd/payloads/instances_mujoco.usda", "simready_usd/payloads/instances_newton.usda", "simready_usd/payloads/instances_physx.usda", "simready_usd/sm_digitalSystem_infoKiosk_vertical_a01_01.usd", "simready_usd/source_assets/OmniGlass.mdl", "simready_usd/source_assets/OmniGlass_Opacity.mdl", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[files]
+"simready_usd/payloads/materials.usda" = "intake:objects/simready/digitalsystem_infokiosk_vertical_a01/simready_usd/payloads/materials.usda"
+"textures/udim_atlas/m_opaque__metal__digitalSystem_infoKiosk_vertical_a01_0_alb.png" = "intake:objects/simready/digitalsystem_infokiosk_vertical_a01/textures/udim_atlas/m_opaque__metal__digitalSystem_infoKiosk_vertical_a01_0_alb.png"
+"textures/udim_atlas/m_opaque__metal__digitalSystem_infoKiosk_vertical_a01_1_nor.png" = "intake:objects/simready/digitalsystem_infokiosk_vertical_a01/textures/udim_atlas/m_opaque__metal__digitalSystem_infoKiosk_vertical_a01_1_nor.png"
+"textures/udim_atlas/m_opaque__metal__digitalSystem_infoKiosk_vertical_a01_2_orm.png" = "intake:objects/simready/digitalsystem_infokiosk_vertical_a01/textures/udim_atlas/m_opaque__metal__digitalSystem_infoKiosk_vertical_a01_2_orm.png"
+"textures/udim_atlas/m_opaque__plastic__digitalSystem_infoKiosk_screen_01_3_emi1001.png" = "intake:objects/simready/digitalsystem_infokiosk_vertical_a01/textures/udim_atlas/m_opaque__plastic__digitalSystem_infoKiosk_screen_01_3_emi1001.png"
+"udim.usdc" = "intake:objects/simready/digitalsystem_infokiosk_vertical_a01/udim.usdc"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "simready_usd/payloads/materials.usda", "textures/udim_atlas/m_opaque__metal__digitalSystem_infoKiosk_vertical_a01_0_alb.png", "textures/udim_atlas/m_opaque__metal__digitalSystem_infoKiosk_vertical_a01_1_nor.png", "textures/udim_atlas/m_opaque__metal__digitalSystem_infoKiosk_vertical_a01_2_orm.png", "textures/udim_atlas/m_opaque__plastic__digitalSystem_infoKiosk_screen_01_3_emi1001.png", "udim.usdc"]
+text = "digitalSystem_infoKiosk_vertical_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. materials.usda modified: UDIM paths → atlas. UDIM textures (1 tile) packed into a single 4112×4112 atlas per channel, UVs remapped. Other layers and MDL referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/digitalSystem_infoKiosk_vertical_a01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/digitalSystem_infoKiosk_vertical_a01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", "simready_usd/source_assets/OmniGlass_Opacity.mdl", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 177.1969285748291
+mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. screen_01_mesh_00: 0.73378 kg estimated (area 0.42 × 0.64707578 m² × 2.7 kg/m² (physics_mat_m_opaque__plastic__digitalsystem_infokiosk_screen_01) (minimum 0.1 g); used estimate instead of source 1.4753 kg (110.6 kg/m³) for open or out-of-range source); digitalSystem_01_mesh_00: 160.23 kg estimated (0.16866057 m³ summed convex pieces × bound density 950 kg/m³ (physics_mat_m_opaque__plastic__digitalsystem_infokiosk_vertical_a01, minimum 0.1 g); used estimate instead of source 78.977 kg (468.3 kg/m³) for open or out-of-range source); glass_01_mesh_00: 16.2331 kg pinned (authored COM and inertia)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "Freestanding kiosk with a vertical screen and a low rounded base."

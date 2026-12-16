@@ -1,0 +1,60 @@
+id = "objects/simready/crate_plywood_b04"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "crate_plywood_b04"
+include = [".metadata/LICENSE.txt", "simready_usd/payloads/MuJoCo/disabled.usda", "simready_usd/payloads/MuJoCo/enabled.usda", "simready_usd/payloads/Newton/disabled.usda", "simready_usd/payloads/Newton/enabled.usda", "simready_usd/payloads/PhysX/disabled.usda", "simready_usd/payloads/PhysX/enabled.usda", "simready_usd/payloads/Physics/physics.usda", "simready_usd/payloads/base.usda", "simready_usd/payloads/geometries.usd", "simready_usd/payloads/instances.usda", "simready_usd/payloads/instances_mujoco.usda", "simready_usd/payloads/instances_newton.usda", "simready_usd/payloads/instances_physx.usda", "simready_usd/sm_crate_plywood_b04_01.usd", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[files]
+"simready_usd/payloads/materials.usda" = "intake:objects/simready/crate_plywood_b04/simready_usd/payloads/materials.usda"
+"textures/udim_atlas/opaque__metal__unique_crate_plywood_b_0_Albedo.png" = "intake:objects/simready/crate_plywood_b04/textures/udim_atlas/opaque__metal__unique_crate_plywood_b_0_Albedo.png"
+"textures/udim_atlas/opaque__metal__unique_crate_plywood_b_1_Normal.png" = "intake:objects/simready/crate_plywood_b04/textures/udim_atlas/opaque__metal__unique_crate_plywood_b_1_Normal.png"
+"textures/udim_atlas/opaque__metal__unique_crate_plywood_b_2_ORM.png" = "intake:objects/simready/crate_plywood_b04/textures/udim_atlas/opaque__metal__unique_crate_plywood_b_2_ORM.png"
+"udim.usdc" = "intake:objects/simready/crate_plywood_b04/udim.usdc"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "simready_usd/payloads/materials.usda", "textures/udim_atlas/opaque__metal__unique_crate_plywood_b_0_Albedo.png", "textures/udim_atlas/opaque__metal__unique_crate_plywood_b_1_Normal.png", "textures/udim_atlas/opaque__metal__unique_crate_plywood_b_2_ORM.png", "udim.usdc"]
+text = "crate_plywood_b04 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. materials.usda modified: UDIM paths → atlas. UDIM textures (4 tiles) packed into a single 2056×2056 atlas per channel, UVs remapped. Other layers and MDL referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/crate_plywood_b04"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/crate_plywood_b04"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 1456.0
+mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. sm_crate_b04_mesh_00: 1456 kg estimated (2.0799504 m³ summed convex pieces × bound density 700 kg/m³ (physics_mat_opaque__wood__unique_crate_plywood_b, minimum 0.1 g); used estimate instead of source 141.77 kg (68.16 kg/m³) for open or out-of-range source)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "shipping crate"
+noun_aliases = ["wooden crate", "packing case"]
+language_annotations = ["shipping crate", "long wooden shipping crate", "plywood crate with a center brace and red fragile labels on the lid and sides"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "Plywood crate with a center brace and red fragile labels on the lid and sides."
