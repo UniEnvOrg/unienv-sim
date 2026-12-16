@@ -1,0 +1,80 @@
+id = "objects/simready/vehicle_forklift_red_b01"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "vehicle_forklift_red_b01"
+include = [".metadata/LICENSE.txt", "simready_usd/Textures/T_Forklift_B1_Decal_Albedo.png", "simready_usd/Textures/T_Forklift_B1_Decal_Normal.png", "simready_usd/payloads/MuJoCo/disabled.usda", "simready_usd/payloads/MuJoCo/enabled.usda", "simready_usd/payloads/Newton/disabled.usda", "simready_usd/payloads/Newton/enabled.usda", "simready_usd/payloads/PhysX/disabled.usda", "simready_usd/payloads/PhysX/enabled.usda", "simready_usd/payloads/Physics/physics.usda", "simready_usd/payloads/base.usda", "simready_usd/payloads/geometries.usd", "simready_usd/payloads/instances.usda", "simready_usd/payloads/instances_mujoco.usda", "simready_usd/payloads/instances_newton.usda", "simready_usd/payloads/instances_physx.usda", "simready_usd/sm_vehicle_forklift_red_b01_01.usd", "simready_usd/source_assets/OmniGlass.mdl", "simready_usd/source_assets/OmniGlass_Opacity.mdl", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[files]
+"recovery.usda" = "intake:objects/simready/vehicle_forklift_red_b01/recovery.usda"
+"simready_usd/payloads/materials.usda" = "intake:objects/simready/vehicle_forklift_red_b01/simready_usd/payloads/materials.usda"
+"textures/udim_atlas/opaque__metal__painted_unique_forklift_b_0_Albedo.png" = "intake:objects/simready/vehicle_forklift_red_b01/textures/udim_atlas/opaque__metal__painted_unique_forklift_b_0_Albedo.png"
+"textures/udim_atlas/opaque__metal__painted_unique_forklift_b_1_Normal.png" = "intake:objects/simready/vehicle_forklift_red_b01/textures/udim_atlas/opaque__metal__painted_unique_forklift_b_1_Normal.png"
+"textures/udim_atlas/opaque__metal__painted_unique_forklift_b_2_ORM.png" = "intake:objects/simready/vehicle_forklift_red_b01/textures/udim_atlas/opaque__metal__painted_unique_forklift_b_2_ORM.png"
+"udim.usdc" = "intake:objects/simready/vehicle_forklift_red_b01/udim.usdc"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "recovery.usda", "simready_usd/payloads/materials.usda", "textures/udim_atlas/opaque__metal__painted_unique_forklift_b_0_Albedo.png", "textures/udim_atlas/opaque__metal__painted_unique_forklift_b_1_Normal.png", "textures/udim_atlas/opaque__metal__painted_unique_forklift_b_2_ORM.png", "udim.usdc"]
+text = "vehicle_forklift_red_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. materials.usda modified: UDIM paths → atlas. UDIM textures (8 tiles) packed into a single 3084×3084 atlas per channel, UVs remapped. Joint joint_sm_switch1_b01_joint_00: child frame re-expressed from parent frame; source frames differed by 14.5205° (about-axis -14.5205°, off-axis 0°), 6.14537e-05 mm; authored body pose kept. Source authored angle -14.5205° was outside the original [-0.261799°, 0.261799°] limits, which are unchanged. Joint joint_sm_switch4_b01_joint_00: child frame re-expressed from parent frame; source frames differed by 19.9962° (about-axis -19.9962°, off-axis 0°), 6.1368e-05 mm; authored body pose kept. Source authored angle -19.9962° was outside the original [-0.261799°, 0.261799°] limits, which are unchanged. Joint joint_sm_switch3_b01_joint_00: child frame re-expressed from parent frame; source frames differed by 19.7535° (about-axis -19.7535°, off-axis 0°), 3.32298e-05 mm; authored body pose kept. Source authored angle -19.7535° was outside the original [-0.261799°, 0.261799°] limits, which are unchanged. Joint joint_sm_button2_b01_joint_00: child frame re-expressed from parent frame; source frames differed by 21° (about-axis 0°, off-axis 21°), 6.14525e-05 mm; authored body pose kept. Joint joint_sm_button4_b01_joint_00: child frame re-expressed from parent frame; source frames differed by 21° (about-axis 0°, off-axis 21°), 6.13437e-05 mm; authored body pose kept. Joint joint_sm_button3_b01_joint_00: child frame re-expressed from parent frame; source frames differed by 21° (about-axis 0°, off-axis 21°), 6.15841e-05 mm; authored body pose kept. Joint joint_sm_button1_b01_joint_00: child frame re-expressed from parent frame; source frames differed by 21° (about-axis 0°, off-axis 21°), 0.000253784 mm; authored body pose kept. Joint joint_sm_knob_b01_joint_00 had zero-width limits; represented as fixed (authored 0 deg, lower limit 0 deg). Joint joint_sm_switch2_b01_joint_00: child frame re-expressed from parent frame; source frames differed by 19.8417° (about-axis -19.8417°, off-axis 0°), 6.1406e-05 mm; authored body pose kept. Source authored angle -19.8417° was outside the original [-0.261799°, 0.261799°] limits, which are unchanged. Other layers and MDL referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/vehicle_forklift_red_b01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/vehicle_forklift_red_b01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", "simready_usd/source_assets/OmniGlass_Opacity.mdl", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+collision_filter_basis = "Excluded 5 non-adjacent link pairs with overlapping collision solids at the rest pose (inscribed radius > 0.1 micrometre): [[\"sm_body_b01_obj_00\", \"sm_cabine_b01_obj_00\"], [\"sm_body_b01_obj_00\", \"sm_lift_b01_obj_00\"], [\"sm_body_b01_obj_00\", \"sm_pedal_b01_obj_00\"], [\"sm_cabine_b01_obj_00\", \"sm_hydraulicsystem_b01_obj_00\"], [\"sm_lift_b01_obj_00\", \"sm_pedal_b01_obj_00\"]]. Filtered parts may pass through one another when moved."
+author = "UniEnv"
+mass_kg = 1349.2348910599248
+mass_basis = "Positive source masses kept. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem."
+collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
+joint_policy = "Original parent pivots, axes and limits for moving joints, with child frame adjustments described above. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "forklift"
+noun_aliases = ["lift truck", "stand-up forklift"]
+language_annotations = ["forklift", "red and black forklift", "red forklift with an upright black mast and two narrow forks below a standing platform"]
+
+[metadata.part_nouns]
+"sm_button1_b01_obj_00" = "button"
+"sm_button2_b01_obj_00" = "button"
+"sm_button3_b01_obj_00" = "button"
+"sm_button4_b01_obj_00" = "button"
+"sm_button5_b01_obj_00" = "button"
+"sm_frontwheel_b01_obj_00" = "wheel"
+"sm_lever_b01_obj_00" = "lever"
+"sm_switch1_b01_obj_00" = "switch"
+"sm_switch2_b01_obj_00" = "switch"
+"sm_switch3_b01_obj_00" = "switch"
+"sm_switch4_b01_obj_00" = "switch"
+"sm_wheel1_b01_obj_00" = "wheel"
+"sm_wheel2_b01_obj_00" = "wheel"
+"sm_wheel3_b01_obj_00" = "wheel"
+"sm_wheel4_b01_obj_00" = "wheel"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Red forklift with an upright black mast and two narrow forks below a standing platform."

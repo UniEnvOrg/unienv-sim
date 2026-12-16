@@ -1,0 +1,87 @@
+id = "objects/simready/vehicle_forklift_blue_c01"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "vehicle_forklift_blue_c01"
+include = [".metadata/LICENSE.txt", "simready_usd/payloads/MuJoCo/disabled.usda", "simready_usd/payloads/MuJoCo/enabled.usda", "simready_usd/payloads/Newton/disabled.usda", "simready_usd/payloads/Newton/enabled.usda", "simready_usd/payloads/PhysX/disabled.usda", "simready_usd/payloads/PhysX/enabled.usda", "simready_usd/payloads/Physics/physics.usda", "simready_usd/payloads/base.usda", "simready_usd/payloads/geometries.usd", "simready_usd/payloads/instances.usda", "simready_usd/payloads/instances_mujoco.usda", "simready_usd/payloads/instances_newton.usda", "simready_usd/payloads/instances_physx.usda", "simready_usd/sm_vehicle_forklift_blue_c01_01.usd", "simready_usd/source_assets/OmniGlass.mdl", "simready_usd/source_assets/OmniGlass_Opacity.mdl", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[files]
+"recovery.usda" = "intake:objects/simready/vehicle_forklift_blue_c01/recovery.usda"
+"simready_usd/payloads/materials.usda" = "intake:objects/simready/vehicle_forklift_blue_c01/simready_usd/payloads/materials.usda"
+"textures/udim_atlas/opaque__glass__mirror_unique_forklift_c_0_Albedo.png" = "intake:objects/simready/vehicle_forklift_blue_c01/textures/udim_atlas/opaque__glass__mirror_unique_forklift_c_0_Albedo.png"
+"textures/udim_atlas/opaque__glass__mirror_unique_forklift_c_1_Normal.png" = "intake:objects/simready/vehicle_forklift_blue_c01/textures/udim_atlas/opaque__glass__mirror_unique_forklift_c_1_Normal.png"
+"textures/udim_atlas/opaque__glass__mirror_unique_forklift_c_2_ORM.png" = "intake:objects/simready/vehicle_forklift_blue_c01/textures/udim_atlas/opaque__glass__mirror_unique_forklift_c_2_ORM.png"
+"textures/udim_atlas/opaque__paper__unique_forklift_c_0_Albedo.png" = "intake:objects/simready/vehicle_forklift_blue_c01/textures/udim_atlas/opaque__paper__unique_forklift_c_0_Albedo.png"
+"textures/udim_atlas/opaque__paper__unique_forklift_c_1_Normal.png" = "intake:objects/simready/vehicle_forklift_blue_c01/textures/udim_atlas/opaque__paper__unique_forklift_c_1_Normal.png"
+"textures/udim_atlas/opaque__paper__unique_forklift_c_2_ORM.png" = "intake:objects/simready/vehicle_forklift_blue_c01/textures/udim_atlas/opaque__paper__unique_forklift_c_2_ORM.png"
+"textures/udim_atlas/opaque__plastic__emissive_unique_forklift_c_1_Emissive.png" = "intake:objects/simready/vehicle_forklift_blue_c01/textures/udim_atlas/opaque__plastic__emissive_unique_forklift_c_1_Emissive.png"
+"textures/udim_atlas/trans__glass__clear__unique_forklift_c_2_Rough.png" = "intake:objects/simready/vehicle_forklift_blue_c01/textures/udim_atlas/trans__glass__clear__unique_forklift_c_2_Rough.png"
+"udim.usdc" = "intake:objects/simready/vehicle_forklift_blue_c01/udim.usdc"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "recovery.usda", "simready_usd/payloads/materials.usda", "textures/udim_atlas/opaque__glass__mirror_unique_forklift_c_0_Albedo.png", "textures/udim_atlas/opaque__glass__mirror_unique_forklift_c_1_Normal.png", "textures/udim_atlas/opaque__glass__mirror_unique_forklift_c_2_ORM.png", "textures/udim_atlas/opaque__paper__unique_forklift_c_0_Albedo.png", "textures/udim_atlas/opaque__paper__unique_forklift_c_1_Normal.png", "textures/udim_atlas/opaque__paper__unique_forklift_c_2_ORM.png", "textures/udim_atlas/opaque__plastic__emissive_unique_forklift_c_1_Emissive.png", "textures/udim_atlas/trans__glass__clear__unique_forklift_c_2_Rough.png", "udim.usdc"]
+text = "vehicle_forklift_blue_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. materials.usda modified: UDIM paths → atlas. UDIM textures (1 tile) packed into a single 1028×1028 atlas per channel, UVs remapped. UDIM textures (8 tiles) packed into a single 3084×3084 atlas per channel, UVs remapped. Joint joint_sm_seat_head_top_c01_joint_00: child frame re-expressed from parent frame; source frames differed by 13.516° (about-axis 13.516°, off-axis 0°), 0.00011379 mm; authored body pose kept. Source authored angle 13.516° was outside the original [-1.22173°, 0.0872665°] limits, which are unchanged. Joint joint_sm_seatbelt_lock_button_c01_joint_00: child frame re-expressed from parent frame; source frames differed by 25.3788° (about-axis 0°, off-axis 25.3788°), 0.000154513 mm; authored body pose kept. Joint joint_sm_steering_wheel_c01_joint_00: breakForce/breakTorque not represented. Other layers and MDL referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/vehicle_forklift_blue_c01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/vehicle_forklift_blue_c01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", "simready_usd/source_assets/OmniGlass_Opacity.mdl", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+collision_filter_basis = "Excluded 18 non-adjacent link pairs with overlapping collision solids at the rest pose (inscribed radius > 0.1 micrometre): [[\"sm_body_c01_obj_00\", \"sm_brake_button_c01_obj_00\"], [\"sm_body_c01_obj_00\", \"sm_handle1_c01_obj_00\"], [\"sm_body_c01_obj_00\", \"sm_handle2_c01_obj_00\"], [\"sm_body_c01_obj_00\", \"sm_mast_stage2_c01_obj_00\"], [\"sm_body_c01_obj_00\", \"sm_mast_stage3_c01_obj_00\"], [\"sm_body_c01_obj_00\", \"sm_seat_head_c01_obj_00\"], [\"sm_body_c01_obj_00\", \"sm_seat_head_top_c01_obj_00\"], [\"sm_body_c01_obj_00\", \"sm_seatbelt_holder_c01_obj_00\"], [\"sm_body_c01_obj_00\", \"sm_seatbelt_lock_button_c01_obj_00\"], [\"sm_body_c01_obj_00\", \"sm_seatbelt_lock_c01_obj_00\"], [\"sm_body_c01_obj_00\", \"sm_steering_wheel_handle_c01_obj_00\"], [\"sm_fork1_c01_obj_00\", \"sm_mast_stage3_c01_obj_00\"], [\"sm_fork1_c01_obj_00\", \"sm_mast_stage4_c01_obj_00\"], [\"sm_fork2_c01_obj_00\", \"sm_mast_stage3_c01_obj_00\"], [\"sm_fork2_c01_obj_00\", \"sm_mast_stage4_c01_obj_00\"], [\"sm_mast_stage1_c01_obj_00\", \"sm_mast_stage3_c01_obj_00\"], [\"sm_mast_stage2_c01_obj_00\", \"sm_mast_stage4_c01_obj_00\"], [\"sm_seat_c01_obj_00\", \"sm_seat_head_top_c01_obj_00\"]]. Filtered parts may pass through one another when moved."
+author = "UniEnv"
+mass_kg = 1008.9229042325169
+mass_basis = "Positive source masses kept. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem."
+collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
+joint_policy = "Original parent pivots, axes and limits for moving joints, with child frame adjustments described above. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
+contact = "An upstream collider has no authored contact material; simulator defaults apply there."
+retained_passive_springs = ["joint_sm_brake_button_c01_joint_00"]
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "forklift"
+noun_aliases = ["forklift truck", "lift truck"]
+language_annotations = ["forklift", "blue forklift with black forks", "four-wheeled blue forklift with an open cab and a silver cylinder behind the seat"]
+
+[metadata.part_nouns]
+"sm_brake_button_c01_obj_00" = "button"
+"sm_handle1_c01_obj_00" = "handle"
+"sm_handle2_c01_obj_00" = "handle"
+"sm_seat_c01_obj_00" = "seat"
+"sm_seat_head_c01_obj_00" = "seat"
+"sm_seat_head_top_c01_obj_00" = "seat"
+"sm_seatbelt_holder_c01_obj_00" = "seat"
+"sm_seatbelt_lock_button_c01_obj_00" = "button"
+"sm_seatbelt_lock_c01_obj_00" = "lock"
+"sm_steering_wheel_c01_obj_00" = "wheel"
+"sm_steering_wheel_handle_c01_obj_00" = "handle"
+"sm_wheel1_c01_obj_00" = "wheel"
+"sm_wheel2_c01_obj_00" = "wheel"
+"sm_wheel3_c01_obj_00" = "wheel"
+"sm_wheel4_c01_obj_00" = "wheel"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Four-wheeled blue forklift with an open cab and a silver cylinder behind the seat."
