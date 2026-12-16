@@ -1,0 +1,68 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides: NVIDIA SimReady bodypart_taillight_a01; one rigid body. Upstream visual transforms are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_bodyPart_tailLight_a01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over Xform "Geometry" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.012860249, -0.005627136, 0.09755552)
+        float3 physics:diagonalInertia = (0.016843885, 0.05922547, 0.060393304)
+        bool physics:kinematicEnabled = 0
+        float physics:mass = 6.1846
+        quatf physics:principalAxes = (0.0019885974, -0.76056844, -0.64870083, 0.026813257)
+        bool physics:rigidBodyEnabled = 1
+
+        over "glass_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "glass_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "body_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "body_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        def Scope "CollisionPieces" (
+            prepend references = @./collision.usda@</CollisionPieces>
+        )
+        {
+        }
+    }
+
+    over "Joints"
+    {
+        over "joint_glass_01_joint_00" (
+            active = false
+        )
+        {
+        }
+    }
+}
+

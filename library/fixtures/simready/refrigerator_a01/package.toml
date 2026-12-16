@@ -1,0 +1,125 @@
+id = "fixtures/simready/refrigerator_a01"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "refrigerator_a01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_fiberglass_glossy_white_a01_tile_alb.png",
+  "simready_usd/Textures/t_fiberglass_glossy_white_a01_tile_nor.png",
+  "simready_usd/Textures/t_fiberglass_glossy_white_a01_tile_orm.png",
+  "simready_usd/Textures/t_glass_lensColoredGlossy_b01_tile_alb.png",
+  "simready_usd/Textures/t_metal_aluminiumBrushed_c01_tile_alb.png",
+  "simready_usd/Textures/t_metal_aluminiumBrushed_c01_tile_nor.png",
+  "simready_usd/Textures/t_metal_aluminiumBrushed_c01_tile_orm.png",
+  "simready_usd/Textures/t_metal_aluminiumRaw_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_aluminiumRaw_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_aluminiumRaw_a01_tile_orm.png",
+  "simready_usd/Textures/t_metal_chrome_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_chrome_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_chrome_a01_tile_orm.png",
+  "simready_usd/Textures/t_metal_glossy_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_glossy_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_glossy_a01_tile_orm.png",
+  "simready_usd/Textures/t_metal_glossy_b01_tile_alb.png",
+  "simready_usd/Textures/t_metal_glossy_b01_tile_nor.png",
+  "simready_usd/Textures/t_metal_glossy_b01_tile_orm.png",
+  "simready_usd/Textures/t_metal_steelStainless_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_steelStainless_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_steelStainless_a01_tile_orm.png",
+  "simready_usd/Textures/t_plastic_black_a01_tile_alb.png",
+  "simready_usd/Textures/t_plastic_black_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_black_a01_tile_orm.png",
+  "simready_usd/Textures/t_rubber_glossy_black_a01_tile_nor.png",
+  "simready_usd/Textures/t_rubber_glossy_black_a01_tile_orm.png",
+  "simready_usd/Textures/t_rubber_smooth_black_a01_tile_alb.png",
+  "simready_usd/Textures/t_rubber_smooth_black_a01_tile_nor.png",
+  "simready_usd/Textures/t_rubber_smooth_black_a01_tile_orm.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_refrigerator_a01_01.usd",
+  "simready_usd/source_assets/OmniGlass.mdl",
+  "simready_usd/source_assets/OmniGlass_Opacity.mdl",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "refrigerator_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/refrigerator_a01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/refrigerator_a01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", "simready_usd/source_assets/OmniGlass_Opacity.mdl", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+collision_filter_basis = "Excluded 5 non-adjacent link pairs with overlapping collision solids at the rest pose (inscribed radius > 0.1 micrometre): [[\"body_01_obj_00\", \"locker_01_obj_00\"], [\"body_01_obj_00\", \"locker_02_obj_00\"], [\"body_01_obj_00\", \"wheel_02_obj_00\"], [\"body_01_obj_00\", \"wheel_03_obj_00\"], [\"door_01_obj_00\", \"door_02_obj_00\"]]. Filtered parts may pass through one another when moved."
+author = "UniEnv"
+mass_kg = 142.98514505755156
+mass_basis = "Positive source masses kept. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem."
+collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
+joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "refrigerator"
+noun_aliases = ["fridge"]
+language_annotations = ["refrigerator", "double-door refrigerator", "wide fridge with two displays and small casters"]
+
+[metadata.part_nouns]
+"door_01_obj_00" = "door"
+"door_02_obj_00" = "door"
+"handle_01_obj_00" = "handle"
+"locker_01_obj_00" = "lock"
+"locker_02_obj_00" = "lock"
+"switch_01_obj_00" = "switch"
+"wheelBase_01_obj_00" = "caster"
+"wheelBase_02_obj_00" = "caster"
+"wheelBase_03_obj_00" = "caster"
+"wheelBase_04_obj_00" = "caster"
+"wheel_01_obj_00" = "wheel"
+"wheel_02_obj_00" = "wheel"
+"wheel_03_obj_00" = "wheel"
+"wheel_04_obj_00" = "wheel"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "Wide fridge with two displays and small casters."

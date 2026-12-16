@@ -1,0 +1,95 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides: NVIDIA SimReady bodypart_car_side_mirror_b01; one rigid body. Upstream visual transforms are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_bodyPart_car_side_mirror_b01_01.usd@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over Xform "Geometry" (
+        prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+    )
+    {
+        point3f physics:centerOfMass = (0.0018505977, 0.0078112097, 0.1742744)
+        float3 physics:diagonalInertia = (0.0038722726, 0.011260203, 0.012957013)
+        bool physics:kinematicEnabled = 0
+        float physics:mass = 2.047248
+        quatf physics:principalAxes = (0.43733278, 0.309223, 0.696444, 0.47758448)
+        bool physics:rigidBodyEnabled = 1
+
+        over "body_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "body_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        over "glass_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            over "glass_01_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+        }
+
+        def Scope "CollisionPieces" (
+            prepend references = @./collision.usda@</CollisionPieces>
+        )
+        {
+            over "hull_19" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/glass_01_obj_00/VisualMaterials/m_trans__glass__lensColoredGlossy_b01>
+            }
+
+            over "hull_20" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/glass_01_obj_00/VisualMaterials/m_trans__glass__lensColoredGlossy_b01>
+            }
+
+            over "hull_21" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/glass_01_obj_00/VisualMaterials/m_trans__glass__lensColoredGlossy_b01>
+            }
+
+            over "hull_22" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/Geometry/glass_01_obj_00/VisualMaterials/m_trans__glass__lensColoredGlossy_b01>
+            }
+        }
+    }
+
+    over "Joints"
+    {
+        over "joint_glass_01_joint_00" (
+            active = false
+        )
+        {
+        }
+    }
+}
+

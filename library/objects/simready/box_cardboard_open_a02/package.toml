@@ -1,0 +1,84 @@
+id = "objects/simready/box_cardboard_open_a02"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "box_cardboard_open_a02"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/T_CorrugatedBoxes_A1_Tile_Albedo.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A1_Tile_Normal.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A1_Tile_ORM.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A1_Trim_Albedo.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A1_Trim_Normal.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A1_Trim_ORM.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A2_Tile_Albedo.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A2_Tile_Normal.png",
+  "simready_usd/Textures/T_CorrugatedBoxes_A2_Tile_ORM.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_box_cardboard_open_a02_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "box_cardboard_open_a02 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/box_cardboard_open_a02"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/box_cardboard_open_a02"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 12.352
+mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. sm_box_a03_mesh_00: 12.352 kg estimated (0.017926932 m³ summed convex pieces × bound density 689 kg/m³ (physics_mat_opaque__cardboard__white_standard_a, minimum 0.1 g); used estimate instead of source 1.1642 kg (64.94 kg/m³) for open or out-of-range source)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "display box"
+noun_aliases = ["open carton"]
+language_annotations = ["display box", "open cardboard bin", "white cardboard tray with sloping sides and a low front wall"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-15"
+basis = "White cardboard tray with sloping sides and a low front wall."
