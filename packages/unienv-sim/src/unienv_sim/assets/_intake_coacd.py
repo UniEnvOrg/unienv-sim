@@ -46,13 +46,14 @@ def check_directory(*trees):
             raise ValueError('UNIENV_COACD_CACHE must point outside Git and package trees')
 
 
-def decompose(vertices, faces, options, stats):
+def decompose(vertices, faces, options, stats, *, run=None):
     """Memoize only the native call; the caller still validates all pieces."""
-    import coacd
-
     vertices, faces = np.ascontiguousarray(vertices), np.ascontiguousarray(faces)
 
     def fit():
+        if run is not None:
+            return run(vertices, faces, options)
+        import coacd
         return coacd.run_coacd(coacd.Mesh(vertices, faces), **options)
 
     folder = os.environ.get('UNIENV_COACD_CACHE')

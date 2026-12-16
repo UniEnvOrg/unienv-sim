@@ -1,10 +1,14 @@
 """Bulk USD wrapper edits for portable materials and dynamic collision."""
 from collections import defaultdict
+from functools import partial
+import time
 
 import numpy as np
 from pxr import UsdGeom as Geom, UsdPhysics as Physics, Vt
 
 from unienv_sim.assets.importers.usd import _triangles
+
+import _bulk_coacd as isolated
 
 
 def reflected_sites(stage):
@@ -163,7 +167,7 @@ def _collider(mesh, link, cache, approx, stats):
     return [(shape, reflected and shape.is_convex)], False, reflected
 
 
-def _a2_hulls(shape, stats):
+def _a2_hulls(shape, stats, *, run=None):
     """Use a single hull for a closed solid with at most 10% extra volume."""
     # _collider has already repaired winding. Open shells don't have a
     # meaningful signed volume, even when it happens to match the hull.
@@ -172,14 +176,14 @@ def _a2_hulls(shape, stats):
         if hull.is_volume and hull.volume <= 1.10 * shape.volume:
             stats['convex_shortcuts'] = stats.get('convex_shortcuts', 0) + 1
             return [hull]
-    return _pieces(shape, stats)
+    return _pieces(shape, stats, run=run)
 
 
 class _InvalidDecomposition(ValueError):
     """A completed CoACD call violated the per-mesh count or volume check."""
 
 
-def _pieces(shape, stats=None, *, seed=42):
+def _pieces(shape, stats=None, *, seed=42, run=None):
     from unienv_sim.assets._intake_coacd import decompose
     import trimesh
     # Same quality/seed as the ABO baseline; cap each source mesh at 32 parts.
@@ -187,7 +191,7 @@ def _pieces(shape, stats=None, *, seed=42):
         threshold=.055, max_convex_hull=32, preprocess_mode='off' if shape.is_volume else 'auto',
         preprocess_resolution=50, resolution=2200, mcts_nodes=12, mcts_iterations=50,
         mcts_max_depth=3, decimate=True, max_ch_vertex=48, seed=seed)
-    parts = decompose(shape.vertices, shape.faces, options, stats)
+    parts = decompose(shape.vertices, shape.faces, options, stats, run=run)
     if not 1 <= len(parts) <= 32:
         raise _InvalidDecomposition(f'Invalid CoACD piece count: {len(parts)}')
     for vertices, faces in parts:
@@ -387,23 +391,44 @@ def _budget(link, active, parts, stats, cache):
 
 
 def _fit_part(prim, shape, planar, stats, retry_coacd):
+    fit = _pieces if planar else _a2_hulls
+    if not retry_coacd:  # Warehouse keeps its existing, in-process path.
+        return list(fit(shape, stats))
+
+    path = str(prim.GetPath())[1:]
+    reason = 'failed'
     try:
-        return list(_pieces(shape, stats) if planar else _a2_hulls(shape, stats))
+        try:
+            return list(fit(shape, stats, run=isolated.run))
+        except _InvalidDecomposition:
+            # Discard the entire invalid result. Preserve the seed retry for
+            # completed calls; a native crash must not repeat that same input.
+            return list(_pieces(shape, stats, seed=43, run=isolated.run))
     except _InvalidDecomposition:
-        if not retry_coacd:
-            raise
-    # Discard the entire invalid result, including any valid prefix. Keep
-    # other meshes (or disconnected slab parts) at their original fidelity.
-    try:
-        return list(_pieces(shape, stats, seed=43))
-    except _InvalidDecomposition:
-        hull = _budget_hull(shape)
-        path = str(prim.GetPath())[1:]
-        if not planar:  # Slab pieces already have their own subtotal in collision_basis.
-            stats.setdefault('budget_hulls', []).append(path)
-        stats.setdefault('budget_notes', []).append(
-            f'CoACD failed on {path}; replaced by a single convex hull')
-        return [hull]
+        pass
+    except isolated.PartFailure as first:
+        import trimesh
+        # Decimation itself uses native code. Isolate it too, sharing the
+        # retry's time budget and caching only under the reduced mesh's key.
+        deadline = time.monotonic() + isolated.PART_SECONDS
+        reduced = None
+        try:
+            (v, f), = isolated.run(shape.vertices, shape.faces, None, deadline=deadline)
+            reduced = trimesh.Trimesh(v, f, process=False)
+            stats.setdefault('budget_notes', []).append(
+                f'CoACD {first} on {path}; retried on a {len(f)}-face decimated copy')
+            return list(_pieces(reduced, stats, seed=43, run=partial(isolated.run, deadline=deadline)))
+        except isolated.PartFailure as second:
+            reason = str(second) if reduced is not None else f'{first} (decimator: {second})'
+        except _InvalidDecomposition:
+            pass
+
+    hull = _budget_hull(shape)  # always use the original part, never the decimated copy
+    if not planar:  # Slab pieces already have their own subtotal in collision_basis.
+        stats.setdefault('budget_hulls', []).append(path)
+    stats.setdefault('budget_notes', []).append(
+        f'CoACD {reason} on {path}; replaced by a single convex hull')
+    return [hull]
 
 
 def replace_colliders(stage, *, stats=None, static_slabs=(), static_frame=None, retry_coacd=False,

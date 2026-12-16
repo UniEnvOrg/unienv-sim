@@ -171,6 +171,8 @@ _LOOSE_ROLES = {
     'loft_bed_with_desk_bed_and_table003': {'E_pillow1_84': 'pillow', 'E_pillow_93': 'pillow'},
     'loft_bed_with_desk_bed_and_table006': {'E_pillow_121': 'pillow', 'E_blanket_65': 'blanket'},
     'loft_bed_with_desk_bed_and_table009': {'E_pillow1_150': 'pillow', 'E_pillow2_151': 'pillow'},
+    'table_dressing_table003': {'E_mirror_54': 'mirror'},
+    'table_dressing_table009': {'E_mirror_51': 'mirror'},
     'water_dispenser': {'E_Teapot_01_93': 'teapot', 'E_Teapot_02_88': 'teapot'},
 }
 

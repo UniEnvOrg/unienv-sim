@@ -430,7 +430,7 @@ def test_a2_single_hull_for_closed_near_convex_only(monkeypatch):
     import _bulk_artvip as a2
 
     called = []
-    monkeypatch.setattr(a2, '_pieces', lambda mesh, stats: called.append(mesh) or [])
+    monkeypatch.setattr(a2, '_pieces', lambda mesh, stats, **kw: called.append(mesh) or [])
     stats = {}
     cylinder = trimesh.creation.cylinder(radius=.02, height=.1)
     hull, = a2._a2_hulls(cylinder, stats)
@@ -897,12 +897,13 @@ def test_touching_slab_holes(width, height, fill):
 def test_a2_coacd_cache_report_is_not_attribution(tmp_path, monkeypatch):
     import numpy as np
     import trimesh
-    coacd = pytest.importorskip('coacd')
+    import _bulk_coacd
+    pytest.importorskip('coacd')
     monkeypatch.setenv('UNIENV_COACD_CACHE', str(tmp_path / 'cache'))
     # Exercise the real A2 path, including postprocessing and USD authoring.
     calls = []
     cube = trimesh.creation.box()
-    monkeypatch.setattr(coacd, 'run_coacd', lambda mesh, **kw: calls.append(kw) or [(cube.vertices, cube.faces)])
+    monkeypatch.setattr(_bulk_coacd, 'run', lambda v, f, opts: calls.append(opts) or [(cube.vertices, cube.faces)])
     source = tmp_path / 'source' / 'elbow.usda'
     source.parent.mkdir()
     stage = Usd.Stage.CreateNew(str(source))
@@ -1006,7 +1007,7 @@ def test_artvip_retry_bad_coacd_per_mesh(monkeypatch, retry_ok):
     solid = (cube.vertices, cube.faces)
     calls = []
 
-    def decompose(vertices, faces, options, stats):
+    def decompose(vertices, faces, options, stats, *, run):
         calls.append(options['seed'])
         if options['seed'] == 42:
             return [solid, (vertices, faces)]  # bad volume after one good piece
@@ -1165,3 +1166,57 @@ def test_loose_weld_filters_entire_fixed_island_only(tmp_path):
     control = exporter.export(read_stage(stage), tmp_path / 'control')
     assert any(e.feature == 'collision_welded_island' and e.item == 'E_Teapot_01_93/shelf'
                for e in control.loss.entries)
+
+
+@pytest.mark.parametrize('failure,reason', [
+    ('time.sleep(60)', 'timeout'),
+    ('os.kill(os.getpid(), signal.SIGSEGV)', 'SIGSEGV'),
+    ('raise MemoryError', 'out of memory'),
+    ('raise OSError(errno.ENOMEM, "fake")', 'out of memory'),
+    ('raise MemoryError', None),  # succeed on the smaller input
+])
+def test_artvip_native_coacd_failure_is_contained(tmp_path, monkeypatch, failure, reason):
+    import os
+    import _bulk_artvip as av
+    import _bulk_coacd
+    trimesh = pytest.importorskip('trimesh')
+    pytest.importorskip('fast_simplification')
+    stage = Usd.Stage.CreateInMemory()
+    prim = Geom.Mesh.Define(stage, '/body/panel').GetPrim()
+    shape = trimesh.creation.icosphere(subdivisions=6 if reason is None else 2)
+    shape.update_faces(range(len(shape.faces) - 1))  # open shell, no shortcut
+    size = len(shape.faces)
+    # Inject the fake into the disposable interpreter, never the pytest process.
+    (tmp_path / 'coacd.py').write_text(f'''\
+import errno, os, resource, signal, time
+from pathlib import Path
+
+def set_log_level(level): pass
+def Mesh(v, f): return v, f
+
+def run_coacd(mesh, **options):
+    assert resource.getrlimit(resource.RLIMIT_AS)[1] <= 32 << 30
+    with Path(__file__).with_suffix('.log').open('a') as out:
+        print(len(mesh[1]), file=out)
+    if {reason is not None} or len(mesh[1]) == {size}:
+        {failure}
+    import numpy as np
+    return [(np.array([[0,0,0],[1,0,0],[0,1,0],[0,0,1]]),
+             np.array([[0,2,1],[0,1,3],[1,2,3],[2,0,3]]))]
+''')
+    monkeypatch.setenv('PYTHONPATH', str(tmp_path) + os.pathsep + os.getenv('PYTHONPATH', ''))
+    monkeypatch.delenv('UNIENV_COACD_CACHE', raising=False)
+    if reason == 'timeout':
+        monkeypatch.setattr(_bulk_coacd, 'PART_SECONDS', 2)
+    stats = {}
+    hull, = av._fit_part(prim, shape, False, stats, True)
+    assert hull.is_volume and len(shape.faces) == size
+    first, second = map(int, (tmp_path / 'coacd.log').read_text().split())
+    assert first == size and 4 <= second <= 20_000 and second < first
+    assert stats['budget_notes'][0] == (
+        f'CoACD {reason or "out of memory"} on body/panel; retried on a {second}-face decimated copy')
+    if reason is None:
+        assert len(hull.vertices) == 4 and 'budget_hulls' not in stats and len(stats['budget_notes']) == 1
+    else:
+        assert 4 < len(hull.vertices) <= 48 and stats['budget_hulls'] == ['body/panel']
+        assert stats['budget_notes'][1] == f'CoACD {reason} on body/panel; replaced by a single convex hull'
