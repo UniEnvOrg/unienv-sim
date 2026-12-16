@@ -1,0 +1,82 @@
+id = "objects/abo/b07hpmbn4b"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07hpmbn4b/model.obj"
+"material.mtl" = "intake:objects/abo/b07hpmbn4b/material.mtl"
+"texture.png" = "intake:objects/abo/b07hpmbn4b/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07hpmbn4b/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_14.obj"
+"collision/hull_15.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_15.obj"
+"collision/hull_16.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_16.obj"
+"collision/hull_17.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_17.obj"
+"collision/hull_18.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_18.obj"
+"collision/hull_19.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_19.obj"
+"collision/hull_20.obj" = "intake:objects/abo/b07hpmbn4b/collision/hull_20.obj"
+
+[metadata]
+"category" = "tabletop_object"
+"fixed" = false
+"graspable" = false
+"language_annotations" = ["birdhouse", "nesting box", "natural wood birdhouse with a slatted sloping roof"]
+"mass" = 0.4559214099988593
+"material_class" = "mixed"
+"noun" = "birdhouse"
+"obb" = [[0.0, 0.0, 0.15003726], [0.1487916, 0.17105165, 0.30007452], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.11335520190785522
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["birdhouses", "outdoor_living", "birdhouse"]
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj", "collision/hull_15.obj", "collision/hull_16.obj", "collision/hull_17.obj", "collision/hull_18.obj", "collision/hull_19.obj", "collision/hull_20.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [6, 8, 13, 18]
+"original_obj_sha256" = "abf92fbee9dbcfdbabc368c7f1230993f1c85a9c3a6fea4f22b9d8b7c3665017"
+"override_reasons" = []
+"scale_basis" = "Retain the native metric scale of the scan. Used the bounded component and axis-cut recovery fit after an unsuccessful component fit."
+"simulation_model" = "Dynamic: 0.455921 kg from 75.2 kg/m³ and uniform effective density over the convex envelope of a non-watertight scan. Explicit COM and inertia tensor are estimates, not measurements. 21 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/B/B07HPMBN4B.glb"
+"source_id" = "B07HPMBN4B"
+"source_sha256" = "fe70e6b1d0331522ee71f28bbe7b640da9c7c143e1ed64e933ccea18091992bc"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07HPMBN4B: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/B/B07HPMBN4B.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. Retain the native metric scale of the scan. Used the bounded component and axis-cut recovery fit after an unsuccessful component fit."
+"winding_flipped" = false
+"original_listing" = "AmazonBasics Wooden Birdhouse"
+"source_model" = "JC054"
