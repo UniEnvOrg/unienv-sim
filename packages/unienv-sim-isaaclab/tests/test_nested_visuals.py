@@ -122,3 +122,12 @@ def test_reset_stack_refused(visual_stage, on_shape):
     (child if on_shape else parent).SetResetXformStack(True)
     with pytest.raises(ValueError, match='group/box.*resetXformStack'):
         attach()
+
+
+def test_direct_child_reset_stack_unchanged(visual_stage):
+    from pxr import UsdGeom
+
+    src, dst, _, attach = visual_stage
+    UsdGeom.Cube.Define(src, '/Asset/body/direct_reset').SetResetXformStack(True)
+    attach()  # direct children keep the pre-existing reference path
+    assert any(p.GetPath().name.startswith('Visual_') for p in dst.GetPrimAtPath('/Render').GetChildren())

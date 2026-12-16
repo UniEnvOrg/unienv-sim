@@ -930,11 +930,12 @@ def attach_visuals(stage, handle, destinations, *, label=None):
             path = parent.GetPath().AppendChild(f"Visual_{i}")
             # The reference already carries the Gprim's own transform. Bake only
             # the intervening ancestors, relative to this link, into a wrapper.
-            matrix, reset = cache.ComputeRelativeTransform(child.GetParent(), body)
-            if reset or UsdGeom.Xformable(child).GetResetXformStack():
-                raise ValueError(f"Cannot attach USD visual {child.GetPath()} across resetXformStack "
-                                 f"relative to link {body.GetPath()}")
             if child.GetParent() != body:
+                # Direct children keep today's path unchanged, resetXformStack included.
+                matrix, reset = cache.ComputeRelativeTransform(child.GetParent(), body)
+                if reset or UsdGeom.Xformable(child).GetResetXformStack():
+                    raise ValueError(f"Cannot attach USD visual {child.GetPath()} across resetXformStack "
+                                     f"relative to link {body.GetPath()}")
                 UsdGeom.Xform.Define(stage, path).AddTransformOp().Set(matrix)
                 path = path.AppendChild("mesh")
             target = stage.DefinePrim(path)
