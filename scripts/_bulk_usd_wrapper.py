@@ -478,6 +478,18 @@ def _check_colliders(stage, *, dynamic=False):
             raise ValueError(f'no-collider: {p.GetPath()}')
 
 
+def deactivate_physics_scenes(stage):
+    """Mask source scene settings in the wrapper; the host owns the world."""
+    paths = sorted(p.GetPath() for p in stage.Traverse(Usd.TraverseInstanceProxies()) if p.IsA(Physics.Scene))
+    if not paths:
+        return None
+    for path in reversed(paths):  # Mask descendants before their ancestors.
+        stage.OverridePrim(path).SetActive(False)
+    # Use pseudo-root-relative selectors in attribution, not filesystem paths.
+    names = ', '.join(str(path).removeprefix('/') for path in paths)
+    return f'Source PhysicsScene {names} deactivated; scene settings come from the host world'
+
+
 def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=None, warehouse=None):
     original = Usd.Stage.Open(str(source))
     if original.GetCompositionErrors() or not original.GetDefaultPrim():
@@ -495,6 +507,7 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
         layer.subLayerPaths = ['./source/' + source.name]
         layer.defaultPrim = original.GetDefaultPrim().GetName()
         placement = stage.GetDefaultPrim()
+    scene_note = deactivate_physics_scenes(stage)
     Geom.SetStageUpAxis(stage, Geom.Tokens.z)
     Geom.SetStageMetersPerUnit(stage, Geom.GetStageMetersPerUnit(original))
     Physics.SetStageKilogramsPerUnit(stage, Physics.GetStageKilogramsPerUnit(original))
@@ -603,6 +616,8 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
                 basis.append(f'{len(copies)} source convex-hull colliders replaced by exact compensated copies; '
                              'the source meshes remain visual-only: ' + ', '.join(copies))
         physics['collision_basis'] = '. '.join(basis)
+    if scene_note:
+        physics['collision_basis'] = '. '.join(filter(None, (physics.get('collision_basis'), scene_note)))
     layer.Save()
     if stage.GetCompositionErrors():
         raise ValueError('Wrapper composition errors')

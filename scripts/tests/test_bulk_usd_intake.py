@@ -281,6 +281,33 @@ def test_mdl_needs_preview(tmp_path):
     sources.closure(src)
 
 
+def test_bulk_wrapper_masks_physics_scenes_without_editing_source(tmp_path):
+    source = tmp_path / 'source' / 'model.usda'
+    source.parent.mkdir()
+    stage = Usd.Stage.CreateNew(str(source))
+    Geom.SetStageMetersPerUnit(stage, 1.)
+    root = Geom.Xform.Define(stage, '/Root').GetPrim()
+    stage.SetDefaultPrim(root)
+    Physics.RigidBodyAPI.Apply(root)
+    Physics.CollisionAPI.Apply(Geom.Cube.Define(stage, '/Root/box').GetPrim())
+    paths = ('/Outside', '/Root/Settings')
+    for path in paths:
+        Physics.Scene.Define(stage, path).CreateGravityMagnitudeAttr(9.81)
+    stage.GetRootLayer().Save()
+    before = source.read_bytes()
+    wrapper = tmp_path / 'asset.usda'
+    category = dict(material='abs', shell=False, mass_kg_range=[1, 5])
+    _, physics = bulk.normalize(source, wrapper, category, thor=False, up='Z', yaw=0.)
+    loaded = Usd.Stage.Open(str(wrapper))
+    assert not any(p.IsA(Physics.Scene) for p in loaded.Traverse())
+    for path in paths:
+        assert stage.GetPrimAtPath(path).IsActive()
+        assert not loaded.GetPrimAtPath(path).IsActive()
+    assert source.read_bytes() == before
+    assert ('Source PhysicsScene Outside, Root/Settings deactivated; scene settings come from the host world'
+            in physics['collision_basis'])
+
+
 def test_bulk_wrapper_filters_only_overlapping_siblings(tmp_path):
     from unienv_sim.assets import Asset
     source = tmp_path / 'source' / 'model.usda'
