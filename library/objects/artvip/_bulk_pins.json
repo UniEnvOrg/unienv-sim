@@ -1,5 +1,29 @@
 {
   "files": {
+    "Articulated_objects/household_items/basket/Blue shopping basket02/AppData/Local/Temp/b6e76c4db7ae92d3/textures/Blue shopping basket_01_D.png": {
+      "sha256": "5f8be6eea1d11903d9dbef33b0cc3a6b3334f61313d0a3e364a7035256992cf0",
+      "size": 624841
+    },
+    "Articulated_objects/household_items/basket/Blue shopping basket02/AppData/Local/Temp/b6e76c4db7ae92d3/textures/Blue shopping basket_01_N.jpg": {
+      "sha256": "6af4792f2f281b2cdcfa7682df553af3e212a3c3afcee9d2492710cb6de01d4d",
+      "size": 110619
+    },
+    "Articulated_objects/household_items/basket/Blue shopping basket02/AppData/Local/Temp/b6e76c4db7ae92d3/textures/Blue shopping basket_02.jpg": {
+      "sha256": "27df7d73c0296fad9da3ba8878f7c660237e5ce0442803965c92d8215a4570d3",
+      "size": 278251
+    },
+    "Articulated_objects/household_items/basket/Blue shopping basket02/AppData/Local/Temp/b6e76c4db7ae92d3/textures/Blue shopping basket_03.png": {
+      "sha256": "26c8e8ef065aa74ba680a8c54a798a35eb5c03619a1aa06f284112ac8ad4fb99",
+      "size": 1644845
+    },
+    "Articulated_objects/household_items/basket/Blue shopping basket02/AppData/Local/Temp/b6e76c4db7ae92d3/textures/Blue shopping basket_04.jpg": {
+      "sha256": "e03e76ed8720342f58835a472450a035fc4888848243ffa706498760ddc9315f",
+      "size": 45777
+    },
+    "Articulated_objects/household_items/basket/Blue shopping basket02/Blue shopping basket02.usd": {
+      "sha256": "b3dd3ea4eb96df575bc3c613c687d179918c266d79bcc9a1a42e3765f6941f25",
+      "size": 1368709
+    },
     "Articulated_objects/household_items/basket/Shopping basket_03/AppData/Local/Temp/894f91d146804686/textures/Shopping basket_D_03.png": {
       "sha256": "93afd98920b01970e4716d66a6f97fef4184ca691e3a7828b884d16ad7a6c9e2",
       "size": 3291004
@@ -35,6 +59,22 @@
     "Articulated_objects/household_items/basket/basket_20/resource/v_69323/link_0_0.usd": {
       "sha256": "49d0594692777acb53237074c8a11bd07603c90176133a65be36c55b364157ea",
       "size": 1685712
+    },
+    "Articulated_objects/household_items/basket/basket_21/model_basket_21.usd": {
+      "sha256": "0e1087487eb73e878397425a5fb2525b889ac9a391721995257aa228c34be8aa",
+      "size": 15032
+    },
+    "Articulated_objects/household_items/basket/basket_21/resource/img/ce5a1a057cfec5aca5982096a16b4821.png": {
+      "sha256": "0de38182818091e22e3284011e9e20f3bfb42e68f490ac67597b1ffc8bdd3d37",
+      "size": 8117945
+    },
+    "Articulated_objects/household_items/basket/basket_21/resource/material.usd": {
+      "sha256": "5e1e5622f91b003fc084614c481c8c551c74934e8bdc773be26df6bcb6924763",
+      "size": 2027
+    },
+    "Articulated_objects/household_items/basket/basket_21/resource/v_69323/link_0_0.usd": {
+      "sha256": "fe94ddada9940202baba25d7fff0f95c4bbc57727349da268aeb92eb54577817",
+      "size": 2419601
     },
     "Articulated_objects/household_items/basket/basket_22/model_basket_22.usd": {
       "sha256": "36136fad09c95ac8d20495f074fa972c6063a623c544fcde6efc5d1ed1ce5a97",
@@ -319,6 +359,38 @@
     "Articulated_objects/household_items/clock/clock003/resource/v_0/link_default_0.usd": {
       "sha256": "fe9070893c8043c084f5dc95ae9014c9c1e4792dfc11332189a655df70607d1d",
       "size": 756839
+    },
+    "Articulated_objects/household_items/clock/clock004/model_clock_004.usd": {
+      "sha256": "469d4f5e0ab24fd782f7c24e9f745cca1f7bc9f6d8203a5c887e3c750442cb34",
+      "size": 24587
+    },
+    "Articulated_objects/household_items/clock/clock004/resource/img/024132e0c58801b87e67843c8b98a38b.png": {
+      "sha256": "217d1a097fd2dafcb8b6b3c9424d3674be69baac5bca09200f7e1cc6f8261833",
+      "size": 40523
+    },
+    "Articulated_objects/household_items/clock/clock004/resource/img/31134e7c01f9ce27d2f06b7ead470b87.png": {
+      "sha256": "2d3a12a28c22b9d44573e2238c40d62b2846c49313e6f60ab80764131dccb076",
+      "size": 36963
+    },
+    "Articulated_objects/household_items/clock/clock004/resource/img/67cfe209e2d62b6f3997f137a7da767c.png": {
+      "sha256": "2d3a12a28c22b9d44573e2238c40d62b2846c49313e6f60ab80764131dccb076",
+      "size": 36963
+    },
+    "Articulated_objects/household_items/clock/clock004/resource/img/cd5bc466fcc85473fb52ce218716ff7f.png": {
+      "sha256": "cd03ff88b17a090d53e2c380cd9da7da4eec3526d88f66635c0e89f0d7969b9a",
+      "size": 140315
+    },
+    "Articulated_objects/household_items/clock/clock004/resource/img/ff4fb101c909e0b755846417748dc10e.png": {
+      "sha256": "2d3a12a28c22b9d44573e2238c40d62b2846c49313e6f60ab80764131dccb076",
+      "size": 36963
+    },
+    "Articulated_objects/household_items/clock/clock004/resource/material.usd": {
+      "sha256": "d262b1163e87729daa1135ce2934f952eb28c05c89331a7a433b98b833c2ce03",
+      "size": 3121
+    },
+    "Articulated_objects/household_items/clock/clock004/resource/v_0/link_default_0.usd": {
+      "sha256": "fe05f22550ab8469dd2923dd03f3c144d09fb618c66c25647f7edaa7ac681fcf",
+      "size": 1012732
     },
     "Articulated_objects/household_items/clock/clock005/model_clock_005.usd": {
       "sha256": "f7ca314f8095213733a9da3c7644472ebe8dd243709e4f233123785da10cd495",
@@ -1184,6 +1256,22 @@
       "sha256": "0807f7d7e25d3bdcba9ea1a96f884a4b221909cf83c8e41795eb6ce744b90c98",
       "size": 13741571
     },
+    "Articulated_objects/household_items/toolbox/clamshell _tool_box_2/model_clamshell _tool_box_2.usd": {
+      "sha256": "01d89868f1a97afcae76b967c85f8dc4404c830be85c81271b1f3e35165fe53c",
+      "size": 70869
+    },
+    "Articulated_objects/household_items/toolbox/clamshell _tool_box_2/resource/img/427b71c8f990381291fb62803ca784cf.png": {
+      "sha256": "2baec9bc5ddef5c78c127844727c6be951741698e5870fc077d9a2f8844fd578",
+      "size": 32025
+    },
+    "Articulated_objects/household_items/toolbox/clamshell _tool_box_2/resource/material.usd": {
+      "sha256": "30fbb94f2a6c8dc0635ddb6fb0fe01c9c8510cd8eb63593518be6490e94b8527",
+      "size": 2352
+    },
+    "Articulated_objects/household_items/toolbox/clamshell _tool_box_2/resource/v_0/link_default_0.usd": {
+      "sha256": "43c73a4c768d1888aa326ffb65fc7aae59d3b89317a616fe3a804cd1bedee2d0",
+      "size": 20046863
+    },
     "Articulated_objects/household_items/toolbox/clamshell _tool_box_7/model_clamshell _tool_box_7.usd": {
       "sha256": "fe17fc4198364bd3177917ab714fef6dc8204a34b139e780121e580e1c24001a",
       "size": 148050
@@ -1199,6 +1287,18 @@
     "Articulated_objects/household_items/toolbox/clamshell _tool_box_7/resource/v_0/link_default_0.usd": {
       "sha256": "9b35dee33c78b5eaf5bc2774db3902e06bebc25149ea25fd5b98e6ff967e8419",
       "size": 1104201
+    },
+    "Articulated_objects/household_items/toolbox/clamshell _tool_box_8/model_clamshell _tool_box_8.usd": {
+      "sha256": "8bbca78c3c3398310c85b34f8ca06dba7130dc9cfe9cfdfe0ebeba2da590195c",
+      "size": 2879300
+    },
+    "Articulated_objects/household_items/toolbox/clamshell _tool_box_8/resource/material.usd": {
+      "sha256": "1984a8632468a1620810129ab035d0fabe2b0b1af87d7e26d94effde86c1d9ae",
+      "size": 1442
+    },
+    "Articulated_objects/household_items/toolbox/clamshell _tool_box_8/resource/v_0/link_default_0.usd": {
+      "sha256": "24864dc4f7c45a17df5418dc8808dd95c15b0b70936a5114b7db5d4f8dba2a14",
+      "size": 35884595
     },
     "Articulated_objects/household_items/toolbox/clamshell_tool_box_1/model_clamshell_tool_box_1.usd": {
       "sha256": "60f9d31874e506fbad3cc00627cfb391ac7cea1c2a059c414a989e33a8c41302",
@@ -1687,6 +1787,30 @@
     "Articulated_objects/small_appliances/sound/sound001/resource/v_0/link_0.usd": {
       "sha256": "3153ded50052632452b840349bef0a625282454e8819d78423e9980521a47950",
       "size": 169012
+    },
+    "Articulated_objects/small_appliances/sound/sound002/model_sound002_0.usd": {
+      "sha256": "662cd96ec2efffba1c01487e48f2ad9b8b864ee85230b9d458d205fd65799a93",
+      "size": 27809
+    },
+    "Articulated_objects/small_appliances/sound/sound002/resource/img/31421173c8bf95059184ec0b3dfbb902.png": {
+      "sha256": "678916811a6d97ec0dcd2fe25ef76fbcb96771cbfc2bde739b53217c32f05064",
+      "size": 648459
+    },
+    "Articulated_objects/small_appliances/sound/sound002/resource/img/9398f77435c5a3fbda4388568a4e2f08.png": {
+      "sha256": "46e3acca8abe19da86877c49781b00bfce2b156d3ffadd2b18aef5780d489f26",
+      "size": 2427
+    },
+    "Articulated_objects/small_appliances/sound/sound002/resource/img/ecc71976a9684a34742fabcad598e918.png": {
+      "sha256": "053153bb558110b4288e56dbf31779ea31dba3a445c4ce9d6e290f66ce260508",
+      "size": 236828
+    },
+    "Articulated_objects/small_appliances/sound/sound002/resource/material.usd": {
+      "sha256": "a57a44b156165575c04ce315c4c55fd8cd5b1014ad162996598faf0b80804720",
+      "size": 3364
+    },
+    "Articulated_objects/small_appliances/sound/sound002/resource/v_0/link_0.usd": {
+      "sha256": "89387b76a4511b8a176a1111776c56338722df48e4ed0f2ef4948d5914dc9bd6",
+      "size": 4067092
     },
     "Articulated_objects/small_appliances/sound/sound003/model_sound003.usd": {
       "sha256": "acf488926dee8a53bf49ab339f68a65f6145870a5a055a825242a1c147fceeab",

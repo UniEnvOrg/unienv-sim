@@ -1,0 +1,65 @@
+id = "fixtures/artvip/floor_lamp007"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_floor_lamp_007.usd" = "intake:fixtures/artvip/floor_lamp007/source/model_floor_lamp_007.usd"
+"source/resource/img/f827adc0c109f6b923dd97832253d29c.png" = "intake:fixtures/artvip/floor_lamp007/source/resource/img/f827adc0c109f6b923dd97832253d29c.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/floor_lamp007/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/floor_lamp007/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP floor_lamp007, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 2. Source SDF collider replaced by 23 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/floor_lamp/floor%20lamp007"
+source_id = "floor_lamp007"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "cd3e35b708bca96bed7b6e3de200975ac437448024ef78d01edbd8de56a6dba2"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+convex_shortcuts = 2
+disabled_colliders = ["root/E_knob_1/P_9896e9fa45f51bbb", "root/E_body_2/E_part1_3/P_976bb11f407b0743", "root/E_body_2/E_part_4/P_a28906b49f1c34c3", "root/E_body_2/E_part2_5/P_24c761e9ceedf4c3", "root/E_head_6/E_Group_7/P_5f8de62a4b86f4c3", "root/E_head_6/E_pole_8/P_b9f4c1312198c1ce", "root/E_head_6/E_pole_8/P_aeeaaeada20735ce"]
+reflected_colliders = ["root/E_body_2/E_part2_5/P_24c761e9ceedf4c3"]
+
+[attribution.physics]
+mass_kg = 5.028352915545452
+unclamped_kg = 5.028352915545452
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 2. Source SDF collider replaced by 23 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to floor_lamp range [1, 25] kg"
+
+[metadata]
+noun = "floor lamp"
+language_annotations = ["floor lamp", "A slender floor lamp with a bent neck and a black rectangular base."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A slender floor lamp with a bent neck and a black rectangular base."

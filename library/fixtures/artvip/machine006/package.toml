@@ -1,0 +1,65 @@
+id = "fixtures/artvip/machine006"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_machine006_0.usd" = "intake:fixtures/artvip/machine006/source/model_machine006_0.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/machine006/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/machine006/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP machine006, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 65 small collider meshes on E_body_3 simplified to single hulls to meet the per-link budget (largest simplified: 3219.8 mm). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 12. Source SDF collider replaced by 147 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/industrial_machinery/machine/machine006"
+source_id = "machine006"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "ab7b322434839286678b20c5c1e39010afff35bcf31116bb0a9e58c43e37353c"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+convex_shortcuts = 12
+budget_hulls = ["root/E_body_3/E_equipment1_9/E_Group_10/P_1e4993afb322105", "root/E_body_3/E_equipment1_12/E_Group_13/P_bcebdb44aa9eabbe", "root/E_body_3/E_equipment1_15/E_Group_16/P_4bb23ed1ed698652", "root/E_body_3/E_equipment1_18/E_Group_19/P_1c2eefc0e3c0b245", "root/E_body_3/E_equipment1_21/E_Group_22/P_d4e327c9657f4a77", "root/E_body_3/E_equipment1_6/E_Group_7/P_7b3d8309f79d454", "root/E_body_3/E_equipment1_9/E_Group_10/P_f1dfdec99809c105", "root/E_body_3/E_equipment1_12/E_Group_13/P_f50a45c69aba19a6", "root/E_body_3/E_equipment1_15/E_Group_16/P_98ad00a933bcbf26", "root/E_body_3/E_equipment1_18/E_Group_19/P_31f57fb588a57245", "root/E_body_3/E_equipment1_21/E_Group_22/P_9571c5b555695ee7", "root/E_body_3/E_equipment1_6/E_Group_7/P_cef4607965dbe7b3", "root/E_body_3/E_equipment1_9/E_Group_10/P_d580bde9041d75a6", "root/E_body_3/E_equipment1_12/E_Group_13/P_296b8aa86f69ada6", "root/E_body_3/E_equipment1_15/E_Group_16/P_4f1c573db2fa7652", "root/E_body_3/E_equipment1_18/E_Group_19/P_fde8efcc0ed1ee45", "root/E_body_3/E_equipment1_21/E_Group_22/P_665abba49eff1a77", "root/E_body_3/E_equipment1_6/E_Group_7/P_d94fe45049de0154", "root/E_body_3/E_equipment_24/E_link_28/P_c0c6a1e2775ba3d5", "root/E_body_3/E_equipment_24/E_screen_26/P_cce36fb4fd69371f", "root/E_body_3/E_equipment_24/E_Group_25/P_b756b74d104db71f", "root/E_body_3/E_equipment1_9/E_Group_10/P_a1daad7aca20ada6", "root/E_body_3/E_equipment1_12/E_Group_13/P_d525eef82259ada6", "root/E_body_3/E_equipment1_15/E_Group_16/P_3b817630577ce52", "root/E_body_3/E_equipment1_18/E_Group_19/P_97d9599cca7d5ee7", "root/E_body_3/E_equipment1_21/E_Group_22/P_5dab5cdd5f114a77", "root/E_body_3/E_equipment1_6/E_Group_7/P_72027663f6c99454", "root/E_body_3/E_equipment1_9/E_Group_10/P_330889bdf95aada6", "root/E_body_3/E_equipment1_12/E_Group_13/P_7f8023830e09ada6", "root/E_body_3/E_equipment1_15/E_Group_16/P_c5316a55a9f8652", "root/E_body_3/E_equipment1_18/E_Group_19/P_69f71f5149a97245", "root/E_body_3/E_equipment1_21/E_Group_22/P_c0c02218da083c77", "root/E_body_3/E_equipment1_6/E_Group_7/P_37199586ca7c2854", "root/E_body_3/E_workbench_4/P_508ddc2182cbfb17", "root/E_body_3/E_workbench_5/P_e616923772ef7b17", "root/E_body_3/E_equipment_24/E_Group_25/P_3f8647f961c7f71f", "root/E_body_3/E_workbench_4/P_90245d20ddb50b17", "root/E_body_3/E_workbench_5/P_bc14e53399fb67b3", "root/E_body_3/E_workbench_4/P_717428c88d4e5b17", "root/E_body_3/E_workbench_4/P_38bde2baead9fb17", "root/E_body_3/E_workbench_5/P_72ac4f1c085367b3", "root/E_body_3/E_workbench_5/P_6275302315e3e7b3", "root/E_body_3/E_workbench_4/P_f1bc708094e9fb17", "root/E_body_3/E_workbench_5/P_e31d7f0bb189e7b3", "root/E_body_3/E_equipment1_9/E_Group_10/P_bc366d4760a6dd05", "root/E_body_3/E_equipment1_12/E_Group_13/P_5f663f37d169ada6", "root/E_body_3/E_equipment1_15/E_Group_16/P_c440046f29310652", "root/E_body_3/E_equipment1_18/E_Group_19/P_8f578a0637df2845", "root/E_body_3/E_equipment1_21/E_Group_22/P_f312cb502e245ee7", "root/E_body_3/E_equipment1_6/E_Group_7/P_46433c50fa27d954", "root/E_body_3/E_equipment_24/E_Group_25/P_80808722c726d71f", "root/E_body_3/E_equipment_24/E_Group_25/P_1af70f6ee469371f", "root/E_body_3/E_equipment1_9/E_Group_10/P_3539cb883669c105", "root/E_body_3/E_equipment1_12/E_Group_13/P_94c599bc2d41ada6", "root/E_body_3/E_equipment1_15/E_Group_16/P_35cfeebe7983ada6", "root/E_body_3/E_equipment1_18/E_Group_19/P_8076062ae290d045", "root/E_body_3/E_equipment1_21/E_Group_22/P_bca2c7ac33f4dee7", "root/E_body_3/E_equipment1_6/E_Group_7/P_2965867a189e7b3", "root/E_body_3/E_equipment1_9/E_Group_10/P_59ceaf0369c1c105", "root/E_body_3/E_equipment1_12/E_Group_13/P_6751e81dba85ada6", "root/E_body_3/E_equipment1_15/E_Group_16/P_a96702eb0ef6ada6", "root/E_body_3/E_equipment1_18/E_Group_19/P_cc2a1754c8972e52", "root/E_body_3/E_equipment1_21/E_Group_22/P_91c32b031d55ee7", "root/E_body_3/E_equipment1_6/E_Group_7/P_c380bb818bc9e7b3", "root/E_body_3/E_equipment1_9/E_Group_10/P_4884c579c2a3c105"]
+budget_notes = ["65 small collider meshes on E_body_3 simplified to single hulls to meet the per-link budget (largest simplified: 3219.8 mm)"]
+disabled_colliders = ["root/E_button2_1/P_5c50e5252cad3438", "root/E_body_3/E_equipment1_9/E_Group_10/P_4884c579c2a3c105", "root/E_body_3/E_equipment1_9/E_Group_10/P_59ceaf0369c1c105", "root/E_body_3/E_equipment1_9/E_Group_10/P_3539cb883669c105", "root/E_body_3/E_equipment1_9/E_Group_10/P_f1dfdec99809c105", "root/E_body_3/E_equipment1_9/E_Group_10/P_bc366d4760a6dd05", "root/E_body_3/E_equipment1_9/E_Group_10/P_af390dca36df5d05", "root/E_body_3/E_equipment1_9/E_Group_10/P_1e4993afb322105", "root/E_body_3/E_equipment1_9/E_Group_10/P_d580bde9041d75a6", "root/E_body_3/E_equipment1_9/E_Group_10/P_330889bdf95aada6", "root/E_body_3/E_equipment1_9/E_Group_10/P_a1daad7aca20ada6", "root/E_body_3/E_equipment1_9/E_button_11/P_e37f7dc636a9ada6", "root/E_body_3/E_equipment1_12/E_Group_13/P_1a6164808039ada6", "root/E_body_3/E_equipment1_12/E_Group_13/P_6751e81dba85ada6", "root/E_body_3/E_equipment1_12/E_Group_13/P_94c599bc2d41ada6", "root/E_body_3/E_equipment1_12/E_Group_13/P_f50a45c69aba19a6", "root/E_body_3/E_equipment1_12/E_Group_13/P_5f663f37d169ada6", "root/E_body_3/E_equipment1_12/E_Group_13/P_c81f3decd17a2da6", "root/E_body_3/E_equipment1_12/E_Group_13/P_bcebdb44aa9eabbe", "root/E_body_3/E_equipment1_12/E_Group_13/P_296b8aa86f69ada6", "root/E_body_3/E_equipment1_12/E_Group_13/P_7f8023830e09ada6", "root/E_body_3/E_equipment1_12/E_Group_13/P_d525eef82259ada6", "root/E_body_3/E_equipment1_12/E_button_14/P_e429b37166d70da6", "root/E_body_3/E_equipment1_15/E_Group_16/P_d2abd0e534eceda6", "root/E_body_3/E_equipment1_15/E_Group_16/P_a96702eb0ef6ada6", "root/E_body_3/E_equipment1_15/E_Group_16/P_35cfeebe7983ada6", "root/E_body_3/E_equipment1_15/E_Group_16/P_98ad00a933bcbf26", "root/E_body_3/E_equipment1_15/E_Group_16/P_c440046f29310652", "root/E_body_3/E_equipment1_15/E_Group_16/P_66c01d6787848652", "root/E_body_3/E_equipment1_15/E_Group_16/P_4bb23ed1ed698652", "root/E_body_3/E_equipment1_15/E_Group_16/P_4f1c573db2fa7652", "root/E_body_3/E_equipment1_15/E_Group_16/P_c5316a55a9f8652", "root/E_body_3/E_equipment1_15/E_Group_16/P_3b817630577ce52", "root/E_body_3/E_equipment1_15/E_button_17/P_61bfb13e19f91652", "root/E_body_3/E_equipment1_18/E_Group_19/P_4721942dfddf6652", "root/E_body_3/E_equipment1_18/E_Group_19/P_cc2a1754c8972e52", "root/E_body_3/E_equipment1_18/E_Group_19/P_8076062ae290d045", "root/E_body_3/E_equipment1_18/E_Group_19/P_31f57fb588a57245", "root/E_body_3/E_equipment1_18/E_Group_19/P_8f578a0637df2845", "root/E_body_3/E_equipment1_18/E_Group_19/P_d471870ed57f3645", "root/E_body_3/E_equipment1_18/E_Group_19/P_1c2eefc0e3c0b245", "root/E_body_3/E_equipment1_18/E_Group_19/P_fde8efcc0ed1ee45", "root/E_body_3/E_equipment1_18/E_Group_19/P_69f71f5149a97245", "root/E_body_3/E_equipment1_18/E_Group_19/P_97d9599cca7d5ee7", "root/E_body_3/E_equipment1_18/E_button_20/P_6b8bad9141285ee7", "root/E_body_3/E_equipment1_21/E_Group_22/P_118dadfbdec4dee7", "root/E_body_3/E_equipment1_21/E_Group_22/P_91c32b031d55ee7", "root/E_body_3/E_equipment1_21/E_Group_22/P_bca2c7ac33f4dee7", "root/E_body_3/E_equipment1_21/E_Group_22/P_9571c5b555695ee7", "root/E_body_3/E_equipment1_21/E_Group_22/P_f312cb502e245ee7", "root/E_body_3/E_equipment1_21/E_Group_22/P_de10b7a109b9c277", "root/E_body_3/E_equipment1_21/E_Group_22/P_d4e327c9657f4a77", "root/E_body_3/E_equipment1_21/E_Group_22/P_665abba49eff1a77", "root/E_body_3/E_equipment1_21/E_Group_22/P_c0c02218da083c77", "root/E_body_3/E_equipment1_21/E_Group_22/P_5dab5cdd5f114a77", "root/E_body_3/E_equipment1_21/E_button_23/P_b002ef8757d94a77", "root/E_body_3/E_equipment_24/E_Group_25/P_1af70f6ee469371f", "root/E_body_3/E_equipment_24/E_Group_25/P_3f8647f961c7f71f", "root/E_body_3/E_equipment_24/E_Group_25/P_b756b74d104db71f", "root/E_body_3/E_equipment_24/E_Group_25/P_80808722c726d71f", "root/E_body_3/E_equipment_24/E_Group_25/P_a7d600ad0169371f", "root/E_body_3/E_equipment_24/E_screen_26/P_cce36fb4fd69371f", "root/E_body_3/E_equipment_24/E_screen_26/P_fb60283ab169371f", "root/E_body_3/E_equipment_24/E_tabletop_27/P_597c20284f1f53d5", "root/E_body_3/E_equipment_24/E_link_28/P_c0c6a1e2775ba3d5", "root/E_body_3/E_workbench_4/P_508ddc2182cbfb17", "root/E_body_3/E_workbench_4/P_f1bc708094e9fb17", "root/E_body_3/E_workbench_4/P_717428c88d4e5b17", "root/E_body_3/E_workbench_4/P_90245d20ddb50b17", "root/E_body_3/E_workbench_4/P_38bde2baead9fb17", "root/E_body_3/E_workbench_5/P_e616923772ef7b17", "root/E_body_3/E_workbench_5/P_e31d7f0bb189e7b3", "root/E_body_3/E_workbench_5/P_72ac4f1c085367b3", "root/E_body_3/E_workbench_5/P_bc14e53399fb67b3", "root/E_body_3/E_workbench_5/P_6275302315e3e7b3", "root/E_body_3/E_equipment1_6/E_Group_7/P_f3424c282f3e77b3", "root/E_body_3/E_equipment1_6/E_Group_7/P_c380bb818bc9e7b3", "root/E_body_3/E_equipment1_6/E_Group_7/P_2965867a189e7b3", "root/E_body_3/E_equipment1_6/E_Group_7/P_cef4607965dbe7b3", "root/E_body_3/E_equipment1_6/E_Group_7/P_46433c50fa27d954", "root/E_body_3/E_equipment1_6/E_Group_7/P_83736b5828b1d454", "root/E_body_3/E_equipment1_6/E_Group_7/P_7b3d8309f79d454", "root/E_body_3/E_equipment1_6/E_Group_7/P_d94fe45049de0154", "root/E_body_3/E_equipment1_6/E_Group_7/P_37199586ca7c2854", "root/E_body_3/E_equipment1_6/E_Group_7/P_72027663f6c99454", "root/E_body_3/E_equipment1_6/E_button_8/P_d9e9c01861486254", "root/E_knob001_2/P_286f0fbc471b4e80"]
+
+[attribution.physics]
+mass_kg = 4447.549029414077
+unclamped_kg = 4447.549029414077
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "65 small collider meshes on E_body_3 simplified to single hulls to meet the per-link budget (largest simplified: 3219.8 mm). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 12. Source SDF collider replaced by 147 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to machine range [30, 15000] kg"
+
+[metadata]
+noun = "production line"
+language_annotations = ["production line", "A long blue and white production line with a conveyor running through a row of covered stations."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A long blue and white production line with a conveyor running through a row of covered stations."

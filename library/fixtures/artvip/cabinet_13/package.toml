@@ -1,0 +1,71 @@
+id = "fixtures/artvip/cabinet_13"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/cabinet_13.usd" = "intake:fixtures/artvip/cabinet_13/source/cabinet_13.usd"
+"source/resource/img/c89756bd66720c9f735b34dd81e5a177.png" = "intake:fixtures/artvip/cabinet_13/source/resource/img/c89756bd66720c9f735b34dd81e5a177.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/cabinet_13/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/cabinet_13/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP cabinet_13, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 2 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source non-convex collider replaced by 61 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/cabinet/cabinet_13"
+source_id = "cabinet_13"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/cabinet_13.usd"]
+scripts_removed = []
+original_sha256 = "46c110c06a87735c5c51f59c662a7afe1de57520c84e9a06430de525b62ff24f"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 5
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Iron.outputs:mdl:displacement", "root/materials/Iron.outputs:mdl:surface", "root/materials/Iron.outputs:mdl:volume", "root/materials/Plastic.outputs:mdl:displacement", "root/materials/Plastic.outputs:mdl:surface", "root/materials/Plastic.outputs:mdl:volume"]
+disabled_colliders = ["root/E_drawer_1/E_part1_2/P_380c155de5c42d0c", "root/E_body_7/E_drawer_8/E_part1_9/P_6919f0ce4b93f618", "root/E_drawer_4/E_part1_5/P_a0b73e34d84cbd0c", "root/E_drawer1_10/P_71e96b89bf695618", "root/E_drawer2_6/P_64899fc4f9df2e18", "root/E_drawer3_3/P_cb0f9e6f9446bd0c"]
+reflected_colliders = ["root/E_body_7/E_drawer_8/E_part1_9/P_6919f0ce4b93f618"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Metals/Iron.mdl", "./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Plastics/Plastic.mdl"]
+original_layer_sha256 = ["46c110c06a87735c5c51f59c662a7afe1de57520c84e9a06430de525b62ff24f"]
+
+[attribution.mdl_preview_from]
+"root/materials/Iron" = "preset:Iron"
+"root/materials/Plastic" = "preset:Plastic"
+
+[attribution.physics]
+mass_kg = 23.187572104001582
+unclamped_kg = 23.187572104001582
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 800 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source non-convex collider replaced by 61 CoACD convex pieces"
+material_class = "laminate"
+static_friction = 0.45
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell laminate, clamped to cabinet range [5, 150] kg"
+
+[metadata]
+noun = "cabinet"
+language_annotations = ["cabinet", "A light grey cabinet with three stacked sections angled in different directions."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A light grey cabinet with three stacked sections angled in different directions."

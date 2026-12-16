@@ -1,0 +1,86 @@
+id = "fixtures/artvip/small_instrument_dryeroven"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_dryeroven.usd" = "intake:fixtures/artvip/small_instrument_dryeroven/source/model_dryeroven.usd"
+"source/resource/img/58d289d1c8faf1d9d609ae887f8d730b.png" = "intake:fixtures/artvip/small_instrument_dryeroven/source/resource/img/58d289d1c8faf1d9d609ae887f8d730b.png"
+"source/resource/img/877f390708c33c74fbabd5ea1b887144.png" = "intake:fixtures/artvip/small_instrument_dryeroven/source/resource/img/877f390708c33c74fbabd5ea1b887144.png"
+"source/resource/img/aa66f49974eb3e0ed059fd0a4133d41d.png" = "intake:fixtures/artvip/small_instrument_dryeroven/source/resource/img/aa66f49974eb3e0ed059fd0a4133d41d.png"
+"source/resource/img/b34614490170b5b5a1196c0c642293a6.png" = "intake:fixtures/artvip/small_instrument_dryeroven/source/resource/img/b34614490170b5b5a1196c0c642293a6.png"
+"source/resource/img/f9fdf92c4f322082507090e7494b9b05.png" = "intake:fixtures/artvip/small_instrument_dryeroven/source/resource/img/f9fdf92c4f322082507090e7494b9b05.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/small_instrument_dryeroven/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/small_instrument_dryeroven/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP small_instrument_dryeroven, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Planar decal collider disabled; backing panel collider retained. Original visual geometry retained. 1 small collider meshes on E_body_8 simplified to single hulls to meet the per-link budget (largest simplified: 29.5 mm). 10 reflected source colliders baked to link space (lossless). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 12. Source SDF collider replaced by 216 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (62 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/lab_items/small_instrument/dryeroven"
+source_id = "small_instrument_dryeroven"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_dryeroven.usd"]
+scripts_removed = []
+original_sha256 = "adc32a23acad574053fc75f15d93f6228b3b37dcc5c73ffd88c19b1c70d4d3b5"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume"]
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+slab_notes = ["separated touching rings (1 µm)"]
+convex_shortcuts = 12
+backed_planar_colliders = ["root/E_body_8/E_part21_51/P_8af1da4697fdc51e backed by root/E_body_8/E_ComponentM154_20/E_part20_24/P_8ed939fbcb3bd8a8"]
+budget_hulls = ["root/E_body_8/E_part13_49/P_3083bc984c0db1e"]
+budget_notes = ["1 small collider meshes on E_body_8 simplified to single hulls to meet the per-link budget (largest simplified: 29.5 mm)"]
+disabled_colliders = ["root/E_door_1/E_ComponentM177_2/P_709103131844ebb8", "root/E_door_1/E_ComponentM156_3/P_fbf74e5b094fd22e", "root/E_door_1/E_ComponentM181_4/P_baf958e29a4f0c2e", "root/E_door_1/E_handle_5/P_d3c338a0c8edec2e", "root/E_body_8/E_ComponentM169_10/P_3d5ecc6bd948552e", "root/E_body_8/E_ComponentM180_11/P_800471c048ccac2e", "root/E_body_8/E_ComponentM33_12/P_e913f532e1b46c2e", "root/E_body_8/E_ComponentM33_13/P_cf62f3a93cddec2e", "root/E_body_8/E_ComponentM39_14/P_637a9e920c556c2e", "root/E_body_8/E_ComponentM39_15/P_3169e456509dec2e", "root/E_body_8/E_ComponentM33_16/P_17d3244fb4dfec2e", "root/E_body_8/E_ComponentM33_17/P_5c7e11e4f2dec2e", "root/E_body_8/E_ComponentM39_18/P_5c62cc249a0dec2e", "root/E_body_8/E_ComponentM39_19/P_ac7fdc84e80dec2e", "root/E_body_8/E_ComponentM154_20/E_part17_21/P_e1ed91317fb1ec2e", "root/E_body_8/E_ComponentM154_20/E_part18_22/P_48dbabd47b08d42e", "root/E_body_8/E_ComponentM154_20/E_part19_23/P_82e1bd67af6d98a8", "root/E_body_8/E_ComponentM154_20/E_part20_24/P_8ed939fbcb3bd8a8", "root/E_body_8/E_ComponentM152_25/P_78defb53f15d8a8", "root/E_body_8/E_ComponentM152_26/P_778e3fc94289e0a8", "root/E_body_8/E_ComponentM152_27/P_7ddcb863dae288a8", "root/E_body_8/E_ComponentM152_28/P_41302176f1f1d8a8", "root/E_body_8/E_ComponentM152_29/P_b007032981d5d8a8", "root/E_body_8/E_ComponentM152_30/P_b66eb619dc6dd8a8", "root/E_body_8/E_ComponentM152_31/P_d4cbf4a1bd76b8a8", "root/E_body_8/E_ComponentM152_32/P_fb17e3e1169e18a8", "root/E_body_8/E_ComponentM152_33/P_554314057cc1d8a8", "root/E_body_8/E_ComponentM152_34/P_b3142c538c20d8a8", "root/E_body_8/E_ComponentM152_35/P_f7361b0d7d4f98a8", "root/E_body_8/E_ComponentM152_36/P_3e2f5366da6d78a8", "root/E_body_8/E_ComponentM152_37/P_524bf2fd25fd8a8", "root/E_body_8/E_ComponentM152_38/P_7770a58c036dc8a8", "root/E_body_8/E_ComponentM152_39/P_f1e6c749454a50a8", "root/E_body_8/E_ComponentM152_40/P_cf7d8c83624fd8a8", "root/E_body_8/E_ComponentM152_41/P_f7d5aa31102dd8a8", "root/E_body_8/E_ComponentM152_42/P_7641dd783e23f4a8", "root/E_body_8/E_ComponentM152_43/P_c8aa1dacf7b9d71e", "root/E_body_8/E_ComponentM152_44/P_d4350111fbe0851e", "root/E_body_8/E_leg_45/P_aed1a4dc780af51e", "root/E_body_8/E_leg_45/P_92a8293082edc51e", "root/E_body_8/E_shelf_46/P_3f2e8fc11bedc51e", "root/E_body_8/E_part11_47/P_3a7e4f7cd84dc51e", "root/E_body_8/E_part12_48/P_9a3bec5d0779c51e", "root/E_body_8/E_part13_49/P_bf43503a3436a51e", "root/E_body_8/E_part13_49/P_3083bc984c0db1e", "root/E_body_8/E_part13_49/P_de424a0e10bb451e", "root/E_body_8/E_part13_49/P_d6e7788086adc51e", "root/E_body_8/E_part13_49/P_74f4f9194bcb251e", "root/E_body_8/E_part21_51/P_8af1da4697fdc51e", "root/E_body_8/E_Group_9/P_b6a6ec5576462c2e", "root/E_button1_6/P_e53240763bedec2e", "root/E_button_7/P_4e31ca90a19e6c2e"]
+reflected_colliders = ["root/E_body_8/E_ComponentM39_14/P_637a9e920c556c2e", "root/E_body_8/E_ComponentM33_16/P_17d3244fb4dfec2e", "root/E_body_8/E_ComponentM33_17/P_5c7e11e4f2dec2e", "root/E_body_8/E_ComponentM39_19/P_ac7fdc84e80dec2e", "root/E_body_8/E_ComponentM152_35/P_f7361b0d7d4f98a8", "root/E_body_8/E_ComponentM152_36/P_3e2f5366da6d78a8", "root/E_body_8/E_ComponentM152_37/P_524bf2fd25fd8a8", "root/E_body_8/E_ComponentM152_38/P_7770a58c036dc8a8", "root/E_body_8/E_ComponentM152_39/P_f1e6c749454a50a8", "root/E_body_8/E_ComponentM152_40/P_cf7d8c83624fd8a8", "root/E_body_8/E_ComponentM152_41/P_f7d5aa31102dd8a8", "root/E_body_8/E_ComponentM152_42/P_7641dd783e23f4a8", "root/E_body_8/E_ComponentM152_43/P_c8aa1dacf7b9d71e", "root/E_body_8/E_ComponentM152_44/P_d4350111fbe0851e"]
+planar_colliders = ["root/E_door_1/E_ComponentM156_3/P_fbf74e5b094fd22e", "root/E_door_1/E_ComponentM181_4/P_baf958e29a4f0c2e", "root/E_body_8/E_ComponentM154_20/E_part17_21/P_e1ed91317fb1ec2e", "root/E_body_8/E_ComponentM154_20/E_part18_22/P_48dbabd47b08d42e", "root/E_body_8/E_ComponentM154_20/E_part19_23/P_82e1bd67af6d98a8"]
+mdl_paths_removed = ["https://omniverse-content-production.s3.us-west-2.amazonaws.com/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl"]
+original_layer_sha256 = ["adc32a23acad574053fc75f15d93f6228b3b37dcc5c73ffd88c19b1c70d4d3b5"]
+
+[attribution.mdl_preview_from]
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+
+[attribution.physics]
+mass_kg = 89.65572466859058
+unclamped_kg = 89.65572466859058
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "1 small collider meshes on E_body_8 simplified to single hulls to meet the per-link budget (largest simplified: 29.5 mm). 10 reflected source colliders baked to link space (lossless). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 12. Source SDF collider replaced by 216 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (62 convex pieces)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to small_instrument range [0.3, 120] kg"
+
+[metadata]
+noun = "drying oven"
+language_annotations = ["drying oven", "A white drying oven with a front window, a vertical handle and indicator lights on top."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A white drying oven with a front window, a vertical handle and indicator lights on top."

@@ -1,0 +1,65 @@
+id = "fixtures/artvip/cabinet_8"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/cabinet_8.usd" = "intake:fixtures/artvip/cabinet_8/source/cabinet_8.usd"
+"source/resource/img/01c66c6e8307dd3c05606da1dae1abea.png" = "intake:fixtures/artvip/cabinet_8/source/resource/img/01c66c6e8307dd3c05606da1dae1abea.png"
+"source/resource/img/ffa66e1457220d1b636f1011e20f5c3d.png" = "intake:fixtures/artvip/cabinet_8/source/resource/img/ffa66e1457220d1b636f1011e20f5c3d.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/cabinet_8/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/cabinet_8/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP cabinet_8, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. Omniverse scripting properties removed. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source SDF collider replaced by 21 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/cabinet/cabinet_8"
+source_id = "cabinet_8"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/cabinet_8.usd"]
+scripts_removed = ["./resource/cabinet_control.py"]
+original_sha256 = "b4c196f6c429c919ff57062aa35ecac53098c54a457822dec6dca6d925a17aa7"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_drawer_1/P_c9ac4bde31fc045b", "root/E_body_2/E_Component1_3/P_b6020f19b975975b", "root/E_body_2/E_Component1_3/P_f8b6b99278378f5b"]
+original_layer_sha256 = ["b4c196f6c429c919ff57062aa35ecac53098c54a457822dec6dca6d925a17aa7"]
+
+[attribution.physics]
+mass_kg = 5.0
+unclamped_kg = 3.568557887168928
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 800 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 21 CoACD convex pieces"
+material_class = "laminate"
+static_friction = 0.45
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell laminate, clamped to cabinet range [5, 150] kg"
+
+[metadata]
+noun = "cabinet"
+language_annotations = ["cabinet", "A pale grey cabinet with curved corners and raised edges along the sides."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A pale grey cabinet with curved corners and raised edges along the sides."

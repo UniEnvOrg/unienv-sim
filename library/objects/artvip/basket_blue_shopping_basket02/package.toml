@@ -1,0 +1,75 @@
+id = "objects/artvip/basket_blue_shopping_basket02"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/AppData/Local/Temp/b6e76c4db7ae92d3/textures/Blue shopping basket_01_D.png" = "intake:objects/artvip/basket_blue_shopping_basket02/source/AppData/Local/Temp/b6e76c4db7ae92d3/textures/Blue shopping basket_01_D.png"
+"source/AppData/Local/Temp/b6e76c4db7ae92d3/textures/Blue shopping basket_01_N.jpg" = "intake:objects/artvip/basket_blue_shopping_basket02/source/AppData/Local/Temp/b6e76c4db7ae92d3/textures/Blue shopping basket_01_N.jpg"
+"source/AppData/Local/Temp/b6e76c4db7ae92d3/textures/Blue shopping basket_02.jpg" = "intake:objects/artvip/basket_blue_shopping_basket02/source/AppData/Local/Temp/b6e76c4db7ae92d3/textures/Blue shopping basket_02.jpg"
+"source/AppData/Local/Temp/b6e76c4db7ae92d3/textures/Blue shopping basket_03.png" = "intake:objects/artvip/basket_blue_shopping_basket02/source/AppData/Local/Temp/b6e76c4db7ae92d3/textures/Blue shopping basket_03.png"
+"source/AppData/Local/Temp/b6e76c4db7ae92d3/textures/Blue shopping basket_04.jpg" = "intake:objects/artvip/basket_blue_shopping_basket02/source/AppData/Local/Temp/b6e76c4db7ae92d3/textures/Blue shopping basket_04.jpg"
+"source/Blue shopping basket02.usd" = "intake:objects/artvip/basket_blue_shopping_basket02/source/Blue shopping basket02.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP basket_blue_shopping_basket02, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (4 from authored OmniPBR/OmniGlass inputs, 0 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Source non-convex collider replaced by 49 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/basket/Blue%20shopping%20basket02"
+source_id = "basket_blue_shopping_basket02"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/Blue shopping basket02.usd"]
+scripts_removed = []
+original_sha256 = "b3dd3ea4eb96df575bc3c613c687d179918c266d79bcc9a1a42e3765f6941f25"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Blue_shopping_basket_03.outputs:mdl:displacement", "root/materials/Blue_shopping_basket_03.outputs:mdl:surface", "root/materials/Blue_shopping_basket_03.outputs:mdl:volume", "root/materials/Blue_shopping_basket_01.outputs:mdl:displacement", "root/materials/Blue_shopping_basket_01.outputs:mdl:surface", "root/materials/Blue_shopping_basket_01.outputs:mdl:volume", "root/materials/Blue_shopping_basket_04.outputs:mdl:displacement", "root/materials/Blue_shopping_basket_04.outputs:mdl:surface", "root/materials/Blue_shopping_basket_04.outputs:mdl:volume", "root/materials/Blue_shopping_basket_02.outputs:mdl:displacement", "root/materials/Blue_shopping_basket_02.outputs:mdl:surface", "root/materials/Blue_shopping_basket_02.outputs:mdl:volume"]
+disabled_colliders = ["root/body/body", "root/body/parts01/parts01", "root/left_handle/left_handle", "root/left_handle/parts01/parts01", "root/right_handle/right_handle", "root/right_handle/parts01/parts01"]
+reflected_colliders = ["root/body/parts01/parts01", "root/left_handle/parts01/parts01"]
+mdl_paths_removed = ["OmniPBR_Opacity.mdl", "OmniPBR.mdl", "OmniPBR.mdl", "OmniPBR.mdl"]
+original_layer_sha256 = ["b3dd3ea4eb96df575bc3c613c687d179918c266d79bcc9a1a42e3765f6941f25"]
+
+[attribution.mdl_preview_from]
+"root/materials/Blue_shopping_basket_03" = "omnipbr-inputs"
+"root/materials/Blue_shopping_basket_01" = "omnipbr-inputs"
+"root/materials/Blue_shopping_basket_04" = "omnipbr-inputs"
+"root/materials/Blue_shopping_basket_02" = "omnipbr-inputs"
+
+[attribution.physics]
+mass_kg = 0.8224027236809248
+unclamped_kg = 0.8224027236809248
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source non-convex collider replaced by 49 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to basket range [0.1, 4] kg"
+
+[metadata]
+noun = "basket"
+language_annotations = ["basket", "A rectangular shopping basket with rounded corners and folding handles with tan grips."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A rectangular shopping basket with rounded corners and folding handles with tan grips."

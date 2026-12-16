@@ -1,0 +1,66 @@
+id = "fixtures/artvip/small_instrument_dry_bath"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_dry_bath.usd" = "intake:fixtures/artvip/small_instrument_dry_bath/source/model_dry_bath.usd"
+"source/resource/img/59f347d1228592d2fbb0c06804d125b0.png" = "intake:fixtures/artvip/small_instrument_dry_bath/source/resource/img/59f347d1228592d2fbb0c06804d125b0.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/small_instrument_dry_bath/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/small_instrument_dry_bath/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP small_instrument_dry_bath, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 49 small collider meshes on E_body_1 simplified to single hulls to meet the per-link budget (largest simplified: 21.4 mm). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 25. Source SDF collider replaced by 176 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/lab_items/small_instrument/dry_bath"
+source_id = "small_instrument_dry_bath"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "1edacf414aad96fcd511e7ddaec1cc6c14a15a1c98f773a5aa578179f637551b"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 6
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+convex_shortcuts = 25
+budget_hulls = ["root/E_body_1/E_plug_78/P_638065065af5df0b", "root/E_body_1/E_Testtube_4/E_testtube_8/E_body1_10/P_1a10a01fba13543a", "root/E_body_1/E_Testtube_4/E_testtube_11/E_body1_13/P_707087c190a52d29", "root/E_body_1/E_Testtube_4/E_testtube_14/E_body1_16/P_382328525dd28929", "root/E_body_1/E_Testtube_4/E_testtube_17/E_body1_19/P_9b691d89561b2d29", "root/E_body_1/E_Testtube_4/E_testtube_20/E_body1_22/P_1dbd3433cc6a2d29", "root/E_body_1/E_Testtube_4/E_testtube_23/E_body1_25/P_5253198ff765cd29", "root/E_body_1/E_Testtube_4/E_testtube_26/E_body1_28/P_9d53899a6aae2d29", "root/E_body_1/E_Testtube_4/E_testtube_29/E_body1_31/P_1f55c21bf167ed29", "root/E_body_1/E_Testtube_4/E_testtube_32/E_body1_34/P_9e8f678830551e18", "root/E_body_1/E_Testtube_4/E_testtube_35/E_body1_37/P_901bf3af4d1e0618", "root/E_body_1/E_Testtube_4/E_testtube_38/E_body1_40/P_34344cda23020618", "root/E_body_1/E_Testtube_4/E_testtube_41/E_body1_43/P_b886a2b85649f618", "root/E_body_1/E_Testtube_4/E_testtube_44/E_body1_46/P_a003c5b567ded618", "root/E_body_1/E_Testtube_4/E_testtube_47/E_body1_49/P_a6bcfe1e6aae7e18", "root/E_body_1/E_Testtube_4/E_testtube_5/E_body1_7/P_44f0e221dcf4f03a", "root/E_body_1/E_Testtube_4/E_testtube_50/E_body1_52/P_6d36a36893923218", "root/E_body_1/E_Testtube_4/E_testtube_53/E_body1_55/P_881ed3704641d018", "root/E_body_1/E_Testtube_4/E_testtube_56/E_body1_58/P_efaabd5407b44618", "root/E_body_1/E_Testtube_4/E_testtube_59/E_body1_61/P_79753646ca220618", "root/E_body_1/E_Testtube_4/E_testtube_62/E_body1_64/P_ea193bdb260a8618", "root/E_body_1/E_Testtube_4/E_testtube_65/E_body1_67/P_21d965ef9c5e0618", "root/E_body_1/E_Testtube_4/E_testtube_68/E_body1_70/P_365415f614cddf0b", "root/E_body_1/E_Testtube_4/E_testtube_71/E_body1_73/P_eca924bb3332a50b", "root/E_body_1/E_Testtube_4/E_testtube_74/E_body1_76/P_26c8c13c97387f0b", "root/E_body_1/E_Testtube_4/E_testtube_8/E_body1_10/P_71cb1aeb65de543a", "root/E_body_1/E_Testtube_4/E_testtube_11/E_body1_13/P_30580e2b05b22d29", "root/E_body_1/E_Testtube_4/E_testtube_14/E_body1_16/P_96215789eefad29", "root/E_body_1/E_Testtube_4/E_testtube_17/E_body1_19/P_ae47816e39f72d29", "root/E_body_1/E_Testtube_4/E_testtube_20/E_body1_22/P_277d775abff9da29", "root/E_body_1/E_Testtube_4/E_testtube_23/E_body1_25/P_5121812ff0ab6d29", "root/E_body_1/E_Testtube_4/E_testtube_26/E_body1_28/P_f0e48c57cb36ed29", "root/E_body_1/E_Testtube_4/E_testtube_29/E_body1_31/P_c5ff4652bd952529", "root/E_body_1/E_Testtube_4/E_testtube_32/E_body1_34/P_f60aa64914e0618", "root/E_body_1/E_Testtube_4/E_testtube_35/E_body1_37/P_2576db692d7b5198", "root/E_body_1/E_Testtube_4/E_testtube_38/E_body1_40/P_43cd33a993f99e18", "root/E_body_1/E_Testtube_4/E_testtube_41/E_body1_43/P_31153d62bdcb1a18", "root/E_body_1/E_Testtube_4/E_testtube_44/E_body1_46/P_7f9f4211057b87d8", "root/E_body_1/E_Testtube_4/E_testtube_47/E_body1_49/P_8818b7f69ea75618", "root/E_body_1/E_Testtube_4/E_testtube_5/E_body1_7/P_fd6010f75b48143a", "root/E_body_1/E_Testtube_4/E_testtube_50/E_body1_52/P_164b4f1b12f40618", "root/E_body_1/E_Testtube_4/E_testtube_53/E_body1_55/P_84358af4ea560618", "root/E_body_1/E_Testtube_4/E_testtube_56/E_body1_58/P_2e234a2e5bee0618", "root/E_body_1/E_Testtube_4/E_testtube_59/E_body1_61/P_e572a0ad109b0618", "root/E_body_1/E_Testtube_4/E_testtube_62/E_body1_64/P_3c8157b73cf60618", "root/E_body_1/E_Testtube_4/E_testtube_65/E_body1_67/P_8a1998ed8b9e0618", "root/E_body_1/E_Testtube_4/E_testtube_68/E_body1_70/P_ec7283e3ef410618", "root/E_body_1/E_Testtube_4/E_testtube_71/E_body1_73/P_d126405838dddf0b", "root/E_body_1/E_Testtube_4/E_testtube_74/E_body1_76/P_b6755e27f2b2df0b"]
+budget_notes = ["49 small collider meshes on E_body_1 simplified to single hulls to meet the per-link budget (largest simplified: 21.4 mm)"]
+disabled_colliders = ["root/E_body_1/E_Testtube_4/E_testtube_8/E_body1_10/P_71cb1aeb65de543a", "root/E_body_1/E_Testtube_4/E_testtube_8/E_body1_10/P_1a10a01fba13543a", "root/E_body_1/E_Testtube_4/E_testtube_8/E_lid1_9/P_68a841da55de543a", "root/E_body_1/E_Testtube_4/E_testtube_11/E_lid1_12/P_99c0128b4b4c743a", "root/E_body_1/E_Testtube_4/E_testtube_11/E_body1_13/P_30580e2b05b22d29", "root/E_body_1/E_Testtube_4/E_testtube_11/E_body1_13/P_707087c190a52d29", "root/E_body_1/E_Testtube_4/E_testtube_14/E_lid1_15/P_70d56b5b98c0ad29", "root/E_body_1/E_Testtube_4/E_testtube_14/E_body1_16/P_96215789eefad29", "root/E_body_1/E_Testtube_4/E_testtube_14/E_body1_16/P_382328525dd28929", "root/E_body_1/E_Testtube_4/E_testtube_17/E_lid1_18/P_59ef1be9ba5e2d29", "root/E_body_1/E_Testtube_4/E_testtube_17/E_body1_19/P_ae47816e39f72d29", "root/E_body_1/E_Testtube_4/E_testtube_17/E_body1_19/P_9b691d89561b2d29", "root/E_body_1/E_Testtube_4/E_testtube_20/E_lid1_21/P_8c9be304b78a7d29", "root/E_body_1/E_Testtube_4/E_testtube_20/E_body1_22/P_277d775abff9da29", "root/E_body_1/E_Testtube_4/E_testtube_20/E_body1_22/P_1dbd3433cc6a2d29", "root/E_body_1/E_Testtube_4/E_testtube_23/E_lid1_24/P_d71aab3dbd737d29", "root/E_body_1/E_Testtube_4/E_testtube_23/E_body1_25/P_5121812ff0ab6d29", "root/E_body_1/E_Testtube_4/E_testtube_23/E_body1_25/P_5253198ff765cd29", "root/E_body_1/E_Testtube_4/E_testtube_26/E_lid1_27/P_cf514b80ea7520a9", "root/E_body_1/E_Testtube_4/E_testtube_26/E_body1_28/P_f0e48c57cb36ed29", "root/E_body_1/E_Testtube_4/E_testtube_26/E_body1_28/P_9d53899a6aae2d29", "root/E_body_1/E_Testtube_4/E_testtube_29/E_lid1_30/P_e1ba45dab2532d29", "root/E_body_1/E_Testtube_4/E_testtube_29/E_body1_31/P_c5ff4652bd952529", "root/E_body_1/E_Testtube_4/E_testtube_29/E_body1_31/P_1f55c21bf167ed29", "root/E_body_1/E_Testtube_4/E_testtube_32/E_lid1_33/P_5377f3e993991b18", "root/E_body_1/E_Testtube_4/E_testtube_32/E_body1_34/P_f60aa64914e0618", "root/E_body_1/E_Testtube_4/E_testtube_32/E_body1_34/P_9e8f678830551e18", "root/E_body_1/E_Testtube_4/E_testtube_35/E_lid1_36/P_36e60c1cd59e0618", "root/E_body_1/E_Testtube_4/E_testtube_35/E_body1_37/P_2576db692d7b5198", "root/E_body_1/E_Testtube_4/E_testtube_35/E_body1_37/P_901bf3af4d1e0618", "root/E_body_1/E_Testtube_4/E_testtube_38/E_lid1_39/P_282e8f307a260618", "root/E_body_1/E_Testtube_4/E_testtube_38/E_body1_40/P_43cd33a993f99e18", "root/E_body_1/E_Testtube_4/E_testtube_38/E_body1_40/P_34344cda23020618", "root/E_body_1/E_Testtube_4/E_testtube_41/E_lid1_42/P_c1486793af3de618", "root/E_body_1/E_Testtube_4/E_testtube_41/E_body1_43/P_31153d62bdcb1a18", "root/E_body_1/E_Testtube_4/E_testtube_41/E_body1_43/P_b886a2b85649f618", "root/E_body_1/E_Testtube_4/E_testtube_44/E_lid1_45/P_8659af880510618", "root/E_body_1/E_Testtube_4/E_testtube_44/E_body1_46/P_7f9f4211057b87d8", "root/E_body_1/E_Testtube_4/E_testtube_44/E_body1_46/P_a003c5b567ded618", "root/E_body_1/E_Testtube_4/E_testtube_47/E_lid1_48/P_9507c8c36bae0618", "root/E_body_1/E_Testtube_4/E_testtube_47/E_body1_49/P_8818b7f69ea75618", "root/E_body_1/E_Testtube_4/E_testtube_47/E_body1_49/P_a6bcfe1e6aae7e18", "root/E_body_1/E_Testtube_4/E_testtube_5/E_lid1_6/P_46c84d50e382543a", "root/E_body_1/E_Testtube_4/E_testtube_5/E_body1_7/P_fd6010f75b48143a", "root/E_body_1/E_Testtube_4/E_testtube_5/E_body1_7/P_44f0e221dcf4f03a", "root/E_body_1/E_Testtube_4/E_testtube_50/E_lid1_51/P_66806eebc5dd0618", "root/E_body_1/E_Testtube_4/E_testtube_50/E_body1_52/P_164b4f1b12f40618", "root/E_body_1/E_Testtube_4/E_testtube_50/E_body1_52/P_6d36a36893923218", "root/E_body_1/E_Testtube_4/E_testtube_53/E_lid1_54/P_3e4651dd25da3898", "root/E_body_1/E_Testtube_4/E_testtube_53/E_body1_55/P_84358af4ea560618", "root/E_body_1/E_Testtube_4/E_testtube_53/E_body1_55/P_881ed3704641d018", "root/E_body_1/E_Testtube_4/E_testtube_56/E_lid1_57/P_4e5fe8d554969618", "root/E_body_1/E_Testtube_4/E_testtube_56/E_body1_58/P_2e234a2e5bee0618", "root/E_body_1/E_Testtube_4/E_testtube_56/E_body1_58/P_efaabd5407b44618", "root/E_body_1/E_Testtube_4/E_testtube_59/E_lid1_60/P_5868d7b680140618", "root/E_body_1/E_Testtube_4/E_testtube_59/E_body1_61/P_e572a0ad109b0618", "root/E_body_1/E_Testtube_4/E_testtube_59/E_body1_61/P_79753646ca220618", "root/E_body_1/E_Testtube_4/E_testtube_62/E_lid1_63/P_d759809f76a64618", "root/E_body_1/E_Testtube_4/E_testtube_62/E_body1_64/P_3c8157b73cf60618", "root/E_body_1/E_Testtube_4/E_testtube_62/E_body1_64/P_ea193bdb260a8618", "root/E_body_1/E_Testtube_4/E_testtube_65/E_lid1_66/P_e0e9e69b64360e18", "root/E_body_1/E_Testtube_4/E_testtube_65/E_body1_67/P_8a1998ed8b9e0618", "root/E_body_1/E_Testtube_4/E_testtube_65/E_body1_67/P_21d965ef9c5e0618", "root/E_body_1/E_Testtube_4/E_testtube_68/E_lid1_69/P_a6691478b3a50618", "root/E_body_1/E_Testtube_4/E_testtube_68/E_body1_70/P_ec7283e3ef410618", "root/E_body_1/E_Testtube_4/E_testtube_68/E_body1_70/P_365415f614cddf0b", "root/E_body_1/E_Testtube_4/E_testtube_71/E_lid1_72/P_9f387769cd11df0b", "root/E_body_1/E_Testtube_4/E_testtube_71/E_body1_73/P_d126405838dddf0b", "root/E_body_1/E_Testtube_4/E_testtube_71/E_body1_73/P_eca924bb3332a50b", "root/E_body_1/E_Testtube_4/E_testtube_74/E_lid1_75/P_9cfdb4af6b289f0b", "root/E_body_1/E_Testtube_4/E_testtube_74/E_body1_76/P_b6755e27f2b2df0b", "root/E_body_1/E_Testtube_4/E_testtube_74/E_body1_76/P_26c8c13c97387f0b", "root/E_body_1/E_Group_2/P_f470d20023f29abd", "root/E_body_1/E_Group_2/P_7e31275211ee77bd", "root/E_body_1/E_Group_2/P_2b03c22079e77bd", "root/E_body_1/E_Group_2/P_6dfb494663d077bd", "root/E_body_1/E_Group_2/P_5a25e0ec5cc9f0dd", "root/E_body_1/E_Group_2/P_51d458876ea8e7bd", "root/E_body_1/E_Group_2/P_6460a5ca0e7677bd", "root/E_body_1/E_base_3/P_344b67875f5e77bd", "root/E_body_1/E_base_3/P_975d16ed459e77bd", "root/E_body_1/E_line_77/P_1b0371bc349df0b", "root/E_body_1/E_plug_78/P_fd1e723591b14b0b", "root/E_body_1/E_plug_78/P_638065065af5df0b", "root/E_knob_79/P_4237530277ab9f0b", "root/E_button_80/P_498477ad0cdddf0b", "root/E_button_81/P_c46f542aa53adf0b", "root/E_button_82/P_695a60cc550ddf0b", "root/E_button_83/P_23d809e61329ff0b", "root/E_lid_84/P_21c22ff0ea033f0b"]
+
+[attribution.physics]
+mass_kg = 5.868007887584309
+unclamped_kg = 5.868007887584309
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "49 small collider meshes on E_body_1 simplified to single hulls to meet the per-link budget (largest simplified: 21.4 mm). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 25. Source SDF collider replaced by 176 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to small_instrument range [0.3, 120] kg"
+
+[metadata]
+noun = "laboratory dry bath"
+language_annotations = ["laboratory dry bath", "A blue-grey laboratory dry bath with a sloped control panel and a sample rack on top."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A blue-grey laboratory dry bath with a sloped control panel and a sample rack on top."

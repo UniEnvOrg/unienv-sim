@@ -1,0 +1,72 @@
+id = "fixtures/artvip/cutter_trim_router"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_trim router_0.usd" = "intake:fixtures/artvip/cutter_trim_router/source/model_trim router_0.usd"
+"source/origin/model_trim router_0_base.usd" = "intake:fixtures/artvip/cutter_trim_router/source/origin/model_trim router_0_base.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/cutter_trim_router/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/cutter_trim_router/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP cutter_trim_router, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 1 planar slab components under 20 mm on E_trim_router_mv_1 dropped to meet the per-link budget. 12 small collider meshes on E_trim_router_mv_1 simplified to single hulls to meet the per-link budget (largest simplified: 117.7 mm). Source SDF collider replaced by 287 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/industrial_machinery/cutter/trim%20router"
+source_id = "cutter_trim_router"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "6f0309b4f22cc629ca0b923dffced956b39e13d71e723243fa8770ddb1e24df2"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+budget_hulls = ["root/E_trim_router_mv_1/E_Component42_mv_12/P_99ce96f5d60500c3", "root/E_trim_router_mv_1/E_Component41_mv_9/P_77b836aafc0527cb", "root/E_trim_router_mv_1/E_Component40_mv_10/P_91f2e6b5254b20c3", "root/E_trim_router_mv_1/E_Component48_mv_16/P_ea3e12940bb4e0c3", "root/E_trim_router_mv_1/E_Component47_mv_15/P_12f63045f51d0c3", "root/E_trim_router_mv_1/E_Component10_mv_5/P_b485c39c1b1ee7cb", "root/E_trim_router_mv_1/E_handle_1_mv_19/P_c348cbb6e3e520c3", "root/E_trim_router_mv_1/E_handle_mv_6/P_b22164f3b7d2154b", "root/E_trim_router_mv_1/E_component_1_mv_18/P_698213f3639fc0c3", "root/E_trim_router_mv_1/E_Component51_mv_7/P_d5ece7a25c8527cb", "root/E_trim_router_mv_1/E_Component14_mv_8/P_c38f1c800ec38fcb", "root/E_trim_router_mv_1/E_Component13_mv_2/P_95f4184d36ad4fcb"]
+budget_notes = ["1 planar slab components under 20 mm on E_trim_router_mv_1 dropped to meet the per-link budget", "12 small collider meshes on E_trim_router_mv_1 simplified to single hulls to meet the per-link budget (largest simplified: 117.7 mm)"]
+disabled_colliders = ["root/E_trim_router_mv_1/E_Component40_mv_10/P_91f2e6b5254b20c3", "root/E_trim_router_mv_1/E_Component45_mv_11/P_77dc24fd9ca500c3", "root/E_trim_router_mv_1/E_Component42_mv_12/P_99ce96f5d60500c3", "root/E_trim_router_mv_1/E_Component43_mv_13/P_b8f550c1389c80c3", "root/E_trim_router_mv_1/E_Component46_mv_14/P_d63eb4d3acc3d8c3", "root/E_trim_router_mv_1/E_Component47_mv_15/P_12f63045f51d0c3", "root/E_trim_router_mv_1/E_Component48_mv_16/P_ea3e12940bb4e0c3", "root/E_trim_router_mv_1/E_Component53_mv_17/P_fca68ca7960500c3", "root/E_trim_router_mv_1/E_Component53_mv_17/P_f0f9b2dea39d00c3", "root/E_trim_router_mv_1/E_component_1_mv_18/P_51f8c3b4bf7500c3", "root/E_trim_router_mv_1/E_component_1_mv_18/P_c63f4150d4d500c3", "root/E_trim_router_mv_1/E_component_1_mv_18/P_698213f3639fc0c3", "root/E_trim_router_mv_1/E_component_1_mv_18/P_115242ac34ad00c3", "root/E_trim_router_mv_1/E_handle_1_mv_19/P_c348cbb6e3e520c3", "root/E_trim_router_mv_1/E_Component13_mv_2/P_95f4184d36ad4fcb", "root/E_trim_router_mv_1/E_Component_mv_3/P_9b362d8387408dcb", "root/E_trim_router_mv_1/E_Component9_mv_4/P_da8b64d8f7fc28cb", "root/E_trim_router_mv_1/E_Component10_mv_5/P_b485c39c1b1ee7cb", "root/E_trim_router_mv_1/E_handle_mv_6/P_b22164f3b7d2154b", "root/E_trim_router_mv_1/E_Component51_mv_7/P_9c092d822d0927cb", "root/E_trim_router_mv_1/E_Component51_mv_7/P_d5ece7a25c8527cb", "root/E_trim_router_mv_1/E_Component14_mv_8/P_c38f1c800ec38fcb", "root/E_trim_router_mv_1/E_Component41_mv_9/P_77b836aafc0527cb", "root/E_knob_1_mv_20/P_bb8edb7b5c8500c3", "root/E_button_mv_21/P_ca53ac669f0ba0c3", "root/E_knob_mv_22/P_7dcba321312c00c3", "root/E_knob_mv_22/P_c2ae9eae03cb0fc3"]
+planar_colliders = ["root/E_trim_router_mv_1/E_Component_mv_3/P_9b362d8387408dcb"]
+
+[attribution.physics]
+mass_kg = 5.338700476049315
+unclamped_kg = 5.338700476049315
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "1 planar slab components under 20 mm on E_trim_router_mv_1 dropped to meet the per-link budget. 12 small collider meshes on E_trim_router_mv_1 simplified to single hulls to meet the per-link budget (largest simplified: 117.7 mm). Source SDF collider replaced by 287 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to cutter range [2, 500] kg"
+
+[metadata]
+noun = "trim router"
+language_annotations = ["trim router", "A yellow trim router with black grips and a silver base."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A yellow trim router with black grips and a silver base."

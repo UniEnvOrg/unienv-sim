@@ -1,0 +1,77 @@
+id = "fixtures/artvip/coffee_machine_6"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_coffee_machine_6.usd" = "intake:fixtures/artvip/coffee_machine_6/source/model_coffee_machine_6.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/coffee_machine_6/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/coffee_machine_6/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP coffee_machine_6, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Planar decal collider disabled; backing panel collider retained. Original visual geometry retained. 1 planar slab components under 20 mm on E_body_3 dropped to meet the per-link budget. Source SDF collider replaced by 382 CoACD convex pieces. E_button_1_6: thin-shell inertia given 2 mm thickness; E_button_2_7: thin-shell inertia given 2 mm thickness; E_button_3_8: thin-shell inertia given 2 mm thickness."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_appliances/coffee%20machine/coffee_machine_6"
+source_id = "coffee_machine_6"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_coffee_machine_6.usd"]
+scripts_removed = []
+original_sha256 = "70d708b2801f6ee10b4e116e228b11d032ed12bc919e4236eaa1ab60491b7f71"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 6
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume"]
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 4
+slab_filled_area_m2 = 6.364999999985515e-10
+backed_planar_colliders = ["root/E_body_3/P_69cbd3bae431cbe2 backed by root/E_body_3/P_3e1897417a884be2"]
+budget_notes = ["1 planar slab components under 20 mm on E_body_3 dropped to meet the per-link budget"]
+disabled_colliders = ["root/E_steam_wand_2/P_a41b759b1d5732dd", "root/E_steam_wand_2/P_882ff9051e37c2dd", "root/E_body_3/P_c914c520c1d84be2", "root/E_body_3/P_f20a98a1032a4be2", "root/E_body_3/P_69cbd3bae431cbe2", "root/E_body_3/P_3e1897417a884be2", "root/E_body_3/P_42b46f95fa12ebe2", "root/E_body_3/P_4dd87210d8484be2", "root/E_body_3/P_6ab6f7edc4884be2", "root/E_body_3/P_f1af1cb29aa04be2", "root/E_body_3/E_composite_1/P_4eeaad1cca8b2dd", "root/E_portafilter_4/P_d2313a11b19b17e2", "root/E_portafilter_4/P_d2cf8891a65a4be2", "root/E_portafilter_4/P_4d13e7bc3ed4b7e2", "root/E_portafilter_4/E_outlet_1_9/P_2698bb9858084be2", "root/E_portafilter_4/E_outlet_2_10/P_361f916393e82425", "root/E_switch_5/P_446fc76ca857d3e2", "root/E_button_1_6/P_31c01e8345244be2", "root/E_button_2_7/P_bd13a950829ecbe2", "root/E_button_3_8/P_5fd7d73217f8cbe2"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl"]
+original_layer_sha256 = ["70d708b2801f6ee10b4e116e228b11d032ed12bc919e4236eaa1ab60491b7f71"]
+
+[attribution.mdl_preview_from]
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+
+[attribution.physics]
+mass_kg = 7.544668495029702
+unclamped_kg = 7.544668495029702
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+inertia_notes = ["E_button_1_6: thin-shell inertia given 2 mm thickness", "E_button_2_7: thin-shell inertia given 2 mm thickness", "E_button_3_8: thin-shell inertia given 2 mm thickness"]
+collision_basis = "1 planar slab components under 20 mm on E_body_3 dropped to meet the per-link budget. Source SDF collider replaced by 382 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to coffee_machine range [1, 30] kg"
+
+[metadata]
+noun = "coffee machine"
+language_annotations = ["coffee machine", "A silver coffee machine with a portafilter, a steam wand and a slotted drip tray."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A silver coffee machine with a portafilter, a steam wand and a slotted drip tray."

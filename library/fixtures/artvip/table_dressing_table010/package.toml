@@ -1,0 +1,73 @@
+id = "fixtures/artvip/table_dressing_table010"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_dressing_table_010.usd" = "intake:fixtures/artvip/table_dressing_table010/source/model_dressing_table_010.usd"
+"source/resource/img/5df84f74e118b81fe1bb48b7990473a9.png" = "intake:fixtures/artvip/table_dressing_table010/source/resource/img/5df84f74e118b81fe1bb48b7990473a9.png"
+"source/resource/img/83cbc39ea4830ed82faeb3910dbb1d9a.png" = "intake:fixtures/artvip/table_dressing_table010/source/resource/img/83cbc39ea4830ed82faeb3910dbb1d9a.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/table_dressing_table010/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/table_dressing_table010/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP table_dressing_table010, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 11 reflected source colliders baked to link space (lossless). Source SDF collider replaced by 3 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (4 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/table/dressing%20table010"
+source_id = "table_dressing_table010"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "3cb44746f29129ac82454d89c7243b4cf5376f62d07cbd5715b0afedd4ff1c50"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+slab_notes = ["separated touching rings (1 µm)"]
+disabled_colliders = ["root/E_drawer_1/E_a341459_2/P_829512c527cebe09", "root/E_drawer_1/E_a341456_4/P_99424e2574d6c609", "root/E_drawer_8/E_a341456_11/P_dc5bedab3b26c29b", "root/E_drawer_8/E_a341459_9/P_ad704e9b80150609", "root/E_table_15/E_tabletop_17/P_f41f3c39c648329b", "root/E_table_15/E_f7406_18/P_7f11587de3a6f29b", "root/E_table_15/E_f7427_19/P_2a52becbbe1d4e9b", "root/E_table_15/E_f7427_19/P_5c467262dcf2f29b", "root/E_table_15/E_cabinet_22/E_a341578_31/P_b6a631f055f6f29b", "root/E_table_15/E_cabinet_22/E_a341578_32/P_defb7defc6d4f29b", "root/E_table_15/E_cabinet_22/E_a341577_33/P_a2d5f3cd3e07409b", "root/E_table_15/E_cabinet_22/E_a341577_34/P_67daaba3a554fa9b", "root/E_table_15/E_cabinet_22/E_a341573_35/P_e11407feb326f79b"]
+reflected_colliders = ["root/E_drawer_1/E_a341459_2/P_829512c527cebe09", "root/E_drawer_1/E_a341456_4/P_99424e2574d6c609", "root/E_drawer_8/E_a341456_11/P_dc5bedab3b26c29b", "root/E_drawer_8/E_a341459_9/P_ad704e9b80150609", "root/E_table_15/E_f7427_19/P_2a52becbbe1d4e9b", "root/E_table_15/E_f7427_19/P_5c467262dcf2f29b", "root/E_table_15/E_cabinet_22/E_a341578_31/P_b6a631f055f6f29b", "root/E_table_15/E_cabinet_22/E_a341578_32/P_defb7defc6d4f29b", "root/E_table_15/E_cabinet_22/E_a341577_33/P_a2d5f3cd3e07409b", "root/E_table_15/E_cabinet_22/E_a341577_34/P_67daaba3a554fa9b", "root/E_table_15/E_cabinet_22/E_a341573_35/P_e11407feb326f79b"]
+planar_colliders = ["root/E_table_15/E_tabletop_17/P_f41f3c39c648329b"]
+
+[attribution.physics]
+mass_kg = 88.9941456392041
+unclamped_kg = 88.9941456392041
+mass_distribution = "Integrated solid collider volumes; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "11 reflected source colliders baked to link space (lossless). Source SDF collider replaced by 3 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (4 convex pieces)"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid wood, clamped to table range [2, 150] kg"
+
+[metadata]
+noun = "dressing table"
+language_annotations = ["dressing table", "A dressing table with a small white side cabinet and a round wall mirror above. The wall is not included."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A dressing table with a small white side cabinet and a round wall mirror above. The wall is not included."

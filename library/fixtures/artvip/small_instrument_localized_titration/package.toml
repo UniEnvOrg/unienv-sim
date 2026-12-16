@@ -1,0 +1,78 @@
+id = "fixtures/artvip/small_instrument_localized_titration"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_localized_titration.usd" = "intake:fixtures/artvip/small_instrument_localized_titration/source/model_localized_titration.usd"
+"source/resource/img/dc6b75dabad33dbef12fbf8d0630a999.png" = "intake:fixtures/artvip/small_instrument_localized_titration/source/resource/img/dc6b75dabad33dbef12fbf8d0630a999.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/small_instrument_localized_titration/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/small_instrument_localized_titration/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP small_instrument_localized_titration, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Wrapper edits: duplicate joint names made unique. Original visual geometry retained. 4 small collider meshes on E_body_3 simplified to single hulls to meet the per-link budget (largest simplified: 71.9 mm). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 9. Source SDF collider replaced by 258 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece). E_button1_1: thin-shell inertia given 2 mm thickness; E_button_2: thin-shell inertia given 2 mm thickness."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/lab_items/small_instrument/localized_titration"
+source_id = "small_instrument_localized_titration"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "65af4ef23061a6749332389bd1d875fce41f2808d248d14688686fc894c687b3"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+convex_shortcuts = 9
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+budget_hulls = ["root/E_body_3/E_part2_12/P_1987908790be18d9", "root/E_body_3/E_part2_12/P_fdfaaafe701a24d9", "root/E_body_3/E_testtube_24/P_97236ceb641ea572", "root/E_body_3/E_part4_14/E_part_18/E_part_20/P_d89a77c7276ea572"]
+budget_notes = ["4 small collider meshes on E_body_3 simplified to single hulls to meet the per-link budget (largest simplified: 71.9 mm)"]
+disabled_colliders = ["root/E_button1_1/P_efe5eac58a7ccc40", "root/E_button1_1/P_ca374f696c7acc40", "root/E_body_3/E_part1_4/E_part_10/P_2c9811ea8bdeb8d9", "root/E_body_3/E_part1_4/E_part_10/P_3c54d9080578d8d9", "root/E_body_3/E_part1_4/E_part_10/P_97996e316f7c28d9", "root/E_body_3/E_part1_4/E_part_11/P_11c5ff7a0e0da0d9", "root/E_body_3/E_part1_4/E_part_11/P_7a38ffaab99eb8d9", "root/E_body_3/E_part1_4/E_part_5/P_cc8f8381bcb1b8d9", "root/E_body_3/E_part1_4/E_part_6/P_27c530a023beb8d9", "root/E_body_3/E_part1_4/E_part_7/P_a537a5160517b8d9", "root/E_body_3/E_part1_4/E_part_8/P_193d8bd471b6b8d9", "root/E_body_3/E_part1_4/E_part_9/P_9ea6634d79dcb8d9", "root/E_body_3/E_part2_12/P_fdfaaafe701a24d9", "root/E_body_3/E_part2_12/P_1987908790be18d9", "root/E_body_3/E_part2_12/P_39710290675eb8d9", "root/E_body_3/E_part2_12/P_a2178a882f6418d9", "root/E_body_3/E_part2_12/P_c24803883ed77ad9", "root/E_body_3/E_part2_12/P_7c947c8fe6d5bed9", "root/E_body_3/E_part2_12/P_fd31f931b22a88d9", "root/E_body_3/E_part2_12/P_29f291cc24960cd9", "root/E_body_3/E_part3_13/P_96ddb54a6276a572", "root/E_body_3/E_part4_14/E_part_15/P_e017011c8de34ec2", "root/E_body_3/E_part4_14/E_part_16/P_fb54c1ad533ea572", "root/E_body_3/E_part4_14/E_part_16/P_1cfac3e3b748a572", "root/E_body_3/E_part4_14/E_part_17/P_7c8066b6db8de572", "root/E_body_3/E_part4_14/E_part_18/E_Group_19/P_a025251cfebd6572", "root/E_body_3/E_part4_14/E_part_18/E_part_20/P_d89a77c7276ea572", "root/E_body_3/E_part4_14/E_part_18/E_part_21/P_e3befeff1c4f9572", "root/E_body_3/E_part4_14/E_part_18/E_part_22/P_e686d3bebc60e572", "root/E_body_3/E_part4_14/E_part_23/P_1d6c9fa5b1e91f2", "root/E_body_3/E_testtube_24/P_97236ceb641ea572", "root/E_button_2/P_3d9ccce4528eec40", "root/E_button_2/P_2658ce6ce34278d9"]
+planar_colliders = ["root/E_body_3/E_part1_4/E_part_10/P_2c9811ea8bdeb8d9"]
+
+[attribution.renamed_joints]
+"root/E_button1_1/PrismaticJoint_localized_titration" = "E_button1_1_PrismaticJoint_localized_titration"
+"root/E_button_2/PrismaticJoint_localized_titration" = "E_button_2_PrismaticJoint_localized_titration"
+
+[attribution.physics]
+mass_kg = 29.33811237911785
+unclamped_kg = 29.33811237911785
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+inertia_notes = ["E_button1_1: thin-shell inertia given 2 mm thickness", "E_button_2: thin-shell inertia given 2 mm thickness"]
+collision_basis = "4 small collider meshes on E_body_3 simplified to single hulls to meet the per-link budget (largest simplified: 71.9 mm). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 9. Source SDF collider replaced by 258 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to small_instrument range [0.3, 120] kg"
+
+[metadata]
+noun = "titrator"
+language_annotations = ["titrator", "A blue and white titrator with a front keypad and upright sample holders."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A blue and white titrator with a front keypad and upright sample holders."

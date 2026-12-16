@@ -1,0 +1,76 @@
+id = "fixtures/artvip/refrigerator002"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_refrigerator002.usd" = "intake:fixtures/artvip/refrigerator002/source/model_refrigerator002.usd"
+"source/resource/img/04b2240c0605abaa0fa4500c091af452.png" = "intake:fixtures/artvip/refrigerator002/source/resource/img/04b2240c0605abaa0fa4500c091af452.png"
+"source/resource/img/54d03e6e1e6736e28aabab461acc8afc.png" = "intake:fixtures/artvip/refrigerator002/source/resource/img/54d03e6e1e6736e28aabab461acc8afc.png"
+"source/resource/img/71afb8ba9ffa21beedca002826728568.png" = "intake:fixtures/artvip/refrigerator002/source/resource/img/71afb8ba9ffa21beedca002826728568.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/refrigerator002/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/refrigerator002/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP refrigerator002, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. 12 small collider meshes on E_body_1 simplified to single hulls to meet the per-link budget (largest simplified: 71.5 mm). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 9. Source SDF collider replaced by 220 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/refrigerator/refrigerator002"
+source_id = "refrigerator002"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "5822eac50e4b2b3e25336e0eb60b629e691b6c4b3d2ff05552826b67ecc787c0"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+convex_shortcuts = 9
+budget_hulls = ["root/E_body_1/E_Component44_2/P_1f51fe3fe758014d", "root/E_body_1/E_wheel_10/P_f043209838b7edb8", "root/E_body_1/E_wheel_7/P_186d986017fd614d", "root/E_body_1/E_wheel_8/P_74eaf4e8d7fa414d", "root/E_body_1/E_wheel_9/P_3a689a358339014d", "root/E_body_1/E_wheel_10/P_3e7ec3b11f10014d", "root/E_body_1/E_wheel_7/P_746fc418ab81014d", "root/E_body_1/E_wheel_8/P_edee01f40da04bed", "root/E_body_1/E_wheel_9/P_d4a62c4752f8014d", "root/E_body_1/E_wheel_10/P_4846047e1e53edb8", "root/E_body_1/E_wheel_7/P_fbf36a06a6b8014d", "root/E_body_1/E_wheel_8/P_944e44581be7414d"]
+budget_notes = ["12 small collider meshes on E_body_1 simplified to single hulls to meet the per-link budget (largest simplified: 71.5 mm)"]
+disabled_colliders = ["root/E_body_1/E_wheel_10/P_3e7ec3b11f10014d", "root/E_body_1/E_wheel_10/P_f043209838b7edb8", "root/E_body_1/E_wheel_10/P_4846047e1e53edb8", "root/E_body_1/E_Component44_2/P_c9e4495b968dc4d6", "root/E_body_1/E_Component44_2/P_74e9a5fdc49e14d6", "root/E_body_1/E_Component44_2/P_f63680f9c06534d6", "root/E_body_1/E_Component44_2/P_c253b67ec2ed14d6", "root/E_body_1/E_Component44_2/P_8cc8cc9abd71714d", "root/E_body_1/E_Component44_2/P_1d4c31de2058014d", "root/E_body_1/E_Component44_2/P_40a948a5dc3a014d", "root/E_body_1/E_Component44_2/P_ba955fd89eafe14d", "root/E_body_1/E_Component44_2/P_6ab23e17891ec14d", "root/E_body_1/E_Component44_2/P_1f51fe3fe758014d", "root/E_body_1/E_basket_3/P_eb5a0524c8b8014d", "root/E_body_1/E_basket_4/P_5c8312d43ef8014d", "root/E_body_1/E_basket_5/P_a6ab6ab9ad43e14d", "root/E_body_1/E_basket_6/P_4933ce531a5c14d", "root/E_body_1/E_wheel_7/P_746fc418ab81014d", "root/E_body_1/E_wheel_7/P_186d986017fd614d", "root/E_body_1/E_wheel_7/P_fbf36a06a6b8014d", "root/E_body_1/E_wheel_8/P_edee01f40da04bed", "root/E_body_1/E_wheel_8/P_74eaf4e8d7fa414d", "root/E_body_1/E_wheel_8/P_944e44581be7414d", "root/E_body_1/E_wheel_9/P_d4a62c4752f8014d", "root/E_body_1/E_wheel_9/P_3a689a358339014d", "root/E_body_1/E_wheel_9/P_3987ad38d878014d", "root/E_door1_11/E_Group_12/P_d00e177b8f9fedb8", "root/E_door1_11/E_part_13/P_d28140ac6cd9edb8", "root/E_door1_11/E_part_14/P_7e00dd3b0007edb8", "root/E_door1_11/E_part_15/P_e89c945e0a91adb8", "root/E_door1_11/E_part_16/P_f86a7099ec3867b8", "root/E_door2_17/E_Group_18/P_5730cf72156b3db8", "root/E_door2_17/E_Group_18/P_b713670948b7edb8", "root/E_door2_17/E_part_19/P_e85b95a46427edb8", "root/E_door2_17/E_part_20/P_3639e38cf8b7edb8", "root/E_door2_17/E_part_21/P_565f585796daedb8"]
+reflected_colliders = ["root/E_body_1/E_wheel_10/P_3e7ec3b11f10014d", "root/E_body_1/E_wheel_10/P_f043209838b7edb8", "root/E_body_1/E_wheel_10/P_4846047e1e53edb8", "root/E_body_1/E_basket_3/P_eb5a0524c8b8014d", "root/E_body_1/E_basket_4/P_5c8312d43ef8014d", "root/E_body_1/E_basket_5/P_a6ab6ab9ad43e14d", "root/E_body_1/E_basket_6/P_4933ce531a5c14d", "root/E_body_1/E_wheel_7/P_746fc418ab81014d", "root/E_body_1/E_wheel_7/P_186d986017fd614d", "root/E_body_1/E_wheel_7/P_fbf36a06a6b8014d", "root/E_body_1/E_wheel_8/P_edee01f40da04bed", "root/E_body_1/E_wheel_8/P_74eaf4e8d7fa414d", "root/E_body_1/E_wheel_8/P_944e44581be7414d", "root/E_body_1/E_wheel_9/P_d4a62c4752f8014d", "root/E_body_1/E_wheel_9/P_3a689a358339014d", "root/E_body_1/E_wheel_9/P_3987ad38d878014d"]
+planar_colliders = ["root/E_body_1/E_Component44_2/P_40a948a5dc3a014d"]
+
+[attribution.physics]
+mass_kg = 180.0
+unclamped_kg = 184.29264158932605
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "12 small collider meshes on E_body_1 simplified to single hulls to meet the per-link budget (largest simplified: 71.5 mm). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 9. Source SDF collider replaced by 220 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to refrigerator range [20, 180] kg"
+
+[metadata]
+noun = "chest freezer"
+language_annotations = ["chest freezer", "A white chest freezer with a blue rim and wire baskets inside."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A white chest freezer with a blue rim and wire baskets inside."

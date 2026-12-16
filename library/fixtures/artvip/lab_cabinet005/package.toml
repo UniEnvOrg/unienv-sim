@@ -1,0 +1,69 @@
+id = "fixtures/artvip/lab_cabinet005"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_cabinet003.usd" = "intake:fixtures/artvip/lab_cabinet005/source/model_cabinet003.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/lab_cabinet005/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/lab_cabinet005/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP lab_cabinet005, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 8. Source SDF collider replaced by 23 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/lab_items/lab_cabinet/lab_cabinet005"
+source_id = "lab_cabinet005"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_cabinet003.usd"]
+scripts_removed = []
+original_sha256 = "a0a5d02bb3aafd0a0df924ab81c780a3b4df4a4f1a282475ae07b3f6165beca6"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume"]
+convex_shortcuts = 8
+disabled_colliders = ["root/E_door_1/E_Group_2/P_a3faab80df9438", "root/E_door_1/E__Defintion218_3/P_fb5caf131b7b9438", "root/E_door_1/E_handle1_4/E__Defintion216_5/P_598b4f312b7b9438", "root/E_door_1/E_handle1_4/E__Defintion216_6/P_d9c373eadefb9438", "root/E_door_1/E_handle1_4/E__Defintion215_7/P_9f5efd129727b438", "root/E_door_9/E_Group_10/P_626c89b9aa3e5438", "root/E_door_9/E__Defintion218_11/P_b4e0f58e5a0e1438", "root/E_door_9/E_handle1_12/E__Defintion216_13/P_3e0522275d8d78da", "root/E_door_9/E_handle1_12/E__Defintion216_14/P_1fb2403b51ffc8da", "root/E_door_9/E_handle1_12/E__Defintion215_15/P_eca9bdae387b78da", "root/E_body_8/P_260f58ca3ea19438"]
+mdl_paths_removed = ["./omniverse-content-production.s3.us-west-2.amazonaws.com/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl"]
+original_layer_sha256 = ["a0a5d02bb3aafd0a0df924ab81c780a3b4df4a4f1a282475ae07b3f6165beca6"]
+
+[attribution.mdl_preview_from]
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+
+[attribution.physics]
+mass_kg = 130.70778515578905
+unclamped_kg = 130.70778515578905
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 8. Source SDF collider replaced by 23 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to lab_cabinet range [8, 300] kg"
+
+[metadata]
+noun = "laboratory cabinet"
+language_annotations = ["laboratory cabinet", "A tall grey laboratory cabinet with a small window in each door."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A tall grey laboratory cabinet with a small window in each door."

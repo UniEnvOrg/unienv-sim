@@ -1,0 +1,80 @@
+id = "fixtures/artvip/microwave_2"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_microwave_2.usda" = "intake:fixtures/artvip/microwave_2/source/model_microwave_2.usda"
+"source/resource/img/215de1941fd844723e2c9d81d69eaed3.png" = "intake:fixtures/artvip/microwave_2/source/resource/img/215de1941fd844723e2c9d81d69eaed3.png"
+"source/resource/material.usda" = "intake:fixtures/artvip/microwave_2/source/resource/material.usda"
+"source/resource/v_0/link_default_0.usda" = "intake:fixtures/artvip/microwave_2/source/resource/v_0/link_default_0.usda"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP microwave_2, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. Omniverse scripting properties removed. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Planar decal collider disabled; backing panel collider retained. Original visual geometry retained. 1 planar slab components under 20 mm on E_body_3 dropped to meet the per-link budget. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 3. Source SDF collider replaced by 52 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (3 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_appliances/microwave/microwave_2"
+source_id = "microwave_2"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_microwave_2.usda"]
+scripts_removed = ["./resource/oven_control.py"]
+original_sha256 = "0ccca96821509c232c15f138ae5fc5a7096736c0629cdb951bfd5e1ca5e7ac3b"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Tinted_Glass.outputs:mdl:displacement", "root/materials/Tinted_Glass.outputs:mdl:surface", "root/materials/Tinted_Glass.outputs:mdl:volume"]
+convex_shortcuts = 3
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 8
+slab_filled_area_m2 = 9.332000000004851e-09
+slab_notes = ["separated touching rings (1 µm)", "separated touching rings (1 µm)"]
+backed_planar_colliders = ["root/E_body_3/key/P_965bc040425c95b5 backed by root/E_body_3/display/P_65ef1ab3e2ca0fb5", "root/E_body_3/key/P_ac9828d3928bf5b5 backed by root/E_body_3/display/P_65ef1ab3e2ca0fb5", "root/E_body_3/key/P_7916460d7ee428b5 backed by root/E_body_3/display/P_65ef1ab3e2ca0fb5", "root/E_body_3/key/P_2bf7f92501125b5 backed by root/E_body_3/display/P_65ef1ab3e2ca0fb5", "root/E_body_3/key/P_feaf16df0ad135b5 backed by root/E_body_3/display/P_65ef1ab3e2ca0fb5"]
+budget_notes = ["1 planar slab components under 20 mm on E_body_3 dropped to meet the per-link budget"]
+disabled_colliders = ["root/E_base_plate_1/P_d713ed04dd5c91", "root/E_switch_10/P_a4957af390a80f9f", "root/E_switch_1_11/P_2cfa66359b6cab1f", "root/E_body_3/E_light_2/P_1fe3d27db8f1ac91", "root/E_body_3/main_body/P_19acb0548dbd35b5", "root/E_body_3/main_body/P_b8a21b195b5e35b5", "root/E_body_3/display/P_65ef1ab3e2ca0fb5", "root/E_body_3/display/P_f2539589191135b5", "root/E_body_3/display/P_90faa5b63c9ab5b5", "root/E_body_3/display/P_7db5cfd8e3881135", "root/E_body_3/key/P_965bc040425c95b5", "root/E_body_3/key/P_ac9828d3928bf5b5", "root/E_body_3/key/P_7916460d7ee428b5", "root/E_body_3/key/P_2bf7f92501125b5", "root/E_body_3/key/P_feaf16df0ad135b5", "root/E_door_7/E_Group_8/P_b29b26cca71671b5", "root/E_door_7/E_Group_8/P_378ccbdb5d765b5", "root/E_door_7/E_Group_8/P_1ec2f0fac2bd35b5", "root/E_door_7/E_Group_8/P_ab7d416fed11b9f", "root/E_door_7/E_Group_8/P_1fe7aea6f2bd0f9f", "root/E_door_7/E_Group_8/P_d46c5b93127cf9f", "root/E_door_7/E_handle_9/P_43d91e634c5d0f9f"]
+planar_colliders = ["root/E_body_3/display/P_f2539589191135b5", "root/E_door_7/E_Group_8/P_378ccbdb5d765b5", "root/E_door_7/E_Group_8/P_d46c5b93127cf9f"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Glass/Tinted_Glass.mdl"]
+original_layer_sha256 = ["0ccca96821509c232c15f138ae5fc5a7096736c0629cdb951bfd5e1ca5e7ac3b"]
+
+[attribution.mdl_preview_from]
+"root/materials/Tinted_Glass" = "preset:Tinted_Glass"
+
+[attribution.physics]
+mass_kg = 33.25605258068766
+unclamped_kg = 33.25605258068766
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "1 planar slab components under 20 mm on E_body_3 dropped to meet the per-link budget. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 3. Source SDF collider replaced by 52 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (3 convex pieces)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to microwave range [7, 40] kg"
+
+[metadata]
+noun = "microwave oven"
+language_annotations = ["microwave oven", "A silver microwave with a dark door, a curved handle and a black keypad."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A silver microwave with a dark door, a curved handle and a black keypad."

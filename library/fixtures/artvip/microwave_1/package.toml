@@ -1,0 +1,82 @@
+id = "fixtures/artvip/microwave_1"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_microwave_1.usd" = "intake:fixtures/artvip/microwave_1/source/model_microwave_1.usd"
+"source/resource/img/2f8c16483eec8c4b70093806f3c15516.png" = "intake:fixtures/artvip/microwave_1/source/resource/img/2f8c16483eec8c4b70093806f3c15516.png"
+"source/resource/img/703bbb4a859bc99dc5438f87c2c810f8.png" = "intake:fixtures/artvip/microwave_1/source/resource/img/703bbb4a859bc99dc5438f87c2c810f8.png"
+"source/resource/img/fc893521eb53feb74dac0a07942eea6d.png" = "intake:fixtures/artvip/microwave_1/source/resource/img/fc893521eb53feb74dac0a07942eea6d.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/microwave_1/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/microwave_1/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP microwave_1, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. Omniverse scripting properties removed. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Planar decal collider disabled; backing panel collider retained. Original visual geometry retained. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 2. Source SDF collider replaced by 69 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (6 convex pieces). E_switch_11: thin-shell inertia given 2 mm thickness."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_appliances/microwave/microwave_1"
+source_id = "microwave_1"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_microwave_1.usd"]
+scripts_removed = ["./resource/oven_control.py"]
+original_sha256 = "bcc42a0d355dc752e2f241c7f520382563c86aea7b9ad8f87fa964e4cfe7f77f"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume"]
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 12
+slab_filled_area_m2 = 2.213500000001158e-09
+convex_shortcuts = 2
+slab_notes = ["separated touching rings (1 µm)", "separated touching rings (1 µm)", "separated touching rings (1 µm)", "separated touching rings (1 µm)", "separated touching rings (1 µm)", "separated touching rings (1 µm)", "separated touching rings (1 µm)", "separated touching rings (1 µm)", "separated touching rings (1 µm)", "separated touching rings (1 µm)", "separated touching rings (1 µm)", "separated touching rings (1 µm)"]
+backed_planar_colliders = ["root/E_body_12/E_obj_005_14/P_2cd33a68f7eeaa4 backed by root/E_body_12/E_obj_009_19/P_b35f91e311806aa4", "root/E_body_12/E_obj_006_16/P_18f357c767c4daa4 backed by root/E_body_12/E_obj_009_19/P_b35f91e311806aa4", "root/E_body_12/E_obj_007_18/P_b90ef381ee3eeaa4 backed by root/E_body_12/E_obj_009_19/P_b35f91e311806aa4", "root/E_body_12/E_obj_008_20/P_ad19612a32714a4 backed by root/E_body_12/E_obj_009_19/P_b35f91e311806aa4"]
+disabled_colliders = ["root/E_door_1/E_obj_013_2/P_2b7e29c458671149", "root/E_door_1/E_obj_014_3/P_1d9f955f45af1149", "root/E_door_1/E_obj_015_4/P_9841c995265d3aa4", "root/E_door_1/E_obj_016_5/P_af66acb613b9eaa4", "root/E_door_1/E_obj_017_6/P_4e9cceef3cf8eaa4", "root/E_base_plate_7/E_Plate_10/P_d9977a3c446eeb44", "root/E_base_plate_7/E_Group_8/P_5a3c4268c566eaa4", "root/E_base_plate_7/E_obj_002_9/P_fe83d783e5feeaa4", "root/E_switch_11/P_fef5c5da095eeaa4", "root/E_body_12/E_Group_13/P_71f6d039d2eaa4", "root/E_body_12/E_obj_005_14/P_2cd33a68f7eeaa4", "root/E_body_12/E_obj_003_15/P_b4765e2bd56c2aa4", "root/E_body_12/E_obj_006_16/P_18f357c767c4daa4", "root/E_body_12/E_obj_010_17/P_a7f669696da0eea4", "root/E_body_12/E_obj_007_18/P_b90ef381ee3eeaa4", "root/E_body_12/E_obj_009_19/P_b35f91e311806aa4", "root/E_body_12/E_obj_008_20/P_ad19612a32714a4", "root/E_body_12/E_obj_001_21/P_75d4cd742b83eaa4", "root/E_body_12/E_obj_011_22/P_4baeccb58778eaa4", "root/E_body_12/E_light_23/P_ef406fcf4ae442cc"]
+planar_colliders = ["root/E_door_1/E_obj_016_5/P_af66acb613b9eaa4", "root/E_door_1/E_obj_017_6/P_4e9cceef3cf8eaa4", "root/E_body_12/E_obj_010_17/P_a7f669696da0eea4"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl"]
+original_layer_sha256 = ["bcc42a0d355dc752e2f241c7f520382563c86aea7b9ad8f87fa964e4cfe7f77f"]
+
+[attribution.mdl_preview_from]
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+
+[attribution.physics]
+mass_kg = 38.4864046082565
+unclamped_kg = 38.4864046082565
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+inertia_notes = ["E_switch_11: thin-shell inertia given 2 mm thickness"]
+collision_basis = "Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 2. Source SDF collider replaced by 69 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (6 convex pieces)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to microwave range [7, 40] kg"
+
+[metadata]
+noun = "microwave oven"
+language_annotations = ["microwave oven", "A silver microwave with a dark window and a narrow keypad on the right."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A silver microwave with a dark window and a narrow keypad on the right."

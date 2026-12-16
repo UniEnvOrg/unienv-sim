@@ -1,0 +1,75 @@
+id = "fixtures/artvip/machine_turning_lathe"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_turning lathe_0.usd" = "intake:fixtures/artvip/machine_turning_lathe/source/model_turning lathe_0.usd"
+"source/origin/model_turning lathe_0_base.usd" = "intake:fixtures/artvip/machine_turning_lathe/source/origin/model_turning lathe_0_base.usd"
+"source/resource/img/4afb7d835bc50330709d2474d105ca60.png" = "intake:fixtures/artvip/machine_turning_lathe/source/resource/img/4afb7d835bc50330709d2474d105ca60.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/machine_turning_lathe/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/machine_turning_lathe/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP machine_turning_lathe, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Planar decal collider disabled; backing panel collider retained. Original visual geometry retained. 1 planar slab components under 20 mm on E_lathe_mv_1 dropped to meet the per-link budget. 4 small collider meshes on E_lathe_mv_1 simplified to single hulls to meet the per-link budget (largest simplified: 61.5 mm). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 6. Source non-convex collider replaced by 816 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (29 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/industrial_machinery/machine/turning%20lathe"
+source_id = "machine_turning_lathe"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "7730500e1f263e9b45063eb389fd0685eaf48ee37c4272bdb3d45a8c61d1de42"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 12
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 1
+slab_filled_area_m2 = 8.485000000001124e-10
+convex_shortcuts = 6
+backed_planar_colliders = ["root/E_lathe_mv_1/E_ComponenteM191_mv_7/E_ComponenteM204_mv_9/P_86916914f8110d8b backed by root/E_lathe_mv_1/E_ComponenteM191_mv_7/E_ComponenteM198_mv_8/P_426eca2ac3e134da", "root/E_lathe_mv_1/E_ComponenteM191_mv_7/E_ComponenteM204_mv_9/P_8c6868013ac64d8b backed by root/E_lathe_mv_1/E_ComponenteM206_mv_19/P_91163eb8b0f7b9ce"]
+budget_hulls = ["root/E_lathe_mv_1/E_ComponenteM189_mv_20/E_ComponenteM127_mv_23/P_c22afd11c1e0e636", "root/E_lathe_mv_1/E_ComponenteM189_mv_20/E_ComponenteM127_mv_24/P_695554631ef76636", "root/E_lathe_mv_1/E_ComponenteM206_mv_19/P_4a6262381a5e8cce", "root/E_lathe_mv_1/E_ComponenteM206_mv_19/P_3e7f3af75a21b9ce"]
+budget_notes = ["1 planar slab components under 20 mm on E_lathe_mv_1 dropped to meet the per-link budget", "4 small collider meshes on E_lathe_mv_1 simplified to single hulls to meet the per-link budget (largest simplified: 61.5 mm)"]
+disabled_colliders = ["root/E_lathe_mv_1/E_ComponenteM191_mv_7/E_ComponenteM205_mv_10/E_ComponenteM188_mv_11/P_a60d7354dfa9748b", "root/E_lathe_mv_1/E_ComponenteM191_mv_7/E_ComponenteM205_mv_10/E_ComponenteM187_mv_12/P_17436eb646bdf9ce", "root/E_lathe_mv_1/E_ComponenteM191_mv_7/E_ComponenteM205_mv_10/E_ComponenteM187_mv_13/P_b1b6318831379ce", "root/E_lathe_mv_1/E_ComponenteM191_mv_7/E_ComponenteM205_mv_14/E_ComponenteM188_mv_15/P_1109a7cb3e0f9ce", "root/E_lathe_mv_1/E_ComponenteM191_mv_7/E_ComponenteM205_mv_14/E_ComponenteM187_mv_16/P_e7c0b28b7228f9ce", "root/E_lathe_mv_1/E_ComponenteM191_mv_7/E_ComponenteM205_mv_14/E_ComponenteM187_mv_17/P_a33dafe49f3497ce", "root/E_lathe_mv_1/E_ComponenteM191_mv_7/E_ComponenteM200_mv_18/P_8e82b31b1224d5ce", "root/E_lathe_mv_1/E_ComponenteM191_mv_7/E_ComponenteM198_mv_8/P_1fd282f73e9955da", "root/E_lathe_mv_1/E_ComponenteM191_mv_7/E_ComponenteM198_mv_8/P_426eca2ac3e134da", "root/E_lathe_mv_1/E_ComponenteM191_mv_7/E_ComponenteM198_mv_8/P_c1233ffd6f4134da", "root/E_lathe_mv_1/E_ComponenteM191_mv_7/E_ComponenteM204_mv_9/P_86916914f8110d8b", "root/E_lathe_mv_1/E_ComponenteM191_mv_7/E_ComponenteM204_mv_9/P_36b2a0fef93a688b", "root/E_lathe_mv_1/E_ComponenteM191_mv_7/E_ComponenteM204_mv_9/P_8c6868013ac64d8b", "root/E_lathe_mv_1/E_ComponenteM191_mv_7/E_ComponenteM204_mv_9/P_8fd12a6d6467f58b", "root/E_lathe_mv_1/E_ComponenteM206_mv_19/P_42707610da55f9ce", "root/E_lathe_mv_1/E_ComponenteM206_mv_19/P_91163eb8b0f7b9ce", "root/E_lathe_mv_1/E_ComponenteM206_mv_19/P_3e7f3af75a21b9ce", "root/E_lathe_mv_1/E_ComponenteM206_mv_19/P_4a6262381a5e8cce", "root/E_lathe_mv_1/E_ComponenteM206_mv_19/P_8dc2c3d4205e9636", "root/E_lathe_mv_1/E_ComponenteM193_mv_2/P_7fe52a058196d4da", "root/E_lathe_mv_1/E_ComponenteM193_mv_2/P_dd3d2255941743da", "root/E_lathe_mv_1/E_ComponenteM193_mv_2/P_6e6eb1c2e77df4da", "root/E_lathe_mv_1/E_ComponenteM189_mv_20/E_ComponenteM125_mv_21/P_8380b29c4561e636", "root/E_lathe_mv_1/E_ComponenteM189_mv_20/E_ComponenteM202_mv_22/P_1c5a21bc9d089636", "root/E_lathe_mv_1/E_ComponenteM189_mv_20/E_ComponenteM202_mv_22/P_a691503fb909a586", "root/E_lathe_mv_1/E_ComponenteM189_mv_20/E_ComponenteM127_mv_23/P_c22afd11c1e0e636", "root/E_lathe_mv_1/E_ComponenteM189_mv_20/E_ComponenteM127_mv_24/P_695554631ef76636", "root/E_lathe_mv_1/E_ComponenteM207_mv_3/E_ComponenteM196_mv_4/P_3a82f46f002034da", "root/E_lathe_mv_1/E_ComponenteM207_mv_3/E_ComponenteM29_mv_5/P_2d0e72768908cda", "root/E_lathe_mv_1/E_ComponenteM207_mv_3/E_ComponenteM31_mv_6/P_8f6034381c2934da", "root/E_knob6_mv_25/E_Group_mv_26/P_bd3b4571b360e636", "root/E_knob6_mv_25/E_Group_mv_26/P_89c4c82f1600e636", "root/E_knob6_mv_25/E_Group_mv_26/P_3444d1d41afce636", "root/E_knob6_mv_25/E_Group_mv_26/P_cd9ad759e8792cc", "root/E_knob6_mv_25/E_handle_mv_27/P_b5a067cca558d2cc", "root/E_knob6_mv_25/E_handle_mv_27/P_678ded4e1e72d2cc", "root/E_knob5_mv_28/E_Group_mv_29/P_817c94890e3fd2cc", "root/E_knob5_mv_28/E_Group_mv_29/P_47de0bf68ee0d2cc", "root/E_knob5_mv_28/E_Group_mv_29/P_a238ba2c45c2b8cc", "root/E_knob5_mv_28/E_Group_mv_29/P_f3a821ef68225acc", "root/E_knob5_mv_28/E_handle1_mv_30/P_513d9a037820d2cc", "root/E_knob7_mv_31/E_Group_mv_32/P_ee216006b250d2cc", "root/E_knob7_mv_31/E_Group_mv_32/P_4f71280b7ea8d2cc", "root/E_knob7_mv_31/E_Group_mv_32/P_a0916f58a8e0bf2e", "root/E_knob7_mv_31/E_Group_mv_32/P_e74d94778020bf2e", "root/E_knob7_mv_31/E_handle_mv_33/P_747f3b96f4579f2e", "root/E_knob7_mv_31/E_handle_mv_33/P_98640bd884598b2e", "root/E_knob4_mv_34/E_Group_mv_35/P_f1768942d34cbf2e", "root/E_knob4_mv_34/E_Group_mv_35/P_46bfb8a77160bf2e", "root/E_knob4_mv_34/E_Group_mv_35/P_f420fdcd6840bf2e", "root/E_knob4_mv_34/E_handle2_mv_36/P_6861d881771e0a2e", "root/E_component3_mv_37/E_Group_mv_38/P_434923614c90a72e", "root/E_component3_mv_37/E_ComponenteM195_mv_39/P_fbc85774a34b572e", "root/E_component3_mv_37/E_ComponenteM195_mv_39/P_7161e8f2b71e2ba1", "root/E_component3_mv_37/E_ComponenteM195_mv_39/P_5608fd953a76aba1", "root/E_component3_mv_37/E_ComponenteM190_mv_40/P_289567b2b5028ba1", "root/E_component3_mv_37/E_ComponenteM190_mv_40/P_44321ef694d4aba1", "root/E_component3_mv_37/E_ComponenteM190_mv_40/P_94396e442877aba1", "root/E_button3_mv_43/P_47bce3ff8008aba1", "root/E_knob_mv_44/P_14da0359f499cba1", "root/E_knob2_mv_45/E_Group_mv_46/P_c9991b2b98176ba1", "root/E_knob2_mv_45/E_handle3_mv_47/P_9b0c73712c9b5ba1", "root/E_knob2_mv_45/E_handle3_mv_47/P_e1da2267a9bf81f", "root/E_knob3_mv_48/E_Group_mv_49/P_2ea7246840e0981f", "root/E_knob3_mv_48/E_handle4_mv_50/P_6b9cab67a2dd81f", "root/E_component5_mv_51/E_ComponenteM203_mv_52/E_Group_mv_53/P_dd2235bd4120981f", "root/E_component5_mv_51/E_ComponenteM203_mv_52/E_ComponenteM53_mv_54/E_ComponenteM54_mv_55/P_786578d8939781f", "root/E_component5_mv_51/E_ComponenteM203_mv_52/E_ComponenteM53_mv_54/E_ComponenteM54_mv_55/P_a341fb27c227181f", "root/E_component5_mv_51/E_ComponenteM203_mv_52/E_ComponenteM53_mv_54/E_ComponenteM43_mv_56/E_ComponenteM41_mv_57/P_990211715a60981f", "root/E_component5_mv_51/E_ComponenteM203_mv_52/E_ComponenteM53_mv_54/E_ComponenteM43_mv_56/E_ComponenteM41_mv_58/P_dea44801d025d81f", "root/E_component5_mv_51/E_ComponenteM203_mv_52/E_ComponenteM185_mv_59/P_8d9c6fa6ab6044a3", "root/E_component5_mv_51/E_ComponenteM203_mv_52/E_ComponenteM185_mv_59/P_4184aea13d93e4a3", "root/E_component5_mv_51/E_ComponenteM203_mv_52/E_ComponenteM183_mv_60/E_ComponenteM179_mv_61/P_f08d7bc09a6084a3", "root/E_component5_mv_51/E_ComponenteM203_mv_52/E_ComponenteM183_mv_60/E_ComponenteM180_mv_62/E_ComponenteM177_mv_63/E_Group_mv_64/P_f4bbd367102c84a3", "root/E_component5_mv_51/E_ComponenteM203_mv_52/E_ComponenteM183_mv_60/E_ComponenteM180_mv_62/E_ComponenteM177_mv_63/E_ComponenteM176_mv_65/P_b33900961f5684a3", "root/E_component5_mv_51/E_ComponenteM203_mv_52/E_ComponenteM183_mv_60/E_ComponenteM180_mv_62/E_ComponenteM178_mv_66/P_b5861fd7e94754a3", "root/E_component5_mv_51/E_occlusion_mv_67/P_e81d17127ccf6ca3", "root/E_component5_mv_51/E_occlusion_mv_67/P_a5e5d252068084a3", "root/E_component5_mv_51/E_occlusion_mv_67/P_8f6b93b7d8eb711f"]
+planar_colliders = ["root/E_lathe_mv_1/E_ComponenteM191_mv_7/E_ComponenteM198_mv_8/P_1fd282f73e9955da", "root/E_knob5_mv_28/E_Group_mv_29/P_a238ba2c45c2b8cc", "root/E_knob4_mv_34/E_Group_mv_35/P_f420fdcd6840bf2e", "root/E_component3_mv_37/E_ComponenteM190_mv_40/P_94396e442877aba1"]
+
+[attribution.physics]
+mass_kg = 54.43199786852073
+unclamped_kg = 54.43199786852073
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('E_component5_mv_51', 'E_knob5_mv_28')]. These parts may pass through each other when moved."
+collision_basis = "1 planar slab components under 20 mm on E_lathe_mv_1 dropped to meet the per-link budget. 4 small collider meshes on E_lathe_mv_1 simplified to single hulls to meet the per-link budget (largest simplified: 61.5 mm). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 6. Source non-convex collider replaced by 816 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (29 convex pieces)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to machine range [30, 15000] kg"
+
+[metadata]
+noun = "lathe"
+language_annotations = ["lathe", "A blue lathe with silver guide rails and a translucent blue shield."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A blue lathe with silver guide rails and a translucent blue shield."

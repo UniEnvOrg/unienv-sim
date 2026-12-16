@@ -1,0 +1,92 @@
+id = "fixtures/artvip/cupboard_2"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_cupboard_2.usd" = "intake:fixtures/artvip/cupboard_2/source/model_cupboard_2.usd"
+"source/resource/img/00d3552442dcaca20cc8f1a455bb576f.png" = "intake:fixtures/artvip/cupboard_2/source/resource/img/00d3552442dcaca20cc8f1a455bb576f.png"
+"source/resource/img/11ec620449fb61c7cc5e9e5c0d76a84b.png" = "intake:fixtures/artvip/cupboard_2/source/resource/img/11ec620449fb61c7cc5e9e5c0d76a84b.png"
+"source/resource/img/8c4d501e06d6abdc7fa9b8b13c1e2348.png" = "intake:fixtures/artvip/cupboard_2/source/resource/img/8c4d501e06d6abdc7fa9b8b13c1e2348.png"
+"source/resource/img/ab4d39615426734ae4a48f9ed08ce956.png" = "intake:fixtures/artvip/cupboard_2/source/resource/img/ab4d39615426734ae4a48f9ed08ce956.png"
+"source/resource/img/b51bc6d7df590bdb3ab9a8c9547ca7cf.png" = "intake:fixtures/artvip/cupboard_2/source/resource/img/b51bc6d7df590bdb3ab9a8c9547ca7cf.png"
+"source/resource/img/bfc6a65629a9cd682f25058e89576168.png" = "intake:fixtures/artvip/cupboard_2/source/resource/img/bfc6a65629a9cd682f25058e89576168.png"
+"source/resource/img/ce2d864770f7da59e8d912b997419174.png" = "intake:fixtures/artvip/cupboard_2/source/resource/img/ce2d864770f7da59e8d912b997419174.png"
+"source/resource/img/ffb595afe3e8c00020340c3bb652ac81.png" = "intake:fixtures/artvip/cupboard_2/source/resource/img/ffb595afe3e8c00020340c3bb652ac81.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/cupboard_2/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/cupboard_2/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP cupboard_2, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. Omniverse scripting properties removed. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Wrapper edits: duplicate joint names made unique. Original visual geometry retained. CoACD failed on root/E_body_9/E_gas_stove_13/E_stove_1_15/P_eaa7701d9a2d5d12; replaced by a single convex hull. CoACD failed on root/E_body_9/E_gas_stove_13/E_stove_2_16/P_38f75a0bfd5ef601; replaced by a single convex hull. 6 small collider meshes on E_body_9 simplified to single hulls to meet the per-link budget (largest simplified: 202.8 mm). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 24. Source SDF collider replaced by 354 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (5 convex pieces). E_door_4_5: thin-shell inertia given 2 mm thickness; E_door_5_6: thin-shell inertia given 2 mm thickness."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/large_furniture/cupboard/cupboard_2"
+source_id = "cupboard_2"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_cupboard_2.usd"]
+scripts_removed = ["./resource/cupboard_control.py"]
+original_sha256 = "a0f96c59c29cf018d5dacf44d296c0431376051f6730cb5f25bc8ea8384c5300"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 22
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume"]
+convex_shortcuts = 24
+budget_hulls = ["root/E_body_9/E_gas_stove_13/E_stove_1_15/P_eaa7701d9a2d5d12", "root/E_body_9/E_gas_stove_13/E_stove_2_16/P_38f75a0bfd5ef601", "root/E_body_9/E_faucet_10/E_pipe_1_12/P_3ef10b0fa0755d12", "root/E_body_9/E_faucet_10/E_Group_11/P_6da1927bc99b9f12", "root/E_body_9/E_gas_stove_13/E_stove_1_15/P_16216b486c9bdd12", "root/E_body_9/E_gas_stove_13/E_stove_2_16/P_791375c87f197e01", "root/E_body_9/E_gas_stove_13/E_stove_2_16/P_ec1054b48af95601", "root/E_body_9/E_gas_stove_13/E_stove_1_15/P_1e8f1e2b77a93601"]
+budget_notes = ["CoACD failed on root/E_body_9/E_gas_stove_13/E_stove_1_15/P_eaa7701d9a2d5d12; replaced by a single convex hull", "CoACD failed on root/E_body_9/E_gas_stove_13/E_stove_2_16/P_38f75a0bfd5ef601; replaced by a single convex hull", "6 small collider meshes on E_body_9 simplified to single hulls to meet the per-link budget (largest simplified: 202.8 mm)"]
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+disabled_colliders = ["root/E_door_1_1/P_103206db2159ab2d", "root/E_body_9/E_faucet_10/E_Group_11/P_7a550cf63e5bd12", "root/E_body_9/E_faucet_10/E_Group_11/P_5718782b41171812", "root/E_body_9/E_faucet_10/E_Group_11/P_6da1927bc99b9f12", "root/E_body_9/E_faucet_10/E_pipe_1_12/P_3ef10b0fa0755d12", "root/E_body_9/E_gas_stove_13/E_Group_14/P_add5650213676712", "root/E_body_9/E_gas_stove_13/E_Group_14/P_8d00cb60c265d12", "root/E_body_9/E_gas_stove_13/E_Group_14/P_2288df816f735d12_03", "root/E_body_9/E_gas_stove_13/E_stove_1_15/P_5adf5edf5264512", "root/E_body_9/E_gas_stove_13/E_stove_1_15/P_16216b486c9bdd12", "root/E_body_9/E_gas_stove_13/E_stove_1_15/P_13a69dae05355d12", "root/E_body_9/E_gas_stove_13/E_stove_1_15/P_eaa7701d9a2d5d12", "root/E_body_9/E_gas_stove_13/E_stove_1_15/P_1e8f1e2b77a93601", "root/E_body_9/E_gas_stove_13/E_stove_2_16/P_38f75a0bfd5ef601", "root/E_body_9/E_gas_stove_13/E_stove_2_16/P_ec1054b48af95601", "root/E_body_9/E_gas_stove_13/E_stove_2_16/P_791375c87f197e01", "root/E_body_9/E_gas_stove_13/E_stove_2_16/P_45f6b9b30ba40e01", "root/E_body_9/E_base1_17/P_fd93f0147e8d3601", "root/E_body_9/E_base1_17/P_6b14ff3f44ee7601", "root/E_body_9/E_base1_17/P_57296be670e13601", "root/E_body_9/E_base1_17/P_28e6c826f2ea7601", "root/E_body_9/E_base1_17/P_28e6c826f2ea7601_01", "root/E_body_9/E_cupboard_2_19/P_879ee200cbc93601", "root/E_body_9/E_cupboard_12_20/P_dee2172d893b9601", "root/E_body_9/E_cupboard_13_21/P_d98151088cd19601", "root/E_body_9/E_cupboard_11_22/P_c13078285bd91601", "root/E_body_9/E_cupboard_1_23/P_d74ad368578b2201", "root/E_body_9/E_cupboard_8_24/P_c27d4f2096053601", "root/E_body_9/E_cupboard_6_25/P_637e97c58e653601", "root/E_body_9/E_cupboard_7_26/P_7cf8e8ede8407601", "root/E_body_9/E_cupboard_5_27/P_ed8f47a17b9a3d01", "root/E_body_9/E_cupboard_4_28/P_1a72e9622e353601", "root/E_body_9/E_cupboard_3_29/P_20b39d4354750ef0", "root/E_body_9/E_cupboard_10_30/P_6d0bf5fdbfb50ef0", "root/E_body_9/E_cupboard_9_31/P_d433387040a50ef0", "root/E_body_9/E_copboard_14_32/P_abfa1da64fb70ef0", "root/E_body_9/E_cupboard_16_33/P_c9e5d104ae350ef0", "root/E_body_9/E_surface_34/P_95cf81b292750ef0", "root/E_body_9/E_surface_34/P_7da0374879f5def0", "root/E_body_9/E_surface_34/P_5f558000a2750ef0", "root/E_body_9/E_cupboard17_35/P_d35a62f0a7164ef0", "root/E_body_9/E_cupboard17_35/P_759a1f923c990ef0", "root/E_body_9/E_base2_36/P_e5438fe7a47d0ef0", "root/E_body_9/E_base2_36/P_88b2a4b4761b0ef0", "root/E_door_3_2/P_76b87232024e0c1d", "root/E_door_8_3/P_de85226d0e1a041d", "root/E_door_9_37/P_8b2b78309b950ef0", "root/E_door_10_38/P_d841625dc1d7bcf0", "root/E_drawer_1_39/P_25dffebe9d750ef0", "root/E_door_2_4/P_f0a4d6ef6508841d", "root/E_door_2_4/P_48711684375841d", "root/E_drawer_3_40/P_d1e7968e2dcf0ef0", "root/E_drawer_4_41/P_ebb6554d8ff40ef0", "root/E_drawer_2_42/P_3287b1ae08924ef0", "root/E_door_11_43/P_2a50185211e40ef0", "root/E_door_12_44/P_7bc821db23330ef0", "root/E_knob_3_45/P_5784348d7ab2e7d4", "root/E_knob_2_46/P_84e833d832d4e7d4", "root/E_knob_1_47/P_7a2a1f488386e7d4", "root/E_pipe_48/P_10e5f3c0163a89d4", "root/E_door_4_5/P_191b3f18b749a41d", "root/E_door_5_6/P_179be996f9055d12", "root/E_door_6_7/P_10a45d446d750512", "root/E_door_6_7/P_37f0c9f715b70112", "root/E_door_7_8/P_d57e00ed91175d12", "root/E_door_7_8/P_73bfcdb12b506912", "root/E_drawer_5_61/P_c8a81f907dfecccb", "root/E_drawer_6_62/P_2f9816d78410cccb"]
+reflected_colliders = ["root/E_body_9/E_cupboard_11_22/P_c13078285bd91601"]
+planar_colliders = ["root/E_body_9/E_surface_34/P_5f558000a2750ef0", "root/E_door_4_5/P_191b3f18b749a41d", "root/E_door_5_6/P_179be996f9055d12"]
+mdl_paths_removed = ["./NVIDIA/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl"]
+original_layer_sha256 = ["a0f96c59c29cf018d5dacf44d296c0431376051f6730cb5f25bc8ea8384c5300"]
+
+[attribution.mdl_preview_from]
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+
+[attribution.renamed_joints]
+"root/E_drawer_5_61/PrismaticJoint" = "E_drawer_5_61_PrismaticJoint"
+"root/E_drawer_6_62/PrismaticJoint" = "E_drawer_6_62_PrismaticJoint"
+
+[attribution.physics]
+mass_kg = 180.0
+unclamped_kg = 385.31255594340166
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 800 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 10 link pairs whose collision solids intersect at the rest pose: [('E_door_1_1', 'E_door_2_4'), ('E_door_2_4', 'E_door_3_2'), ('E_door_6_7', 'E_door_7_8'), ('E_door_7_8', 'E_door_8_3'), ('E_door_9_37', 'E_drawer_1_39'), ('E_door_9_37', 'E_drawer_2_42'), ('E_drawer_1_39', 'E_drawer_5_61'), ('E_drawer_2_42', 'E_drawer_6_62'), ('E_drawer_3_40', 'E_drawer_5_61'), ('E_drawer_4_41', 'E_drawer_6_62')]. These parts may pass through each other when moved."
+inertia_notes = ["E_door_4_5: thin-shell inertia given 2 mm thickness", "E_door_5_6: thin-shell inertia given 2 mm thickness"]
+collision_basis = "CoACD failed on root/E_body_9/E_gas_stove_13/E_stove_1_15/P_eaa7701d9a2d5d12; replaced by a single convex hull. CoACD failed on root/E_body_9/E_gas_stove_13/E_stove_2_16/P_38f75a0bfd5ef601; replaced by a single convex hull. 6 small collider meshes on E_body_9 simplified to single hulls to meet the per-link budget (largest simplified: 202.8 mm). Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 24. Source SDF collider replaced by 354 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (5 convex pieces)"
+material_class = "laminate"
+static_friction = 0.45
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell laminate, clamped to cupboard range [10, 180] kg"
+
+[metadata]
+noun = "cupboard"
+language_annotations = ["cupboard", "An L-shaped kitchen cupboard set with a sink, stove and a row of upper cabinets. The wall is not included."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "An L-shaped kitchen cupboard set with a sink, stove and a row of upper cabinets. The wall is not included."
