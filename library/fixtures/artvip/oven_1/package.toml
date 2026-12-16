@@ -1,0 +1,77 @@
+id = "fixtures/artvip/oven_1"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_oven.usd" = "intake:fixtures/artvip/oven_1/source/model_oven.usd"
+"source/resource/img/246ad44e4e4eff840f5abd84b8945cab.png" = "intake:fixtures/artvip/oven_1/source/resource/img/246ad44e4e4eff840f5abd84b8945cab.png"
+"source/resource/img/3fef927ac0d7a1ef1241157bfaf4161b.png" = "intake:fixtures/artvip/oven_1/source/resource/img/3fef927ac0d7a1ef1241157bfaf4161b.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/oven_1/source/resource/material.usd"
+"source/resource/v_69323/link_0.usd" = "intake:fixtures/artvip/oven_1/source/resource/v_69323/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP oven_1, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Wrapper edits: duplicate joint names made unique. World revolute joint root/E_door_197/RevoluteJoint re-anchored to root/E_body_203 at its authored world frame. Original visual geometry retained. Source SDF collider replaced by 161 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_appliances/oven/oven_1"
+source_id = "oven_1"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "7654c64cd688c76daf7d5c05431293986bb839d24bb72027c81fa03e1392302c"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+assembly_notes = ["World revolute joint root/E_door_197/RevoluteJoint re-anchored to root/E_body_203 at its authored world frame"]
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+disabled_colliders = ["root/E_body_203/P_639dc4bdc140d6ae", "root/E_body_203/E_part8_108/P_e51d366c233604f0", "root/E_body_203/E_part3_109/P_c1bd7bb6db360390", "root/E_body_203/E_part18_116/P_4ea511bb163b63ba", "root/E_body_203/E_part10_118/P_b338de01a28d1a2e", "root/E_body_203/E_part7_125/P_88918362b04604f0", "root/E_body_203/E_part4_131/P_3020fc8974f71fab", "root/E_body_203/E_part5_135/P_3db5a04ff599ec0d", "root/E_body_203/E_part6_206/P_757c7dc9f0c5a876", "root/E_body_203/E_part11_207/P_7f40a9493f3ffa2e", "root/E_body_203/E_part12_209/P_b33b81dd5c6a692a", "root/E_body_203/E_part13_212/P_57a693977ea5d55b", "root/E_body_203/E_part14_213/P_1ec981e1e486c1cd", "root/E_body_203/E_part9_214/P_d413c1b965881dd6", "root/E_body_203/E_part2_254/P_27b1ff61a8d76032", "root/E_body_203/E_part1_256/P_87fbcd4b71384fd1", "root/E_body_203/E_part17_61/P_5d5fbf7bede6874a", "root/E_door_197/P_4b2ee5904bd810a3", "root/E_door_197/E_part1_2_84/P_ba1517af2c610556", "root/E_door_197/E_part1_1_96/P_968742093aefe4a8", "root/E_knob2_237/P_2c23200b5aca10a3", "root/E_knob1_77/P_83c6a39aad5229d1"]
+planar_colliders = ["root/E_body_203/E_part10_118/P_b338de01a28d1a2e"]
+
+[attribution.renamed_joints]
+"root/E_door_197/RevoluteJoint" = "E_door_197_RevoluteJoint"
+"root/E_knob1_77/RevoluteJoint" = "E_knob1_77_RevoluteJoint"
+"root/E_knob2_237/RevoluteJoint" = "E_knob2_237_RevoluteJoint"
+
+[attribution.physics]
+mass_kg = 11.385155194616994
+unclamped_kg = 11.385155194616994
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 161 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to oven range [4, 80] kg"
+
+[metadata]
+noun = "oven"
+language_annotations = ["oven", "A white countertop oven with a glass door, a pink handle and two matching control knobs."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A white countertop oven with a glass door, a pink handle and two matching control knobs."

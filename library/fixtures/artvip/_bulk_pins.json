@@ -3120,6 +3120,26 @@
       "sha256": "0bcc661530df5b669e84b57131be3eff74088f4d77c503ef068e421dc441925b",
       "size": 8086558
     },
+    "Articulated_objects/small_appliances/oven/oven_1/model_oven.usd": {
+      "sha256": "7654c64cd688c76daf7d5c05431293986bb839d24bb72027c81fa03e1392302c",
+      "size": 47908823
+    },
+    "Articulated_objects/small_appliances/oven/oven_1/resource/img/246ad44e4e4eff840f5abd84b8945cab.png": {
+      "sha256": "6443765482355a1ba3e52c65f760862e4db6a7fa089e77e1a10b3999fb0badb7",
+      "size": 14807249
+    },
+    "Articulated_objects/small_appliances/oven/oven_1/resource/img/3fef927ac0d7a1ef1241157bfaf4161b.png": {
+      "sha256": "5f1fb0978b3773bcb93eb3f841b0ce3a1b596342cf6dacb8d280e87d4ae655c8",
+      "size": 2157145
+    },
+    "Articulated_objects/small_appliances/oven/oven_1/resource/material.usd": {
+      "sha256": "eee127083f2c97d1c6a929acc853ea2149b9a0f7765f37536ab25bd931a5f99f",
+      "size": 2602
+    },
+    "Articulated_objects/small_appliances/oven/oven_1/resource/v_69323/link_0.usd": {
+      "sha256": "de481cb39f7f021a37f828ce3c3c5713ce0237f40fdfa482197b7404c7c0f15a",
+      "size": 7563333
+    },
     "Articulated_objects/small_appliances/oven/oven_2/model_oven_2.usd": {
       "sha256": "fbb3c2ddcd8107575db4242f7146925ccdcce1f4c3b3e5cc5d4962d28871de49",
       "size": 1459486
@@ -4451,6 +4471,18 @@
     "Articulated_objects/small_furniture/table/dressing table002/resource/v_0/link_0.usd": {
       "sha256": "b81110b36e6a3bc746db551df0a3f7b725a30c8f22eccb4629ff4b2867988c39",
       "size": 27200303
+    },
+    "Articulated_objects/small_furniture/table/dressing table004/model_dressing_table_004.usd": {
+      "sha256": "7192a0521e1baaacfc2ecaf33a75f30ee817d3fa2c83d94e0550288d81f597cc",
+      "size": 32915
+    },
+    "Articulated_objects/small_furniture/table/dressing table004/resource/material.usd": {
+      "sha256": "acc0cade56b25d8513cebffcc8dd4acbe53d5d38268e6667f5570cc5f1a93b5d",
+      "size": 2028
+    },
+    "Articulated_objects/small_furniture/table/dressing table004/resource/v_0/link_0.usd": {
+      "sha256": "74ce33faa69fa722ebaecfa689a6854c4fefba18405a8ffc46ef89f672a21b12",
+      "size": 6984331
     },
     "Articulated_objects/small_furniture/table/dressing table005/model_dressing_table_005.usd": {
       "sha256": "729f24407822666391a7620c5c95906065be75018c6abe8d197b14402754d8f9",
