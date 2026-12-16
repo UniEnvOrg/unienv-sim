@@ -22,44 +22,85 @@ def reflected_sites(stage):
     return dict(local=local, composed=composed, bodies=bodies)
 
 
-def _slab(points, faces, origin, basis, metric):
-    """Extrude the union, not individual triangles (shared edges are internal)."""
+def _clean_part(polygon, stats):
     import shapely
-    import trimesh
+    threshold = 1e-8  # square metres (0.01 mm²)
+    if polygon.area < threshold:
+        stats['slab_dropped_parts'] += 1
+        stats['slab_dropped_area_m2'] += polygon.area
+        return None
+    holes = []
+    for ring in polygon.interiors:
+        area = shapely.Polygon(ring).area
+        if area < threshold:
+            stats['slab_filled_holes'] += 1
+            stats['slab_filled_area_m2'] += area
+        else:
+            holes.append(ring)
+    return shapely.Polygon(polygon.exterior, holes)
 
-    uv = points[:, :2]
-    faces = np.asarray(faces)
-    triangles = shapely.polygons(uv[faces])
-    valid = shapely.area(triangles) > 0
-    area = shapely.union_all(triangles[valid], grid_size=1e-10)
-    if area.is_empty or not area.area:
-        raise ValueError('degenerate collider: no projected area')
-    outline = area.convex_hull
-    convex = outline.area <= 1.01 * area.area
+
+def _extrude(polygon):
+    import trimesh
+    convex = not polygon.interiors and polygon.convex_hull.area <= 1.01 * polygon.area
     if convex:
-        # Hull and extrusion commute here. Taking the hull first avoids
-        # non-manifold side walls along microscopic seams in the source.
-        area = shapely.MultiPoint(uv[np.unique(faces[valid])]).convex_hull
-    pieces = []
-    for polygon in shapely.get_parts(area):
-        if not polygon.area:
-            continue
-        vertices, tris = trimesh.creation.triangulate_polygon(polygon, engine='manifold')
-        slab = trimesh.creation.extrude_triangulation(vertices, tris, height=.002)
-        slab.apply_translation([0., 0., -.001])
-        pieces.append(slab)
-    slab = trimesh.util.concatenate(pieces)
-    if not slab.is_volume:
-        raise ValueError('Invalid planar collider slab')
-    # Return to USD link coordinates only after constructing the 2 mm solid.
-    transform = np.eye(4)
-    transform[:3, :3] = np.linalg.solve(metric.T, basis.T)
-    transform[:3, 3] = origin
-    slab.apply_transform(transform)
+        polygon = polygon.convex_hull
+    vertices, tris = trimesh.creation.triangulate_polygon(polygon, engine='manifold')
+    slab = trimesh.creation.extrude_triangulation(vertices, tris, height=.002)
+    slab.apply_translation([0., 0., -.001])
     return slab, convex
 
 
-def _collider(mesh, link, cache, approx):
+def _slab_parts(polygon, stats):
+    """One retry for valid polygons with non-manifold ring contact."""
+    import shapely
+    slab, convex = _extrude(polygon)
+    if slab.is_volume:
+        return [(slab, convex)]
+    # An interior ring can meet the exterior or another hole at a
+    # vertex. A direct extrusion then has four walls sharing an edge.
+    inset = polygon.buffer(-1e-6, join_style='mitre')
+    if inset.is_empty:
+        raise ValueError('Invalid planar collider slab')
+    parts = [_extrude(part) for part in shapely.get_parts(inset)]
+    if not all(mesh.is_volume for mesh, _ in parts):
+        raise ValueError('Invalid planar collider slab')
+    stats.setdefault('slab_notes', []).append('separated touching rings (1 µm)')
+    return parts
+
+
+def _slab(points, faces, origin, basis, metric, stats):
+    """Extrude each connected polygon separately, retaining substantive holes."""
+    import shapely
+    triangles = shapely.polygons(points[:, :2][np.asarray(faces)])
+    valid = shapely.area(triangles) > 0
+    area = shapely.union_all(triangles[valid], grid_size=1e-6)
+    transform = np.eye(4)
+    transform[:3, :3] = np.linalg.solve(metric.T, basis.T)
+    transform[:3, 3] = origin
+    stats.update(slab_union_grid_m=1e-6, slab_simplify_tolerance_m=1e-5)
+    stats.setdefault('slab_dropped_parts', 0)
+    stats.setdefault('slab_dropped_area_m2', 0.)
+    stats.setdefault('slab_filled_holes', 0)
+    stats.setdefault('slab_filled_area_m2', 0.)
+    pieces = []
+    for part in shapely.get_parts(area):
+        simplified = part.simplify(1e-5, preserve_topology=True)
+        for polygon in shapely.get_parts(shapely.make_valid(simplified)):
+            if not polygon.area:
+                continue
+            polygon = _clean_part(polygon, stats)
+            if polygon is not None:
+                for slab, convex in _slab_parts(polygon, stats):
+                    # Never weld two solids meeting at a point or edge.
+                    slab.apply_transform(transform)
+                    pieces.append((slab, convex))
+    if not pieces:
+        raise ValueError('degenerate collider: no projected area')
+    return pieces
+
+
+def _collider(mesh, link, cache, approx, stats):
     """Convert the collision mesh, including any intervening Xforms, to link space."""
     import trimesh
     prim = mesh.GetPrim()
@@ -94,7 +135,7 @@ def _collider(mesh, link, cache, approx):
         projected[:, 2] = 0.
     elif reflected and approx == 'convexHull':
         # Affine maps commute with the hull operation. No simplification.
-        return trimesh.points.PointCloud(points[used]), False, True, True
+        return [(trimesh.points.PointCloud(points[used]), True)], False, True
     elif not reflected and approx not in ('sdf', 'none', 'meshSimplification', 'convexDecomposition'):
         return None
     if (counts == 3).all():
@@ -107,12 +148,11 @@ def _collider(mesh, link, cache, approx):
                 raise ValueError(f'Invalid collision polygon: {prim.GetPath()}')
             faces.extend(polygon[triangles])
     if planar:
-        shape, convex = _slab(projected, faces, origin, basis, metric)
-        return shape, True, convex, reflected
+        return _slab(projected, faces, origin, basis, metric, stats), True, reflected
     shape = trimesh.Trimesh(points, faces)
     shape.remove_unreferenced_vertices()
     shape.fix_normals()
-    return shape, False, reflected and shape.is_convex, reflected
+    return [(shape, reflected and shape.is_convex)], False, reflected
 
 
 def _pieces(shape):
@@ -134,7 +174,9 @@ def _pieces(shape):
         yield hull
 
 
-def replace_colliders(stage):
+def replace_colliders(stage, *, stats=None):
+    if stats is None:
+        stats = {}
     cache = Geom.XformCache()
     pending = []
     for prim in stage.Traverse():
@@ -150,14 +192,15 @@ def replace_colliders(stage):
         if not body.GetRigidBodyEnabledAttr().Get() or body.GetKinematicEnabledAttr().Get():
             continue
         approx = prim.GetAttribute('physics:approximation').Get() or 'none'
-        result = _collider(Geom.Mesh(prim), link, cache, approx)
+        result = _collider(Geom.Mesh(prim), link, cache, approx, stats)
         if result is not None:
             pending.append((prim, link, approx, *result))
     count = 0
     replaced, slabs, baked = {}, {}, {}
-    for prim, link, approx, shape, planar, convex, reflected in pending:
+    for prim, link, approx, parts, planar, reflected in pending:
         start = count
-        hulls = [shape.convex_hull] if convex else _pieces(shape)
+        hulls = (hull for shape, convex in parts
+                 for hull in ([shape.convex_hull] if convex else _pieces(shape)))
         for hull in hulls:
             path = link.GetPath().AppendChild(f'UniEnvConvex_{count:04d}')
             if stage.GetPrimAtPath(path):
@@ -177,5 +220,5 @@ def replace_colliders(stage):
         if planar:
             slabs[path] = count - start
         if reflected:
-            baked[path] = convex and not planar
+            baked[path] = not planar and parts[0][1]
     return replaced, count, slabs, baked

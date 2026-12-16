@@ -56,7 +56,7 @@ def _toml(path, identity, sections):
     path.write_text(text, encoding='utf-8')
 
 
-def author(directory, package, name, family, category, source, frame, review):
+def author(directory, package, name, family, category, source, frame, review, *, report=None):
     kind, collection, _ = package.split('/')
     thor = collection == 'molmospaces'
     up = frame.get('up', 'Y' if thor else 'Z')
@@ -64,7 +64,7 @@ def author(directory, package, name, family, category, source, frame, review):
     if not math.isfinite(yaw) or up not in ('Y', 'Z'):
         raise ValueError('Invalid frame correction')
     edits, physics = normalize(source.root, directory / 'asset.usda', category, thor=thor, up=up, yaw=yaw,
-                               mdl_assets=source.mdl_assets)
+                               mdl_assets=source.mdl_assets, report=report)
     origins = edits.pop('mdl_preview_from', {})
     renamed = edits.pop('renamed_joints', {})
     mass_method = 'shell' if category['shell'] else 'solid'
@@ -140,7 +140,10 @@ def author(directory, package, name, family, category, source, frame, review):
         'attribution.physics': physics, 'metadata': dict(noun=noun, language_annotations=annotations),
         'metadata.language_provenance': provenance,
     })
-    return {k: v for k, v in (('mdl_preview_from', origins), ('renamed_joints', renamed)) if v}
+    result = {k: v for k, v in (('mdl_preview_from', origins), ('renamed_joints', renamed)) if v}
+    result.update((key, value) for key, value in edits.items()
+                  if key.startswith('slab_') or key in ('articulation_root', 'joint_anchor_corrections'))
+    return result
 
 
 def prepare(collection, ids, out, pins=None, reviews=None):
@@ -180,7 +183,7 @@ def prepare(collection, ids, out, pins=None, reviews=None):
                     from pxr import Usd
                     row['reflected_sites'] = reflected_sites(Usd.Stage.Open(str(source.root)))
                 row.update(author(directory, package, raw_name, family, category, source, frames.get(name, {}),
-                                  reviews[name] if reviews is not None else None))
+                                  reviews[name] if reviews is not None else None, report=row))
                 target.parent.mkdir(parents=True, exist_ok=True)
                 intake.mkdir(parents=True)
                 (directory / 'source').rename(intake / 'source')

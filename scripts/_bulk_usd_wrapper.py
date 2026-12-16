@@ -182,6 +182,73 @@ def _orient_joints(stage, thor):
     return dict(world_anchors=anchors, collapsed_datums=collapsed, joints_swapped=swapped)
 
 
+def _repair_artvip_joints(stage):
+    """Align small pivot discrepancies without moving any source body."""
+    cache = Geom.XformCache()
+    units = Geom.GetStageMetersPerUnit(stage)
+    edits = {}
+    corrections = []
+    bodies, graph, children = set(), defaultdict(list), set()
+    scalar = rooted = False
+    for prim in stage.Traverse():
+        if prim.HasAPI(Physics.RigidBodyAPI) and Physics.RigidBodyAPI(prim).GetRigidBodyEnabledAttr().Get():
+            bodies.add(prim.GetPath())
+        rooted |= prim.HasAPI(Physics.ArticulationRootAPI)
+        if not prim.IsA(Physics.Joint):
+            continue
+        joint = Physics.Joint(prim)
+        if not joint.GetJointEnabledAttr().Get():
+            continue
+        if any(len(_body(joint, i).GetTargets()) != 1 for i in (0, 1)):
+            raise ValueError('Invalid joint endpoints after normalisation')
+        parent, child = _ends(joint)
+        scalar |= prim.IsA(Physics.RevoluteJoint) or prim.IsA(Physics.PrismaticJoint)
+        graph[parent].append(child)
+        children.add(child)
+        frames = []
+        for i, path in enumerate((parent, child)):
+            matrix = cache.GetLocalToWorldTransform(stage.GetPrimAtPath(path))
+            # Scale belongs in the point transform, not in the rotation.
+            basis = _orthogonal(np.asarray(matrix)[:3, :3])
+            rotation = Gf.Matrix3d(basis).ExtractRotation().GetQuat()
+            pos = getattr(joint, f'GetLocalPos{i}Attr')().Get()
+            rot = getattr(joint, f'GetLocalRot{i}Attr')().Get()
+            frames.append((matrix.Transform(Gf.Vec3d(pos)), (rotation * Gf.Quatd(rot)).GetNormalized(),
+                           matrix, rotation))
+        (p0, q0, _, _), (p1, q1, matrix, rotation) = frames
+        mm = (p0 - p1).GetLength() * units * 1000
+        delta = q0 * q1.GetInverse()
+        degrees = 2 * math.degrees(math.atan2(delta.GetImaginary().GetLength(), abs(delta.GetReal())))
+        mismatch = f'{mm:.6g} mm / {degrees:.6g}°'
+        if mm > 10 or degrees > 2:
+            raise ValueError(f'joint anchor gap: {prim.GetPath()} {mismatch}')
+        if mm <= 1e-4 and degrees <= 1e-5:  # float32 roundoff
+            continue
+        joint.GetLocalPos1Attr().Set(Gf.Vec3f(matrix.GetInverse().Transform(p0)))
+        joint.GetLocalRot1Attr().Set(Gf.Quatf(rotation.GetInverse() * q0))
+        corrections.append(f'joint {prim.GetName()} child anchor re-expressed from parent pivot; '
+                           f'source mismatch {mismatch}')
+    if corrections:
+        edits['joint_anchor_corrections'] = corrections
+    if scalar and not rooted:
+        roots = bodies - children
+        if len(roots) != 1:
+            raise ValueError('Invalid articulation tree: expected one root')
+        root, = roots
+        seen, todo = set(), [root]
+        while todo:
+            node = todo.pop()
+            if node in seen:
+                raise ValueError('Invalid articulation tree: cycle or multiple parents')
+            seen.add(node)
+            todo.extend(graph[node])
+        if seen != bodies or not graph.keys() <= seen:
+            raise ValueError('Invalid articulation tree: disconnected')
+        Physics.ArticulationRootAPI.Apply(stage.GetPrimAtPath(root))
+        edits['articulation_root'] = f'articulation root authored on {str(root).removeprefix("/")}'
+    return edits
+
+
 def _contact(stage, material):
     path = stage.GetDefaultPrim().GetPath().AppendChild('UniEnvDryContact')
     if stage.GetPrimAtPath(path):
@@ -345,7 +412,7 @@ def _check_colliders(stage):
             raise ValueError(f'no-collider: {p.GetPath()}')
 
 
-def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None):
+def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=None):
     original = Usd.Stage.Open(str(source))
     if original.GetCompositionErrors() or not original.GetDefaultPrim():
         raise ValueError('Invalid USD composition or default prim')
@@ -364,6 +431,7 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None):
         changes['renamed_joints'] = renamed
     count = 0
     if not thor:
+        changes.update(_repair_artvip_joints(stage))
         # Record selectors relative to the USD pseudo-root: absolute paths
         # would be ambiguous with host filesystem paths in attribution.
         blocked, origins = block_mdl(stage, source.parent.resolve(), mdl_assets or {})
@@ -371,7 +439,15 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None):
             changes['mdl_preview_from'] = origins
         if blocked:
             changes['blocked_mdl_outputs'] = [p.removeprefix('/') for p in blocked]
-        replaced, count, slabs, baked = replace_colliders(stage)
+        stats = {}
+        try:
+            replaced, count, slabs, baked = replace_colliders(stage, stats=stats)
+        finally:
+            # Keep measurements from processed parts even if a later
+            # part fails volume validation or decomposition.
+            if report is not None:
+                report.update(stats)
+        changes.update(stats)
         if replaced:
             changes['disabled_colliders'] = [p.removeprefix('/') for p in replaced]
     _check_colliders(stage)
