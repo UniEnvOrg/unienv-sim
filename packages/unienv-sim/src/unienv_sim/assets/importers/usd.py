@@ -57,7 +57,8 @@ class _MeshArrays:
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "32"  # static texture graphs on ordinary mesh materials
+    version = "33"  # USD factorisation of reflected joint endpoints
+    _with_mesh_texture_edits = "32"
     _with_friction_hold = "31"
     _with_subset_only_bindings = "30"
     _with_extended_textures = "29"
@@ -198,6 +199,32 @@ def _orthogonal(m):
     return a @ b
 
 
+def _rigid_owner(physics, target):
+    while target and not target.IsPseudoRoot():
+        if target.HasAPI(physics.RigidBodyAPI):
+            return target.GetPath()
+        target = target.GetParent()
+    return None
+
+
+def _joint_targets(physics, stage, prims):
+    for prim in prims:
+        if prim.IsA(physics.Joint):
+            joint = physics.Joint(prim)
+            if joint.GetJointEnabledAttr().Get():
+                for rel in (joint.GetBody0Rel(), joint.GetBody1Rel()):
+                    for path in rel.GetForwardedTargets():
+                        target = stage.GetPrimAtPath(path)
+                        yield target, _rigid_owner(physics, target)
+
+
+def _reflected_rotation(Gf, matrix):
+    # UsdPhysics factors an improper transform into three negative scales
+    # and a proper rotation. SVD's single-axis sign correction differs by
+    # half a turn, which is not part of the authored joint's localRot.
+    return Gf.Transform(matrix).GetRotation() if matrix.GetDeterminant3() < 0 else None
+
+
 class _Reader:
     def __init__(self, f, stage, Gf, Usd, g, p, s, subtree, articulation, joint_collision):
         self.f, self.stage, self.Gf, self.g, self.p, self.s = f, stage, Gf, g, p, s
@@ -327,16 +354,21 @@ class _Reader:
         if self.articulations:
             self.f.add("info", "USD_ARTICULATION_ROOTS", f"resolved {len(self.articulations)} USD articulation root declaration(s)",
                        Location(str(sorted(self.articulations)[0])), "IR groups the stage's rigid links under a single world root.")
-        # A fixed link can be a joint endpoint without a rigid-body schema.
-        for prim in self.prims:
-            if prim.IsA(p.Joint):
-                j = p.Joint(prim)
-                if not j.GetJointEnabledAttr().Get():
-                    continue
-                for path in (*j.GetBody0Rel().GetForwardedTargets(), *j.GetBody1Rel().GetForwardedTargets()):
-                    target = self.stage.GetPrimAtPath(path)
-                    if target and target.IsA(g.Xformable) and path not in self.link_names and not self.rigid_owner(target):
-                        self.add_link(target, names)
+        reflected_endpoints = set()
+        for target, owner in _joint_targets(p, self.stage, self.prims):
+            if owner is None:
+                # A fixed link can be a joint endpoint without a rigid-body schema.
+                if target and target.IsA(g.Xformable):
+                    self.add_link(target, names)
+            elif owner in self.frames and owner not in reflected_endpoints:
+                body = self.stage.GetPrimAtPath(owner)
+                rot = _reflected_rotation(self.Gf, self.transforms.GetLocalToWorldTransform(body))
+                if rot is not None:
+                    # Leave native affine intact: geom() and local_linear()
+                    # bake residual reflection/scale into vertices and COM.
+                    basis = np.asarray(self.Gf.Matrix3d(rot)).T
+                    self.frames[owner][:3, :3] = self.to_si[:3, :3] @ basis / self.m
+                    reflected_endpoints.add(owner)
         for prim in self.prims:
             if prim.IsA(g.Gprim):
                 self.geom(prim)
@@ -406,8 +438,9 @@ class _Reader:
         keyframes, default_keyframe = self.keyframes(root, ordered)
         # The current importer rejects bad scalar ranges; valid inputs retain
         # their earlier provenance version if the generated IR is unchanged.
-        if not self.has_mesh_texture_edits:
-            version = (USDImporter._with_friction_hold if any(j.friction_hold for j in ordered) else
+        if not reflected_endpoints:
+            version = (USDImporter._with_mesh_texture_edits if self.has_mesh_texture_edits else
+                       USDImporter._with_friction_hold if any(j.friction_hold for j in ordered) else
                        USDImporter._with_subset_only_bindings if self.has_subset_only_bindings else
                        USDImporter._with_extended_textures if self.has_extended_textures else
                        USDImporter._with_zero_area_subset_face if self.has_zero_area_subset_face else
@@ -1222,20 +1255,13 @@ class _Reader:
                            alpha_mode="blend" if alpha < 1. or transparent else "opaque", opacity_texture=transparent,
                            source=self.f.source(loc))
 
-    def rigid_owner(self, target):
-        while target and not target.IsPseudoRoot():
-            if target.HasAPI(self.p.RigidBodyAPI):
-                return target.GetPath()
-            target = target.GetParent()
-        return None
-
     def endpoint(self, prim, rel):
         paths = rel.GetForwardedTargets()
         if not paths and not rel.GetTargets():
             return self.world, self.world
         if len(paths) == 1:
             target, = paths
-            owner = self.rigid_owner(self.stage.GetPrimAtPath(target)) or target
+            owner = _rigid_owner(self.p, self.stage.GetPrimAtPath(target)) or target
             if owner in self.link_names:
                 return owner, target
         self.f.add("error", "UNKNOWN_REFERENCE", f"invalid body target(s) {list(map(str, paths))}", _loc(prim),

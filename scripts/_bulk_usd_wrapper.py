@@ -6,7 +6,7 @@ import numpy as np
 from pxr import Gf, Usd, UsdGeom as Geom, UsdPhysics as Physics, UsdShade
 
 from unienv_sim.assets._kinematics import quaternion, tensor
-from unienv_sim.assets.importers.usd import _orthogonal, read_stage
+from unienv_sim.assets.importers.usd import _joint_targets, _orthogonal, _reflected_rotation, read_stage
 from unienv_sim.assets.repair import inertia_from_collisions
 from unienv_sim.physics.materials import material_class
 from unienv_sim_assets.overlap import apply_home_overlap_filters
@@ -236,10 +236,13 @@ def _repair_artvip_joints(stage):
         children.add(child)
         frames = []
         for i, path in enumerate((parent, child)):
-            matrix = cache.GetLocalToWorldTransform(stage.GetPrimAtPath(path))
+            body = stage.GetPrimAtPath(path)
+            matrix = cache.GetLocalToWorldTransform(body)
             # Scale belongs in the point transform, not in the rotation.
-            basis = _orthogonal(np.asarray(matrix)[:3, :3])
-            rotation = Gf.Matrix3d(basis).ExtractRotation().GetQuat()
+            body_rot = _reflected_rotation(Gf, matrix) if body.HasAPI(Physics.RigidBodyAPI) else None
+            if body_rot is None:
+                body_rot = Gf.Matrix3d(_orthogonal(np.asarray(matrix)[:3, :3])).ExtractRotation()
+            rotation = body_rot.GetQuat()
             pos = getattr(joint, f'GetLocalPos{i}Attr')().Get()
             rot = getattr(joint, f'GetLocalRot{i}Attr')().Get()
             frames.append((matrix.Transform(Gf.Vec3d(pos)), (rotation * Gf.Quatd(rot)).GetNormalized(),
@@ -391,6 +394,7 @@ def _physics(stage, path, category, csv_mass=None, placement=None):
     cache = Geom.XformCache()
     meters = Geom.GetStageMetersPerUnit(stage)
     kg = Physics.GetStageKilogramsPerUnit(stage)
+    endpoints = {owner for _, owner in _joint_targets(Physics, stage, stage.Traverse(Usd.TraverseInstanceProxies()))}
     for link in ir.links:
         if link.name not in parts:
             continue
@@ -398,8 +402,10 @@ def _physics(stage, path, category, csv_mass=None, placement=None):
         m, center, inertia = parts[link.name]
         # Undo the importer's scaled link coordinates for the COM only;
         # principal moments are expressed in squared stage length units.
-        linear = np.asarray(cache.GetLocalToWorldTransform(prim))[:3, :3].T * meters
-        local = _orthogonal(linear).T @ linear
+        matrix = cache.GetLocalToWorldTransform(prim)
+        linear = np.asarray(matrix)[:3, :3].T * meters
+        rot = _reflected_rotation(Gf, matrix) if prim.GetPath() in endpoints else None
+        local = (np.asarray(Gf.Matrix3d(rot)) if rot is not None else _orthogonal(linear).T) @ linear
         center = np.linalg.solve(local, center)
         diag, axes = np.linalg.eigh(inertia / (kg * meters**2))
         if min(diag) <= 0:

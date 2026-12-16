@@ -195,3 +195,86 @@ def test_scalar_friction_hold_marker_round_trips(mesh_target, tmp_path, hold):
     reloaded = next(j for j in result.joints if j.name == 'Hinge')
     assert reloaded.friction_hold is hold
     assert reloaded.friction == pytest.approx(.003)
+
+
+def _reflected_stage():
+    pytest.importorskip('pxr.Usd')
+    from pxr import Usd, UsdGeom as G, UsdPhysics as P
+
+    stage = Usd.Stage.CreateInMemory()
+    G.SetStageMetersPerUnit(stage, 1.)
+    G.SetStageUpAxis(stage, 'Z')
+    stage.SetDefaultPrim(G.Xform.Define(stage, '/Tool').GetPrim())
+    child = G.Xform.Define(stage, '/Tool/Child')
+    child.AddTranslateOp().Set((1., 2., 3.))
+    child.AddScaleOp().Set((-1., 1., 1.))
+    P.RigidBodyAPI.Apply(child.GetPrim())
+    mass = P.MassAPI.Apply(child.GetPrim())
+    mass.CreateMassAttr(1.)
+    mass.CreateCenterOfMassAttr((.25, .5, .125))
+    mass.CreateDiagonalInertiaAttr((1., 2., 2.))
+    mesh = G.Mesh.Define(stage, '/Tool/Child/Tetra')
+    mesh.CreatePointsAttr([(0, 0, 0), (1, 0, 0), (0, 2, 0), (0, 0, .5)])
+    mesh.CreateFaceVertexCountsAttr([3] * 4)
+    mesh.CreateFaceVertexIndicesAttr([0, 2, 1, 0, 1, 3, 0, 3, 2, 1, 2, 3])
+    mesh.CreateSubdivisionSchemeAttr('none')
+    P.CollisionAPI.Apply(mesh.GetPrim())
+    P.MeshCollisionAPI.Apply(mesh.GetPrim()).CreateApproximationAttr('convexHull')
+    return stage
+
+
+def test_reflected_revolute_body_matches_usd_at_home_and_after_quarter_turn():
+    from unienv_sim.assets._kinematics import matrix
+    from unienv_sim.assets.importers.usd import read_stage
+    from unienv_sim.state.kinematics import link_pose_map
+
+    stage = _reflected_stage()
+    from pxr import Gf, UsdGeom as G, UsdPhysics as P
+
+    P.RigidBodyAPI.Apply(G.Xform.Define(stage, '/Tool/Parent').GetPrim())
+    hinge = P.RevoluteJoint.Define(stage, '/Tool/Hinge')
+    hinge.CreateAxisAttr('Z')
+    hinge.CreateBody0Rel().SetTargets(['/Tool/Parent'])
+    hinge.CreateBody1Rel().SetTargets(['/Tool/Child'])
+    hinge.CreateLocalPos0Attr((.5, 2., 3.))
+    hinge.CreateLocalPos1Attr((.5, 0., 0.))
+    # A reflection of X is a half-turn around X with all three scales negative.
+    hinge.CreateLocalRot1Attr(Gf.Quatf(0, 1, 0, 0))
+    ir = read_stage(stage)
+    assert ir.provenance.importer_version == '33'
+    joint = next(j for j in ir.joints if j.name == 'Hinge')
+    assert abs(joint.default_position) < 1e-6
+    child = next(link for link in ir.links if link.name == 'Child')
+    home = matrix(link_pose_map(ir)['Child'])
+    anchor = np.diag([1., -1., -1., 1.])
+    anchor[:3, 3] = joint.pivot
+    expected = np.eye(4)
+    expected[:3, 3] = (.5, 2., 3.)
+    np.testing.assert_allclose(home @ anchor, expected, atol=1e-6)
+    np.testing.assert_allclose(home @ [*child.inertial.com, 1], [.75, 2.5, 3.125, 1], atol=1e-6)
+    turn = matrix(link_pose_map(ir, {'Hinge': np.pi/2})['Child'])
+    vertices = np.array([[1., 2., 3.], [0., 2., 3.], [1., 4., 3.], [1., 2., 3.5]])
+    spun = np.array([[.5, 2.5, 3.], [.5, 1.5, 3.], [-1.5, 2.5, 3.], [.5, 2.5, 3.5]])
+    for geom in (child.visuals[0], child.collisions[0]):
+        for pose, points in ((home, vertices), (turn, spun)):
+            world = pose @ matrix(geom.origin)
+            actual = np.asarray(geom.geometry.vertices) @ world[:3, :3].T + world[:3, 3]
+            np.testing.assert_allclose(actual, points, atol=1e-6)
+
+
+@pytest.mark.parametrize('disabled_joint', [False, True])
+def test_isolated_reflection_keeps_previous_ir(monkeypatch, disabled_joint):
+    from unienv_sim.assets._resources import _ir_document
+    from unienv_sim.assets.importers import usd
+
+    stage = _reflected_stage()
+    if disabled_joint:
+        from pxr import UsdPhysics as P
+        hinge = P.RevoluteJoint.Define(stage, '/Tool/Hinge')
+        hinge.CreateBody1Rel().SetTargets(['/Tool/Child'])
+        hinge.CreateJointEnabledAttr(False)
+
+    ir = usd.read_stage(stage)
+    assert ir.provenance.importer_version == '19'
+    monkeypatch.setattr(usd, '_reflected_rotation', lambda *_: None)
+    assert _ir_document(usd.read_stage(stage)) == _ir_document(ir)

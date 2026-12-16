@@ -732,6 +732,17 @@ def test_artvip_child_frame_from_parent_pivot():
     assert not _repair_artvip_joints(stage)
 
 
+def test_artvip_reflected_joint_still_repairs_small_residual():
+    stage, hinge, door = _two_bodies(3.)
+    door.AddScaleOp().Set((-1., 1., 1.))
+    hinge.CreateLocalRot1Attr(Gf.Quatf(0, 1, 0, 0))
+    pose = door.GetLocalTransformation()
+    report = _repair_artvip_joints(stage)
+    assert report['joint_anchor_corrections'][0].endswith('source mismatch 3 mm / 1°')
+    assert door.GetLocalTransformation() == pose
+    assert not _repair_artvip_joints(stage)
+
+
 def test_artvip_large_gap_refused():
     stage, hinge, _ = _two_bodies(12.)
     with pytest.raises(ValueError, match='joint anchor gap'):
