@@ -1332,6 +1332,18 @@
       "sha256": "a7f30e12cf25999bf1e9a4d69ef4c3317c5820b74f13abc21362b6a456e62acd",
       "size": 311180
     },
+    "Articulated_objects/household_items/toolbox/drawer_kit_3/model_drawer_kit_3.usd": {
+      "sha256": "02c6efc030e62f971b706994c44dfdf92348bdc636f03a2e239852bf19b3bf3a",
+      "size": 25797156
+    },
+    "Articulated_objects/household_items/toolbox/drawer_kit_3/resource/material.usd": {
+      "sha256": "c5ded2b57bf72900ddd8d32a6876c8a59ade6ea5c93777b58b3e4211742d3196",
+      "size": 1537
+    },
+    "Articulated_objects/household_items/toolbox/drawer_kit_3/resource/v_0/link_default_0.usd": {
+      "sha256": "bd7535b670ba9c7407b2478db8a2d69c36493a30e61acc24837a0acbed143328",
+      "size": 28350790
+    },
     "Articulated_objects/household_items/toolbox/drawer_kit_5/model_drawer_kit_5.usd": {
       "sha256": "e1601f31829e68195cb702286244d4216bf96dd53d0eb126614bf02d6094eda4",
       "size": 145220

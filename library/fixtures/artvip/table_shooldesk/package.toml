@@ -1,0 +1,74 @@
+id = "fixtures/artvip/table_shooldesk"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_shoolDesk.usd" = "intake:fixtures/artvip/table_shooldesk/source/model_shoolDesk.usd"
+"source/resource/img/2d8335fb6f80124b8b827f1e46cce2e0.png" = "intake:fixtures/artvip/table_shooldesk/source/resource/img/2d8335fb6f80124b8b827f1e46cce2e0.png"
+"source/resource/img/678cfe0809ef5935996568aaa49d92e5.png" = "intake:fixtures/artvip/table_shooldesk/source/resource/img/678cfe0809ef5935996568aaa49d92e5.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/table_shooldesk/source/resource/material.usd"
+"source/resource/v_69323/link_0_0.usd" = "intake:fixtures/artvip/table_shooldesk/source/resource/v_69323/link_0_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP table_shooldesk, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Wrapper edits: duplicate joint names made unique. Original visual geometry retained. CoACD timeout on root/E_bady_1/E_bookcase_6/P_1ee8999a7fe63231; retried on a 1952-face decimated copy. CoACD timeout on root/E_bady_1/E_bookcase_6/P_1ee8999a7fe63231; replaced by a single convex hull. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 1. Source SDF collider replaced by 81 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/table/ShoolDesk"
+source_id = "table_shooldesk"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "77d7f006543c2d489b420f580be8d1018837c68ce8cfdec6f602d0eb2853767f"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+articulation_root = "articulation root authored on root/E_bady_1"
+budget_notes = ["CoACD timeout on root/E_bady_1/E_bookcase_6/P_1ee8999a7fe63231; retried on a 1952-face decimated copy", "CoACD timeout on root/E_bady_1/E_bookcase_6/P_1ee8999a7fe63231; replaced by a single convex hull"]
+budget_hulls = ["root/E_bady_1/E_bookcase_6/P_1ee8999a7fe63231"]
+convex_shortcuts = 1
+disabled_colliders = ["root/E_bady_1/E_bookcase_6/P_1ee8999a7fe63231", "root/E_Uppercabinetdoor_19/P_98d11d5d9888ab21", "root/E_Uppercabinetdoor_19/E_cabinetdoor_21/P_f6f8b7f837448b21", "root/E_Uppercabinetdoor_19/E_cabinetdoor_22/P_201aa8d5e5005d02", "root/E_Uppercabinetdoor_19/E_RightDoors_42/P_538247fac0449882", "root/E_Bookcasedrawer_2/P_198f3719fa8ee5f0", "root/E_Smalldrawers_23/P_3df65a1e4b4571f0", "root/E_Smalldrawers_23/E_drawer_24/P_21e6778801bd95f0", "root/E_Lowercabinetdoor_25/P_444dbeccb3a4eee0", "root/E_Lowercabinetdoor_25/E_Doors_26/P_32537b305064eee0"]
+
+[attribution.renamed_joints]
+"root/E_Bookcasedrawer_2/PrismaticJoint" = "E_Bookcasedrawer_2_PrismaticJoint"
+"root/E_Lowercabinetdoor_25/RevoluteJoint" = "E_Lowercabinetdoor_25_RevoluteJoint"
+"root/E_Smalldrawers_23/PrismaticJoint" = "E_Smalldrawers_23_PrismaticJoint"
+"root/E_Uppercabinetdoor_19/RevoluteJoint" = "E_Uppercabinetdoor_19_RevoluteJoint"
+
+[attribution.physics]
+mass_kg = 150.0
+unclamped_kg = 666.2119717563615
+mass_distribution = "Integrated solid collider volumes; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "CoACD timeout on root/E_bady_1/E_bookcase_6/P_1ee8999a7fe63231; retried on a 1952-face decimated copy. CoACD timeout on root/E_bady_1/E_bookcase_6/P_1ee8999a7fe63231; replaced by a single convex hull. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 1. Source SDF collider replaced by 81 CoACD convex pieces"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid wood, clamped to table range [2, 150] kg"
+
+[metadata]
+noun = "school desk"
+language_annotations = ["school desk", "A wooden school desk with a tall bookcase above the writing surface and a drawer unit on the right."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A wooden school desk with a tall bookcase above the writing surface and a drawer unit on the right."

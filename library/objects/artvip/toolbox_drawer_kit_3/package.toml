@@ -1,0 +1,70 @@
+id = "objects/artvip/toolbox_drawer_kit_3"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_drawer_kit_3.usd" = "intake:objects/artvip/toolbox_drawer_kit_3/source/model_drawer_kit_3.usd"
+"source/resource/material.usd" = "intake:objects/artvip/toolbox_drawer_kit_3/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:objects/artvip/toolbox_drawer_kit_3/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP toolbox_drawer_kit_3, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. CoACD SIGSEGV on root/E_body_1/E_Component12_5/P_bc002c041486d46a; retried on a 7284-face decimated copy. CoACD SIGSEGV on root/E_body_1/E_Component7_7/P_61cbb6fbb40c746a; retried on a 6020-face decimated copy. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 4. Source SDF collider replaced by 203 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/toolbox/drawer_kit_3"
+source_id = "toolbox_drawer_kit_3"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_drawer_kit_3.usd"]
+scripts_removed = []
+original_sha256 = "02c6efc030e62f971b706994c44dfdf92348bdc636f03a2e239852bf19b3bf3a"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 5
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Tinted_Glass_R75.outputs:mdl:displacement", "root/materials/Tinted_Glass_R75.outputs:mdl:surface", "root/materials/Tinted_Glass_R75.outputs:mdl:volume"]
+convex_shortcuts = 4
+budget_notes = ["CoACD SIGSEGV on root/E_body_1/E_Component12_5/P_bc002c041486d46a; retried on a 7284-face decimated copy", "CoACD SIGSEGV on root/E_body_1/E_Component7_7/P_61cbb6fbb40c746a; retried on a 6020-face decimated copy"]
+disabled_colliders = ["root/E_body_1/E_Component13_10/P_19df1adb1fdf46a", "root/E_body_1/E_Component15_11/P_5a474bc49c88257a", "root/E_body_1/E_Component16_12/P_a77e32e4f90bcd7a", "root/E_body_1/E_Component6_13/P_f527c9f66f0fcd7a", "root/E_body_1/E_Component22_14/P_ae2a937146206d7a", "root/E_body_1/E_Component22_14/P_e3908b96e6a14d7a", "root/E_body_1/E_Component_2/P_8916ac9b4ccd1b64", "root/E_body_1/E_Component21_3/P_c6e0ea5c9fcf1064", "root/E_body_1/E_Component14_4/P_82bc75e5126e1b64", "root/E_body_1/E_Component12_5/P_bc002c041486d46a", "root/E_body_1/E_Component9_6/P_34ff035876b1f46a", "root/E_body_1/E_Component7_7/P_61cbb6fbb40c746a", "root/E_body_1/E_Component10_8/P_9b44eebe5d10546a", "root/E_body_1/E_Component11_9/P_575e1a1b5e26f46a", "root/E_door_15/E_Component8_16/P_a1c51b5feebb1d7a", "root/E_door_15/E_Component3_17/P_492ef634a612dd7a", "root/E_door_15/E_Component5_18/P_59e51552315ae688", "root/E_drawer_1_19/E_Component18_20/P_81fca9e487082688", "root/E_drawer_1_19/E_Component20_21/P_815b633febd1a688", "root/E_drawer_2_22/E_Component20_23/P_18377396f4594288", "root/E_drawer_2_22/E_Component18_24/P_2d91a37a10d1a688", "root/E_drawer_3_25/E_Component20_26/P_42eaae99e9fda688", "root/E_drawer_3_25/E_Component18_27/P_35f79c7fbd397f95", "root/E_drawer_4_28/E_Component18_29/P_cd38f457bdfd7f95", "root/E_drawer_4_28/E_Component20_30/P_562c83cda3e5e695"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Glass/Tinted_Glass_R75.mdl"]
+original_layer_sha256 = ["02c6efc030e62f971b706994c44dfdf92348bdc636f03a2e239852bf19b3bf3a"]
+
+[attribution.mdl_preview_from]
+"root/materials/Tinted_Glass_R75" = "preset:Tinted_Glass_R75"
+
+[attribution.physics]
+mass_kg = 9.224151260582001
+unclamped_kg = 9.224151260582001
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 3 link pairs whose collision solids intersect at the rest pose: [('E_drawer_1_19', 'E_drawer_2_22'), ('E_drawer_2_22', 'E_drawer_3_25'), ('E_drawer_3_25', 'E_drawer_4_28')]. These parts may pass through each other when moved."
+collision_basis = "CoACD SIGSEGV on root/E_body_1/E_Component12_5/P_bc002c041486d46a; retried on a 7284-face decimated copy. CoACD SIGSEGV on root/E_body_1/E_Component7_7/P_61cbb6fbb40c746a; retried on a 6020-face decimated copy. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 4. Source SDF collider replaced by 203 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to toolbox range [0.2, 12] kg"
+
+[metadata]
+noun = "toolbox"
+language_annotations = ["toolbox", "A pale green toolbox with stacked drawers, recessed side handles and a shallow tray on top."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A pale green toolbox with stacked drawers, recessed side handles and a shallow tray on top."

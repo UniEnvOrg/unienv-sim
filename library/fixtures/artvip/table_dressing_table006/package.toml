@@ -1,0 +1,74 @@
+id = "fixtures/artvip/table_dressing_table006"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_dressing_table_006.usd" = "intake:fixtures/artvip/table_dressing_table006/source/model_dressing_table_006.usd"
+"source/resource/img/daef1561ce47ae449f083adc37104044.png" = "intake:fixtures/artvip/table_dressing_table006/source/resource/img/daef1561ce47ae449f083adc37104044.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/table_dressing_table006/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/table_dressing_table006/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP table_dressing_table006, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. CoACD timeout on root/E_table_1/E_f7405_11/P_f17ab7831449e0b4; retried on a 15598-face decimated copy. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 8. Source SDF collider replaced by 122 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece). Collision hulls under mirrored bodies are authored with a compensating point reflection so every simulator sees positive shape scale; world geometry unchanged."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/table/dressing%20table006"
+source_id = "table_dressing_table006"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "57f862f6f51d49d0827c96bb16ecb187242ee0a6c09693ff2eae5bf86939c05a"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 5
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+convex_shortcuts = 8
+budget_notes = ["CoACD timeout on root/E_table_1/E_f7405_11/P_f17ab7831449e0b4; retried on a 15598-face decimated copy"]
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+collider_reflection_compensated = ["root/E_door_18/UniEnvConvex_0065"]
+disabled_colliders = ["root/E_table_1/E_tabletop1_10/P_18f084a5e74560f4", "root/E_table_1/E_f7405_11/P_f17ab7831449e0b4", "root/E_table_1/E_cabinet_2/E_Group_3/P_153d028967c550f4", "root/E_table_1/E_cabinet_2/E_shelf_4/P_cda6acd7ade550f4", "root/E_table_1/E_cabinet_2/E_tabletop_5/P_8959143f44fa50f4", "root/E_table_1/E_f7410_6/P_b9c913a1639650f4", "root/E_table_1/E_f7406_8/P_455a797863bd50f4", "root/E_table_1/E_f7427_9/P_fdae8a7ee0ad40f4", "root/E_drawer_12/E_Group_13/P_661668b613d950f4", "root/E_drawer_12/E_handle_14/P_d841d6e4096aaa02", "root/E_drawer_12/E_handle_14/P_50ba253982e52a02", "root/E_drawer_12/E_handle_14/P_724901938d969e02", "root/E_drawer_15/E_Group_16/P_4c0ca6e314292a02", "root/E_drawer_15/E_handle_17/P_d755d4df58652a02", "root/E_drawer_15/E_handle_17/P_d0065516bb452a02", "root/E_drawer_15/E_handle_17/P_4a156b7b9dc42a02", "root/E_door_18/P_e4682244ace52a02", "root/E_door_19/P_c460415c78f80202", "root/E_door_1_20/P_de4e20b8bb92a02", "root/E_door_1_20/P_a08891f08295bcc2", "root/E_mirror_21/E_com_22/P_ca7091c41d6eaa02", "root/E_mirror_21/E_com_23/P_60273b044367aa02", "root/E_mirror_21/E_com_24/P_cc8278dc45dfca02", "root/E_mirror_21/E_com_24/P_f50efdb009592a02", "root/E_mirror_21/E_com_24/P_53e6a508f2a72a02"]
+reflected_colliders = ["root/E_table_1/E_f7427_9/P_fdae8a7ee0ad40f4"]
+planar_colliders = ["root/E_door_1_20/P_a08891f08295bcc2"]
+
+[attribution.physics]
+mass_kg = 80.55672479454462
+unclamped_kg = 80.55672479454462
+mass_distribution = "Integrated solid collider volumes; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('E_drawer_12', 'E_drawer_15')]. These parts may pass through each other when moved."
+collision_basis = "CoACD timeout on root/E_table_1/E_f7405_11/P_f17ab7831449e0b4; retried on a 15598-face decimated copy. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 8. Source SDF collider replaced by 122 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (1 convex piece). Collision hulls under mirrored bodies are authored with a compensating point reflection so every simulator sees positive shape scale; world geometry unchanged"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid wood, clamped to table range [2, 150] kg"
+
+[metadata]
+noun = "dressing table"
+language_annotations = ["dressing table", "A dressing table with a round wall mirror and a low cabinet on the right. The wall is not included."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A dressing table with a round wall mirror and a low cabinet on the right. The wall is not included."

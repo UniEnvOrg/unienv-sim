@@ -1,0 +1,3 @@
+ArtVIP range_hood_extractor_002, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Original visual geometry retained. CoACD SIGSEGV on root/E_button2_3/P_17ff9e61105648f6; retried on a 184-face decimated copy. CoACD SIGSEGV on root/E_button4_5/P_4a59af5d34aab201; retried on a 160-face decimated copy. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 5. Source SDF collider replaced by 107 CoACD convex pieces.
+Source: https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/range_hood/extractor_002
+See LICENSE.

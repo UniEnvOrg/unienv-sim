@@ -1,0 +1,69 @@
+id = "fixtures/artvip/table_dressing_table009"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_dressing_table_009.usd" = "intake:fixtures/artvip/table_dressing_table009/source/model_dressing_table_009.usd"
+"source/resource/img/5df84f74e118b81fe1bb48b7990473a9.png" = "intake:fixtures/artvip/table_dressing_table009/source/resource/img/5df84f74e118b81fe1bb48b7990473a9.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/table_dressing_table009/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/table_dressing_table009/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP table_dressing_table009, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. 1 loose part groups welded to the main body at their authored pose (E_table_9): E_mirror_51 (mirror). Payload items are not separable in this package. Collisions between welded E_mirror_51 and the other bodies of its welded island filtered, as for one rigid part. Original visual geometry retained. CoACD timeout on root/E_table_9/E_f7477_15/P_23851fd772cc49ff; retried on a 15598-face decimated copy. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 1. Source SDF collider replaced by 73 CoACD convex pieces. Collision hulls under mirrored bodies are authored with a compensating point reflection so every simulator sees positive shape scale; world geometry unchanged. 3 source convex-hull colliders replaced by exact compensated copies; the source meshes remain visual-only: root/E_door_1_5/E_handle_6/P_e86898df511e1bff, root/E_door_1_5/E_leaf_7/P_6c61cf356b7879ff, root/E_door_1_5/E_leaf_1_8/P_ded7511e93cc49ff."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/table/dressing%20table009"
+source_id = "table_dressing_table009"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "6c7aa28a8670c4ae4606c3e0b6cb49fd2497440777579ed9248fb45477935dcd"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 10
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+assembly_notes = ["1 loose part groups welded to the main body at their authored pose (E_table_9): E_mirror_51 (mirror). Payload items are not separable in this package.", "Collisions between welded E_mirror_51 and the other bodies of its welded island filtered, as for one rigid part"]
+convex_shortcuts = 1
+budget_notes = ["CoACD timeout on root/E_table_9/E_f7477_15/P_23851fd772cc49ff; retried on a 15598-face decimated copy"]
+collider_reflection_compensated = ["root/E_door_1_5/E_handle_6/UniEnvCompensated_P_e86898df511e1bff", "root/E_door_1_5/E_leaf_7/UniEnvCompensated_P_6c61cf356b7879ff", "root/E_door_1_5/E_leaf_1_8/UniEnvCompensated_P_ded7511e93cc49ff"]
+compensated_source_colliders = ["root/E_door_1_5/E_handle_6/P_e86898df511e1bff", "root/E_door_1_5/E_leaf_7/P_6c61cf356b7879ff", "root/E_door_1_5/E_leaf_1_8/P_ded7511e93cc49ff"]
+disabled_colliders = ["root/E_drawer_1/E_com_1_3/P_90d265d2d08849ff", "root/E_table_9/E_f7475_10/P_875fc055994459ff", "root/E_table_9/E_f7481_13/P_1a6876b38cc49ff", "root/E_table_9/E_f7531_14/P_20ba427d2e67f9ff", "root/E_table_9/E_f7477_15/P_23851fd772cc49ff", "root/E_table_9/E_f7476_16/P_3cbd0fce05e449ff", "root/E_table_9/E_f7476_16/P_880a4dbbb79c09ff", "root/E_drawer_19/E_com_1_21/P_1d10174df10a71ff", "root/E_drawer_27/E_com_1_29/P_be9251fb3b4bb799", "root/E_drawer_31/E_com_1_33/P_95159cd1e7e2e99", "root/E_drawer_35/E_com_1_37/P_a6668b0afb8c3699", "root/E_drawer_1_39/E_com_1_41/P_fa7e36342bec3699", "root/E_drawer_1_43/E_com_1_45/P_4cf4921ab7cd0336", "root/E_drawer_1_47/E_com_1_49/P_53b35f0694e15336", "root/E_door_1_5/E_handle_6/P_e86898df511e1bff", "root/E_door_1_5/E_leaf_7/P_6c61cf356b7879ff", "root/E_door_1_5/E_leaf_1_8/P_ded7511e93cc49ff"]
+reflected_colliders = ["root/E_table_9/E_f7475_10/P_875fc055994459ff"]
+
+[attribution.physics]
+mass_kg = 95.91736463698416
+unclamped_kg = 95.91736463698416
+mass_distribution = "Integrated solid collider volumes; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 1 link pairs whose collision solids intersect at the rest pose: [('E_door_1_23', 'E_door_1_5')]. These parts may pass through each other when moved."
+collision_basis = "CoACD timeout on root/E_table_9/E_f7477_15/P_23851fd772cc49ff; retried on a 15598-face decimated copy. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 1. Source SDF collider replaced by 73 CoACD convex pieces. Collision hulls under mirrored bodies are authored with a compensating point reflection so every simulator sees positive shape scale; world geometry unchanged. 3 source convex-hull colliders replaced by exact compensated copies; the source meshes remain visual-only: root/E_door_1_5/E_handle_6/P_e86898df511e1bff, root/E_door_1_5/E_leaf_7/P_6c61cf356b7879ff, root/E_door_1_5/E_leaf_1_8/P_ded7511e93cc49ff"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid wood, clamped to table range [2, 150] kg"
+
+[metadata]
+noun = "dressing table"
+language_annotations = ["dressing table", "A wood-toned dressing table with drawers, a round mirror fixed above the top and a low side cabinet with rounded door panels."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A wood-toned dressing table with drawers, a round mirror fixed above the top and a low side cabinet with rounded door panels."
