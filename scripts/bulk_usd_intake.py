@@ -66,6 +66,7 @@ def author(directory, package, name, family, category, source, frame, review):
     edits, physics = normalize(source.root, directory / 'asset.usda', category, thor=thor, up=up, yaw=yaw,
                                mdl_assets=source.mdl_assets)
     origins = edits.pop('mdl_preview_from', {})
+    renamed = edits.pop('renamed_joints', {})
     mass_method = 'shell' if category['shell'] else 'solid'
     physics.update(author='UniEnv', mass_basis=f"bulk estimate: {mass_method} {category['material']}, "
                    f"clamped to {family} range {category['mass_kg_range']} kg")
@@ -100,6 +101,8 @@ def author(directory, package, name, family, category, source, frame, review):
         terms = 'See LICENSE.'
     text += ('UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, '
              'inertia and dry contact. ')
+    if renamed:
+        text += 'Wrapper edits: duplicate joint names made unique. '
     if 'disabled_colliders' in edits:
         text += 'Original visual geometry retained. ' + physics['collision_basis'] + '.'
     else:
@@ -133,10 +136,11 @@ def author(directory, package, name, family, category, source, frame, review):
         'sources': {'*': 'asset.usda'}, 'frame': dict(up='+z', front='+x', origin='base'),
         'files': files, 'licenses': {'**': license_id}, 'attribution': attribution,
         **({'attribution.mdl_preview_from': origins} if origins else {}),
+        **({'attribution.renamed_joints': renamed} if renamed else {}),
         'attribution.physics': physics, 'metadata': dict(noun=noun, language_annotations=annotations),
         'metadata.language_provenance': provenance,
     })
-    return origins
+    return {k: v for k, v in (('mdl_preview_from', origins), ('renamed_joints', renamed)) if v}
 
 
 def prepare(collection, ids, out, pins=None, reviews=None):
@@ -175,10 +179,8 @@ def prepare(collection, ids, out, pins=None, reviews=None):
                 if collection == 'artvip':
                     from pxr import Usd
                     row['reflected_sites'] = reflected_sites(Usd.Stage.Open(str(source.root)))
-                origins = author(directory, package, raw_name, family, category, source, frames.get(name, {}),
-                                 reviews[name] if reviews is not None else None)
-                if origins:
-                    row['mdl_preview_from'] = origins
+                row.update(author(directory, package, raw_name, family, category, source, frames.get(name, {}),
+                                  reviews[name] if reviews is not None else None))
                 target.parent.mkdir(parents=True, exist_ok=True)
                 intake.mkdir(parents=True)
                 (directory / 'source').rename(intake / 'source')

@@ -299,6 +299,37 @@ def _physics(stage, path, category):
     return result
 
 
+def _unique_joint_names(stage):
+    # Native Isaac DOF names are USD basenames, even across different bodies.
+    groups = defaultdict(list)
+    for prim in stage.Traverse():
+        if prim.IsA(Physics.Joint):
+            groups[prim.GetName()].append(prim.GetPath())
+    reserved = set(groups)
+    renamed = {}
+    for path in sorted(path for paths in groups.values() if len(paths) > 1 for path in paths):
+        joint = stage.GetPrimAtPath(path)
+        parent = path.GetParentPath()
+        stem = f'{parent.name}_{path.name}'
+        name, suffix = stem, 2
+        while name in reserved or stage.GetPrimAtPath(parent.AppendChild(name)):
+            name = f'{stem}_{suffix}'
+            suffix += 1
+        reserved.add(name)
+        copy = stage.DefinePrim(parent.AppendChild(name), joint.GetTypeName())
+        # Preserve the composed API list (including multiple-apply instances
+        # and schemas unknown to this USD installation), not a single layer.
+        metadata = joint.GetAllAuthoredMetadata()
+        for key in ('apiSchemas', 'customData'):
+            if key in metadata:
+                copy.SetMetadata(key, metadata[key])
+        for prop in joint.GetAuthoredProperties():
+            prop.FlattenTo(copy)
+        joint.SetActive(False)
+        renamed[str(path).removeprefix('/')] = name
+    return renamed
+
+
 def _check_colliders(stage):
     # A nested body's collider cannot stand in for its parent's.
     owners = set()
@@ -328,6 +359,9 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None):
     _stand(stage, up, yaw)
     changes = dict(source_up=up, yaw_deg=yaw, drives_removed=_passive(stage))
     changes.update(_orient_joints(stage, thor))
+    renamed = _unique_joint_names(stage)
+    if renamed:
+        changes['renamed_joints'] = renamed
     count = 0
     if not thor:
         # Record selectors relative to the USD pseudo-root: absolute paths
