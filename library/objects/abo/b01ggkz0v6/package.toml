@@ -1,0 +1,72 @@
+id = "objects/abo/b01ggkz0v6"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b01ggkz0v6/model.obj"
+"material.mtl" = "intake:objects/abo/b01ggkz0v6/material.mtl"
+"texture.png" = "intake:objects/abo/b01ggkz0v6/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b01ggkz0v6/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b01ggkz0v6/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b01ggkz0v6/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b01ggkz0v6/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b01ggkz0v6/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b01ggkz0v6/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b01ggkz0v6/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b01ggkz0v6/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b01ggkz0v6/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b01ggkz0v6/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b01ggkz0v6/collision/hull_09.obj"
+
+[metadata]
+"category" = "tabletop_object"
+"fixed" = false
+"graspable" = true
+"language_annotations" = ["cable", "looped cable with matching rounded plugs", "white looped cable with matching rounded plugs"]
+"mass" = 0.018421507133193352
+"material_class" = "plastic"
+"noun" = "cable"
+"obb" = [[0.0, 0.0, 0.008418176041259691], [0.2401502023329708, 0.08271996998805002, 0.016836352082519383], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.12699873337497378
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["box_gripper_graspable", "electronic_cable", "cable"]
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"variant_of" = "objects/abo/b01ggkyzqm"
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [0, 1, 2, 3, 4, 5, 10, 11, 12, 13, 14, 15, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 28, 30, 31]
+"original_obj_sha256" = "035f330edc6458b189f80a62b44781b3eb7cb4e52c8577574d562d8eb3da58c9"
+"override_reasons" = []
+"scale_basis" = "Scale chosen nearest category prior; listing and scan inconsistent. Choice P, multiplier ×1.183109081; tabletop_object, n=323. Log distances S 0.26103295, L dropped, P 0.092887158. Largest side set to the prior median 0.2401502 m. Uniform scale baked into geometry, collider vertices and offsets, runtime scale stays 1. Same density estimator after uniform scale (mass ×k³, full inertia ×k⁵)."
+"simulation_model" = "Dynamic: 0.018422 kg from 145.6 kg/m³ and uniform effective density over the convex envelope of a non-watertight scan. Explicit COM and inertia tensor are estimates, not measurements. 10 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 100.09%; degenerate pieces may use a local bounding box instead."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/6/B01GGKZ0V6.glb"
+"source_id" = "B01GGKZ0V6"
+"source_sha256" = "f548a5cb6bb6859fa00af533a01ed06403b9148e68d9e788ac856bc6950e44a8"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B01GGKZ0V6: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/6/B01GGKZ0V6.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. Scale chosen nearest category prior; listing and scan inconsistent. Choice P, multiplier ×1.183109081; tabletop_object, n=323. Log distances S 0.26103295, L dropped, P 0.092887158. Largest side set to the prior median 0.2401502 m. Uniform scale baked into geometry, collider vertices and offsets, runtime scale stays 1. Same density estimator after uniform scale (mass ×k³, full inertia ×k⁵)."
+"winding_flipped" = false
+"original_listing" = "Amazon Basics USB Type-C to USB Type-C 2.0 Cable - 0.9 m - White"
+"source_model" = "L6LUC024-CS-R"

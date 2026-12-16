@@ -1,0 +1,61 @@
+id = "objects/abo/b07b4zqxdg"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "none"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b07b4zqxdg/model.obj"
+"material.mtl" = "intake:objects/abo/b07b4zqxdg/material.mtl"
+"texture.png" = "intake:objects/abo/b07b4zqxdg/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b07b4zqxdg/LICENSE-ABO.txt"
+"collision/outline.obj" = "intake:objects/abo/b07b4zqxdg/collision/outline.obj"
+
+[metadata]
+"category" = "rug"
+"fixed" = true
+"graspable" = true
+"language_annotations" = ["runner", "striped runner with a woven texture", "blue gray striped runner with a woven texture"]
+"material_class" = "fabric"
+"noun" = "runner"
+"obb" = [[0.0, 0.0, 0.004767855], [1.73978799, 1.13470918, 0.00953571], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 1.038559961355688
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["box_gripper_graspable", "rug", "runner"]
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/outline.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [0, 1, 2]
+"original_obj_sha256" = "edb2595862137f8318d0e8b86a934105b29f902be76e48e8e4f4c6960c585fe9"
+"override_reasons" = []
+"scale_basis" = "Scale chosen nearest category prior; listing and scan inconsistent. Choice S, multiplier ×1; runner, n=18. Log distances S 0.024765621, L dropped, P 0.29952599."
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Rigid convex footprint extruded over the measured thickness. Edge detail and recesses are simplified."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/G/B07B4ZQXDG.glb"
+"source_id" = "B07B4ZQXDG"
+"source_sha256" = "f126011b8715cceb6c31649475eba232896d914b7091a0d74d8248ae8fac7e77"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B07B4ZQXDG: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/G/B07B4ZQXDG.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. Scale chosen nearest category prior; listing and scan inconsistent. Choice S, multiplier ×1; runner, n=18. Log distances S 0.024765621, L dropped, P 0.29952599."
+"winding_flipped" = false
+"original_listing" = "Amazon Brand – Rivet Contemporary Striated Jute Runner Rug, 7' 6\" x 2' 3\", Aegean Blue"
+"source_model" = "WDN01AGEAB2'3\"X7'6\" _99446010315"

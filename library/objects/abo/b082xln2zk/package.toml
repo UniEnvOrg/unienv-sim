@@ -1,0 +1,76 @@
+id = "objects/abo/b082xln2zk"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "model.xml"
+
+[frame]
+"front" = "+x"
+"origin" = "base"
+"up" = "+z"
+
+[files]
+"model.xml" = "repo:model.xml"
+"DERIVATION.md" = "repo:DERIVATION.md"
+"LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
+"model.obj" = "intake:objects/abo/b082xln2zk/model.obj"
+"material.mtl" = "intake:objects/abo/b082xln2zk/material.mtl"
+"texture.png" = "intake:objects/abo/b082xln2zk/texture.png"
+"LICENSE-ABO.txt" = "intake:objects/abo/b082xln2zk/LICENSE-ABO.txt"
+"collision/hull_00.obj" = "intake:objects/abo/b082xln2zk/collision/hull_00.obj"
+"collision/hull_01.obj" = "intake:objects/abo/b082xln2zk/collision/hull_01.obj"
+"collision/hull_02.obj" = "intake:objects/abo/b082xln2zk/collision/hull_02.obj"
+"collision/hull_03.obj" = "intake:objects/abo/b082xln2zk/collision/hull_03.obj"
+"collision/hull_04.obj" = "intake:objects/abo/b082xln2zk/collision/hull_04.obj"
+"collision/hull_05.obj" = "intake:objects/abo/b082xln2zk/collision/hull_05.obj"
+"collision/hull_06.obj" = "intake:objects/abo/b082xln2zk/collision/hull_06.obj"
+"collision/hull_07.obj" = "intake:objects/abo/b082xln2zk/collision/hull_07.obj"
+"collision/hull_08.obj" = "intake:objects/abo/b082xln2zk/collision/hull_08.obj"
+"collision/hull_09.obj" = "intake:objects/abo/b082xln2zk/collision/hull_09.obj"
+"collision/hull_10.obj" = "intake:objects/abo/b082xln2zk/collision/hull_10.obj"
+"collision/hull_11.obj" = "intake:objects/abo/b082xln2zk/collision/hull_11.obj"
+"collision/hull_12.obj" = "intake:objects/abo/b082xln2zk/collision/hull_12.obj"
+"collision/hull_13.obj" = "intake:objects/abo/b082xln2zk/collision/hull_13.obj"
+"collision/hull_14.obj" = "intake:objects/abo/b082xln2zk/collision/hull_14.obj"
+
+[metadata]
+"category" = "wall_mounted"
+"fixed" = true
+"graspable" = false
+"language_annotations" = ["wall sconce", "wall sconce with a tilted conical shade", "white wall sconce with a tilted conical shade"]
+"material_class" = "mixed"
+"mount" = { "normal" = "-x", "position_m" = [-0.10445383, 0.00016594999999999804, 0.142497915], "surface" = "wall" }
+"noun" = "wall sconce"
+"obb" = [[0.0, 0.0, 0.099502875], [0.20890766, 0.1273319, 0.19900575], [1.0, 0.0, 0.0, 0.0]]
+"radius" = 0.12232724876768626
+"scale" = 1.0
+"standing" = [[0, 0, 0, 1, 0, 0, 0]]
+"tags" = ["light_fixture", "wall_lamps_sconces", "wall_sconce"]
+"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+
+[licenses]
+"model.xml" = "MIT"
+"DERIVATION.md" = "MIT"
+"LICENSE-UNIENV.txt" = "MIT"
+"**" = "CC-BY-4.0"
+
+[attribution]
+"base_color_source" = "ABO glTF base colour and UVs via the legacy converter."
+"flipped_components" = []
+"legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
+"materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Single opaque dielectric estimate for mixed lamp finishes and bulb/shade; no simulated illumination or moving parts.", "roughness" = 0.54 } }
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/hull_00.obj", "collision/hull_01.obj", "collision/hull_02.obj", "collision/hull_03.obj", "collision/hull_04.obj", "collision/hull_05.obj", "collision/hull_06.obj", "collision/hull_07.obj", "collision/hull_08.obj", "collision/hull_09.obj", "collision/hull_10.obj", "collision/hull_11.obj", "collision/hull_12.obj", "collision/hull_13.obj", "collision/hull_14.obj"]
+"notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
+"open_or_nonmanifold_components" = [1, 2, 3, 4, 5, 6, 7, 9, 10, 11]
+"original_obj_sha256" = "ed8a4627c10ed8c30c679816eff19336cc06ef6865c1d9f4e07ae5a6b151e4b4"
+"override_reasons" = []
+"scale_basis" = "Scale evaluated against the category prior; listing and scan inconsistent. Choice S, multiplier ×1; wall sconce, n=18. Log distances S 0.25257222, L dropped, P 0. Visual review: native size kept. Native sconce height agrees with the listing title."
+"simulation_model" = "Fixed object: no free joint, mass or inertia is authored. Mount fixed to the wall; mount.position_m is a local datum on the contact plane and mount.normal (-x) points into the wall. Not a floor-standing object. 15 bounded convex pieces. Connected components subdivided by 2 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and lowermost vertices within 0.65 mm snapped to the visual base. Mount plane and openings checked against the scan. No joint motion."
+"source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/K/B082XLN2ZK.glb"
+"source_id" = "B082XLN2ZK"
+"source_sha256" = "6edffe7cfd467ca77ccf05b834d5b5c70b3a77b427a08c616ee0c75bcaa161b2"
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B082XLN2ZK: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/K/B082XLN2ZK.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. Scale evaluated against the category prior; listing and scan inconsistent. Choice S, multiplier ×1; wall sconce, n=18. Log distances S 0.25257222, L dropped, P 0. Visual review: native size kept. Native sconce height agrees with the listing title."
+"winding_flipped" = false
+"original_listing" = "Amazon Brand – Rivet Scandinavian Wall Sconce, 8\"H, Matte White"
+"source_model" = "ALT190747W"
