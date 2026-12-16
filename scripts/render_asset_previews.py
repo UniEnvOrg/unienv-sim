@@ -97,7 +97,7 @@ from urllib.parse import urlsplit
 
 from unienv_sim.assets import render_realization
 from unienv_sim.assets.manifest import license_labels, package_tier
-from unienv_sim_assets.publish._render_corrections import NATIVE_VISUAL_CORRECTIONS
+from unienv_sim_assets.publish._render_corrections import NATIVE_VISUAL_CORRECTIONS, NESTED_VISUAL_CORRECTIONS, nested_still
 
 
 @dataclass(frozen=True)
@@ -210,6 +210,8 @@ def _transformed_record(record, route):
 
 
 def render_epoch(route: str, kind: str | None = None, *, render_key: str | None = None, transformed=False) -> int:
+    if correction := nested_still(render_key, route):
+        return correction["render_epoch"]
     if route == render_realization.ROUTE and render_key in NATIVE_VISUAL_CORRECTIONS:
         return render_realization.STILL_EPOCH
     epoch = KIND_EPOCHS.get((route, kind), RENDERERS[route].render_epoch)
@@ -471,6 +473,18 @@ def _layout_proof(record):
 def _ready_render(media, ready, key, route, epoch, kind=None):
     if not ready(media):
         return False
+    if correction := nested_still(key, route):
+        # A paired still or a legacy clip is not evidence of this static fix.
+        if epoch <= correction["render_epoch"]:
+            from unienv_sim_assets.publish.ovrtx import _check_still
+
+            if epoch != correction["render_epoch"] or media.name != "still.webp":
+                return False
+            try:
+                _check_still(media, media.with_suffix(".json"), key, expected_route=route)
+            except (OSError, ValueError, TypeError, AttributeError):
+                return False
+            return True
     # Epoch 5 also held simulated GL clips before the sRGB fix. Never reuse
     # their paired still as a static render, even when its epoch matches.
     static_gl = route == "mujoco.gl" and epoch == render_epoch(route, kind, render_key=key)
@@ -988,6 +1002,9 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     kind = package.metadata.get("kind")
     physics = physics or RENDERERS[renderer].physics
     expected = _native_still_source(asset, digest, renderer, animated, physics)
+    correction = {} if animated else nested_still(digest, renderer)
+    if correction and (physics != RENDERERS[renderer].physics or expected is not None):
+        raise ValueError("Nested-visual correction requires the original loaded renderer/physics pair")
     transformed = _transformed_asset(asset, renderer)
     epoch = (_simulated_epoch(renderer, kind, render_key=digest, transformed=transformed) if animated else
              render_realization.STILL_EPOCH if expected is not None else
@@ -1021,6 +1038,8 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
         from _visual_ovrtx import contact_pair_refusal, pid_refusal
 
         refusal = pid_refusal(asset) or contact_pair_refusal(asset, digest)
+    if refusal and correction:
+        raise RuntimeError("A detached fallback cannot prove the nested-visual correction")
     if refusal and expected is not None:
         raise RuntimeError("A detached fallback cannot provide native aligned evidence")
     if refusal:
@@ -1062,10 +1081,11 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
                 render_realization.validate({"content_hash": digest, "physics": physics, "renderer": renderer,
                                              "frames": len(frames), "motion_version": animation_version,
                                              "render_epoch": epoch, **visual}, digest, source=expected)
-            if renderer == OVPHYSX_STILL:
-                if world.backend_name != "ovphysx" or metadata.get("renderer") != renderer or metadata.get("render_api") != "ovrtx":
-                    raise RuntimeError("OvPhysX still requires a loaded OvPhysX world and the native OVRTX renderer")
-                visual = {"render_mode": "loaded", "physics_realized": True, "render_api": metadata["render_api"]}
+            if renderer == OVPHYSX_STILL or correction:
+                if (world.backend_name != RENDERERS[renderer].physics or metadata.get("renderer") != renderer
+                        or metadata.get("render_api") != "ovrtx" or len(frames) != 1):
+                    raise RuntimeError(f"{renderer} still requires loaded physics and the native OVRTX renderer")
+                visual = {"render_mode": "loaded", "physics_realized": True, "render_api": "ovrtx", **correction}
             # The core's own records: the selected rig and every lighting fallback it applied.
             meta_lighting = {"selection": metadata.get("lighting"),
                              "fallbacks": [f for f in metadata.get("fallbacks", []) if "lighting." in json.dumps(f, default=str)]}
@@ -2548,6 +2568,8 @@ def _card(package, sidecar, packages, store, files, stages=None, *, public_previ
                     realized = motion_info
                     found.insert(0, (files_v2, ready))
                     break
+        if route == render_realization.ROUTE and NESTED_VISUAL_CORRECTIONS.get(digest) == OVPHYSX_STILL:
+            found = []  # A competing Newton still cannot stand in for this OvPhysX correction.
         epoch = realized.get("render_epoch", render_epoch(route, meta.get("kind"), render_key=digest))
         hit, ready = next(((f, ready) for f, ready in found
                            if _ready_render(f["still"], ready, digest, route, epoch, meta.get("kind"))),
@@ -2564,6 +2586,8 @@ def _card(package, sidecar, packages, store, files, stages=None, *, public_previ
         note = "" if is_layout else renderer.note
         entry = {"still": (folder / "still.webp").as_posix(), "motion": None, "render_key": digest,
                  "note": note or (_frame_note(receipt) if route in (FRAME, PREVIEW) else _lighting_note(receipt)), **realized}
+        if realized.get("motion_version") != SIMULATED_MOTION_VERSION:
+            entry.update(nested_still(digest, route))
         if route == FRAME and hit["still"].with_suffix(".json").is_file():
             raw = json.loads(hit["still"].with_suffix(".json").read_bytes())
             entry.update(_frame_appearance(raw))
@@ -2716,20 +2740,24 @@ def _readme(api, repo, head, cards) -> str:
     return text
 
 
-def _identity(render_key, route, kind=None, *, transformed=False) -> dict:
+def _identity(render_key, route, kind=None, *, transformed=False, simulated=False) -> dict:
     """What makes two renders of one class interchangeable: the exact package digest (and, for an
     assembled package, its parts' digests), the renderer epoch, the showcase motion and the lighting environment."""
+    correction = {} if simulated else nested_still(render_key, route)
     return {"render_key": render_key, "renderer": route, "render_epoch": render_epoch(
                 route, kind, render_key=render_key, transformed=transformed),
             **(_TEXTURE_PROOF if transformed else {}), **_subset_proof(render_key, route),
             **({"motion_version": MOTION_VERSION} if route != KEYFRAME else {}), "env": _render_environment(kind),
-            **({"motion": False} if route == OVPHYSX_STILL or kind == "layout" else {})}
+            **correction, **({"motion": False} if correction or route == OVPHYSX_STILL or kind == "layout" else {})}
 
 
 def _remote_identity(record, render_key, route, kind, entry):
     """A settled simulated clip wins over a still-only/legacy store view."""
     transformed = _transformed_record(record, route) or _transformed_record(entry, route)
-    result = _identity(render_key, route, kind, transformed=transformed)
+    simulated = (route not in (FRAME, PREVIEW, KEYFRAME, OVPHYSX_STILL)
+                 and (record.get("motion_version") == SIMULATED_MOTION_VERSION
+                      or (entry and entry.get("motion_version") == SIMULATED_MOTION_VERSION)))
+    result = _identity(render_key, route, kind, transformed=transformed, simulated=simulated)
     if kind == "layout":
         return result
     if route == render_realization.ROUTE and (render_key in NATIVE_VISUAL_CORRECTIONS
@@ -2738,8 +2766,7 @@ def _remote_identity(record, render_key, route, kind, entry):
                 and record.get("render_realization") == render_realization.IDENTITY)):
         result.update(render_epoch=render_realization.STILL_EPOCH, render_realization=render_realization.IDENTITY, motion=False)
         return result
-    if route not in (FRAME, PREVIEW, KEYFRAME, OVPHYSX_STILL) and (record.get("motion_version") == SIMULATED_MOTION_VERSION
-            or (entry and entry.get("motion_version") == SIMULATED_MOTION_VERSION)):
+    if simulated:
         result.update(motion_version=SIMULATED_MOTION_VERSION,
                       render_epoch=_simulated_epoch(route, kind, render_key=render_key, transformed=transformed))
     return result
@@ -2763,7 +2790,8 @@ def _simulated_media(root, route, kind, digest, ready):
 
 
 def _record(entry, route, kind=None) -> dict:
-    identity = _identity(entry["render_key"], route, kind, transformed=_transformed_record(entry, route))
+    identity = _identity(entry["render_key"], route, kind, transformed=_transformed_record(entry, route),
+                         simulated=entry.get("motion_version") == SIMULATED_MOTION_VERSION)
     if route == render_realization.ROUTE and entry.get("render_realization") == render_realization.IDENTITY:
         identity.update(render_epoch=render_realization.STILL_EPOCH, render_realization=render_realization.IDENTITY)
     if entry.get("motion_version") == SIMULATED_MOTION_VERSION and route not in (FRAME, PREVIEW, KEYFRAME, OVPHYSX_STILL):
@@ -3153,6 +3181,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                                       "motion": f"{folder}/motion.webm" if route != KEYFRAME and record.get("motion") else None,
                                       **{k: record.get(k) for k in ("render_key", "note")},
                                       **({"renderer": route} if route == OVPHYSX_STILL else {}),
+                                      **(nested_still(card["render_key"], route)
+                                         if record.get("motion_version") == MOTION_VERSION else {}),
                                       **({"render_epoch": record["render_epoch"], **_TEXTURE_PROOF}
                                          if _transformed_record(record, route) else {}),
                                       **(_frame_appearance(record) if route == FRAME else {}),

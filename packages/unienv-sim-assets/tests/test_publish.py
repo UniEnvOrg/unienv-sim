@@ -3345,3 +3345,29 @@ def test_mdl_closure_reads_using_declarations(tmp_path):
         "export material OmniGlass() = OmniGlass_Opacity();",
     ]))
     assert list(checks._mdl_modules(path)) == ["Helper.mdl", "Local.mdl", "OmniGlass_Opacity.mdl", "Other.mdl"]
+
+
+@pytest.mark.parametrize(('route', 'epoch'), [(ovrtx.ROUTE, 6), (ovrtx.OVPHYSX_ROUTE, 3)])
+def test_nested_visual_binding_requires_exact_corrected_still(tmp_path, route, epoch):
+    key = next(k for k, r in ovrtx.NESTED_VISUAL_CORRECTIONS.items() if r == route)
+    sidecar = {'digest': 'sha256:' + key, 'parts': {}}
+    root, envelope = tmp_path / 'store', tmp_path / 'envelope'
+    (envelope / 'reports').mkdir(parents=True)
+    old = _write_ovrtx(root, key)
+    with pytest.raises(ValueError, match='No OVRTX'):
+        ovrtx.bind(root, envelope, sidecar, None, tmp_path)
+    folder = root / key / route / f'epoch-{epoch}/env-test'
+    folder.mkdir(parents=True)
+    (folder / 'still.webp').write_bytes(old.read_bytes())
+    proof = {**store.read_json(old.with_suffix('.json')), 'renderer': route, 'physics': ovrtx.ROUTES[route],
+             'render_epoch': epoch, 'motion_version': 1, 'isaac_nested_visuals': 'v1', 'render_mode': 'loaded',
+             'physics_realized': True, 'render_api': 'ovrtx'}
+    write(folder / 'still.json', proof)
+    inputs = ovrtx.bind(root, envelope, sidecar, None, tmp_path)
+    ovrtx.check(envelope, sidecar, inputs, None)
+    meta = envelope / ovrtx.METADATA
+    for invalid in ({'render_epoch': epoch - 1}, {'motion_version': True}, {'isaac_nested_visuals': None},
+                    {'renderer': ovrtx.ROUTE, 'physics': ovrtx.PHYSICS, 'render_epoch': 3}):
+        write(meta, {**proof, **invalid})
+        with pytest.raises(ValueError, match='nested-visual'):
+            ovrtx.check(envelope, sidecar, {**inputs, ovrtx.METADATA: record(meta)}, None)

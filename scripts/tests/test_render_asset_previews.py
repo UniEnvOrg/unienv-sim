@@ -1738,3 +1738,65 @@ def test_pinned_parent_still(tmp_path, monkeypatch, change):
         assert receipt['render_key'] == receipt['content_hash'] == key
         assert receipt['reused_from']['render_key'] == row['render_key']
         assert receipt['reused_from']['still_sha256'] == sha256(image.read_bytes()).hexdigest()
+
+
+@pytest.mark.parametrize(('route', 'old', 'epoch'), [(OVRTX, 3, 6), (rap.OVPHYSX_STILL, 2, 3)])
+def test_nested_visual_still_and_catalogue_proof(tmp_path, route, old, epoch):
+    from PIL import Image
+
+    key = next(k for k, r in rap.NESTED_VISUAL_CORRECTIONS.items() if r == route)
+    assert rap.render_epoch(route, render_key=DIGEST) == old
+    assert rap.render_epoch(route, render_key=key) == epoch
+    assert not rap.NATIVE_VISUAL_CORRECTIONS.intersection(rap.NESTED_VISUAL_CORRECTIONS)
+    for other in rap.RENDERERS.keys() - {route}:
+        assert rap._identity(key, other) == {**rap._identity(DIGEST, other), 'render_key': key}
+
+    pid, version = 'objects/demo/item', '0.1.0'
+    package = rap.Package(f'{pid}@{version}', tmp_path, {'id': pid, 'version': version, 'kind': 'object'})
+    sidecar = {'tier': 'public', 'digest': f'sha256:{key}', 'parts': {}}
+    store = tmp_path / 'store'
+
+    def card():
+        return rap._card(package, sidecar, {(pid, version): (package, sidecar)}, store, {})
+
+    # The legacy still and its paired motion cannot fill the new static epoch.
+    for e in (old, epoch):
+        folder = rap.render_dir(store / key, route, epoch=e)
+        folder.mkdir(parents=True)
+        for path in rap.outputs(folder, animated=True).values():
+            path.write_bytes(b'legacy')
+            path.with_suffix('.json').write_text('{}')
+    assert not card()['media']
+    still = folder / 'still.webp'
+    image = Image.new('RGB', (2, 2))
+    image.putpixel((0, 0), (255, 255, 255))
+    image.save(still, lossless=True)
+    proof = {'content_hash': key, 'renderer': route, 'render_epoch': epoch, 'isaac_nested_visuals': 'v1',
+             'physics': rap.RENDERERS[route].physics, 'physics_realized': True, 'render_mode': 'loaded',
+             'render_api': 'ovrtx', 'frames': 1, 'resolution': [2, 2], 'motion_version': 1}
+    receipt = still.with_suffix('.json')
+    for bad in ({'content_hash': DIGEST}, {'render_epoch': old}, {'isaac_nested_visuals': None},
+                {'motion_version': 2}, {'frames': 2}, {'physics_realized': False}):
+        receipt.write_text(json.dumps({**proof, **bad}))
+        assert not card()['media']
+        with pytest.raises(ValueError, match='conflicting receipt'):
+            rap._needs_current_render(still, key, route, epoch)
+    receipt.write_text(json.dumps(proof))
+    assert not rap._needs_current_render(still, key, route, epoch)
+    updated = card()
+    entry = updated['media']['ray-traced-pbr']
+    assert entry['motion'] is None
+    record = rap._record(entry, route, 'object')
+    for row in (entry, record):
+        assert row['isaac_nested_visuals'] == 'v1' and row['render_epoch'] == epoch
+    assert record['motion_version'] == 1 and record['motion'] is False
+    assert rap._remote_identity(record, key, route, 'object', None).items() <= record.items()
+    prior = {**record, 'render_epoch': old}
+    del prior['isaac_nested_visuals']
+    assert rap._epoch_bump(prior, entry, route, updated, key)
+    assert not rap._epoch_bump(record, entry, route, updated, key)
+    if route == OVRTX:
+        assert rap._simulated_epoch(route, 'object', render_key=key) == 7
+        motion = rap._record({**entry, 'motion_version': 2, 'motion': 'clip', 'render_epoch': 7}, route)
+        assert 'isaac_nested_visuals' not in motion
+        assert rap._remote_identity(motion, key, route, 'object', None).items() <= motion.items()

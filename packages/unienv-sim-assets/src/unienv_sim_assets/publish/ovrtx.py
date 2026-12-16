@@ -8,7 +8,7 @@ from tempfile import TemporaryDirectory
 from unienv_sim.assets import render_realization
 
 from .. import store
-from ._render_corrections import NATIVE_VISUAL_CORRECTIONS
+from ._render_corrections import NATIVE_VISUAL_CORRECTIONS, NESTED_VISUAL_CORRECTIONS, nested_still
 from .pack import record
 
 ROUTE, PHYSICS = render_realization.ROUTE, render_realization.PHYSICS
@@ -54,10 +54,18 @@ def _check_still(image, metadata, key, *, expected_route=None, expected_visual=N
             or (expected_route is not None and route != expected_route) or info.get('physics') != ROUTES[route]
             or type(frames) is not int or frames < 1):
         raise ValueError('OVRTX still does not match the staged render key and route')
-    if route == OVPHYSX_ROUTE and (frames != 1 or info.get('physics_realized') is not True
-                                  or info.get('render_mode') != 'loaded' or info.get('render_api') != 'ovrtx'
-                                  or 'loaded_route_refusal' in info or info.get('render_epoch') != OVPHYSX_EPOCH):
-        raise ValueError('OvPhysX OVRTX evidence must be one current-epoch frame drawn with loaded OvPhysX physics')
+    correction = nested_still(key, route)
+    if key in NESTED_VISUAL_CORRECTIONS and (
+            not correction or type(info.get('render_epoch')) is not int
+            or type(info.get('motion_version')) is not int or info['motion_version'] != 1
+            or any(info.get(k) != v for k, v in correction.items())):
+        raise ValueError('Expected corrected nested-visual OVRTX still on the original route')
+    if route == OVPHYSX_ROUTE and not correction and info.get('render_epoch') != OVPHYSX_EPOCH:
+        raise ValueError('OvPhysX OVRTX evidence must be current-epoch')
+    if (route == OVPHYSX_ROUTE or correction) and (
+            frames != 1 or info.get('physics_realized') is not True or info.get('render_mode') != 'loaded'
+            or info.get('render_api') != 'ovrtx' or 'loaded_route_refusal' in info):
+        raise ValueError('Expected one OVRTX frame drawn with loaded physics')
     aligned = 'render_realization' in info or info.get('render_epoch') == render_realization.STILL_EPOCH
     if aligned or (route == ROUTE and expected_visual is not None) or key in NATIVE_VISUAL_CORRECTIONS:
         if source_required and expected_visual is None:
@@ -79,6 +87,10 @@ def bind(render_store, envelope, sidecar, catalog, work, *, asset=None):
     for route in (ROUTE,) if key in NATIVE_VISUAL_CORRECTIONS else ROUTES:
         folder = Path(render_store) / key / route
         epoch = (OVPHYSX_EPOCH if route == OVPHYSX_ROUTE else render_realization.STILL_EPOCH if aligned else '*')
+        if key in NESTED_VISUAL_CORRECTIONS:
+            if route != NESTED_VISUAL_CORRECTIONS[key]:
+                continue
+            epoch = nested_still(key, route)['render_epoch']
         for image in sorted(folder.glob(f'epoch-{epoch}/env-*/still.webp'), reverse=True):
             meta = image.with_suffix('.json')
             if not meta.is_file():
