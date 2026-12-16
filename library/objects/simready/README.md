@@ -18,6 +18,31 @@ CoACD 1.0.14 runs offline with seed `20261209`; the exact options are in the pac
 
 For the box, the fitted hull's sampled source-to-collider mean/p95/max distances are **0.43/1.65/5.47 mm**; collider-to-source are **0.41/1.62/4.95 mm**. For comparison, the uncapped 137-vertex convex hull had 0.20/0.74/5.52 mm and 0.19/0.68/4.99 mm, and the axis-aligned box's sampled maximum was 9.61 mm in the worse direction. Each direction used all source-side vertices plus 25,000 area-weighted triangle samples; these are sampled surface distances, not global Hausdorff bounds. The fitted hull is a single GPU-compatible convex piece and does not change the datum.
 
+### Offline UDIM intake
+
+For tiled SimReady materials, run `udim_atlas.build(source, entry, dest)`
+**before** adding the physics wrapper. `source` must be a complete local tree
+with all matching tiles verified against the pinned upstream inventory and all
+USD paths screened for containment. `entry` is the package-relative root USD;
+`dest` must not exist. The converter never downloads files or modifies the
+source. It requires USD, NumPy, OpenCV and Pillow.
+
+- Use the returned `entry` (`udim.usdc`) as the visual sublayer of `asset.usda`.
+  Its face-varying UV overrides select padded cells by face centroid; faces
+  straddling a seam or touching an entirely missing tile raise `Hold`.
+- Package the returned `modified` paths as hashed intake files, **not** Git
+  blobs. Include the returned `attribution` text and modified-file list in
+  the recipe. Source layers with tiled shader inputs are replaced at the same
+  relative paths so neither Preview nor MDL contains unresolved UDIM patterns.
+  Resolve the remaining dependency closure from the original pins as usual.
+- The 8K limit applies to the longest side. Channels share one grid per
+  material. Smaller or rectangular tiles are resampled into the same square
+  cells; ordinary textures in a tiled material repeat in each cell. This does
+  not alter bindings or UVs on faces with ordinary materials.
+- Discard partial output on failure. Compare an atlas preview with the native
+  UDIM source before staging. The usual physics and publication checks still
+  apply.
+
 ### Mass review
 
 `mass_policy.py` checks kg and metre-scale home collision bounds regardless of
