@@ -2468,6 +2468,30 @@
       "sha256": "70e870870afb9d904052335a651a954ab162eaa715b91482ec29e129631ee7f8",
       "size": 1933287
     },
+    "Articulated_objects/major_appliances/dishwasher/dishwasher_1/model_dishwasher_1.usd": {
+      "sha256": "89b6fc28c9d7755949450a73172be19274faccd822f29b963526e0ee4900a240",
+      "size": 8192957
+    },
+    "Articulated_objects/major_appliances/dishwasher/dishwasher_1/resource/img/65a87ebc42ba0bf5c8e6dbf6dbc0fd07.png": {
+      "sha256": "058f07158c0f5ae31eb9fdc43283186f0b2c0f4fc214ad0f42b3d08b34c2de89",
+      "size": 4723
+    },
+    "Articulated_objects/major_appliances/dishwasher/dishwasher_1/resource/img/85c0eb6cc1bb6b155c2e47c605366360.png": {
+      "sha256": "058f07158c0f5ae31eb9fdc43283186f0b2c0f4fc214ad0f42b3d08b34c2de89",
+      "size": 4723
+    },
+    "Articulated_objects/major_appliances/dishwasher/dishwasher_1/resource/img/f15c057de2aff770622ceae069003627.png": {
+      "sha256": "058f07158c0f5ae31eb9fdc43283186f0b2c0f4fc214ad0f42b3d08b34c2de89",
+      "size": 4723
+    },
+    "Articulated_objects/major_appliances/dishwasher/dishwasher_1/resource/material.usd": {
+      "sha256": "ce4c38ead6c9080a75a386ad56884ffb9a1868e337e3638d2b25e84cd7dc6113",
+      "size": 3424
+    },
+    "Articulated_objects/major_appliances/dishwasher/dishwasher_1/resource/v_0/link_default_0.usd": {
+      "sha256": "176ba15634b402885baca04fcb3cb297be1eb9ea7a56e227efeacee959216293",
+      "size": 11824282
+    },
     "Articulated_objects/major_appliances/dishwasher/dishwasher_2/model_dishwasher_2.usda": {
       "sha256": "705cd1fb79c5a13ab0b2300029edc7d4dcb1ff9df21ac530c4118c32de2ba522",
       "size": 2712354
