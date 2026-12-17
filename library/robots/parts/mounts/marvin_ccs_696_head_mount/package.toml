@@ -28,16 +28,16 @@ package = "robots/parts/cameras/zed_2i@0.1.0"
 sensor = "left"
 
 [files]
-"LICENSE" = "intake:robots/parts/mounts/marvin_ccs_696_stand/LICENSE-Tianji-Marvin"
-"SOURCE.txt" = "intake:robots/parts/mounts/marvin_ccs_696_head_mount/SOURCE.txt"
+"LICENSE" = "repo:LICENSE"
+"SOURCE.txt" = "repo:SOURCE.txt"
 "model.xml" = "intake:robots/parts/mounts/marvin_ccs_696_head_mount/model.xml"
 "bracket.obj" = "intake:robots/parts/mounts/marvin_ccs_696_head_mount/bracket.obj"
 
 [licenses]
-"**" = "LicenseRef-Tianji-Marvin"
+"**" = "Apache-2.0"
 
 [attribution]
-text = "Source: lab-printed head camera mount (PLA), measured CAD mesh. Re-exported in Blender by scripts/blender/make_tianji_head_mount.py in unienv-genesis. Authored box colliders approximate the clamp, stem, brace and cradle, preserving the rear connector opening. Material factors applied during intake."
+text = "Source: lab-printed head camera mount (PLA), measured CAD mesh. The mount was designed by the lab and is released under Apache-2.0. Re-exported in Blender by scripts/blender/make_tianji_head_mount.py in unienv-genesis. Authored box colliders approximate the clamp, stem, brace and cradle, preserving the rear connector opening. Material factors applied during intake."
 notices = ["LICENSE"]
 modified = ["bracket.obj", "model.xml"]
 material_input_sha256 = { "model.xml" = "838dcc0df61514ef5df01c88809cee131141076fcc86be03ed03e7635a10b629" }

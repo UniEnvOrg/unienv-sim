@@ -88,7 +88,7 @@ unienv-sim-assets stage --repo nc --out "$WORK/pedestal-stage" --intake "$WORK/p
   robots/parts/mounts/marvin_ccs_696_pedestal
 ```
 
-## Marvin head camera (NC mount, public camera)
+## Marvin head camera (public)
 
 The measured PLA bracket sits in Marvin `base` coordinates. Its `seat` is
 on the inclined inner face of the cradle, centred on the four rear M3 holes.
@@ -98,16 +98,15 @@ The optical frames use right/down/forward axes. The declared HD720 mode is
 only the `collection.zed2i_wide.HD720` simulation preset, not unit calibration.
 
 Use `bpy` 5.3.0 and unienv-genesis `5f1185b0e3476a834c1ed408ed71de1a72dfc463`.
-Only the licence notice comes from E4. Keep the measured OBJ and generated
-bracket outside Git. The independent public housing is original geometry;
+The lab designed the Apache-2.0 mount; no gated inputs are needed. Keep the
+measured OBJ and generated bracket outside Git. The housing is original geometry;
 `python tools/scripts/build_zed_2i_geometry.py` rebuilds its checked-in OBJs.
 
 ```sh
 python "$UNIENV_GENESIS/scripts/blender/make_tianji_head_mount.py" --mesh "$HEAD_MOUNT_OBJ" --out "$WORK/bracket"
-python scripts/prepare_a6_intake.py "$WORK/bracket-intake" --repo nc \
-  --marvin-ccs-696-library "$MARVIN_CCS_696_STAGE" --head-mount-dir "$WORK/bracket"
-unienv-sim-assets stage --repo nc --out "$WORK/bracket-stage" --intake "$WORK/bracket-intake" \
-  --target "dir://$WORK/empty-nc" --peer-target "dir://$WORK/empty-public" \
+python scripts/prepare_a6_intake.py "$WORK/bracket-intake" --repo public --head-mount-dir "$WORK/bracket"
+unienv-sim-assets stage --repo public --out "$WORK/bracket-stage" --intake "$WORK/bracket-intake" \
+  --target "dir://$WORK/empty-public" --peer-target "dir://$WORK/empty-nc" \
   robots/parts/mounts/marvin_ccs_696_head_mount
 unienv-sim-assets stage --repo public --out "$WORK/camera-stage" \
   --target "dir://$WORK/empty-public" --peer-target "dir://$WORK/empty-nc" \

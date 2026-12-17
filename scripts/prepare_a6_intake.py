@@ -138,12 +138,12 @@ def split_wrist_visuals(source, mesh):
     return ET.tostring(doc, encoding="utf-8")
 
 
-def intake_files(source_dir, spec, locked, *, stand_dir=None, pedestal_dir=None, head_mount_dir=None):
+def intake_files(source_dir, spec, locked, *, stand_dir=None, pedestal_dir=None):
     """Yield declared intake files after validating legacy inputs against their pins."""
     unshaded = spec.attribution.get("material_input_sha256", {})
     addons = wrist_addons(source_dir, spec, locked)
     mounts = {STAND: ("stand", stand_dir), PEDESTAL: ("pedestal", pedestal_dir),
-              HEAD_MOUNT: ("head_mount", head_mount_dir)}
+              HEAD_MOUNT: ("head_mount", source_dir)}
     for name, source in spec.files.items():
         scheme, _, relative = source.partition(":")
         if scheme != "intake":
@@ -152,7 +152,7 @@ def intake_files(source_dir, spec, locked, *, stand_dir=None, pedestal_dir=None,
             data = addons[name]
         else:
             path = source_dir / relative
-            # Generated mounts retain the E4 notice, not the E4 geometry.
+            # The NC stand and pedestal retain the E4 notice, not the E4 geometry.
             if spec.id in mounts and name != "LICENSE":
                 kind, generated = mounts[spec.id]
                 if generated is None:
@@ -168,17 +168,16 @@ def intake_files(source_dir, spec, locked, *, stand_dir=None, pedestal_dir=None,
 
 def prepare(out, *, fr3=None, marvin_ccs_696=None, stand_dir=None, pedestal_dir=None,
             head_mount_dir=None, tier=None, library=LIBRARY):
-    """Reproduce the A6 pilot intake or one independent NC mount."""
-    if pedestal_dir is not None and head_mount_dir is not None:
-        raise ValueError("Choose only one of --head-mount-dir and --pedestal-dir")
+    """Reproduce the A6 pilot intake or one independent mount."""
     selection = None
-    if pedestal_dir is not None:
-        selection = PEDESTAL
     if head_mount_dir is not None:
+        if tier == "nc" or any(path is not None for path in (fr3, marvin_ccs_696, stand_dir, pedestal_dir)):
+            raise ValueError("--head-mount-dir selects only the public head mount, without any legacy inputs")
         selection = HEAD_MOUNT
-    if selection and (tier == "public" or fr3 is not None or stand_dir is not None):
-        kind = "pedestal" if selection == PEDESTAL else "head-mount"
-        raise ValueError(f"--{kind}-dir selects only the NC {kind}, not the A6 pilot")
+    elif pedestal_dir is not None:
+        if tier == "public" or fr3 is not None or stand_dir is not None:
+            raise ValueError("--pedestal-dir selects only the NC pedestal, not the A6 pilot")
+        selection = PEDESTAL
     out = out.resolve()
     if out.exists():
         raise ValueError(f"Use a new intake directory: {out}")
@@ -204,12 +203,15 @@ def prepare(out, *, fr3=None, marvin_ccs_696=None, stand_dir=None, pedestal_dir=
             if tier is not None and package_tier(spec.licenses.values()) != tier:
                 continue
             locked = read_lock(authored.with_name("package.lock.json"))
-            source_dir = fr3 if spec.id == FR3 else marvin_ccs_696
+            if spec.id == HEAD_MOUNT:
+                source_dir, flag = head_mount_dir, "--head-mount-dir"
+            elif spec.id == FR3:
+                source_dir, flag = fr3, "--fr3-library"
+            else:
+                source_dir, flag = marvin_ccs_696, "--marvin-ccs-696-library"
             if source_dir is None:
-                flag = "--fr3-library" if spec.id == FR3 else "--marvin-ccs-696-library"
                 raise ValueError(f"{spec.id} requires {flag}")
-            inputs = intake_files(source_dir, spec, locked, stand_dir=stand_dir,
-                                  pedestal_dir=pedestal_dir, head_mount_dir=head_mount_dir)
+            inputs = intake_files(source_dir, spec, locked, stand_dir=stand_dir, pedestal_dir=pedestal_dir)
             for name, relative, data in inputs:
                 if sha256(data).hexdigest() != locked.files[name]:
                     raise ValueError(f"Generated intake differs from package lock: {relative}")
@@ -227,7 +229,7 @@ if __name__ == "__main__":
     parser.add_argument("--marvin-ccs-696-library", type=Path, help="local E4 stage with the gated Tianji Marvin CCS 696 inputs")
     parser.add_argument("--stand-dir", type=Path, help="measured stand from unienv-genesis make_tianji_stand.py")
     parser.add_argument("--pedestal-dir", type=Path, help="prepare only the NC pedestal from make_tianji_pedestal.py")
-    parser.add_argument("--head-mount-dir", type=Path, help="prepare only the NC bracket from make_tianji_head_mount.py")
+    parser.add_argument("--head-mount-dir", type=Path, help="prepare only the public bracket from make_tianji_head_mount.py")
     args = parser.parse_args()
     prepare(args.out, fr3=args.fr3_library, marvin_ccs_696=args.marvin_ccs_696_library,
             stand_dir=args.stand_dir, pedestal_dir=args.pedestal_dir, head_mount_dir=args.head_mount_dir, tier=args.repo)
