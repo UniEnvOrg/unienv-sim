@@ -1,0 +1,121 @@
+id = "objects/simready/modular_warehouse_a08_h10m_straight_a01"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "modular_warehouse_a08_h10m_straight_a01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/T_Aluminium_Raw_A_nor.png",
+  "simready_usd/Textures/T_Concrete_Floor_D_alb.png",
+  "simready_usd/Textures/T_Concrete_Floor_D_nor.png",
+  "simready_usd/Textures/T_Concrete_Floor_D_orm.png",
+  "simready_usd/Textures/T_MetalPainted_Gray_Worn_alb.png",
+  "simready_usd/Textures/T_MetalPainted_White_Glossy_A_alb.png",
+  "simready_usd/Textures/T_MetalPainted_White_Glossy_A_nor.png",
+  "simready_usd/Textures/T_Metal_CompositePanel_White_A_alb.png",
+  "simready_usd/Textures/T_Metal_CompositePanel_White_A_nor.png",
+  "simready_usd/Textures/T_Metal_CompositePanel_White_A_orm.png",
+  "simready_usd/Textures/T_Metal_Rough_A_alb.png",
+  "simready_usd/Textures/T_Plastic_Glossy_White_A_alb.png",
+  "simready_usd/Textures/T_Rubber_Black_Glossy_A_alb.png",
+  "simready_usd/Textures/T_Rubber_Black_Glossy_A_nor.png",
+  "simready_usd/Textures/T_Steel_A1_nor.png",
+  "simready_usd/Textures/T_Steel_A1_orm.png",
+  "simready_usd/Textures/T_metalpainted_gray_metallic_a_orm.png",
+  "simready_usd/Textures/t_Ruberoid_Raw_B_alb.png",
+  "simready_usd/Textures/t_Ruberoid_Raw_B_nor.png",
+  "simready_usd/Textures/t_Ruberoid_Raw_B_orm.png",
+  "simready_usd/Textures/t_concrete_foundation_alb.png",
+  "simready_usd/Textures/t_concrete_foundation_nor.png",
+  "simready_usd/Textures/t_concrete_foundation_orm.png",
+  "simready_usd/Textures/t_concrete_glossy_a_alb.png",
+  "simready_usd/Textures/t_concrete_glossy_a_nor.png",
+  "simready_usd/Textures/t_concrete_glossy_a_orm.png",
+  "simready_usd/Textures/t_controlpanel_a01_decals_orm.png",
+  "simready_usd/Textures/t_door_a01_decals_alb.png",
+  "simready_usd/Textures/t_door_a01_decals_opacity.png",
+  "simready_usd/Textures/t_door_a01_decals_orm.png",
+  "simready_usd/Textures/t_fireextinguisher_a01_decal_nor.png",
+  "simready_usd/Textures/t_fusebox_a01_alb.png",
+  "simready_usd/Textures/t_metal_painted_a01_nor.png",
+  "simready_usd/Textures/t_metal_painted_rough_b_alb.png",
+  "simready_usd/Textures/t_metal_painted_rough_b_nor.png",
+  "simready_usd/Textures/t_metal_painted_rough_b_orm.png",
+  "simready_usd/Textures/t_metal_scratches_a_roughtnes.png",
+  "simready_usd/Textures/t_metal_treadplate_rough_e_alb.png",
+  "simready_usd/Textures/t_metal_treadplate_rough_e_nor.png",
+  "simready_usd/Textures/t_metal_treadplate_rough_e_orm.png",
+  "simready_usd/Textures/t_metalpainted_gray_metallic_a_nor.png",
+  "simready_usd/Textures/t_metalpainted_gray_metallic_b_nor.png",
+  "simready_usd/Textures/t_reflectivetape_a01_nor.png",
+  "simready_usd/Textures/t_teflectivetape_a01_orm.png",
+  "simready_usd/Textures/t_warehouse_a01_rough_a.png",
+  "simready_usd/Textures/t_warehousetables_a01_decal_alb.png",
+  "simready_usd/Textures/t_warehousetables_a01_decal_opacity.png",
+  "simready_usd/Textures/t_warehousetables_a01_decal_orm.png",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/payloads/materials/OmniPBR.mdl",
+  "simready_usd/payloads/materials/OmniPBRBase.mdl",
+  "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl",
+  "simready_usd/runnables/physics/mujoco.usd",
+  "simready_usd/runnables/physics/newton.usd",
+  "simready_usd/runnables/physics/physx.usd",
+  "simready_usd/sm_modular_warehouse_a08_h10m_straight_a01_01.usda",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+upstream_path_metadata = "retained"
+modified = ["asset.usda", "collision.usda"]
+text = "modular_warehouse_a08_h10m_straight_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/modular_warehouse_a08_h10m_straight_a01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/modular_warehouse_a08_h10m_straight_a01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl", "simready_usd/payloads/materials/OmniPBRBase.mdl", "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 1260700.0
+mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. modular_warehouse_a08_h10m_straight_a01_mesh_00: 1.2607e+06 kg estimated (525.29768 m³ summed convex pieces × bound density 2400 kg/m³ (physics_mat_opaque__concrete__foundation_a01, minimum 0.1 g); used estimate instead of source 4.0166e+05 kg (764.6 kg/m³) for open or out-of-range source)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "warehouse module"
+noun_aliases = ["warehouse bay"]
+language_annotations = ["warehouse module", "bay with exterior steps", "tall loading door next to a smaller entrance with steps on the outside"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Tall loading door next to a smaller entrance with steps on the outside."
