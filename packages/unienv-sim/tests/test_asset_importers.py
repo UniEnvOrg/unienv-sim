@@ -407,6 +407,7 @@ def test_simready_omnipbr_inputs_without_kit(tmp_path):
         (tmp_path / file).write_bytes(b'texture path fixture')
         shader.CreateInput(key, Sdf.ValueTypeNames.Asset).Set(Sdf.AssetPath(file))
     shader.CreateInput('enable_ORM_texture', Sdf.ValueTypeNames.Bool).Set(True)
+    shader.CreateInput('ao_to_diffuse', Sdf.ValueTypeNames.Float).Set(1.)
     shader.CreateInput('metallic_constant', Sdf.ValueTypeNames.Float).Set(.7)
     shader.CreateInput('reflection_roughness_constant', Sdf.ValueTypeNames.Float).Set(.6)
     shader.CreateInput('diffuse_tint', Sdf.ValueTypeNames.Color3f).Set(Gf.Vec3f(.8, .9, 1.))

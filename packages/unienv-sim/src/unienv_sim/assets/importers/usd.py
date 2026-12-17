@@ -1,4 +1,4 @@
-"""UsdPhysics and UsdPreviewSurface import through the composed USD stage."""
+"""UsdPhysics, UsdPreviewSurface and OmniPBR import through the composed USD stage."""
 
 from collections import defaultdict
 from contextlib import contextmanager, nullcontext
@@ -55,9 +55,24 @@ class _MeshArrays:
                             _tuple_corners(self.normals), _tuple_corners(self.texcoords))
 
 
+def _uv_affine(sx, sy, dx, dy, degrees, *, omnipbr=False):
+    """Static sampler transform in st space, both pivots at the origin."""
+    angle = np.deg2rad(degrees)
+    c, si = np.cos(angle), np.sin(angle)
+    if omnipbr:
+        # SimReady OmniPBR_ClearCoat.mdl:51–79, 540–547: column-major
+        # scale * rotate, clockwise Z, translation in the fourth column.
+        affine = np.array(((sx*c, sx*si, dx), (-sy*si, sy*c, dy)))
+    else:  # UsdTransform2d: scale, counterclockwise rotation, translation.
+        affine = np.array(((sx*c, -sy*si, dx), (sx*si, sy*c, dy)))
+    affine[np.abs(affine) < 1e-14] = 0.
+    return affine
+
+
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "33"  # USD factorisation of reflected joint endpoints
+    version = "36"  # Prefer OmniPBR to a stale universal preview.
+    _with_reflected_endpoints = "33"
     _with_closed_scene_base = "35"
     _with_nonsimple_fan_quad = "34"  # Includes v33 reflected endpoints and v32 texture edits.
     _with_mesh_texture_edits = "32"
@@ -124,7 +139,7 @@ def _read_stage(f, stage=None, *, root=None, subtree=None, articulation=False, j
             f.check()
             result = _Reader(f, stage, Gf, Usd, UsdGeom, UsdPhysics, UsdShade, subtree, articulation,
                              not articulation if joint_collision is None else joint_collision).load(
-                                 USDImporter.version, file_backed, root)
+                                 file_backed, root)
             timesteps = _scene_timesteps(stage, UsdPhysics) if file_backed else ()
         f.check()
         return replace(result, diagnostics=tuple(f.diagnostics), source_timesteps=timesteps)
@@ -322,8 +337,9 @@ class _Reader:
             raise ValueError(f"invalid portable keyframe declaration on {prim.GetPath()}")
         return poses, default
 
-    def load(self, version, file_backed, root):
+    def load(self, file_backed, root):
         self.portable = file_backed
+        self.omnipbr_materials = {}
         self.has_face_materials = False
         self.has_subset_only_bindings = False
         self.has_collapsed_quads = False
@@ -445,13 +461,16 @@ class _Reader:
                     scene_base = base[0].name
                     inferred_closed_base = bool(loops)
         keyframes, default_keyframe = self.keyframes(root, ordered)
-        # The current importer rejects bad scalar ranges; valid inputs retain
-        # their earlier provenance version if the generated IR is unchanged.
-        if inferred_closed_base:
+        # Keep earlier provenance IDs for stages outside the OmniPBR path.
+        if any(material for material, _ in self.omnipbr_materials.values()):
+            version = USDImporter.version
+        elif inferred_closed_base:
             version = USDImporter._with_closed_scene_base
         elif self.has_nonsimple_fan_quad:
             version = USDImporter._with_nonsimple_fan_quad
-        elif not reflected_endpoints:
+        elif reflected_endpoints:
+            version = USDImporter._with_reflected_endpoints
+        else:
             version = (USDImporter._with_mesh_texture_edits if self.has_mesh_texture_edits else
                        USDImporter._with_friction_hold if any(j.friction_hold for j in ordered) else
                        USDImporter._with_subset_only_bindings if self.has_subset_only_bindings else
@@ -906,9 +925,17 @@ class _Reader:
         preview_only = rel and rel.GetName().startswith(("material:binding:preview", "material:binding:collection:preview:"))
         default = binding.ComputeBoundMaterial()[0] if preview_only else effective
         shader = effective.ComputeSurfaceSource()[0] if effective else None
-        # Preserve the existing IR and diagnostics for all other ordinary materials.
-        # UsdUVTexture.scale tints RGBA, and is not itself a UV transform.
-        if not shader or shader.GetIdAttr().Get() != "UsdPreviewSurface" or not self.has_uv_transform(shader):
+        transformed = shader and shader.GetIdAttr().Get() == "UsdPreviewSurface" and self.has_uv_transform(shader)
+        # An OmniPBR binding owns its UVs, not the stale Preview graph. Only
+        # replace the visual; combined render/collision meshes share shape.
+        mat = effective if transformed else default
+        if mat:
+            material, coords = self.preferred_omnipbr(mat, shape.texcoords)
+            if material is not None:
+                if coords is not shape.texcoords:
+                    shape = replace(shape, texcoords=_tuple_corners(coords))
+                return shape, material
+        if not transformed:
             return shape, self.material(prim, bound=default)
 
         def unsupported(message):
@@ -975,6 +1002,7 @@ class _Reader:
             source = prim if slot == -1 else ordered[slot].GetPrim()
             effective, _ = self.s.MaterialBindingAPI(source).ComputeBoundMaterial(self.s.Tokens.preview)
             uv_scale, extended = 1., None
+            texcoords = shape.texcoords[selected] if shape.texcoords is not None else None
             if not effective:
                 if slot != -1:
                     self.subset_error(source, "no effective preview material resolved for this subset")
@@ -983,13 +1011,15 @@ class _Reader:
                 if len(self.f.losses) != before:
                     self.subset_error(source, "unbound residual faces have unsupported varying display color")
             else:
-                shader = effective.ComputeSurfaceSource()[0]
-                if not shader or shader.GetIdAttr().Get() != "UsdPreviewSurface":
-                    self.subset_error(source, "effective material has no universal UsdPreviewSurface")
-                uv_scale, zero_packed_scalar, extended = self.texture_usage(
-                    shader, shape.texcoords is not None, lambda message: self.subset_error(source, message))
-                material = self.material(prim, bound=effective, zero_packed_scalar=zero_packed_scalar,
-                                         extended_textures=bool(extended))
+                material, texcoords = self.preferred_omnipbr(effective, texcoords)
+                if material is None:
+                    shader = effective.ComputeSurfaceSource()[0]
+                    if not shader or shader.GetIdAttr().Get() != "UsdPreviewSurface":
+                        self.subset_error(source, "effective material has no universal UsdPreviewSurface")
+                    uv_scale, zero_packed_scalar, extended = self.texture_usage(
+                        shader, shape.texcoords is not None, lambda message: self.subset_error(source, message))
+                    material = self.material(prim, bound=effective, zero_packed_scalar=zero_packed_scalar,
+                                             extended_textures=bool(extended))
             # Compact by first use, not by position or original vertex index.
             # Identical positions with different source indices stay distinct.
             faces = shape.faces[selected]
@@ -998,7 +1028,6 @@ class _Reader:
             remap = np.empty(len(used), dtype=np.intp)
             remap[first_order] = np.arange(len(used))
             normals = shape.normals[selected] if shape.normals is not None else None
-            texcoords = shape.texcoords[selected] if shape.texcoords is not None else None
             if extended:
                 material, texcoords = self.extended_texture_material(shader, material, extended, texcoords)
             elif uv_scale != 1.:
@@ -1008,6 +1037,22 @@ class _Reader:
                                normals, texcoords).to_mesh()
             parts.append((label, mesh, material, source))
         return parts
+
+    def reads_st(self, reader):
+        attr = reader.GetInput("varname")
+        if not attr or attr.GetAttr().ValueMightBeTimeVarying():
+            return False
+        # USD exporters often forward a constant material input such as
+        # inputs:frame:stPrimvarName. Do not follow computed or chained inputs.
+        if attr.HasConnectedSource():
+            edge = attr.GetConnectedSource()
+            if (not edge or edge[2] != self.s.AttributeType.Input
+                    or not edge[0].GetPrim().IsA(self.s.Material)):
+                return False
+            attr = edge[0].GetInput(edge[1])
+            if not attr or attr.HasConnectedSource() or attr.GetAttr().ValueMightBeTimeVarying():
+                return False
+        return attr.Get(self.time) == "st"
 
     def texture_usage(self, shader, has_texcoords, error):
         """Preserve the historical fast path; carry exact sampling for other static graphs."""
@@ -1028,22 +1073,6 @@ class _Reader:
 
         def node_for(edge):
             return self.s.Shader(edge[0].GetPrim()) if edge else self.s.Shader()
-
-        def reads_st(reader):
-            attr = reader.GetInput("varname")
-            if not attr or attr.GetAttr().ValueMightBeTimeVarying():
-                return False
-            # USD exporters often forward a constant material input such as
-            # inputs:frame:stPrimvarName. Do not follow computed or chained inputs.
-            if attr.HasConnectedSource():
-                edge = attr.GetConnectedSource()
-                if (not edge or edge[2] != self.s.AttributeType.Input
-                        or not edge[0].GetPrim().IsA(self.s.Material)):
-                    return False
-                attr = edge[0].GetInput(edge[1])
-                if not attr or attr.HasConnectedSource() or attr.GetAttr().ValueMightBeTimeVarying():
-                    return False
-            return attr.Get(self.time) == "st"
 
         if value(shader, "useSpecularWorkflow", 0) != 0:
             return error("UsdPreviewSurface specular workflow is unsupported")
@@ -1091,15 +1120,12 @@ class _Reader:
                                for k in ("scale", "translation", "rotation"))
                         or any(a.GetAttr().ValueMightBeTimeVarying() for a in uv.GetInputs())):
                     return error(f"unsupported UV transform for {name}")
-                angle = np.deg2rad(degrees)
-                c, si = np.cos(angle), np.sin(angle)
-                affine = np.array(((sx*c, -sy*si, dx), (sx*si, sy*c, dy)))
-                affine[np.abs(affine) < 1e-14] = 0.
+                affine = _uv_affine(sx, sy, dx, dy, degrees)
                 legacy &= degrees == 0 and sx == sy and sx > 0 and dx == dy == 0
                 uv_edge = connection(uv, "in")
                 uv = node_for(uv_edge)
             if (not has_texcoords or not uv or uv.GetIdAttr().Get() != "UsdPrimvarReader_float2"
-                    or str(uv_edge[1]) != "result" or not reads_st(uv)):
+                    or str(uv_edge[1]) != "result" or not self.reads_st(uv)):
                 return error(f"{name} must use the mesh st primvar")
             expected = ((2.,)*4, (-1.,)*4) if name == "normal" else ((1.,)*4, (0.,)*4)
             old_channels = {"metallic": {"b", "r"}, "roughness": {"g", "r"}, "occlusion": {"r"}}
@@ -1162,16 +1188,13 @@ class _Reader:
             self.loss(prim, "usd_display_color", "varying displayColor reduced to first value", action="approximated")
         mat = bound if bound is not None else s.MaterialBindingAPI(prim).ComputeBoundMaterial()[0]
         shader = mat.ComputeSurfaceSource()[0] if mat else None
+        # Mesh callers passing an explicit binding already selected a source.
+        if bound is None and mat:
+            preferred, _ = self.preferred_omnipbr(mat, None)
+            if preferred is not None:
+                return preferred
         if not shader or shader.GetIdAttr().Get() != "UsdPreviewSurface":
-            mdl = mat and (mat.GetSurfaceOutput("mdl") or (shader and shader.GetImplementationSource() == "sourceAsset"))
-            if mdl:
-                mdl_shader = mat.ComputeSurfaceSource("mdl")[0] or shader
-                if mdl_shader:
-                    asset = mdl_shader.GetSourceAsset("mdl")
-                    shader_name = mdl_shader.GetSourceAssetSubIdentifier("mdl")
-                    if (asset and Path(asset.path).name == "OmniPBR.mdl"
-                            and shader_name in ("OmniPBR", "")):
-                        return self.omnipbr(mat, mdl_shader)
+            if mat and (mat.GetSurfaceOutput("mdl") or (shader and shader.GetImplementationSource() == "sourceAsset")):
                 self.f.loss("USD_MDL_UNSUPPORTED", "mdl_material", "MDL surface needs Omniverse Kit; using displayColor when available",
                             _loc(mat.GetPrim()), "Bake MDL to UsdPreviewSurface textures or author displayColor.")
             elif mat:
@@ -1232,62 +1255,219 @@ class _Reader:
                            roughness_texture=rough if not packed else None, opacity_texture=opacity_path,
                            source=self.f.source(_loc(mat.GetPrim())))
 
-    def omnipbr(self, mat, shader):
+    def preferred_omnipbr(self, mat, texcoords):
+        """Choose a surface per binding; bake each visual's own corner stream."""
+        shader = mat.ComputeSurfaceSource()[0]
+        if not mat.GetSurfaceOutput("mdl") and not (shader and shader.GetImplementationSource() == "sourceAsset"):
+            return None, texcoords
+        has_uv = texcoords is not None and len(texcoords) > 0
+        key = mat.GetPath(), has_uv
+        if key not in self.omnipbr_materials:
+            mdl = mat.ComputeSurfaceSource("mdl")[0] or shader
+            asset = mdl.GetSourceAsset("mdl") if mdl else None
+            if not asset or Path(asset.path).name != "OmniPBR.mdl" or mdl.GetSourceAssetSubIdentifier("mdl") not in (
+                    "OmniPBR", "", None):
+                return None, texcoords
+            preview = shader if shader and shader.GetIdAttr().Get() == "UsdPreviewSurface" else None
+            material, transform = self.omnipbr(mat, mdl, preview, has_uv)
+            self.omnipbr_materials[key] = material, transform
+            if preview:
+                sync = mat.GetPrim().GetAttribute("pbr_needs_sync").Get()
+                source = "OmniPBR" if material else "UsdPreviewSurface"
+                self.f.add("info", "USD_OMNIPBR_SOURCE", f"selected {source}; pbr_needs_sync={sync}",
+                           _loc(mat.GetPrim()), "The sync flag is informational only.")
+        material, transform = self.omnipbr_materials[key]
+        if transform is None:
+            return material, texcoords
+        sx, sy, dx, dy, degrees = transform
+        if sx == sy and sx > 0 and dx == dy == degrees == 0:
+            return material, np.multiply(texcoords, sx, dtype=np.float64)
+        # Just like Preview, rotate the samplers, not the tangent basis.
+        from .._texture_sampling import common_uv_chart
+
+        coords, (uv,) = common_uv_chart(texcoords, [_uv_affine(*transform, omnipbr=True)])
+        samples = tuple(replace(sample, uv=uv) for sample in material.texture_samples)
+        return replace(material, texture_samples=samples), coords
+
+    def preview_fallback(self, preview, missing):
+        for attr in preview.GetInputs():
+            name = attr.GetBaseName()
+            edge = attr.GetConnectedSource()
+            if name in missing and (edge or attr.Get(self.time) is not None):
+                return missing[name]
+            if not edge:
+                continue
+            texture = self.s.Shader(edge[0].GetPrim())
+            if not texture or texture.GetIdAttr().Get() != "UsdUVTexture":
+                continue
+            st = texture.GetInput("st")
+            uv = st.GetConnectedSource() if st else None
+            if uv and uv[0].GetPrim().GetAttribute("info:id").Get() == "UsdTransform2d":
+                source = uv[0].GetInput("in")
+                uv = source.GetConnectedSource() if source else None
+            if uv and not self.reads_st(uv[0]):
+                return f"Preview {name} does not use the mesh st primvar"
+        return None
+
+    @staticmethod
+    def preview_emits(preview):
+        channel = preview.GetInput("emissiveColor") if preview else None
+        if not channel:
+            return False
+        edge = channel.GetConnectedSource()
+        if edge and edge[0].GetPrim().GetAttribute("info:id").Get() == "UsdUVTexture":
+            return True
+        color = channel.Get()
+        return color is not None and any(color)
+
+    def omnipbr(self, mat, shader, preview, has_uv):
         """Read OmniPBR's data interface, never load or execute the MDL module."""
         loc = _loc(shader.GetPrim())
+        missing = {}
+        inaccessible = []
+        approximated = []
 
-        def value(key, default):
+        def value(key, default=None):
             attr = shader.GetInput(key)
             raw = attr.Get() if attr else None
             return default if raw is None else raw
 
-        def texture(key):
-            asset = value(key, None)
+        def texture(key, *channels):
+            asset = value(key)
             if not asset or not asset.path:
                 return None
             if not asset.resolvedPath or not Path(asset.resolvedPath).is_file():
-                self.f.loss("TEXTURE_NOT_FOUND", "texture", f"OmniPBR {key} has no accessible local file", loc,
-                            "Supply the referenced texture beside the composed USD layers.")
+                message = f"OmniPBR {key} has no accessible local file"
+                missing.update(dict.fromkeys(channels, message))
+                inaccessible.append(message)
                 return None
             return os.path.relpath(asset.resolvedPath, self.f.path.parent)
 
-        base = texture("diffuse_texture")
+        base = texture("diffuse_texture", "diffuseColor")
+        if not base and value("diffuse_color_constant") is None:
+            missing.setdefault("diffuseColor", "OmniPBR lacks diffuse_texture and diffuse_color_constant")
         tint = value("diffuse_tint", (1., 1., 1.))
         color = np.asarray((1., 1., 1.) if base else value("diffuse_color_constant", (.2, .2, .2))) * tint
-        normal = texture("normalmap_texture")
-        orm = texture("ORM_texture") if value("enable_ORM_texture", False) else None
-        metal = None if orm else texture("metallic_texture")
-        rough = None if orm else texture("reflectionroughness_texture")
-        # SimReady also authors the same packed texture on the two legacy
-        # slots, with the usual AO/Roughness/Metallic RGB layout.
-        if metal and metal == rough and Path(metal).stem.lower().endswith(("_orm", "_orm_1")):
-            orm, metal, rough = metal, None, None
-        metallic = float(value("metallic_constant", 1. if orm or metal else 0.))
-        roughness = float(value("reflection_roughness_constant", 1. if orm or rough else .5))
-        emission = bool(value("enable_emission", False))
+        color *= float(value("albedo_brightness", 1.))
+        for name in ("albedo_add", "albedo_desaturation"):
+            if value(name, 0.) != 0.:
+                approximated.append(name)
+        normal = texture("normalmap_texture", "normal")
+        if not normal:
+            missing.setdefault("normal", "OmniPBR lacks a normal map")
+
+        def use_texture(key):
+            influence = value(key + "_texture_influence")
+            if influence is not None and 0. < influence < 1.:
+                approximated.append(key + "_texture_influence")
+            return influence is None or influence >= .5
+
+        use_metal = use_texture("metallic")
+        use_rough = use_texture("reflection_roughness")
+        use_ao = value("ao_to_diffuse", 0.) > 0.
+        channels = [name for name, use in (("metallic", use_metal), ("roughness", use_rough),
+                                          ("occlusion", use_ao)) if use]
+        orm = texture("ORM_texture", *channels) if channels and value("enable_ORM_texture", False) else None
+        # SimReady also authors a shared RGB map on the two legacy slots.
+        # Recognize it before disabling either channel by influence.
+        if not orm and channels:
+            asset = value("metallic_texture")
+            if (asset and asset == value("reflectionroughness_texture")
+                    and Path(asset.path).stem.lower().endswith(("_orm", "_orm_1"))):
+                orm = texture("metallic_texture", *channels)
+
+        def scalar(channel, key, path, default):
+            constant = value(key + "_constant")
+            influence = value(key + "_texture_influence")
+            if not path and constant is None and channel in channels:
+                missing.setdefault(channel, f"OmniPBR lacks a {channel} texture or constant")
+            # An absent influence keeps the legacy texture factor convention.
+            if path and influence is not None:
+                return 1.
+            return float(constant if constant is not None else 1. if path else default)
+
+        metal = (orm or texture("metallic_texture", "metallic")) if use_metal else None
+        rough = (orm or texture("reflectionroughness_texture", "roughness")) if use_rough else None
+        metallic = scalar("metallic", "metallic", metal, 0.)
+        roughness = scalar("roughness", "reflection_roughness", rough, .5)
+        occlusion = (orm or texture("ao_texture", "occlusion")) if use_ao else None
+        if use_ao and not occlusion:
+            missing.setdefault("occlusion", "OmniPBR lacks an enabled AO map")
+
+        # Some SimReady lights omit the switch even though both the authored
+        # intensity and the universal surface signal emission. Explicit wins.
+        emission = value("enable_emission")
+        if emission is None:
+            emission = value("emissive_intensity", 0.) > 0. and self.preview_emits(preview)
         strength = float(value("emissive_intensity", 1.)) if emission else 0.
-        if strength > 1.:
-            self.loss(shader.GetPrim(), "omnipbr_emission_strength", "emission above unit strength clamped to glTF factors",
-                      action="approximated")
+        emissive = None
+        if emission:
+            key = "emissive_color_texture" if value("emissive_color_texture") else "emissive_texture"
+            emissive = texture(key, "emissiveColor")
         opacity = bool(value("enable_opacity", False))
         alpha = float(value("opacity_constant", 1.)) if opacity else 1.
-        transparent = texture("opacity_texture") if opacity else None
-        approximated = []
+        transparent = texture("opacity_texture", "opacity") if opacity else None
+        if not opacity and value("opacity_texture"):
+            missing["opacity"] = "OmniPBR opacity texture is not enabled"
+
+        reason = self.preview_fallback(preview, missing) if preview else None
+        sx, sy = value("texture_scale", (1., 1.))
+        dx, dy = value("texture_translate", (0., 0.))
+        degrees = value("texture_rotate", 0.)
+        transform = sx, sy, dx, dy, degrees
+        mapped = any((base, normal, metal, rough, occlusion, transparent, emissive))
+        controls = (shader.GetInput(k) for k in ("texture_scale", "texture_translate", "texture_rotate"))
+        if mapped and (not np.isfinite(transform).all() or sx == 0. or sy == 0.
+                       or any(a and (a.HasConnectedSource() or a.GetAttr().ValueMightBeTimeVarying()) for a in controls)
+                       or not has_uv and transform != (1., 1., 0., 0., 0.)):
+            reason = reason or "unsupported OmniPBR UV transform or missing mesh st primvar"
+            approximated.append("UV transform")
+            transform = None
+        if not mapped or transform == (1., 1., 0., 0., 0.):
+            transform = None
+        if preview and reason:
+            self.loss(mat.GetPrim(), "omnipbr_preview_fallback", reason + "; using UsdPreviewSurface", action="approximated")
+            return None, None
+        for message in dict.fromkeys(inaccessible):
+            self.f.loss("TEXTURE_NOT_FOUND", "texture", message, loc,
+                        "Supply the referenced texture beside the composed USD layers.")
+        # glTF factors are bounded. Use one gain for the whole material,
+        # including textured emission; per-channel clipping whitens lights.
+        radiance = np.maximum(np.asarray(value("emissive_color", (1., 1., 1.))) * strength, 0.)
+        peak = float(np.max(radiance))
+        if peak > 1.:
+            radiance = radiance / peak
+            self.loss(shader.GetPrim(), "omnipbr_emission_strength", "emission normalized to unit peak for glTF factors",
+                      action="approximated")
         if normal and (value("bump_factor", 1.) != 1. or value("flip_tangent_u", False) or value("flip_tangent_v", False)):
             approximated.append("normal strength or tangent flips")
-        if (tuple(value("texture_scale", (1., 1.))) != (1., 1.)
-                or tuple(value("texture_translate", (0., 0.))) != (0., 0.) or value("texture_rotate", 0.) != 0.):
-            approximated.append("UV transform")
         if approximated:
             self.loss(shader.GetPrim(), "omnipbr_inputs", "unmapped OmniPBR " + ", ".join(approximated), action="approximated")
+        extended = transform is not None and not (sx == sy and sx > 0 and dx == dy == degrees == 0)
+        packed = orm if metal and rough and not extended else None
+        if packed:
+            metal = rough = None
+        samples = ()
+        if extended or orm and (metal or rough):
+            # A single selected ORM channel is not a red-channel scalar map.
+            # The existing sample baker consumes all active maps as one set.
+            samples = tuple(sample for path, sample in (
+                (base, TextureSample("base_color_texture", "rgb", srgb=True)),
+                (normal, TextureSample("normal_texture", "rgb", scale=(2.,)*4, bias=(-1.,)*4)),
+                (metal, TextureSample("metallic_texture", "b" if orm else "r")),
+                (rough, TextureSample("roughness_texture", "g" if orm else "r")),
+                (occlusion, TextureSample("occlusion_texture", "r")),
+                (emissive, TextureSample("emissive_texture", "rgb", srgb=True)),
+                (transparent, TextureSample("opacity_texture", "r")),
+            ) if path)
         return PBRMaterial(name=_name(mat.GetPrim()), base_color=(*vec(np.clip(color, 0., 1.)), alpha),
                            base_color_texture=base, metallic=metallic, roughness=roughness,
-                           metallic_roughness_texture=orm, occlusion_texture=orm, normal_texture=normal,
-                           metallic_texture=metal, roughness_texture=rough,
-                           emissive=vec(np.clip(np.asarray(value("emissive_color", (1., 1., 1.))) * strength, 0., 1.)),
-                           emissive_texture=texture("emissive_texture") if emission else None,
+                           metallic_roughness_texture=packed, occlusion_texture=occlusion, normal_texture=normal,
+                           metallic_texture=metal, roughness_texture=rough, texture_samples=samples,
+                           emissive=vec(radiance),
+                           emissive_texture=emissive,
                            alpha_mode="blend" if alpha < 1. or transparent else "opaque", opacity_texture=transparent,
-                           source=self.f.source(loc))
+                           source=self.f.source(loc)), transform
 
     def endpoint(self, prim, rel):
         paths = rel.GetForwardedTargets()

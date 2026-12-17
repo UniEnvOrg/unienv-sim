@@ -2,10 +2,11 @@
 from ..scene.parity import ParityRule, ParityRules
 
 # Persisted LossEntry categories changed; do not load old classifications.
-LOSS_POLICY_VERSION = 5
+LOSS_POLICY_VERSION = 6
 
 APPEARANCE = frozenset({
     "alpha_mode", "emissive_exposure", "material", "mdl_material", "mesh_colors", "texture", "texture_alpha_unused",
+    "omnipbr_emission_strength", "omnipbr_inputs", "omnipbr_preview_fallback",
     "texture_emissive_layer", "texture_coordinates", "texture_orm_packing", "texture_resolution", "texture_transform",
     "visual_mesh_quality", "texture_quality", "usd_display_color", "usd_material_subsets", "usd_mesh_attributes", "usd_shader", "usd_texture",
     "usd_nonsimple_visual_quad", "usd_texture_transform", "usd_zero_area_visual_face", "visual_proxy",

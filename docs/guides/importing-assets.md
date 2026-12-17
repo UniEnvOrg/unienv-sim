@@ -15,7 +15,7 @@ result.loss          # LossReport: what the conversion dropped or approximated
 | --- | --- | --- |
 | URDF | `get_importer("urdf")` | None. The `mesh` extra computes missing inertials from collision meshes. |
 | MJCF | `get_importer("mjcf")` | The `mjcf` extra (MuJoCo 4). The model is compiled by MuJoCo's own `MjSpec` loader, so defaults, includes and asset paths resolve exactly as in MuJoCo. |
-| USD | `get_importer("usd")` | The `usd` extra. Reads UsdPhysics and UsdPreviewSurface from the composed stage. |
+| USD | `get_importer("usd")` | The `usd` extra. Reads UsdPhysics, UsdPreviewSurface and OmniPBR from the composed stage. |
 | glTF / GLB | `get_importer("gltf")` | The `mesh` extra. The default scene becomes one rigid, file-backed asset. |
 | OBJ, STL, PLY, DAE, OFF | `get_importer("obj")` etc. | The `mesh` extra. Imports one rigid link; pass `mesh=MeshImport(...)` for units, up axis, collision and mass settings. |
 
@@ -45,6 +45,24 @@ single hull. Pre-authored convex pieces do not use CoACD; prefer these when
 simulators must share exactly the same collision geometry.
 
 How MJCF maps onto the IR: the compiled world body becomes the root link. Geoms with nonzero contact masks are collision geometry; geoms in the default-visible groups 0–2 with nonzero alpha are visuals; a geom can be both. Zero-mass frames and synthetic intermediate links (for bodies with several joints) have no `Inertial`. Elements without a portable equivalent are reported, never silently converted into different constraints or drives.
+
+## SimReady USD materials
+
+The USD importer reads `OmniPBR.mdl` inputs without executing MDL. It prefers
+these inputs to a potentially stale `UsdPreviewSurface` on the same material;
+`pbr_needs_sync` is diagnostic only. When Preview supplies a missing or
+inaccessible channel, uses a different UV primvar, or the MDL transform cannot
+be baked, the whole material stays on Preview (`omnipbr_preview_fallback`).
+Other MDL shaders, including OmniGlass, still use Preview when available.
+
+OmniPBR uses the mesh's `st` coordinates, rotating clockwise about the origin
+before scale and translation. The importer applies tint and brightness, chooses
+roughness and metalness maps at influence ≥ 0.5 (intermediate blends are
+reported approximations), and includes occlusion only for positive
+`ao_to_diffuse`. An explicit `enable_emission` wins. Without it, a positive
+authored intensity **and** a non-black Preview emission or emission texture are
+required. Overbright emission is normalized by one gain to preserve hue.
+Bump strength, tangent flips, albedo addition and desaturation are not baked.
 
 ## Diagnostics
 
