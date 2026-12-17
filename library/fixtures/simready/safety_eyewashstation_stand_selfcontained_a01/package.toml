@@ -1,0 +1,111 @@
+id = "fixtures/simready/safety_eyewashstation_stand_selfcontained_a01"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "safety_eyewashStation_stand_selfContained_a01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_metal_glossy_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_glossy_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_glossy_a01_tile_orm.png",
+  "simready_usd/Textures/t_metal_glossy_b01_tile_alb.png",
+  "simready_usd/Textures/t_metal_glossy_b01_tile_nor.png",
+  "simready_usd/Textures/t_metal_glossy_b01_tile_orm.png",
+  "simready_usd/Textures/t_metal_paintedWorn_gray_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_paintedWorn_gray_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_paintedWorn_gray_a01_tile_orm.png",
+  "simready_usd/Textures/t_plastic_black_a01_tile_alb.png",
+  "simready_usd/Textures/t_plastic_black_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_black_a01_tile_orm.png",
+  "simready_usd/Textures/t_plastic_blue_a01_tile_alb.png",
+  "simready_usd/Textures/t_plastic_blue_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_blue_a01_tile_orm.png",
+  "simready_usd/Textures/t_plastic_glossy_white_a01_tile_alb.png",
+  "simready_usd/Textures/t_plastic_glossy_white_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_glossy_white_a01_tile_orm.png",
+  "simready_usd/Textures/t_plastic_gray_a01_tile_alb.png",
+  "simready_usd/Textures/t_plastic_gray_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_gray_a01_tile_orm.png",
+  "simready_usd/Textures/t_plastic_green_a01_tile_alb.png",
+  "simready_usd/Textures/t_plastic_green_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_green_a01_tile_orm.png",
+  "simready_usd/Textures/t_rubber_new_a01_tile_alb.png",
+  "simready_usd/Textures/t_rubber_new_a01_tile_nor.png",
+  "simready_usd/Textures/t_rubber_new_a01_tile_orm.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_safety_eyewashStation_stand_selfContained_a01_01.usd",
+  "simready_usd/source_assets/OmniGlass.mdl",
+  "simready_usd/source_assets/OmniGlass_Opacity.mdl",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "safety_eyewashStation_stand_selfContained_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept moving joints except as documented below, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/safety_eyewashStation_stand_selfContained_a01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/safety_eyewashStation_stand_selfContained_a01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", "simready_usd/source_assets/OmniGlass_Opacity.mdl", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 25.5992477722466
+mass_basis = "Positive source masses kept. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem."
+collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
+joint_policy = "Source axes; frames and position coordinates adjusted per joint_frame_corrections. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
+joint_frame_corrections = ["RootNode/Joints/joint_wheels_01_joint_00: 1.2072141e-08 mm / 2.9999973 deg; rezero; recomputed body1; home 2.99999727, shift -2.99999727 deg", "RootNode/Joints/joint_cap_01_joint_00: 0.00012272235 mm / 2.9999975 deg; rezero; recomputed body1; home 2.99999746, shift -2.99999746 deg"]
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "eyewash station"
+noun_aliases = ["eye wash station"]
+language_annotations = ["eyewash station", "blue eyewash station with a green tank", "four-legged metal stand supporting a blue reservoir above a separate green wheeled tank"]
+
+[metadata.part_nouns]
+"cap_01_obj_00" = "cap"
+"lid_01_obj_00" = "lid"
+"wheels_01_obj_00" = "wheel"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Four-legged metal stand supporting a blue reservoir above a separate green wheeled tank."

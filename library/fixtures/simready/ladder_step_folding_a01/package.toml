@@ -1,0 +1,99 @@
+id = "fixtures/simready/ladder_step_folding_a01"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "ladder_step_folding_a01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_Albedo.png",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_Normal.png",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_ORM.png",
+  "simready_usd/Textures/T_FoldingStepLadder_A01_Decal_Albedo.png",
+  "simready_usd/Textures/T_FoldingStepLadder_A01_Decal_Normal.png",
+  "simready_usd/Textures/T_FoldingStepLadder_A01_Decal_ORM.png",
+  "simready_usd/Textures/T_Plastic_Black_B_Albedo.png",
+  "simready_usd/Textures/T_Plastic_Black_B_Normal.png",
+  "simready_usd/Textures/T_Plastic_Black_B_ORM.png",
+  "simready_usd/Textures/T_Rubber_New_A1_Albedo.png",
+  "simready_usd/Textures/T_Rubber_New_A1_Normal.png",
+  "simready_usd/Textures/T_Rubber_New_A1_ORM.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_ladder_step_folding_a01_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "ladder_step_folding_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept moving joints except as documented below, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/ladder_step_folding_a01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/ladder_step_folding_a01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+collision_filter_basis = "Excluded 5 non-adjacent link pairs with overlapping collision solids at the rest pose (inscribed radius > 0.1 micrometre): [[\"sm_handle_a01_obj_00\", \"sm_sideladder1_a01_obj_00\"], [\"sm_mainladder_a01_obj_00\", \"sm_sideladder2_a01_obj_00\"], [\"sm_mainladder_a01_obj_00\", \"sm_step2_a01_obj_00\"], [\"sm_sideladder1_a01_obj_00\", \"sm_sideladder2_a01_obj_00\"], [\"sm_sideladder2_a01_obj_00\", \"sm_step2_a01_obj_00\"]]. Filtered parts may pass through one another when moved."
+author = "UniEnv"
+mass_kg = 2.295542247593403
+mass_basis = "Positive source masses kept. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem."
+collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
+joint_policy = "Source axes; frames and position coordinates adjusted per joint_frame_corrections. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
+joint_frame_corrections = ["RootNode/Joints/joint_sm_sideladder2_a01_joint_00: 18.819314 mm / 0 deg; revolute-reanchor-parent; recomputed body1; parent/child line distances 4.92507/6.07191 mm; home 0, shift -0 deg"]
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "folding ladder"
+noun_aliases = ["step ladder"]
+language_annotations = ["folding ladder", "silver folding ladder", "folded metal ladder with broad steps, dark panels on the back and small wheels at the base"]
+
+[metadata.part_nouns]
+"sm_handle_a01_obj_00" = "handle"
+"sm_sideladder1_a01_obj_00" = "side rail"
+"sm_sideladder2_a01_obj_00" = "side rail"
+"sm_step1_a01_obj_00" = "step"
+"sm_step2_a01_obj_00" = "step"
+"sm_wheel1_a01_obj_00" = "wheel"
+"sm_wheel2_a01_obj_00" = "wheel"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Folded metal ladder with broad steps, dark panels on the back and small wheels at the base."

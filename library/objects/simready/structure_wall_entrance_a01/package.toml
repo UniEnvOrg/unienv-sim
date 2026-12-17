@@ -1,0 +1,62 @@
+id = "objects/simready/structure_wall_entrance_a01"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "entrance wall"
+noun_aliases = ["industrial entrance"]
+language_annotations = ["entrance wall", "grey entrance wall with a black frame", "tall wall section with exposed dark bracing, an orange strip above the doorway and a black mat in front"]
+description = "Fixed parts are combined in one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "structure_wall_entrance_a01"
+include = [".metadata/LICENSE.txt", "simready_usd/Textures/t_concrete_bare_a01_tile_alb.png", "simready_usd/Textures/t_concrete_bare_a03_tile_nor.png", "simready_usd/Textures/t_concrete_bare_a03_tile_orm.png", "simready_usd/Textures/t_concrete_plain_a01_tile_alb.png", "simready_usd/Textures/t_concrete_plain_a01_tile_nor.png", "simready_usd/Textures/t_concrete_plain_a01_tile_orm.png", "simready_usd/Textures/t_concrete_plain_a02_tile_alb.png", "simready_usd/Textures/t_glass_a01_tile_alb.png", "simready_usd/Textures/t_glass_a01_tile_nor.png", "simready_usd/Textures/t_glass_a01_tile_orm.png", "simready_usd/Textures/t_metal_a02_tile_alb.png", "simready_usd/Textures/t_metal_a02_tile_nor.png", "simready_usd/Textures/t_metal_a02_tile_orm.png", "simready_usd/Textures/t_metal_a04_tile_alb.png", "simready_usd/Textures/t_metal_a04_tile_nor.png", "simready_usd/Textures/t_metal_a04_tile_orm.png", "simready_usd/Textures/t_metal_chromeRusty_a01_tile_alb.png", "simready_usd/Textures/t_metal_chromeRusty_a01_tile_nor.png", "simready_usd/Textures/t_metal_chromeRusty_a01_tile_orm.png", "simready_usd/Textures/t_metal_paintedNoise_a01_tile_nor.png", "simready_usd/Textures/t_metal_paintedNoise_a02_tile_orm.png", "simready_usd/Textures/t_metal_painted_a01_tile_alb.png", "simready_usd/Textures/t_metal_painted_a01_tile_nor.png", "simready_usd/Textures/t_metal_painted_a01_tile_orm.png", "simready_usd/Textures/t_metal_painted_a03_tile_alb.png", "simready_usd/Textures/t_metal_painted_a03_tile_nor.png", "simready_usd/Textures/t_metal_painted_a03_tile_orm.png", "simready_usd/Textures/t_metal_painted_gray_a05_tile_alb.png", "simready_usd/Textures/t_metal_painted_gray_a05_tile_nor.png", "simready_usd/Textures/t_metal_painted_gray_a05_tile_orm.png", "simready_usd/Textures/t_metal_painted_white_a01_tile_alb.png", "simready_usd/Textures/t_metal_painted_white_a01_tile_nor.png", "simready_usd/Textures/t_metal_painted_white_a01_tile_orm.png", "simready_usd/Textures/t_metal_steelEnamel_white_a01_tile_nor.png", "simready_usd/Textures/t_metal_steelEnamel_white_a01_tile_orm.png", "simready_usd/Textures/t_metal_steelEnamel_white_a02_tile_alb.png", "simready_usd/Textures/t_metal_steel_a01_tile_alb.png", "simready_usd/Textures/t_metal_steel_a01_tile_nor.png", "simready_usd/Textures/t_metal_steel_a01_tile_orm.png", "simready_usd/Textures/t_rubber_a01_tile_alb.png", "simready_usd/Textures/t_rubber_a01_tile_nor.png", "simready_usd/Textures/t_rubber_a01_tile_orm.png", "simready_usd/Textures/t_rubber_a02_tile_alb.png", "simready_usd/Textures/t_rubber_a02_tile_nor.png", "simready_usd/Textures/t_rubber_a02_tile_orm.png", "simready_usd/payloads/MuJoCo/disabled.usda", "simready_usd/payloads/MuJoCo/enabled.usda", "simready_usd/payloads/Newton/disabled.usda", "simready_usd/payloads/Newton/enabled.usda", "simready_usd/payloads/PhysX/disabled.usda", "simready_usd/payloads/PhysX/enabled.usda", "simready_usd/payloads/Physics/physics.usda", "simready_usd/payloads/base.usda", "simready_usd/payloads/geometries.usd", "simready_usd/payloads/instances.usda", "simready_usd/payloads/instances_mujoco.usda", "simready_usd/payloads/instances_newton.usda", "simready_usd/payloads/instances_physx.usda", "simready_usd/sm_structure_wall_entrance_a01_01.usd", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[files]
+"simready_usd/payloads/materials.usda" = "intake:objects/simready/structure_wall_entrance_a01/simready_usd/payloads/materials.usda"
+"textures/udim_atlas/m_opaque__metal__structure_wall_entrance_a01_0_alb.png" = "intake:objects/simready/structure_wall_entrance_a01/textures/udim_atlas/m_opaque__metal__structure_wall_entrance_a01_0_alb.png"
+"textures/udim_atlas/m_opaque__metal__structure_wall_entrance_a01_1_nor.png" = "intake:objects/simready/structure_wall_entrance_a01/textures/udim_atlas/m_opaque__metal__structure_wall_entrance_a01_1_nor.png"
+"textures/udim_atlas/m_opaque__metal__structure_wall_entrance_a01_2_orm.png" = "intake:objects/simready/structure_wall_entrance_a01/textures/udim_atlas/m_opaque__metal__structure_wall_entrance_a01_2_orm.png"
+"udim.usdc" = "intake:objects/simready/structure_wall_entrance_a01/udim.usdc"
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda", "simready_usd/payloads/materials.usda", "textures/udim_atlas/m_opaque__metal__structure_wall_entrance_a01_0_alb.png", "textures/udim_atlas/m_opaque__metal__structure_wall_entrance_a01_1_nor.png", "textures/udim_atlas/m_opaque__metal__structure_wall_entrance_a01_2_orm.png", "udim.usdc"]
+text = "structure_wall_entrance_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. materials.usda modified: UDIM paths → atlas. UDIM textures (3 tiles) packed into a single 8192×8192 atlas per channel, UVs remapped; tiles downscaled ×0.996094. Other layers and MDL referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/structure_wall_entrance_a01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/structure_wall_entrance_a01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 192773.7984714508
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. beam_top_01_mesh_00: 400.511 kg pinned (authored COM and inertia); mount_01_mesh_00: 30.8014 kg pinned (authored COM and inertia); body_entrance_05_mesh_00: 88.4807 kg pinned (authored COM and inertia); body_entrance_03_mesh_00: 1443.58 kg pinned (authored COM and inertia); beam_right_01_mesh_00: 203.107 kg pinned (authored COM and inertia); body_entrance_04_mesh_00: 914.577 kg pinned (authored COM and inertia); barrier_01_mesh_00: 21.3683 kg pinned (authored COM and inertia); wall_01_obj_00: 184601 kg pinned (authored COM and inertia); body_entrance_02_mesh_00: 1443.58 kg pinned (authored COM and inertia); glass_01_mesh_00: 96.1031 kg pinned (authored COM; fitted inertia); body_entrance_01_mesh_00: 2943.11 kg pinned (authored COM; fitted inertia); beam_left_01_mesh_00: 203.107 kg pinned (authored COM and inertia); carpet_floor_01_mesh_00: 362.882 kg pinned (authored COM and inertia); barrier_02_mesh_00: 21.3683 kg pinned (authored COM and inertia)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+joint_frame_corrections = ["RootNode/Joints/joint_glass_01_joint_00: 14.51833 mm / 0 deg; fixed-reanchor; recomputed body1", "RootNode/Joints/joint_body_entrance_05_joint_00: 12.771832 mm / 0 deg; fixed-reanchor; recomputed body1"]
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Tall wall section with exposed dark bracing, an orange strip above the doorway and a black mat in front."

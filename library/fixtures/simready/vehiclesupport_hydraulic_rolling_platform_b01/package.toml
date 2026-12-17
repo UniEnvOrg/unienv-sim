@@ -1,0 +1,190 @@
+id = "fixtures/simready/vehiclesupport_hydraulic_rolling_platform_b01"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "vehicleSupport_hydraulic_rolling_platform_b01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_metal_paintedRough_white_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_paintedRough_white_a01_tile_orm.png",
+  "simready_usd/Textures/t_metal_steelStainless_clean_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_steelStainless_clean_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_steelStainless_clean_a01_tile_orm.png",
+  "simready_usd/Textures/t_metal_steel_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_steel_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_steel_a01_tile_orm.png",
+  "simready_usd/Textures/t_plastic_black_a01_tile_alb.png",
+  "simready_usd/Textures/t_plastic_black_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_black_a01_tile_orm.png",
+  "simready_usd/Textures/t_rubber_glossy_black_a01_tile_alb.png",
+  "simready_usd/Textures/t_rubber_glossy_black_a01_tile_nor.png",
+  "simready_usd/Textures/t_rubber_glossy_black_a01_tile_orm.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_vehicleSupport_hydraulic_rolling_platform_b01_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "vehicleSupport_hydraulic_rolling_platform_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept moving joints except as documented below, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/vehicleSupport_hydraulic_rolling_platform_b01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/vehicleSupport_hydraulic_rolling_platform_b01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+collision_filter_basis = "Excluded 110 non-adjacent link pairs with overlapping collision solids at the rest pose (inscribed radius > 0.1 micrometre): [[\"body_01_obj_00\", \"chainLink_01_obj_00\"], [\"body_01_obj_00\", \"chainLink_02_obj_00\"], [\"body_01_obj_00\", \"chainLink_03_obj_00\"], [\"body_01_obj_00\", \"chainLink_04_obj_00\"], [\"body_01_obj_00\", \"chainLink_05_obj_00\"], [\"body_01_obj_00\", \"chainLink_06_obj_00\"], [\"body_01_obj_00\", \"chainLink_07_obj_00\"], [\"body_01_obj_00\", \"chainLink_08_obj_00\"], [\"body_01_obj_00\", \"chainLink_09_obj_00\"], [\"body_01_obj_00\", \"chainLink_10_obj_00\"], [\"body_01_obj_00\", \"chainLink_11_obj_00\"], [\"body_01_obj_00\", \"chainLink_12_obj_00\"], [\"body_01_obj_00\", \"chainLink_13_obj_00\"], [\"body_01_obj_00\", \"chainLink_14_obj_00\"], [\"body_01_obj_00\", \"chainLink_15_obj_00\"], [\"body_01_obj_00\", \"chainLink_16_obj_00\"], [\"body_01_obj_00\", \"chainLink_17_obj_00\"], [\"body_01_obj_00\", \"chainLink_18_obj_00\"], [\"body_01_obj_00\", \"chainLink_19_obj_00\"], [\"body_01_obj_00\", \"chainLink_20_obj_00\"], [\"body_01_obj_00\", \"chainLink_21_obj_00\"], [\"body_01_obj_00\", \"chainLink_22_obj_00\"], [\"body_01_obj_00\", \"chainLink_23_obj_00\"], [\"body_01_obj_00\", \"chainLink_24_obj_00\"], [\"body_01_obj_00\", \"chainLink_25_obj_00\"], [\"body_01_obj_00\", \"chainLink_26_obj_00\"], [\"body_01_obj_00\", \"chainLink_27_obj_00\"], [\"body_01_obj_00\", \"chainLink_28_obj_00\"], [\"body_01_obj_00\", \"chainLink_29_obj_00\"], [\"body_01_obj_00\", \"chainLink_30_obj_00\"], [\"body_01_obj_00\", \"chainLink_31_obj_00\"], [\"body_01_obj_00\", \"chainLink_32_obj_00\"], [\"body_01_obj_00\", \"chainLink_33_obj_00\"], [\"body_01_obj_00\", \"chainLink_34_obj_00\"], [\"body_01_obj_00\", \"chainLink_35_obj_00\"], [\"body_01_obj_00\", \"chainLink_36_obj_00\"], [\"body_01_obj_00\", \"chainLink_37_obj_00\"], [\"body_01_obj_00\", \"chainLink_38_obj_00\"], [\"body_01_obj_00\", \"chainLink_39_obj_00\"], [\"body_01_obj_00\", \"chainLink_40_obj_00\"], [\"body_01_obj_00\", \"chainLink_41_obj_00\"], [\"body_01_obj_00\", \"chainLink_42_obj_00\"], [\"body_01_obj_00\", \"chainLink_43_obj_00\"], [\"body_01_obj_00\", \"chainLink_44_obj_00\"], [\"body_01_obj_00\", \"chainLink_45_obj_00\"], [\"body_01_obj_00\", \"chainLink_46_obj_00\"], [\"body_01_obj_00\", \"chainLink_47_obj_00\"], [\"body_01_obj_00\", \"chainLink_48_obj_00\"], [\"body_01_obj_00\", \"chainLink_49_obj_00\"], [\"body_01_obj_00\", \"chainLink_50_obj_00\"], [\"body_01_obj_00\", \"chainLink_51_obj_00\"], [\"body_01_obj_00\", \"chainLink_52_obj_00\"], [\"body_01_obj_00\", \"chainLink_53_obj_00\"], [\"body_01_obj_00\", \"chainLink_54_obj_00\"], [\"body_01_obj_00\", \"chainLink_55_obj_00\"], [\"body_01_obj_00\", \"chainLink_56_obj_00\"], [\"body_01_obj_00\", \"chainLink_57_obj_00\"], [\"body_01_obj_00\", \"chainLink_58_obj_00\"], [\"body_01_obj_00\", \"chainLink_59_obj_00\"], [\"body_01_obj_00\", \"chainLink_60_obj_00\"], [\"body_01_obj_00\", \"chainLink_61_obj_00\"], [\"body_01_obj_00\", \"chainLink_62_obj_00\"], [\"body_01_obj_00\", \"chainLink_63_obj_00\"], [\"body_01_obj_00\", \"chainLink_64_obj_00\"], [\"body_01_obj_00\", \"chainLink_65_obj_00\"], [\"body_01_obj_00\", \"chainLink_66_obj_00\"], [\"body_01_obj_00\", \"chainLink_67_obj_00\"], [\"body_01_obj_00\", \"chainLink_68_obj_00\"], [\"body_01_obj_00\", \"chainLink_69_obj_00\"], [\"body_01_obj_00\", \"chainLink_70_obj_00\"], [\"body_01_obj_00\", \"chainLink_71_obj_00\"], [\"body_01_obj_00\", \"chainLink_72_obj_00\"], [\"body_01_obj_00\", \"chainLink_74_obj_00\"], [\"body_01_obj_00\", \"gasliftWheel_01_obj_00\"], [\"body_01_obj_00\", \"guideroller_01_obj_00\"], [\"body_01_obj_00\", \"guideroller_02_obj_00\"], [\"body_01_obj_00\", \"guideroller_03_obj_00\"], [\"body_01_obj_00\", \"guideroller_04_obj_00\"], [\"body_01_obj_00\", \"loadPlatform_01_obj_00\"], [\"body_01_obj_00\", \"roller_01_obj_00\"], [\"body_01_obj_00\", \"roller_02_obj_00\"], [\"chainLink_02_obj_00\", \"loadPlatform_01_obj_00\"], [\"chainLink_50_obj_00\", \"gasliftWheel_01_obj_00\"], [\"chainLink_51_obj_00\", \"gasliftWheel_01_obj_00\"], [\"chainLink_52_obj_00\", \"gasliftWheel_01_obj_00\"], [\"chainLink_53_obj_00\", \"gasliftWheel_01_obj_00\"], [\"chainLink_54_obj_00\", \"gasliftWheel_01_obj_00\"], [\"chainLink_54_obj_00\", \"spindle_01_obj_00\"], [\"chainLink_55_obj_00\", \"gasliftWheel_01_obj_00\"], [\"chainLink_55_obj_00\", \"spindle_01_obj_00\"], [\"chainLink_56_obj_00\", \"gasliftWheel_01_obj_00\"], [\"chainLink_56_obj_00\", \"spindle_01_obj_00\"], [\"chainLink_57_obj_00\", \"gasliftWheel_01_obj_00\"], [\"chainLink_57_obj_00\", \"spindle_01_obj_00\"], [\"chainLink_58_obj_00\", \"gasliftWheel_01_obj_00\"], [\"chainLink_58_obj_00\", \"spindle_01_obj_00\"], [\"chainLink_59_obj_00\", \"gasliftWheel_01_obj_00\"], [\"chainLink_59_obj_00\", \"spindle_01_obj_00\"], [\"chainLink_60_obj_00\", \"gasliftWheel_01_obj_00\"], [\"chainLink_61_obj_00\", \"gasliftWheel_01_obj_00\"], [\"chainLink_62_obj_00\", \"gasliftWheel_01_obj_00\"], [\"chainLink_63_obj_00\", \"gasliftWheel_01_obj_00\"], [\"jackButton_01_obj_00\", \"jackpedal_01_obj_00\"], [\"jackButton_01_obj_00\", \"wheels_01_obj_00\"], [\"jackpedal_01_obj_00\", \"wheels_01_obj_00\"], [\"leftbrakePedal_01_obj_00\", \"leftbrakeShoe_01_obj_00\"], [\"leftbrakeShoe_01_obj_00\", \"wheels_01_obj_00\"], [\"loadPlatform_01_obj_00\", \"wheels_01_obj_00\"], [\"rightbrakePedal_01_obj_00\", \"rightbrakeShoe_01_obj_00\"], [\"rightbrakeShoe_01_obj_00\", \"wheels_01_obj_00\"]]. Filtered parts may pass through one another when moved."
+author = "UniEnv"
+mass_kg = 47.177661364898086
+mass_basis = "Positive source masses kept. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem."
+collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
+joint_policy = "Source axes; frames and position coordinates adjusted per joint_frame_corrections. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
+joint_frame_corrections = ["RootNode/Joints/joint_gasliftWheel_01_joint_00: 2.4414839e-05 mm / 85.181549 deg; rezero; recomputed body1; home -85.1815491, shift 85.1815491 deg"]
+joint_recovery = "Source mechanism is locked at its authored pose (zero mobility in cycle body_01_obj_00, joint_01_obj_00, pedalJoint_01_obj_00, piston_01_obj_00); joints joint_pedalJoint_01_joint_00, joint_piston_01_joint_00, joint_joint_01_joint_00 replaced by fixed joints"
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "platform lift"
+noun_aliases = ["hydraulic lift", "stacker"]
+language_annotations = ["platform lift", "orange hydraulic platform lift", "wheeled lift with a flat black loading plate, a tall orange frame and an exposed vertical chain"]
+
+[metadata.part_nouns]
+"chainLink_01_obj_00" = "chain link"
+"chainLink_02_obj_00" = "chain link"
+"chainLink_03_obj_00" = "chain link"
+"chainLink_04_obj_00" = "chain link"
+"chainLink_05_obj_00" = "chain link"
+"chainLink_06_obj_00" = "chain link"
+"chainLink_07_obj_00" = "chain link"
+"chainLink_08_obj_00" = "chain link"
+"chainLink_09_obj_00" = "chain link"
+"chainLink_10_obj_00" = "chain link"
+"chainLink_11_obj_00" = "chain link"
+"chainLink_12_obj_00" = "chain link"
+"chainLink_13_obj_00" = "chain link"
+"chainLink_14_obj_00" = "chain link"
+"chainLink_15_obj_00" = "chain link"
+"chainLink_16_obj_00" = "chain link"
+"chainLink_17_obj_00" = "chain link"
+"chainLink_18_obj_00" = "chain link"
+"chainLink_19_obj_00" = "chain link"
+"chainLink_20_obj_00" = "chain link"
+"chainLink_21_obj_00" = "chain link"
+"chainLink_22_obj_00" = "chain link"
+"chainLink_23_obj_00" = "chain link"
+"chainLink_24_obj_00" = "chain link"
+"chainLink_25_obj_00" = "chain link"
+"chainLink_26_obj_00" = "chain link"
+"chainLink_27_obj_00" = "chain link"
+"chainLink_28_obj_00" = "chain link"
+"chainLink_29_obj_00" = "chain link"
+"chainLink_30_obj_00" = "chain link"
+"chainLink_31_obj_00" = "chain link"
+"chainLink_32_obj_00" = "chain link"
+"chainLink_33_obj_00" = "chain link"
+"chainLink_34_obj_00" = "chain link"
+"chainLink_35_obj_00" = "chain link"
+"chainLink_36_obj_00" = "chain link"
+"chainLink_37_obj_00" = "chain link"
+"chainLink_38_obj_00" = "chain link"
+"chainLink_39_obj_00" = "chain link"
+"chainLink_40_obj_00" = "chain link"
+"chainLink_41_obj_00" = "chain link"
+"chainLink_42_obj_00" = "chain link"
+"chainLink_43_obj_00" = "chain link"
+"chainLink_44_obj_00" = "chain link"
+"chainLink_45_obj_00" = "chain link"
+"chainLink_46_obj_00" = "chain link"
+"chainLink_47_obj_00" = "chain link"
+"chainLink_48_obj_00" = "chain link"
+"chainLink_49_obj_00" = "chain link"
+"chainLink_50_obj_00" = "chain link"
+"chainLink_51_obj_00" = "chain link"
+"chainLink_52_obj_00" = "chain link"
+"chainLink_53_obj_00" = "chain link"
+"chainLink_54_obj_00" = "chain link"
+"chainLink_55_obj_00" = "chain link"
+"chainLink_56_obj_00" = "chain link"
+"chainLink_57_obj_00" = "chain link"
+"chainLink_58_obj_00" = "chain link"
+"chainLink_59_obj_00" = "chain link"
+"chainLink_60_obj_00" = "chain link"
+"chainLink_61_obj_00" = "chain link"
+"chainLink_62_obj_00" = "chain link"
+"chainLink_63_obj_00" = "chain link"
+"chainLink_64_obj_00" = "chain link"
+"chainLink_65_obj_00" = "chain link"
+"chainLink_66_obj_00" = "chain link"
+"chainLink_67_obj_00" = "chain link"
+"chainLink_68_obj_00" = "chain link"
+"chainLink_69_obj_00" = "chain link"
+"chainLink_70_obj_00" = "chain link"
+"chainLink_71_obj_00" = "chain link"
+"chainLink_72_obj_00" = "chain link"
+"chainLink_74_obj_00" = "chain link"
+"chainLink_75_obj_00" = "chain link"
+"gasliftWheel_01_obj_00" = "wheel"
+"guideroller_01_obj_00" = "roller"
+"guideroller_02_obj_00" = "roller"
+"guideroller_03_obj_00" = "roller"
+"guideroller_04_obj_00" = "roller"
+"horizontalWheel_01_obj_00" = "wheel"
+"horizontalWheel_02_obj_00" = "wheel"
+"jackButton_01_obj_00" = "button"
+"jackpedal_01_obj_00" = "pedal"
+"leftbrakePedal_01_obj_00" = "brake pedal"
+"leftbrakeShoe_01_obj_00" = "brake shoe"
+"loadPlatform_01_obj_00" = "load platform"
+"rightbrakePedal_01_obj_00" = "brake pedal"
+"rightbrakeShoe_01_obj_00" = "brake shoe"
+"roller_01_obj_00" = "roller"
+"roller_02_obj_00" = "roller"
+"spindle_01_obj_00" = "spindle"
+"valve_01_obj_00" = "valve"
+"wheelFrame_01_obj_00" = "frame"
+"wheelFrame_02_obj_00" = "frame"
+"wheels_01_obj_00" = "wheel"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Wheeled lift with a flat black loading plate, a tall orange frame and an exposed vertical chain."
