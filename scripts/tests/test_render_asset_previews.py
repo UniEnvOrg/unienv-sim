@@ -1914,3 +1914,65 @@ def test_media_commit_limit_keeps_class_atomic():
     for limit in (0, -1, True, 1):
         with pytest.raises(ValueError, match='max_files_per_commit'):
             rap._media_batches({'a/still.webp': b'', 'a/render.json': b''}, limit)
+
+
+def test_listed_stills_require_both_exact_pins_and_provenance(tmp_path):
+    from hashlib import sha256
+    from types import SimpleNamespace
+
+    pid, version = 'objects/ycb/demo', '0.1.0'
+    tsv = tmp_path / 'rows.tsv'
+    line = f'{pid}\t{version}\tsha256:{DIGEST}\t4\n'
+    tsv.write_text('id\tversion\tdigest\tchanges\n' + line)
+    with pytest.raises(ValueError, match='reason'):
+        rap.RerenderList.read(tsv, ' ')
+    pins = rap.RerenderList.read(tsv, 'new materials')
+    assert pins.marker == {'reason': 'new materials', 'list_sha256': sha256(tsv.read_bytes()).hexdigest()}
+    tsv.write_text(tsv.read_text() + line)
+    with pytest.raises(ValueError, match='duplicate'):
+        rap.RerenderList.read(tsv, 'new materials')
+    untouched = {'id': 'objects/ycb/other', 'media': {'frame': {'still': 'original'}}}
+    before = json.dumps(untouched)
+    card = {'id': pid, 'version': version, 'kind': 'object', 'digest': DIGEST, 'render_key': DIGEST,
+            'media': {'ray-traced-pbr': {'still': 'ovrtx pin'}, 'frame': {'still': 'frame pin'}}}
+    records, remote = {}, {}
+    source = SimpleNamespace(importer='usd', importer_version='36', source_path='/private')
+    importer = rap._importer(SimpleNamespace(ir=SimpleNamespace(provenance=source)))
+    assert importer == {'importer': 'usd', 'importer_version': '36'}
+    for route, epoch in (('mujoco.gl', 9), ('mujoco.filament', 7)):
+        klass = rap.class_key(rap.RENDERERS[route])
+        folder = f'renders/{pid}/{version}/{klass}'
+        remote[f'{folder}/still.webp'] = (None, 'different')
+        records[folder] = {**rap._identity(DIGEST, route, 'object'), 'motion': False}
+        card['media'][klass] = {'still': 'old pin'}
+        still = rap.render_dir(tmp_path / DIGEST, route, 'object', epoch=epoch) / 'still.webp'
+        still.parent.mkdir(parents=True)
+        still.write_bytes(b'new still')
+        proof = {'ref': f'local://{pid}@{version}', 'content_hash': DIGEST, 'renderer': route, 'render_epoch': epoch,
+                 'motion_version': rap.MOTION_VERSION, 'frames': 1, 'rerender': pins.marker, **importer}
+        still.with_suffix('.json').write_text(json.dumps(proof))
+
+    def run(digest=DIGEST):
+        return rap._listed_stills(pins, [card, untouched], {(pid, version): digest}, lambda *a: DIGEST,
+                                  records.get, tmp_path, remote)
+
+    with pytest.raises(SystemExit, match='invalid rerender pin'):
+        run('b' * 64)
+    still.with_suffix('.json').write_text(json.dumps({**proof, 'rerender': {}}))
+    with pytest.raises(SystemExit, match='wrong rerender provenance'):
+        run()
+    assert card['media']['raster-no-pbr'] == {'still': 'old pin'}
+    still.with_suffix('.json').write_text(json.dumps(proof))
+    writes, replaced = run()
+    assert set(replaced) == set(records) and len(writes) == 4
+    assert json.dumps(untouched) == before
+    assert card['media']['ray-traced-pbr'] == {'still': 'ovrtx pin'} and card['media']['frame'] == {'still': 'frame pin'}
+    for folder, old in records.items():
+        route = old['renderer']
+        entry = card['media'][folder.split('/')[-1]]
+        record = json.loads(writes[f'{folder}/render.json'])
+        for item in (entry, record):
+            assert item['render_epoch'] == rap.RERENDER_EPOCHS[route] > old['render_epoch']
+            assert item['rerender'] == pins.marker and importer.items() <= item.items()
+        assert rap._remote_identity(record, DIGEST, route, 'object', None).items() <= record.items()
+        assert rap.render_epoch(route, 'object') == old['render_epoch']

@@ -198,6 +198,52 @@ TEXTURE_TRANSFORM_EPOCH_STEP = {"mujoco.gl": 2, "mujoco.filament": 2, "g13.frame
 _TEXTURE_PROOF = {"usd_texture_transform": "ordinary-v1"}
 
 
+# Reserved static slots available only with an explicit, pinned list. No route default changes.
+RERENDER_EPOCHS = {"mujoco.gl": 9, "mujoco.filament": 7}
+
+
+@dataclass(frozen=True)
+class RerenderList:
+    pins: dict[str, tuple[str, str]]
+    marker: dict[str, str]
+
+    @classmethod
+    def read(cls, path, reason):
+        import csv
+        import io
+        from unienv_sim_assets.ref import Version
+
+        if not reason or not reason.strip() or not _public(reason, "rerender reason", "catalogue"):
+            raise ValueError("--rerender-list requires a public, nonempty --reason")
+        data = Path(path).read_bytes()
+        rows = csv.DictReader(io.StringIO(data.decode("utf-8")), delimiter="\t", strict=True)
+        fields = rows.fieldnames or []
+        if len(set(fields)) != len(fields) or not {"id", "version", "digest"} <= set(fields):
+            raise ValueError("Expected TSV with id, version and digest columns")
+        pins = {}
+        for row in rows:
+            pid, version, digest = row["id"], row["version"], row["digest"]
+            if (None in row or None in row.values() or pid in pins or not re.fullmatch("sha256:[0-9a-f]{64}", digest)
+                    or _key(f"local://{pid}@{version}") != (pid, version)):
+                raise ValueError(f"Invalid or duplicate rerender pin: {pid}")
+            Version.parse(version)
+            pins[pid] = (version, digest[7:])
+        if not pins:
+            raise ValueError("Empty rerender list")
+        return cls(pins, {"reason": reason, "list_sha256": sha256(data).hexdigest()})
+
+
+def _importer(asset):
+    source = getattr(asset.ir, "provenance", None)
+    if source and source.importer and source.importer_version:
+        return {"importer": source.importer, "importer_version": source.importer_version}
+    return {}
+
+
+def _provenance(record):
+    return {k: record[k] for k in ("importer", "importer_version") if k in record}
+
+
 def _transformed_asset(asset, route):
     provenance = getattr(asset.ir, "provenance", None)
     # Only v32 keys had pre-fix renders. Reflected-joint v33 keys were new after the fix.
@@ -975,13 +1021,15 @@ def _render_layout(package, renderer, store, physics):
 
 
 def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics: str | None = None,
-               hdri: str | None = None, *, still_only: bool = False) -> dict:
+               hdri: str | None = None, *, still_only: bool = False, rerender=None) -> dict:
     """Render one asset with one renderer, writing only outputs not committed yet, all or none of them."""
     import numpy as np
     from PIL import Image
     from unienv_sim import make_world
     from unienv_sim.conformance.scenes import host, initialize
 
+    if rerender and (renderer not in RERENDER_EPOCHS or not still_only or physics or hdri):
+        raise ValueError("Listed rerenders require default GL or Filament stills")
     if renderer == OVPHYSX_STILL and (not still_only or physics not in (None, "ovphysx")):
         raise ValueError(f"{OVPHYSX_STILL} requires --still-only and OvPhysX physics")
     if renderer == PREVIEW:
@@ -991,6 +1039,11 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     if renderer == KEYFRAME:
         return render_keyframes(ref, store, physics, hdri)
     package = _find(ref)
+    if rerender:
+        pid, version = _key(package.ref)
+        if (rerender.pins.get(pid) != (version, _own_digest(package, None)) or package.metadata.get("kind") == "layout"
+                or not _applies(package, renderer)):
+            raise ValueError(f"Invalid rerender pin: {ref}")
     if not _applies(package, renderer):
         return {"ref": ref, "renderer": renderer, "not_applicable": package.metadata.get("kind")}
     if package.metadata.get("kind") == "layout":
@@ -1010,10 +1063,21 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     epoch = (_simulated_epoch(renderer, kind, render_key=digest, transformed=transformed) if animated else
              render_realization.STILL_EPOCH if expected is not None else
              render_epoch(renderer, kind, render_key=digest, transformed=transformed))
+    if rerender:
+        if not _importer(asset):
+            raise ValueError(f"Missing importer provenance for {ref}")
+        epoch = RERENDER_EPOCHS[renderer]
     subset_proof = _subset_producer(asset, digest, renderer)
     animation_version = SIMULATED_MOTION_VERSION if animated else MOTION_VERSION
     folder = render_dir(store / digest, renderer, kind, epoch=epoch)
     files = outputs(folder, animated=animated, motion_version=animation_version)
+    if rerender and _committed(files["still"]):
+        receipt = json.loads(files["still"].with_suffix(".json").read_bytes())
+        expected_fields = {"ref": ref, "content_hash": digest, "renderer": renderer, "render_epoch": epoch,
+                           "motion_version": MOTION_VERSION, "frames": 1, "rerender": rerender.marker, **_importer(asset)}
+        if any(receipt.get(k) != v for k, v in expected_fields.items()):
+            raise ValueError(f"Wrong cached rerender provenance for {ref}")
+        return {"ref": ref, "renderer": renderer, "skipped": ["still"]}
     todo = {k: v for k, v in files.items() if _needs_current_render(v, digest, renderer, epoch)}
     if not todo:
         if expected is not None:
@@ -1102,7 +1166,8 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
         if "motion" in todo:
             _encode_motion(ffmpeg, frames, media["motion"])
         record = {"ref": ref, "content_hash": digest, "renderer": renderer,
-                  "render_epoch": epoch, **subset_proof, **(_TEXTURE_PROOF if transformed else {}),
+                  "render_epoch": epoch, **_importer(asset), **subset_proof, **(_TEXTURE_PROOF if transformed else {}),
+                  **({"rerender": rerender.marker} if rerender else {}),
                   "motion_version": animation_version, **({"showcase": showcase} if showcase else {}),
                   # `physics` is the legacy route identifier read by the G11 still binder;
                   # physics_realized=false is explicit when no simulator was launched.
@@ -1258,7 +1323,7 @@ def render_keyframes(ref: str, store: Path, physics: str | None = None, hdri: st
             image, provenance = scratch / "still.webp", scratch / "still.json"
             Image.fromarray(frame).save(image, quality=90, method=6)
             record = {"ref": ref, "content_hash": digest, "renderer": KEYFRAME, "drawn_by": KEYFRAME_RENDERER,
-                      "render_epoch": render_epoch(KEYFRAME, kind), "keyframe": name,
+                      "render_epoch": render_epoch(KEYFRAME, kind), "keyframe": name, **_importer(asset),
                       "default": name == asset.ir.default_keyframe, "order": [n for n, _ in poses],
                       "positions": {k: float(v) for k, v in asset.ir.keyframes[name].items()},
                       "physics": physics or RENDERERS[KEYFRAME].physics, "resolution": RESOLUTION,
@@ -1872,7 +1937,7 @@ def render_frame(ref: str, store: Path) -> dict:
         if optics:
             note = (note + " " if note else "") + "Declared nominal camera optics; not measured calibration."
         record = {"ref": ref, "content_hash": digest, "renderer": FRAME,
-                  "render_epoch": epoch, **subset_proof, **(_TEXTURE_PROOF if transformed else {}),
+                  "render_epoch": epoch, **_importer(asset), **subset_proof, **(_TEXTURE_PROOF if transformed else {}),
                   "frame": package.metadata.get("frame"), "findings": findings, "note": note, **appearance,
                   "seconds": round(time.time() - started, 1),
                   "created": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()), "versions": _versions(FRAME)}
@@ -2590,9 +2655,11 @@ def _card(package, sidecar, packages, store, files, stages=None, *, public_previ
                  "note": note or (_frame_note(receipt) if route in (FRAME, PREVIEW) else _lighting_note(receipt)), **realized}
         if realized.get("motion_version") != SIMULATED_MOTION_VERSION:
             entry.update(nested_still(digest, route))
-        if route == FRAME and hit["still"].with_suffix(".json").is_file():
-            raw = json.loads(hit["still"].with_suffix(".json").read_bytes())
-            entry.update(_frame_appearance(raw))
+        if receipt.is_file():
+            raw = json.loads(receipt.read_bytes())
+            entry.update(_provenance(raw))
+            if route == FRAME:
+                entry.update(_frame_appearance(raw))
         files[entry["still"]] = hit["still"]
         if not alias and "motion" in hit and _ready_render(hit["motion"], ready, digest, route, epoch):
             entry["motion"] = (folder / "motion.webm").as_posix()
@@ -2654,7 +2721,7 @@ def _keyframe_media(roots, pid, meta, digest, media, files):
                 continue
             folder = Path(MEDIA, *pid.split("/"), meta["version"], key)
             entry = {"still": (folder / "still.webp").as_posix(), "motion": None, "render_key": digest,
-                     "note": _lighting_note(provenance), "keyframe": name,
+                     "note": _lighting_note(provenance), "keyframe": name, **_provenance(record),
                      "keyframe_index": order.index(name) if isinstance(order, list) and name in order else None}
             files[entry["still"]] = still
             media[key] = entry
@@ -2762,6 +2829,8 @@ def _remote_identity(record, render_key, route, kind, entry):
     result = _identity(render_key, route, kind, transformed=transformed, simulated=simulated)
     if kind == "layout":
         return result
+    if route in RERENDER_EPOCHS and record.get("rerender") and not simulated:
+        result.update(render_epoch=RERENDER_EPOCHS[route], motion=False)
     if route == render_realization.ROUTE and (render_key in NATIVE_VISUAL_CORRECTIONS
             or (entry and entry.get("render_realization") == render_realization.IDENTITY)
             or (record.get("render_epoch") == render_realization.STILL_EPOCH
@@ -2788,7 +2857,7 @@ def _simulated_media(root, route, kind, digest, ready):
             or not isinstance(clip.get("showcase"), dict)
             or any(still.get(k) != clip[k] for k in identity)):
         raise ValueError(f"Incorrect simulated motion provenance for {digest}/{route}")
-    return local, {**proof, **{k: clip[k] for k in identity[2:]}}
+    return local, {**proof, **_provenance(still), **{k: clip[k] for k in identity[2:]}}
 
 
 def _record(entry, route, kind=None) -> dict:
@@ -2798,7 +2867,10 @@ def _record(entry, route, kind=None) -> dict:
         identity.update(render_epoch=render_realization.STILL_EPOCH, render_realization=render_realization.IDENTITY)
     if entry.get("motion_version") == SIMULATED_MOTION_VERSION and route not in (FRAME, PREVIEW, KEYFRAME, OVPHYSX_STILL):
         identity.update(render_epoch=entry["render_epoch"], motion_version=SIMULATED_MOTION_VERSION)
-    return {**identity, "motion": entry["motion"] is not None, "note": entry["note"],
+    if route in RERENDER_EPOCHS and entry.get("rerender") and entry["motion"] is None:
+        identity["render_epoch"] = RERENDER_EPOCHS[route]
+        identity["rerender"] = entry["rerender"]
+    return {**identity, "motion": entry["motion"] is not None, "note": entry["note"], **_provenance(entry),
             **({"showcase": entry["showcase"]} if "showcase" in entry else {}),
             **(_frame_appearance(entry) if route == FRAME else {}),
             **({k: entry[k] for k in ("keyframe", "keyframe_index")} if route == KEYFRAME else {})}
@@ -2993,12 +3065,56 @@ def _media_batches(writes, limit):
     return batches
 
 
+def _listed_stills(rerender, previous, frozen, recipe_key, record_at, store, remote):
+    """Only advance both pre-existing static raster classes. Never fill a deferral or detach a clip."""
+    current = {c["id"]: c for c in previous}
+    writes, updates = {}, {}
+    for pid, (version, digest) in rerender.pins.items():
+        card = current.get(pid)
+        if (not card or (card["version"], card["digest"]) != (version, digest)
+                or frozen.get((pid, version)) != digest or recipe_key(pid, version) != card["render_key"]
+                or card.get("correction_pending") or card.get("no_public_preview") or card["kind"] == "layout"):
+            raise SystemExit(f"export-docs: invalid rerender pin {pid}@{version}")
+        key, kind = card["render_key"], card["kind"]
+        for route, epoch in RERENDER_EPOCHS.items():
+            klass = class_key(RENDERERS[route])
+            folder = f"{MEDIA}/{pid}/{version}/{klass}"
+            still = f"{folder}/still.webp"
+            old = card["media"].get(klass)
+            record = record_at(folder)
+            target = render_dir(store / key, route, kind, epoch=epoch) / "still.webp"
+            if (not old or old.get("motion") or still not in remote or f"{folder}/motion.webm" in remote
+                    or not record or record.get("motion") is not False or _card_routes(kind).get(klass) != route
+                    or not _committed(target)):
+                raise SystemExit(f"export-docs: expected existing static class and new rerender: {folder}")
+            proof = json.loads(target.with_suffix(".json").read_bytes())
+            expected = {"content_hash": key, "renderer": route, "render_epoch": epoch, "frames": 1,
+                        "motion_version": MOTION_VERSION, "rerender": rerender.marker}
+            if (any(proof.get(k) != v for k, v in expected.items()) or not all(
+                    isinstance(proof.get(k), str) and proof[k] for k in ("importer", "importer_version"))
+                    or _key(proof["ref"]) != (pid, version) or not _matches_subset_proof(proof, key, route)):
+                raise SystemExit(f"export-docs: wrong rerender provenance: {folder}")
+            entry = {"still": still, "motion": None, "render_key": key, "render_epoch": epoch,
+                     "note": RENDERERS[route].note, "rerender": rerender.marker, **_provenance(proof),
+                     **(_TEXTURE_PROOF if _transformed_record(proof, route) else {})}
+            if not _epoch_bump(record, entry, route, card, digest):
+                raise SystemExit(f"export-docs: frozen rerender folder: {folder}")
+            data = target.read_bytes()
+            if not _same(remote[still], data):
+                writes[still] = data
+            writes[f"{folder}/{RECORD}"] = _record_bytes(entry, route, kind)
+            updates[folder] = (card, klass, entry)
+    for card, klass, entry in updates.values():
+        card["media"][klass] = entry
+    return writes, list(updates)
+
+
 def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo: str = RENDERS_REPO,
                 dry_run: bool = False, exclude=(), hold=(), stage_roots=(), *, live=False,
                 catalogue_seed=None, filament_pending=(), refresh_previous_frame=False, historic_frame_cards=(),
                 refresh_motion=(), historic_motion_cards=(), refresh_gl_stills=False, historic_gl_cards=(),
                 refresh_filament_stills=False, adopt_filament_stills=False, support_only=(), preview_pending=None,
-                audit_all_render_records=False,
+                audit_all_render_records=False, rerender=None,
                 max_files_per_commit: int = MAX_FILES_PER_COMMIT) -> dict:
     """Upload the displayed media of each package's latest stable version in bounded commits,
     then write the card snapshot with URLs pinned to the last media commit.
@@ -3022,6 +3138,11 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     packages = _published(published_roots, owners=owners)
     for package in discover():
         packages.setdefault(_key(package.ref), (package, None))
+    if rerender and (not live or not store or packages or refresh_filament_stills or refresh_gl_stills
+                     or refresh_previous_frame or refresh_motion or historic_gl_cards or historic_frame_cards
+                     or historic_motion_cards or preview_pending is not None or catalogue_seed or support_only
+                     or filament_pending or hold or exclude):
+        raise SystemExit("export-docs: rerender separately using only the live catalogue and a store")
     if refresh_filament_stills and (not live or not store or packages or refresh_gl_stills or historic_gl_cards
                                    or refresh_previous_frame or refresh_motion or preview_pending is not None
                                    or catalogue_seed or support_only or filament_pending):
@@ -3192,7 +3313,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                                                                    entry if route == remote_route else None)}
                        and (route != KEYFRAME or _keyframe_fields(record, key)))
             writes = {}
-            if entry and all(value == "same" for value in state.values()) and not (matches and route != remote_route):
+            if (entry and all(value == "same" for value in state.values()) and not
+                    (matches and (route != remote_route or record.get("rerender") or _provenance(entry) != _provenance(record)))):
                 reused += len(state)
                 if record != _record(entry, route, kind):
                     writes[f"{folder}/{RECORD}"] = _record_bytes(entry, route, kind)
@@ -3201,7 +3323,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                 route = remote_route
                 card["media"][key] = {"still": f"{folder}/still.webp",
                                       "motion": f"{folder}/motion.webm" if route != KEYFRAME and record.get("motion") else None,
-                                      **{k: record.get(k) for k in ("render_key", "note")},
+                                      **{k: record.get(k) for k in ("render_key", "note")}, **_provenance(record),
+                                      **({k: record[k] for k in ("render_epoch", "rerender")} if record.get("rerender") else {}),
                                       **({"renderer": route} if route == OVPHYSX_STILL else {}),
                                       **(nested_still(card["render_key"], route)
                                          if record.get("motion_version") == MOTION_VERSION else {}),
@@ -3228,7 +3351,10 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                     conflicts.append(folder)  # an existing folder of a published version: nothing, render.json included, changes
                     continue
             new.update(writes)
-    if live and store and not refresh_filament_stills:
+    if rerender:
+        previous = catalogue.load_previous(api, repo, head, remote)
+        new, replaced = _listed_stills(rerender, previous, frozen, recipe_key, record_at, store, remote)
+    if live and store and not refresh_filament_stills and not rerender:
         # An explicitly approved historical correction still needs to land
         # even when a newer published version is the catalogue card. Derive
         # the current render key from the pinned Hub recipe, never a staged ref.
@@ -3261,7 +3387,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
             note = (RENDERERS[route].note or (_frame_note(still.with_suffix(".json")) if route == FRAME else
                                              _lighting_note(still.with_suffix(".json"))))
             entry = {"render_key": want, "motion": f"{folder}/motion.webm" if has_motion else None, "note": note,
-                     **(_frame_appearance(provenance) if route == FRAME else {})}
+                     **_provenance(provenance), **(_frame_appearance(provenance) if route == FRAME else {})}
             new[f"{folder}/still.webp"] = still.read_bytes()
             if has_motion:
                 proof = json.loads(motion.with_suffix(".json").read_bytes())
@@ -3304,7 +3430,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                     digest, FRAME, epoch) or not _matches_subset_proof(raw, digest, FRAME):
                 raise SystemExit(f"export-docs: wrong Frame provenance for {pid}@{version}")
             entry = {"render_key": card["render_key"], "motion": None, "note": _frame_note(target.with_suffix(".json")),
-                     **_frame_appearance(raw), **edits}
+                     **_frame_appearance(raw), **_provenance(raw), **edits}
             if _epoch_bump(record_at(path), entry, FRAME, card, frozen[(pid, version)]):
                 new[f"{path}/still.webp"] = target.read_bytes()
                 new[f"{path}/{RECORD}"] = _record_bytes(entry, FRAME, kind)
@@ -3358,6 +3484,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
             if adopting and base in motion_bases:
                 continue  # also protect motion in a different class
             record = None if fill else record_at(folder)
+            if record and record.get("rerender"):
+                continue  # an explicitly advanced static class wins over the default store
             if (not fill and (not record or record.get("motion"))) or f"{folder}/{RECORD}" in new:
                 continue  # animated classes must use --refresh-motion; never unlink or overwrite the video here
             proof = json.loads(target.with_suffix(".json").read_bytes())
@@ -3370,7 +3498,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                     or not _matches_subset_proof(proof, digest, route)):
                 raise SystemExit(f"export-docs: wrong {RENDERERS[route].label} still provenance for {pid}@{version}")
             note = _lighting_note(target.with_suffix(".json")) if kind == "layout" else RENDERERS[route].note
-            entry = {"still": f"{folder}/still.webp", "render_key": digest, "motion": None, "note": note, **edits}
+            entry = {"still": f"{folder}/still.webp", "render_key": digest, "motion": None, "note": note,
+                     **_provenance(proof), **edits}
             if adopting:
                 for path, data in ((entry["still"], target.read_bytes()),
                                    (f"{folder}/{RECORD}", _record_bytes(entry, route, kind))):
@@ -3503,6 +3632,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
             catalogue_cards = catalogue.prepare(cards, previous, versions, restricted_ids=restricted,
                 deferrals=deferrals, repo=repo, available=remote.keys() | new.keys(), excluded=excluded_ids,
                 **({"preview_pending": preview_pending} if preview_pending is not None else {}))
+            if rerender and {c["id"]: c for c in catalogue_cards} != {c["id"]: c for c in previous}:
+                raise ValueError("Listed refresh would change other card data")
             plan_commit = "0" * 40 if new or head is None else head
             document_options = {"excluded": excluded_ids, "previous": previous, "changed_media": new}
             planned = catalogue.documents(catalogue_cards, versions, classes, repo, plan_commit, **document_options)
@@ -3542,7 +3673,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         return result.oid
 
     sha = head
-    message = ("Refresh MuJoCo Filament catalogue stills" if refresh_filament_stills
+    message = (f"Refresh listed raster stills for {len(rerender.pins)} packages" if rerender
+               else "Refresh MuJoCo Filament catalogue stills" if refresh_filament_stills
                else f"Asset renders for {len(cards)} packages")
     for number, batch in enumerate(batches, 1):
         suffix = f" ({number}/{len(batches)})" if len(batches) > 1 else ""
@@ -3754,6 +3886,10 @@ def main(argv=None):
                         help="export exact higher-epoch Frame sheets for versions in the live catalogue")
     parser.add_argument("--historic-frame-cards", type=Path,
                         help="with --refresh-previous-frame: additional historic cards to verify against released closures")
+    parser.add_argument("--rerender-list", type=Path,
+                        help="TSV id/version/digest pins: produce listed GL or Filament --still-only --ref renders, "
+                             "or replace both listed static classes in a standalone --export-docs; requires --reason")
+    parser.add_argument("--reason", help="public reason for --rerender-list, recorded with the list SHA-256")
     parser.add_argument("--refresh-filament-stills", action="store_true",
                         help="standalone live refresh of exact static Filament stills and explicit deferrals")
     parser.add_argument("--adopt-filament-stills", action="store_true",
@@ -3782,6 +3918,17 @@ def main(argv=None):
     parser.add_argument("--stages", help="release stage dirs whose sidecars give staged trees their parity rows "
                                          "(os.pathsep-separated; default: $UNIENV_SIM_ASSETS_STAGES)")
     args = parser.parse_args(argv)
+    rerender_options = {}
+    if args.rerender_list:
+        if not args.export_docs and not (args.ref and args.still_only and args.renderer in RERENDER_EPOCHS
+                                         and not args.reuse_stills_from_parent and not args.plan):
+            parser.error("--rerender-list requires --export-docs or explicit GL/Filament --ref with --still-only")
+        try:
+            rerender_options["rerender"] = RerenderList.read(args.rerender_list, args.reason)
+        except (OSError, ValueError) as exc:
+            parser.error(str(exc))
+    elif args.reason is not None:
+        parser.error("--reason requires --rerender-list")
     if args.adopt_filament_stills and not (args.export_docs and args.refresh_filament_stills):
         parser.error("--adopt-filament-stills requires --export-docs and --refresh-filament-stills")
     if (not args.reuse_stills_from_parent and args.renderer == OVPHYSX_STILL
@@ -3821,7 +3968,7 @@ def main(argv=None):
                                      historic_frame_cards=(json.loads(args.historic_frame_cards.read_bytes())
                                                            if args.historic_frame_cards else ()),
                                      refresh_gl_stills=args.refresh_gl_stills,
-                                     refresh_filament_stills=args.refresh_filament_stills,
+                                     refresh_filament_stills=args.refresh_filament_stills, **rerender_options,
                                      adopt_filament_stills=args.adopt_filament_stills,
                                      historic_gl_cards=(json.loads(args.historic_gl_cards.read_bytes())
                                                          if args.historic_gl_cards else ()),
@@ -3841,7 +3988,7 @@ def main(argv=None):
     if args.ref:
         for ref in args.ref:  # a failure stops the batch; --all then renders what is left one card per process
             result = render_one(ref, args.renderer, store, args.ffmpeg, args.physics, args.hdri,
-                                **({'still_only': True} if args.still_only else {}))
+                                **rerender_options, **({'still_only': True} if args.still_only else {}))
             gc.collect()
             print(json.dumps({**result, **_rss_mb()}), flush=True)  # growth across a batch shows card by card
         return 0
