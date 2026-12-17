@@ -58,6 +58,7 @@ class _MeshArrays:
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
     version = "33"  # USD factorisation of reflected joint endpoints
+    _with_closed_scene_base = "35"
     _with_nonsimple_fan_quad = "34"  # Includes v33 reflected endpoints and v32 texture edits.
     _with_mesh_texture_edits = "32"
     _with_friction_hold = "31"
@@ -375,6 +376,7 @@ class _Reader:
             if prim.IsA(g.Gprim):
                 self.geom(prim)
         joints, drives, loops, excludes, scene_base = self.joints()
+        inferred_closed_base = False
         filt, geom_groups = self.filter(excludes)
         by_parent = defaultdict(list)
         for joint in joints:
@@ -428,19 +430,26 @@ class _Reader:
             if free is not None:
                 body, frames = free
                 pseudo_world, links, ordered = body.name, [body], []
-            elif scene_base is None and self.articulations and self.implicit_free and not loops:
+            elif scene_base is None and self.articulations and self.implicit_free:
                 # No authored joint connects this standalone articulation to
                 # the world. The synthetic edge preserves its starting pose,
                 # but represents the articulation's free actor, not a D6 joint.
                 base = find_scene_base(pseudo_world, links, ordered)
                 if (base and base[0] in self.implicit_free and len(base[1]) == len(links) - 1
                         and not (links[0].visuals or links[0].collisions)
+                        # Only internal closures may sit outside this rooted tree.
+                        # A dropped multi-parent hinge is not a closure.
+                        and all(c.link_a in base[1] and c.link_b in base[1] for c in loops)
+                        and not any(loss.feature == "usd_joint_loop" for loss in self.f.losses)
                         and any(j.type in SCALAR_JOINT_TYPES for j in ordered)):
                     scene_base = base[0].name
+                    inferred_closed_base = bool(loops)
         keyframes, default_keyframe = self.keyframes(root, ordered)
         # The current importer rejects bad scalar ranges; valid inputs retain
         # their earlier provenance version if the generated IR is unchanged.
-        if self.has_nonsimple_fan_quad:
+        if inferred_closed_base:
+            version = USDImporter._with_closed_scene_base
+        elif self.has_nonsimple_fan_quad:
             version = USDImporter._with_nonsimple_fan_quad
         elif not reflected_endpoints:
             version = (USDImporter._with_mesh_texture_edits if self.has_mesh_texture_edits else

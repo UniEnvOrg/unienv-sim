@@ -45,14 +45,11 @@ def point_loop_probe(ir, q, projection, *, tolerance):
     if not solved.success or not np.isfinite(gap) or gap > tolerance:
         return None
     q = q + (projection @ solved.x)[None, :]
-    _, values, v = np.linalg.svd(solved.jac, full_matrices=True)
-    # Three rows per anchor can be geometrically dependent (a planar four-bar
-    # has only two directions). Use the measured Jacobian rank, not row count.
-    rank_tolerance = max(1e-9, 1e-7 * values[0])
-    rank = int(np.count_nonzero(values > rank_tolerance))
-    if not rank or rank == projection.shape[1] or values[rank - 1] < 10 * rank_tolerance:
+    tangent = _nullspace(solved.jac)
+    if tangent is None:
         return None
-    return q, projection @ v[rank:].T, {
+    rank = projection.shape[1] - tangent.shape[1]
+    return q, projection @ tangent, {
         'max_anchor_residual_m': float(gap),
         'jacobian_rank': rank,
         'independent_dofs': projection.shape[1] - rank,
@@ -61,6 +58,51 @@ def point_loop_probe(ir, q, projection, *, tolerance):
 
 HOLD_SECONDS = .1
 TRANSIENT_CAUSE = 'unverified_closed_chain_transient'
+
+
+def _nullspace(jac):
+    _, values, v = np.linalg.svd(jac, full_matrices=True)
+    # Three rows per anchor can be geometrically dependent (a planar four-bar
+    # has only two directions). Use the measured Jacobian rank, not row count.
+    rank_tolerance = max(1e-9, 1e-7 * values[0])
+    rank = int(np.count_nonzero(values > rank_tolerance))
+    if not rank or rank == jac.shape[1] or values[rank - 1] < 10 * rank_tolerance:
+        return None
+    return v[rank:].T
+
+
+def passive_kick(ir):
+    """Scalar coordinates and a unit-DOF loop kick at the exact reference pose."""
+    from ..state.layout import joint_reference_position, joint_slices
+    from .ir import SCALAR_JOINT_TYPES
+
+    joints = [j for j in ir.movable_joints if j.name != ir.scene_base]
+    linked = linked_joints(ir)
+    if (not joints or ir.couplings or any(loop.kind != 'point' for loop in ir.loop_closures)
+            or any(j.type not in SCALAR_JOINT_TYPES or j.name not in linked for j in joints)):
+        return None
+    # Keep placement columns out of the Jacobian: otherwise a rigid translation
+    # would be evidence of mobility even for a jammed mechanism.
+    residual = anchor_residual(ir.with_pinned_scene_base())
+    q = np.array([joint_reference_position(j)[0] for j in joints])
+    h = 1e-6
+    jac = np.column_stack([(residual((q + d)[None]) - residual((q - d)[None])) / (2 * h)
+                           for d in h * np.eye(len(q))])
+    tangent = _nullspace(jac)
+    if tangent is None or tangent.shape[1] != 1:
+        return None
+    speed = tangent[:, 0] * (.2 / np.max(np.abs(tangent)))
+
+    def violation(v):
+        return max((max(0., j.limits.lower - x, x - j.limits.upper)
+                    for j, x in zip(joints, q + HOLD_SECONDS * v) if j.limits), default=0.)
+
+    speed = min((speed, -speed), key=violation)
+    layout = joint_slices(ir)
+    positions = np.concatenate([joint_reference_position(j) for j in ir.movable_joints])
+    velocity = np.zeros(sum(nv for _, _, _, nv in layout.values()))
+    velocity[[layout[j.name][2] for j in joints]] = speed
+    return positions, velocity, [layout[j.name][0] for j in joints], speed
 
 
 def native_integration_control(adapter, entity, joints, elapsed):

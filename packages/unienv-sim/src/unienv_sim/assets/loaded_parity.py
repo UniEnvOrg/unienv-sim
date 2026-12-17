@@ -1997,6 +1997,66 @@ def run_actuator_surrogate(asset, backend, *, device=None, host=None, seed=0, to
     return probe.result()
 
 
+_CLOSURE_GAP_M = .001
+
+
+def _closure_gaps(ir, poses):
+    """Separate native readback from canonical FK, which could hide a broken closure."""
+    if not isinstance(poses, dict):
+        poses = {link.name: np.asarray(poses)[:, i] for i, link in enumerate(ir.links)}
+
+    def point(link, anchor):
+        pose = np.asarray(poses[link])[0]
+        return pose[:3] + rotation(pose[3:]) @ anchor.position
+
+    return {c.name: float(np.linalg.norm(point(c.link_a, c.anchor_a) - point(c.link_b, c.anchor_b)))
+            for c in ir.loop_closures}
+
+
+def _passive_closure(a, world):
+    """Kick the one internal tangent, then observe free motion in zero gravity."""
+    from ._closed_chain_probe import HOLD_SECONDS, passive_kick
+
+    kick = passive_kick(a.ir)
+    if kick is None:
+        a.item('passive_closure', a.ir.name, 'unavailable', cause='coverage',
+               detail='requires scalar point loops with one internal tangent')
+        return
+    index = world.index['asset']
+    native = dict(zip(index.body_names, index.native_body_ids, strict=True))
+    if any(native.get(link, -1) < 0 for c in a.ir.loop_closures for link in (c.link_a, c.link_b)):
+        a.item('passive_closure', a.ir.name, 'unavailable', detail='no native closure endpoint')
+        return
+    steps = round(HOLD_SECONDS / world.world_timestep)
+    if not steps or not np.isclose(steps * world.world_timestep, HOLD_SECONDS):
+        a.item('passive_closure', a.ir.name, 'unavailable', detail='cannot schedule a 100 ms kick')
+        return
+    q, v, cols, speed = kick
+    world.write_state({'asset': {f.JOINT_POS: q[None], f.JOINT_VEL: v[None]}})
+    peak = {c.name: 0. for c in a.ir.loop_closures}
+    for i in range(steps + 1):
+        if i and not np.isclose(world.step(), world.world_timestep):
+            a.item('passive_closure', a.ir.name, 'failed', detail='invalid native step')
+            return
+        state = _host_state(world, 'asset')
+        if any(not np.isfinite(x).all() for x in state.values()):
+            a.item('passive_closure', a.ir.name, 'failed', detail='nonfinite native state')
+            return
+        if not i:
+            start = state[f.JOINT_POS][0, cols]
+        for name, gap in _closure_gaps(a.ir, state[f.BODY_POSE]).items():
+            peak[name] = max(peak[name], gap)
+    command = speed * HOLD_SECONDS
+    travel = state[f.JOINT_POS][0, cols] - start
+    ratio = float(travel @ command / (command @ command))
+    evidence = {'steps': steps, 'elapsed_s': HOLD_SECONDS, 'peak_gap_m': peak,
+                'commanded': command.tolist(), 'travel': travel.tolist(), 'signed_travel_fraction': ratio}
+    a.evidence['passive_closure'] = evidence
+    ok = max(peak.values()) <= _CLOSURE_GAP_M and ratio >= .2
+    a.item('passive_closure', a.ir.name, 'passed' if ok else 'failed', actual=evidence,
+           expected={'max_gap_m': _CLOSURE_GAP_M, 'min_travel_fraction': .2})
+
+
 _OVPHYSX_REST_STEPS = 5
 
 
@@ -2016,11 +2076,22 @@ def _ovphysx_rest(a, world, state, model, placement, observe, *, joint_poses=Non
         a.compare('kinematics.orientation', a.ir.root, 0., _angle(root[3:], expected_root[3:]),
                   atol=a.tol.rotation_rad, detail=f'{label} rest pose')
         if 'welded_body' in model or len(a.ir.links) < 2:
+            if a.ir.loop_closures:
+                a.item('rest.closure', a.ir.name, 'unavailable', detail='no native closure poses')
             return
         poses = observe()
         if poses is None:
             a.item('kinematics', a.ir.name, 'unavailable', detail='no native link transforms')
             return
+        if a.ir.loop_closures:
+            try:
+                gaps = _closure_gaps(a.ir, poses)
+            except KeyError as exc:
+                a.item('rest.closure', a.ir.name, 'unavailable', detail=f'no native closure endpoint {exc}')
+                gaps = {}
+            a.evidence.setdefault('rest_closure_gap_m', {})[label] = gaps
+            for name, gap in gaps.items():
+                a.compare('rest.closure', name, 0., gap, atol=_CLOSURE_GAP_M, detail=f'{label} anchor gap (m)')
         expected = body_poses_from_joints(a.ir, expected_root[None], state.get(f.JOINT_POS, np.empty((1, 0))))
         for index, link in enumerate(a.ir.links):
             actual = poses.get(link.name) if isinstance(poses, dict) else np.asarray(poses)[:, index]
@@ -2197,7 +2268,9 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
             if 'welded_body' not in model:
                 checks.insert(0, ('kinematics', lambda: _kinematics(a, world, 'asset', state, samples, seed,
                                                                    observe, model, joint_poses=joint_poses)))
-            if not pin:
+            if backend == 'mujoco' and a.ir.loop_closures and not a.ir.actuators:
+                checks.append(('passive_closure', lambda: _passive_closure(a, world)))
+            elif not pin:
                 checks.append(('actuator_response', lambda: _actuator_probe(
                     a, asset, world, state, host=host, seed=seed, contact_sensor=bool(sensors))))
         for name, check in checks:
