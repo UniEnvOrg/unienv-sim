@@ -1,0 +1,71 @@
+id = "fixtures/artvip/washing_machine_rolling_washer_1"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_rolling_washer_1.usd" = "intake:fixtures/artvip/washing_machine_rolling_washer_1/source/model_rolling_washer_1.usd"
+"source/resource/img/922519ac642a216ef58157d3a713fa62.png" = "intake:fixtures/artvip/washing_machine_rolling_washer_1/source/resource/img/922519ac642a216ef58157d3a713fa62.png"
+"source/resource/img/9a5f32f93eb0c108a64c275fdbac4b38.png" = "intake:fixtures/artvip/washing_machine_rolling_washer_1/source/resource/img/9a5f32f93eb0c108a64c275fdbac4b38.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/washing_machine_rolling_washer_1/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/washing_machine_rolling_washer_1/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP washing_machine_rolling_washer_1, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Explicit box for E_Group_3 P_61910bbf180eb892 instead of mesh boundingCube to avoid inexact hull conversion; identical local bounds 571.5 × 508.8 × 16.1 mm, volume delta zero. Original visual geometry retained. Source non-convex collider replaced by 100 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/washing_machine/rolling_washer_1"
+source_id = "washing_machine_rolling_washer_1"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_rolling_washer_1.usd"]
+scripts_removed = []
+original_sha256 = "955727da1ecf4a95f66b12be99b6ded8e24c7ef746b9a19949d226620f5fcf7a"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 2
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume"]
+disabled_colliders = ["root/E_door_1/P_7eaf0390e3500329", "root/E_door_1/P_efe654fdf6209c12", "root/E_body_2/E_Group_3/P_a3eb6b738041c12", "root/E_body_2/E_Group_3/P_5386c6f33c225c12", "root/E_body_2/E_Group_3/P_da29175df04b1c12", "root/E_roller_4/P_8a64316cc6c1e751", "root/E_roller_4/P_f574515ae03a0751", "root/E_body_2/E_Group_3/P_61910bbf180eb892"]
+assembly_notes = ["Explicit box for E_Group_3 P_61910bbf180eb892 instead of mesh boundingCube to avoid inexact hull conversion; identical local bounds 571.5 × 508.8 × 16.1 mm, volume delta zero"]
+mdl_paths_removed = ["./NVIDIA/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl"]
+original_layer_sha256 = ["955727da1ecf4a95f66b12be99b6ded8e24c7ef746b9a19949d226620f5fcf7a"]
+
+[attribution.mdl_preview_from]
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+
+[attribution.physics]
+mass_kg = 59.57673631995245
+unclamped_kg = 59.57673631995245
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source non-convex collider replaced by 100 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to washing_machine range [25, 130] kg"
+
+[metadata]
+noun = "washing machine"
+language_annotations = ["washing machine", "A silver front-loading washing machine with a round dark door and a control strip across the top."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A silver front-loading washing machine with a round dark door and a control strip across the top."

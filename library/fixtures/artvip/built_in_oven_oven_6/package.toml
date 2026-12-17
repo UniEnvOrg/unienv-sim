@@ -1,0 +1,80 @@
+id = "fixtures/artvip/built_in_oven_oven_6"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_oven_6_333.usd" = "intake:fixtures/artvip/built_in_oven_oven_6/source/model_oven_6_333.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/built_in_oven_oven_6/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/built_in_oven_oven_6/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP built-in_oven_oven_6, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Omitted redundant zero-thickness display collision P_737e6892b82baad7 entirely inside P_c11538a2e6ca44d7 by 0.40 mm; visual retained, union volume delta zero. Omitted 3569 sub-20 mm slab components on E_doorM1_35 to meet the per-body collider budget, a loss of 5425.67154 mm³ vs their unsimplified 2 mm extrusions; original visuals retained. Original visual geometry retained. 3569 planar slab components under 20 mm on E_doorM1_35 dropped to meet the per-link budget. 6 reflected source colliders baked to link space (lossless). Source non-convex collider replaced by 220 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (2 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/major_appliances/built-in%20oven/oven_6"
+source_id = "built-in_oven_oven_6"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_oven_6_333.usd"]
+scripts_removed = []
+original_sha256 = "ec0622e39de08e16d5229097a589cfcf6c75bb1f3094d877b5adda03a3d09dad"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 5
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+joint_anchor_corrections = ["joint RevoluteJoint_oven_6_right child anchor re-expressed from parent pivot; source mismatch 0.241359 mm / 0°"]
+blocked_mdl_outputs = ["root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume"]
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 9
+slab_filled_area_m2 = 1.4064999999989607e-09
+slab_notes = ["separated touching rings (1 µm)", "separated touching rings (1 µm)"]
+budget_notes = ["3569 planar slab components under 20 mm on E_doorM1_35 dropped to meet the per-link budget"]
+disabled_colliders = ["root/E_body_2/E_Component19_11/P_c663e959ec223202", "root/E_body_2/E_Component19_12/P_c09051758b9a9082", "root/E_body_2/E_Component28_13/P_387e14c700da9082", "root/E_body_2/E_Component17_14/P_9c1338476b47d082", "root/E_body_2/E_Component19_16/P_69635aa696599082", "root/E_body_2/E_Component24_17/P_ce97ddaf7c9a9082", "root/E_body_2/E_Component19_19/P_6a1fb9104fcf0e82", "root/E_body_2/E_Component28_22/P_4fa18bd620c56a82", "root/E_body_2/E_Component19_23/P_c9b5adc41cff2969", "root/E_body_2/E_Group_3/P_83591abbfde2b84f", "root/E_body_2/E_Group_3/P_3f20b40cf0ba384f", "root/E_body_2/E_display_30/P_c84f4f98e75230d7", "root/E_body_2/E_Component10_32/P_d6dbbc3ecc424341", "root/E_body_2/E_Component27_5/P_f5acb50f5d43e84f", "root/E_body_2/E_Component19_6/P_5fb8b3676e54184f", "root/E_body_2/E_Component35_7/P_f6c4e10f63b4b84f", "root/E_body_2/E_Component12_8/P_af1c2015f9fff84f", "root/E_body_2/E_Component13_9/P_1e09f709d7ccb84f", "root/E_body_2/E_Component13_9/P_a9b6ef77f7b74082", "root/E_doorM1_35/P_845ef5dca799a341", "root/E_doorM1_35/P_bb8f458f2939d341", "root/E_doorM1_35/P_33db503f26ac7f41", "root/E_doorM1_35/P_8c88584a27f24341", "root/E_doorM1_35/handle/P_d72df72ff08ec341", "root/E_grill_1_36/P_71d5bd4544f94341", "root/E_grill_37/P_20cdbe673b3d0341", "root/E_body_2/E_display_30/P_737e6892b82baad7"]
+reflected_colliders = ["root/E_body_2/E_Component19_11/P_c663e959ec223202", "root/E_body_2/E_Component19_12/P_c09051758b9a9082", "root/E_body_2/E_Component19_16/P_69635aa696599082", "root/E_body_2/E_Component24_17/P_ce97ddaf7c9a9082", "root/E_body_2/E_Component19_19/P_6a1fb9104fcf0e82", "root/E_body_2/E_Component28_22/P_4fa18bd620c56a82", "root/E_body_2/E_Component10_32/P_d6dbbc3ecc424341", "root/E_body_2/E_Component19_6/P_5fb8b3676e54184f", "root/E_body_2/E_Component35_7/P_f6c4e10f63b4b84f"]
+planar_colliders = ["root/E_body_2/E_Group_3/P_83591abbfde2b84f", "root/E_doorM1_35/P_bb8f458f2939d341"]
+assembly_notes = ["Omitted redundant zero-thickness display collision P_737e6892b82baad7 entirely inside P_c11538a2e6ca44d7 by 0.40 mm; visual retained, union volume delta zero", "Omitted 3569 sub-20 mm slab components on E_doorM1_35 to meet the per-body collider budget, a loss of 5425.67154 mm³ vs their unsimplified 2 mm extrusions; original visuals retained"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl"]
+original_layer_sha256 = ["ec0622e39de08e16d5229097a589cfcf6c75bb1f3094d877b5adda03a3d09dad"]
+
+[attribution.mdl_preview_from]
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+
+[attribution.physics]
+mass_kg = 56.12132231139053
+unclamped_kg = 56.12132231139053
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "3569 planar slab components under 20 mm on E_doorM1_35 dropped to meet the per-link budget. 6 reflected source colliders baked to link space (lossless). Source non-convex collider replaced by 220 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (2 convex pieces)"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to built-in_oven range [20, 70] kg"
+
+[metadata]
+noun = "built-in oven"
+language_annotations = ["built-in oven", "A built-in oven with two round controls and a wide handle over the front door."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A built-in oven with two round controls and a wide handle over the front door."

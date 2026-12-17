@@ -1,0 +1,71 @@
+id = "fixtures/artvip/coffee_machine_capsule_coffee_maker_3"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_capsule_coffee_maker_3.usd" = "intake:fixtures/artvip/coffee_machine_capsule_coffee_maker_3/source/model_capsule_coffee_maker_3.usd"
+"source/resource/img/6db306826e3505c4045ca51016fcea43.png" = "intake:fixtures/artvip/coffee_machine_capsule_coffee_maker_3/source/resource/img/6db306826e3505c4045ca51016fcea43.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/coffee_machine_capsule_coffee_maker_3/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/coffee_machine_capsule_coffee_maker_3/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP coffee_machine_capsule_coffee_maker_3, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. MDL references removed in favor of UsdPreviewSurface. MDL materials approximated by UsdPreviewSurface (0 from authored OmniPBR/OmniGlass inputs, 1 from a UniEnv preset table). UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Rehulled near-zero-volume collision slivers UniEnvConvex_0068, UniEnvConvex_0076 (1.730673e-05 mm³ combined) with same-body UniEnvConvex_0058 for reliable solver loading; 11560.867280 to 11564.866699 mm³ (+0.034594% vs host alone, maximum original plane violation 6.143 µm). Original visual geometry retained. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 2. Source SDF collider replaced by 106 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_appliances/coffee%20machine/capsule_coffee_maker_3"
+source_id = "coffee_machine_capsule_coffee_maker_3"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_capsule_coffee_maker_3.usd"]
+scripts_removed = []
+original_sha256 = "1e59721c2f1c4837224f53ba9ca5b75710e17cb1948652bdf3a4a547ba2c280e"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 3
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+blocked_mdl_outputs = ["root/materials/Clear_Glass.outputs:mdl:displacement", "root/materials/Clear_Glass.outputs:mdl:surface", "root/materials/Clear_Glass.outputs:mdl:volume"]
+convex_shortcuts = 2
+disabled_colliders = ["root/E_button_2_1/P_e774d25c2361c083", "root/E_body_2/E_Group_3/P_65d57a411cf0c083", "root/E_body_2/E_Group_3/P_7fd661fa7b7c8083", "root/E_body_2/E_shell_1_4/P_c5405c9226dbc083", "root/E_body_2/E_water_tank_5/P_ec79fe67253c083", "root/E_body_2/E_plate_7/P_33c12e4fa1b3c083", "root/E_body_2/rack/P_83ed721fa8a24083", "root/E_body_2/spout/P_5226fe15fa792e83", "root/E_button_1_9/P_ac56a3760fc3c083", "root/E_lid/P_9e8c82f8fd6b3283"]
+assembly_notes = ["Rehulled near-zero-volume collision slivers UniEnvConvex_0068, UniEnvConvex_0076 (1.730673e-05 mm³ combined) with same-body UniEnvConvex_0058 for reliable solver loading; 11560.867280 to 11564.866699 mm³ (+0.034594% vs host alone, maximum original plane violation 6.143 µm)"]
+mdl_paths_removed = ["./Isaac Sim 4.5/isaac-sim-assets/Materials/2023_2_1/Base/Glass/Clear_Glass.mdl"]
+original_layer_sha256 = ["1e59721c2f1c4837224f53ba9ca5b75710e17cb1948652bdf3a4a547ba2c280e"]
+
+[attribution.mdl_preview_from]
+"root/materials/Clear_Glass" = "preset:Clear_Glass"
+
+[attribution.physics]
+mass_kg = 25.550003353258024
+unclamped_kg = 25.550003353258024
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 7850 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 2. Source SDF collider replaced by 106 CoACD convex pieces"
+material_class = "steel"
+static_friction = 0.6
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell steel, clamped to coffee_machine range [1, 30] kg"
+
+[metadata]
+noun = "coffee machine"
+language_annotations = ["coffee machine", "A compact capsule coffee maker with a recessed cup platform and a rear water tank."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A compact capsule coffee maker with a recessed cup platform and a rear water tank."

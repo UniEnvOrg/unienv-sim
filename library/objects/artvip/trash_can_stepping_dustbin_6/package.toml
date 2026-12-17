@@ -1,0 +1,64 @@
+id = "objects/artvip/trash_can_stepping_dustbin_6"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_stepping_dustbin_6.usda" = "intake:objects/artvip/trash_can_stepping_dustbin_6/source/model_stepping_dustbin_6.usda"
+"source/resource/material.usda" = "intake:objects/artvip/trash_can_stepping_dustbin_6/source/resource/material.usda"
+"source/resource/v_0/link_default_0.usda" = "intake:objects/artvip/trash_can_stepping_dustbin_6/source/resource/v_0/link_default_0.usda"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP trash_can_stepping_dustbin_6, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. Omniverse scripting properties removed. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Pedal linear drive interpreted as a passive return spring (zero targets, 200 N/m, 100 N s/m, no force cap), not a command input. Original visual geometry retained. Source SDF collider replaced by 91 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/household_items/trash_can/stepping_dustbin_6"
+source_id = "trash_can_stepping_dustbin_6"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_stepping_dustbin_6.usda"]
+scripts_removed = ["./resource/trashcan_control.py"]
+original_sha256 = "73cf110e5b5462d593a1e9854d8c52c2cbc09144065f7d648462dd48be83ca88"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 1
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_pedal_1/P_b65f1b43b5153125", "root/E_body_2/P_28da50bbd957c25", "root/E_body_2/P_1d08644647783dc1", "root/E_body_2/P_e4d13eb47b4b9dc1", "root/E_body_2/P_a942349a6d659dc1", "root/E_lid_3/P_e4079c500ae69fc1"]
+assembly_notes = ["Pedal linear drive interpreted as a passive return spring (zero targets, 200 N/m, 100 N s/m, no force cap), not a command input"]
+original_layer_sha256 = ["73cf110e5b5462d593a1e9854d8c52c2cbc09144065f7d648462dd48be83ca88"]
+
+[attribution.physics]
+mass_kg = 3.4391824371220023
+unclamped_kg = 3.4391824371220023
+mass_distribution = "Unique visual shell area, 2 mm wall; estimate at 1050 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 91 CoACD convex pieces"
+material_class = "abs"
+static_friction = 0.4
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell abs, clamped to trash_can range [0.15, 15] kg"
+
+[metadata]
+noun = "trash can"
+language_annotations = ["trash can", "A grey rectangular trash can with a pale lid and a foot pedal at its base."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A grey rectangular trash can with a pale lid and a foot pedal at its base."

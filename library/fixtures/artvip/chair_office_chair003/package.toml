@@ -1,0 +1,75 @@
+id = "fixtures/artvip/chair_office_chair003"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_officechair003.usd" = "intake:fixtures/artvip/chair_office_chair003/source/model_officechair003.usd"
+"source/resource/img/a1b53d56770e9dfefe4e640df29c9a1a.png" = "intake:fixtures/artvip/chair_office_chair003/source/resource/img/a1b53d56770e9dfefe4e640df29c9a1a.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/chair_office_chair003/source/resource/material.usd"
+"source/resource/v_0/link_0.usd" = "intake:fixtures/artvip/chair_office_chair003/source/resource/v_0/link_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP chair_office_chair003, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Wrapper edits: duplicate joint names made unique. Removed 5 empty angular drive schemas on free wheels (no authored drive parameters); wheel motion retained without command input. Replaced the conflicting down5 display name on E_wheel_1 with its unique joint prim name. Original visual geometry retained. Source SDF collider replaced by 515 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (5 convex pieces)."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/chair/office%20chair003"
+source_id = "chair_office_chair003"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "b460a17e5e97746d785f30241d4017efb31b4e808421f234474688001c4ff2b7"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 12
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+slab_union_grid_m = 1e-06
+slab_simplify_tolerance_m = 1e-05
+slab_dropped_parts = 0
+slab_dropped_area_m2 = 0.0
+slab_filled_holes = 0
+slab_filled_area_m2 = 0.0
+disabled_colliders = ["root/E_wheel_1/P_5020afa203771d32", "root/E_wheel_1/P_7ad48861f04ef66d", "root/E_wheel_10/P_b4d32f51940ee2fd", "root/E_wheel_10/P_21539687bdfacf97", "root/E_chair_11/E_Group_12/P_b57eb63590de8f97", "root/E_chair_11/E_Group_12/P_51d346324c76ff97", "root/E_chair_11/E_backrest_13/P_7ee8ac2e8f37cf97", "root/E_chair_11/E_handle_14/P_db79f66132a4cf97", "root/E_chair_11/E_handle1_15/P_50e6a197f66ecf97", "root/E_chair_11/E_seat_16/P_c7856069a4401f97", "root/E_body_17/P_a4cc77a8c1e4cf97", "root/E_pole_18/P_ec0e9b7912594f97", "root/E_pole_18/P_4f62c86c66d4cf97", "root/E_link_2/P_3977f374d7b0f66d", "root/E_link_2/P_e7503b78be15866d", "root/E_link_2/P_1f77bbb007e0b66d", "root/E_link_3/P_87495fdb8ce1966d", "root/E_link_3/P_e962a294927af66d", "root/E_link_3/P_196409e8def466d", "root/E_link_4/P_9c4c9b1da29b766d", "root/E_link_4/P_3caa9b2e2b0ee2fd", "root/E_link_4/P_7fe8cfd8d2c82fd", "root/E_wheel_5/P_e1807f93b61fa2fd", "root/E_wheel_5/P_926341561bd6e2fd", "root/E_wheel_6/P_b5b44c5ba92ae2fd", "root/E_wheel_6/P_4f95b8c60ac6e2fd", "root/E_link_7/P_78a1425f038c62fd", "root/E_link_7/P_9d9bad51146be2fd", "root/E_link_7/P_cfb0939f398ae2fd", "root/E_link_8/P_82a7bd248d6802fd", "root/E_link_8/P_db1b2ae70b6a92fd", "root/E_link_8/P_4783589866c4e2fd", "root/E_wheel_9/P_75ef812c381e2fd", "root/E_wheel_9/P_422d7f94af92e2fd"]
+planar_colliders = ["root/E_link_2/P_3977f374d7b0f66d", "root/E_link_3/P_87495fdb8ce1966d", "root/E_link_4/P_9c4c9b1da29b766d", "root/E_link_7/P_78a1425f038c62fd", "root/E_link_8/P_82a7bd248d6802fd"]
+assembly_notes = ["Removed 5 empty angular drive schemas on free wheels (no authored drive parameters); wheel motion retained without command input", "Replaced the conflicting down5 display name on E_wheel_1 with its unique joint prim name"]
+
+[attribution.renamed_joints]
+"root/E_link_2/RevoluteJoint_officechair003_down2" = "E_link_2_RevoluteJoint_officechair003_down2"
+"root/E_link_3/RevoluteJoint_officechair003_down2" = "E_link_3_RevoluteJoint_officechair003_down2"
+
+[attribution.physics]
+mass_kg = 28.97736845608677
+unclamped_kg = 28.97736845608677
+mass_distribution = "Integrated solid collider volumes; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 515 CoACD convex pieces. Source planar collider replaced by a 2 mm slab (5 convex pieces)"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid wood, clamped to chair range [2, 30] kg"
+
+[metadata]
+noun = "chair"
+language_annotations = ["chair", "A swivel office chair with armrests and a five-spoke wheeled base."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A swivel office chair with armrests and a five-spoke wheeled base."

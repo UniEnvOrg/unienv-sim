@@ -1,0 +1,64 @@
+id = "fixtures/artvip/table_6"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_table_6.usd" = "intake:fixtures/artvip/table_6/source/model_table_6.usd"
+"source/resource/material.usd" = "intake:fixtures/artvip/table_6/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/table_6/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP table_6, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. Omniverse scripting properties removed. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. Six small buttons: one hull per button including raised details instead of many overlapping fragments, to avoid contact stack overflow. Against the main hulls alone (source SDF meshes are open), summed volume 0.960862 to 0.962161 cm³ (+0.13521%); maximum additional plane reach 0.038013 mm. Simplifying the grouped hulls to at most 48 vertices gives 0.925251 cm³ (-3.8361% vs full grouped hulls). Buttons sit inset into the control panel in the original geometry. Source strokes of 2 and 3 mm retained, as are the parent contact exclusions. Original visual geometry retained. Source SDF collider replaced by 47 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/table/table_6"
+source_id = "table_6"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda", "source/model_table_6.usd"]
+scripts_removed = ["./resource/table_control.py"]
+original_sha256 = "af29ed880302b3ffd526e6f29a57a7f016c4cad3b7a7a6753119fad85416d966"
+source_up = "Z"
+yaw_deg = 0.0
+drives_removed = 7
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+disabled_colliders = ["root/E_table_9/E_Group_10/P_998d7680b3b009e2", "root/E_table_9/E_Group_10/P_6c97614e46b52e62", "root/E_table_9/E_Group_10/tabletop/P_cc9d0122001c2e62", "root/E_table_9/E_Group_11/P_f233d7de39f2e62", "root/E_table_9/E_switch_12/P_f34f1e2f797dae62", "root/E_table_9/E_leg_3/P_46bf4bee78ff2e62", "root/E_body_8/P_8154db6cf35c0a62", "root/E_button1_1/P_b6f453c55495578", "root/E_button1_1/P_1d0dd76b21732e62", "root/E_button2_2/P_27b076490b1f2e62", "root/E_button2_2/P_53eccebf0f93f862", "root/E_button3_4/P_d54fa863240b2e62", "root/E_button3_4/P_b76a1b58c1daa662", "root/E_button4_5/P_230bfb2a30abbe62", "root/E_button4_5/P_40d494eefe00ae62", "root/E_button5_6/P_3bd316558c0b2e62", "root/E_button5_6/P_914b7e65182f2e62", "root/E_button6_7/P_c4b1616291c9de62", "root/E_button6_7/P_113abdc8791f2e62"]
+assembly_notes = ["Six small buttons: one hull per button including raised details instead of many overlapping fragments, to avoid contact stack overflow. Against the main hulls alone (source SDF meshes are open), summed volume 0.960862 to 0.962161 cm³ (+0.13521%); maximum additional plane reach 0.038013 mm. Simplifying the grouped hulls to at most 48 vertices gives 0.925251 cm³ (-3.8361% vs full grouped hulls)", "Buttons sit inset into the control panel in the original geometry. Source strokes of 2 and 3 mm retained, as are the parent contact exclusions"]
+original_layer_sha256 = ["af29ed880302b3ffd526e6f29a57a7f016c4cad3b7a7a6753119fad85416d966"]
+
+[attribution.physics]
+mass_kg = 30.543432598527005
+unclamped_kg = 30.543432598527005
+mass_distribution = "Integrated solid collider volumes; estimate at 600 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 0 link pairs whose collision solids intersect at the rest pose: []."
+collision_basis = "Source SDF collider replaced by 47 CoACD convex pieces"
+material_class = "wood"
+static_friction = 0.5
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: solid wood, clamped to table range [2, 150] kg"
+
+[metadata]
+noun = "table"
+language_annotations = ["table", "A height-adjustable rectangular desk with two telescoping legs and flat feet."]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "A height-adjustable rectangular desk with two telescoping legs and flat feet."
