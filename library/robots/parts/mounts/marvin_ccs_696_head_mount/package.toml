@@ -1,0 +1,48 @@
+id = "robots/parts/mounts/marvin_ccs_696_head_mount"
+version = "0.1.0"
+kind = "mount"
+
+[metadata]
+name = "Tianji Marvin CCS 696 — Head Camera Mount"
+description = "Black PLA torso clamp and 40° downward-facing cradle. Match seat to zed_2i.rear_mount, or use camera_mount with the equivalent bottom-thread datum."
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+reason = "The parent is the Marvin base frame, with the plate underside on the torso at z = 0.200 m. The seat centres the 153.4 × 14 mm clearance pattern on the camera-facing rear plate, pitched +40° about Y."
+
+[sources]
+"*" = "model.xml"
+"*:render" = "model.xml"
+
+[interface]
+role = "mount"
+frames.parent = { link = "bracket" }
+frames.seat = { link = "bracket", pose = [0.045577215, 0, 0.357018038, 0.9396926207859084, 0, 0.3420201433256687, 0] }
+frames.camera_mount = { link = "bracket", pose = [0.052570891, 0, 0.331437997, 0.9396926207859084, 0, 0.3420201433256687, 0] }
+
+[metadata.camera_mount]
+frame = "camera_mount"
+package = "robots/parts/cameras/zed_2i@0.1.0"
+sensor = "left"
+
+[files]
+"LICENSE" = "intake:robots/parts/mounts/marvin_ccs_696_stand/LICENSE-Tianji-Marvin"
+"SOURCE.txt" = "intake:robots/parts/mounts/marvin_ccs_696_head_mount/SOURCE.txt"
+"model.xml" = "intake:robots/parts/mounts/marvin_ccs_696_head_mount/model.xml"
+"bracket.obj" = "intake:robots/parts/mounts/marvin_ccs_696_head_mount/bracket.obj"
+
+[licenses]
+"**" = "LicenseRef-Tianji-Marvin"
+
+[attribution]
+text = "Source: lab-printed head camera mount (PLA), measured CAD mesh. Re-exported in Blender by scripts/blender/make_tianji_head_mount.py in unienv-genesis. Authored box colliders approximate the clamp, stem, brace and cradle, preserving the rear connector opening. Material factors applied during intake."
+notices = ["LICENSE"]
+modified = ["bracket.obj", "model.xml"]
+material_input_sha256 = { "model.xml" = "838dcc0df61514ef5df01c88809cee131141076fcc86be03ed03e7635a10b629" }
+material_factors_author = "UniEnv, estimated finish"
+base_color_source = "Black PLA print, estimated colour."
+
+[attribution.materials]
+black_pla = { metallic = 0, roughness = 0.65, rationale = "Matte dielectric 3D-printed PLA." }

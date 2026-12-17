@@ -12,7 +12,9 @@ import pytest
 pytest.importorskip('unienv_sim_assets')
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from prepare_a6_intake import PEDESTAL, STAND, intake_files, prepare, shade, split_wrist_stl, split_wrist_visuals
+from prepare_a6_intake import (
+    HEAD_MOUNT, LIBRARY, PEDESTAL, STAND, intake_files, prepare, shade, split_wrist_stl, split_wrist_visuals,
+)
 
 
 def test_mesh_scoped_materials_override_inline_rgba_without_touching_physics():
@@ -90,7 +92,7 @@ def test_wrist_mjcf_split_preserves_inertia_and_collider():
         assert result.find(f".//mesh[@name='{name}']").get("file") == f"visual/{name}.STL"
 
 
-@pytest.mark.parametrize("package,kind", [(STAND, "stand"), (PEDESTAL, "pedestal")])
+@pytest.mark.parametrize("package,kind", [(STAND, "stand"), (PEDESTAL, "pedestal"), (HEAD_MOUNT, "head_mount")])
 def test_mount_uses_locked_generator_output_and_legacy_notice(tmp_path, package, kind):
     legacy = tmp_path / "legacy"
     (legacy / STAND).mkdir(parents=True)
@@ -105,7 +107,7 @@ def test_mount_uses_locked_generator_output_and_legacy_notice(tmp_path, package,
     paths["LICENSE"] = f"intake:{STAND}/LICENSE-Tianji-Marvin"
     spec = SimpleNamespace(id=package, files=paths, attribution={})
     locked = SimpleNamespace(files={k: sha256(v).hexdigest() for k, v in files.items()})
-    with pytest.raises(ValueError, match=f"--{kind}-dir"):
+    with pytest.raises(ValueError, match=f"--{kind.replace('_', '-')}-dir"):
         list(intake_files(legacy, spec, locked))
     assert {k: v for k, _, v in intake_files(legacy, spec, locked, **flags)} == files
     (generated / "SOURCE.txt").write_bytes(b"changed")
@@ -117,3 +119,31 @@ def test_mount_uses_locked_generator_output_and_legacy_notice(tmp_path, package,
 def test_pedestal_is_a_separate_nc_intake(tmp_path, options):
     with pytest.raises(ValueError, match="only the NC pedestal"):
         prepare(tmp_path / "intake", pedestal_dir=tmp_path / "pedestal", **options)
+
+
+@pytest.mark.parametrize("options", [{"tier": "public"}, {"stand_dir": Path("stand")}, {"pedestal_dir": Path("pedestal")}])
+def test_head_mount_is_a_separate_nc_intake(tmp_path, options):
+    with pytest.raises(ValueError, match="--head-mount-dir"):
+        prepare(tmp_path / "intake", head_mount_dir=tmp_path / "bracket", **options)
+
+
+def test_head_mount_rear_and_tripod_datums_give_same_left_eye():
+    import numpy as np
+    from unienv_sim_assets.spec import read_spec
+
+    rotation = pytest.importorskip("scipy.spatial.transform").Rotation
+
+    def frame(package, name):
+        pose = read_spec(LIBRARY / package / "package.toml").interface["frames"][name]["pose"]
+        matrix = np.eye(4)
+        matrix[:3, :3] = rotation.from_quat(np.roll(pose[3:], -1)).as_matrix()
+        matrix[:3, 3] = pose[:3]
+        return matrix
+
+    camera = "robots/parts/cameras/zed_2i"
+    rear = frame(HEAD_MOUNT, "seat") @ np.linalg.inv(frame(camera, "rear_mount"))
+    tripod = frame(HEAD_MOUNT, "camera_mount") @ np.linalg.inv(frame(camera, "mount"))
+    np.testing.assert_allclose(rear, tripod, atol=1e-9, rtol=0)
+    eye = rear @ frame(camera, "left_optical")
+    np.testing.assert_allclose(eye[:3, 3], [0.070486, 0.060, 0.335987], atol=1e-6)
+    np.testing.assert_allclose(eye[:3, 2], [0.76604444, 0, -0.64278761], atol=1e-8)
