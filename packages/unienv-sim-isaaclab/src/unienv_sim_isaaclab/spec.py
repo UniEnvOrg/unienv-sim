@@ -31,6 +31,8 @@ def _deformable_rules(rtx):
 
 
 PYTHON_VERSION = (3, 12)
+# Newton 1.6.1's [sim] extra requires the 3.12 patch line for both wheels.
+NEWTON_MUJOCO = "~=3.12.0"
 
 _RTX = LightingCapabilities(lights=frozenset({"distant", "point", "spot", "rect", "disk"}),
                             soft_shadows=True, per_env=frozenset({"lights"}), dome=frozenset({"uniform", "texture"}),
@@ -118,8 +120,8 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
                           native_asset_features=frozenset({"mdl_material"} if rtx else ()),
                           lighting_rules="unienv_sim_isaaclab._lighting:rules"),
         verified_with={"isaaclab": "3.0.0", "isaacsim": "6.2.0.0", "warp-lang": "1.17.0"} if rtx else {
-            "isaaclab": "3.0.0", "newton": "1.6.1", "newton-usd-schemas": "0.8.0", "mujoco": "3.12.0",
-            "mujoco-warp": "3.12.0", "warp-lang": "1.17.0", "open3d": "0.20.0",
+            "isaaclab": "==3.0.0", "newton": "==1.6.1", "newton-usd-schemas": "0.8.0",
+            "mujoco": NEWTON_MUJOCO, "mujoco-warp": NEWTON_MUJOCO, "warp-lang": "==1.17.0", "open3d": "0.20.0",
             "ovrtx": "0.5.1.385782", "ovstage": "0.2.1.385922",
         },
         native_handle="isaaclab.sim.SimulationContext (stage and physics manager)",
