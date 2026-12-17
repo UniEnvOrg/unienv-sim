@@ -1,0 +1,78 @@
+id = "objects/simready/dishware_chopsticks_wooden_a01"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "chopsticks"
+noun_aliases = ["wooden chopsticks"]
+language_annotations = ["chopsticks", "pair of wooden chopsticks", "two slender wooden eating sticks resting alongside one another"]
+description = "UniEnv welds the source parts into one body at their authored poses."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "dishware_chopsticks_wooden_a01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_cutlery_chopsticks_wooden_a01_alb.png",
+  "simready_usd/Textures/t_cutlery_chopsticks_wooden_a01_nor.png",
+  "simready_usd/Textures/t_cutlery_chopsticks_wooden_a01_orm.png",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/payloads/materials/OmniPBR.mdl",
+  "simready_usd/payloads/materials/OmniPBRBase.mdl",
+  "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl",
+  "simready_usd/runnables/physics/mujoco.usd",
+  "simready_usd/runnables/physics/newton.usd",
+  "simready_usd/runnables/physics/physx.usd",
+  "simready_usd/sm_dishware_chopsticks_wooden_a01_01.usda",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+assembly_notes = ["1 loose part groups welded to the main body at their authored pose (chopstick_01_obj_00): chopstick_02_obj_00 (paired chopstick). Payload items are not separable in this package.", "Equal size tie resolved by name; nearest surfaces 1.878 mm apart (within 2 mm)."]
+
+modified = ["asset.usda", "collision.usda"]
+text = "dishware_chopsticks_wooden_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv welds the parts at their authored poses, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/dishware_chopsticks_wooden_a01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/dishware_chopsticks_wooden_a01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl", "simready_usd/payloads/materials/OmniPBRBase.mdl", "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 0.010815
+mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. chopstick_02_mesh_00: 0.0054075 kg estimated (wood oriented solid 9.83184e-06 m³ at 550 kg/m³; authored mass 0.0552782 kg rejected as implausible (implied density 5622.36 kg/m³); estimated 0.0054075 kg); chopstick_01_mesh_00: 0.0054075 kg estimated (wood oriented solid 9.83184e-06 m³ at 550 kg/m³; authored mass 0.0552782 kg rejected as implausible (implied density 5622.36 kg/m³); estimated 0.0054075 kg)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Two slender wooden eating sticks resting alongside one another."

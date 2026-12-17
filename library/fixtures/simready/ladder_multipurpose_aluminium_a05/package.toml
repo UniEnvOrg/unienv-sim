@@ -1,0 +1,95 @@
+id = "fixtures/simready/ladder_multipurpose_aluminium_a05"
+version = "0.1.0"
+kind = "fixture"
+
+[metadata]
+noun = "ladder"
+noun_aliases = ["extension ladder"]
+language_annotations = ["ladder", "aluminium ladder with a wide base", "upright ladder with sliding sections and a stabilizer across the base"]
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "ladder_multiPurpose_aluminium_a05"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_Albedo.png",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_Normal.png",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_ORM.png",
+  "simready_usd/Textures/T_Plastic_Black_A_Albedo.png",
+  "simready_usd/Textures/T_Plastic_Black_A_Normal.png",
+  "simready_usd/Textures/T_Plastic_Black_A_ORM.png",
+  "simready_usd/Textures/T_Plastic_Red_A_Albedo.png",
+  "simready_usd/Textures/T_Plastic_Red_A_Normal.png",
+  "simready_usd/Textures/T_Plastic_Red_A_ORM.png",
+  "simready_usd/Textures/T_Rope_White_Matte_A_Normal.png",
+  "simready_usd/Textures/T_Rope_White_Matte_A_ORM.png",
+  "simready_usd/Textures/T_Steel_A1_Albedo.png",
+  "simready_usd/Textures/T_Steel_A1_Normal.png",
+  "simready_usd/Textures/T_Steel_A1_ORM.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_ladder_multiPurpose_aluminium_a05_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+assembly_notes = ["joint_sm_spreders_a05_joint_00: dangling fixed joint omitted; target spreader is absent. Both ladder sliders retained."]
+
+placement = "Root is free as authored; fix the base at placement for static use."
+modified = ["asset.usda", "collision.usda"]
+text = "ladder_multiPurpose_aluminium_a05 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept moving joints except as documented in assembly_notes, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/ladder_multiPurpose_aluminium_a05"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/ladder_multiPurpose_aluminium_a05"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+collision_filter_basis = "Excluded 1 non-adjacent link pairs with overlapping collision solids at the rest pose (inscribed radius > 0.1 micrometre): [[\"sm_mainladder_a05_obj_00\", \"sm_topladder_a05_obj_00\"]]. Filtered parts may pass through one another when moved."
+author = "UniEnv"
+mass_kg = 8.709240317344666
+mass_basis = "Positive source masses kept except documented density rejections. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem."
+collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
+joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
+wheel_contact = "Wheel contact material not authored upstream; simulator defaults apply."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Upright ladder with sliding sections and a stabilizer across the base."

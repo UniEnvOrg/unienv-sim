@@ -1,0 +1,98 @@
+id = "objects/simready/bucket_mop_a01_sm_mop_a01"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "mop"
+noun_aliases = ["string mop"]
+language_annotations = ["mop", "mop with a long handle", "floor mop with a long slender shaft above a bundle of loose strands"]
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "bottom-centre of split part"
+reason = "Translate the Z-up metre source to this part’s own bottom-centre without rotation; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "bucket_mop_a01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/T_MetalPainted_White_Glossy_A_Normal.png",
+  "simready_usd/Textures/T_MetalPainted_White_Glossy_A_ORM.png",
+  "simready_usd/Textures/T_Metal_Glossy_A_Albedo_1.png",
+  "simready_usd/Textures/T_Metal_Glossy_A_Normal_1.png",
+  "simready_usd/Textures/T_Metal_Glossy_A_ORM_1.png",
+  "simready_usd/Textures/T_Metal_Rough_A_Albedo.png",
+  "simready_usd/Textures/T_Metal_Rough_A_Normal.png",
+  "simready_usd/Textures/T_Metal_Rough_A_ORM.png",
+  "simready_usd/Textures/T_MoppingBucket_A01_Mop_Albedo.png",
+  "simready_usd/Textures/T_MoppingBucket_A01_Mop_Normal.png",
+  "simready_usd/Textures/T_MoppingBucket_A01_Mop_ORM.png",
+  "simready_usd/Textures/T_Plastic_Blue_A_Normal.png",
+  "simready_usd/Textures/T_Plastic_Blue_A_ORM.png",
+  "simready_usd/Textures/T_Plastic_Glossy_White_A_Albedo.png",
+  "simready_usd/Textures/T_Plastic_Glossy_White_A_Normal.png",
+  "simready_usd/Textures/T_Plastic_Glossy_White_A_ORM.png",
+  "simready_usd/Textures/T_Plastic_Gray_A_Albedo.png",
+  "simready_usd/Textures/T_Plastic_Gray_A_Normal.png",
+  "simready_usd/Textures/T_Plastic_Gray_A_ORM.png",
+  "simready_usd/Textures/T_Plastic_Yellow_A_Normal.png",
+  "simready_usd/Textures/T_Plastic_Yellow_A_ORM.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_bucket_mop_a01_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+assembly_notes = ["Split from simready_usd/sm_bucket_mop_a01_01.usd (bucket_mop_a01): source authors separate mop and bucket groups with a 153.319 mm air gap (nearest visual surfaces) and no joint between groups; published as separate packages.", "Re-origined to bottom-centre; source offset (0.27592988312244415, -0.030704066157341003, 0.0) m"]
+
+modified = ["asset.usda", "collision.usda"]
+text = "bucket_mop_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/bucket_mop_a01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/bucket_mop_a01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 0.7469374537467957
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_mop_a01_obj_00: 0.746937 kg pinned (authored COM and inertia)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Floor mop with a long slender shaft above a bundle of loose strands."

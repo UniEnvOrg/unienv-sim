@@ -1,0 +1,78 @@
+id = "objects/simready/utensil_netbasket_plastic_a01"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "mesh basket"
+noun_aliases = ["plastic strainer"]
+language_annotations = ["mesh basket", "round plastic basket with mesh walls", "wide round strainer with a thick rim and tapered mesh sides"]
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "utensil_netBasket_plastic_a01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_utensil_netbasket_plastic_a01_alb.png",
+  "simready_usd/Textures/t_utensil_netbasket_plastic_a01_nor.png",
+  "simready_usd/Textures/t_utensil_netbasket_plastic_a01_orm.png",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/payloads/materials/OmniPBR.mdl",
+  "simready_usd/payloads/materials/OmniPBRBase.mdl",
+  "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl",
+  "simready_usd/runnables/physics/mujoco.usd",
+  "simready_usd/runnables/physics/newton.usd",
+  "simready_usd/runnables/physics/physx.usd",
+  "simready_usd/sm_utensil_netBasket_plastic_a01_01.usda",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+assembly_notes = ["Coalesced the 36 guide floor sectors to a single convex floor, closing a central 0.2 mm radius perforation; walls, rim and handles retained.", "Floor fitted as a 24-sided frustum using the source outer radii and heights, 48 vertices; 241 convex pieces overall."]
+
+modified = ["asset.usda", "collision.usda"]
+text = "utensil_netBasket_plastic_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original guide colliders, and derived replacement convex pieces from those proxies. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_netBasket_plastic_a01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_netBasket_plastic_a01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl", "simready_usd/payloads/materials/OmniPBRBase.mdl", "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 0.05452531948685646
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. body_01_obj_00: 0.0545253 kg pinned (authored COM and inertia)."
+collision = "Convex hulls of guide proxies; see assembly_notes, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+visual_only = "Source guide collision meshes used as the collision proxies; visible meshes are visual-only"
+[attribution.physics.generated]
+tool = "trimesh"
+version = "5.2.2"
+params = { max_ch_vertex = 48, pieces = 241 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Wide round strainer with a thick rim and tapered mesh sides."
