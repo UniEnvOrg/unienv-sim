@@ -3,8 +3,10 @@ import re
 from collections.abc import Mapping, Sequence
 
 VELOCITY_LIMIT = "joint.velocity_limit"
-DEFAULTS = {VELOCITY_LIMIT: ("device_substep_clamp", "reject")}
-OPTIONS = {VELOCITY_LIMIT: frozenset((*DEFAULTS[VELOCITY_LIMIT], "host_substep_clamp"))}
+COMMAND_LATENCY = "actuator.command_latency"
+DEFAULTS = {COMMAND_LATENCY: ("reject",), VELOCITY_LIMIT: ("device_substep_clamp", "reject")}
+OPTIONS = {COMMAND_LATENCY: frozenset(("step_quantized", "reject")),
+           VELOCITY_LIMIT: frozenset((*DEFAULTS[VELOCITY_LIMIT], "host_substep_clamp"))}
 
 
 def normalize_fallback_policy(policy):

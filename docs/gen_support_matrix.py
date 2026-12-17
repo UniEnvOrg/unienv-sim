@@ -60,6 +60,7 @@ PHYSICS_ROWS = {
     "loop_closure_kinds": "Loop closures",
     "tendon_kinds": "Tendons",
     "actuator_kinds": "Actuator command kinds",
+    "tick_scheduled_targets": "Tick-scheduled actuator targets",
     "native_checkpoint": "Native masked checkpoint",
     "native_batch_checkpoint": "Native whole-batch checkpoint",
     "fixed_tendon_features": "Fixed tendon features",

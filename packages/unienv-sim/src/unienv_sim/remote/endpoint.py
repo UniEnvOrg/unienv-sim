@@ -183,7 +183,7 @@ class Endpoint(LeasedEndpoint):
         self.sensor_choices = {}
         super()._close()
 
-    def _control_interval(self, ticks, dt, actions, targets, return_state):
+    def _control_interval(self, ticks, dt, actions, targets, return_state, scheduled=()):
         if type(ticks) is not int or ticks < 1 or not isfinite(dt) or dt <= 0:
             raise ValueError("Expected a positive hosted control interval and tick count")
         for target, options in targets:
@@ -193,7 +193,13 @@ class Endpoint(LeasedEndpoint):
             self.nodes.phase("pre_environment_step", dt=dt)
         if self.sensors is not None:
             self.sensors.phase("pre", dt)
-        elapsed = [self.obj.step() for _ in range(ticks)]
+        if scheduled:
+            with self.obj.control_interval(ticks, dt):
+                for actuators, values, switch in scheduled:
+                    self.obj.stage_targets(actuators, values, switch_tick=switch)
+                elapsed = [self.obj.step() for _ in range(ticks)]
+        else:
+            elapsed = [self.obj.step() for _ in range(ticks)]
         if self.nodes is not None:
             self.nodes.phase("post_environment_step", dt=dt)
         if self.sensors is not None:

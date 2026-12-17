@@ -806,6 +806,9 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
     bind_cloth_contact_reader = cloth_contact
 
     def step(self):
+        schedule = self._target_schedule
+        if schedule is not None and (schedule.pending or schedule.tick in schedule.events):
+            schedule.apply(self, schedule.tick)
         clamp = self._speed_clamp
         if clamp is not None:
             require_callback_free(clamp.request, 'step capped world')
@@ -830,6 +833,10 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             self._contact_dirty.fill(True)
         self._dirty.fill(True)
         self._cached = None
+        if schedule is not None:
+            schedule.tick += 1
+            if schedule.tick == schedule.ticks and schedule.events:
+                schedule.apply(self, schedule.tick)
         return self.world_timestep
 
     def _sampled_properties(self, sample):

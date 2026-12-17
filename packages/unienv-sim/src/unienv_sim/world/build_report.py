@@ -37,6 +37,10 @@ OUTPUT_RULES = ParityRules("output", (
     ParityRule("output.unsupported", "output.route", "refused", "reject output route"),
 ))
 WORLD_RULES = ParityRules("world", (
+    ParityRule("world.command_latency.native", "actuator.command_latency", "native", "switch at a physics tick"),
+    ParityRule("world.command_latency.step_quantized", "actuator.command_latency", "approximated",
+               "round to the nearest control boundary", requires_opt_in=True),
+    ParityRule("world.command_latency.reject", "actuator.command_latency", "refused", "reject unavailable tick scheduling"),
     ParityRule("world.contact_partner.unsupported", "physics.contact_partner_filter", "refused", "reject unavailable partner filter"),
     ParityRule("world.contact_partner.slot", "physics.contact_partner_filter.slots", "refused",
                "reject a slot endpoint until the adapter can bind variants (T2)", refusal_code="adapter_refusal"),
@@ -427,7 +431,10 @@ def build_report(self):
     handles = {f"{self.backend_name}:physics": self.physics_assets}
     if pipeline is not None:
         handles.update(pipeline._routed_visual_assets())
+    latency = {k: node.report() for k, node in getattr(self, '_command_latency', {}).items()
+               if hasattr(node, 'delay_ticks')}
     return self._parity.snapshot(
+        **({'command_latency': latency} if latency else {}),
         native_elements=self.native_inputs.report, sensors=self._sensor_choices, native_options=options,
         native_nodes=getattr(self, "_native_node_report", {}), host_nodes=getattr(self, "_host_node_report", {}),
         upstream_versions=self._upstream_versions, warnings=version_warnings(self._upstream_versions),

@@ -447,7 +447,8 @@ class RemoteSimWorld(_Remote, SimWorld):
         previous = self._interval
         self._interval = _Interval(ticks, dt, return_state, [] if defer_targets else None)
         try:
-            yield
+            with super().control_interval(ticks, dt):
+                yield
         finally:
             self._interval = previous
 
@@ -474,8 +475,13 @@ class RemoteSimWorld(_Remote, SimWorld):
             elapsed, snapshot, readings = self._call("control_interval", 1, self.world_timestep, actions, [], False)
             elapsed = elapsed[0]
         else:
+            # State reads may flush ordinary deferred writes, never future switches.
+            schedule = self._target_schedule
+            extra = (schedule.pending,) if schedule.pending else ()
             elapsed, snapshot, readings = self._call("control_interval", interval.ticks, interval.dt, actions,
-                                                     interval.take_targets(), interval.return_state)
+                                                     interval.take_targets(), interval.return_state, *extra)
+            schedule.tick += interval.ticks
+            schedule.pending = []
             interval.elapsed = iter(elapsed)
             elapsed = next(interval.elapsed)
         self._host_caches.nodes = readings

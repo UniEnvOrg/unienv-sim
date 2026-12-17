@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import logging
 from abc import ABC, abstractmethod
-from contextlib import nullcontext
+from contextlib import contextmanager
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, FrozenSet, Literal, Mapping, Optional, Sequence
 
@@ -55,6 +55,7 @@ from .build_report import (
     build_report,
 )
 from ._controller_state import ControllerState
+from ._target_schedule import TargetSchedule
 from ._initial_state import write_initial_state
 from .native_elements import apply_native, bind_native
 from .plans import NativePlan, PhysicsPlan, RenderInputs, Role, _renderer_native_report
@@ -70,9 +71,6 @@ ActuatorTargetKind = Literal["position", "velocity", "effort"]
 
 
 _LOG = logging.getLogger("unienv_sim.build")
-_LOCAL_CONTROL_INTERVAL = nullcontext()  # Stateless; returning it per tick does not allocate.
-
-
 class SimWorld(World, RenderInputs, RecordingState, ABC):
     """A simulator in the physics role. ``batch_size`` is the number of environments; arrays are on
     ``backend`` / ``device``. ``world_timestep`` is set by the backend (its physics step times its
@@ -237,9 +235,32 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     _record_build_decisions = _record_build_decisions
     build_report = build_report
 
+    _target_schedule = None
+
+    @contextmanager
     def control_interval(self, ticks, dt, *, defer_targets=False, return_state=False):
-        """Scope consecutive physics ticks; local worlds require no staging."""
-        return _LOCAL_CONTROL_INTERVAL
+        """Scope consecutive physics ticks and any staged actuator switches."""
+        if type(ticks) is not int or ticks < 1:
+            raise ValueError("Expected a positive tick count")
+        previous = self._target_schedule
+        self._target_schedule = schedule = TargetSchedule(ticks)
+        try:
+            yield
+            if not self.capabilities.tick_scheduled_targets and not self.hosted_physics:
+                schedule.apply(self, ticks)
+        finally:
+            self._target_schedule = previous
+
+    def stage_targets(self, actuators, values, *, switch_tick):
+        """Schedule ``(entity, kind, actuator_ids)`` before stepping a control interval.
+
+        Both arrays are (batch, selected actuators). Integer tick zero switches
+        before the first step; ``ticks`` switches immediately after the last.
+        Each selected actuator can be staged once per interval.
+        """
+        if self._target_schedule is None:
+            raise RuntimeError("stage_targets requires an active control_interval")
+        self._target_schedule.stage(self, actuators, values, switch_tick)
 
     def reload(self, *, seed: Optional[int] = None, mask: Any = None, **kwargs) -> None:
         """Full reload samples all fields and calls build; masked reload calls reload_envs."""

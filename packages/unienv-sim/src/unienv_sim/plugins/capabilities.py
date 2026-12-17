@@ -49,6 +49,7 @@ class PhysicsCapabilities:
     per_env_collision_toggle: bool = False
     #: ``None`` permits any actuator kind. An empty set permits none.
     actuator_kinds: Optional[FrozenSet[str]] = None
+    tick_scheduled_targets: bool = field(default=False, kw_only=True)
     #: Portable kinds: empty disables the feature; None is unrestricted.
     loop_closure_kinds: Optional[FrozenSet[str]] = frozenset()
     tendon_kinds: Optional[FrozenSet[str]] = frozenset()
