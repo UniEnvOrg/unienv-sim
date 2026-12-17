@@ -28,6 +28,14 @@ class _ControlBoundaryNode(CombinedWorldNode):
         self._finish_task = None
         self._updates_left = 0
 
+    def after_reload(self, *, priority=0, mask=None):
+        # Resolve scopes together before CommandLatency.after_reload draws jitter.
+        if mask is None:
+            for group in self.latencies:
+                if priority in group.nodes[0].after_reload_priorities:
+                    group.bind()
+        super().after_reload(priority=priority, mask=mask)
+
     def pre_environment_step(self, dt, *, priority=0):
         if priority != self._flush_priority:
             return super().pre_environment_step(dt, priority=priority)
@@ -182,7 +190,7 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
     ``fallback_policy`` replaces the world policy before freeze; omit it to
     keep the policy supplied to :func:`make_world`.
     """
-    from ..nodes.latency import CommandLatency
+    from ..nodes.latency import CommandLatency, _LatencyGroup
     from ..nodes.native import compose_nodes
     from ..nodes.task import TaskNode
 
@@ -207,8 +215,13 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
                             "resolve_component(world, kind) selects a hosted provider when available",
                             consumer=world.backend_name, role="physics")
     latencies = tuple(delay for node in accepted for delay in node.get_nodes_by_type(CommandLatency))
-    if len({delay.entity for delay in latencies}) != len(latencies):
-        raise ValueError("Use one CommandLatency per entity")
+    by_entity = {}
+    by_name = {}
+    for delay in latencies:
+        if delay.name in by_name:
+            raise ValueError(f"Duplicate CommandLatency node name {delay.name!r}; pass a unique name= to each node")
+        by_name[delay.name] = delay
+        by_entity.setdefault(delay.entity, []).append(delay)
     tasks = [task for node in accepted for task in node.get_nodes_by_type(TaskNode)]
     if len(tasks) > 1:
         raise ValueError("Exactly one TaskNode may own info['success']")
@@ -243,9 +256,10 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
                                      promote_keys={"info": ["success"]})
     from ..nodes.recording import RecordingNode
 
-    world._command_latency = {delay.entity: delay for delay in latencies}
+    world._latency_nodes = by_name
+    world._command_latency = {key: _LatencyGroup(world, key, members) for key, members in by_entity.items()}
     if latencies:
-        combined.latencies = latencies
+        combined.latencies = tuple(world._command_latency.values())
     recorders = tuple(combined.get_nodes_by_type(RecordingNode))
     from ..nodes.fusion import fusion_policy
 

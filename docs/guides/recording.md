@@ -38,14 +38,18 @@ Portable physics asset hashes cover the canonical IR and its resource bytes **be
 ### Command latency
 
 When [command latency](../concepts/controllers.md#command-latency) is enabled,
-`episode.frame(i)["command_latency"][entity]` contains four vectors in canonical
-actuator order: the physical `target` issued at this step, total `delay_ticks`,
+`episode.frame(i)["command_latency"][node_name]` contains four vectors over that
+node's actuators in canonical order: the physical `target` issued at this step, total `delay_ticks`,
 `switch_tick` within the destination control interval, and `effective_tick` from the
 start of the episode (zero-based). Commands still in the FIFO at episode end may
 have an effective tick beyond the last recorded frame. The target actually applied
 at the end of each step is part of the ordinary physics state.
 
-Use the same node configuration and tick size for `action_replay`. Replay restores
+`episode.metadata["build_report"]["command_latency"][node_name]` identifies the
+`entity` and ordered `actuators`. Actuators outside the node's scope are omitted.
+Use the same node names, configuration and tick size for `action_replay`.
+Older recordings keyed by entity are accepted with one latency node per entity;
+replay projects the full-entity vectors onto its claimed actuators. Replay restores
 the recorded delay ticks instead of relying on a fresh jitter draw: the original
 lane may have been reset separately. The FIFO starts from the recorded initial
 targets. Seeking a single physics frame is not a checkpoint of pending commands.

@@ -85,6 +85,51 @@ def test_marvin_palms_down_at_zero(family):
         assert palm[:3, 0] == pytest.approx((0., 0., -1.), abs=2e-5)
 
 
+def test_marvin_split_latency_matches_one_node(monkeypatch):
+    if not os.getenv("UNIENV_SIM_TEST_MARVIN_HANDS"):
+        pytest.skip("requires the exact NC Marvin recipe and public parts in the asset cache")
+    pytest.importorskip("mujoco")
+    import numpy as np
+    from unienv_sim import SceneSpec, make_env, make_world
+    from unienv_sim.nodes import ActuatorTargetNode, CommandLatency
+    from unienv_sim.state import fields as f
+
+    rig = marvin_ccs_696("wuji2", "wuji2", name="tianji")
+    bus = {"delay_s": .011, "jitter": {"kind": "uniform", "width_s": .002}}
+    specs = {"arms.left": bus, "arms.right": bus}
+
+    def run(split):
+        world = make_world(SceneSpec(.02), physics="mujoco", num_envs=2)
+        handle = rig.attach(world, keyframe=None)
+        entity = handle.entity
+        if split:
+            nodes = [CommandLatency(world, entity, specs, embodiment=rig, name="arms"),
+                     CommandLatency(world, entity, {"hands": .024}, embodiment=rig, name="hands")]
+        else:
+            nodes = [CommandLatency(world, entity, {**specs, "hands": .024}, embodiment=rig)]
+        drive = ActuatorTargetNode(world, "drive", entity)
+        trace = []
+        with make_env(world, [drive, *nodes]) as env:
+            env.reset(seed=73)
+            stage = world.stage_targets
+
+            def capture(selection, values, *, switch_tick):
+                assert selection == (entity, "position", list(range(54)))
+                trace.extend([values.copy(), switch_tick.copy()])
+                stage(selection, values, switch_tick=switch_tick)
+
+            monkeypatch.setattr(world, "stage_targets", capture)
+            rng = np.random.default_rng(14)
+            for _ in range(3):
+                env.step(rng.uniform(-.05, .05, (2, 54)).astype(np.float32))
+                trace.append(world.state()[entity][f.JOINT_POS].copy())
+        assert len(trace) == 9
+        return trace
+
+    for actual, expected in zip(run(True), run(False), strict=True):
+        np.testing.assert_array_equal(actual, expected)
+
+
 def test_marvin_mixed_and_bare_wrist():
     if not os.getenv("UNIENV_SIM_TEST_MARVIN_HANDS"):
         pytest.skip("requires the Marvin and EEF assets in the asset cache")

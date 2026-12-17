@@ -1,6 +1,7 @@
 """Delay physical actuator targets, after action mapping and IK."""
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import asdict, dataclass
@@ -119,11 +120,11 @@ def _resolve(actuators, embodiment, delays):
             if i in levels[level]:
                 raise ValueError(f'Ambiguous latency for {actuators[i].name!r}')
             levels[level][i] = key, spec
-    result = [_Delay()] * len(actuators)
+    result = {}
     for level in levels:
         for i, (key, spec) in level.items():
-            result[i] = _override(result[i], spec, key)
-    return result
+            result[i] = _override(result.get(i, _Delay()), spec, key)
+    return dict(sorted(result.items()))  # claimed columns, in canonical actuator order
 
 
 def issue_targets(world, entity, kind, values, ids=None, *, names=None):
@@ -143,32 +144,15 @@ def issue_targets(world, entity, kind, values, ids=None, *, names=None):
         world.set_named_actuator_targets(entity, kind, names, values)
 
 
-class CommandLatency(WorldNode):
-    """Passive node for one entity. Delay selectors are actuator names, indices or embodiment roles.
+class _LatencyGroup:
+    """One write mask and one merged schedule per entity; histories belong to nodes."""
 
-    Specify seconds directly, or ``{'delay_s': .011, 'jitter': {'kind': 'uniform', 'width_s': .002}}``.
-    The offset is drawn on reset, before rounding the requested delay up to ticks.
-    A more specific delay inherits its group's jitter unless explicitly overridden.
-    """
-
-    interval_fusable = True
-    reads_state_after_step = False
-    after_reload_priorities = {-1}
-    after_reset_priorities = {-1}
     collecting = False
 
-    def __init__(self, world, entity, delays, *, embodiment=None, name=None):
-        if not isinstance(delays, Mapping):
-            raise ValueError('Expected a mapping of selectors to delays')
-        self.world, self.entity, self.name = world, entity, name or f'{entity}_latency'
-        self._config, self._embodiment = deepcopy(dict(delays)), embodiment
+    def __init__(self, world, entity, nodes):
+        self.world, self.entity, self.nodes = world, entity, nodes
 
-    def after_reload(self, *, priority=0, mask=None):
-        if mask is None:
-            self._bind()
-        self.after_reset(mask=mask)
-
-    def _bind(self):
+    def bind(self):
         w = self.world
         if any(action is not None for action, _ in getattr(w, '_host_node_spaces', {}).values()):
             raise ValueError('CommandLatency requires client-side controllers, not host-placed actions')
@@ -176,74 +160,27 @@ class CommandLatency(WorldNode):
         self.indices = {a.name: i for i, a in enumerate(self.ir.actuators)}
         if not self.indices:
             raise ValueError('CommandLatency needs canonical joint actuators')
-        self.specs = _resolve(self.ir.actuators, self._embodiment, self._config)
-        self.tick_s = w.world_timestep
-        self.ticks = round(w.scene.control_dt / self.tick_s)
-        self._seconds = np.array([s.delay_s for s in self.specs])
-        self.nominal = _ceil_ticks(self._seconds, self.tick_s)
-        self.enabled = any(self.nominal) or any(s.width or s.width_s for s in self.specs)
+        owners = {}
+        labels = Counter()
+        for node in self.nodes:
+            node._resolve_scope(self.ir)
+            for name in node.indices:
+                if name in owners:
+                    other = owners[name]
+                    overlap = sorted(node.indices.keys() & other.indices.keys())
+                    raise ValueError(f'CommandLatency nodes {other.name!r} and {node.name!r} both claim '
+                                     f'actuators {overlap} on {self.entity!r}')
+                owners[name] = node
+            labels.update({s.group for s in node.specs if s.scope == 'shared' and (s.width or s.width_s)})
+        self.enabled = any(node.enabled for node in self.nodes)
         self.mode = latency_mode(w, self.entity) if self.enabled else 'off'
-        maximum, _ = self._quantize(np.array([s.width for s in self.specs]),
-                                    np.array([s.width_s for s in self.specs]))
-        self.depth = int(maximum.max() // self.ticks)
-        shape = w.batch_size, len(self.specs)
-        self._queue = np.empty((self.depth, *shape), np.float32)
-        self._rows, self._cols = np.ogrid[:shape[0], :shape[1]]
-        self._cursor = 0
-        self.command = np.empty(shape, np.float32)
-        self._pending = np.empty_like(self.command)
-        self.delay_ticks = np.zeros(shape, np.int64)
-        self.requested_s = np.zeros(shape, np.float64)
-        self.elapsed = np.zeros((shape[0], 1), np.int64)
-        self._active = np.zeros(shape[1], bool)
-        self._written = np.zeros_like(self._active)
+        for node in self.nodes:
+            node._bind(self.mode, labels)
+        shape = w.batch_size, len(self.indices)
+        self._pending = np.empty(shape, np.float32)
+        self._switch = np.zeros(shape, np.int64)
+        self._written = np.zeros(shape[1], bool)
         self._kinds = np.array([a.command_kind for a in self.ir.actuators])
-
-    def _quantize(self, tick_offsets, second_offsets):
-        seconds = self._seconds + second_offsets
-        requested = np.maximum(0., seconds + tick_offsets * self.tick_s)
-        if self.mode == 'step_quantized':
-            # Round the request itself, not a delay already rounded up to a
-            # tick. On some backends one tick is a whole control interval.
-            steps = np.floor(requested / self.world.scene.control_dt + .5).astype(np.int64)
-            return steps * self.ticks, requested
-        # Continuous jitter changes the request *before* rounding. Add whole
-        # ticks afterwards to avoid floating-point drift at exact multiples.
-        ticks = _ceil_ticks(seconds, self.tick_s)
-        return np.maximum(0, ticks + tick_offsets), requested
-
-    def after_reset(self, *, priority=0, mask=None):
-        rows = self.world.env_ids(mask)
-        paths = {i: ('command_latency', self.entity, 'group', s.group) if s.scope == 'shared' else
-                 ('command_latency', self.entity, 'actuator', a.name)
-                 for i, (a, s) in enumerate(zip(self.ir.actuators, self.specs)) if s.width or s.width_s}
-        draws = self.world.sampler.draw_runtime_values({p: Uniform(0., 1.) for p in paths.values()}, rows, dict)
-        tick_offsets = np.zeros((len(rows), len(self.specs)), np.int64)
-        second_offsets = np.zeros_like(tick_offsets, dtype=np.float64)
-        for i, path in paths.items():
-            spec = self.specs[i]
-            if spec.width_s:
-                second_offsets[:, i] = (2 * draws[path] - 1) * spec.width_s
-            else:
-                tick_offsets[:, i] = (draws[path] * (2 * spec.width + 1)).astype(np.int64) - spec.width
-        self.delay_ticks[rows], self.requested_s[rows] = self._quantize(tick_offsets, second_offsets)
-        self._fill(rows)
-
-    def _fill(self, rows):
-        state = self.world.state()[self.entity]
-        for kind in ACTUATOR_TARGET_FIELDS:
-            cols = np.flatnonzero(self._kinds == kind)
-            if len(cols):
-                idx = np.ix_(rows, cols)
-                self.command[idx] = to_numpy(state[ACTUATOR_TARGET_FIELDS[kind]])[idx]
-        self._queue[:, rows] = self.command[rows]
-        self.elapsed[rows] = 0
-        if len(rows) == self.world.batch_size:
-            self._active.fill(False)
-
-    @property
-    def switch_tick(self):
-        return self.delay_ticks % self.ticks
 
     def begin(self):
         self.collecting = True
@@ -261,8 +198,133 @@ class CommandLatency(WorldNode):
 
     def flush(self):
         self.collecting = False
-        self.command[:, self._written] = self._pending[:, self._written]
-        self._active |= self._written
+        # Collect in canonical columns so even reordered and partial writes
+        # split along the same ownership map. Unclaimed writes stay at k=0.
+        due = self._pending
+        active = self._written.copy()
+        for node in self.nodes:
+            # Disjoint scopes let us overwrite the input columns in place.
+            ids = node._ids
+            due[:, ids], self._switch[:, ids] = node._advance(self._pending, self._written)
+            active[ids] = node._active
+        if self.enabled:
+            for kind in ACTUATOR_TARGET_FIELDS:
+                ids = np.flatnonzero(active & (self._kinds == kind)).tolist()
+                if ids:
+                    self.world.stage_targets((self.entity, kind, ids), due[:, ids], switch_tick=self._switch[:, ids])
+
+
+class CommandLatency(WorldNode):
+    """Passive node for one entity. Delay selectors are actuator names, indices or embodiment roles.
+
+    Specify seconds directly, or ``{'delay_s': .011, 'jitter': {'kind': 'uniform', 'width_s': .002}}``.
+    The offset is drawn on reset, before rounding the requested delay up to ticks.
+    A more specific delay inherits its group's jitter unless explicitly overridden.
+    Nodes on the same entity need distinct names and disjoint actuator scopes.
+    Reusing a shared jitter label on disjoint lists adds each node's name to
+    that stream's RNG key. Adding or removing a collision changes those draws.
+    """
+
+    interval_fusable = True
+    reads_state_after_step = False
+    after_reload_priorities = {-1}
+    after_reset_priorities = {-1}
+
+    def __init__(self, world, entity, delays, *, embodiment=None, name=None):
+        if not isinstance(delays, Mapping):
+            raise ValueError('Expected a mapping of selectors to delays')
+        self.world, self.entity, self.name = world, entity, name or f'{entity}_latency'
+        self._config, self._embodiment = deepcopy(dict(delays)), embodiment
+
+    def after_reload(self, *, priority=0, mask=None):
+        self.after_reset(mask=mask)
+
+    def _resolve_scope(self, ir):
+        selected = _resolve(ir.actuators, self._embodiment, self._config)
+        self._ids = np.array(list(selected), dtype=np.intp)
+        self.indices = {ir.actuators[i].name: i for i in selected}
+        self._kinds = np.array([ir.actuators[i].command_kind for i in selected], dtype=str)
+        self.specs = tuple(selected.values())
+        self.tick_s = self.world.world_timestep
+        self.ticks = round(self.world.scene.control_dt / self.tick_s)
+        self._seconds = np.array([s.delay_s for s in self.specs])
+        self.nominal = _ceil_ticks(self._seconds, self.tick_s)
+        self.enabled = any(self.nominal) or any(s.width or s.width_s for s in self.specs)
+
+    def _bind(self, mode, labels):
+        self.mode = mode
+        self._paths = {}
+        for i, (name, spec) in enumerate(zip(self.indices, self.specs)):
+            if not (spec.width or spec.width_s):
+                continue
+            if spec.scope == 'shared':
+                path = ('command_latency', self.entity, 'group', spec.group)
+                if labels[spec.group] > 1:
+                    path += (self.name,)
+            else:
+                path = ('command_latency', self.entity, 'actuator', name)
+            self._paths[i] = path
+        maximum, _ = self._quantize(np.array([s.width for s in self.specs]),
+                                    np.array([s.width_s for s in self.specs]))
+        self.depth = int(maximum.max(initial=0) // self.ticks)
+        shape = self.world.batch_size, len(self.specs)
+        self._queue = np.empty((self.depth, *shape), np.float32)
+        self._rows, self._cols = np.ogrid[:shape[0], :shape[1]]
+        self._cursor = 0
+        self.command = np.empty(shape, np.float32)
+        self.delay_ticks = np.zeros(shape, np.int64)
+        self.requested_s = np.zeros(shape, np.float64)
+        self.elapsed = np.zeros((shape[0], 1), np.int64)
+        self._active = np.zeros(shape[1], bool)
+
+    def _quantize(self, tick_offsets, second_offsets):
+        seconds = self._seconds + second_offsets
+        requested = np.maximum(0., seconds + tick_offsets * self.tick_s)
+        if self.mode == 'step_quantized':
+            # Round the request itself, not a delay already rounded up to a
+            # tick. On some backends one tick is a whole control interval.
+            steps = np.floor(requested / self.world.scene.control_dt + .5).astype(np.int64)
+            return steps * self.ticks, requested
+        # Continuous jitter changes the request *before* rounding. Add whole
+        # ticks afterwards to avoid floating-point drift at exact multiples.
+        ticks = _ceil_ticks(seconds, self.tick_s)
+        return np.maximum(0, ticks + tick_offsets), requested
+
+    def after_reset(self, *, priority=0, mask=None):
+        rows = self.world.env_ids(mask)
+        paths = self._paths
+        draws = self.world.sampler.draw_runtime_values({p: Uniform(0., 1.) for p in paths.values()}, rows, dict)
+        tick_offsets = np.zeros((len(rows), len(self.specs)), np.int64)
+        second_offsets = np.zeros_like(tick_offsets, dtype=np.float64)
+        for i, path in paths.items():
+            spec = self.specs[i]
+            if spec.width_s:
+                second_offsets[:, i] = (2 * draws[path] - 1) * spec.width_s
+            else:
+                tick_offsets[:, i] = (draws[path] * (2 * spec.width + 1)).astype(np.int64) - spec.width
+        self.delay_ticks[rows], self.requested_s[rows] = self._quantize(tick_offsets, second_offsets)
+        self._fill(rows)
+
+    def _fill(self, rows):
+        state = self.world.state()[self.entity]
+        for kind in ACTUATOR_TARGET_FIELDS:
+            cols = np.flatnonzero(self._kinds == kind)
+            if len(cols):
+                source = to_numpy(state[ACTUATOR_TARGET_FIELDS[kind]])
+                self.command[np.ix_(rows, cols)] = source[np.ix_(rows, self._ids[cols])]
+        self._queue[:, rows] = self.command[rows]
+        self.elapsed[rows] = 0
+        if len(rows) == self.world.batch_size:
+            self._active.fill(False)
+
+    @property
+    def switch_tick(self):
+        return self.delay_ticks % self.ticks
+
+    def _advance(self, pending, written):
+        changed = written[self._ids]
+        self._active |= changed
+        self.command[:, changed] = pending[:, self._ids[changed]]
         due = self.command
         if self.depth:
             # Gather before overwriting the oldest slot. Missing commands hold
@@ -272,12 +334,8 @@ class CommandLatency(WorldNode):
             due = np.where(whole, previous, self.command)
             self._queue[self._cursor] = self.command
             self._cursor = (self._cursor + 1) % self.depth
-        if self.enabled:
-            for kind in ACTUATOR_TARGET_FIELDS:
-                ids = np.flatnonzero(self._active & (self._kinds == kind)).tolist()
-                if ids:
-                    self.world.stage_targets((self.entity, kind, ids), due[:, ids], switch_tick=self.switch_tick[:, ids])
         self.elapsed += self.ticks
+        return due, self.switch_tick
 
     def report(self):
         realised = self.delay_ticks * self.tick_s
@@ -287,9 +345,10 @@ class CommandLatency(WorldNode):
         error = realised - self.requested_s
         low, high = realised.min(axis=0), realised.max(axis=0)
         step_bound = self.world.scene.control_dt / 2 if self.mode == 'step_quantized' else 0.
-        return dict(mode=self.mode, tick_s=self.tick_s, ticks_per_interval=self.ticks,
-                    max_abs_delay_error_s=float(np.max(np.abs(error))), max_step_quantization_error_s=step_bound,
-                    min_realised_delay_s=float(low.min()), max_realised_delay_s=float(high.max()),
+        return dict(entity=self.entity, mode=self.mode, tick_s=self.tick_s, ticks_per_interval=self.ticks,
+                    max_abs_delay_error_s=float(np.abs(error).max(initial=0.)), max_step_quantization_error_s=step_bound,
+                    min_realised_delay_s=float(low.min()) if low.size else 0.,
+                    max_realised_delay_s=float(high.max()) if high.size else 0.,
                     actuator_min_realised_delay_s=low.tolist(), actuator_max_realised_delay_s=high.tolist(),
                     actuators=[dict(name=n, **s.report()) for n, s in zip(self.indices, self.specs)],
                     nominal_ticks=self.nominal.tolist(), delay_ticks=self.delay_ticks.tolist(),
@@ -302,12 +361,23 @@ class CommandLatency(WorldNode):
 
     def replay(self, record, report, lane):
         ticks = np.asarray(record['delay_ticks'])
-        if (report['tick_s'] != self.tick_s or report['ticks_per_interval'] != self.ticks
-                or report['mode'] != self.mode or report['actuators'] != self.report()['actuators']
-                or ticks.shape != self.nominal.shape or ticks.dtype.kind not in 'iu' or (ticks < 0).any()
-                or (ticks // self.ticks > self.depth).any()
+        requested = np.asarray(report['requested_delay_s'][lane])
+        columns = slice(None)
+        if 'entity' not in report:
+            # Legacy recordings described the entire entity, including unclaimed
+            # zero-delay columns. Validate the full layout before projecting it.
+            layout = dict(zip(self.indices, self.specs))
+            expected = [dict(name=name, **layout.get(name, _Delay()).report())
+                        for name in self.world._command_latency[self.entity].indices]
+            columns = self._ids
+        else:
+            expected = self.report()['actuators']
+        if (report.get('entity', self.entity) != self.entity or report['tick_s'] != self.tick_s
+                or report['ticks_per_interval'] != self.ticks or report['mode'] != self.mode
+                or report['actuators'] != expected or ticks.shape != (len(expected),) or requested.shape != ticks.shape
+                or ticks.dtype.kind not in 'iu' or (ticks < 0).any() or (ticks // self.ticks > self.depth).any()
                 or not np.array_equal(ticks % self.ticks, record['switch_tick'])):
             raise ValueError('Incompatible command latency in recording')
-        self.requested_s[0] = report['requested_delay_s'][lane]
-        self.delay_ticks[0] = ticks
+        self.requested_s[0] = requested[columns]
+        self.delay_ticks[0] = ticks[columns]
         self._fill(np.array([0]))

@@ -245,12 +245,18 @@ def action_replay(env, episode, *, noop=False, noop_action=None, seed=None, rest
     if len(episode):
         # The recording can be from a different batch lane or a masked reset.
         saved = episode.frame(0).get("command_latency", {})
-        nodes = getattr(env.world, "_command_latency", {})
-        if saved.keys() != nodes.keys():
+        nodes = getattr(env.world, "_latency_nodes", {})
+        reports = episode.metadata.get("build_report", {}).get("command_latency", {})
+        if reports and all("entity" not in report for report in reports.values()):
+            # Legacy streams were keyed by entity and covered every actuator.
+            groups = env.world._command_latency
+            if any(len(group.nodes) != 1 for group in groups.values()):
+                raise ValueError("Legacy command latency replay requires one node per entity")
+            nodes = {key: group.nodes[0] for key, group in groups.items()}
+        if saved.keys() != nodes.keys() or reports.keys() != nodes.keys():
             raise ValueError("Action replay requires matching CommandLatency nodes")
-        for entity, node in nodes.items():
-            report = episode.metadata["build_report"]["command_latency"][entity]
-            node.replay(saved[entity], report, episode.metadata["env_index"])
+        for key, node in nodes.items():
+            node.replay(saved[key], reports[key], episode.metadata["env_index"])
     rewards, success_trace, states = [], [], []
     terminated = truncated = False
     w = env.world

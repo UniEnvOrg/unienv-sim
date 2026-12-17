@@ -48,8 +48,8 @@ class TargetSchedule:
         keys = {(entity, i) for i in columns}
         if keys & self._claimed:
             raise ValueError(f'Overlapping target writes for {entity!r}')
-        node = getattr(world, '_command_latency', {}).get(entity)
-        mode = node.mode if node is not None and node.enabled else latency_mode(world, entity)
+        group = getattr(world, '_command_latency', {}).get(entity)
+        mode = group.mode if group is not None and group.enabled else latency_mode(world, entity)
         self._claimed.update(keys)
         switch = switch.astype(np.int64, copy=True)
         if mode == 'step_quantized':

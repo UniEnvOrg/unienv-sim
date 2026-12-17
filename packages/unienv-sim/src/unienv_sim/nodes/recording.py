@@ -225,10 +225,10 @@ class RecordingNode(WorldNode):
                               consumer=f"{w.backend_name}:physics", role="physics")
         if self._metadata is None:
             self._metadata = _build_metadata(w, canonical=self.canonical)
-        elif w._command_latency:
+        elif w._latency_nodes:
             # A masked reset changes a subset of the realised delays.
             self._metadata['build_report']['command_latency'] = {
-                k: node.report() for k, node in w._command_latency.items()}
+                k: node.report() for k, node in w._latency_nodes.items()}
         packet = storage_packet(numpy_tree(w.record_state(level=self.level, canonical=self.canonical, include_render=include), w.backend))
         phase = w.sampled_scene().values
         state_space = singleton_space(storage_space(schema))
@@ -236,13 +236,13 @@ class RecordingNode(WorldNode):
                 "terminated": BinarySpace(NP, shape=()), "truncated": BinarySpace(NP, shape=()), "reward": BoxSpace(NP, shape=(), dtype=NP.float64, low=-np.inf, high=np.inf)}
         if env.action_space is not None:
             step["action"] = singleton_space(env.action_space)
-        if w._command_latency:
+        if w._latency_nodes:
             step["command_latency"] = DictSpace(NP, {
                 key: DictSpace(NP, {
                     field: BoxSpace(NP, shape=(len(node.indices),), dtype=NP.float32, low=-np.inf, high=np.inf)
                     if field == "target" else BoxSpace(NP, shape=(len(node.indices),), dtype=NP.int64,
                                                        low=0, high=np.iinfo(np.int64).max)
-                    for field in node.recording()}) for key, node in w._command_latency.items()})
+                    for field in node.recording()}) for key, node in w._latency_nodes.items()})
         if (space := self._observation_schema(env)) is not None:
             step["observation"] = space
         if self.video:
@@ -430,7 +430,7 @@ class RecordingNode(WorldNode):
                 "reward": _batch(step["reward"], reward), "terminated": _batch(step["terminated"], terminated),
                 "truncated": _batch(step["truncated"], truncated)}
         if "command_latency" in step.keys():
-            rows["command_latency"] = {k: node.recording() for k, node in w._command_latency.items()}
+            rows["command_latency"] = {k: node.recording() for k, node in w._latency_nodes.items()}
         if "action" in step.keys():
             rows["action"] = _batch(step["action"], action)
         if "observation" in step.keys():

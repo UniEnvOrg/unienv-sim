@@ -431,7 +431,7 @@ def build_report(self):
     handles = {f"{self.backend_name}:physics": self.physics_assets}
     if pipeline is not None:
         handles.update(pipeline._routed_visual_assets())
-    latency = {k: node.report() for k, node in getattr(self, '_command_latency', {}).items()
+    latency = {k: node.report() for k, node in getattr(self, '_latency_nodes', {}).items()
                if hasattr(node, 'delay_ticks')}
     return self._parity.snapshot(
         **({'command_latency': latency} if latency else {}),

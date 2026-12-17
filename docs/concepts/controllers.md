@@ -5,7 +5,7 @@ Every physics backend implements **joint targets** (position, velocity, effort) 
 ## Command latency
 
 `CommandLatency` delays **physical actuator targets**. It adds no policy inputs or outputs.
-By default there is no delay. Add one node per entity alongside its ordinary controls:
+By default there is no delay. Add the node alongside the entity's ordinary controls:
 
 ```python
 from unienv_sim import make_env
@@ -29,6 +29,26 @@ use canonical actuator names or zero-based actuator indices. Without an embodime
 group. An actuator selection overrides a side, which overrides a role. Conflicting
 selectors at the same level are errors. Unspecified actuators have zero delay.
 
+Several nodes can control disjoint parts of the same robot. For example, instead
+of the single `delay` node above, use:
+
+```python
+arms = CommandLatency(world, handle.entity, {"arms.left": arm_bus, "arms.right": arm_bus},
+                      embodiment=handle.embodiment, name="arm_latency")
+hands = CommandLatency(world, handle.entity, {"hands": .004},
+                       embodiment=handle.embodiment, name="hand_latency")
+env = make_env(world, [*handle.nodes(action="joint"), arms, hands])
+```
+
+Names must be unique across the world (default: `{entity}_latency`). Each node
+claims exactly the actuators its selectors match, **including explicit zero delays**.
+Overlapping nodes are errors; selector precedence applies only within one node.
+Unclaimed commands are immediate. The nodes share one scheduling mode and stage
+one batched write per command kind each interval, with separate delay queues.
+Give explicit groups distinct labels when possible: reusing a shared jitter label
+on two disjoint lists adds the node name to each random stream's key. Reordering
+nodes preserves draws; creating or removing a label collision changes those streams.
+
 Use seconds for jitter. On reset, each environment draws a continuous uniform
 offset between `-width_s` and `+width_s` and keeps it for the episode. In this
 example each arm has its own draw, shared by that arm's actuators. Its requested
@@ -44,12 +64,14 @@ Add the offset **before** rounding the delay up to whole ticks:
 During the first `k` ticks the previous target remains in force. A delay spanning
 control intervals uses a FIFO of commands plus the remaining ticks. A masked reset
 refills only the selected rows with the reset targets.
-`world.build_report()["command_latency"][handle.entity]` reports the actuator order,
+`world.build_report()["command_latency"][delay.name]` reports the entity, actuator order,
 nominal ticks, requested and realised seconds, and signed errors.
 `min_realised_delay_s` and `max_realised_delay_s` are observed extrema across the
-current environments and all actuators (including undelayed ones), not theoretical
-bounds. `actuator_min_realised_delay_s` and `actuator_max_realised_delay_s` give
-one such range per actuator in the same order.
+current environments and the actuators claimed by that node (including explicit
+zero delays), not theoretical bounds. `actuator_min_realised_delay_s` and
+`actuator_max_realised_delay_s` give one such range per actuator in the same order.
+`delay.switch_tick` contains only these columns. Use `list(delay.indices.values())`
+to find their column numbers in the full entity target array.
 
 `max_abs_delay_error_s` is the largest absolute difference between realised and
 requested delay across environments and actuators, including tick rounding. For

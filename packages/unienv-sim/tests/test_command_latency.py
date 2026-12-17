@@ -7,7 +7,7 @@ import pytest
 
 from unienv_sim import HostConfig, PhysicsSpec, UnsupportedError, make_env, make_world
 from unienv_sim.conformance.scenes import arm_scene
-from unienv_sim.nodes import ActuatorTargetNode, CommandLatency, JointStateNode
+from unienv_sim.nodes import ActuatorTargetNode, CommandLatency, JointStateNode, LinkPoseNode
 from unienv_sim.state import fields as f
 
 
@@ -76,13 +76,13 @@ def test_schedule_errors():
                                            (.140, .005, 28), (.03, .01, 3), (.3, .1, 3)])
 def test_exact_tick_multiples_are_not_rounded_up(seconds, tick, k):
     w = arm(tick=tick, ticks=10)
-    delay = CommandLatency(w, 'arm', {'bend': seconds})
+    delay = CommandLatency(w, 'arm', {'bend': seconds, 'raise': 0.})
     with controls(w, delay) as env:
         env.reset()
         assert delay.enabled
         np.testing.assert_array_equal(delay.requested_s[:, 0], seconds)
         np.testing.assert_array_equal(delay.delay_ticks[:, 0], k)
-        report = w.build_report()['command_latency']['arm']
+        report = w.build_report()['command_latency']['arm_latency']
         assert report['nominal_ticks'] == [k, 0]
         assert report['requested_delay_s'] == report['realised_delay_s'] == [[seconds, 0.]] * 2
         assert report['max_abs_delay_error_s'] == 0
@@ -109,7 +109,7 @@ def test_dual_arm_ceil_and_actual_tick(monkeypatch, tick, ticks, k):
         assert len(trace) == ticks
         for i, row in enumerate(trace):
             np.testing.assert_array_equal(row, old if i < k else action(.4))
-        report = w.build_report()['command_latency']['arm']
+        report = w.build_report()['command_latency']['arm_latency']
         assert report['nominal_ticks'] == [k, k]
         np.testing.assert_allclose(report['realised_delay_s'], k * tick)
         assert report['max_abs_delay_error_s'] == pytest.approx(k * tick - .011)
@@ -120,10 +120,10 @@ def test_dual_arm_ceil_and_actual_tick(monkeypatch, tick, ticks, k):
 def test_seconds_jitter_before_ceil_and_realised_range(tick, ticks):
     w = arm(rows=32, tick=tick, ticks=ticks)
     jitter = {'kind': 'uniform', 'width_s': .002}
-    delay = CommandLatency(w, 'arm', {'bend': {'delay_s': .011, 'jitter': jitter}})
+    delay = CommandLatency(w, 'arm', {'bend': {'delay_s': .011, 'jitter': jitter}, 'raise': 0.})
     with controls(w, delay) as env:
         env.reset(seed=71)
-        report = w.build_report()['command_latency']['arm']
+        report = w.build_report()['command_latency']['arm_latency']
         requested = np.array(report['requested_delay_s'])[:, 0]
         assert np.all(np.abs(requested - .011) <= .002)
         assert np.unique(requested).size == 32  # not a draw of whole ticks
@@ -176,7 +176,7 @@ def test_delay_error_includes_ceil_after_per_env_clipping():
     specs = {'bend': .00175, 'raise': {'delay_s': .00075, 'jitter': {'ticks': 'uniform', 'width': 1}}}
     with controls(w, CommandLatency(w, 'arm', specs)) as env:
         env.reset(seed=24)
-        report = w.build_report()['command_latency']['arm']
+        report = w.build_report()['command_latency']['arm_latency']
         errors = np.array(report['error_s'])
         # A negative jitter tick clips the sub-tick request to zero, otherwise
         # rounding up adds 1.25 ms to the second actuator's request.
@@ -251,8 +251,8 @@ def test_unsupported_requires_explicit_quantization():
         env.step(action(.2, 1))
         np.testing.assert_array_equal(target(w), np.array([[old[0, 0], .2]], np.float32))
         report = w.build_report()
-        assert report['command_latency']['arm']['max_step_quantization_error_s'] == .01
-        assert report['command_latency']['arm']['max_abs_delay_error_s'] == pytest.approx(.007)
+        assert report['command_latency']['arm_latency']['max_step_quantization_error_s'] == .01
+        assert report['command_latency']['arm_latency']['max_abs_delay_error_s'] == pytest.approx(.007)
         assert any(row['category'] == 'approximated' and row['feature'] == 'actuator.command_latency'
                    for row in report['fallbacks'])
 
@@ -289,7 +289,8 @@ def test_fused_remote_parity_and_no_early_flush(monkeypatch):
 
 
 @pytest.mark.parametrize('jitter', [{'ticks': 'uniform', 'width': 4}, {'kind': 'uniform', 'width_s': .008}])
-def test_recording_replay_with_different_seed(tmp_path, jitter):
+@pytest.mark.parametrize('layout', ['single', 'split', 'legacy'])
+def test_recording_replay_with_different_seed(tmp_path, jitter, layout):
     pytest.importorskip('h5py')
     from unienv_sim.nodes import RecordingNode, TaskNode, TaskSignals
     from unienv_sim.recording import Episode, action_replay
@@ -299,21 +300,40 @@ def test_recording_replay_with_different_seed(tmp_path, jitter):
             done = np.zeros(self.world.batch_size, bool)
             return TaskSignals(done.astype(float), done, done)
 
-    specs = {'bend': {'delay_s': .03, 'jitter': jitter}, 'raise': .004}
+    delayed = {'raise': {'delay_s': .03, 'jitter': jitter}}
+
+    def nodes(world, *, playback=False):
+        if layout == 'split':
+            return [CommandLatency(world, 'arm', delayed, name='shoulder'),
+                    CommandLatency(world, 'arm', {'bend': .004}, name='elbow')]
+        if layout == 'legacy':
+            # The previous writer included even unclaimed zero-delay columns,
+            # used the entity as its key and had no entity field in the report.
+            if playback:
+                return [CommandLatency(world, 'arm', delayed)]
+            return [CommandLatency(world, 'arm', {'bend': 0., **delayed}, name='arm')]
+        return [CommandLatency(world, 'arm', {'bend': .004, **delayed})]
+
     w = arm()
-    node = CommandLatency(w, 'arm', specs)
+    original = nodes(w)
     recorder = RecordingNode(w, directory=tmp_path, level='L0')
-    with controls(w, node, PassiveTask(w), recorder) as env:
+    with controls(w, *original, PassiveTask(w), recorder) as env:
         env.reset(seed=71)
         for v in (.2, -.1, .4, .3):
             env.step(action(v))
     replay = arm(rows=1)
-    other = CommandLatency(replay, 'arm', specs)
-    with controls(replay, other, PassiveTask(replay)) as env, Episode(recorder.episodes[1]) as episode:
-        saved = episode.frame(1)['command_latency']['arm']
-        np.testing.assert_array_equal(saved['target'], action(-.1)[1])
-        np.testing.assert_array_equal(saved['delay_ticks'], node.delay_ticks[1])
-        np.testing.assert_array_equal(saved['effective_tick'], 10 + node.delay_ticks[1])
+    with controls(replay, *nodes(replay, playback=True), PassiveTask(replay)) as env, Episode(recorder.episodes[1]) as episode:
+        streams = episode.frame(1)['command_latency']
+        reports = episode.metadata['build_report']['command_latency']
+        assert streams.keys() == reports.keys() == {node.name for node in original}
+        for node in original:
+            assert reports[node.name]['entity'] == 'arm'
+            saved = streams[node.name]
+            np.testing.assert_array_equal(saved['target'], action(-.1)[1, list(node.indices.values())])
+            np.testing.assert_array_equal(saved['delay_ticks'], node.delay_ticks[1])
+            np.testing.assert_array_equal(saved['effective_tick'], 10 + node.delay_ticks[1])
+        if layout == 'legacy':
+            del reports['arm']['entity']
         result = action_replay(env, episode, seed=94)
         assert result.steps == 4
         for i, state in enumerate(result.state_trace):
@@ -362,7 +382,7 @@ def test_ik_is_resolved_before_queueing():
     with make_env(w, [control, latency]) as env:
         env.reset()
         env.step(np.zeros((2, 6), np.float32))
-        np.testing.assert_array_equal(latency.command, action(.3))
+        np.testing.assert_array_equal(latency.command, action(.3)[:, 1:])
         np.testing.assert_allclose(target(w), [[.3, 0.], [.3, 0.]])
 
 
@@ -419,3 +439,165 @@ def test_ordinary_env_never_allocates_a_schedule(monkeypatch, hosted):
             w.step()
             with pytest.raises(RuntimeError, match='before'):
                 w.stage_targets(('arm', 'position', None), action(.1), switch_tick=np.zeros((2, 2), int))
+
+
+@pytest.mark.hosting
+def test_mjwarp_multiple_nodes_one_hosted_interval(monkeypatch):
+    pytest.importorskip('mujoco_warp')
+    if not pytest.importorskip('torch').cuda.is_available():
+        pytest.skip('MJWarp requires CUDA')
+    w = make_world(arm_scene(), physics='mjwarp', num_envs=2, physics_host=HostConfig(call_timeout=240.))
+    a = CommandLatency(w, 'arm', {'bend': .023}, name='a')
+    b = CommandLatency(w, 'arm', {'raise': .011}, name='b')
+    with controls(w, LinkPoseNode(w, 'pose', 'arm', 'tcp'), b, a) as env:
+        env.reset()
+        original, calls = w._call, []
+
+        def call(op, *args, **kwargs):
+            calls.append((op, args))
+            return original(op, *args, **kwargs)
+
+        monkeypatch.setattr(w._composed_world, '_call', call)
+        old = target(w)
+        for v in (.1, .2, -.3):
+            calls.clear()
+            env.step(action(v))
+            assert [op for op, _ in calls] == ['control_interval']
+            schedule, = calls[0][1][-1]
+            np.testing.assert_array_equal(schedule[2], np.column_stack((a.switch_tick, b.switch_tick)))
+            np.testing.assert_array_equal(target(w), np.column_stack((old[:, 0], action(v)[:, 1])))
+            old = action(v)
+
+
+def test_disjoint_roles_stage_once_and_match_one_node(monkeypatch):
+    # Use the conformance MJCF's two drives as an arm and its gripper.
+    profile = SimpleNamespace(arms={'left': SimpleNamespace(joints=('shoulder',))},
+                              eefs={'left': SimpleNamespace(gripper=SimpleNamespace(joints=('elbow',)))})
+    bus = {'delay_s': .041, 'jitter': {'kind': 'uniform', 'width_s': .002}}
+
+    def run(split):
+        w = arm()
+        if split:
+            nodes = [CommandLatency(w, 'arm', {'arms': bus}, embodiment=profile, name='arm_bus'),
+                     CommandLatency(w, 'arm', {'hands': .006}, embodiment=profile, name='hand_bus')]
+        else:
+            nodes = [CommandLatency(w, 'arm', {'arms': bus, 'hands': .006}, embodiment=profile)]
+        staged, state = [], []
+        with controls(w, *nodes) as env:
+            env.reset(seed=13)
+            stage = w.stage_targets
+
+            def capture(selection, values, *, switch_tick):
+                assert selection == ('arm', 'position', [0, 1])
+                staged.append((values.copy(), switch_tick.copy()))
+                stage(selection, values, switch_tick=switch_tick)
+
+            monkeypatch.setattr(w, 'stage_targets', capture)
+            if split:
+                assert [n.depth for n in nodes] == [2, 0]
+                assert [n.mode for n in nodes] == ['native', 'native']
+            for i, v in enumerate((.2, -.1, .5, .4, -.3), 1):
+                if i == 3:
+                    env.reset(mask=np.array([True, False]))
+                env.step(np.array([[v, -v], [-v, v]], np.float32))
+                assert len(staged) == i
+                state.append(w.state()['arm'][f.JOINT_POS].copy())
+        return staged, state
+
+    split, combined = run(True), run(False)
+    for a, b in zip(split, combined):
+        np.testing.assert_array_equal(a, b)
+
+
+def test_scope_overlap_includes_zero_claims_and_requires_distinct_names():
+    w = arm()
+    with pytest.raises(ValueError, match='arm_latency.*name='):
+        controls(w, CommandLatency(w, 'arm', {'bend': .01}), CommandLatency(w, 'arm', {'raise': .01}))
+    w.close()
+    w = arm()
+    a = CommandLatency(w, 'arm', {'bend': 0., 1: .01}, name='first')
+    b = CommandLatency(w, 'arm', {'all': {'actuators': ['raise', 'bend']}}, name='second')
+    with pytest.raises(ValueError, match='first.*second.*bend.*raise'):
+        controls(w, a, b)
+
+
+def test_unclaimed_column_switches_immediately(monkeypatch):
+    w = arm()
+    node = CommandLatency(w, 'arm', {'raise': .023})
+    with controls(w, node) as env:
+        env.reset()
+        old = target(w)
+        original, trace = w.step, []
+
+        def step():
+            dt = original()
+            trace.append(target(w))
+            return dt
+
+        monkeypatch.setattr(w, 'step', step)
+        env.step(action(.4))
+        expected = old.copy()
+        expected[:, 0] = .4
+        np.testing.assert_array_equal(trace, [expected] * 10)
+        report = w.build_report()['command_latency']['arm_latency']
+        assert [a['name'] for a in report['actuators']] == ['raise']
+
+
+def test_split_jitter_is_reproducible_and_order_independent():
+    def sample(names, *, collision):
+        w = arm(rows=16)
+        nodes = []
+        for name in names:
+            spec = {'actuators': [name], 'delay_s': .01, 'jitter': {'kind': 'uniform', 'width_s': .003}}
+            nodes.append(CommandLatency(w, 'arm', {'bus' if collision else name: spec}, name=name))
+        with controls(w, *nodes) as env:
+            def draw():
+                env.reset(seed=13)
+                first = {n.name: n.requested_s.copy() for n in nodes}
+                env.reset()
+                return {n.name: np.stack((first[n.name], n.requested_s)) for n in nodes}
+
+            first, repeat = draw(), draw()
+            for name in names:
+                np.testing.assert_array_equal(first[name], repeat[name])
+                assert np.all(first[name][0] != first[name][1])
+            return first
+
+    names = ('bend', 'raise')
+    a = sample(names, collision=True)
+    b = sample(names[::-1], collision=True)
+    assert np.all(a['bend'] != a['raise'])
+    for name in names:
+        np.testing.assert_array_equal(a[name], b[name])
+    pair = sample(names, collision=False)
+    np.testing.assert_array_equal(pair['bend'], sample(names[:1], collision=False)['bend'])
+
+
+def test_mixed_kinds_and_zero_delay_member(monkeypatch):
+    pytest.importorskip('mujoco')
+    from unienv_sim import Asset, RobotSpec, SceneSpec
+    from unienv_sim.assets import Actuator
+    from unienv_sim.conformance.scenes import asset
+
+    ir = asset('arm.xml').ir
+    drives = (ir.actuators[0], Actuator('speed', 'shoulder', 'velocity', kd=2.))
+    scene = SceneSpec(.02, robots=[RobotSpec('arm', Asset(replace(ir, actuators=drives)))])
+    w = make_world(scene, physics='mujoco')
+    pos = ActuatorTargetNode(w, 'p', 'arm')
+    vel = ActuatorTargetNode(w, 'v', 'arm', kind='velocity')
+    a = CommandLatency(w, 'arm', {'speed': .025}, name='slow')
+    b = CommandLatency(w, 'arm', {'bend': 0.}, name='fast')
+    with make_env(w, [pos, vel, a, b]) as env:
+        env.reset()
+        assert a.mode == b.mode == 'native'
+        stage, calls = w.stage_targets, []
+
+        def capture(selection, values, *, switch_tick):
+            calls.append((selection[1], selection[2], switch_tick.item()))
+            stage(selection, values, switch_tick=switch_tick)
+
+        monkeypatch.setattr(w, 'stage_targets', capture)
+        for value in (.2, .4):
+            calls.clear()
+            env.step({'p': np.array([[value]], np.float32), 'v': np.array([[-value]], np.float32)})
+            assert sorted(calls) == [('position', [0], 0), ('velocity', [1], 3)]
