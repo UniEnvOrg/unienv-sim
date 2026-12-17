@@ -3372,3 +3372,35 @@ def test_nested_visual_binding_requires_exact_corrected_still(tmp_path, route, e
         write(meta, {**proof, **invalid})
         with pytest.raises(ValueError, match='nested-visual'):
             ovrtx.check(envelope, sidecar, {**inputs, ovrtx.METADATA: record(meta)}, None)
+
+
+def test_retained_upstream_path_metadata_is_bound_to_release(project, monkeypatch):
+    pytest.importorskip('pxr')
+    p = project
+    p.author(attribution='text = "Original credit."\nupstream_path_metadata = "retained"',
+             extra=external_spec().replace('*.obj', '*.usda'))
+    content = fake_external(p, monkeypatch)
+    content.clear()
+    content['source.usda'] = b'#usda 1.0\ndef Xform "Root" {\n    string label = "/abs/a /abs/b"\n}\n'
+    envelope, = p.stage()
+    report, = p.verify(backends=())
+    assert report['gates']['G10'] == {'status': 'passed', 'evidence': {
+        'upstream_metadata_paths': {'vendor/source.usda': 2}}}
+    assert report['attribution']['text'] == (
+        'Original credit. Pinned upstream USD metadata retains absolute authoring paths from the source; '
+        'they are not file references and are unchanged.')
+    assert (envelope / 'tree/vendor/source.usda').read_bytes() == content['source.usda']
+    # No exception if the external bytes cannot be verified against the pin.
+    content['source.usda'] += b'# changed\n'
+    report, = p.verify(backends=())
+    assert report['gates']['G9']['status'] == report['gates']['G10']['status'] == 'failed'
+
+
+def test_upstream_metadata_notice_is_not_a_license_credit(project, monkeypatch):
+    p = project
+    p.author(attribution='upstream_path_metadata = "retained"', license='CC-BY-4.0', extra=external_spec())
+    fake_external(p, monkeypatch)
+    p.stage()
+    report, = p.verify(backends=())
+    assert report['gates']['G5']['status'] == 'failed'
+    assert 'attribution.text' in report['gates']['G5']['detail']

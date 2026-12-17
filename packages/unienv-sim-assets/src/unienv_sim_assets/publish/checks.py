@@ -1,4 +1,5 @@
 """Content gates independent of simulator startup."""
+from collections import Counter
 import getpass
 import os
 from pathlib import Path
@@ -13,7 +14,7 @@ from unienv_sim.assets.asset import _read
 from ..layout import is_notice_filename
 from ..licenses import LicensePolicyError, file_license, read_denylist
 from ..ref import INITIAL_VERSION, Version
-from ..spec import _path
+from ..spec import UPSTREAM_PATH_NOTICE, _path
 from .common import NO_PHYSICS
 
 
@@ -58,7 +59,8 @@ def notices(spec, tree, file_licenses):
     if labels & {"BSD-2-Clause", "BSD-3-Clause"} and not any("redistribution and use" in t and "copyright" in t for t in texts):
         raise ValueError("BSD requires the copyright and licence text in attribution.notices")
     if any(label.startswith("CC-BY") or label == "LicenseRef-Tianji-Marvin" for label in labels):
-        if not isinstance(attribution.get("text"), str) or not attribution["text"].strip():
+        text = attribution.get("text")
+        if not isinstance(text, str) or not text.removesuffix(UPSTREAM_PATH_NOTICE).strip():
             raise ValueError("CC-BY/Marvin requires attribution.text (source, author, terms and modifications)")
     modified = attribution.get("modified", [])
     if not isinstance(modified, list) or any(name not in file_licenses for name in modified):
@@ -286,10 +288,64 @@ def _privacy_lines(path, suffix):
             yield line.decode("utf-8", errors="replace")
 
 
-def privacy(tree, paths, *, external=()):
+def _upstream_strings(path, matches):
+    """Account for every path hit with a string value, never a USD asset dependency.
+
+    Read the uncomposed layer (including variants) without resolving any paths.
+    The line scan alone cannot distinguish nested AssetPath values from strings.
+    """
+    from pxr import Sdf, Vt
+
+    strings = Counter()
+
+    def check_asset(value):
+        if _ABS.search(_URI.sub("", value)):
+            raise ValueError("Private path, user or host in upstream USD asset reference")
+
+    def inspect(value):
+        if isinstance(value, Sdf.AssetPath):
+            check_asset(value.path)
+        elif isinstance(value, str):
+            if "@" not in value:
+                # Both USDA and the crate export escape backslashes in strings.
+                strings.update(_ABS.findall(_URI.sub("", value.replace("\\", "\\\\"))))
+        elif isinstance(value, dict):
+            for item in value.values():
+                inspect(item)
+        elif isinstance(value, (Vt.StringArray, Sdf.AssetPathArray)):
+            for item in value:
+                inspect(item)
+
+    def visit(prim_path):
+        obj = layer.GetObjectAtPath(prim_path)
+        if obj is None:  # Relationship targets have no Python spec.
+            return
+        for key in obj.ListInfoKeys():
+            if key in {"subLayers", "subLayerOffsets", "references", "payload"}:
+                continue  # Checked separately as composition dependencies.
+            if key in {"default", "timeSamples"} and isinstance(obj, Sdf.AttributeSpec) and obj.typeName not in types:
+                continue
+            inspect(obj.GetInfo(key))
+
+    names = Sdf.ValueTypeNames
+    types = (names.String, names.StringArray, names.Asset, names.AssetArray)
+    try:
+        layer = Sdf.Layer.OpenAsAnonymous(str(path))
+        for asset in layer.GetCompositionAssetDependencies():
+            check_asset(asset)
+        layer.Traverse("/", visit)
+    except Exception:
+        # Never copy an upstream parser diagnostic into a release report.
+        raise ValueError("Private path, user or host, or unreadable upstream USD layer") from None
+    if matches - strings:
+        raise ValueError("Private path, user or host outside upstream USD string metadata")
+
+
+def privacy(tree, paths, *, external=(), upstream_path_metadata=None, modified=()):
     identity = {getpass.getuser(), socket.gethostname(), os.environ.get("USER", "")}
     identity = {s for s in identity if len(s) > 2 and s not in {"root", "localhost"}}
     identity_re = re.compile(r"\b(?:" + "|".join(map(re.escape, identity)) + r")\b", re.I) if identity else None
+    retained = {}
     for name in paths:
         path = tree / name
         suffix = path.suffix.lower().lstrip(".")
@@ -303,6 +359,9 @@ def privacy(tree, paths, *, external=()):
                 for part in path.relative_to(tree).parts):
             raise ValueError(f"File type or name not allowed in a source package: {name!r}")
         if suffix in _TEXT or suffix == "usdc" or legal or locked_mdl:
+            eligible = (upstream_path_metadata == "retained" and suffix in {"usd", "usda", "usdc"}
+                        and name in external and name not in modified)
+            matches = Counter()
             for text in _privacy_lines(path, suffix):
                 candidate = text
                 if suffix in {"usd", "usda", "usdc"}:
@@ -316,8 +375,15 @@ def privacy(tree, paths, *, external=()):
                 candidate = _URI.sub("", candidate)
                 if locked_mdl:
                     candidate = re.sub(r"/\*+(?=\s|$)", "", candidate)  # MDL comment opener.
-                if _ABS.search(candidate) or (identity_re and identity_re.search(text)):
+                if (identity_re and identity_re.search(text)) or (not eligible and _ABS.search(candidate)):
                     raise ValueError(f"Private path, user or host in {name!r}")
+                if eligible:
+                    matches.update(_ABS.findall(candidate))
+            if matches:
+                _upstream_strings(path, matches)
+                retained[name] = sum(matches.values())
+    if retained:
+        return {"upstream_metadata_paths": retained}
 
 
 def check_published_digest(index, id, version, digest):

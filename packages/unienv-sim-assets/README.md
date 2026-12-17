@@ -180,6 +180,13 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   The publisher re-evaluates the bound raw matrix against the exact check scope
   in `docs/backends/upstream/`. The notes do not cover approximations, failed
   checks, changed variants or missing or inconclusive transient probes.
+  G10 normally rejects private paths. If an unchanged, pinned upstream USD
+  layer records absolute authoring paths in descriptive strings, the package
+  may declare `upstream_path_metadata = "retained"` in `[attribution]`. G9
+  must verify the upstream bytes. G10 checks the uncomposed USD layer, including
+  crate metadata, and reports only per-file counts (`upstream_metadata_paths`).
+  The attribution includes a disclosure. Asset references, local identities,
+  authored files and files listed in `attribution.modified` are not exempt.
   A descriptive-only version (G8 `descriptive_only`: every file except the
   descriptive metadata is byte-identical to the latest published parent)
   reuses that parent's G7 rows and binds the parent's OVRTX still from the
