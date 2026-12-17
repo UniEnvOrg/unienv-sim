@@ -1537,7 +1537,8 @@ generated = { tool = "fixture", version = "1", params = {} }
 
 
 @pytest.mark.parametrize("family, kind", [("arms/marvin_ccs_696_left", "arm"), ("mounts/marvin_ccs_696_base", "mount"),
-                                          ("mounts/marvin_ccs_696_stand", "mount")])
+                                          ("mounts/marvin_ccs_696_stand", "mount"),
+                                          ("mounts/marvin_ccs_696_pedestal", "mount")])
 def test_marvin_ccs_696_cannot_publish_to_public(project, family, kind):
     id = f"robots/parts/{family}"
     project.author(id=id, kind=kind, license="LicenseRef-Tianji-Marvin", attribution='text = "Tianji Marvin CCS 696"')

@@ -15,6 +15,7 @@ from unienv_sim_assets.spec import read_lock, read_spec
 LIBRARY = Path(__file__).resolve().parents[1] / "library"
 FR3 = "robots/parts/arms/fr3"
 STAND = "robots/parts/mounts/marvin_ccs_696_stand"
+PEDESTAL = "robots/parts/mounts/marvin_ccs_696_pedestal"
 ROBOTIQ_ASSEMBLY = "robots/assembled/fr3__robotiq_2f85"
 
 
@@ -136,7 +137,7 @@ def split_wrist_visuals(source, mesh):
     return ET.tostring(doc, encoding="utf-8")
 
 
-def intake_files(source_dir, spec, locked, *, stand_dir=None):
+def intake_files(source_dir, spec, locked, *, stand_dir=None, pedestal_dir=None):
     """Yield declared intake files after validating legacy inputs against their pins."""
     unshaded = spec.attribution.get("material_input_sha256", {})
     addons = wrist_addons(source_dir, spec, locked)
@@ -148,12 +149,12 @@ def intake_files(source_dir, spec, locked, *, stand_dir=None):
             data = addons[name]
         else:
             path = source_dir / relative
-            # E4 still supplies the gated notice, but its historic 0.87 m stand
-            # is not the measured stand. Check the generator output directly.
-            if spec.id == STAND and name != "LICENSE":
-                if stand_dir is None:
-                    raise ValueError(f"{STAND} requires --stand-dir from make_tianji_stand.py")
-                path = stand_dir / ("tianji_stand.xml" if name == "model.xml" else name)
+            # Both generated mounts retain the E4 notice, not the E4 geometry.
+            if spec.id in (STAND, PEDESTAL) and name != "LICENSE":
+                kind, generated = ("stand", stand_dir) if spec.id == STAND else ("pedestal", pedestal_dir)
+                if generated is None:
+                    raise ValueError(f"{spec.id} requires --{kind}-dir from make_tianji_{kind}.py")
+                path = generated / (f"tianji_{kind}.xml" if name == "model.xml" else name)
             data = checked(path, unshaded.get(name, locked.files[name]))
         if name in unshaded:
             if name == "model.xml" and addons:
@@ -162,8 +163,10 @@ def intake_files(source_dir, spec, locked, *, stand_dir=None):
         yield name, relative, data
 
 
-def prepare(out, *, fr3=None, marvin_ccs_696=None, stand_dir=None, tier=None, library=LIBRARY):
-    """Reproduce a locked intake from E3 FR3, E4 NC and the regenerated stand."""
+def prepare(out, *, fr3=None, marvin_ccs_696=None, stand_dir=None, pedestal_dir=None, tier=None, library=LIBRARY):
+    """Reproduce the A6 pilot intake or just the independent NC pedestal."""
+    if pedestal_dir is not None and (tier == "public" or fr3 is not None or stand_dir is not None):
+        raise ValueError("--pedestal-dir selects only the NC pedestal, not the A6 pilot")
     out = out.resolve()
     if out.exists():
         raise ValueError(f"Use a new intake directory: {out}")
@@ -171,8 +174,14 @@ def prepare(out, *, fr3=None, marvin_ccs_696=None, stand_dir=None, tier=None, li
     with TemporaryDirectory(dir=out.parent, prefix=".a6-intake-") as temp:
         root = Path(temp) / "intake"
         root.mkdir()
-        for authored in sorted(library.rglob("package.toml")):
+        if pedestal_dir is not None:
+            packages = [library / PEDESTAL / "package.toml"]
+        else:
+            packages = sorted(library.rglob("package.toml"))
+        for authored in packages:
             spec = read_spec(authored)
+            if spec.id == PEDESTAL and pedestal_dir is None:
+                continue  # Not part of the original A6 pilot.
             if spec.id == ROBOTIQ_ASSEMBLY:
                 continue  # Separate public intake: prepare_robotiq_intake.py.
             # This helper prepares only the A6 pilot intake, not every
@@ -187,7 +196,8 @@ def prepare(out, *, fr3=None, marvin_ccs_696=None, stand_dir=None, tier=None, li
             if source_dir is None:
                 flag = "--fr3-library" if spec.id == FR3 else "--marvin-ccs-696-library"
                 raise ValueError(f"{spec.id} requires {flag}")
-            for name, relative, data in intake_files(source_dir, spec, locked, stand_dir=stand_dir):
+            inputs = intake_files(source_dir, spec, locked, stand_dir=stand_dir, pedestal_dir=pedestal_dir)
+            for name, relative, data in inputs:
                 if sha256(data).hexdigest() != locked.files[name]:
                     raise ValueError(f"Generated intake differs from package lock: {relative}")
                 dest = root / relative
@@ -203,6 +213,7 @@ if __name__ == "__main__":
     parser.add_argument("--fr3-library", type=Path, help="local E3 stage with the pinned Menagerie FR3")
     parser.add_argument("--marvin-ccs-696-library", type=Path, help="local E4 stage with the gated Tianji Marvin CCS 696 inputs")
     parser.add_argument("--stand-dir", type=Path, help="measured stand from unienv-genesis make_tianji_stand.py")
+    parser.add_argument("--pedestal-dir", type=Path, help="prepare only the NC pedestal from make_tianji_pedestal.py")
     args = parser.parse_args()
     prepare(args.out, fr3=args.fr3_library, marvin_ccs_696=args.marvin_ccs_696_library,
-            stand_dir=args.stand_dir, tier=args.repo)
+            stand_dir=args.stand_dir, pedestal_dir=args.pedestal_dir, tier=args.repo)

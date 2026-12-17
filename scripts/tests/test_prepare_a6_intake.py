@@ -12,7 +12,7 @@ import pytest
 pytest.importorskip('unienv_sim_assets')
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from prepare_a6_intake import STAND, intake_files, shade, split_wrist_stl, split_wrist_visuals
+from prepare_a6_intake import PEDESTAL, STAND, intake_files, prepare, shade, split_wrist_stl, split_wrist_visuals
 
 
 def test_mesh_scoped_materials_override_inline_rgba_without_touching_physics():
@@ -90,22 +90,30 @@ def test_wrist_mjcf_split_preserves_inertia_and_collider():
         assert result.find(f".//mesh[@name='{name}']").get("file") == f"visual/{name}.STL"
 
 
-def test_stand_uses_locked_generator_output_and_legacy_notice(tmp_path):
+@pytest.mark.parametrize("package,kind", [(STAND, "stand"), (PEDESTAL, "pedestal")])
+def test_mount_uses_locked_generator_output_and_legacy_notice(tmp_path, package, kind):
     legacy = tmp_path / "legacy"
     (legacy / STAND).mkdir(parents=True)
     (legacy / STAND / "LICENSE-Tianji-Marvin").write_bytes(b"notice")
-    generated = tmp_path / "stand"
+    generated = tmp_path / kind
+    flags = {f"{kind}_dir": generated}
     generated.mkdir()
-    (generated / "tianji_stand.xml").write_bytes(b"<mujoco/>")
+    (generated / f"tianji_{kind}.xml").write_bytes(b"<mujoco/>")
     (generated / "SOURCE.txt").write_bytes(b"measurement")
     files = {"LICENSE": b"notice", "model.xml": b"<mujoco/>", "SOURCE.txt": b"measurement"}
-    paths = {name: f"intake:{STAND}/{name}" for name in files}
-    paths["LICENSE"] += "-Tianji-Marvin"
-    spec = SimpleNamespace(id=STAND, files=paths, attribution={})
+    paths = {name: f"intake:{package}/{name}" for name in files}
+    paths["LICENSE"] = f"intake:{STAND}/LICENSE-Tianji-Marvin"
+    spec = SimpleNamespace(id=package, files=paths, attribution={})
     locked = SimpleNamespace(files={k: sha256(v).hexdigest() for k, v in files.items()})
-    with pytest.raises(ValueError, match="--stand-dir"):
+    with pytest.raises(ValueError, match=f"--{kind}-dir"):
         list(intake_files(legacy, spec, locked))
-    assert {k: v for k, _, v in intake_files(legacy, spec, locked, stand_dir=generated)} == files
+    assert {k: v for k, _, v in intake_files(legacy, spec, locked, **flags)} == files
     (generated / "SOURCE.txt").write_bytes(b"changed")
     with pytest.raises(ValueError, match="Unexpected input bytes"):
-        list(intake_files(legacy, spec, locked, stand_dir=generated))
+        list(intake_files(legacy, spec, locked, **flags))
+
+
+@pytest.mark.parametrize("options", [{"tier": "public"}, {"stand_dir": Path("stand")}])
+def test_pedestal_is_a_separate_nc_intake(tmp_path, options):
+    with pytest.raises(ValueError, match="only the NC pedestal"):
+        prepare(tmp_path / "intake", pedestal_dir=tmp_path / "pedestal", **options)

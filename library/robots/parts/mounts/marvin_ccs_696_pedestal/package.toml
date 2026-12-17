@@ -1,0 +1,41 @@
+id = "robots/parts/mounts/marvin_ccs_696_pedestal"
+version = "0.1.0"
+kind = "mount"
+
+[metadata]
+name = "Tianji Marvin CCS 696 — Pedestal"
+description = "Fixed cylindrical pedestal for the Tianji Marvin CCS 696. The narrow column supports the metal base mount without a cart deck or apron."
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "mounting_plane"
+reason = "The top mounting plane for marvin_ccs_696_base is at z = 0, with +X toward the table. The lab measurement on 2026-12-16 was 1.240 m from floor to mounting plane (floor at z = -1.240 m)."
+
+[sources]
+"*" = "model.xml"
+"*:render" = "model.xml"
+
+[interface]
+role = "mount"
+frames = { parent = { link = "pedestal", name = "parent", origin = { position = [0.0, 0.0, 0.0], quat = [1.0, 0.0, 0.0, 0.0] } }, child = { link = "pedestal", name = "child", origin = { position = [0.0, 0.0, 0.0], quat = [1.0, 0.0, 0.0, 0.0] } } }
+
+[files]
+"LICENSE" = "intake:robots/parts/mounts/marvin_ccs_696_stand/LICENSE-Tianji-Marvin"
+"SOURCE.txt" = "intake:robots/parts/mounts/marvin_ccs_696_pedestal/SOURCE.txt"
+"model.xml" = "intake:robots/parts/mounts/marvin_ccs_696_pedestal/model.xml"
+"pedestal.obj" = "intake:robots/parts/mounts/marvin_ccs_696_pedestal/pedestal.obj"
+
+[licenses]
+"**" = "LicenseRef-Tianji-Marvin"
+
+[attribution]
+text = "Original simulation pedestal by UniEnv for the gated non-commercial Tianji Marvin collection. Generated with scripts/blender/make_tianji_pedestal.py in unienv-genesis, with material factors applied during intake. Authored colliders: a 0.076 m radius cylinder matching the base mount underside circumradius, and a 0.200 m radius, 0.020 m thick cylindrical foot. The visual mesh is not used for contact."
+notices = ["LICENSE"]
+modified = ["model.xml"]
+material_input_sha256 = { "model.xml" = "33031d02bb6d6bbcf20b2f2babef6e599602a20a6db43921f9358e5f2b9975c4" }
+material_factors_author = "UniEnv, estimated finish"
+base_color_source = "Neutral powder-coat colour from the UniEnv Marvin stand."
+
+[attribution.materials]
+powdercoat = { metallic = 0, roughness = 0.58, rationale = "Dielectric powder-coated steel." }

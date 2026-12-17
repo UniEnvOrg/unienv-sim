@@ -68,6 +68,26 @@ preflight is not permission to publish. G7/renderer and found-variant acceptance
 are separate; the upstream Franka Hand MJX candidate does not preserve the
 E1 two-actuator state layout and is not selected by this pilot.
 
+## Fixed Marvin pedestal (NC)
+
+`marvin_ccs_696_pedestal` is an alternative to the cart stand, not part of the
+bare dual robot. It uses the same mounting frame and 1.240 m height. Only the
+76 mm radius column extends above the foot, whose top is at z = −1.220 m.
+The two collision cylinders are authored separately from the visual mesh.
+
+For this independent intake, use unienv-genesis at
+`0f6b9e3e8fdf6dde8d166fbe5f2656f3ad062470` with `bpy` 5.3.0. Only the gated
+licence notice is read from the E4 stand directory. No cart build is needed.
+
+```sh
+python "$UNIENV_GENESIS/scripts/blender/make_tianji_pedestal.py" --out "$WORK/pedestal"
+python scripts/prepare_a6_intake.py "$WORK/pedestal-intake" --repo nc \
+  --marvin-ccs-696-library "$MARVIN_CCS_696_STAGE" --pedestal-dir "$WORK/pedestal"
+unienv-sim-assets stage --repo nc --out "$WORK/pedestal-stage" --intake "$WORK/pedestal-intake" \
+  --target "dir://$WORK/empty-nc" --peer-target "dir://$WORK/empty-public" \
+  robots/parts/mounts/marvin_ccs_696_pedestal
+```
+
 ## Material provenance
 
 Each model's `attribution.materials` records UniEnv's scalar assignments and
