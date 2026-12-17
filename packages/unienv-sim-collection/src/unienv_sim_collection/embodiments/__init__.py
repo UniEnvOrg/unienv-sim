@@ -400,8 +400,8 @@ def marvin_ccs_696(left: str | None = "wuji2", right: str | None = "wuji2", *, n
 
     Standard equal-hand rigs prefer the gated, pinned assembly. Otherwise the
     wrists use the same Link7-relative mounting and expose ``<side>_tcp`` and
-    ``<side>_palm`` for Cartesian control. Wuji 2.2 mounts directly on the
-    flanges with both palms down at zero arm joint angles.
+    ``<side>_palm`` for Cartesian control. Standard dexterous hands have
+    palms down at zero arm joint angles.
     """
     from unienv_sim_assets.errors import PackageNotFound
 
@@ -410,7 +410,7 @@ def marvin_ccs_696(left: str | None = "wuji2", right: str | None = "wuji2", *, n
             raise ValueError("Tianji Marvin CCS 696 requires a supported hand family name")
     if left is not None and left == right and left in _marvin.PARTS:
         try:
-            minimum = {"dex3": "0.1.3", "sharpa_wave": "0.1.3", "wuji2": "0.2.0"}.get(left, "0.1.1")
+            minimum = "0.1.1" if left == "franka_hand" else "0.2.0"
             packed = _load_marvin_package(f"{_MARVIN_BODY}__{left}@^{minimum}", nc=True)
         except PackageNotFound:
             pass

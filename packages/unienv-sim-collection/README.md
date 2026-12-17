@@ -916,6 +916,13 @@ Link7 +Y. The mounting position stays at (0, −95, 0) mm in Link7; revisit
 absolute TCP orientation targets and recorded joint trajectories. One-sided
 and mixed-hand assemblies use the same clocking.
 
+**Dex3, Sharpa Wave and Shadow Hand:** the 0.2.0 Marvin recipes likewise
+put both palms down. The complete mounts rotate −45° left / +45° right
+about Link7 +Y from the previous 0.1.x recipes, including the off-axis
+Sharpa origin. Their meshes do not model matching flange holes; these are
+simulation poses, not verified mechanical interfaces. The Franka gripper
+keeps its 0.1.1 clocking: a 45° turn would misalign its two bolt holes.
+
 ```python
 from unienv_sim_collection.embodiments import marvin_ccs_696
 
