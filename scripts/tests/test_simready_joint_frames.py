@@ -104,3 +104,32 @@ def test_reversed_hinge_axis_is_not_a_phase():
     joint.CreateLocalRot1Attr(Gf.Quatf(0, 1, 0, 0))
     with pytest.raises(ValueError, match='axes disagree'):
         reanchor_joint_frames(stage)
+
+
+@pytest.mark.parametrize('kind', [P.RevoluteJoint, P.PrismaticJoint])
+@pytest.mark.parametrize('keep', ['child', 'parent'])
+def test_reviewed_gap_below_threshold(kind, keep):
+    stage, joint = _stage(kind, (0.003, 0, 0))
+    original = stage.GetRootLayer().ExportToString()
+    assert not reanchor_joint_frames(stage)
+    note, = reanchor_joint_frames(stage, reviewed={joint.GetPath(): keep})
+    assert f'reviewed: keep {keep}' in note
+    assert not note.startswith('/')
+    assert joint.GetLocalPos0Attr().Get()[0] == pytest.approx(0.003 if keep == 'child' else 0)
+    assert joint.GetLocalPos1Attr().Get()[0] == pytest.approx(0 if keep == 'child' else -0.003)
+    assert stage.GetRootLayer().ExportToString() == original
+
+
+def test_reviewed_joint_still_checks_axes():
+    stage, joint = _stage(P.RevoluteJoint)
+    joint.CreateLocalRot1Attr(Gf.Quatf(0, 1, 0, 0))
+    with pytest.raises(ValueError, match='axes disagree'):
+        reanchor_joint_frames(stage, reviewed={'joint': 'child'})
+
+
+@pytest.mark.parametrize('override', [{'joint': 'both'}, {'missing': 'parent'}, {'/joint': 'parent'}])
+def test_invalid_or_unused_reviewed_joint(override):
+    stage, joint = _stage(P.PrismaticJoint)
+    joint.CreateJointEnabledAttr(False)
+    with pytest.raises(ValueError, match='reviewed joint'):
+        reanchor_joint_frames(stage, reviewed=override)

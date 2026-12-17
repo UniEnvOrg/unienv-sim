@@ -73,7 +73,7 @@ def _shift(joint, drive_name, home):
             attr.Set(value - home)
 
 
-def _repair(stage, cache, prim, mm_per_unit):
+def _repair(stage, cache, prim, mm_per_unit, reviewed=None):
     joint = P.Joint(prim)
     if not joint.GetJointEnabledAttr().Get():
         return None
@@ -86,7 +86,7 @@ def _repair(stage, cache, prim, mm_per_unit):
     mm = (c - p).GetLength() * mm_per_unit
     degrees = math.degrees(2 * math.atan2(delta.GetImaginary().GetLength(), abs(delta.GetReal())))
     linear = prim.IsA(P.PrismaticJoint)
-    if mm <= 10 and degrees <= 2:
+    if reviewed is None and mm <= 10 and degrees <= 2:
         # Include sliders already at a non-zero stop (e.g. shelf 13), not
         # every tiny discrepancy that normal intake already accepts.
         if not linear or mm <= 0.01:
@@ -114,7 +114,7 @@ def _repair(stage, cache, prim, mm_per_unit):
         else:
             angle = math.degrees(2 * math.atan2(Gf.Dot(delta.GetImaginary(), local), delta.GetReal()))
             home = math.remainder(angle, 360.0)
-            if mm > 0.01:
+            if reviewed is None and mm > 0.01:
                 distances = _hinge_distances(cache, child, (p, c), axis) * mm_per_unit
                 keep = int(distances[1] < distances[0])
                 rule = 'revolute-reanchor-' + ('parent', 'child')[keep]
@@ -134,6 +134,9 @@ def _repair(stage, cache, prim, mm_per_unit):
             if shift:
                 _shift(scalar, 'linear' if linear else 'angular', home)
         detail += f'; home {home:.9g}, shift {shift:.9g} ' + ('stage units' if linear else 'deg')
+    if reviewed is not None:
+        keep = int(reviewed == 'child')
+        detail += f'; reviewed: keep {reviewed}'
     side = 1 - keep
     _, _, _, pivot, orientation = frames[keep]
     _, matrix, rotation, _, _ = frames[side]
@@ -148,17 +151,29 @@ def _repair(stage, cache, prim, mm_per_unit):
     return f'{path}: {mm:.8g} mm / {degrees:.8g} deg; {rule}; recomputed body{side}{detail}'
 
 
-def reanchor_joint_frames(stage):
+def reanchor_joint_frames(stage, *, reviewed=None):
     """Edit a disposable wrapper, never source layers. Return joint_frame_corrections.
 
+    An explicit mapping from exact joint prim paths to 'child' or 'parent'
+    chooses the retained endpoint even below the automatic repair threshold.
     Run before fixed contraction and drive conversion. Discard the wrapper on error.
     """
     cache = UsdGeom.XformCache()
     mm_per_unit = 1000 * UsdGeom.GetStageMetersPerUnit(stage)
+    pending = {}
+    for path, side in (reviewed or {}).items():
+        key = str(path).removeprefix('/')
+        if side not in ('child', 'parent') or key in pending:
+            raise ValueError(f'Invalid reviewed joint override: {key}')
+        pending[key] = side
     notes = []
     for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
         if prim.IsA(P.Joint):
-            note = _repair(stage, cache, prim, mm_per_unit)
+            key = str(prim.GetPath()).lstrip('/')
+            note = _repair(stage, cache, prim, mm_per_unit, pending.get(key))
             if note:
+                pending.pop(key, None)
                 notes.append(note)
+    if pending:
+        raise ValueError(f'Unused reviewed joints: {sorted(pending)}')
     return notes
