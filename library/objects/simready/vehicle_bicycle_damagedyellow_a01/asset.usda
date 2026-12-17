@@ -1,0 +1,1829 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides: NVIDIA SimReady vehicle_bicycle_damagedyellow_a01; one rigid body. Upstream visual transforms are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_vehicle_bicycle_damagedYellow_a01_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "body_01_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+        )
+        {
+            point3f physics:centerOfMass = (-0.029153619, -0.42314395, 0.16335078)
+            float3 physics:diagonalInertia = (0.9358623, 3.0315816, 3.8556604)
+            bool physics:kinematicEnabled = 0
+            float physics:mass = 16.960922
+            quatf physics:principalAxes = (0.98179114, -0.17029965, -0.024121204, -0.08063694)
+            bool physics:rigidBodyEnabled = 1
+
+            over "contact_painted_1024_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_02"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_03"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_04"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_05"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_06"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_07"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_08"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_09"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_10"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_11"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_13"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_14"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_15"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_16"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_17"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_18"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_19"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_20"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_21"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_22"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_23"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_24"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_25"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_26"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1024_27"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1169_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1169_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1169_02"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1169_03"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1169_04"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1169_05"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1169_06"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1169_07"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1169_08"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1169_09"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1169_10"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1169_11"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1169_12"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1169_13"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1169_14"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1169_15"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1168_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1168_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1168_02"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1168_03"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1168_04"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1168_05"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1168_06"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1168_07"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1168_08"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1168_09"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1168_10"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1168_11"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1168_12"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1168_13"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1168_14"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1168_15"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0139_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0139_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0139_02"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0139_03"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0139_04"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0139_05"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0139_06"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0139_07"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0139_08"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0139_09"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0139_10"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0139_11"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0130_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0130_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0130_02"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0130_03"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0130_04"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0130_05"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0130_06"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0130_07"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0130_08"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0130_09"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0130_10"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0130_11"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1028_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1028_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1028_02"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1028_03"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0025_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0025_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0025_02"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0261_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0261_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0261_02"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0029_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0029_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0029_02"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0336_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0336_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0002_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0002_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_painted_1023_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0295_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0763_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0001_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0024_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0097_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0483_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1164_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1159_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0449_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0301_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0238_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0993_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0294_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0824_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0824_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0829_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0829_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0996_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0243_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0315_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0315_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0306_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0306_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0319_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_plastic_1036_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_plastic_1092_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0676_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0045_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0045_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0073_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0073_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0562_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1160_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1160_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1161_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1161_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0544_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0085_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0355_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0196_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0122_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1163_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_rubber_1163_01"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0759_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0135_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0060_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0080_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0290_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            over "contact_metal_0754_00"
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_02" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_03" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_04" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_05" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_06" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_07" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_08" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_09" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_10" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_11" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_12" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_13" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_14" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_15" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_16" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_17" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_18" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_19" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_20" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_21" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_22" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_23" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_24" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_25" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_26" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_27" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_28" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_29" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_30" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_31" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_32" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_33" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_34" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_35" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_36" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_37" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_38" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_39" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_40" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_41" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_42" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_43" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_44" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_45" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_46" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_47" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_48" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_49" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_50" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_51" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_52" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_53" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_54" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_55" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_56" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_57" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_58" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_59" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_60" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_61" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_62" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_63" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_64" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_65" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_66" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_67" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_68" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_69" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_70" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_71" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_72" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_73" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_74" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_75" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_76" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_77" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_78" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_79" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_80" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_81" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_82" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_83" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_84" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_85" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_86" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_87" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_88" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_89" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_90" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_91" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_92" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_93" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_94" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_95" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_96" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_97" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_98" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_99" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__painted_transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_100" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_101" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_102" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_103" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_104" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_105" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_106" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_107" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_108" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_109" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_110" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_111" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_112" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_113" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_114" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_115" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_116" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_117" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_118" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_119" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_120" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_121" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_122" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_123" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_124" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_125" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_126" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_127" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_128" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_129" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_130" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_131" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_132" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_133" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_134" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_135" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_136" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_137" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_138" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_139" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_140" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_141" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_142" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__rubber__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_143" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_144" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_145" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_146" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_147" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+
+                over "hull_148" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__transport_bicycle_damaged_yellow_a01>
+                }
+            }
+        }
+    }
+}
+
