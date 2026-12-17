@@ -9983,14 +9983,27 @@ would share one draw across both. An overridden delay inherits the group's jitte
 use <code>"jitter": {"ticks": "fixed"}</code> to remove it, or <code>"scope": "independent"</code> for a
 separate draw per actuator instead of the default <code>"shared"</code>. Negative realised
 delays are clipped to zero.</p>
-<p>On MuJoCo CPU, local or hosted, a physics tick means one <code>world.step()</code> of duration
-<code>world.world_timestep</code>, not an internal solver substep. The nominal delay rounds <strong>up</strong>
-to whole ticks before adding jitter. Without jitter, 11 ms means <strong>12 ticks</strong> at 0.98 ms
-(11.76 ms) or <strong>6 ticks</strong> at 2.02 ms (12.12 ms). During the first <code>k</code> ticks the previous
-target remains in force. A delay spanning control intervals uses a FIFO of commands
-plus the remaining ticks. A masked reset refills only the selected rows with the
-reset targets. <code>world.build_report()["command_latency"][handle.entity]</code> reports the
-actuator order, nominal ticks, requested and realised seconds, and signed errors.</p>
+<p>On MuJoCo CPU, MJWarp and MJX, local or hosted, a physics tick means one
+<code>world.step()</code> of duration <code>world.world_timestep</code>, not an internal solver substep.
+The nominal delay rounds <strong>up</strong> to whole ticks before adding jitter. Without jitter,
+11 ms means <strong>12 ticks</strong> at 0.98 ms (11.76 ms) or <strong>6 ticks</strong> at 2.02 ms (12.12 ms).
+During the first <code>k</code> ticks the previous target remains in force. A delay spanning
+control intervals uses a FIFO of commands plus the remaining ticks. A masked reset
+refills only the selected rows with the reset targets.
+<code>world.build_report()["command_latency"][handle.entity]</code> reports the actuator order,
+nominal ticks, requested and realised seconds, and signed errors.
+<code>max_abs_delay_error_s</code> is the largest absolute difference between realised and
+requested delay across environments and actuators, including tick rounding. For
+example, 11 ms at 2.02 ms per tick gives an error of 1.12 ms without jitter.
+<code>max_step_quantization_error_s</code> is a <strong>bound</strong> on the control-boundary
+approximation only: zero for native scheduling, half a control interval for the
+<code>step_quantized</code> fallback.</p>
+<p>On MJWarp and MJX the <code>SimWorld</code> interface stages each selection once per control
+interval. Validation and the FIFO still run on the host. The device compares each
+actuator's switch tick with its clock inside the CUDA graph or JIT step. Changing
+only delays, targets or interval length does not recapture or retrace the step.
+A switch at the interval boundary updates the target after the last solve. This
+scheduling API is not part of MJX's separate pure functional rollout interface.</p>
 <p>A backend without <code>tick_scheduled_targets</code> rejects nonzero latency by default. To allow
 an approximation pass <code>fallback_policy={"*": {"actuator.command_latency": ["step_quantized"]}}</code>
 to <code>make_env</code>. Native scheduling still takes precedence. The fallback rounds the requested
