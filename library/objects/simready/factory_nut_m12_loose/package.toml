@@ -1,0 +1,76 @@
+id = "objects/simready/factory_nut_m12_loose"
+version = "0.1.0"
+kind = "object"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "factory_nut_m12_loose"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_metal_steelScratched_a01_alb.png",
+  "simready_usd/Textures/t_metal_steelScratched_a01_nor.png",
+  "simready_usd/Textures/t_metal_steelScratched_a01_orm.png",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/payloads/materials/OmniPBR.mdl",
+  "simready_usd/payloads/materials/OmniPBRBase.mdl",
+  "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl",
+  "simready_usd/runnables/physics/mujoco.usd",
+  "simready_usd/runnables/physics/newton.usd",
+  "simready_usd/runnables/physics/physx.usd",
+  "simready_usd/sm_factory_nut_m12_loose_01.usda",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+upstream_path_metadata = "retained"
+modified = ["asset.usda", "collision.usda"]
+text = "factory_nut_m12_loose by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/factory_nut_m12_loose"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/factory_nut_m12_loose"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl", "simready_usd/payloads/materials/OmniPBRBase.mdl", "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 0.002214187290519476
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. factory_nut_m12_loose_mesh_00: 0.00221419 kg pinned (fitted COM and inertia)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "M12 hex nut"
+noun_aliases = ["nut", "hex nut"]
+language_annotations = ["M12 hex nut", "gray metal nut with six flat sides", "a six-sided M12 fastener with a broad rim around a threaded hole"]
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-17"
+basis = "A six-sided M12 fastener with a broad rim around a threaded hole."

@@ -1,0 +1,58 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    doc = "UniEnv physics overrides: NVIDIA SimReady grocery_grainvinegar_bottled_a02; one rigid body. Upstream visual transforms are unchanged."
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_grocery_grainVinegar_bottled_a02_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "grocery_grainVinegar_bottled_a02_obj_00" (
+            delete apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
+            instanceable = false
+        )
+        {
+            point3f physics:centerOfMass = (0.000025015805, -0.0000053158674, 0.099977985)
+            float3 physics:diagonalInertia = (0.0009204401, 0.0060963486, 0.006097233)
+            bool physics:kinematicEnabled = 0
+            float physics:mass = 1.676
+            quatf physics:principalAxes = (0.7070322, -0.007998946, -0.7070919, -0.007903811)
+            bool physics:rigidBodyEnabled = 1
+
+            over "grocery_grainVinegar_bottled_a02_mesh_00" (
+                delete apiSchemas = ["PhysicsMassAPI"]
+            )
+            {
+                bool physics:collisionEnabled = 0
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__grainVinegar_bottled_a01>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__grainVinegar_bottled_a01>
+                }
+            }
+        }
+    }
+}
+
