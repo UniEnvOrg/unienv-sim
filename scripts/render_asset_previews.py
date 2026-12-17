@@ -24,7 +24,7 @@ The docs never read a store: ``--export-docs`` uploads the displayed classes'
 media of the latest published stable version of each package to the public dataset
 ``UniEnvOrg/unienv-sim-asset-renders`` (``renders/<id>/<version>/<class>/``),
 reads those bytes back, then publishes the live, sharded catalogue under
-``catalog/`` in a second commit. Its URLs pin an exact media commit. The docs
+``catalog/`` in a final commit. Its URLs pin the last verified media commit. The docs
 build only static page shells. ``--dry-run`` lists both sets of operations.
 Each class folder's ``render.json`` records the render key it shows:
 the exact package digest (with its resolved external locks; for an assembled
@@ -78,6 +78,7 @@ import argparse
 import contextlib
 import gc
 from functools import lru_cache
+from itertools import groupby
 import json
 import os
 import posixpath
@@ -1978,6 +1979,7 @@ def render_media(ref: str, store: Path) -> dict:
 DOCS = Path(__file__).resolve().parents[1] / "docs" / "asset-library"
 SNAPSHOT, MEDIA = "packages.json", "renders"
 #: Public dataset for card media; NC renders go here too, labelled with their package's licences.
+MAX_FILES_PER_COMMIT = 5000
 RENDERS_REPO = "UniEnvOrg/unienv-sim-asset-renders"
 CARD = """---
 license: other
@@ -2975,13 +2977,30 @@ def _hub_render_key(api, pid, version, recipes, cache):
     return cache[key]
 
 
+def _media_batches(writes, limit):
+    """Keep each class's media and record together, with the version table last."""
+    if type(limit) is not int or limit < 1:
+        raise ValueError("max_files_per_commit must be a positive integer")
+    batches = []
+    paths = sorted(writes, key=lambda p: (p in ("README.md", "renders/README"), posixpath.dirname(p), p))
+    for folder, group in groupby(paths, posixpath.dirname):
+        files = {p: writes[p] for p in group}
+        if len(files) > limit:
+            raise ValueError(f"max_files_per_commit too small for {folder}: need {len(files)}")
+        if not batches or len(batches[-1]) + len(files) > limit:
+            batches.append({})
+        batches[-1].update(files)
+    return batches
+
+
 def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo: str = RENDERS_REPO,
                 dry_run: bool = False, exclude=(), hold=(), stage_roots=(), *, live=False,
                 catalogue_seed=None, filament_pending=(), refresh_previous_frame=False, historic_frame_cards=(),
                 refresh_motion=(), historic_motion_cards=(), refresh_gl_stills=False, historic_gl_cards=(),
-                refresh_filament_stills=False, support_only=(), preview_pending=None, audit_all_render_records=False) -> dict:
-    """Upload the displayed media of each package's latest stable version to the renders dataset in one
-    commit, then write the card snapshot with URLs pinned to that commit.
+                refresh_filament_stills=False, support_only=(), preview_pending=None, audit_all_render_records=False,
+                max_files_per_commit: int = MAX_FILES_PER_COMMIT) -> dict:
+    """Upload the displayed media of each package's latest stable version in bounded commits,
+    then write the card snapshot with URLs pinned to the last media commit.
 
     Per class folder: identical bytes are reused; media whose ``render.json`` shows this exact
     render key are kept even when this store has none or rendered other bytes; anything else is
@@ -3467,35 +3486,41 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                                               for c in catalogue_cards if c.get("collision_limitation")},
                        card_copy={f"{c['id']}@{c['version']}": {k: c[k] for k in ("title", "subtitle")}
                                   for c in catalogue_cards if (c["id"], c["version"]) in catalogue.CARD_COPY})
+    batches = _media_batches(new, max_files_per_commit)
+    summary["media_commit_files"] = [len(batch) for batch in batches]
     if dry_run:
         return summary
     if head is None:
         api.create_repo(repo, repo_type="dataset", private=False, exist_ok=True)
         head, _ = _remote(api, repo)
-    sha = head
-    if new:
-        commit = api.create_commit(repo, [CommitOperationAdd(path, data) for path, data in sorted(new.items())],
-                                   commit_message=("Refresh MuJoCo Filament catalogue stills" if refresh_filament_stills
-                                                   else f"Asset renders for {len(cards)} packages"), repo_type="dataset",
-                                   parent_commit=head)
-        sha = commit.oid
-    if live:
-        def check_bytes(revision, writes):
-            for path, data in writes.items():
-                readback = api.hf_hub_download(repo, path, repo_type="dataset", revision=revision, token=False)
-                if Path(readback).read_bytes() != data:
-                    raise SystemExit(f"export-docs: byte readback failed for {path} at {revision}")
 
-        check_bytes(sha, new)
+    def commit_files(parent, writes, message):
+        # parent_commit also guards the race between checking HEAD and writing.
+        if api.repo_info(repo, repo_type="dataset").sha != parent:
+            raise SystemExit(f"export-docs: unexpected HEAD before {message}; expected {parent}")
+        result = api.create_commit(repo, [CommitOperationAdd(path, data) for path, data in sorted(writes.items())],
+                                   commit_message=message, repo_type="dataset", parent_commit=parent)
+        if live:
+            for path, data in writes.items():
+                readback = api.hf_hub_download(repo, path, repo_type="dataset", revision=result.oid, token=False)
+                if Path(readback).read_bytes() != data:
+                    raise SystemExit(f"export-docs: byte readback failed for {path} at {result.oid}")
+        if api.repo_info(repo, repo_type="dataset").sha != result.oid:
+            raise SystemExit(f"export-docs: unexpected HEAD after {message}; expected {result.oid}")
+        return result.oid
+
+    sha = head
+    message = ("Refresh MuJoCo Filament catalogue stills" if refresh_filament_stills
+               else f"Asset renders for {len(cards)} packages")
+    for number, batch in enumerate(batches, 1):
+        suffix = f" ({number}/{len(batches)})" if len(batches) > 1 else ""
+        sha = commit_files(sha, batch, message + suffix)
+    if live:
         planned = catalogue.documents(catalogue_cards, versions, classes, repo, sha, **document_options)
         changed = {path: data for path, data in planned.items() if path not in remote or not _same(remote[path], data)}
         catalogue_sha = sha
         if changed:
-            published_catalogue = api.create_commit(repo, [CommitOperationAdd(path, data)
-                for path, data in sorted(changed.items())], commit_message=f"Asset catalogue ({len(catalogue_cards)} cards)",
-                repo_type="dataset", parent_commit=sha)
-            catalogue_sha = published_catalogue.oid
-            check_bytes(catalogue_sha, changed)
+            catalogue_sha = commit_files(sha, changed, f"Asset catalogue ({len(catalogue_cards)} cards)")
         return {**summary, "commit": sha, "catalogue_commit": catalogue_sha, "catalogue_upload": sorted(changed)}
     pin = lambda path: f"https://huggingface.co/datasets/{repo}/resolve/{sha}/{path}"
     for card in cards:
@@ -3707,6 +3732,8 @@ def main(argv=None):
                         help="export higher-epoch simulated motion for exact released renders of this route")
     parser.add_argument("--historic-motion-cards", type=Path,
                         help="with --refresh-motion: additional exact historical versions to check")
+    parser.add_argument("--max-files-per-commit", type=int, default=MAX_FILES_PER_COMMIT,
+                        help="with --export-docs: maximum files per media commit (default %(default)s)")
     parser.add_argument("--dry-run", action="store_true", help="with --export-docs: list the upload, write nothing")
     parser.add_argument("--audit-all-render-records", action="store_true",
                         help="with --export-docs: audit every published render record, not only the current delta")
@@ -3749,6 +3776,7 @@ def main(argv=None):
         stage_roots = (args.stages or os.environ.get("UNIENV_SIM_ASSETS_STAGES", "")).split(os.pathsep)
         print(json.dumps(export_docs(store, roots, dry_run=args.dry_run, exclude=args.exclude, hold=args.hold,
                                      stage_roots=stage_roots, live=True, catalogue_seed=args.catalogue_seed,
+                                     max_files_per_commit=args.max_files_per_commit,
                                      filament_pending=args.filament_pending, support_only=args.support_only,
                                      **({"audit_all_render_records": True} if args.audit_all_render_records else {}),
                                      **({"preview_pending": json.loads(args.preview_pending.read_bytes())}

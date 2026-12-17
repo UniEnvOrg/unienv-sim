@@ -644,6 +644,9 @@ def test_keyframe_export_adds_a_class_and_keeps_the_remote_poses_without_the_sto
         return {**meta, "render_key": DIGEST, "digest": DIGEST, "media": media, "snippet": {}}
 
     class Api:
+        def repo_info(self, repo, **kwargs):
+            return SimpleNamespace(sha="preview")
+
         def create_commit(self, repo, operations, **kwargs):
             for op in operations:
                 data = op.path_or_fileobj
@@ -706,6 +709,9 @@ def test_ovphysx_fallback_is_verified_and_kept_in_the_newton_tab(tmp_path, monke
     remote = {}
 
     class Api:
+        def repo_info(self, repo, **kwargs):
+            return SimpleNamespace(sha="preview")
+
         def create_commit(self, repo, operations, **kwargs):
             for op in operations:
                 data = op.path_or_fileobj
@@ -1800,3 +1806,79 @@ def test_nested_visual_still_and_catalogue_proof(tmp_path, route, old, epoch):
         motion = rap._record({**entry, 'motion_version': 2, 'motion': 'clip', 'render_epoch': 7}, route)
         assert 'isaac_nested_visuals' not in motion
         assert rap._remote_identity(motion, key, route, 'object', None).items() <= motion.items()
+
+
+@pytest.mark.parametrize('failure', [None, 'before', 'after', 'readback'])
+def test_live_export_chains_media_commits_before_catalogue(tmp_path, monkeypatch, failure):
+    hf = pytest.importorskip('huggingface_hub')
+    import _asset_catalogue as catalogue
+    from types import SimpleNamespace
+
+    pid, version = 'textures/demo/tile', '0.1.0'
+    package = rap.Package(f'local://{pid}@{version}', tmp_path, {'id': pid, 'version': version, 'kind': 'texture'})
+    path = f'renders/{pid}/{version}/preview/still.webp'
+    (tmp_path / 'still').write_bytes(b'still')
+    commits, unread = [], set()
+    initial = '0' * 40
+
+    class Api:
+        head = initial
+
+        def repo_info(self, repo, **kwargs):
+            return SimpleNamespace(sha='f' * 40 if failure == 'before' else self.head)
+
+        def create_commit(self, repo, operations, *, parent_commit, **kwargs):
+            assert self.head == parent_commit and not unread
+            self.head = str(len(commits) + 1) * 40
+            commits.append({op.path_in_repo: op.path_or_fileobj for op in operations})
+            unread.update(commits[-1])
+            return SimpleNamespace(oid=self.head)
+
+        def hf_hub_download(self, repo, filename, *, revision, token, **kwargs):
+            assert revision == self.head and token is False
+            unread.remove(filename)
+            target = tmp_path / filename
+            target.parent.mkdir(exist_ok=True, parents=True)
+            target.write_bytes(b'bad' if failure == 'readback' else commits[-1][filename])
+            if failure == 'after' and not unread:
+                self.head = 'f' * 40
+            return target
+
+    def frozen(api, *, inventory, **kwargs):
+        inventory.append((pid, version, 'public', None, 'sha256:' + DIGEST))
+        return {(pid, version): DIGEST}
+
+    def card(package, sidecar, packages, store, files, stages):
+        files[path] = tmp_path / 'still'
+        return {**package.metadata, 'title': 'Tile', 'digest': DIGEST, 'render_key': DIGEST, 'published': True,
+                'license_complete': True, 'snippet': {'local': None}, 'media': {'preview': {
+                    'still': path, 'motion': None, 'render_key': DIGEST, 'note': ''}}}
+
+    monkeypatch.setattr(hf, 'HfApi', Api)
+    monkeypatch.setattr(rap, '_remote', lambda *a: (initial, {}))
+    monkeypatch.setattr(rap, '_hub_published', frozen)
+    monkeypatch.setattr(rap, 'discover', lambda: [package])
+    monkeypatch.setattr(rap, '_card', card)
+    monkeypatch.setattr(rap, '_readme', lambda *a: 'readme')
+    options = dict(live=True, max_files_per_commit=2)
+    assert rap.export_docs(None, dry_run=True, **options)['media_commit_files'] == [2, 2]
+    assert not commits
+    if failure:
+        with pytest.raises(SystemExit, match='byte readback' if failure == 'readback' else 'unexpected HEAD'):
+            rap.export_docs(None, **options)
+        assert len(commits) == (0 if failure == 'before' else 1)
+        return
+    result = rap.export_docs(None, **options)
+    media, readme, pages = commits
+    assert set(media) == {path, path.replace('still.webp', 'render.json')}
+    assert set(readme) == {'README.md', 'renders/README'}
+    assert result['commit'] == '2' * 40 and result['catalogue_commit'] == '3' * 40
+    assert not unread and sorted(pages) == result['catalogue_upload']
+    assert json.loads(pages[catalogue.INDEX])['assets'][0]['still'].endswith(f"/{result['commit']}/{path}")
+
+
+def test_media_commit_limit_keeps_class_atomic():
+    assert rap._media_batches({}, 5000) == []
+    for limit in (0, -1, True, 1):
+        with pytest.raises(ValueError, match='max_files_per_commit'):
+            rap._media_batches({'a/still.webp': b'', 'a/render.json': b''}, limit)
