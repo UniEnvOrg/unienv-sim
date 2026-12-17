@@ -41,7 +41,9 @@ def surface(tmp_path):
 
     def load(*, paired=True, sync=False, primvar='st', subset=False, transform=False, glow=None, **inputs):
         if paired:
-            if glow == 'texture':
+            if glow in ('texture', 'hdr_texture'):
+                if glow == 'hdr_texture':
+                    tex.CreateInput('scale', t.Float4).Set((4., 2., .125, 1.))
                 preview.CreateInput('emissiveColor', t.Color3f).ConnectToSource(tex.ConnectableAPI(), 'rgb')
             elif glow is not None:
                 preview.CreateInput('emissiveColor', t.Color3f).Set(glow)
@@ -140,25 +142,29 @@ def test_mdl_only_emission_and_ao_are_opt_in(surface, enabled):
                            albedo_add=.1, albedo_desaturation=.3)
     assert m.metallic_roughness_texture == 'orm.png'
     assert m.occlusion_texture == ('orm.png' if enabled else None)
-    assert m.emissive == pytest.approx((2/9, 1/3, 1.) if enabled else (0., 0., 0.))
+    assert m.emissive == pytest.approx((.4, .6, 1.8) if enabled else (0., 0., 0.))
     assert m.emissive_texture == ('emit.png' if enabled else None)
     assert ('omnipbr_emission_strength' in result.loss.features()) == enabled
     assert any('albedo_add' in d.message and 'albedo_desaturation' in d.message for d in result.diagnostics)
 
 
-@pytest.mark.parametrize('glow,inputs,on', [
-    ('texture', {'emissive_intensity': .5}, True),
-    ((.2, 0., 0.), {'emissive_intensity': .5}, True),
-    ((0., 0., 0.), {'emissive_intensity': .5}, False),
-    ('texture', {}, False),
-    ('texture', {'enable_emission': False, 'emissive_intensity': .5}, False),
-    (None, {'enable_emission': True, 'emissive_intensity': .5}, True),
+@pytest.mark.parametrize('glow,inputs,color,texture', [
+    ('texture', {'emissive_intensity': .5}, (1., 1., 1.), 'preview.png'),
+    ((4., 2., .125), {'emissive_intensity': 5.}, (4., 2., .125), None),
+    ((4., 2., .125), {'enable_emission': True}, (4., 2., .125), None),
+    ((0., 0., 0.), {'emissive_intensity': .5}, (0., 0., 0.), None),
+    ('texture', {}, (1., 1., 1.), 'preview.png'),
+    ('hdr_texture', {'enable_emission': True}, (4., 2., .125), 'preview.png'),
+    ('texture', {'enable_emission': False, 'emissive_intensity': .5}, (0., 0., 0.), None),
+    ((4., 2., .125), {'enable_emission': False}, (0., 0., 0.), None),
+    ((0., 0., 0.), {'enable_emission': True, 'emissive_intensity': .5}, (.25, .5, .125), 'emit.png'),
 ])
-def test_missing_emission_switch_requires_two_signals(surface, glow, inputs, on):
-    m, _, _ = surface(glow=glow, diffuse_texture='base.png', emissive_color=(.5, 1., .25),
-                      emissive_color_texture='emit.png', **inputs)
-    assert m.emissive == ((.25, .5, .125) if on else (0., 0., 0.))
-    assert m.emissive_texture == ('emit.png' if on else None)
+def test_preview_hdr_emission_unless_explicitly_disabled(surface, glow, inputs, color, texture):
+    m, _, result = surface(glow=glow, diffuse_texture='base.png', emissive_color=(.5, 1., .25),
+                           emissive_color_texture='emit.png', **inputs)
+    assert m.emissive == color
+    assert m.emissive_texture == texture
+    assert ('omnipbr_emission_strength' in result.loss.features()) == (texture == 'emit.png')
 
 
 @pytest.mark.parametrize('subset', [True, False])
@@ -184,10 +190,10 @@ def test_matching_scales_have_byte_identical_corner_uvs(surface):
 
 
 @pytest.mark.parametrize('inputs', [{}, {'emissive_color_texture': 'emit.png'}])
-def test_overbright_emission_preserves_hue_with_one_gain(surface, inputs):
+def test_mdl_hdr_emission_is_not_clamped(surface, inputs):
     m, _, result = surface(diffuse_texture='base.png', enable_emission=True, emissive_intensity=5.,
                            emissive_color=(.8, .4, .1), **inputs)
-    assert m.emissive == pytest.approx((1., .5, .125))
+    assert m.emissive == pytest.approx((4., 2., .5))
     assert m.emissive_texture == inputs.get('emissive_color_texture')
     assert 'omnipbr_emission_strength' in result.loss.features()
 

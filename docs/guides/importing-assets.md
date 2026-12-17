@@ -59,9 +59,10 @@ OmniPBR uses the mesh's `st` coordinates, rotating clockwise about the origin
 before scale and translation. The importer applies tint and brightness, chooses
 roughness and metalness maps at influence ≥ 0.5 (intermediate blends are
 reported approximations), and includes occlusion only for positive
-`ao_to_diffuse`. An explicit `enable_emission` wins. Without it, a positive
-authored intensity **and** a non-black Preview emission or emission texture are
-required. Overbright emission is normalized by one gain to preserve hue.
+`ao_to_diffuse`. An explicit `enable_emission=false` disables emission.
+Otherwise, non-black Preview emission or an emissive texture takes precedence.
+If neither exists, an enabled OmniPBR shader supplies colour × intensity and
+its emission texture. The importer preserves HDR values for renderer tone mapping.
 Bump strength, tangent flips, albedo addition and desaturation are not baked.
 
 ## Diagnostics

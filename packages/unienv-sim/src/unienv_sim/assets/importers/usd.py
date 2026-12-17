@@ -1211,33 +1211,14 @@ class _Reader:
             return default
 
         def texture(attr):
-            i = shader.GetInput(attr)
-            source = i.GetConnectedSource() if i else None
-            if not source:
-                return None, None, None
-            connectable, output, _ = source
-            node = s.Shader(connectable.GetPrim())
-            if not node or node.GetIdAttr().Get() != "UsdUVTexture":
-                self.loss(shader.GetPrim(), "usd_texture", f"{attr} is not connected to a UsdUVTexture")
-                return None, None, None
-            file_input = node.GetInput("file")
-            asset = file_input.Get() if file_input else None
-            if not asset or not asset.resolvedPath or not Path(asset.resolvedPath).is_file():
-                if extended_textures and (not asset or not asset.path):
-                    return None, None, None  # the extended sample carries the authored fallback
-                self.f.loss("TEXTURE_NOT_FOUND", "texture", f"{attr} texture has no accessible local file; using scalar/color input",
-                            _loc(node.GetPrim()), "Resolve external paths and unpack packaged textures when importing USDZ.")
-                return None, None, None
-            scale_input = node.GetInput("scale")
-            scale = scale_input.Get() if scale_input else None
-            return os.path.relpath(asset.resolvedPath, self.f.path.parent), str(output), scale
+            return self.preview_texture(shader, attr, extended_textures)
 
         base, _, rgb_scale = texture("diffuseColor")
         rough, rough_out, rough_scale = texture("roughness")
         metal, metal_out, metal_scale = texture("metallic")
         normal, _, _ = texture("normal")
         occlusion, _, _ = texture("occlusion")
-        emission, _, emission_scale = texture("emissiveColor")
+        radiance, emission = self.preview_emission(shader, extended_textures)
         opacity_path, _, opacity_scale = texture("opacity")
         threshold = float(value("opacityThreshold", 0.))
         alpha = float(opacity_scale[3]) if opacity_path and opacity_scale is not None else float(value("opacity", 1.))
@@ -1249,7 +1230,7 @@ class _Reader:
                            metallic=float(metal_scale[2] if metal_scale is not None and metal_out == "b" else value("metallic", 1. if metal else 0.)),
                            roughness=float(rough_scale[1] if rough_scale is not None and rough_out == "g" else value("roughness", 1.)),
                            metallic_roughness_texture=packed, normal_texture=normal, occlusion_texture=occlusion,
-                           emissive=vec(emission_scale[:3] if emission_scale is not None else value("emissiveColor", (1.,)*3 if emission else (0.,)*3)),
+                           emissive=radiance,
                            emissive_texture=emission, alpha_mode="mask" if threshold else ("blend" if alpha < 1 or opacity_path else "opaque"),
                            alpha_cutoff=threshold or .5, metallic_texture=metal if not packed else None,
                            roughness_texture=rough if not packed else None, opacity_texture=opacity_path,
@@ -1309,16 +1290,37 @@ class _Reader:
                 return f"Preview {name} does not use the mesh st primvar"
         return None
 
-    @staticmethod
-    def preview_emits(preview):
-        channel = preview.GetInput("emissiveColor") if preview else None
-        if not channel:
-            return False
-        edge = channel.GetConnectedSource()
-        if edge and edge[0].GetPrim().GetAttribute("info:id").Get() == "UsdUVTexture":
-            return True
-        color = channel.Get()
-        return color is not None and any(color)
+    def preview_texture(self, shader, attr, extended_textures=False):
+        i = shader.GetInput(attr)
+        source = i.GetConnectedSource() if i else None
+        if not source:
+            return None, None, None
+        connectable, output, _ = source
+        node = self.s.Shader(connectable.GetPrim())
+        if not node or node.GetIdAttr().Get() != "UsdUVTexture":
+            self.loss(shader.GetPrim(), "usd_texture", f"{attr} is not connected to a UsdUVTexture")
+            return None, None, None
+        file_input = node.GetInput("file")
+        asset = file_input.Get() if file_input else None
+        if not asset or not asset.resolvedPath or not Path(asset.resolvedPath).is_file():
+            if extended_textures and (not asset or not asset.path):
+                return None, None, None  # the extended sample carries the authored fallback
+            self.f.loss("TEXTURE_NOT_FOUND", "texture", f"{attr} texture has no accessible local file; using scalar/color input",
+                        _loc(node.GetPrim()), "Resolve external paths and unpack packaged textures when importing USDZ.")
+            return None, None, None
+        scale_input = node.GetInput("scale")
+        scale = scale_input.Get() if scale_input else None
+        return os.path.relpath(asset.resolvedPath, self.f.path.parent), str(output), scale
+
+    def preview_emission(self, shader, extended_textures=False):
+        texture, _, scale = self.preview_texture(shader, "emissiveColor", extended_textures)
+        channel = shader.GetInput("emissiveColor")
+        color = channel.Get() if channel else None
+        if scale is not None:
+            color = scale[:3]
+        if color is None:
+            color = (1.,)*3 if texture else (0.,)*3
+        return vec(color), texture
 
     def omnipbr(self, mat, shader, preview, has_uv):
         """Read OmniPBR's data interface, never load or execute the MDL module."""
@@ -1394,14 +1396,16 @@ class _Reader:
         if use_ao and not occlusion:
             missing.setdefault("occlusion", "OmniPBR lacks an enabled AO map")
 
-        # Some SimReady lights omit the switch even though both the authored
-        # intensity and the universal surface signal emission. Explicit wins.
+        # Preview carries calibrated HDR emission, even on SimReady lights
+        # with no MDL switch. Keep it intact for renderer-side tone mapping.
         emission = value("enable_emission")
-        if emission is None:
-            emission = value("emissive_intensity", 0.) > 0. and self.preview_emits(preview)
-        strength = float(value("emissive_intensity", 1.)) if emission else 0.
-        emissive = None
-        if emission:
+        radiance, emissive = (0.,)*3, None
+        if preview and emission is not False:
+            radiance, emissive = self.preview_emission(preview)
+        mdl_emission = emission and not (emissive or any(radiance))
+        if mdl_emission:
+            strength = float(value("emissive_intensity", 1.))
+            radiance = vec(np.asarray(value("emissive_color", (1., 1., 1.))) * strength)
             key = "emissive_color_texture" if value("emissive_color_texture") else "emissive_texture"
             emissive = texture(key, "emissiveColor")
         opacity = bool(value("enable_opacity", False))
@@ -1431,13 +1435,8 @@ class _Reader:
         for message in dict.fromkeys(inaccessible):
             self.f.loss("TEXTURE_NOT_FOUND", "texture", message, loc,
                         "Supply the referenced texture beside the composed USD layers.")
-        # glTF factors are bounded. Use one gain for the whole material,
-        # including textured emission; per-channel clipping whitens lights.
-        radiance = np.maximum(np.asarray(value("emissive_color", (1., 1., 1.))) * strength, 0.)
-        peak = float(np.max(radiance))
-        if peak > 1.:
-            radiance = radiance / peak
-            self.loss(shader.GetPrim(), "omnipbr_emission_strength", "emission normalized to unit peak for glTF factors",
+        if mdl_emission:
+            self.loss(shader.GetPrim(), "omnipbr_emission_strength", "MDL emission intensity used as an HDR factor",
                       action="approximated")
         if normal and (value("bump_factor", 1.) != 1. or value("flip_tangent_u", False) or value("flip_tangent_v", False)):
             approximated.append("normal strength or tangent flips")
@@ -1464,7 +1463,7 @@ class _Reader:
                            base_color_texture=base, metallic=metallic, roughness=roughness,
                            metallic_roughness_texture=packed, occlusion_texture=occlusion, normal_texture=normal,
                            metallic_texture=metal, roughness_texture=rough, texture_samples=samples,
-                           emissive=vec(radiance),
+                           emissive=radiance,
                            emissive_texture=emissive,
                            alpha_mode="blend" if alpha < 1. or transparent else "opaque", opacity_texture=transparent,
                            source=self.f.source(loc)), transform
