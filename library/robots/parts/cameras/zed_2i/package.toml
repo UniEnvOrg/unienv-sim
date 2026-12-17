@@ -1,0 +1,62 @@
+id = "robots/parts/cameras/zed_2i"
+version = "0.1.0"
+kind = "camera"
+
+[metadata]
+name = "ZED 2i — Wide"
+description = "Simplified ZED 2i stereo camera with the wide 2.1 mm lenses. The rear_mount frame centres the rear 153.4 × 14 mm M3 pattern; camera_center is above the bottom thread, not the midpoint between the lenses."
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+reason = "Rear housing plane at optical height. The bottom thread is 21.8 mm forward and 15 mm below the origin. The lower rear M3 holes are 8.1 mm above the bottom."
+
+[sources]
+"*" = "model.xml"
+
+[interface]
+role = "camera"
+frames.mount = { link = "housing", pose = [0.0218, 0, -0.015, 1, 0, 0, 0] }
+frames.rear_mount = { link = "housing", pose = [0, 0, 0.0001, 1, 0, 0, 0] }
+frames.camera_center = { link = "housing", pose = [0.0218, 0, 0, 1, 0, 0, 0] }
+frames.left_optical = { link = "housing", pose = [0.0326, 0.06, 0, 0.5, -0.5, 0.5, -0.5] }
+frames.right_optical = { link = "housing", pose = [0.0326, -0.06, 0, 0.5, -0.5, 0.5, -0.5] }
+
+[files]
+"model.xml" = "repo:model.xml"
+"case.obj" = "repo:case.obj"
+"face.obj" = "repo:face.obj"
+"connector.obj" = "repo:connector.obj"
+"LICENSE" = "repo:LICENSE"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "Original UniEnv simulation geometry from Stereolabs dimensions. No vendor CAD. Envelope 175.3 × 30.3 × 43.1 mm including the rear connector. Authored box colliders for shell and connector. Estimated finish, taper, bore profiles and mass distribution; nominal wide optical centres, not per-device calibration."
+datasheet = "https://docs.stereolabs.com/docs/products/cameras/zed/specifications"
+drawing = "https://docs.clearpathrobotics.com/assets/files/clearpath_robotics_025844-TDS2-96addff01db2164f0d28616ed9ac2c58.pdf"
+optics_source = "https://docs.stereolabs.com/docs/development/zed-sdk/modules/depth-sensing/depth-origin"
+frame_source = "https://github.com/stereolabs/zed-ros2-description/blob/b4e1d2f9f6b14e4da4fba81eda29848c1d8372a4/urdf/zed_macro.urdf.xacro"
+visual_builder = "tools/scripts/build_zed_2i_geometry.py"
+notices = ["LICENSE"]
+
+[metadata.camera]
+optical_axes = "right_down_forward"
+mount = { frame = "mount", description = "Bottom 1/4-20 UNC (7 mm max); M3 threads at ±18 mm along Y (10 mm max)." }
+stereo = { left = "left", right = "right", baseline_m = 0.12, source = "https://docs.stereolabs.com/docs/products/cameras/zed/specifications" }
+
+[metadata.camera.sensors.left]
+frame = "left_optical"
+default_mode = "hd720_60"
+modes = [
+  { name = "hd720_60", resolution = [1280, 720], fps = 60, fx_fy_cx_cy = [533.7219486645864, 533.7219486645864, 640, 360], distortion = { model = "none", coefficients = [] }, source = "UniEnv collection.zed2i_wide.HD720 simulation preset, 68° vertical field of view. Not factory calibration." },
+]
+
+[metadata.camera.sensors.right]
+frame = "right_optical"
+default_mode = "hd720_60"
+modes = [
+  { name = "hd720_60", resolution = [1280, 720], fps = 60, fx_fy_cx_cy = [533.7219486645864, 533.7219486645864, 640, 360], distortion = { model = "none", coefficients = [] }, source = "UniEnv collection.zed2i_wide.HD720 simulation preset, 68° vertical field of view. Not factory calibration." },
+]

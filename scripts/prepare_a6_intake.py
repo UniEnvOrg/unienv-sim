@@ -16,6 +16,7 @@ LIBRARY = Path(__file__).resolve().parents[1] / "library"
 FR3 = "robots/parts/arms/fr3"
 STAND = "robots/parts/mounts/marvin_ccs_696_stand"
 PEDESTAL = "robots/parts/mounts/marvin_ccs_696_pedestal"
+HEAD_MOUNT = "robots/parts/mounts/marvin_ccs_696_head_mount"
 ROBOTIQ_ASSEMBLY = "robots/assembled/fr3__robotiq_2f85"
 
 
@@ -137,10 +138,12 @@ def split_wrist_visuals(source, mesh):
     return ET.tostring(doc, encoding="utf-8")
 
 
-def intake_files(source_dir, spec, locked, *, stand_dir=None, pedestal_dir=None):
+def intake_files(source_dir, spec, locked, *, stand_dir=None, pedestal_dir=None, head_mount_dir=None):
     """Yield declared intake files after validating legacy inputs against their pins."""
     unshaded = spec.attribution.get("material_input_sha256", {})
     addons = wrist_addons(source_dir, spec, locked)
+    mounts = {STAND: ("stand", stand_dir), PEDESTAL: ("pedestal", pedestal_dir),
+              HEAD_MOUNT: ("head_mount", head_mount_dir)}
     for name, source in spec.files.items():
         scheme, _, relative = source.partition(":")
         if scheme != "intake":
@@ -149,11 +152,11 @@ def intake_files(source_dir, spec, locked, *, stand_dir=None, pedestal_dir=None)
             data = addons[name]
         else:
             path = source_dir / relative
-            # Both generated mounts retain the E4 notice, not the E4 geometry.
-            if spec.id in (STAND, PEDESTAL) and name != "LICENSE":
-                kind, generated = ("stand", stand_dir) if spec.id == STAND else ("pedestal", pedestal_dir)
+            # Generated mounts retain the E4 notice, not the E4 geometry.
+            if spec.id in mounts and name != "LICENSE":
+                kind, generated = mounts[spec.id]
                 if generated is None:
-                    raise ValueError(f"{spec.id} requires --{kind}-dir from make_tianji_{kind}.py")
+                    raise ValueError(f"{spec.id} requires --{kind.replace('_', '-')}-dir from make_tianji_{kind}.py")
                 path = generated / (f"tianji_{kind}.xml" if name == "model.xml" else name)
             data = checked(path, unshaded.get(name, locked.files[name]))
         if name in unshaded:
@@ -163,10 +166,19 @@ def intake_files(source_dir, spec, locked, *, stand_dir=None, pedestal_dir=None)
         yield name, relative, data
 
 
-def prepare(out, *, fr3=None, marvin_ccs_696=None, stand_dir=None, pedestal_dir=None, tier=None, library=LIBRARY):
-    """Reproduce the A6 pilot intake or just the independent NC pedestal."""
-    if pedestal_dir is not None and (tier == "public" or fr3 is not None or stand_dir is not None):
-        raise ValueError("--pedestal-dir selects only the NC pedestal, not the A6 pilot")
+def prepare(out, *, fr3=None, marvin_ccs_696=None, stand_dir=None, pedestal_dir=None,
+            head_mount_dir=None, tier=None, library=LIBRARY):
+    """Reproduce the A6 pilot intake or one independent NC mount."""
+    if pedestal_dir is not None and head_mount_dir is not None:
+        raise ValueError("Choose only one of --head-mount-dir and --pedestal-dir")
+    selection = None
+    if pedestal_dir is not None:
+        selection = PEDESTAL
+    if head_mount_dir is not None:
+        selection = HEAD_MOUNT
+    if selection and (tier == "public" or fr3 is not None or stand_dir is not None):
+        kind = "pedestal" if selection == PEDESTAL else "head-mount"
+        raise ValueError(f"--{kind}-dir selects only the NC {kind}, not the A6 pilot")
     out = out.resolve()
     if out.exists():
         raise ValueError(f"Use a new intake directory: {out}")
@@ -174,13 +186,13 @@ def prepare(out, *, fr3=None, marvin_ccs_696=None, stand_dir=None, pedestal_dir=
     with TemporaryDirectory(dir=out.parent, prefix=".a6-intake-") as temp:
         root = Path(temp) / "intake"
         root.mkdir()
-        if pedestal_dir is not None:
-            packages = [library / PEDESTAL / "package.toml"]
+        if selection:
+            packages = [library / selection / "package.toml"]
         else:
             packages = sorted(library.rglob("package.toml"))
         for authored in packages:
             spec = read_spec(authored)
-            if spec.id == PEDESTAL and pedestal_dir is None:
+            if spec.id in (PEDESTAL, HEAD_MOUNT) and not selection:
                 continue  # Not part of the original A6 pilot.
             if spec.id == ROBOTIQ_ASSEMBLY:
                 continue  # Separate public intake: prepare_robotiq_intake.py.
@@ -196,7 +208,8 @@ def prepare(out, *, fr3=None, marvin_ccs_696=None, stand_dir=None, pedestal_dir=
             if source_dir is None:
                 flag = "--fr3-library" if spec.id == FR3 else "--marvin-ccs-696-library"
                 raise ValueError(f"{spec.id} requires {flag}")
-            inputs = intake_files(source_dir, spec, locked, stand_dir=stand_dir, pedestal_dir=pedestal_dir)
+            inputs = intake_files(source_dir, spec, locked, stand_dir=stand_dir,
+                                  pedestal_dir=pedestal_dir, head_mount_dir=head_mount_dir)
             for name, relative, data in inputs:
                 if sha256(data).hexdigest() != locked.files[name]:
                     raise ValueError(f"Generated intake differs from package lock: {relative}")
@@ -214,6 +227,7 @@ if __name__ == "__main__":
     parser.add_argument("--marvin-ccs-696-library", type=Path, help="local E4 stage with the gated Tianji Marvin CCS 696 inputs")
     parser.add_argument("--stand-dir", type=Path, help="measured stand from unienv-genesis make_tianji_stand.py")
     parser.add_argument("--pedestal-dir", type=Path, help="prepare only the NC pedestal from make_tianji_pedestal.py")
+    parser.add_argument("--head-mount-dir", type=Path, help="prepare only the NC bracket from make_tianji_head_mount.py")
     args = parser.parse_args()
     prepare(args.out, fr3=args.fr3_library, marvin_ccs_696=args.marvin_ccs_696_library,
-            stand_dir=args.stand_dir, pedestal_dir=args.pedestal_dir, tier=args.repo)
+            stand_dir=args.stand_dir, pedestal_dir=args.pedestal_dir, head_mount_dir=args.head_mount_dir, tier=args.repo)
