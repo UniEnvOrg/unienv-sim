@@ -1,0 +1,194 @@
+id = "fixtures/simready/conveyor_belt_a47"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "conveyor_belt_a47"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/T_Acrylic_Clear_Glossy_A_Rough.png",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_Albedo.png",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_Normal.png",
+  "simready_usd/Textures/T_Aluminium_Brushed_A1_ORM.png",
+  "simready_usd/Textures/T_ConveyorBelt_A01_Trim_Albedo.png",
+  "simready_usd/Textures/T_ConveyorBelt_A01_Trim_Normal.png",
+  "simready_usd/Textures/T_ConveyorBelt_A01_Trim_ORM.png",
+  "simready_usd/Textures/T_ConveyorsBelt_A01_Decal_Albedo.png",
+  "simready_usd/Textures/T_ConveyorsBelt_A01_Decal_ORM.png",
+  "simready_usd/Textures/T_MetalPainted_White_Glossy_A_Normal.png",
+  "simready_usd/Textures/T_MetalPainted_White_Glossy_A_ORM.png",
+  "simready_usd/Textures/T_Metal_Glossy_A_Albedo.png",
+  "simready_usd/Textures/T_Metal_Glossy_A_Normal.png",
+  "simready_usd/Textures/T_Metal_Glossy_A_ORM.png",
+  "simready_usd/Textures/T_Metal_Rough_A_Albedo.png",
+  "simready_usd/Textures/T_Metal_Rough_A_Normal.png",
+  "simready_usd/Textures/T_Metal_Rough_A_ORM.png",
+  "simready_usd/Textures/T_Plastic_Blue_A_Normal.png",
+  "simready_usd/Textures/T_Plastic_Blue_A_ORM.png",
+  "simready_usd/Textures/T_Plastic_Gray_A_Albedo.png",
+  "simready_usd/Textures/T_Plastic_Gray_A_Normal.png",
+  "simready_usd/Textures/T_Plastic_Gray_A_ORM.png",
+  "simready_usd/Textures/T_Plastic_Rough_Black_A_Albedo.png",
+  "simready_usd/Textures/T_Plastic_Rough_Black_A_Normal.png",
+  "simready_usd/Textures/T_Plastic_Rough_Black_A_ORM.png",
+  "simready_usd/Textures/T_Plastic_Yellow_A_Albedo.png",
+  "simready_usd/Textures/T_Plastic_Yellow_A_Normal.png",
+  "simready_usd/Textures/T_Plastic_Yellow_A_ORM.png",
+  "simready_usd/Textures/T_Rubber_Black_Rough_A_Albedo.png",
+  "simready_usd/Textures/T_Rubber_Black_Rough_A_Normal.png",
+  "simready_usd/Textures/T_Rubber_Black_Rough_A_ORM.png",
+  "simready_usd/Textures/T_Steel_A1_Albedo.png",
+  "simready_usd/Textures/T_Steel_A1_Normal.png",
+  "simready_usd/Textures/T_Steel_A1_ORM.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_conveyor_belt_a47_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "conveyor_belt_a47 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept moving joints except as documented in joint_recovery, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/conveyor_belt_a47"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/conveyor_belt_a47"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+collision_filter_basis = "Excluded 67 non-adjacent link pairs with overlapping collision solids at the rest pose (inscribed radius > 0.1 micrometre): [[\"sm_roller01_a47_obj_00\", \"sm_roller02_a47_obj_00\"], [\"sm_roller02_a47_obj_00\", \"sm_roller03_a47_obj_00\"], [\"sm_roller03_a47_obj_00\", \"sm_roller04_a47_obj_00\"], [\"sm_roller04_a47_obj_00\", \"sm_roller05_a47_obj_00\"], [\"sm_roller05_a47_obj_00\", \"sm_roller06_a47_obj_00\"], [\"sm_roller06_a47_obj_00\", \"sm_roller07_a47_obj_00\"], [\"sm_roller07_a47_obj_00\", \"sm_roller08_a47_obj_00\"], [\"sm_roller08_a47_obj_00\", \"sm_roller09_a47_obj_00\"], [\"sm_roller09_a47_obj_00\", \"sm_roller10_a47_obj_00\"], [\"sm_roller10_a47_obj_00\", \"sm_roller11_a47_obj_00\"], [\"sm_roller11_a47_obj_00\", \"sm_roller12_a47_obj_00\"], [\"sm_roller12_a47_obj_00\", \"sm_roller13_a47_obj_00\"], [\"sm_roller13_a47_obj_00\", \"sm_roller14_a47_obj_00\"], [\"sm_roller14_a47_obj_00\", \"sm_roller15_a47_obj_00\"], [\"sm_roller15_a47_obj_00\", \"sm_roller16_a47_obj_00\"], [\"sm_roller16_a47_obj_00\", \"sm_roller17_a47_obj_00\"], [\"sm_roller17_a47_obj_00\", \"sm_roller18_a47_obj_00\"], [\"sm_roller18_a47_obj_00\", \"sm_roller19_a47_obj_00\"], [\"sm_roller19_a47_obj_00\", \"sm_roller20_a47_obj_00\"], [\"sm_roller20_a47_obj_00\", \"sm_roller21_a47_obj_00\"], [\"sm_roller21_a47_obj_00\", \"sm_roller22_a47_obj_00\"], [\"sm_roller22_a47_obj_00\", \"sm_roller23_a47_obj_00\"], [\"sm_roller23_a47_obj_00\", \"sm_roller24_a47_obj_00\"], [\"sm_roller31_a47_obj_00\", \"sm_roller32_a47_obj_00\"], [\"sm_roller32_a47_obj_00\", \"sm_roller33_a47_obj_00\"], [\"sm_roller33_a47_obj_00\", \"sm_roller34_a47_obj_00\"], [\"sm_roller34_a47_obj_00\", \"sm_roller35_a47_obj_00\"], [\"sm_roller35_a47_obj_00\", \"sm_roller36_a47_obj_00\"], [\"sm_roller36_a47_obj_00\", \"sm_roller37_a47_obj_00\"], [\"sm_roller37_a47_obj_00\", \"sm_roller38_a47_obj_00\"], [\"sm_roller38_a47_obj_00\", \"sm_roller39_a47_obj_00\"], [\"sm_roller39_a47_obj_00\", \"sm_roller40_a47_obj_00\"], [\"sm_roller40_a47_obj_00\", \"sm_roller41_a47_obj_00\"], [\"sm_roller41_a47_obj_00\", \"sm_roller42_a47_obj_00\"], [\"sm_roller42_a47_obj_00\", \"sm_roller43_a47_obj_00\"], [\"sm_roller43_a47_obj_00\", \"sm_roller44_a47_obj_00\"], [\"sm_roller44_a47_obj_00\", \"sm_roller45_a47_obj_00\"], [\"sm_roller45_a47_obj_00\", \"sm_roller46_a47_obj_00\"], [\"sm_roller46_a47_obj_00\", \"sm_roller47_a47_obj_00\"], [\"sm_roller47_a47_obj_00\", \"sm_roller48_a47_obj_00\"], [\"sm_roller48_a47_obj_00\", \"sm_roller49_a47_obj_00\"], [\"sm_roller49_a47_obj_00\", \"sm_roller50_a47_obj_00\"], [\"sm_roller50_a47_obj_00\", \"sm_roller51_a47_obj_00\"], [\"sm_roller52_a47_obj_00\", \"sm_roller53_a47_obj_00\"], [\"sm_roller53_a47_obj_00\", \"sm_roller54_a47_obj_00\"], [\"sm_roller54_a47_obj_00\", \"sm_roller55_a47_obj_00\"], [\"sm_roller55_a47_obj_00\", \"sm_roller56_a47_obj_00\"], [\"sm_roller56_a47_obj_00\", \"sm_roller57_a47_obj_00\"], [\"sm_roller57_a47_obj_00\", \"sm_roller58_a47_obj_00\"], [\"sm_roller58_a47_obj_00\", \"sm_roller59_a47_obj_00\"], [\"sm_roller59_a47_obj_00\", \"sm_roller60_a47_obj_00\"], [\"sm_roller60_a47_obj_00\", \"sm_roller61_a47_obj_00\"], [\"sm_roller61_a47_obj_00\", \"sm_roller62_a47_obj_00\"], [\"sm_roller62_a47_obj_00\", \"sm_roller63_a47_obj_00\"], [\"sm_roller63_a47_obj_00\", \"sm_roller64_a47_obj_00\"], [\"sm_roller64_a47_obj_00\", \"sm_roller65_a47_obj_00\"], [\"sm_roller65_a47_obj_00\", \"sm_roller66_a47_obj_00\"], [\"sm_roller66_a47_obj_00\", \"sm_roller67_a47_obj_00\"], [\"sm_roller67_a47_obj_00\", \"sm_roller68_a47_obj_00\"], [\"sm_roller68_a47_obj_00\", \"sm_roller69_a47_obj_00\"], [\"sm_roller69_a47_obj_00\", \"sm_roller70_a47_obj_00\"], [\"sm_roller70_a47_obj_00\", \"sm_roller71_a47_obj_00\"], [\"sm_roller71_a47_obj_00\", \"sm_roller72_a47_obj_00\"], [\"sm_roller72_a47_obj_00\", \"sm_roller73_a47_obj_00\"], [\"sm_roller73_a47_obj_00\", \"sm_roller74_a47_obj_00\"], [\"sm_roller74_a47_obj_00\", \"sm_roller75_a47_obj_00\"], [\"sm_roller75_a47_obj_00\", \"sm_roller76_a47_obj_00\"]]. Filtered parts may pass through one another when moved."
+author = "UniEnv"
+mass_kg = 702.9154760880047
+mass_basis = "Positive source masses kept. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem."
+collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
+joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
+joint_recovery = "Source mechanism is locked at its authored pose (zero mobility in cycle sm_button02_a47_obj_00, sm_conveyor_belt_a47_obj_00); joints joint_sm_button02_a47_joint_00 replaced by fixed joints"
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "roller conveyor"
+noun_aliases = ["conveyor"]
+language_annotations = ["roller conveyor", "blue roller conveyor with a side branch", "T-shaped roller conveyor with three lanes meeting at a dark transfer section and tall blue corner posts"]
+
+[metadata.part_nouns]
+"sm_button01_a47_obj_00" = "button"
+"sm_roller01_a47_obj_00" = "roller"
+"sm_roller02_a47_obj_00" = "roller"
+"sm_roller03_a47_obj_00" = "roller"
+"sm_roller04_a47_obj_00" = "roller"
+"sm_roller05_a47_obj_00" = "roller"
+"sm_roller06_a47_obj_00" = "roller"
+"sm_roller07_a47_obj_00" = "roller"
+"sm_roller08_a47_obj_00" = "roller"
+"sm_roller09_a47_obj_00" = "roller"
+"sm_roller10_a47_obj_00" = "roller"
+"sm_roller11_a47_obj_00" = "roller"
+"sm_roller12_a47_obj_00" = "roller"
+"sm_roller13_a47_obj_00" = "roller"
+"sm_roller14_a47_obj_00" = "roller"
+"sm_roller15_a47_obj_00" = "roller"
+"sm_roller16_a47_obj_00" = "roller"
+"sm_roller17_a47_obj_00" = "roller"
+"sm_roller18_a47_obj_00" = "roller"
+"sm_roller19_a47_obj_00" = "roller"
+"sm_roller20_a47_obj_00" = "roller"
+"sm_roller21_a47_obj_00" = "roller"
+"sm_roller22_a47_obj_00" = "roller"
+"sm_roller23_a47_obj_00" = "roller"
+"sm_roller24_a47_obj_00" = "roller"
+"sm_roller25_a47_obj_00" = "roller"
+"sm_roller26_a47_obj_00" = "roller"
+"sm_roller27_a47_obj_00" = "roller"
+"sm_roller28_a47_obj_00" = "roller"
+"sm_roller29_a47_obj_00" = "roller"
+"sm_roller30_a47_obj_00" = "roller"
+"sm_roller31_a47_obj_00" = "roller"
+"sm_roller32_a47_obj_00" = "roller"
+"sm_roller33_a47_obj_00" = "roller"
+"sm_roller34_a47_obj_00" = "roller"
+"sm_roller35_a47_obj_00" = "roller"
+"sm_roller36_a47_obj_00" = "roller"
+"sm_roller37_a47_obj_00" = "roller"
+"sm_roller38_a47_obj_00" = "roller"
+"sm_roller39_a47_obj_00" = "roller"
+"sm_roller40_a47_obj_00" = "roller"
+"sm_roller41_a47_obj_00" = "roller"
+"sm_roller42_a47_obj_00" = "roller"
+"sm_roller43_a47_obj_00" = "roller"
+"sm_roller44_a47_obj_00" = "roller"
+"sm_roller45_a47_obj_00" = "roller"
+"sm_roller46_a47_obj_00" = "roller"
+"sm_roller47_a47_obj_00" = "roller"
+"sm_roller48_a47_obj_00" = "roller"
+"sm_roller49_a47_obj_00" = "roller"
+"sm_roller50_a47_obj_00" = "roller"
+"sm_roller51_a47_obj_00" = "roller"
+"sm_roller52_a47_obj_00" = "roller"
+"sm_roller53_a47_obj_00" = "roller"
+"sm_roller54_a47_obj_00" = "roller"
+"sm_roller55_a47_obj_00" = "roller"
+"sm_roller56_a47_obj_00" = "roller"
+"sm_roller57_a47_obj_00" = "roller"
+"sm_roller58_a47_obj_00" = "roller"
+"sm_roller59_a47_obj_00" = "roller"
+"sm_roller60_a47_obj_00" = "roller"
+"sm_roller61_a47_obj_00" = "roller"
+"sm_roller62_a47_obj_00" = "roller"
+"sm_roller63_a47_obj_00" = "roller"
+"sm_roller64_a47_obj_00" = "roller"
+"sm_roller65_a47_obj_00" = "roller"
+"sm_roller66_a47_obj_00" = "roller"
+"sm_roller67_a47_obj_00" = "roller"
+"sm_roller68_a47_obj_00" = "roller"
+"sm_roller69_a47_obj_00" = "roller"
+"sm_roller70_a47_obj_00" = "roller"
+"sm_roller71_a47_obj_00" = "roller"
+"sm_roller72_a47_obj_00" = "roller"
+"sm_roller73_a47_obj_00" = "roller"
+"sm_roller74_a47_obj_00" = "roller"
+"sm_roller75_a47_obj_00" = "roller"
+"sm_roller76_a47_obj_00" = "roller"
+"sm_roller77_a47_obj_00" = "roller"
+"sm_roller78_a47_obj_00" = "roller"
+"sm_roller79_a47_obj_00" = "roller"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "T-shaped roller conveyor with three lanes meeting at a dark transfer section and tall blue corner posts."

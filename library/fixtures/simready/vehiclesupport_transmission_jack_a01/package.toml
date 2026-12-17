@@ -1,0 +1,120 @@
+id = "fixtures/simready/vehiclesupport_transmission_jack_a01"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "vehicleSupport_transmission_jack_a01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_metal_paintedRough_white_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_paintedRough_white_a01_tile_orm.png",
+  "simready_usd/Textures/t_metal_steelStainless_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_steelStainless_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_steelStainless_a01_tile_orm.png",
+  "simready_usd/Textures/t_metal_steelStainless_clean_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_steelStainless_clean_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_steelStainless_clean_a01_tile_orm.png",
+  "simready_usd/Textures/t_rubber_lined_black_a01_tile_alb.png",
+  "simready_usd/Textures/t_rubber_lined_black_a01_tile_nor.png",
+  "simready_usd/Textures/t_rubber_lined_black_a01_tile_orm.png",
+  "simready_usd/Textures/t_rubber_new_a01_tile_alb.png",
+  "simready_usd/Textures/t_rubber_new_a01_tile_nor.png",
+  "simready_usd/Textures/t_rubber_new_a01_tile_orm.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_vehicleSupport_transmission_jack_a01_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "vehicleSupport_transmission_jack_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept moving joints except as documented in joint_recovery, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/vehicleSupport_transmission_jack_a01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/vehicleSupport_transmission_jack_a01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+collision_filter_basis = "Excluded 9 non-adjacent link pairs with overlapping collision solids at the rest pose (inscribed radius > 0.1 micrometre): [[\"arm_01_obj_00\", \"arm_02_obj_00\"], [\"arm_01_obj_00\", \"piston_01_obj_00\"], [\"arm_01_obj_00\", \"riser_02_obj_00\"], [\"arm_01_obj_00\", \"topBase_01_obj_00\"], [\"arm_02_obj_00\", \"topBase_01_obj_00\"], [\"base_01_obj_00\", \"wheel_01_obj_00\"], [\"base_01_obj_00\", \"wheel_02_obj_00\"], [\"base_01_obj_00\", \"wheel_03_obj_00\"], [\"base_01_obj_00\", \"wheel_04_obj_00\"]]. Filtered parts may pass through one another when moved."
+author = "UniEnv"
+mass_kg = 35.715938456356525
+mass_basis = "Positive source masses kept. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem."
+collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
+joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
+joint_recovery = "Source mechanism is locked at its authored pose (zero mobility in cycle leverBase_01_obj_00, lever_01_obj_00, piston_02_obj_00); joints joint_lever_01_joint_00, joint_piston_02_joint_01, joint_piston_02_joint_00 replaced by fixed joints; drives removed: joint_lever_01_joint_00: PhysicsDriveAPI:angular, joint_piston_02_joint_00: PhysicsDriveAPI:linear"
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata]
+noun = "transmission jack"
+noun_aliases = ["floor jack"]
+language_annotations = ["transmission jack", "red transmission jack on casters", "low red rolling jack with sloping lift arms and a raised black platform with silver adjusters"]
+
+[metadata.part_nouns]
+"arm_01_obj_00" = "lift arm"
+"arm_02_obj_00" = "lift arm"
+"leverBase_01_obj_00" = "lever base"
+"piston_01_obj_00" = "piston"
+"riser_01_obj_00" = "riser"
+"riser_02_obj_00" = "riser"
+"rotator_01_obj_00" = "adjuster"
+"rotator_02_obj_00" = "adjuster"
+"rotator_03_obj_00" = "adjuster"
+"rotator_04_obj_00" = "adjuster"
+"slider_01_obj_00" = "slider"
+"slider_02_obj_00" = "slider"
+"slider_03_obj_00" = "slider"
+"slider_04_obj_00" = "slider"
+"support_01_obj_00" = "support"
+"support_02_obj_00" = "support"
+"topBase_01_obj_00" = "platform"
+"topBase_02_obj_00" = "platform"
+"wheelSupport_01_obj_00" = "caster"
+"wheelSupport_02_obj_00" = "caster"
+"wheelSupport_03_obj_00" = "caster"
+"wheelSupport_04_obj_00" = "caster"
+"wheel_01_obj_00" = "wheel"
+"wheel_02_obj_00" = "wheel"
+"wheel_03_obj_00" = "wheel"
+"wheel_04_obj_00" = "wheel"
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Low red rolling jack with sloping lift arms and a raised black platform with silver adjusters."

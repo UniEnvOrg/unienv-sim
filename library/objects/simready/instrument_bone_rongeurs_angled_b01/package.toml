@@ -1,0 +1,80 @@
+id = "objects/simready/instrument_bone_rongeurs_angled_b01"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "bone rongeur"
+noun_aliases = ["rongeur"]
+language_annotations = ["bone rongeur", "angled metal bone rongeur", "bone rongeur with two long ridged handles, a leaf spring and a short upturned jaw"]
+description = "Fixed parts are combined in one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "instrument_bone_rongeurs_angled_b01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_metal_glossy_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_glossy_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_glossy_a01_tile_orm.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_instrument_bone_rongeurs_angled_b01_01.usd",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "instrument_bone_rongeurs_angled_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/instrument_bone_rongeurs_angled_b01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/instrument_bone_rongeurs_angled_b01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 0.821878511138916
+mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. handleLeft_01_obj_00: 0.275805 kg pinned (authored COM and inertia); springRight_01_obj_00: 0.0059754 kg estimated (metal oriented solid 1.32787e-06 m³ at 4500 kg/m³; authored mass 0.0692563 kg rejected as implausible (implied density 52155.9 kg/m³); estimated 0.0059754 kg); springLeft_01_obj_00: 0.0060656 kg estimated (metal oriented solid 1.3479e-06 m³ at 4500 kg/m³; authored mass 0.0706365 kg rejected as implausible (implied density 52404.8 kg/m³); estimated 0.0060656 kg); jawRight_01_obj_00: 0.117472 kg pinned (authored COM and inertia); handleRight_01_obj_00: 0.30573 kg pinned (authored COM and inertia); jawLeft_01_mesh_00: 0.11083 kg estimated (1.4118534e-05 m³ summed convex pieces × bound density 7850 kg/m³ (physics_mat_m_opaque__metal__glossy_a01, minimum 0.1 g); authored mass 0.146035 kg rejected as implausible (implied density 10343.5 kg/m³); estimated 0.11083 kg)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+joint_recovery = "Source mechanism is locked at its authored pose (zero mobility in cycle handleLeft_01_obj_00, handleRight_01_obj_00, jawLeft_01_obj_00, jawRight_01_obj_00); joints joint_handleRight_01_joint_00, joint_jawLeft_01_joint_00, joint_jawRight_01_joint_00 replaced by fixed joints"
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Bone rongeur with two long ridged handles, a leaf spring and a short upturned jaw."
