@@ -9961,7 +9961,7 @@ By default there is no delay. Add one node per entity alongside its ordinary con
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.nodes</span><span class="w"> </span><span class="kn">import</span> <span class="n">CommandLatency</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="c1"># handle = embodiment.attach(world) for a bimanual robot</span>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">arm_bus</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"delay_s"</span><span class="p">:</span> <span class="mf">.011</span><span class="p">,</span> <span class="s2">"jitter"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"ticks"</span><span class="p">:</span> <span class="s2">"uniform"</span><span class="p">,</span> <span class="s2">"width"</span><span class="p">:</span> <span class="mi">2</span><span class="p">}}</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">arm_bus</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"delay_s"</span><span class="p">:</span> <span class="mf">.011</span><span class="p">,</span> <span class="s2">"jitter"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"kind"</span><span class="p">:</span> <span class="s2">"uniform"</span><span class="p">,</span> <span class="s2">"width_s"</span><span class="p">:</span> <span class="mf">.002</span><span class="p">}}</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">delay</span> <span class="o">=</span> <span class="n">CommandLatency</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">handle</span><span class="o">.</span><span class="n">entity</span><span class="p">,</span> <span class="p">{</span>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="s2">"arms.left"</span><span class="p">:</span> <span class="n">arm_bus</span><span class="p">,</span>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="s2">"arms.right"</span><span class="p">:</span> <span class="n">arm_bus</span><span class="p">,</span>
@@ -9976,28 +9976,35 @@ use canonical actuator names or zero-based actuator indices. Without an embodime
 <code>{"bus": {"actuators": ["motor_a", "motor_b"], "delay_s": .011}}</code> names an explicit
 group. An actuator selection overrides a side, which overrides a role. Conflicting
 selectors at the same level are errors. Unspecified actuators have zero delay.</p>
-<p>A uniform jitter draw is an integer in <code>[-width, +width]</code> physics ticks. The draw is
-seeded separately for each environment and group on reset and held for the episode.
-The example gives the left and right arms separate draws. A declaration for <code>arms</code>
-would share one draw across both. An overridden delay inherits the group's jitter;
-use <code>"jitter": {"ticks": "fixed"}</code> to remove it, or <code>"scope": "independent"</code> for a
-separate draw per actuator instead of the default <code>"shared"</code>. Negative realised
-delays are clipped to zero.</p>
+<p>Use seconds for jitter. On reset, each environment draws a continuous uniform
+offset between <code>-width_s</code> and <code>+width_s</code> and keeps it for the episode. In this
+example each arm has its own draw, shared by that arm's actuators. Its requested
+delay ranges from 9 to 13 ms. A declaration for <code>arms</code> would share one draw across
+both arms. Use <code>"scope": "independent"</code> for a separate draw per actuator. An
+overridden delay inherits the group's jitter; <code>"jitter": {"kind": "fixed"}</code> removes it.</p>
 <p>On MuJoCo CPU, MJWarp and MJX, local or hosted, a physics tick means one
 <code>world.step()</code> of duration <code>world.world_timestep</code>, not an internal solver substep.
-The nominal delay rounds <strong>up</strong> to whole ticks before adding jitter. Without jitter,
+Add the offset <strong>before</strong> rounding the delay up to whole ticks:
+<code>max(0, ceil((delay_s + offset) / world.world_timestep))</code>. Without jitter,
 11 ms means <strong>12 ticks</strong> at 0.98 ms (11.76 ms) or <strong>6 ticks</strong> at 2.02 ms (12.12 ms).
 During the first <code>k</code> ticks the previous target remains in force. A delay spanning
 control intervals uses a FIFO of commands plus the remaining ticks. A masked reset
 refills only the selected rows with the reset targets.
 <code>world.build_report()["command_latency"][handle.entity]</code> reports the actuator order,
 nominal ticks, requested and realised seconds, and signed errors.
-<code>max_abs_delay_error_s</code> is the largest absolute difference between realised and
+<code>min_realised_delay_s</code> and <code>max_realised_delay_s</code> are observed extrema across the
+current environments and all actuators (including undelayed ones), not theoretical
+bounds. <code>actuator_min_realised_delay_s</code> and <code>actuator_max_realised_delay_s</code> give
+one such range per actuator in the same order.</p>
+<p><code>max_abs_delay_error_s</code> is the largest absolute difference between realised and
 requested delay across environments and actuators, including tick rounding. For
 example, 11 ms at 2.02 ms per tick gives an error of 1.12 ms without jitter.
 <code>max_step_quantization_error_s</code> is a <strong>bound</strong> on the control-boundary
 approximation only: zero for native scheduling, half a control interval for the
 <code>step_quantized</code> fallback.</p>
+<p>For tick-based experiments the advanced form <code>"jitter": {"ticks": "uniform", "width": 2}</code>
+instead draws an integer from −2 through +2, added to the nominal tick count.
+Use <code>{"ticks": "fixed"}</code> for no jitter. Do not mix tick and second keys.</p>
 <p>On MJWarp and MJX the <code>SimWorld</code> interface stages each selection once per control
 interval. Validation and the FIFO still run on the host. The device compares each
 actuator's switch tick with its clock inside the CUDA graph or JIT step. Changing

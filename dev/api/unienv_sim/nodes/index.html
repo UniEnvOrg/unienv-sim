@@ -15331,7 +15331,8 @@ cameras and segmentation stay stateless. This is for a hosted
 
 
         <p>Passive node for one entity. Delay selectors are actuator names, indices or embodiment roles.</p>
-<p>Specify seconds directly, or <code>{'delay_s': .011, 'jitter': {'ticks': 'uniform', 'width': 2}}</code>.
+<p>Specify seconds directly, or <code>{'delay_s': .011, 'jitter': {'kind': 'uniform', 'width_s': .002}}</code>.
+The offset is drawn on reset, before rounding the requested delay up to ticks.
 A more specific delay inherits its group's jitter unless explicitly overridden.</p>
 
 
