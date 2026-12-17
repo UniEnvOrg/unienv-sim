@@ -176,6 +176,72 @@ def test_wrapper_is_never_rebuilt_from_ir_for_actuation(tmp_path, variant):
     _assert_unpinned(report)
 
 
+@pytest.mark.parametrize('damping,hosted', [(.2, False), (.2, True), (4., False)])
+def test_capped_drive_on_fixed_standalone_scene_base(tmp_path, damping, hosted):
+    pytest.importorskip('mujoco')
+    pytest.importorskip('unienv_sim_mujoco.spec')
+    pytest.importorskip('pxr.Usd')
+    from pxr import Usd, UsdGeom, UsdPhysics as P
+    from unienv_sim import HostConfig
+
+    path = tmp_path / 'lid.usda'
+    stage = Usd.Stage.CreateNew(str(path))
+    UsdGeom.SetStageMetersPerUnit(stage, 1.)
+    UsdGeom.SetStageUpAxis(stage, 'Z')
+    stage.SetDefaultPrim(UsdGeom.Xform.Define(stage, '/Bin').GetPrim())
+    for name, z in [('base', -.2), ('lid', .2)]:
+        body = UsdGeom.Xform.Define(stage, '/Bin/' + name).GetPrim()
+        P.RigidBodyAPI.Apply(body)
+        if name == 'base':
+            P.ArticulationRootAPI.Apply(body)
+        cube = UsdGeom.Cube.Define(stage, f'/Bin/{name}/box')
+        cube.CreateSizeAttr(.1)
+        cube.AddTranslateOp().Set((0., 0., z))
+        P.CollisionAPI.Apply(cube.GetPrim())
+    hinge = P.RevoluteJoint.Define(stage, '/Bin/hinge')
+    hinge.CreateBody0Rel().SetTargets(['/Bin/base'])
+    hinge.CreateBody1Rel().SetTargets(['/Bin/lid'])
+    hinge.CreateLowerLimitAttr(-90.)
+    hinge.CreateUpperLimitAttr(2.)
+    drive = P.DriveAPI.Apply(hinge.GetPrim(), 'angular')
+    drive.CreateStiffnessAttr(20.)
+    drive.CreateDampingAttr(damping)
+    drive.CreateMaxForceAttr(1.)
+    stage.GetRootLayer().Save()
+    asset = Asset.load(path)
+    base = asset.ir.standalone_scene_base.name
+    report = run_loaded(asset, 'mujoco', device='cpu', samples=1, host=HostConfig() if hosted else None)
+    evidence = report['evidence']
+    assert evidence['actuator_probe_pin'] == {'mode': 'fixed_scene_base', 'joint': base, 'joints': ['hinge']}
+    assert 'timestep_after_probe' in evidence and 'actuator_surrogate' not in evidence
+    assert len(evidence['actuator_probe_q']) == 1
+    if damping == 4.:
+        # Verified placement is not sufficient for a pass: this drive's
+        # response remains below resolution even on the bounded retry.
+        item, = (i for i in report['items'] if i['check'] == 'actuator_response')
+        assert item['status'] == 'unavailable' and 'below resolution' in item['detail']
+        assert 0. < abs(item['actual']) <= item['tolerance']['resolution']
+    else:
+        assert report['checks']['actuator_response'] == {'passed': 1}, report['items']
+
+
+def test_fixed_scene_coordinates_require_complete_scalar_map():
+    from dataclasses import replace
+    from unienv_sim.assets.loaded_parity import _fixed_scene_coordinates
+    from unienv_sim.state import fields as f
+    from unienv_sim.world.index import EntityIndex
+
+    ir = AssetIR('arm', 'base', tuple(map(Link, ('base', 'A', 'B'))),
+                 (Joint('a', 'revolute', 'base', 'A'), Joint('b', 'revolute', 'A', 'B')))
+    index = EntityIndex(('a', 'b'), (), (1, 0), ())
+    state = {f.JOINT_POS: np.zeros((1, 2)), f.JOINT_VEL: np.zeros((1, 2))}
+    assert _fixed_scene_coordinates(index, state, ir)
+    assert not _fixed_scene_coordinates(replace(index, joint_names=('b', 'a')), state, ir)
+    assert not _fixed_scene_coordinates(replace(index, native_joint_ids=(0, 0)), state, ir)
+    assert not _fixed_scene_coordinates(replace(index, native_joint_ids=(1, 2)), state, ir)
+    assert not _fixed_scene_coordinates(index, {**state, f.JOINT_POS: np.zeros((1, 9))}, ir)
+
+
 def test_isolated_pin_keeps_native_source_and_fails_if_it_changes(tmp_path, monkeypatch):
     pytest.importorskip('mujoco')
     pytest.importorskip('unienv_sim_mujoco.spec')

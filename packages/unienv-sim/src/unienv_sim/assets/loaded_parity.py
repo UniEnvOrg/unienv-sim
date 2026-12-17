@@ -1889,6 +1889,14 @@ def _probe_sensors(backend, ir, enabled):
                           {'type': 'contact_group', 'entity': 'asset', 'bodies': bodies}),)
 
 
+def _fixed_scene_coordinates(index, state, ir):
+    """The one-actor MuJoCo build must expose exactly the surviving scalar joints."""
+    names = tuple(j.name for j in ir.movable_joints)
+    return (bool(names) and tuple(index.joint_names) == names
+            and sorted(index.native_joint_ids) == list(range(len(names)))
+            and all(key in state and state[key].shape == (1, len(names)) for key in (f.JOINT_POS, f.JOINT_VEL)))
+
+
 def _pin_identity(world):
     """Identify the native source and dependencies actually selected for physics."""
     from ._resources import source_fingerprint
@@ -2208,7 +2216,20 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         # to the *expected* weld, not to the adapter's realized topology.
         if not free_base and a.ir.standalone_scene_base is not None and backend in (
                 'mujoco', 'mjwarp', 'mjx', 'isaaclab', 'isaaclab-newton', 'ovphysx'):
-            a.ir = a.ir.with_pinned_scene_base()
+            original = a.ir
+            a.ir = original.with_pinned_scene_base()
+            # The fixed MuJoCo build already removed this placement joint. Use
+            # that same world (not an IR surrogate) only if its loaded index
+            # proves the remaining coordinates match the expected weld.
+            if (pin and backend == 'mujoco' and asset.composition is None
+                    and _same_representation(original, _selected_ir(handle))
+                    and _fixed_scene_coordinates(world.index['asset'], state, a.ir)):
+                pin = False
+                scalar = all(j.type in SCALAR_JOINT_TYPES for j in a.ir.movable_joints)
+                a.evidence['actuator_probe_pin'] = {
+                    'mode': 'fixed_scene_base', 'joint': original.scene_base,
+                    'joints': list(world.index['asset'].joint_names),
+                }
         from ._probe_configurations import _blocks_collision_reference, _canonical_source_losses
 
         # The reference itself may already be inexact before backend selection.
