@@ -10,6 +10,7 @@ from importlib import metadata, resources
 
 from ..assets.source_selection import consumer_keys
 from ..plugins._metadata import installed_version
+from ..plugins.upstream import satisfies
 
 
 @lru_cache(maxsize=None)
@@ -97,7 +98,7 @@ def check_versions(spec):
     mismatches = []
     for distro, expected in schema["versions"].items():
         actual = installed_version(distro, source=metadata.version) or "not installed"
-        if actual != expected:
+        if not satisfies(actual, expected):
             mismatches.append(f"{distro}: schema {expected}, installed {actual}")
     if mismatches:
         warnings.warn(f"{spec.name}: native options schema version mismatch ({'; '.join(mismatches)}); "
@@ -109,7 +110,7 @@ def validate_sections(role, sections):
         raise ValueError(f"{role}.backends must map section names to option objects")
 
 
-def resolve(spec, role, sections, *, variant=None, overrides=None, inactive_groups=()):
+def resolve(spec, role, sections, *, variant=None, overrides=None, inactive_groups=(), check_requirements=True):
     """Resolve from least to most specific in groups; never omit a matched field silently."""
     validate_sections(role, sections)
     keys = consumer_keys(spec.name, role, spec.families, variant)
@@ -148,12 +149,18 @@ def resolve(spec, role, sections, *, variant=None, overrides=None, inactive_grou
             path = _where(spec.name, group, field)
             if field not in fields:
                 raise ValueError(f"{path} from {origins[group, field]!r}: unknown or unsupported field")
-            values[field] = validate(value, fields[field], path)
+            rule = fields[field]
+            if check_requirements:
+                for distro, requirement in rule.get("requires", {}).items():
+                    actual = installed_version(distro, source=metadata.version)
+                    if actual is None or not satisfies(actual, requirement):
+                        raise ValueError(f"{path}: requires {distro}{requirement}, installed {actual or 'none'}")
+            values[field] = validate(value, rule, path)
     effective_sections = set(origins.values())
     return result, {name: ("applied" if name in effective_sections else "not applied") for name in sections}
 
 
-def physics_options(spec, sections, options):
+def physics_options(spec, sections, options, *, check_requirements=True):
     """Normalize the constructor shorthand to the same groups as authored physics options."""
     _, groups = schema_fields(spec, "physics")
     overrides = {key: value for key, value in options.items() if key in groups}
@@ -163,7 +170,8 @@ def physics_options(spec, sections, options):
         raise ValueError(f"{_where(spec.name, 'adapter')}: expected an object")
     if adapter or explicit_adapter:
         overrides["adapter"] = {**adapter, **explicit_adapter}
-    resolved, dispositions = resolve(spec, "physics", sections, overrides=overrides)
+    resolved, dispositions = resolve(spec, "physics", sections, overrides=overrides,
+                                     check_requirements=check_requirements)
     # Backend constructors consume their own adapter keys plus native groups.
     adapter = resolved.pop("adapter", {})
     return {**adapter, **resolved}, overrides, dispositions
@@ -188,13 +196,14 @@ def json_value(value):
     return str(value)
 
 
-def render_groups(spec, sections, variants):
+def render_groups(spec, sections, variants, *, check_requirements=True):
     """Resolve the engine's groups plus shared render settings per variant."""
     available = set(spec.render.capabilities.renderers)
     result, dispositions = {}, {}
     for variant in sorted(variants):
         result[variant], dispositions[variant] = resolve(
-            spec, "render", sections, variant=variant, inactive_groups=available - {variant})
+            spec, "render", sections, variant=variant, inactive_groups=available - {variant},
+            check_requirements=check_requirements)
     return result, dispositions
 
 

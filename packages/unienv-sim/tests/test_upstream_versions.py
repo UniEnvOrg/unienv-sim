@@ -23,7 +23,7 @@ def test_version_report_normalizes_versions_and_skips_missing_optional_packages(
     rows = upstream.version_report(spec)
     assert rows["demo"]["installed"] == {"checked": "1.4", "changed": "1.9", "optional": None}
     assert upstream.version_warnings(rows) == [
-        "demo: capabilities verified with changed 2.0, installed 1.9; run the parity rescan per docs/backends/upstream/demo.yaml"]
+        "demo: changed verified range 2.0, installed 1.9; run the parity rescan per docs/backends/upstream/demo.yaml"]
 
 
 def test_build_report_includes_active_local_physics_and_split_render_specs(monkeypatch):
@@ -40,7 +40,7 @@ def test_build_report_includes_active_local_physics_and_split_render_specs(monke
         report = json.loads(json.dumps(world.build_report()))
         assert set(report["upstream_versions"]) == {"reference", "reference-camera"}
         assert len(report["warnings"]) == 2
-        assert "renderer-lib 1, installed 2" in report["warnings"][1]
+        assert "renderer-lib verified range 1, installed 2" in report["warnings"][1]
     finally:
         world.close()
 
@@ -60,3 +60,19 @@ def test_hosted_world_uses_host_distribution_metadata(monkeypatch):
         assert "mujoco" in row["verified_with"]
     finally:
         world.close()
+
+
+@pytest.mark.parametrize(("installed", "spec", "matches"), [
+    ("4.1", "4.1.0", True), ("4.2", "4.1.0", False),
+    ("4.2.1", ">=4.1.0,<4.3", True), ("4.3", ">=4.1.0,<4.3", False),
+    ("vendor-build", "vendor-build", True), ("vendor-build", ">=4.1", False),
+])
+def test_satisfies(installed, spec, matches):
+    assert upstream.satisfies(installed, spec) is matches
+
+
+def test_hosted_range_advisory():
+    spec = BackendSpec("demo", {}, verified_with={"lib": ">=1,<2"})
+    assert not upstream.version_warnings(upstream.version_report(spec, ["lib==1.9"]))
+    assert "verified range >=1,<2, installed 2" in upstream.version_warnings(
+        upstream.version_report(spec, ["lib==2"]))[0]

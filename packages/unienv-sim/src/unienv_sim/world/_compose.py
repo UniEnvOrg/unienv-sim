@@ -60,7 +60,8 @@ def _select_physics_spec(spec, options):
 def _select_scene_physics_spec(spec, physics, options):
     if spec.physics.select_capabilities is None:
         return spec
-    resolved, _, _ = physics_options(spec, _group_physics_options(physics.backends), options)
+    # Placement isn't known yet. Only the simulator process can check installed versions.
+    resolved, _, _ = physics_options(spec, _group_physics_options(physics.backends), options, check_requirements=False)
     return _select_physics_spec(spec, resolved)
 
 
@@ -287,16 +288,20 @@ def _render_host(name, physics, hosts):
     return hosts.physics if host is None and name == physics else host
 
 
-def _plan_options(scene, spec, render, options):
+def _plan_options(scene, spec, render, options, hosts):
     render_specs, variants = render.specs, render.variants
     physics_backends = _group_physics_options(scene.physics.backends)
     if physics_backends is not scene.physics.backends:
         scene = replace(scene, physics=replace(scene.physics, backends=physics_backends))
-    merged, option_overrides, physics_sections = physics_options(spec, physics_backends, options)
+    # Hosted roles resolve again on the endpoint against the host's distributions.
+    merged, option_overrides, physics_sections = physics_options(
+        spec, physics_backends, options, check_requirements=hosts.physics is None)
     validate_sections("render", scene.render.backends)
     native_render, render_sections = {}, {}
     for name, rs in render_specs.items():
-        requested, dispositions = resolve_native_render(rs, scene.render.backends, (v for b, v in variants if b == name))
+        requested, dispositions = resolve_native_render(
+            rs, scene.render.backends, (v for b, v in variants if b == name),
+            check_requirements=_render_host(name, spec.name, hosts) is None)
         native_render.update({(name, variant): values for variant, values in requested.items()})
         render_sections.update({(name, variant): row for variant, row in dispositions.items()})
     return scene, _Options(merged, option_overrides, physics_sections, render_sections, native_render)
@@ -485,7 +490,7 @@ def _compose_validated(scene, *, spec, discovered, placement, num_envs, device, 
         raise ValueError(f"render_options names unknown renderer backends: {sorted(unknown)}")
     render = _resolve_lighting(scene, placement.default_render, specs, caps, routes, discovered, num_envs, render_options)
     hosts = _resolve_hosts(placement, spec, render)
-    scene, options = _plan_options(scene, spec, render, options)
+    scene, options = _plan_options(scene, spec, render, options, hosts)
     authored = scene
     scene, assets = _plan_assets(scene, spec, render, hosts, device, ledger, simulate=simulate)
     if simulate:

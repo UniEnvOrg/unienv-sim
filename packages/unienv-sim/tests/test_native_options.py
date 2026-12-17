@@ -195,3 +195,28 @@ def test_effective_native_options_returns_only_published_or_transport_evidence()
     assert effective_native_options(adapter) == {"physics": {"pair": [1, 2]}}
     adapter.read_native_options = lambda: {"render": {"gpu": 0}}
     assert effective_native_options(adapter) == {"render": {"gpu": 0}}
+
+
+def test_native_option_range_is_checked_only_for_selected_fields(declared, monkeypatch):
+    import warnings
+    from unienv_sim.world import native_options
+
+    spec = declared['mujoco']
+    schema = {'versions': {'lib': '>=4.1,<4.3'}, 'physics': {'option': {
+        'old': {'type': 'integer', 'requires': {'lib': '<4.2'}},
+    }}}
+    monkeypatch.setattr(native_options, 'read_schema', lambda _: schema)
+    monkeypatch.setattr(native_options.metadata, 'version', lambda _: '4.2.0')
+    with warnings.catch_warnings():
+        warnings.simplefilter('error')
+        check_versions(spec)
+    section = {'option': {'old': 3}}
+    assert resolve(spec, 'physics', {'other': section})[0] == {}
+    with pytest.raises(ValueError, match=r'option.old.*requires lib<4.2.*installed 4.2.0'):
+        resolve(spec, 'physics', {'mujoco': section})
+    # Hosted client still enforces value types without consulting its own simulator version.
+    assert resolve(spec, 'physics', {}, overrides=section, check_requirements=False)[0] == section
+    with pytest.raises(ValueError, match='expected integer'):
+        resolve(spec, 'physics', {}, overrides={'option': {'old': 'bad'}}, check_requirements=False)
+    monkeypatch.setattr(native_options.metadata, 'version', lambda _: '4.1.1')
+    assert resolve(spec, 'physics', {}, overrides=section)[0] == section
