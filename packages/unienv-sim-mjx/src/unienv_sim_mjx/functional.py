@@ -121,6 +121,7 @@ class MjxFuncWorld(FuncWorld):
         # Compile per topology, not per call. When traced inside a larger policy these
         # calls are still JAX primitives and can be optimized with the enclosing scan.
         self._advance = jax.jit(self._advance)
+        self._scheduled_tick = jax.jit(self._scheduled_tick, static_argnames=("controls",))
         self._command_tick = jax.jit(self._command_tick, static_argnames=("controls", "fields"))
         self._write = jax.jit(self._write)
         self._read = jax.jit(self._read, static_argnames=("keys",))
@@ -196,6 +197,19 @@ class MjxFuncWorld(FuncWorld):
                 state = self._set_targets(state, entity, kind, values, ids, mask)
         state = self._advance(state)
         return state, self._read(state, fields)
+
+    def _scheduled_tick(self, state, controls, commands, tick, ticks):
+        # Keep the counter, limits and switches dynamic. Only the actuator
+        # selection participates in the JIT key, just as in _command_tick.
+        for (entity, kind, ids), (values, k) in zip(controls, commands):
+            state = self._set_targets(state, entity, kind, values, ids, None, tick >= k)
+        state = self._advance(state)
+        tick = tick + 1
+        # A boundary command belongs to the next solve, but is observable
+        # immediately after the last solve of this interval.
+        for (entity, kind, ids), (values, k) in zip(controls, commands):
+            state = self._set_targets(state, entity, kind, values, ids, None, (tick == ticks) & (k == ticks))
+        return state, tick
 
     def _advance(self, state):
         def advance(params, data):
@@ -429,15 +443,19 @@ class MjxFuncWorld(FuncWorld):
         mask = self._mask(mask)
         return self._set_targets(state, entity, kind, values, tuple(ids), mask) if len(ids) else state
 
-    def _set_targets(self, state, entity, kind, values, actuator_ids, mask):
+    def _set_targets(self, state, entity, kind, values, actuator_ids, mask, columns=None):
         p, ids = self.actuator_indices(entity, kind, actuator_ids)
         if not p.present:
             targets = state.inactive[p.entity][f.ACTUATOR_TARGET_FIELDS[kind]]
+            if columns is not None:
+                values = jnp.where(columns, values, targets[:, ids])
             return self.write_state(state, {entity: {f.ACTUATOR_TARGET_FIELDS[kind]: targets.at[:, ids].set(values)}}, mask)
         aid, scale = np.asarray([p.control[i] for i in ids]).T
         aid = aid.astype(np.int32)
         ctrl = state.data.ctrl
         values = values * scale
+        if columns is not None:
+            values = jnp.where(columns, values, ctrl[:, aid])
         if mask is not None:
             values = select_rows(ctrl[:, aid], values, mask)
         return state._replace(data=state.data.replace(ctrl=ctrl.at[:, aid].set(values)))

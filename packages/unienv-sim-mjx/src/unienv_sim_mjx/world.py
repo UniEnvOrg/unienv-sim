@@ -449,7 +449,21 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
 
     def step(self):
         self._cached = self._contact_cache = None
-        return FuncWorldBasedWorld.step(self)
+        self._staging_ticks = 0
+        schedule = self._target_schedule
+        if schedule is None:
+            return FuncWorldBasedWorld.step(self)
+        if schedule.device_state is None:
+            self.func_world._prepare_warp_capture()
+            controls = tuple(control for control, _, _ in schedule.pending)
+            commands = tuple((value.astype(self._dtype), k.astype(np.int32)) for _, value, k in schedule.pending)
+            inputs = (commands, np.int32(0), np.int32(schedule.ticks))
+            schedule.device_state = controls, jax.device_put(inputs, self.device)
+        controls, (commands, tick, ticks) = schedule.device_state
+        self.world_state, tick = self.func_world._scheduled_tick(
+            self._require_state(), controls, commands, tick, ticks)
+        schedule.device_state = controls, (commands, tick, ticks)
+        return self.world_timestep
 
     def step_with_targets(self, commands, *, mask=None, fields=()):
         """Low-overhead physics tick with packed targets and full-batch observations.
@@ -458,6 +472,9 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         must match the mask; numeric contents are trusted. This is a physics method:
         it does not run environment nodes or recorder hooks.
         """
+        if self._target_schedule is not None:
+            raise RuntimeError("Use step(), not step_with_targets(), with staged targets")
+        self._staging_ticks = 0
         rows = self._row_ids(mask)
         fields = tuple(tuple(field) for field in fields)
         for entity, key in fields:

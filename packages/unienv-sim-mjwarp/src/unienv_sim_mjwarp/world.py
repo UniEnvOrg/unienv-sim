@@ -67,6 +67,7 @@ from unienv_sim_mujoco.world_hooks import FamilyWorldMixin
 from . import kernels
 from ._parts import WarpFlex, WarpPart
 from ._pid import physics_speed
+from ._schedule import ScheduledStep
 from .components import (
     BATCHED_CONSTANTS,
     PROPERTY_FIELDS,
@@ -130,6 +131,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._spec = self._model = self._data = None
         self._graphs = {}
         self._target_metadata = {}
+        self._scheduled_step = None
         self._contexts = {}
         self._debug_checks = False
         if self._render_only:
@@ -158,6 +160,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._contexts.clear()
         self._graphs.clear()
         self._target_metadata.clear()
+        self._scheduled_step = None
         self._cached = None
         self._model = self._data = self._host = None
         self._view = {}
@@ -476,17 +479,34 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
     bind_tactile_reader = tactile
 
+    def _scheduled_graph(self, schedule):
+        if schedule.device_state is None:
+            controls = tuple(control for control, _, _ in schedule.pending)
+            if self._scheduled_step is None or self._scheduled_step.controls != controls:
+                start = time.perf_counter()
+                with self._cuda():
+                    self._scheduled_step = ScheduledStep(self, controls)
+                self.graph_capture_seconds += time.perf_counter() - start
+            self._scheduled_step.upload(schedule)
+            schedule.device_state = self._scheduled_step
+        return schedule.device_state.graph
+
     def step(self):
+        self._staging_ticks = 0
         if self._native_sensor_rows_dirty:
             self._native_sensor_rows.zero_()
             self._native_sensor_rows_dirty = False
-        if "step" not in self._graphs:
-            # CUDA capture records launches without executing them. Launch the
-            # recorded graph exactly once below, as with eager capture.
-            start = time.perf_counter()
-            self._graphs["step"] = self._capture(self._step_graph)
-            self.graph_capture_seconds += time.perf_counter() - start
-        self._launch(self._graphs["step"])
+        if self._target_schedule is not None:
+            graph = self._scheduled_graph(self._target_schedule)
+        else:
+            if "step" not in self._graphs:
+                # CUDA capture records launches without executing them. Launch the
+                # recorded graph exactly once below, as with eager capture.
+                start = time.perf_counter()
+                self._graphs["step"] = self._capture(self._step_graph)
+                self.graph_capture_seconds += time.perf_counter() - start
+            graph = self._graphs["step"]
+        self._launch(graph)
         self._invalidate_render_transforms()
         self._cached = None
         return self.world_timestep
@@ -940,8 +960,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._invalidate_render_transforms()
         self._cached = None
 
-    def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind, values: torch.Tensor | np.ndarray,
-                             actuator_ids: Sequence[int] | None = None, mask: torch.Tensor | np.ndarray | None = None) -> None:
+    def _target_plan(self, entity, kind, actuator_ids):
         if kind not in f.ACTUATOR_TARGET_FIELDS:
             raise ValueError(f"mjwarp: unknown actuator kind {kind!r}")
         key = entity, kind, None if actuator_ids is None else tuple(actuator_ids)
@@ -961,7 +980,11 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             if len(self._target_metadata) >= 256:
                 self._target_metadata.clear()
             self._target_metadata[key] = plan
-        count, idx, parts = plan
+        return plan
+
+    def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind, values: torch.Tensor | np.ndarray,
+                             actuator_ids: Sequence[int] | None = None, mask: torch.Tensor | np.ndarray | None = None) -> None:
+        count, idx, parts = self._target_plan(entity, kind, actuator_ids)
         rows = self._rows(mask)
         n = self.batch_size if mask is None else len(rows)
         value = self._tensor(values, torch.float32)

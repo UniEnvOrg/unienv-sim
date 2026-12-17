@@ -37,14 +37,22 @@ use `"jitter": {"ticks": "fixed"}` to remove it, or `"scope": "independent"` for
 separate draw per actuator instead of the default `"shared"`. Negative realised
 delays are clipped to zero.
 
-On MuJoCo CPU, local or hosted, a physics tick means one `world.step()` of duration
-`world.world_timestep`, not an internal solver substep. The nominal delay rounds **up**
-to whole ticks before adding jitter. Without jitter, 11 ms means **12 ticks** at 0.98 ms
-(11.76 ms) or **6 ticks** at 2.02 ms (12.12 ms). During the first `k` ticks the previous
-target remains in force. A delay spanning control intervals uses a FIFO of commands
-plus the remaining ticks. A masked reset refills only the selected rows with the
-reset targets. `world.build_report()["command_latency"][handle.entity]` reports the
-actuator order, nominal ticks, requested and realised seconds, and signed errors.
+On MuJoCo CPU, MJWarp and MJX, local or hosted, a physics tick means one
+`world.step()` of duration `world.world_timestep`, not an internal solver substep.
+The nominal delay rounds **up** to whole ticks before adding jitter. Without jitter,
+11 ms means **12 ticks** at 0.98 ms (11.76 ms) or **6 ticks** at 2.02 ms (12.12 ms).
+During the first `k` ticks the previous target remains in force. A delay spanning
+control intervals uses a FIFO of commands plus the remaining ticks. A masked reset
+refills only the selected rows with the reset targets.
+`world.build_report()["command_latency"][handle.entity]` reports the actuator order,
+nominal ticks, requested and realised seconds, and signed errors.
+
+On MJWarp and MJX the `SimWorld` interface stages each selection once per control
+interval. Validation and the FIFO still run on the host. The device compares each
+actuator's switch tick with its clock inside the CUDA graph or JIT step. Changing
+only delays, targets or interval length does not recapture or retrace the step.
+A switch at the interval boundary updates the target after the last solve. This
+scheduling API is not part of MJX's separate pure functional rollout interface.
 
 A backend without `tick_scheduled_targets` rejects nonzero latency by default. To allow
 an approximation pass `fallback_policy={"*": {"actuator.command_latency": ["step_quantized"]}}`

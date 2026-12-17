@@ -703,3 +703,25 @@ def test_ray_texture_decode_is_isolated_and_idempotent(tmp_path):
     np.testing.assert_array_equal(ray.tex_data[start:], before[start:])
     assert _ray_texture_model(ray) is ray
     np.testing.assert_array_equal(_ray_texture_model(original).tex_data, ray.tex_data)
+
+
+@needs_gpu
+def test_scheduled_targets_reuse_graph(monkeypatch):
+    from unienv_sim.conformance.helpers import check_target_schedule
+
+    with torch.cuda.stream(torch.cuda.Stream()):
+        world = initialize(make_world(arm_scene(), physics='mjwarp', num_envs=2,
+                                      options={'adapter': {'substeps': 2}}))
+        try:
+            captures = []
+            original = world._capture
+
+            def capture(fn):
+                captures.append(fn)
+                return original(fn)
+
+            monkeypatch.setattr(world._composed_world, '_capture', capture)
+            check_target_schedule(world)
+            assert len(captures) == 1  # ordinary step graph already exists
+        finally:
+            world.close()

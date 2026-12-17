@@ -34,7 +34,8 @@ BACKEND = BackendSpec(
     "mjx", {kind: ">=1,<2" for kind in ("World", "Contact", "BodyProperties", "Deformables")},
     physics=PhysicsRole(
         "unienv_sim_mjx.world:MjxWorld",
-        PhysicsCapabilities(contact_partner_filter=True, actuator_kinds=frozenset({"position", "velocity", "effort"}),
+        PhysicsCapabilities(contact_partner_filter=True, tick_scheduled_targets=True,
+                            actuator_kinds=frozenset({"position", "velocity", "effort"}),
                             tendon_kinds=frozenset({"fixed"}), loop_closure_kinds=frozenset({"point", "weld"}),
                             native_checkpoint=True, derived_sensors=frozenset((*_NATIVE_SENSORS, "Tactile", "JointForce")),
                             joint_force_quantities=frozenset({"smooth", "constraint"}), devices=("cpu", "cuda"), slot_modes=frozenset({"reload"}),

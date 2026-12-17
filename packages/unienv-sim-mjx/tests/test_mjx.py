@@ -862,3 +862,29 @@ def test_active_contacts_exclude_capstan_friction(monkeypatch):
     rows['efc_J'][0, -1] = 0  # padding
     monkeypatch.setattr(_upstream, 'data_field', lambda data, key: data[key])
     assert _upstream.audit_active_contacts(rows)['active_contacts'] == 3
+
+
+@pytest.mark.parametrize('impl', ['jax', 'warp'])
+def test_scheduled_targets_reuse_trace(monkeypatch, impl):
+    from functools import wraps
+    from unienv_sim.conformance.helpers import check_target_schedule
+    from unienv_sim_mjx.functional import MjxFuncWorld
+
+    if impl == 'warp':
+        _require_mjx_warp()
+    traces = []
+    tick = MjxFuncWorld._scheduled_tick
+
+    @wraps(tick)
+    def trace(self, state, controls, *args):
+        traces.append(controls)
+        return tick(self, state, controls, *args)
+
+    monkeypatch.setattr(MjxFuncWorld, '_scheduled_tick', trace)
+    world = initialize(make_world(arm_scene(), physics='mjx', num_envs=2,
+                                  options={'adapter': {'impl': impl, 'substeps': 2}}))
+    try:
+        check_target_schedule(world)
+        assert len(traces) == 1
+    finally:
+        world.close()

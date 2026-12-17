@@ -94,3 +94,26 @@ def pack_camera(rgb: wp.array2d[wp.uint32], depth: wp.array2d[float], seg: wp.ar
             gid = obj[0] + ngeom if obj[1] == flex_type else obj[0]
             label = labels[gid]
         out_seg[i, y, x] = label
+
+
+@wp.kernel
+def advance_clock(clock: wp.array[wp.int64]):
+    clock[0] = clock[0] + wp.int64(1)
+
+
+@wp.kernel
+def switch_targets(boundary: bool, clock: wp.array[wp.int64], alias: bool, present: bool,
+                   target: wp.array2d[float], switch: wp.array2d[wp.int64], idx: wp.array[wp.int64],
+                   active: wp.array[bool], cache: wp.array2d[float], aid: wp.array[wp.int64],
+                   scale: wp.array[float], ctrl: wp.array2d[float]):
+    row, i = wp.tid()
+    if alias and not active[row]:
+        return
+    # The second launch publishes k == ticks only after the last solve.
+    if boundary and (clock[0] != clock[1] or switch[row, i] != clock[1]):
+        return
+    if clock[0] >= switch[row, i]:
+        value = target[row, i]
+        cache[row, idx[i]] = value
+        if present:
+            ctrl[row, aid[i]] = wp.where(active[row], value * scale[i], 0.0)

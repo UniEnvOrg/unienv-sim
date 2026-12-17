@@ -19,7 +19,8 @@ from unienv_sim.nodes import ForceTorqueNode, IMUNode, JointTorqueNode, RangeNod
 from .scenes import asset
 
 __all__ = ("ARM", "CASES", "G", "MASS", "ReachTask", "lighting_camera", "mechanism", "projection_scene", "sensor_case",
-           "physics_for_render", "renderer_for_pairing", "solid_texture", "gaussian_ply_header", "write_gaussian_ply")
+           "check_target_schedule", "physics_for_render", "renderer_for_pairing", "solid_texture",
+           "gaussian_ply_header", "write_gaussian_ply")
 
 
 def projection_scene(variant, outputs):
@@ -158,3 +159,39 @@ def write_gaussian_ply(path, columns, vertices):
     with path.open("wb") as stream:
         stream.write(gaussian_ply_header(columns, len(vertices), binary=True).encode())
         vertices.tofile(stream)
+
+
+def check_target_schedule(world):
+    """Compare device-side staggered switches with explicit writes on the two-link arm."""
+    from .scenes import assert_close, assert_equal, host
+    from unienv_sim.state import fields as f
+
+    assert world.capabilities.tick_scheduled_targets
+    initial = np.array([[.1, -.1], [.2, -.2]], np.float32)
+    # Change delays, values and interval length, but not the graph layout.
+    intervals = [(4, np.array([[0, 4], [2, 1]]), -initial), (3, np.array([[3, 2], [0, 1]]), 2 * initial)]
+    world.reset()
+    world.set_actuator_targets('arm', 'position', initial)
+    old = initial
+    for ticks, switch, values in intervals:
+        with world.control_interval(ticks, ticks * world.world_timestep):
+            # Reverse columns. The elbow drive also has non-unit gear.
+            world.stage_targets(('arm', 'position', (1, 0)), values[:, ::-1], switch_tick=switch[:, ::-1])
+            for i in range(ticks):
+                world.step()
+                applied = switch <= (ticks if i + 1 == ticks else i)
+                assert_equal(world.state()['arm'][f.ACTUATOR_TARGET_POS], np.where(applied, values, old))
+        old = values
+    world.step()  # normal graph must keep the final boundary command
+    expected = host(world.state()['arm'][f.JOINT_VEL]).copy()
+
+    world.reset()
+    old = initial
+    for ticks, switch, values in intervals:
+        for i in range(ticks):
+            world.set_actuator_targets('arm', 'position', np.where(switch <= i, values, old))
+            world.step()
+        old = values
+    world.set_actuator_targets('arm', 'position', old)
+    world.step()
+    assert_close(world.state()['arm'][f.JOINT_VEL], expected, atol=1e-6)

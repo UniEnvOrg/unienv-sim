@@ -29,6 +29,7 @@ class TargetSchedule:
     def __init__(self, ticks):
         self.ticks = ticks
         self.tick = 0
+        self.device_state = None  # optional backend-owned state, scoped to this interval
         self.pending = []
         self._claimed = set()
         self.events = {}
