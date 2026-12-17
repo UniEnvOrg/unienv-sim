@@ -74,5 +74,5 @@ BACKEND = BackendSpec(
     native_options_schema="unienv_sim_mujoco:native_options_mujoco.json",
     parity_rule_tables=("unienv_sim_mujoco._validate:rules",),
     families=("mujoco",), native_handle="MjSpec before compilation; (MjModel, tuple[MjData, ...]) afterwards",
-    verified_with={"mujoco": "4.1.0"},
+    verified_with={"mujoco": ">=4.1.0,<4.3"},
 )

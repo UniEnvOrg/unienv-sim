@@ -5,25 +5,28 @@ from functools import lru_cache
 from importlib.metadata import PackageNotFoundError, version
 
 from unienv_sim.errors import UnienvSimError
+from unienv_sim.plugins.upstream import satisfies
+
+_LAYOUT = ">=4.1.0,<4.3"
 
 
 @lru_cache(maxsize=1)
 def _supported_data_layout():
     try:
-        return version("mujoco-mjx") == "4.1.0"
+        return satisfies(version("mujoco-mjx"), _LAYOUT)
     except PackageNotFoundError:
         return False
 
 
 def derived_data(data, key):
-    """Read the 4.1.0 migration path named by MJX's own deprecation warning.
+    """Read the migration path named by MJX's own deprecation warning.
 
     No Warp contact layout is used here. MJX does not publish replacements
     for the JAX contact enumeration and tendon Jacobian, or postconstraint
     reaction wrenches. Fail closed on any other wheel or layout.
     """
     if not _supported_data_layout():
-        raise UnienvSimError("mjx: derived data layout is verified only for mujoco-mjx 4.1.0")
+        raise UnienvSimError(f"mjx: derived data layout is verified only for mujoco-mjx {_LAYOUT}")
     if key not in {"contact", "cinert", "cfrc_int", "efc_J", "efc_force", "efc_type", "efc_D", "efc_pos", "efc_frictionloss", "ten_J"}:
         raise UnienvSimError(f"mjx: no verified accessor for derived field {key!r}")
     if key != "cfrc_int" and data.impl.value != "jax":
@@ -31,7 +34,7 @@ def derived_data(data, key):
     try:
         return getattr(data._impl, key)
     except AttributeError as exc:
-        raise UnienvSimError(f"mjx: 4.1.0 no longer exposes the verified derived field {key!r}") from exc
+        raise UnienvSimError(f"mjx: engine no longer exposes the verified derived field {key!r}") from exc
 
 
 def data_field(data, key):
@@ -124,7 +127,8 @@ def audit_active_contacts(data):
             or not np.isfinite(jacobian).all()):
         return None
     first_contact = int(mjtConstraint.mjCNSTR_CONTACT_FRICTIONLESS)
-    mask = (kinds >= first_contact) & np.any(jacobian != 0, axis=-1)
+    last_contact = int(mjtConstraint.mjCNSTR_CONTACT_ELLIPTIC)
+    mask = (kinds >= first_contact) & (kinds <= last_contact) & np.any(jacobian != 0, axis=-1)
     return {'engine': 'mjx', 'active_contacts': int(np.count_nonzero(mask)), 'unit': 'constraint_rows'}
 
 
@@ -141,7 +145,7 @@ def checkpoint_solver_fields(data, *, position=False, wrench=False, friction=Tru
 
 def restore_checkpoint_solver_fields(data, fields):
     # Data.tree_replace is the public PyTree helper. The paths into the JAX
-    # implementation payload are specific to the pinned mujoco-mjx 4.1.0.
+    # implementation payload are specific to the verified mujoco-mjx range.
     updates = {f"_impl.{name}": value for name, value in fields.items() if name != "contact"}
     updates.update((f"_impl.contact.{name}", value) for name, value in fields["contact"].items())
     return data.tree_replace(updates)

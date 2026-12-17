@@ -38,7 +38,7 @@ def validate_spatial_tendons(model: mj.MjModel) -> None:
             continue
         name = model.tendon(int(i)).name or f"#{i}"
         raise unsupported(SPATIAL_TENDON_RULES, "physics.mjwarp.spatial_tendon.unsupported", f"tendon/{name}",
-                          f"Standalone MuJoCo Warp 4.1.0 does not support {feature} in tendon {name!r}; "
+                          f"Standalone MuJoCo Warp adapter does not support {feature} in tendon {name!r}; "
                           "use MuJoCo or MJX for physics.", consumer="mjwarp:physics", role="physics")
 
 

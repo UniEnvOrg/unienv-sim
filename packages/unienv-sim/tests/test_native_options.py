@@ -220,3 +220,28 @@ def test_native_option_range_is_checked_only_for_selected_fields(declared, monke
         resolve(spec, 'physics', {}, overrides={'option': {'old': 'bad'}}, check_requirements=False)
     monkeypatch.setattr(native_options.metadata, 'version', lambda _: '4.1.1')
     assert resolve(spec, 'physics', {}, overrides=section)[0] == section
+
+
+@pytest.mark.parametrize('backend', ['mujoco', 'mjwarp', 'mjx'])
+def test_mujoco_range_keeps_floor_options(declared, backend, monkeypatch):
+    from unienv_sim.world import native_options
+
+    spec = declared[backend]
+    schema = read_schema(spec.native_options_schema)
+    assert all(spec.verified_with[key] == value for key, value in schema['versions'].items())
+    flags = schema['physics']['option']['enableflags']['items']['enum']
+    assert 'primalnoslip' not in flags
+    if backend == 'mjwarp':
+        assert not {'ipc', 'speculative'}.intersection(flags)
+        for key in ('disableactuator', 'fricmix', 'solmix'):
+            assert schema['physics']['option'][key]['unsupported']
+    sections = {backend: {'option': {'sdf_initpoints': 8}}}
+    if backend == 'mjx':
+        with pytest.raises(ValueError, match='does not consume'):
+            resolve(spec, 'physics', sections)
+        return
+    monkeypatch.setattr(native_options.metadata, 'version', lambda _: '4.1.2')
+    assert resolve(spec, 'physics', sections)[0]['option']['sdf_initpoints'] == 8
+    monkeypatch.setattr(native_options.metadata, 'version', lambda _: '4.2.0')
+    with pytest.raises(ValueError, match='sdf_initpoints: requires mujoco<4.2'):
+        resolve(spec, 'physics', sections)

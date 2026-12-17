@@ -64,3 +64,13 @@ def test_lookup_failure_is_advisory_and_preserves_other_updates(monkeypatch):
         "demo: online 1 → 2",
     ]
     assert releases.release_check_lines({}) == []
+
+
+def test_rescan_only_when_upstream_passes_the_range_top(monkeypatch):
+    monkeypatch.setattr(releases, '_latest_pypi', lambda *_: Version('4.3'))
+    accepted = ('>=4.3,<4.4', '>=4.1,<=4.3', '>=5', '!=4.3', '==4.3.*', '~=4.2')
+    for specifier in accepted:
+        assert not releases.release_check_lines({'demo': {'mujoco': specifier}})
+    for specifier in ('>=4.1.0,<4.3', '==4.2.*', '~=4.2.0', '4.2.0'):
+        assert releases.release_check_lines({'demo': {'mujoco': specifier}}) == [
+            f'demo: mujoco {specifier} → 4.3; new release → rescan docs/backends/upstream/demo.yaml']

@@ -1,7 +1,8 @@
 """Import the Warp runtime after selecting MuJoCo's default GL loader."""
 
-from unienv_sim_mujoco.family_spec import default_gl
+from unienv_sim_mujoco.family_spec import default_gl, require_matching_minor
 
+require_matching_minor("mujoco-warp")
 default_gl()  # mujoco_warp itself imports mujoco
 
 import mujoco_warp as mjw  # noqa: E402

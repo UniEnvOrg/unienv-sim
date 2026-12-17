@@ -257,6 +257,9 @@
         "description": "MuJoCo mjOption.sdf_initpoints; see the MuJoCo XML option reference.",
         "minimum": 0,
         "needs_rebuild": true,
+        "requires": {
+          "mujoco": "<4.2"
+        },
         "type": "integer"
       },
       "sdf_iterations": {
@@ -333,7 +336,6 @@
     }
   },
   "physics_adapter_keys": [
-    "runtime_body_properties",
     "cone",
     "debug_checks",
     "defer_step_graph",
@@ -346,12 +348,13 @@
     "njmax",
     "njmax_nnz",
     "overflow",
+    "runtime_body_properties",
     "substeps",
     "timestep"
   ],
   "schema_version": 1,
   "versions": {
-    "mujoco": "4.1.0",
-    "mujoco-warp": "4.1.0"
+    "mujoco": ">=4.1.0,<4.3",
+    "mujoco-warp": ">=4.1.0,<4.3"
   }
 }

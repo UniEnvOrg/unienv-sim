@@ -5,10 +5,10 @@ For native settings, see the generated [MuJoCo Warp](native-options/mjwarp.md) o
 `unienv-sim-mjwarp` runs [MuJoCo Warp](https://github.com/google-deepmind/mujoco_warp) on NVIDIA GPUs: one native model simulating every environment (`nworld = num_envs`), with a batched ray tracer for cameras. It shares the MuJoCo backend's scene assembly and MJCF exports (the `mujoco` asset family), so assets supplied for `mujoco` are used here too.
 
 ```bash
-pip install -e "packages/unienv-sim-mjwarp[sim]"   # mujoco 4.1.0, mujoco-warp 4.1.0, warp-lang, torch
+pip install -e "packages/unienv-sim-mjwarp[sim]"   # matched MuJoCo + MuJoCo Warp, warp-lang, torch
 ```
 
-The tested stack is MuJoCo 4.1.0, MuJoCo Warp 4.1.0, warp-lang 1.19.0 and CUDA PyTorch. Without the `sim` extra the package is enough for discovery. No OpenGL context is used. The backend returns **PyTorch tensors on its CUDA device**; write tasks with the world's array backend (`self.backend` in a node).
+Use matching MuJoCo and MuJoCo Warp major.minor versions (`>=4.1.0,<4.3`), `warp-lang>=1.19.0,<1.21` and CUDA PyTorch. The tested pairs use Warp 1.19.0 with 4.1.0 and Warp 1.20.0 with 4.2.0. Without the `sim` extra the package is enough for discovery. No OpenGL context is used. The backend returns **PyTorch tensors on its CUDA device**; write tasks with the world's array backend (`self.backend` in a node).
 
 <!-- generated sharp bits -->
 

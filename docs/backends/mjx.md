@@ -13,13 +13,15 @@ pip install -e packages/unienv-sim -e packages/unienv-sim-mujoco -e 'packages/un
 ```
 
 Install the JAX build for your target device separately. The validated NVIDIA
-stack is MuJoCo and MJX 4.1.0, Python 3.12 and JAX 0.12.1 with CUDA 13. On
+stack uses matching MuJoCo and MJX major.minor versions (`>=4.1.0,<4.3`),
+Python 3.12 and JAX 0.12.1 with CUDA 13. On
 machines with different GPU architectures, expose only the GPU being used:
 `CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false`. Use the current
 UniEnvPy checkout for masked functional adapters. The package can be discovered
 without importing the simulator or JAX. The Warp option additionally needs the
 MJX Warp runtime and CUDA. The [upstream install guide](https://mujoco.readthedocs.io/en/4.1.0/mjx.html#installation)
-provides the `mujoco-mjx[warp]==4.1.0` extra, which pins `warp-lang==1.19.0`. This option executes
+describes the `mujoco-mjx[warp]` extra. It pins Warp 1.19.0 with 4.1.0
+and Warp 1.20.0 with 4.2.0. This option executes
 `mjx.step` on Warp-backed JAX arrays, not the standalone MJWarp adapter, and
 cannot be differentiated. Set `naconmax` (whole batch) and `njmax` (per row)
 when the default capacities (128 × batch size and 512 respectively) are not

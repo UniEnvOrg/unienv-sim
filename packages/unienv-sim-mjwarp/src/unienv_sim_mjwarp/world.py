@@ -5,6 +5,8 @@ import time
 import warnings
 from collections.abc import Sequence
 
+from ._upstream import mjw  # isort: skip  (check the pair before loading the shared model code)
+# isort: split
 import numpy as np
 import torch
 import warp as wp
@@ -65,7 +67,6 @@ from unienv_sim_mujoco.world_hooks import FamilyWorldMixin
 from . import kernels
 from ._parts import WarpFlex, WarpPart
 from ._pid import physics_speed
-from ._upstream import mjw
 from .components import (
     BATCHED_CONSTANTS,
     PROPERTY_FIELDS,

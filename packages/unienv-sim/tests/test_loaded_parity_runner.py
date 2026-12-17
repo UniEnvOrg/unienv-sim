@@ -958,15 +958,17 @@ def _verified_mjx():
     # derived state, and MJX model fields must match the native MuJoCo wheel.
     from importlib.metadata import PackageNotFoundError, version
 
+    from unienv_sim.plugins.upstream import satisfies
+
     spec = pytest.importorskip('unienv_sim_mjx.spec').BACKEND
     for package in ('mujoco', 'mujoco-mjx', 'jax'):
         expected = spec.verified_with[package]
         try:
             installed = version(package)
         except PackageNotFoundError:
-            pytest.skip(f'MJX test requires {package}=={expected}')
-        if installed != expected:
-            pytest.skip(f'MJX test requires {package}=={expected}, found {installed}')
+            pytest.skip(f'MJX test requires {package} {expected}')
+        if not satisfies(installed, expected):
+            pytest.skip(f'MJX test requires {package} {expected}, found {installed}')
     return pytest.importorskip('mujoco.mjx')
 
 

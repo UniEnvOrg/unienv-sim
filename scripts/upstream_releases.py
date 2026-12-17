@@ -13,6 +13,7 @@ import subprocess
 from urllib.parse import quote
 from urllib.request import Request, urlopen
 
+from packaging.specifiers import InvalidSpecifier, SpecifierSet
 from packaging.utils import canonicalize_name
 from packaging.version import InvalidVersion, Version
 
@@ -76,6 +77,21 @@ def _latest_git(repository, pattern, timeout):
     return max(_stable_versions(tags), default=None)
 
 
+def _above_range(latest, verified):
+    """An older release or a hole in the range does not move its ceiling."""
+    try:
+        return latest > Version(verified)
+    except InvalidVersion:
+        pass
+    for bound in SpecifierSet(verified):
+        if bound.operator in ("<", "<=") and latest not in bound:
+            return True
+        if bound.operator in ("==", "===", "~=") and latest not in bound:
+            if latest > Version(bound.version.removesuffix(".*")):
+                return True
+    return False
+
+
 def release_check_lines(verified_by_backend, *, timeout=6, git_sources=None, docs=BACKEND_DOCS):
     """Report updates; advise rescans only for direct or evidence-linked packages.
 
@@ -105,11 +121,11 @@ def release_check_lines(verified_by_backend, *, timeout=6, git_sources=None, doc
             name = canonicalize_name(package)
             latest, _ = releases[name]
             try:
-                verified_version = Version(verified)
-            except InvalidVersion:
+                newer = latest is not None and _above_range(latest, verified)
+            except (InvalidVersion, InvalidSpecifier):
                 lines.append(f"{backend}: {package} verification version {verified!r} is not a release version")
                 continue
-            if latest is not None and latest > verified_version:
+            if newer:
                 line = f"{backend}: {package} {verified} → {latest}"
                 if name in rescan:
                     line += f"; new release → rescan docs/backends/upstream/{backend}.yaml"

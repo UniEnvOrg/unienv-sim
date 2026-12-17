@@ -258,6 +258,9 @@
         "description": "MuJoCo mjOption.sdf_initpoints; see the MuJoCo XML option reference.",
         "minimum": 0,
         "needs_rebuild": true,
+        "requires": {
+          "mujoco": "<4.2"
+        },
         "type": "integer"
       },
       "sdf_iterations": {
@@ -346,6 +349,6 @@
   ],
   "schema_version": 1,
   "versions": {
-    "mujoco": "4.1.0"
+    "mujoco": ">=4.1.0,<4.3"
   }
 }

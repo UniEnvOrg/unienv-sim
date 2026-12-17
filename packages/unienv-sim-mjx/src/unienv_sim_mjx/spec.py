@@ -53,7 +53,7 @@ BACKEND = BackendSpec(
     parity_rule_tables=("unienv_sim_mjx.spec:RESTITUTION_RULES", "unienv_sim_mjx.spec:JOINT_SPRING_RULES",
                         "unienv_sim_mjx.spec:MODEL_RULES", "unienv_sim_mjx.spec:physics_speed.rules"),
     native_handle="MjSpec before compilation; (mjx.Model, MjxState) afterwards",
-    verified_with={"mujoco": "4.1.0", "mujoco-mjx": "4.1.0", "jax": "0.12.1"},
+    verified_with={"mujoco": ">=4.1.0,<4.3", "mujoco-mjx": ">=4.1.0,<4.3", "jax": "0.12.1"},
 )
 
 

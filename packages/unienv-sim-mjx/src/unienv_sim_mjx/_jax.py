@@ -4,13 +4,14 @@ import logging
 import os
 import sys
 
-from unienv_sim_mujoco.family_spec import default_gl
+from unienv_sim_mujoco.family_spec import default_gl, require_matching_minor
 
 from ._upstream import has_initialized_gpu_client
 
 __all__ = ("jax", "jnp")
 
 # All MJX runtime entry points go through here before importing the engine.
+require_matching_minor("mujoco-mjx")
 default_gl()
 
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import ast
 import dataclasses
-from importlib import metadata
+from importlib import import_module
 import inspect
 import json
 from pathlib import Path
@@ -21,11 +21,12 @@ from unienv_sim.world.native_options import json_value
 # Legacy adapter controls are not simulator properties. Declare the existing
 # names so misspelled flat keys also fail before importing a backend.
 _ADAPTER_KEYS = {
-    'mujoco': ('timestep', 'substeps', 'iterations', 'integrator', 'threads', 'cone', 'impratio', 'render_gpu'),
+    'mujoco': ('timestep', 'substeps', 'iterations', 'integrator', 'threads', 'cone', 'impratio', 'render_gpu',
+               'runtime_body_properties'),
     'mjwarp': ('timestep', 'substeps', 'iterations', 'integrator', 'cone', 'impratio', 'defer_step_graph', 'debug_checks',
-               'nconmax', 'nccdmax', 'njmax', 'njmax_nnz', 'overflow'),
+               'nconmax', 'nccdmax', 'njmax', 'njmax_nnz', 'overflow', 'deterministic', 'runtime_body_properties'),
     'mjx': ('timestep', 'substeps', 'iterations', 'ls_iterations', 'integrator', 'solver', 'cone', 'impratio',
-            'compilation_cache_dir', 'debug_checks', 'impl', 'naconmax', 'njmax'),
+            'compilation_cache_dir', 'debug_checks', 'impl', 'naconmax', 'njmax', 'runtime_body_properties'),
     'genesis': ('timestep', 'substeps', 'nyx_spp', 'nyx_denoise', 'logging_level', 'mesh_collision',
                 'runtime_body_properties', 'sap_self_contact'),
 }
@@ -68,6 +69,8 @@ def mj_options(name):
     if name == 'mjwarp':
         # These two are consumed while translating the MuJoCo model, not stored verbatim.
         supported |= {'impratio', 'jacobian'}
+        # Keep the 4.1 surface even when introspecting a 4.2 wheel.
+        supported -= {'disableactuator', 'fricmix', 'solmix'}
     for field in sorted(k for k in dir(o) if not k.startswith('_')):
         value = getattr(o, field)
         row = describe(value)
@@ -76,6 +79,11 @@ def mj_options(name):
             native_enum = getattr(native, implementation, None) if native else None
             allowed = {int(v) for v in native_enum.__members__.values()} if native_enum else None
             choices = {k: v for k, v in enum_values(mj, field).items() if allowed is None or v in allowed}
+            if field == 'enableflags':
+                choices.pop('primalnoslip', None)
+                if name == 'mjwarp':
+                    choices.pop('ipc', None)
+                    choices.pop('speculative', None)
             if field.endswith('flags'):
                 row = {'type': 'array', 'items': {'type': 'string', 'enum': list(choices)}, 'uniqueItems': True,
                        'default': [k for k, v in choices.items() if int(value) & v]}
@@ -84,6 +92,8 @@ def mj_options(name):
                        'default': next((k for k, v in choices.items() if v == int(value)), None)}
         if field.endswith(('iterations', 'tolerance')) or field in {'sdf_initpoints', 'density', 'viscosity'}:
             row['minimum'] = 1 if field == 'iterations' else 0
+        if field == 'sdf_initpoints' and name != 'mjx':
+            row['requires'] = {'mujoco': '<4.2'}  # ignored since 4.2
         if field == 'impratio':
             row['exclusiveMinimum'] = 0
         if name == 'mjwarp' and field == 'tolerance':
@@ -273,7 +283,9 @@ def main():
             for row in fields.values():
                 row['needs_rebuild'] = True
     path = args.output or snapshots[name]
-    schema = {'schema_version': 1, 'backend': name, 'versions': {v: metadata.version(v) for v in versions}, **roles}
+    module, _, attr = entries[name].partition(':')
+    verified = getattr(import_module(module), attr).verified_with
+    schema = {'schema_version': 1, 'backend': name, 'versions': {v: verified[v] for v in versions}, **roles}
     if 'physics' in roles:
         schema['physics_adapter_keys'] = sorted(adapter_keys)
     path.write_text(json.dumps(schema, indent=2, allow_nan=False, sort_keys=True) + '\n', encoding='utf-8')

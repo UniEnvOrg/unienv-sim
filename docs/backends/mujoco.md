@@ -5,7 +5,7 @@ For native settings, see the generated [MuJoCo](native-options/mujoco.md) option
 `unienv-sim-mujoco` runs [MuJoCo](https://mujoco.org) 4 on the CPU, with classic OpenGL and Filament renderers. It is the parity anchor for drift comparisons.
 
 ```bash
-pip install -e "packages/unienv-sim-mujoco[sim]"     # MuJoCo == 4.1.0
+pip install -e "packages/unienv-sim-mujoco[sim]"     # MuJoCo >=4.1.0,<4.3
 ```
 
 The entry point is light: discovery does not import MuJoCo or create a graphics context.

@@ -335,8 +335,8 @@
   },
   "physics_adapter_keys": [
     "compilation_cache_dir",
-    "debug_checks",
     "cone",
+    "debug_checks",
     "impl",
     "impratio",
     "integrator",
@@ -351,7 +351,7 @@
   ],
   "schema_version": 1,
   "versions": {
-    "mujoco": "4.1.0",
-    "mujoco-mjx": "4.1.0"
+    "mujoco": ">=4.1.0,<4.3",
+    "mujoco-mjx": ">=4.1.0,<4.3"
   }
 }

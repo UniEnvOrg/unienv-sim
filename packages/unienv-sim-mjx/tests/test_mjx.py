@@ -836,10 +836,10 @@ def test_mjx_derived_data_rejects_unverified_wheels(monkeypatch):
     from unienv_sim.errors import UnienvSimError
     from unienv_sim_mjx import _upstream
 
-    monkeypatch.setattr(_upstream, 'version', lambda _: '4.2.0')
+    monkeypatch.setattr(_upstream, 'version', lambda _: '4.3.0')
     _upstream._supported_data_layout.cache_clear()
     try:
-        with pytest.raises(UnienvSimError, match='only for mujoco-mjx 4.1.0'):
+        with pytest.raises(UnienvSimError, match='only for mujoco-mjx >=4.1.0,<4.3'):
             _upstream.derived_data(object(), 'contact')
     finally:
         _upstream._supported_data_layout.cache_clear()
@@ -853,3 +853,12 @@ def test_jax_missing_convex_edges_are_distinct_from_unknown_layout():
         _check_normal_shape('mug', 'edge_face_normal', (0,))
     with pytest.raises(ValueError, match='unknown normal shape'):
         _check_normal_shape('mug', 'edge_face_normal', (12, 2, 4))
+
+
+def test_active_contacts_exclude_capstan_friction(monkeypatch):
+    from unienv_sim_mjx import _upstream
+
+    rows = {'efc_type': np.array([4, 5, 6, 7, 8, 6]), 'efc_J': np.ones((1, 6, 1))}
+    rows['efc_J'][0, -1] = 0  # padding
+    monkeypatch.setattr(_upstream, 'data_field', lambda data, key: data[key])
+    assert _upstream.audit_active_contacts(rows)['active_contacts'] == 3

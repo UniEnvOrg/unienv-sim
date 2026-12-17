@@ -1,4 +1,4 @@
-"""Bound fusion in the pinned MJX 4.1 position-only audit."""
+"""Bound fusion in the verified MJX position-only audit."""
 from functools import lru_cache
 
 from jax import numpy as jnp
@@ -10,7 +10,7 @@ _COLLISION_BATCH = 8
 
 
 def _before_collision(model, data):
-    # Same order as MJX 4.1.0 fwd_position. Neither this nor the constraint
+    # Same order as MJX 4.1/4.2 fwd_position. Neither this nor the constraint
     # JIT traces the mesh-pair collision functions.
     for step in (smooth.kinematics, smooth.com_pos, smooth.camlight, smooth.tendon,
                  smooth.crb, smooth.tendon_armature, smooth.factor_m):
