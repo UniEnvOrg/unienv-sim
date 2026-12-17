@@ -1148,6 +1148,38 @@ def test_refresh_stills_only_advances_verified_static_class(tmp_path, monkeypatc
         assert card['media'][klass]['render_epoch'] == provenance['render_epoch']
         assert card['media']['frame'] == {'still': 'frame pin'}
 
+        # Simulate the media commit landing, but not its catalogue commit.
+        entry = card['media'].pop(klass)
+        expected = rap._record_bytes(entry, route, kind)
+        remote[f'{folder}/still.webp'] = (rap.sha256(target.read_bytes()).hexdigest(), 'lfs')
+        with pytest.raises(SystemExit, match='requires --refresh-filament-stills'):
+            rap.export_docs(store, live=True, dry_run=True, adopt_filament_stills=True)
+
+        def adopt():
+            return rap.export_docs(store, live=True, dry_run=True, adopt_filament_stills=True, **refresh)
+
+        with pytest.raises(SystemExit, match='unexpected file set'):
+            adopt()
+        remote[f'{folder}/render.json'] = (None, 'git')
+        record.write_bytes(expected)
+        assert not uploads() and klass not in card['media']  # opt-in only
+        for extra in ('nested/file', 'motion.webm'):
+            remote[f'{folder}/{extra}'] = (None, 'extra')
+            with pytest.raises(SystemExit, match='unexpected file set'):
+                adopt()
+            del remote[f'{folder}/{extra}']
+        record.write_bytes(expected[:-1] + b' ')
+        with pytest.raises(SystemExit, match='SHA-256 mismatch.*render.json'):
+            adopt()
+        record.write_bytes(expected)
+        target.write_bytes(b'new stilL')
+        with pytest.raises(SystemExit, match='SHA-256 mismatch.*still.webp'):
+            adopt()
+        target.write_bytes(b'new still')
+        plan = adopt()
+        assert plan['adopted'] == [folder] and card['media'][klass] == entry
+        assert not set(plan['upload']) & remote.keys() and not plan['replaced']
+
 
 def test_catalogue_support_only_keeps_exact_live_dependency_and_closure(tmp_path, monkeypatch):
     pytest.importorskip('huggingface_hub')

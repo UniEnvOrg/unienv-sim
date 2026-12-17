@@ -2997,7 +2997,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                 dry_run: bool = False, exclude=(), hold=(), stage_roots=(), *, live=False,
                 catalogue_seed=None, filament_pending=(), refresh_previous_frame=False, historic_frame_cards=(),
                 refresh_motion=(), historic_motion_cards=(), refresh_gl_stills=False, historic_gl_cards=(),
-                refresh_filament_stills=False, support_only=(), preview_pending=None, audit_all_render_records=False,
+                refresh_filament_stills=False, adopt_filament_stills=False, support_only=(), preview_pending=None,
+                audit_all_render_records=False,
                 max_files_per_commit: int = MAX_FILES_PER_COMMIT) -> dict:
     """Upload the displayed media of each package's latest stable version in bounded commits,
     then write the card snapshot with URLs pinned to the last media commit.
@@ -3011,6 +3012,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     from huggingface_hub import CommitOperationAdd, HfApi
     from unienv_sim_assets.ref import Version
 
+    if adopt_filament_stills and not refresh_filament_stills:
+        raise SystemExit("export-docs: --adopt-filament-stills requires --refresh-filament-stills")
     api = HfApi()
     head, remote = _remote(api, repo)
     inventory, recipes = [], {}
@@ -3309,11 +3312,20 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                     replaced.append(path)
                 if pid not in latest_cards or latest_cards[pid]["version"] == version:
                     card["media"]["frame"] = {**entry, "still": f"{path}/still.webp"}
+    adopted = set()
     if live and store and (refresh_gl_stills or refresh_filament_stills):
         if previous is None:
             previous = catalogue.load_previous(api, repo, head, remote)
         route = "mujoco.filament" if refresh_filament_stills else "mujoco.gl"
         klass = class_key(RENDERERS[route])
+        # After an interrupted fill, the media commit may have landed without the catalogue.
+        # Include nested files: even a folder containing only a subdirectory is not empty.
+        stranded = {}
+        if adopt_filament_stills:
+            for path in remote:
+                prefix, sep, _ = path.partition(f"/{klass}/")
+                if sep:
+                    stranded.setdefault(f"{prefix}/{klass}", set()).add(path)
         motion_bases = {p.rsplit("/", 2)[0] for p in remote if p.endswith(".webm")}
         latest_cards = {c["id"]: c for c in [*previous, *cards]}
         for card in [*latest_cards.values(), *historic_gl_cards]:
@@ -3321,13 +3333,16 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
             pid, version, kind = (card[k] for k in ("id", "version", "kind"))
             base = f"{MEDIA}/{pid}/{version}"
             media = card.get("media", {})
-            if refresh_filament_stills and (base in motion_bases or any(m.get("motion") for m in media.values())
-                                             or card.get("no_public_preview") or _card_routes(kind).get(klass) != route):
-                continue
-            # Only an explicit catalogue deferral can create an absent class. A partial
-            # or unrecorded remote folder is not an empty slot, even on a pending card.
+            # Only an explicit catalogue deferral can create an absent class.
             folder = f"{base}/{klass}"
-            fill = refresh_filament_stills and card.get("filament_pending") and klass not in media and folder not in folders
+            pending = refresh_filament_stills and card.get("filament_pending") and klass not in media
+            adopting = pending and folder in stranded
+            fill = pending and (folder not in folders or adopting)
+            if base in motion_bases and refresh_filament_stills and not adopting:
+                continue
+            if refresh_filament_stills and (any(m.get("motion") for m in media.values()) or card.get("no_public_preview")
+                                             or _card_routes(kind).get(klass) != route):
+                continue
             if ((pid, version) in supporting or not (media.get(klass) or fill) or card.get("correction_pending")
                     or any(fnmatch(pid, p) for p in (*hold, *exclude))):
                 continue
@@ -3338,7 +3353,11 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
             target = render_dir(store / digest, route, kind, epoch=epoch) / "still.webp"
             if not _committed(target):
                 continue
-            record = record_at(folder)
+            if adopting and stranded[folder] != {f"{folder}/still.webp", f"{folder}/{RECORD}"}:
+                raise SystemExit(f"export-docs: cannot adopt Filament folder with unexpected file set: {folder}")
+            if adopting and base in motion_bases:
+                continue  # also protect motion in a different class
+            record = None if fill else record_at(folder)
             if (not fill and (not record or record.get("motion"))) or f"{folder}/{RECORD}" in new:
                 continue  # animated classes must use --refresh-motion; never unlink or overwrite the video here
             proof = json.loads(target.with_suffix(".json").read_bytes())
@@ -3352,7 +3371,17 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                 raise SystemExit(f"export-docs: wrong {RENDERERS[route].label} still provenance for {pid}@{version}")
             note = _lighting_note(target.with_suffix(".json")) if kind == "layout" else RENDERERS[route].note
             entry = {"still": f"{folder}/still.webp", "render_key": digest, "motion": None, "note": note, **edits}
-            if fill or _epoch_bump(record, entry, route, card, published):
+            if adopting:
+                for path, data in ((entry["still"], target.read_bytes()),
+                                   (f"{folder}/{RECORD}", _record_bytes(entry, route, kind))):
+                    digest256 = remote[path][0]  # LFS oid; Git blobs need a pinned byte read
+                    if not digest256:
+                        source = api.hf_hub_download(repo, path, repo_type="dataset", revision=head)
+                        digest256 = sha256(Path(source).read_bytes()).hexdigest()
+                    if digest256 != sha256(data).hexdigest():
+                        raise SystemExit(f"export-docs: cannot adopt Filament folder: SHA-256 mismatch for {path}")
+                adopted.add(folder)
+            elif fill or _epoch_bump(record, entry, route, card, published):
                 data = target.read_bytes()
                 if entry["still"] not in remote or not _same(remote[entry["still"]], data):
                     new[entry["still"]] = data
@@ -3363,7 +3392,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                 raise SystemExit(f"export-docs: frozen {RENDERERS[route].label} still folder: {folder}")
             elif refresh_filament_stills:
                 continue  # already current: keep its immutable URL, even if the card omits the epoch
-            if (latest_cards.get(pid) is card and (f"{folder}/{RECORD}" in new
+            if (latest_cards.get(pid) is card and (adopting or f"{folder}/{RECORD}" in new
                     or card["media"][klass].get("render_epoch") != epoch)):
                 card["media"][klass] = {**entry, "render_epoch": epoch}
     if live and store and refresh_motion:
@@ -3422,6 +3451,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     # them. Source-version checks, availability and frozen-folder guards still run.
     scoped = live and not audit_all_render_records
     bases = {posixpath.dirname(path.rsplit("/", 1)[0]) for path in new if path.startswith(f"{MEDIA}/")}
+    bases.update(posixpath.dirname(folder) for folder in adopted)
     audit_keys = ({(c["id"], c["version"]) for c in cards}
                   | {key for key in frozen if posixpath.normpath(f"{MEDIA}/{key[0]}/{key[1]}") in bases}) if scoped else None
     mismatched = _published_mismatch(frozen, cards, folders, new, record_at, recipe_key, keys=audit_keys)
@@ -3432,7 +3462,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         # Fail closed even if a historical refresh or correction supplied a store for a gated preview.
         private_prefixes = tuple(f"{MEDIA}/{pid}/{version}/" for pid, version, digest in catalogue.GATED_PREVIEW_NOTES
                                  if frozen.get((pid, version)) == digest)
-        if any(path.startswith(private_prefixes) for path in new):
+        if any(path.startswith(private_prefixes) for path in new.keys() | adopted):
             raise SystemExit("export-docs: refusing public media writes for a no-public-preview release")
     for path, text in (("README.md", CARD), ("renders/README", _readme(api, repo, head, cards))):
         if path not in remote or not _same(remote[path], text.encode()):
@@ -3440,6 +3470,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     summary = {"repo": repo, "parent": head, "packages": len(cards), "media": len(files), "reused": reused,
                "kept": kept, "replaced": replaced, "corrected": corrected,
                "published_mismatch": mismatched, "upload": sorted(new), "upload_mb": round(sum(map(len, new.values())) / 2**20, 2)}
+    if adopt_filament_stills:
+        summary["adopted"] = sorted(adopted)
     if live:
         summary["render_record_audit"] = "changed" if scoped else "all"
     classes = [{"key": class_key(r), "label": r.tab, "renderer": r.label, "route": route, "render_epoch": r.render_epoch}
@@ -3724,6 +3756,8 @@ def main(argv=None):
                         help="with --refresh-previous-frame: additional historic cards to verify against released closures")
     parser.add_argument("--refresh-filament-stills", action="store_true",
                         help="standalone live refresh of exact static Filament stills and explicit deferrals")
+    parser.add_argument("--adopt-filament-stills", action="store_true",
+                        help="with --refresh-filament-stills: adopt exact pending still folders left by an interrupted fill")
     parser.add_argument("--refresh-gl-stills", action="store_true",
                         help="export exact higher-epoch MuJoCo GL stills without an existing motion clip")
     parser.add_argument("--historic-gl-cards", type=Path,
@@ -3748,6 +3782,8 @@ def main(argv=None):
     parser.add_argument("--stages", help="release stage dirs whose sidecars give staged trees their parity rows "
                                          "(os.pathsep-separated; default: $UNIENV_SIM_ASSETS_STAGES)")
     args = parser.parse_args(argv)
+    if args.adopt_filament_stills and not (args.export_docs and args.refresh_filament_stills):
+        parser.error("--adopt-filament-stills requires --export-docs and --refresh-filament-stills")
     if (not args.reuse_stills_from_parent and args.renderer == OVPHYSX_STILL
             and (not args.still_only or args.physics not in (None, "ovphysx"))):
         parser.error(f"{OVPHYSX_STILL} requires --still-only and OvPhysX physics")
@@ -3786,6 +3822,7 @@ def main(argv=None):
                                                            if args.historic_frame_cards else ()),
                                      refresh_gl_stills=args.refresh_gl_stills,
                                      refresh_filament_stills=args.refresh_filament_stills,
+                                     adopt_filament_stills=args.adopt_filament_stills,
                                      historic_gl_cards=(json.loads(args.historic_gl_cards.read_bytes())
                                                          if args.historic_gl_cards else ()),
                                      refresh_motion=args.refresh_motion,
