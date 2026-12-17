@@ -33,6 +33,7 @@ from ..world.sim_world import ActuatorTargetKind, SimWorld
 
 from ._named_actuation import NamedActionBinding, build_named, issue
 from ._target_rate import bind_max_joint_speed
+from .latency import issue_targets
 from .bindings import (ActuatorTargetBinding, JointColumns, JointStateBinding, LinkPoseBinding, NotBoundError,
                        _ActuatorTargetLayout, _map_action, _map_rate_limited_action)
 
@@ -501,7 +502,7 @@ class ActuatorTargetNode(GenericNode):
             issue(self, layout, action)
             return
         target = layout.mapper(action, lambda: self.world.state()[layout.entity])
-        self.world.set_actuator_targets(layout.entity, layout.kind, target, layout.columns)
+        issue_targets(self.world, layout.entity, layout.kind, target, layout.columns)
         if self._feedforward is not None:
             self._feedforward(self.gravity_compensation)
 

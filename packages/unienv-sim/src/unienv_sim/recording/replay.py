@@ -242,6 +242,15 @@ def action_replay(env, episode, *, noop=False, noop_action=None, seed=None, rest
         seed = seeds.get("reset") if seeds.get("reset") is not None else seeds["world"]
     env.reset(seed=seed)
     StateReplay(env.world, episode, restore_render=restore_render).seek(None)
+    if len(episode):
+        # The recording can be from a different batch lane or a masked reset.
+        saved = episode.frame(0).get("command_latency", {})
+        nodes = getattr(env.world, "_command_latency", {})
+        if saved.keys() != nodes.keys():
+            raise ValueError("Action replay requires matching CommandLatency nodes")
+        for entity, node in nodes.items():
+            report = episode.metadata["build_report"]["command_latency"][entity]
+            node.replay(saved[entity], report, episode.metadata["env_index"])
     rewards, success_trace, states = [], [], []
     terminated = truncated = False
     w = env.world

@@ -1,0 +1,310 @@
+"""Control-interval latency, tested on actual physics ticks (no wall clock)."""
+from dataclasses import replace
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+
+from unienv_sim import HostConfig, PhysicsSpec, UnsupportedError, make_env, make_world
+from unienv_sim.conformance.scenes import arm_scene
+from unienv_sim.nodes import ActuatorTargetNode, CommandLatency, JointStateNode
+from unienv_sim.state import fields as f
+
+
+def arm(*, rows=2, tick=.002, ticks=10, hosted=False):
+    pytest.importorskip('mujoco')
+    physics = PhysicsSpec(backends={'mujoco': {'adapter': {'timestep': tick}}})
+    scene = replace(arm_scene(), control_dt=tick * ticks, physics=physics)
+    return make_world(scene, physics='mujoco', num_envs=rows, seed=12,
+                      physics_host=HostConfig() if hosted else None)
+
+
+def controls(w, *nodes):
+    return make_env(w, [ActuatorTargetNode(w, 'drive', 'arm'), JointStateNode(w, 'sense', 'arm'), *nodes])
+
+
+def target(w):
+    return w.state()['arm'][f.ACTUATOR_TARGET_POS].copy()
+
+
+def action(value, rows=2):
+    return np.full((rows, 2), value, np.float32)
+
+
+def test_per_actuator_exact_tick_and_interval_boundary():
+    w = arm()
+    with make_env(w, []) as env:
+        env.reset()
+        old = target(w)
+        ticks = np.array([[0, 4], [2, 1]])
+        values = action(.25)
+        with w.control_interval(4, .008):
+            w.stage_targets(('arm', 'position', [0, 1]), values, switch_tick=ticks.copy())
+            for k in range(4):
+                w.step()
+                np.testing.assert_array_equal(target(w), np.where(ticks <= (4 if k == 3 else k), values, old))
+        # The last switch changes the cached target but has not yet changed the trajectory.
+        q = w.state()['arm'][f.JOINT_POS].copy()
+        env.reset()
+        for k in range(4):
+            w.set_actuator_targets('arm', 'position', np.where(ticks <= k, values, old))
+            w.step()
+        np.testing.assert_array_equal(q, w.state()['arm'][f.JOINT_POS])
+
+
+def test_schedule_errors():
+    w = arm()
+    with make_env(w, []) as env:
+        env.reset()
+        def stage(k):
+            w.stage_targets(('arm', 'position', (0, 1)), action(.3), switch_tick=k)
+        with pytest.raises(RuntimeError, match='control_interval'):
+            stage(action(0))
+        with w.control_interval(4, .008):
+            for invalid in (action(0), np.zeros(2, int), np.full((2, 2), 5), np.full((2, 2), -1)):
+                with pytest.raises(ValueError, match='switch_tick'):
+                    stage(invalid)
+            stage(np.zeros((2, 2), int))
+            with pytest.raises(ValueError, match='Overlapping'):
+                stage(np.zeros((2, 2), int))
+            w.step()
+            with pytest.raises(RuntimeError, match='before'):
+                stage(np.zeros((2, 2), int))
+
+
+@pytest.mark.parametrize('tick,ticks,k', [(.00098, 68, 12), (.00202, 33, 6)])
+def test_dual_arm_ceil_and_actual_tick(monkeypatch, tick, ticks, k):
+    w = arm(tick=tick, ticks=ticks)
+    embodiment = SimpleNamespace(arms={'left': SimpleNamespace(joints=('elbow',)),
+                                       'right': SimpleNamespace(joints=('shoulder',))}, eefs={})
+    latency = CommandLatency(w, 'arm', {'arms': .011}, embodiment=embodiment)
+    with controls(w, latency) as env:
+        env.reset()
+        old = target(w)
+        trace = []
+        original = w.step
+        def step():
+            result = original()
+            trace.append(target(w))
+            return result
+        monkeypatch.setattr(w._composed_world, 'step', step)
+        env.step(action(.4))
+        assert len(trace) == ticks
+        for i, row in enumerate(trace):
+            np.testing.assert_array_equal(row, old if i < k else action(.4))
+        report = w.build_report()['command_latency']['arm']
+        assert report['nominal_ticks'] == [k, k]
+        np.testing.assert_allclose(report['realised_delay_s'], k * tick)
+
+
+def test_role_side_actuator_and_shared_jitter():
+    w = arm(rows=16)
+    embodiment = SimpleNamespace(arms={'left': SimpleNamespace(joints=('elbow',)),
+                                       'right': SimpleNamespace(joints=('shoulder',))}, eefs={})
+    specs = {0: .012, 'arms.left': .002, 'arms.right': .01,
+             'arms': {'delay_s': .008, 'jitter': {'ticks': 'uniform', 'width': 2}}}
+    latency = CommandLatency(w, 'arm', specs, embodiment=embodiment)
+    with controls(w, latency) as env:
+        env.reset(seed=24)
+        initial = latency.delay_ticks.copy()
+        assert np.all(initial[:, 0] == initial[:, 1] + 1)
+        assert np.all((4 <= initial[:, 0]) & (initial[:, 0] <= 8)) and np.ptp(initial[:, 0]) > 0
+        env.step(action(.1, 16))
+        np.testing.assert_array_equal(latency.delay_ticks, initial)
+        env.reset(mask=np.arange(16) < 8)
+        np.testing.assert_array_equal(latency.delay_ticks[8:], initial[8:])
+        assert np.any(latency.delay_ticks[:8] != initial[:8])
+        env.reset(seed=24)
+        np.testing.assert_array_equal(latency.delay_ticks, initial)
+
+
+def test_fifo_with_masked_reset_and_distinct_depths():
+    w = arm()
+    latency = CommandLatency(w, 'arm', {'bend': .041, 'raise': .02})
+    with controls(w, latency) as env:
+        env.reset()
+        old = target(w)
+        env.step(action(.25))
+        np.testing.assert_array_equal(target(w), old)
+        env.reset(mask=np.array([True, False]))
+        env.step(action(.5))
+        expected = old.copy()
+        expected[1, 1] = .25
+        np.testing.assert_array_equal(target(w), expected)
+        env.step(action(.75))
+        expected[1, 0] = .25
+        expected[:, 1] = .5
+        np.testing.assert_array_equal(target(w), expected)
+        assert latency.recording()['effective_tick'].tolist() == [[31, 20], [41, 30]]
+
+
+def test_zero_bitwise():
+    local, zero = arm(), arm()
+    with controls(local) as a, controls(zero, CommandLatency(zero, 'arm', {'bend': 0})) as b:
+        a.reset()
+        b.reset()
+        for value in (.2, -.4, .6):
+            a.step(action(value))
+            b.step(action(value))
+            for field, data in local.state()['arm'].items():
+                np.testing.assert_array_equal(data, zero.state()['arm'][field])
+
+
+def test_unsupported_requires_explicit_quantization():
+    w = make_world(arm_scene(), physics='reference')
+    with pytest.raises(UnsupportedError, match='schedule'):
+        controls(w, CommandLatency(w, 'arm', {'bend': .01}))
+    w = make_world(arm_scene(), physics='reference', fallback_policy={'*': {'actuator.command_latency': ['step_quantized']}})
+    latency = CommandLatency(w, 'arm', {'bend': .015, 'raise': .004})
+    with controls(w, latency) as env:
+        env.reset()
+        old = target(w)
+        env.step(action(.2, 1))
+        np.testing.assert_array_equal(target(w), np.array([[old[0, 0], .2]], np.float32))
+        report = w.build_report()
+        assert report['command_latency']['arm']['max_quantization_error_s'] == .01
+        assert any(row['category'] == 'approximated' and row['feature'] == 'actuator.command_latency'
+                   for row in report['fallbacks'])
+
+
+@pytest.mark.hosting
+def test_fused_remote_parity_and_no_early_flush(monkeypatch):
+    local, remote = arm(), arm(hosted=True)
+    specs = {'bus': {'actuators': ['raise', 'bend'], 'delay_s': .023,
+                     'jitter': {'ticks': 'uniform', 'width': 2, 'scope': 'independent'}}}
+    a, b = (CommandLatency(w, 'arm', specs) for w in (local, remote))
+    with controls(local, a) as left, controls(remote, b) as right:
+        left.reset()
+        right.reset()
+        original, calls = remote._call, []
+        def call(op, *args, **kwargs):
+            calls.append((op, args))
+            return original(op, *args, **kwargs)
+        monkeypatch.setattr(remote._composed_world, '_call', call)
+        for v in (.12, .25, -.38):
+            calls.clear()
+            x = left.step(action(v))[0]
+            y = right.step(action(v))[0]
+            assert [op for op, _ in calls] == ['control_interval']
+            np.testing.assert_array_equal(calls[0][1][-1][0][2], a.switch_tick)
+            for field in x:
+                np.testing.assert_array_equal(x[field], y[field])
+        old = target(remote)
+        with remote.control_interval(4, .008, return_state=True):
+            remote.stage_targets(('arm', 'position', None), action(.7), switch_tick=np.full((2, 2), 3))
+            np.testing.assert_array_equal(target(remote), old)
+            for _ in range(4):
+                remote.step()
+        np.testing.assert_array_equal(target(remote), action(.7))
+
+
+def test_recording_replay_with_different_seed(tmp_path):
+    pytest.importorskip('h5py')
+    from unienv_sim.nodes import RecordingNode, TaskNode, TaskSignals
+    from unienv_sim.recording import Episode, action_replay
+
+    class PassiveTask(TaskNode):
+        def evaluate(self, state):
+            done = np.zeros(self.world.batch_size, bool)
+            return TaskSignals(done.astype(float), done, done)
+
+    specs = {'bend': {'delay_s': .03, 'jitter': {'ticks': 'uniform', 'width': 4}}, 'raise': .004}
+    w = arm()
+    node = CommandLatency(w, 'arm', specs)
+    recorder = RecordingNode(w, directory=tmp_path, level='L0')
+    with controls(w, node, PassiveTask(w), recorder) as env:
+        env.reset(seed=71)
+        for v in (.2, -.1, .4, .3):
+            env.step(action(v))
+    replay = arm(rows=1)
+    other = CommandLatency(replay, 'arm', specs)
+    with controls(replay, other, PassiveTask(replay)) as env, Episode(recorder.episodes[1]) as episode:
+        saved = episode.frame(1)['command_latency']['arm']
+        np.testing.assert_array_equal(saved['target'], action(-.1)[1])
+        np.testing.assert_array_equal(saved['delay_ticks'], node.delay_ticks[1])
+        np.testing.assert_array_equal(saved['effective_tick'], 10 + node.delay_ticks[1])
+        result = action_replay(env, episode, seed=94)
+        assert result.steps == 4
+        for i, state in enumerate(result.state_trace):
+            np.testing.assert_array_equal(state['arm'][f.JOINT_POS][0], episode.frame(i)['state']['physics']['arm'][f.JOINT_POS])
+
+
+@pytest.mark.parametrize('kind', ['position', 'velocity', 'effort'])
+def test_single_hinge_step_response(kind):
+    pytest.importorskip('mujoco')
+    from unienv_sim import Asset, RobotSpec, SceneSpec
+    from unienv_sim.assets import Actuator, AssetIR, Inertial, Joint, JointLimits, Link
+
+    mass = Inertial(.2, inertia=(.01, .01, .01, 0., 0., 0.))
+    gains = {'position': {'kp': 5.}, 'velocity': {'kd': 1.}, 'effort': {}}
+    ir = AssetIR('test', 'base', (Link('base', mass), Link('tip', mass)),
+                 (Joint('hinge', 'revolute', 'base', 'tip', limits=JointLimits(-1., 1.)),),
+                 actuators=(Actuator('drive', 'hinge', kind, **gains[kind]),))
+    w = make_world(SceneSpec(.02, robots=[RobotSpec('arm', Asset(ir))]), physics='mujoco')
+    latency = CommandLatency(w, 'arm', {0: .005})
+    with make_env(w, [ActuatorTargetNode(w, 'action', 'arm', kind=kind), latency]) as env:
+        env.reset()
+        trace = []
+        step = w.step
+        def sample():
+            dt = step()
+            trace.append(w.state()['arm'][f.JOINT_VEL][0, 0])
+            return dt
+        w.step = sample
+        env.step(np.array([[.5]], np.float32))
+        assert trace[:3] == [0., 0., 0.] and trace[3] > 0
+
+
+def test_ik_is_resolved_before_queueing():
+    from unienv_sim.controllers import EEFPoseController
+
+    class Solver:
+        def setup(self, ir, links, joints):
+            pass
+
+        def solve(self, target_poses, q_init, mask=None, **kwargs):
+            return np.full_like(q_init, .3)
+
+    w = arm()
+    control = EEFPoseController(w, 'ik', 'arm', 'lower', solver=Solver())
+    latency = CommandLatency(w, 'arm', {'raise': .02})
+    with make_env(w, [control, latency]) as env:
+        env.reset()
+        env.step(np.zeros((2, 6), np.float32))
+        np.testing.assert_array_equal(latency.command, action(.3))
+        np.testing.assert_allclose(target(w), [[.3, 0.], [.3, 0.]])
+
+
+def test_refuse_duplicate_writer_and_extra_updates():
+    w = arm()
+    fast = ActuatorTargetNode(w, 'fast', 'arm')
+    fast.update_timestep = .01
+    with pytest.raises(ValueError, match='one update'):
+        make_env(w, [fast, CommandLatency(w, 'arm', {'bend': .01})])
+    w = arm()
+    with controls(w, ActuatorTargetNode(w, 'other', 'arm'), CommandLatency(w, 'arm', {'bend': .01})) as env:
+        env.reset()
+        with pytest.raises(ValueError, match='Overlapping'):
+            env.step({'drive': action(.2), 'other': action(.1)})
+
+
+@pytest.mark.hosting
+def test_refuse_host_action_provider():
+    from unienv_sim.nodes import HostNode
+    w = arm(hosted=True)
+    with pytest.raises(ValueError, match='client-side'):
+        make_env(w, [HostNode('actuator_target', 'drive', {'entity': 'arm'}), CommandLatency(w, 'arm', {'bend': .01})])
+
+
+def test_named_drive_reordering_and_independent_offsets():
+    w = arm(rows=16)
+    specs = {'bus': {'actuators': ['raise', 'bend'], 'delay_s': .012,
+                     'jitter': {'ticks': 'uniform', 'width': 2}, 'scope': 'independent'}}
+    delay = CommandLatency(w, 'arm', specs)
+    drive = ActuatorTargetNode(w, 'drive', 'arm', actuators=['raise', 'bend'])
+    with make_env(w, [drive, delay]) as env:
+        env.reset()
+        assert np.any(delay.delay_ticks[:, 0] != delay.delay_ticks[:, 1])
+        values = np.tile(np.array([[.1, .2]], np.float32), (16, 1))
+        env.step(values)
+        np.testing.assert_array_equal(target(w), values[:, ::-1])

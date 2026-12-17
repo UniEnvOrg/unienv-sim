@@ -12,10 +12,14 @@ from .sim_world import SimWorld
 
 
 class _ControlBoundaryNode(CombinedWorldNode):
-    """Finish an opted-in task after the final sub-update, before reading results."""
+    """Flush mapped commands before physics and finish an opted-in task after the final sub-update."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        pre = super().get_priority_order("pre_step")
+        self._flush_priority = pre[-1] - 1 if pre else 0
+        self._pre_order = [*pre, self._flush_priority]
+        self.latencies = ()
         post = super().get_priority_order("post_step")
         # Append a separate marker without changing child priorities or their
         # update-frequency counters. WorldEnv dispatches it after every update.
@@ -24,7 +28,15 @@ class _ControlBoundaryNode(CombinedWorldNode):
         self._finish_task = None
         self._updates_left = 0
 
+    def pre_environment_step(self, dt, *, priority=0):
+        if priority != self._flush_priority:
+            return super().pre_environment_step(dt, priority=priority)
+        for latency in self.latencies:
+            latency.flush()
+
     def get_priority_order(self, phase):
+        if phase == "pre_step" and self.latencies:
+            return self._pre_order
         return self._post_order if phase == "post_step" else super().get_priority_order(phase)
 
     def post_environment_step(self, dt, *, priority=0):
@@ -41,6 +53,7 @@ class _SimWorldEnv(WorldEnv):
     def __init__(self, world, node, recorders=(), *, defer_targets=False, return_state=False, finish_task=None,
                  remote_batching=True):
         super().__init__(world, node, remote_batching=remote_batching)
+        self._latencies = tuple(world._command_latency.values())
         self._recorders = recorders
         self._finish_task = finish_task
         self._defer_targets, self._return_state = defer_targets, return_state
@@ -49,6 +62,8 @@ class _SimWorldEnv(WorldEnv):
         self._first_observation = True
         self._initial_observation_mask = None
         try:
+            if self._latencies and self._n_update_substeps != 1:
+                raise ValueError("CommandLatency requires one update per control interval")
             self.reload()
         except Exception:
             self.close()
@@ -128,15 +143,18 @@ class _SimWorldEnv(WorldEnv):
         copies = [recorder.before_step(self, action) for recorder in self._recorders]
         with self.world.control_interval(self._n_world_substeps, self._update_dt,
                                          defer_targets=self._defer_targets, return_state=self._return_state):
-            if self._finish_task is None:
-                result = super().step(action)
-            else:
+            for latency in self._latencies:
+                latency.begin()
+            if self._finish_task is not None:
                 self.node._updates_left = self._n_update_substeps
                 self.node._finish_task = self._finish_task
-                try:
-                    result = super().step(action)
-                finally:
+            try:
+                result = super().step(action)
+            finally:
+                if self._finish_task is not None:
                     self.node._finish_task = None
+                for latency in self._latencies:
+                    latency.collecting = False
         for recorder, recorded_action in zip(self._recorders, copies):
             recorder.after_step(recorded_action, result)
         return result
@@ -164,6 +182,7 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
     ``fallback_policy`` replaces the world policy before freeze; omit it to
     keep the policy supplied to :func:`make_world`.
     """
+    from ..nodes.latency import CommandLatency
     from ..nodes.native import compose_nodes
     from ..nodes.task import TaskNode
 
@@ -187,6 +206,9 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
                             f"{world.backend_name}: {component.kind} provider is local-only; "
                             "resolve_component(world, kind) selects a hosted provider when available",
                             consumer=world.backend_name, role="physics")
+    latencies = tuple(delay for node in accepted for delay in node.get_nodes_by_type(CommandLatency))
+    if len({delay.entity for delay in latencies}) != len(latencies):
+        raise ValueError("Use one CommandLatency per entity")
     tasks = [task for node in accepted for task in node.get_nodes_by_type(TaskNode)]
     if len(tasks) > 1:
         raise ValueError("Exactly one TaskNode may own info['success']")
@@ -212,7 +234,7 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
         if node.control_timestep is not None and node.control_timestep > world.scene.control_dt:
             raise ValueError(f"Node {node.name!r} would change the scene control rate")
     finish_task = next((task.control_step_finished for task in tasks if task.evaluate_at_control_boundary), None)
-    node_type = _ControlBoundaryNode if finish_task is not None else CombinedWorldNode
+    node_type = _ControlBoundaryNode if latencies or finish_task is not None else CombinedWorldNode
     if accepted:
         combined = node_type("combined", accepted, direct_return=direct_return, render_mode=render_mode, root_node=clock,
                                      promote_keys={"info": ["success"]})
@@ -221,6 +243,9 @@ def make_env(world: SimWorld, nodes: Iterable[WorldNode], *, render_mode: str | 
                                      promote_keys={"info": ["success"]})
     from ..nodes.recording import RecordingNode
 
+    world._command_latency = {delay.entity: delay for delay in latencies}
+    if latencies:
+        combined.latencies = latencies
     recorders = tuple(combined.get_nodes_by_type(RecordingNode))
     from ..nodes.fusion import fusion_policy
 

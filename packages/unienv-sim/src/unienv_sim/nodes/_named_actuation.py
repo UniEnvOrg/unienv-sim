@@ -10,6 +10,7 @@ from ..state import fields as f
 from ..state.arrays import to_numpy
 from ..state.layout import joint_slices
 from ..world.actuator_binding import ActuatorAdmission, refuse_actuator
+from .latency import issue_targets
 
 
 @dataclass(frozen=True)
@@ -95,8 +96,8 @@ def issue(node, binding, action):
     if action is not None and not np.isfinite(to_numpy(action)).all():
         raise ValueError('Expected finite actuator actions')
     if action is not None:
-        node.world.set_named_actuator_targets(node.entity, binding.kind, [field.name for field in binding.fields],
-                                               binding.target(action, backend))
+        issue_targets(node.world, node.entity, binding.kind, binding.target(action, backend),
+                      names=[field.name for field in binding.fields])
     elif binding.ordinary_action_columns:
         cols = list(binding.ordinary_action_columns)
         if binding.kind == 'position':
@@ -104,4 +105,4 @@ def issue(node, binding, action):
         else:
             q = backend.zeros((node.world.batch_size, len(cols)), dtype=binding.space.dtype, device=node.device)
         target = backend.clip(q, binding.low[cols], binding.high[cols])
-        node.world.set_named_actuator_targets(node.entity, binding.kind, [binding.fields[i].name for i in cols], target)
+        issue_targets(node.world, node.entity, binding.kind, target, names=[binding.fields[i].name for i in cols])

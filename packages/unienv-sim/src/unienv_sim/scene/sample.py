@@ -167,7 +167,7 @@ class SceneSampler:
             self._world_key = key
             self._batch_build = 0
 
-    def draw_render_values(self, distributions, ids, validate):
+    def draw_runtime_values(self, distributions, ids, validate):
         """Draw independent per-field runtime streams, committing counters after validation."""
         fields = {}
         count = len(ids)
@@ -180,6 +180,8 @@ class SceneSampler:
         for path in distributions:
             self._runtime_counts[path][ids] += np.uint64(1)
         return result
+
+    draw_render_values = draw_runtime_values  # original public name
 
     def _phase_keys(self, phase, ids, episodes):
         return _mix(self._seeds[ids] ^ _mix(ids.astype(np.uint64) ^ _field_id(("env",)))

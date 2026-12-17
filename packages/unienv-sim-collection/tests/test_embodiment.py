@@ -225,3 +225,26 @@ def test_fr3_gravity_compensation(collection_backend, fr3_parts, record_property
             record_property(f"{name}_max_arm_drift_rad", radians)
         assert drift["uncompensated"] > 1e-4, drift
         assert drift["compensated"] < .2 * drift["uncompensated"], drift
+
+
+def test_latency_after_gripper_mapping():
+    pytest.importorskip('mujoco')
+    from unienv_sim.conformance.scenes import asset
+    from unienv_sim.nodes import CommandLatency
+    from unienv_sim_collection.embodiments import EEFS, EefControl
+
+    # Two scalar drives, one as an arm and one as a gripper. No downloads.
+    robot = Asset(replace(asset('arm.xml').ir, frames=(Frame('tool', 'lower', Pose()),)))
+    grip = replace(EEFS['umi_gripper'].gripper, joints=('elbow',), scale=(.3,), offset=(.1,), open=-1., close=1.)
+    emb = Embodiment('bot', robot, {'arm': ArmControl(('shoulder',))},
+                      {'arm': EefControl(gripper=grip)}, {'arm': 'tool'})
+    world = make_world(SceneSpec(.02), physics='mujoco')
+    handle = emb.attach(world, keyframe=None)
+    latency = CommandLatency(world, handle.entity, {'arms': 0., 'hands': .02}, embodiment=handle.embodiment)
+    with make_env(world, [*handle.nodes(action='joint', observe=()), latency]) as env:
+        env.reset()
+        before = world.state()['bot'][fields.ACTUATOR_TARGET_POS].copy()
+        for gripper in (1., 0.):
+            env.step({'bot_gripper': np.array([[gripper]], np.float32), 'bot_arm': np.array([[.2]], np.float32)})
+            targets = world.state()['bot'][fields.ACTUATOR_TARGET_POS]
+            np.testing.assert_allclose(targets, [[before[0, 0] if gripper else .4, .2]])

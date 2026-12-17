@@ -36,6 +36,7 @@ from unienv_sim.assets.ir import SCALAR_JOINT_TYPES, Frame
 
 from ..nodes._target_rate import bind_max_joint_speed, limit_target
 from ..nodes.generic import GenericNode
+from ..nodes.latency import issue_targets
 from ..state import fields as f
 from ..state.kinematics import body_poses_from_joints, compose_pose, relative_pose
 from ..state.layout import joint_slices, joint_units
@@ -376,5 +377,5 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
             if self.home_joint_speed is not None:
                 pos, rot = xp.where(home_active, 0., pos), xp.where(home_active, 0., rot)
             self._info = self._errors(pos, rot)
-        self.world.set_actuator_targets(self.entity, "position", commands, self._actuator_ids)
+        issue_targets(self.world, self.entity, "position", commands, self._actuator_ids)
         self.world._controller_state.write(self.entity, self.name, values[:, :width])

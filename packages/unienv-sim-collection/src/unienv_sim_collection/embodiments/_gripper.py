@@ -3,6 +3,7 @@ from unienv_interface.space.space_utils.metadata_utils import action_metadata
 
 from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 from unienv_sim.nodes.generic import GenericNode
+from unienv_sim.nodes.latency import issue_targets
 from unienv_sim.state import fields
 
 from ._profiles import GripperProfile
@@ -46,4 +47,4 @@ class GripperActionNode(GenericNode):
         action, self._action = self._action, None
         if action is not None:
             action = self.backend.clip(action, self.gripper.open, self.gripper.close)
-            self.world.set_actuator_targets(self.entity, "position", action * self._scale + self._offset, self._drives)
+            issue_targets(self.world, self.entity, "position", action * self._scale + self._offset, self._drives)

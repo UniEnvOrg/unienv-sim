@@ -2,6 +2,70 @@
 
 Every physics backend implements **joint targets** (position, velocity, effort) through actuators with the IR's physical gains: that is `world.set_actuator_targets(entity, kind, values, actuator_ids, mask)`, and the `ActuatorTargetNode` action. Above that, a **controller node** turns a higher-level action into joint targets every control step.
 
+## Command latency
+
+`CommandLatency` delays **physical actuator targets**. It adds no policy inputs or outputs.
+By default there is no delay. Add one node per entity alongside its ordinary controls:
+
+```python
+from unienv_sim import make_env
+from unienv_sim.nodes import CommandLatency
+
+# handle = embodiment.attach(world) for a bimanual robot
+arm_bus = {"delay_s": .011, "jitter": {"ticks": "uniform", "width": 2}}
+delay = CommandLatency(world, handle.entity, {
+    "arms.left": arm_bus,
+    "arms.right": arm_bus,
+    "hands": 0.,
+}, embodiment=handle.embodiment)
+env = make_env(world, [*handle.nodes(action="joint"), delay])
+```
+
+`arms` and `hands` select the active joints in the embodiment's arm and hand/gripper
+profiles. Append a side (for example `hands.right`) to narrow a role. You may also
+use canonical actuator names or zero-based actuator indices. Without an embodiment,
+`{"motor_a": .011, 3: .004}` delays two individual actuators, while
+`{"bus": {"actuators": ["motor_a", "motor_b"], "delay_s": .011}}` names an explicit
+group. An actuator selection overrides a side, which overrides a role. Conflicting
+selectors at the same level are errors. Unspecified actuators have zero delay.
+
+A uniform jitter draw is an integer in `[-width, +width]` physics ticks. The draw is
+seeded separately for each environment and group on reset and held for the episode.
+The example gives the left and right arms separate draws. A declaration for `arms`
+would share one draw across both. An overridden delay inherits the group's jitter;
+use `"jitter": {"ticks": "fixed"}` to remove it, or `"scope": "independent"` for a
+separate draw per actuator instead of the default `"shared"`. Negative realised
+delays are clipped to zero.
+
+On MuJoCo CPU, local or hosted, a physics tick means one `world.step()` of duration
+`world.world_timestep`, not an internal solver substep. The nominal delay rounds **up**
+to whole ticks before adding jitter. Without jitter, 11 ms means **12 ticks** at 0.98 ms
+(11.76 ms) or **6 ticks** at 2.02 ms (12.12 ms). During the first `k` ticks the previous
+target remains in force. A delay spanning control intervals uses a FIFO of commands
+plus the remaining ticks. A masked reset refills only the selected rows with the
+reset targets. `world.build_report()["command_latency"][handle.entity]` reports the
+actuator order, nominal ticks, requested and realised seconds, and signed errors.
+
+A backend without `tick_scheduled_targets` rejects nonzero latency by default. To allow
+an approximation pass `fallback_policy={"*": {"actuator.command_latency": ["step_quantized"]}}`
+to `make_env`. Native scheduling still takes precedence. The fallback rounds the requested
+seconds **including jitter** to the nearest control boundary (ties up), with at most half
+a control interval of error. The build report marks this as `approximated`.
+
+The node collects one write per actuator per control interval, **after** joint action
+mapping, gripper scaling or IK. It requires client-side controllers, canonical joint
+actuators and one update per control step. Overlapping writes, tendon-only drives,
+host-placed controllers and faster update nodes are not supported. For a hosted world
+the scheduled writes travel in the fused interval RPC; state reads do not apply them early.
+See [recording and replay](../guides/recording.md#command-latency).
+
+For a custom control loop, ordinary `set_actuator_targets` writes remain immediate.
+Instead, inside `with world.control_interval(ticks, dt):` and **before** the first tick,
+call `world.stage_targets((entity, kind, actuator_ids), values, switch_tick=k)`, then
+call `world.step()` exactly `ticks` times. Both arrays have shape `(num_envs, len(actuator_ids))`.
+Integer entries of `k` range from 0 (before the first tick) through `ticks` (after the
+last, before the next interval). Stage each actuator only once.
+
 ## Gravity feedforward for joint targets
 
 ```python

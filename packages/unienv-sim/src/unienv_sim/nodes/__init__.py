@@ -6,6 +6,7 @@ from .generic import (
     LinkPoseNode,
     RootPoseNode,
 )
+from .latency import CommandLatency
 from .native import HostNode, NativeNode, NodeVariants
 from .recording import Extras, RecordingNode
 from .sensors import (
@@ -24,6 +25,7 @@ __all__ = (
     'DeformableKeypointsNode',
     'PointCloudNode',
     'export_deformable_mesh',
+    'CommandLatency',
     'ActuatorTargetNode',
     'CameraNode',
     'JointStateNode',

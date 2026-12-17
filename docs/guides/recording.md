@@ -35,6 +35,21 @@ The episode manifest records the versioned frozen `SceneSpec` and element owners
 
 Portable physics asset hashes cover the canonical IR and its resource bytes **before** backend-specific source selection. For example, a robot recorded with Genesis collision hulls can be rendered in MuJoCo without treating the hulls as part of its canonical geometry. Selected sources remain in the manifest. Older episodes that hashed a backend-specific representation still need its source files to reproduce and verify that hash.
 
+### Command latency
+
+When [command latency](../concepts/controllers.md#command-latency) is enabled,
+`episode.frame(i)["command_latency"][entity]` contains four vectors in canonical
+actuator order: the physical `target` issued at this step, total `delay_ticks`,
+`switch_tick` within the destination control interval, and `effective_tick` from the
+start of the episode (zero-based). Commands still in the FIFO at episode end may
+have an effective tick beyond the last recorded frame. The target actually applied
+at the end of each step is part of the ordinary physics state.
+
+Use the same node configuration and tick size for `action_replay`. Replay restores
+the recorded delay ticks instead of relying on a fresh jitter draw: the original
+lane may have been reset separately. The FIFO starts from the recorded initial
+targets. Seeking a single physics frame is not a checkpoint of pending commands.
+
 ### Saving and recovery
 
 Ending an episode assigns its ref; **the next save makes it loadable**. The defaults are
