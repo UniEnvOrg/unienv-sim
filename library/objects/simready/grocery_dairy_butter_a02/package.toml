@@ -1,0 +1,77 @@
+id = "objects/simready/grocery_dairy_butter_a02"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "butter"
+noun_aliases = ["butter block"]
+language_annotations = ["butter", "partly sliced block of butter", "rectangular block of butter with two thick slices cut at one end"]
+description = "The source parts are rigidly joined and represented as one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "grocery_dairy_butter_a02"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_grocery_dairy_butter_a01_alb.png",
+  "simready_usd/Textures/t_grocery_dairy_butter_a01_nor.png",
+  "simready_usd/Textures/t_grocery_dairy_butter_a01_orm.png",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/payloads/materials/OmniPBR.mdl",
+  "simready_usd/payloads/materials/OmniPBRBase.mdl",
+  "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl",
+  "simready_usd/runnables/physics/mujoco.usd",
+  "simready_usd/runnables/physics/newton.usd",
+  "simready_usd/runnables/physics/physx.usd",
+  "simready_usd/sm_grocery_dairy_butter_a02_01.usda",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+assembly_notes = ["butter_02_obj_00 to butter_01_obj_00: contact-chain weld at authored pose (within 2 mm)", "butter_03_obj_00 to butter_02_obj_00: contact-chain weld at authored pose (within 2 mm)"]
+modified = ["asset.usda", "collision.usda"]
+text = "grocery_dairy_butter_a02 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_dairy_butter_a02"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_dairy_butter_a02"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl", "simready_usd/payloads/materials/OmniPBRBase.mdl", "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 0.558667028427124
+mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. butter_02_mesh_00: 0.03567 kg estimated (Estimate for grocery_dairy_butter_a02: 0.03567 kg from 2.52 × 9.57 × 4.41 cm overall, 70% of the bounding volume at 480 kg/m³ for packaged contents.; authored mass 0.152054 kg rejected as implausible (implied density 2342.52 kg/m³); estimated 0.03567 kg); butter_03_mesh_00: 0.04608 kg estimated (Estimate for grocery_dairy_butter_a02: 0.04608 kg from 3.25 × 9.61 × 4.39 cm overall, 70% of the bounding volume at 480 kg/m³ for packaged contents.; authored mass 0.157856 kg rejected as implausible (implied density 2169.72 kg/m³); estimated 0.04608 kg); butter_01_mesh_00: 0.476917 kg pinned (authored COM and inertia)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Rectangular block of butter with two thick slices cut at one end."

@@ -1,0 +1,94 @@
+id = "fixtures/simready/warehouse_conveyorbelt_a45"
+version = "0.1.0"
+kind = "fixture"
+
+[metadata]
+noun = "roller conveyor junction"
+noun_aliases = ["conveyor"]
+language_annotations = ["roller conveyor junction", "four way roller conveyor", "two straight roller conveyors cross at a junction with a dark blue frame"]
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "warehouse_conveyorBelt_a45"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_aluminium_brushed_a1_alb.png",
+  "simready_usd/Textures/t_aluminium_brushed_a1_nor.png",
+  "simready_usd/Textures/t_aluminium_brushed_a1_orm.png",
+  "simready_usd/Textures/t_conveyorbelt_a01_trim_albedo.png",
+  "simready_usd/Textures/t_conveyorbelt_a01_trim_normal.png",
+  "simready_usd/Textures/t_conveyorbelt_a01_trim_orm.png",
+  "simready_usd/Textures/t_conveyorsbelt_a01_decal_albedo.png",
+  "simready_usd/Textures/t_conveyorsbelt_a01_decal_orm.png",
+  "simready_usd/Textures/t_metal_painted_gray_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_painted_gray_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_painted_gray_a01_tile_orm.png",
+  "simready_usd/Textures/t_metal_steelscratched_a01_alb.png",
+  "simready_usd/Textures/t_metal_steelscratched_a01_nor.png",
+  "simready_usd/Textures/t_metal_steelscratched_a01_orm.png",
+  "simready_usd/Textures/tile_grey_plastic_a01_alb.png",
+  "simready_usd/Textures/tile_grey_plastic_a01_nor.png",
+  "simready_usd/Textures/tile_grey_plastic_a01_orm.png",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/payloads/materials/OmniPBR.mdl",
+  "simready_usd/payloads/materials/OmniPBRBase.mdl",
+  "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl",
+  "simready_usd/runnables/physics/mujoco.usd",
+  "simready_usd/runnables/physics/newton.usd",
+  "simready_usd/runnables/physics/physx.usd",
+  "simready_usd/sm_warehouse_conveyorBelt_a45_01.usda",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+joint_limit_corrections = ["RootNode/Joints/joint_part_miniRoller_23_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_23_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_04_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_04_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_09_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_09_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_16_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_16_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_02_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_02_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_15_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_15_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_11_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_11_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_18_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_18_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_06_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_06_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_21_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_21_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_14_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_14_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_08_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_08_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_12_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_12_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_22_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_22_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_24_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_24_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_03_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_03_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_19_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_19_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_01_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_01_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_07_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_07_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_17_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_17_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_05_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_05_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_20_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_20_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_10_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_10_joint_00 at authored home 0; locked-to-fixed", "RootNode/Joints/joint_part_miniRoller_13_joint_00: revolute [0.0, 0.0] -> fixed RootNode/Joints/fixed_joint_part_miniRoller_13_joint_00 at authored home 0; locked-to-fixed"]
+contraction = "Fixed joints are contracted into the surviving rigid group."
+placement = "Root is free-floating as authored (source has no world joint); fix the base at placement if a static fixture is wanted."
+modified = ["asset.usda", "collision.usda"]
+text = "warehouse_conveyorBelt_a45 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept moving joints except as documented in joint_limit_corrections, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/warehouse_conveyorBelt_a45"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/warehouse_conveyorBelt_a45"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl", "simready_usd/payloads/materials/OmniPBRBase.mdl", "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 804.6392520200461
+mass_basis = "Positive source masses kept. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem."
+collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
+joint_policy = "Original axes, two anchor frames, and limits except as documented in joint_limit_corrections. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
+roller_hulls = "136 rollers collided as single convex hulls (hollow interiors not represented); roller hulls simplified to the vertex budget where necessary. Base and other parts use CoACD."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-16"
+basis = "Two straight roller conveyors cross at a junction with a dark blue frame."

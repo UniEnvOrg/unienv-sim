@@ -1,0 +1,65 @@
+id = "fixtures/artvip/shoe_cabinet_flip_shoe_cabinet_1"
+version = "0.1.0"
+kind = "fixture"
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[files]
+"asset.usda" = "repo:asset.usda"
+NOTICE = "repo:NOTICE"
+LICENSE = "repo:LICENSE"
+"source/model_flip_shoe_cabinet_1.usd" = "intake:fixtures/artvip/shoe_cabinet_flip_shoe_cabinet_1/source/model_flip_shoe_cabinet_1.usd"
+"source/resource/img/7faaa6f37c70c9a960fa8c4bfbc6fd53.png" = "intake:fixtures/artvip/shoe_cabinet_flip_shoe_cabinet_1/source/resource/img/7faaa6f37c70c9a960fa8c4bfbc6fd53.png"
+"source/resource/img/8b6f35a8517d2602aa9fe603072c5e40.png" = "intake:fixtures/artvip/shoe_cabinet_flip_shoe_cabinet_1/source/resource/img/8b6f35a8517d2602aa9fe603072c5e40.png"
+"source/resource/material.usd" = "intake:fixtures/artvip/shoe_cabinet_flip_shoe_cabinet_1/source/resource/material.usd"
+"source/resource/v_0/link_default_0.usd" = "intake:fixtures/artvip/shoe_cabinet_flip_shoe_cabinet_1/source/resource/v_0/link_default_0.usd"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "ArtVIP shoe_cabinet_flip_shoe_cabinet_1, X-Humanoid (Beijing Innovation Center of Humanoid Robotics). Dataset card: Apache-2.0. UniEnv authored a standing wrapper, normalized passive joints and estimated link masses, inertia and dry contact. root/E_Flipframe_2_1/RevoluteJoint_flip_shoe_cabinet_1_left_1: revolute [60.0, inf] -> [0.0, 60.0]; reviewed tray correction from sister joint RevoluteJoint_flip_shoe_cabinet_1_left_2 (same size, axis, home and drive). Original visual geometry retained. Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 11. Source SDF collider replaced by 39 CoACD convex pieces."
+source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/tree/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/Articulated_objects/small_furniture/shoe_cabinet/flip_shoe_cabinet_1"
+source_id = "shoe_cabinet_flip_shoe_cabinet_1"
+notices = ["NOTICE", "LICENSE"]
+license_source = "https://huggingface.co/datasets/X-Humanoid/ArtVIP/blob/d22f2095bc9db29fdd4b60f4a3c4f8177e1f5e9e/README.md"
+modified = ["asset.usda"]
+scripts_removed = []
+original_sha256 = "8c3f7d2cbb5354a8cd38534f8bd7f0e10d66e7df07c2fbe21773ca7835338b64"
+source_up = "Z"
+yaw_deg = 0.0
+joint_limit_corrections = ["root/E_Flipframe_2_1/RevoluteJoint_flip_shoe_cabinet_1_left_1: revolute [60.0, inf] -> [0.0, 60.0]; reviewed tray correction from sister joint RevoluteJoint_flip_shoe_cabinet_1_left_2 (same size, axis, home and drive)"]
+drives_removed = 4
+world_anchors = 1
+collapsed_datums = 0
+joints_swapped = 0
+convex_shortcuts = 11
+disabled_colliders = ["root/E_Flipframe_2_1/E_partition_2_2/P_f38e4b92c13cc9a7", "root/E_Flipframe_2_1/E_base_2_3/P_cf3d5cb3a48510a7", "root/E_door_4/E_Component188_10/P_a0ad770f3f2fe616", "root/E_door_4/E_Component188_11/P_d37787e8c4940616", "root/E_door_4/E_Component188_12/P_77f8fa4fbed9a28f", "root/E_door_4/E_Component188_13/P_ef03051b5224c28f", "root/E_door_4/E_Component184_5/P_b91fd4544033b616", "root/E_door_4/E_Component186_6/P_c45d946168e73616", "root/E_door_4/E_Component186_7/P_9007af34a1b47e16", "root/E_door_4/E_Component187_8/P_aebfa82a2b8c0116", "root/E_door_4/E_Component188_9/P_55869be57e193616", "root/E_Flipframe_1_14/E_base_1_15/P_e4375c1942aa09c7", "root/E_Flipframe_1_14/E_partition_1_16/P_c59790148ef5f28f", "root/E_drawer_17/P_c70725d32ddae30f"]
+
+[attribution.physics]
+mass_kg = 46.26223407911928
+unclamped_kg = 46.26223407911928
+mass_distribution = "Unique visual shell area, 6 mm wall; estimate at 800 kg/m³, normalized to assembly mass."
+collision_filter_basis = "Excluded 2 link pairs whose collision solids intersect at the rest pose: [('E_Flipframe_1_14', 'E_Flipframe_2_1'), ('E_door_4', 'E_drawer_17')]. These parts may pass through each other when moved."
+collision_basis = "Near-convex solids replaced by single hulls (volume ratio ≤ 1.10): 11. Source SDF collider replaced by 39 CoACD convex pieces"
+material_class = "laminate"
+static_friction = 0.45
+dynamic_friction = 0.3
+restitution = 0.0
+contact_basis = "Estimated dry material priors, zero restitution; not measured."
+author = "UniEnv"
+mass_basis = "bulk estimate: shell laminate, clamped to shoe_cabinet range [3, 100] kg"
+
+[metadata]
+noun = "shoe cabinet"
+language_annotations = ["shoe cabinet"]
+
+[metadata.language_provenance]
+source = "category"
+basis = "artvip: shoe_cabinet"
