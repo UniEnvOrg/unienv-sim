@@ -30,7 +30,7 @@ def collision_name_pattern(geom_name: str) -> re.Pattern[str]:
 
 class MJCFExporter:
     target = "mjcf"
-    version = "29"  # declare sRGB color layers and linear data layers
+    version = "30"  # cached direct restitution losses carry the mapped category
 
     def cache_tags(self, ir, role):
         if role != "render" and any(g.mesh_approximation == "convex_decomposition" for link in ir.links for g in link.collisions):
@@ -509,7 +509,7 @@ def contact_params(out, geom, timestep):
         if "solimp" in params and tuple(params["solimp"]) != DIRECT_RESTITUTION_IMPEDANCE:
             out.loss("contact_parameter", geom.name, "mujoco.solimp replaced by portable restitution impedance")
         params["solimp"] = DIRECT_RESTITUTION_IMPEDANCE
-        out.loss("restitution", geom.name, f"direct MuJoCo solref at timestep {timestep:g} s", "mapped")
+        out.loss("restitution", geom.name, f"direct MuJoCo solref at timestep {timestep:g} s", "approximated")
     elif r is not None:
         out.loss("restitution", geom.name, "authored solref takes precedence")
     return params

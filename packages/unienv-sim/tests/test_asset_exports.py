@@ -95,7 +95,16 @@ def test_mjcf_roundtrip(arm, tmp_path):
         for name, pose in link_pose_map(arm, q).items():
             np.testing.assert_allclose(data.body(name).xpos, pose.position, atol=1e-10)
             np.testing.assert_allclose(data.body(name).xmat.reshape(3, 3), rotation(pose.quat), atol=1e-10)
-    assert "restitution" in result.loss.features()
+    restitution, = (e for e in result.loss.entries if e.feature == "restitution")
+    assert (restitution.action, restitution.category) == ("approximated", "mapped")
+
+
+def test_direct_restitution_allows_canonical_contact_screen(arm):
+    pytest.importorskip("mujoco")
+    from unienv_sim.assets._probe_configurations import CanonicalContacts
+
+    # A mapped solref changes the response, not which geoms can make contact.
+    assert CanonicalContacts(Asset(arm), arm).source == "canonical_ir_to_mjcf"
 
 
 def test_mjcf_metallic_material_classic_fallback(tmp_path):
