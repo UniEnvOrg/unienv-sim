@@ -169,6 +169,9 @@ def contact_packages(stage, original, source):
     bodies = {p.GetPath(): p for p in prims if p.HasAPI(UsdPhysics.RigidBodyAPI)}
     joints = [UsdPhysics.Joint(p) for p in prims if p.IsA(UsdPhysics.Joint)
               and UsdPhysics.Joint(p).GetJointEnabledAttr().Get()]
+    for joint in joints:
+        if not joint.GetBody0Rel().GetForwardedTargets() or not joint.GetBody1Rel().GetForwardedTargets():
+            raise ValueError(f'Cannot split a world-anchored joint: {joint.GetPath()}')
     groups = _groups(stage, bodies, joints)
     if len(groups) < 2:
         raise ValueError('Expected disconnected rigid bodies')

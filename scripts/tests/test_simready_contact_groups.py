@@ -87,3 +87,13 @@ def test_split_attribution_requires_relative_source(path):
     stage = assembly(('base', 0, .04), ('lid', .07, .01))
     with pytest.raises(ValueError, match='root-relative'):
         contact_packages(stage, 'jar', path)
+
+
+@pytest.mark.parametrize('world_end', [0, 1])
+def test_world_anchored_joint_is_an_explicit_hold(world_end):
+    stage = assembly(('base', 0, .04), ('lid', .07, .01))
+    anchor = P.FixedJoint.Define(stage, '/Root/anchor')
+    body = anchor.CreateBody1Rel() if world_end == 0 else anchor.CreateBody0Rel()
+    body.SetTargets(['/Root/base'])
+    with pytest.raises(ValueError, match='world-anchored joint'):
+        contact_packages(stage, 'jar', 'source.usda')
