@@ -1228,6 +1228,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#simready-usd-materials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SimReady USD materials
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#diagnostics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9856,6 +9867,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#simready-usd-materials" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        SimReady USD materials
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#diagnostics" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9960,7 +9982,7 @@
 <tr>
 <td>USD</td>
 <td><code>get_importer("usd")</code></td>
-<td>The <code>usd</code> extra. Reads UsdPhysics and UsdPreviewSurface from the composed stage.</td>
+<td>The <code>usd</code> extra. Reads UsdPhysics, UsdPreviewSurface and OmniPBR from the composed stage.</td>
 </tr>
 <tr>
 <td>glTF / GLB</td>
@@ -9996,6 +10018,22 @@ or cannot produce usable pieces, the build fails instead of silently using a
 single hull. Pre-authored convex pieces do not use CoACD; prefer these when
 simulators must share exactly the same collision geometry.</p>
 <p>How MJCF maps onto the IR: the compiled world body becomes the root link. Geoms with nonzero contact masks are collision geometry; geoms in the default-visible groups 0–2 with nonzero alpha are visuals; a geom can be both. Zero-mass frames and synthetic intermediate links (for bodies with several joints) have no <code>Inertial</code>. Elements without a portable equivalent are reported, never silently converted into different constraints or drives.</p>
+<h2 id="simready-usd-materials">SimReady USD materials<a class="headerlink" href="#simready-usd-materials" title="Permanent link">&para;</a></h2>
+<p>The USD importer reads <code>OmniPBR.mdl</code> inputs without executing MDL. It prefers
+these inputs to a potentially stale <code>UsdPreviewSurface</code> on the same material;
+<code>pbr_needs_sync</code> is diagnostic only. When Preview supplies a missing or
+inaccessible channel, uses a different UV primvar, or the MDL transform cannot
+be baked, the whole material stays on Preview (<code>omnipbr_preview_fallback</code>).
+Other MDL shaders, including OmniGlass, still use Preview when available.</p>
+<p>OmniPBR uses the mesh's <code>st</code> coordinates, rotating clockwise about the origin
+before scale and translation. The importer applies tint and brightness, chooses
+roughness and metalness maps at influence ≥ 0.5 (intermediate blends are
+reported approximations), and includes occlusion only for positive
+<code>ao_to_diffuse</code>. An explicit <code>enable_emission=false</code> disables emission.
+Otherwise, non-black Preview emission or an emissive texture takes precedence.
+If neither exists, an enabled OmniPBR shader supplies colour × intensity and
+its emission texture. The importer preserves HDR values for renderer tone mapping.
+Bump strength, tangent flips, albedo addition and desaturation are not baked.</p>
 <h2 id="diagnostics">Diagnostics<a class="headerlink" href="#diagnostics" title="Permanent link">&para;</a></h2>
 <p>Every importer reports structured diagnostics, like a compiler:</p>
 <table>
