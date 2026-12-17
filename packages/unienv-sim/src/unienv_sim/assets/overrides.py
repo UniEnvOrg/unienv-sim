@@ -41,6 +41,8 @@ class MaterialOverride:
     metallic_texture: Optional[Value[str]] = None
     roughness_texture: Optional[Value[str]] = None
     opacity_texture: Optional[Value[str]] = None
+    transmission: Optional[Value[float]] = None
+    ior: Optional[Value[float]] = None
 
 
 @dataclass

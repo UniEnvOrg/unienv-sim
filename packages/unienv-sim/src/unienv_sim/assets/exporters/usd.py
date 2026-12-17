@@ -13,6 +13,7 @@ from .._kinematics import compose, inverse, quaternion, tensor
 from ..convert import AssetError, Diagnostic
 from ..ir import Box, Capsule, Cylinder, MINIMAL_LINK_INERTIAL, Plane, Sphere
 from .primitives import Output, collision_groups_exclude, groups_for, usd_identifier
+from ._glass import glass_rgba
 from ._mesh import collision_mesh, material, material_color, uv_for, visuals
 
 
@@ -522,6 +523,12 @@ def bind_material(stage, out, geo, geom, mesh):
     uv.CreateInput("varname", types.Token).Set("st")
     pbr = geom.material
     rgba = pbr.base_color if pbr else material_color(mat)
+    mode = (mat.alphaMode or "opaque").lower()
+    base = mat.baseColorTexture
+    if pbr and pbr.transmission > 0.:
+        rgba, base = glass_rgba(out, geom, mat.metallicRoughnessTexture, base)
+        shader.CreateInput("ior", types.Float).Set(pbr.ior)
+        mode = "blend"
     metal = mat.metallicFactor if mat.metallicFactor is not None else 1.
     rough = mat.roughnessFactor if mat.roughnessFactor is not None else 1.
     emissive = tuple(mat.emissiveFactor) if mat.emissiveFactor is not None else (0.,)*3
@@ -529,7 +536,6 @@ def bind_material(stage, out, geo, geom, mesh):
     shader.CreateInput("metallic", types.Float).Set(metal)
     shader.CreateInput("roughness", types.Float).Set(rough)
     shader.CreateInput("emissiveColor", types.Color3f).Set(vector(emissive))
-    mode = (mat.alphaMode or "opaque").lower()
     if mode != "opaque":
         shader.CreateInput("opacity", types.Float).Set(float(rgba[3]))
         if mode == "mask":
@@ -540,7 +546,7 @@ def bind_material(stage, out, geo, geom, mesh):
     wraps = mesh.metadata.get("gltf_wraps", {}) if source_material else {}
 
     def texture(name, field, color_space, scale=(1.,)*4, bias=None):
-        img = getattr(mat, field)
+        img = base if field == "baseColorTexture" else getattr(mat, field)
         tex = s.Shader.Define(stage, path + "/" + name)
         tex.CreateIdAttr("UsdUVTexture")
         # UsdUVTexture's useMetadata falls back to black outside the tile.
@@ -560,10 +566,10 @@ def bind_material(stage, out, geo, geom, mesh):
             tex.CreateOutput(name, types.Float)
         return tex.ConnectableAPI()
 
-    if mat.baseColorTexture is not None:
+    if base is not None:
         tex = texture("BaseColor", "baseColorTexture", "sRGB", rgba)
         shader.CreateInput("diffuseColor", types.Color3f).ConnectToSource(tex, "rgb")
-        if mode != "opaque" and "A" in mat.baseColorTexture.getbands():
+        if mode != "opaque" and "A" in base.getbands():
             shader.CreateInput("opacity", types.Float).ConnectToSource(tex, "a")
     if mat.metallicRoughnessTexture is not None:
         tex = texture("MetalRough", "metallicRoughnessTexture", "raw", (1., rough, metal, 1.))

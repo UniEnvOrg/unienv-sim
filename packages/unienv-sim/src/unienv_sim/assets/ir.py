@@ -129,8 +129,15 @@ class PBRMaterial:
     #: Derived MuJoCo classic specular, shininess and reflectance (unitless).
     classic: Optional[Tuple[float, float, float]] = None
     texture_samples: Tuple[TextureSample, ...] = ()
+    #: Optical transmission is independent of alpha (surface coverage).
+    transmission: float = 0.
+    ior: float = 1.5
 
     def __post_init__(self):
+        if not 0. <= self.transmission <= 1.:
+            raise ValueError("PBRMaterial.transmission must be in [0, 1]")
+        if not isfinite(self.ior) or self.ior < 1.:
+            raise ValueError("PBRMaterial.ior must be finite and at least 1")
         if self.bake.keys() - {"emissive"} or any(type(value) is not bool for value in self.bake.values()):
             raise ValueError("PBRMaterial.bake accepts only {'emissive': bool}")
 
@@ -587,8 +594,10 @@ class AssetIR:
                     item = getattr(value, f.name)
                     if isinstance(value, AssetIR) and f.name in ("keyframes", "default_keyframe", "controllers", "fixed_sum_drives", "spatial_tendon_drives") and not item:
                         continue  # keep hashes unchanged for existing assets with no keyframes
-                    if isinstance(value, PBRMaterial) and f.name == "texture_samples" and not item:
-                        continue  # preserve old material hashes when no extra sampling is needed
+                    if isinstance(value, PBRMaterial) and (
+                            f.name == "texture_samples" and not item or
+                            f.name in ("transmission", "ior") and item == f.default):
+                        continue  # preserve old material hashes at portable defaults
                     if isinstance(value, Link) and f.name in ("gravity_compensation", "fixed_massless") and not item:
                         continue  # preserve hashes of links that use the defaults
                     if isinstance(value, Joint) and f.name in (

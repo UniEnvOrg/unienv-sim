@@ -20,6 +20,7 @@ from .._resources import resolve
 from ..convert import AssetError, Diagnostic, native_exception
 from ..ir import Box, Capsule, Cylinder, MINIMAL_LINK_INERTIAL, Mesh, Plane, Sphere
 from .primitives import Output, collision_groups_exclude, groups_for
+from ._glass import glass_rgba
 from ._mesh import collision_mesh, geometry, image, material, material_color, visuals
 
 
@@ -844,7 +845,10 @@ def add_material(spec, out, geom, embedded):
 
     rgba = pbr.base_color if pbr else material_color(embedded)
     mode = pbr.alpha_mode if pbr else (embedded.alphaMode or "opaque").lower()
-    if mode == "opaque":
+    glass = pbr and pbr.transmission > 0.
+    if glass:
+        mode = "blend"  # apply the glass factor below, once ORM is packed
+    elif mode == "opaque":
         rgba = (*rgba[:3], 1.)
     elif mode == "mask":
         out.loss("alpha_mode", geom.name, "alpha cutoff is not encoded; using alpha blending", "approximated")
@@ -859,7 +863,6 @@ def add_material(spec, out, geom, embedded):
     base = tex("base_color_texture", "baseColorTexture")
     if base and mode == "opaque" and base.convert("RGBA").getchannel("A").getextrema() != (255, 255):
         out.loss("texture_alpha_unused", geom.name, "opaque base-color texture drops the unused alpha channel", "approximated")
-    layer("RGBA" if mode != "opaque" and base and "A" in base.getbands() else "RGB", base)
     packed = tex("metallic_roughness_texture", "metallicRoughnessTexture")
     ao = tex("occlusion_texture", "occlusionTexture")
     rough = tex("roughness_texture", "_missing")
@@ -886,9 +889,14 @@ def add_material(spec, out, geom, embedded):
             return img.convert("RGB").getchannel("R").resize(size, Image.Resampling.BILINEAR)
 
         orm = Image.merge("RGB", (channel(ao, white), channel(rough, green), channel(metal, blue)))
-        layer("ORM", orm)
+    opacity = tex("opacity_texture", "_missing")
+    if glass:
+        rgba, base = glass_rgba(out, geom, orm, base, opacity)
+        opacity = None  # folded into the base texture before glass blending
+    layer("RGBA" if mode != "opaque" and base and "A" in base.getbands() else "RGB", base)
+    layer("ORM", orm)
     layer("NORMAL", tex("normal_texture", "normalTexture"))
-    layer("OPACITY", tex("opacity_texture", "_missing"))
+    layer("OPACITY", opacity)
     emissive = tex("emissive_texture", "emissiveTexture")
     emissive_factor = pbr.emissive if pbr else embedded.emissiveFactor
     e = np.asarray(emissive_factor if emissive_factor is not None else (0.,)*3)

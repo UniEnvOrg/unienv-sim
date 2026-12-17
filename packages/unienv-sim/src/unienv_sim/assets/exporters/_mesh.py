@@ -337,7 +337,7 @@ def visuals(out, geom):
         if out.target in ("gltf", "urdf+glb"):
             exact_names = out.memo.setdefault("glb_exact_pbr_factors", {})
             marker = f"__unienv_{id(out):x}_pbr_{len(exact_names)}"
-            exact_names[marker] = mat.name, list(map(float, pbr.base_color))
+            exact_names[marker] = mat.name, list(map(float, pbr.base_color)), pbr.transmission, pbr.ior
             mat.name = marker
         for mesh in meshes:
             if getattr(mesh.visual, "uv", None) is None and any(
@@ -375,9 +375,17 @@ def glb_bytes(scene, pbr_factors=None, node_extras=None):
         for material in tree.get("materials", ()):
             entry = (pbr_factors or {}).get(material.get("name"))
             if entry:
-                name, rgba = entry
+                name, rgba, transmission, ior = entry
                 material["name"] = name
                 material.setdefault("pbrMetallicRoughness", {})["baseColorFactor"] = rgba
+                if transmission > 0.:
+                    extensions = material.setdefault("extensions", {})
+                    extensions["KHR_materials_transmission"] = {"transmissionFactor": transmission}
+                    extensions["KHR_materials_ior"] = {"ior": ior}
+                    used = tree.setdefault("extensionsUsed", [])
+                    for key in extensions:
+                        if key not in used:
+                            used.append(key)
 
         for node in tree.get("nodes", ()):
             if tags := (node_extras or {}).get(node.get("name")):

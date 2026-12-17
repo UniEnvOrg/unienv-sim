@@ -15,7 +15,7 @@ result.loss          # LossReport: what the conversion dropped or approximated
 | --- | --- | --- |
 | URDF | `get_importer("urdf")` | None. The `mesh` extra computes missing inertials from collision meshes. |
 | MJCF | `get_importer("mjcf")` | The `mjcf` extra (MuJoCo 4). The model is compiled by MuJoCo's own `MjSpec` loader, so defaults, includes and asset paths resolve exactly as in MuJoCo. |
-| USD | `get_importer("usd")` | The `usd` extra. Reads UsdPhysics, UsdPreviewSurface and OmniPBR from the composed stage. |
+| USD | `get_importer("usd")` | The `usd` extra. Reads UsdPhysics, UsdPreviewSurface, OmniPBR and OmniGlass from the composed stage. |
 | glTF / GLB | `get_importer("gltf")` | The `mesh` extra. The default scene becomes one rigid, file-backed asset. |
 | OBJ, STL, PLY, DAE, OFF | `get_importer("obj")` etc. | The `mesh` extra. Imports one rigid link; pass `mesh=MeshImport(...)` for units, up axis, collision and mass settings. |
 
@@ -53,7 +53,7 @@ these inputs to a potentially stale `UsdPreviewSurface` on the same material;
 `pbr_needs_sync` is diagnostic only. When Preview supplies a missing or
 inaccessible channel, uses a different UV primvar, or the MDL transform cannot
 be baked, the whole material stays on Preview (`omnipbr_preview_fallback`).
-Other MDL shaders, including OmniGlass, still use Preview when available.
+Other than OmniPBR and OmniGlass, MDL shaders still use Preview when available.
 
 OmniPBR uses the mesh's `st` coordinates, rotating clockwise about the origin
 before scale and translation. The importer applies tint and brightness, chooses
@@ -64,6 +64,25 @@ Otherwise, non-black Preview emission or an emissive texture takes precedence.
 If neither exists, an enabled OmniPBR shader supplies colour × intensity and
 its emission texture. The importer preserves HDR values for renderer tone mapping.
 Bump strength, tangent flips, albedo addition and desaturation are not baked.
+
+The importer also reads `OmniGlass.mdl` as data, with the same `st` and UV
+transform rules. It prefers OmniGlass to Preview, but falls back per material
+if a required texture cannot be read (`omniglass_preview_fallback`). Glass
+has `transmission=1`, the authored index of refraction (`ior`), colour tint,
+normal map and frosting roughness. An enabled ORM contributes only its green
+roughness channel. `enable_opacity` controls cutout coverage independently:
+a positive threshold gives a mask; zero keeps fractional coverage. Volume
+absorption depth, thin-walled transport and tangent flips are not reproduced.
+
+GLB carries transmission and IOR via `KHR_materials_transmission` and
+`KHR_materials_ior` for Blender. MJCF (MuJoCo GL and Filament) and USD
+PreviewSurface approximate transmission with tinted alpha blending, not
+refraction. For colour-factor luminance `Y` (linear Rec. 709) and roughness
+`r` (factor times mean map value), RGB is multiplied by `Y` and coverage by
+`min(0.9, max(1 - Y², min(0.45, 0.25 + 0.75 r²)))`. Colour textures keep
+their texels and alpha. USD PreviewSurface also receives `ior`. Renderers
+without alpha support, including Genesis and Newton Warp, keep opaque tint.
+Preview-only glass keeps the previous MJCF heuristic.
 
 ## Diagnostics
 

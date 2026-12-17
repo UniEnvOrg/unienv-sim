@@ -33,6 +33,7 @@ _CYCLES = RenderCapabilities(
     renderers=("cycles", "eevee"), output_devices=("cpu",),
     graphics=(Graphics("cycles", ("nvidia:cuda", "nvidia:optix", "cpu", "amd:hip", "intel:oneapi", "apple:metal"),
                        ("nvidia:cuda", "nvidia:optix", "cpu")),), batched=True,
+    # Includes KHR_materials_transmission and KHR_materials_ior via GLB.
     material_channels=MATERIAL_CHANNELS - {"metallic_texture", "roughness_texture", "opacity_texture", "occlusion_texture"},
     material_alpha_test=True, resolve_authored_materials=True,
     preserve_native_material_formats=frozenset({"gltf", "usd"}),

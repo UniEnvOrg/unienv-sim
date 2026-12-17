@@ -1,4 +1,4 @@
-"""UsdPhysics, UsdPreviewSurface and OmniPBR import through the composed USD stage."""
+"""UsdPhysics, UsdPreviewSurface, OmniPBR and OmniGlass import through the composed USD stage."""
 
 from collections import defaultdict
 from contextlib import contextmanager, nullcontext
@@ -71,7 +71,8 @@ def _uv_affine(sx, sy, dx, dy, degrees, *, omnipbr=False):
 
 class USDImporter:
     formats = ("usd", "usda", "usdc", "usdz")
-    version = "36"  # Prefer OmniPBR to a stale universal preview.
+    version = "37"  # OmniGlass transmission and IOR
+    _with_omnipbr = "36"
     _with_reflected_endpoints = "33"
     _with_closed_scene_base = "35"
     _with_nonsimple_fan_quad = "34"  # Includes v33 reflected endpoints and v32 texture edits.
@@ -339,7 +340,8 @@ class _Reader:
 
     def load(self, file_backed, root):
         self.portable = file_backed
-        self.omnipbr_materials = {}
+        self.mdl_materials = {}
+        self.glass_textures = {}
         self.has_face_materials = False
         self.has_subset_only_bindings = False
         self.has_collapsed_quads = False
@@ -461,9 +463,11 @@ class _Reader:
                     scene_base = base[0].name
                     inferred_closed_base = bool(loops)
         keyframes, default_keyframe = self.keyframes(root, ordered)
-        # Keep earlier provenance IDs for stages outside the OmniPBR path.
-        if any(material for material, _ in self.omnipbr_materials.values()):
+        # Keep earlier provenance IDs unless an OmniGlass surface won.
+        if any(m and m.transmission for m, _ in self.mdl_materials.values()):
             version = USDImporter.version
+        elif any(m for m, _ in self.mdl_materials.values()):
+            version = USDImporter._with_omnipbr
         elif inferred_closed_base:
             version = USDImporter._with_closed_scene_base
         elif self.has_nonsimple_fan_quad:
@@ -926,11 +930,11 @@ class _Reader:
         default = binding.ComputeBoundMaterial()[0] if preview_only else effective
         shader = effective.ComputeSurfaceSource()[0] if effective else None
         transformed = shader and shader.GetIdAttr().Get() == "UsdPreviewSurface" and self.has_uv_transform(shader)
-        # An OmniPBR binding owns its UVs, not the stale Preview graph. Only
+        # A selected MDL binding owns its UVs, not the stale Preview graph. Only
         # replace the visual; combined render/collision meshes share shape.
         mat = effective if transformed else default
         if mat:
-            material, coords = self.preferred_omnipbr(mat, shape.texcoords)
+            material, coords = self.preferred_mdl(mat, shape.texcoords)
             if material is not None:
                 if coords is not shape.texcoords:
                     shape = replace(shape, texcoords=_tuple_corners(coords))
@@ -1011,7 +1015,7 @@ class _Reader:
                 if len(self.f.losses) != before:
                     self.subset_error(source, "unbound residual faces have unsupported varying display color")
             else:
-                material, texcoords = self.preferred_omnipbr(effective, texcoords)
+                material, texcoords = self.preferred_mdl(effective, texcoords)
                 if material is None:
                     shader = effective.ComputeSurfaceSource()[0]
                     if not shader or shader.GetIdAttr().Get() != "UsdPreviewSurface":
@@ -1192,7 +1196,7 @@ class _Reader:
         shader = mat.ComputeSurfaceSource()[0] if mat else None
         # Mesh callers passing an explicit binding already selected a source.
         if bound is None and mat:
-            preferred, _ = self.preferred_omnipbr(mat, None)
+            preferred, _ = self.preferred_mdl(mat, None)
             if preferred is not None:
                 return preferred
         if not shader or shader.GetIdAttr().Get() != "UsdPreviewSurface":
@@ -1238,28 +1242,32 @@ class _Reader:
                            roughness_texture=rough if not packed else None, opacity_texture=opacity_path,
                            source=self.f.source(_loc(mat.GetPrim())))
 
-    def preferred_omnipbr(self, mat, texcoords):
+    def preferred_mdl(self, mat, texcoords):
         """Choose a surface per binding; bake each visual's own corner stream."""
         shader = mat.ComputeSurfaceSource()[0]
         if not mat.GetSurfaceOutput("mdl") and not (shader and shader.GetImplementationSource() == "sourceAsset"):
             return None, texcoords
         has_uv = texcoords is not None and len(texcoords) > 0
         key = mat.GetPath(), has_uv
-        if key not in self.omnipbr_materials:
+        if key not in self.mdl_materials:
             mdl = mat.ComputeSurfaceSource("mdl")[0] or shader
             asset = mdl.GetSourceAsset("mdl") if mdl else None
-            if not asset or Path(asset.path).name != "OmniPBR.mdl" or mdl.GetSourceAssetSubIdentifier("mdl") not in (
-                    "OmniPBR", "", None):
+            module = Path(asset.path).name if asset else ""
+            if module not in ("OmniPBR.mdl", "OmniGlass.mdl"):
+                return None, texcoords
+            kind = module.removesuffix(".mdl")
+            if mdl.GetSourceAssetSubIdentifier("mdl") not in (kind, "", None):
                 return None, texcoords
             preview = shader if shader and shader.GetIdAttr().Get() == "UsdPreviewSurface" else None
-            material, transform = self.omnipbr(mat, mdl, preview, has_uv)
-            self.omnipbr_materials[key] = material, transform
+            read = self.omniglass if kind == "OmniGlass" else self.omnipbr
+            material, transform = read(mat, mdl, preview, has_uv)
+            self.mdl_materials[key] = material, transform
             if preview:
                 sync = mat.GetPrim().GetAttribute("pbr_needs_sync").Get()
-                source = "OmniPBR" if material else "UsdPreviewSurface"
-                self.f.add("info", "USD_OMNIPBR_SOURCE", f"selected {source}; pbr_needs_sync={sync}",
+                source = kind if material else "UsdPreviewSurface"
+                self.f.add("info", f"USD_{kind.upper()}_SOURCE", f"selected {source}; pbr_needs_sync={sync}",
                            _loc(mat.GetPrim()), "The sync flag is informational only.")
-        material, transform = self.omnipbr_materials[key]
+        material, transform = self.mdl_materials[key]
         if transform is None:
             return material, texcoords
         sx, sy, dx, dy, degrees = transform
@@ -1323,6 +1331,103 @@ class _Reader:
         if color is None:
             color = (1.,)*3 if texture else (0.,)*3
         return vec(color), texture
+
+    @staticmethod
+    def mdl_transform(shader, value, mapped, has_uv):
+        # Both shaders use scale*rotate about the origin, then translation:
+        # SimReady OmniGlass_Opacity.mdl:133-152,373-379 and OmniPBR_ClearCoat.mdl:51-79.
+        if not mapped:
+            return None, False
+        sx, sy = value("texture_scale", (1., 1.))
+        dx, dy = value("texture_translate", (0., 0.))
+        transform = sx, sy, dx, dy, value("texture_rotate", 0.)
+        identity = transform == (1., 1., 0., 0., 0.)
+        controls = (shader.GetInput(k) for k in ("texture_scale", "texture_translate", "texture_rotate"))
+        if (not np.isfinite(transform).all() or sx == 0. or sy == 0. or not has_uv and not identity
+                or any(a and (a.HasConnectedSource() or a.GetAttr().ValueMightBeTimeVarying()) for a in controls)):
+            return None, True
+        return None if identity else transform, False
+
+    @staticmethod
+    def extended_transform(transform):
+        if transform is None:
+            return False
+        sx, sy, dx, dy, degrees = transform
+        return not (sx == sy and sx > 0 and dx == dy == degrees == 0)
+
+    def omniglass(self, mat, shader, preview, has_uv):
+        """Read the authored OmniGlass interface, without executing MDL."""
+        def value(key, default=None):
+            attr = shader.GetInput(key)
+            raw = attr.Get() if attr else None
+            return default if raw is None else raw
+
+        missing = []
+
+        def texture(key):
+            asset = value(key)
+            if not asset or not asset.path:
+                return None
+            path = asset.resolvedPath
+            if path not in self.glass_textures:
+                from PIL import Image
+                try:
+                    with Image.open(path) as image:
+                        image.load()
+                    self.glass_textures[path] = os.path.relpath(path, self.f.path.parent)
+                except (OSError, ValueError):
+                    self.glass_textures[path] = None
+            if not self.glass_textures[path]:
+                missing.append(f"unreadable OmniGlass {key}")
+            return self.glass_textures[path]
+
+        color = value("glass_color", (1.,)*3)
+        base = texture("glass_color_texture")
+        normal = texture("normal_map_texture")
+        strength = float(value("normal_map_strength", 1.))
+        orm = value("enable_ORM_texture", False)
+        influence = value("reflection_roughness_texture_influence" if orm else "roughness_texture_influence", 1.)
+        rough = texture("ORM_texture" if orm else "roughness_texture") if influence >= .5 else None
+        roughness = 1. if rough else float(value("frosting_roughness", 0.))
+        # OmniGlass_Opacity.mdl:384-397: zero threshold is fractional
+        # coverage, not a binary mask. A texture replaces the scalar.
+        threshold = float(value("opacity_threshold", 0.))
+        cutout = value("enable_opacity", False) and threshold >= 0.
+        opacity = texture("cutout_opacity_texture") if cutout else None
+        alpha = float(value("cutout_opacity", 1.)) if cutout and not opacity else 1.
+        mask = cutout and threshold > 0.
+        transform, invalid = self.mdl_transform(shader, value, any((base, normal, rough, opacity)), has_uv)
+        reason = self.preview_fallback(preview, {}) if preview else None
+        if missing or invalid or reason:
+            reason = reason or (missing[0] if missing else "unsupported OmniGlass UV transform or missing mesh st primvar")
+            if preview:
+                self.loss(mat.GetPrim(), "omniglass_preview_fallback", reason + "; using UsdPreviewSurface", action="approximated")
+            return None, None
+
+        prim = shader.GetPrim()
+        self.loss(prim, "omniglass_transmission", "mapped MDL transmission to portable dielectric glass", action="approximated")
+        if value("depth") is not None:
+            self.loss(prim, "omniglass_absorption", "volume absorption depth is not geometric thickness", action="approximated")
+        if value("thin_walled", False):
+            self.loss(prim, "omniglass_thin_walled", "thin-walled transport not represented", action="approximated")
+        if normal and (value("flip_tangent_u", False) or value("flip_tangent_v", False)):
+            self.loss(prim, "omniglass_inputs", "unmapped tangent flips", action="approximated")
+        if 0. < influence < 1.:
+            self.loss(prim, "omniglass_inputs", "thresholded roughness texture influence", action="approximated")
+        samples = ()
+        if self.extended_transform(transform) or orm and rough or opacity or normal and strength != 1.:
+            samples = tuple(sample for path, sample in (
+                (base, TextureSample("base_color_texture", "rgb", srgb=True)),
+                (normal, TextureSample("normal_texture", "rgb", scale=(2*strength, 2*strength, 2., 2.),
+                                       bias=(-strength, -strength, -1., -1.))),
+                (rough, TextureSample("roughness_texture", "g" if orm else "r")),
+                (opacity, TextureSample("opacity_texture", "a")),
+            ) if path)
+        return PBRMaterial(name=_name(mat.GetPrim()), base_color=(*vec(color), alpha), base_color_texture=base,
+                           transmission=1., ior=float(value("glass_ior", 1.491)), roughness=roughness,
+                           normal_texture=normal, roughness_texture=rough, opacity_texture=opacity,
+                           alpha_mode="mask" if mask else "blend", alpha_cutoff=threshold if mask else .5,
+                           texture_samples=samples, source=self.f.source(_loc(prim))), transform
 
     def omnipbr(self, mat, shader, preview, has_uv):
         """Read OmniPBR's data interface, never load or execute the MDL module."""
@@ -1425,20 +1530,11 @@ class _Reader:
             missing["opacity"] = "OmniPBR opacity texture is not enabled"
 
         reason = self.preview_fallback(preview, missing) if preview else None
-        sx, sy = value("texture_scale", (1., 1.))
-        dx, dy = value("texture_translate", (0., 0.))
-        degrees = value("texture_rotate", 0.)
-        transform = sx, sy, dx, dy, degrees
         mapped = any((base, normal, metal, rough, occlusion, transparent, emissive))
-        controls = (shader.GetInput(k) for k in ("texture_scale", "texture_translate", "texture_rotate"))
-        if mapped and (not np.isfinite(transform).all() or sx == 0. or sy == 0.
-                       or any(a and (a.HasConnectedSource() or a.GetAttr().ValueMightBeTimeVarying()) for a in controls)
-                       or not has_uv and transform != (1., 1., 0., 0., 0.)):
+        transform, invalid = self.mdl_transform(shader, value, mapped, has_uv)
+        if invalid:
             reason = reason or "unsupported OmniPBR UV transform or missing mesh st primvar"
             approximated.append("UV transform")
-            transform = None
-        if not mapped or transform == (1., 1., 0., 0., 0.):
-            transform = None
         if preview and reason:
             self.loss(mat.GetPrim(), "omnipbr_preview_fallback", reason + "; using UsdPreviewSurface", action="approximated")
             return None, None
@@ -1452,7 +1548,7 @@ class _Reader:
             approximated.append("normal strength or tangent flips")
         if approximated:
             self.loss(shader.GetPrim(), "omnipbr_inputs", "unmapped OmniPBR " + ", ".join(approximated), action="approximated")
-        extended = transform is not None and not (sx == sy and sx > 0 and dx == dy == degrees == 0)
+        extended = self.extended_transform(transform)
         packed = orm if metal and rough and not extended and not emission_sample else None
         if packed:
             metal = rough = None

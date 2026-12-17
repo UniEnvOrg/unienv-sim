@@ -1,6 +1,8 @@
 """Lower static repeat-wrapped USD texture samples to portable images."""
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 
 IDENTITY = (1., 0., 0., 0., 1., 0.)
@@ -145,4 +147,10 @@ def sample_images(pbr, name, load, limited):
         size = tuple(map(int, np.clip(np.ceil(desired), 1, MAX_EDGE)))
         for key, s, texture in maps:
             images[key] = _image(texture, s, size)
+            if (pbr.transmission > 0. and key == 'base_color_texture' and texture is not None
+                    and 'A' in texture.getbands()):
+                # Glass keeps texture coverage even when a UV transform or
+                # ORM swizzle requires lowering all the shader's samples.
+                alpha = replace(s, field='opacity_texture', channel='a', srgb=False)
+                images[key].putalpha(_image(texture, alpha, size))
     return images

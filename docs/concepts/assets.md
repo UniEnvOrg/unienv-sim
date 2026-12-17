@@ -54,7 +54,7 @@ or multi-DoF springs; the importer reports the loss when leaving native MJCF.
 | --- | --- | --- |
 | URDF | `urdf` | Mimic joints become couplings. With the `mesh` extra, missing inertials are computed from collision meshes. |
 | MJCF | `mjcf` | Through MuJoCo's own `MjSpec` loader (the `mjcf` extra), so defaults and includes resolve exactly as in MuJoCo. The compiled world is the root link. |
-| USD (`.usd`, `.usda`, `.usdc`, `.usdz`) | `usd` | UsdPhysics articulations, joints, collision and mass, UsdPreviewSurface and OmniPBR materials, through the composed stage (the `usd` extra). |
+| USD (`.usd`, `.usda`, `.usdc`, `.usdz`) | `usd` | UsdPhysics articulations, joints, collision and mass, UsdPreviewSurface, OmniPBR and OmniGlass materials, through the composed stage (the `usd` extra). |
 | glTF (`.gltf`, `.glb`) | `gltf` | The default scene as one rigid, file-backed asset (the `mesh` extra). |
 | IR JSON | built in | `asset.ir.json`, written by the `ir-json` exporter. Lossless. |
 
