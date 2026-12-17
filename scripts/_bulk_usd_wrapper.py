@@ -625,7 +625,12 @@ def normalize(source, path, category, *, thor, up, yaw, mdl_assets=None, report=
     if warehouse is not None:
         _warehouse_units(original, stage, placement, warehouse.scale)
     extent_m = _stand(stage, up, yaw, placement)
-    changes = dict(source_up=up, yaw_deg=yaw, drives_removed=_passive(stage))
+    changes = dict(source_up=up, yaw_deg=yaw)
+    if not thor and warehouse is None:
+        corrections = _assembly_recovery().normalize_joint_limits(stage, artvip_id)
+        if corrections:
+            changes['joint_limit_corrections'] = corrections
+    changes['drives_removed'] = _passive(stage)
     changes.update(_orient_joints(stage, thor, original=original, artvip_id=artvip_id,
                                  reanchor=warehouse is None))
     renamed = _unique_joint_names(stage)

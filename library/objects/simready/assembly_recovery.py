@@ -125,8 +125,8 @@ def _weld(stage, bodies, joints, roles):
             f"({main.name}): {', '.join(labels)}. Payload items are not separable in this package.")
 
 
-def _align(stage, joint, lower, upper):
-    """Make the authored pose coordinate zero by changing only the child frame."""
+def _joint_frames(stage, joint):
+    """Return the authored pose in frame 0 and transforms needed to realign frame 1."""
     prim = joint.GetPrim()
     axis = "XYZ".index(prim.GetAttribute("physics:axis").Get())
     cache = UsdGeom.XformCache()
@@ -153,6 +153,13 @@ def _align(stage, joint, lower, upper):
         v *= 2 * math.atan2(norm, relative.GetReal()) / norm
     if not np.isfinite(delta).all() or not np.isfinite(v).all():
         raise ValueError(f"Nonfinite joint frame: {prim.GetPath()}")
+    return x, a, child, rotation, axis, delta, v
+
+
+def _align(stage, joint, lower, upper):
+    """Make the authored pose coordinate zero by changing only the child frame."""
+    prim = joint.GetPrim()
+    x, a, child, rotation, axis, delta, v = _joint_frames(stage, joint)
     angle = math.degrees(np.linalg.norm(v))
     about = math.degrees(v[axis])
     off = math.degrees(np.linalg.norm(np.delete(v, axis)))
@@ -180,6 +187,83 @@ def _align(stage, joint, lower, upper):
     prim.SetTypeName("PhysicsFixedJoint")
     return (f"Joint {prim.GetName()} had zero-width limits; represented as fixed "
             f"(authored {value:.8g} {unit}, lower limit {lower:g} {unit}).")
+
+
+def _replace_lock(stage, joint, value):
+    prim = joint.GetPrim()
+    path = prim.GetPath().GetParentPath().AppendChild("fixed_" + prim.GetName())
+    if stage.GetPrimAtPath(path):
+        raise ValueError(f"Fixed joint name collision: {path}")
+    _, _, _, _, axis, delta, rotation = _joint_frames(stage, joint)
+    revolute = prim.IsA(UsdPhysics.RevoluteJoint)
+    home = math.degrees(rotation[axis]) if revolute else delta[axis]
+    if abs(home) > (1e-6 if revolute else 1e-9):
+        # Same anchor on both ends would snap a nonzero home to zero.
+        _align(stage, joint, value, value)
+    elif np.linalg.norm(delta) > 1e-4 or np.linalg.norm(rotation) > 1e-6:
+        raise ValueError(f"Misaligned locked joint: {prim.GetPath()}")
+    fixed = UsdPhysics.FixedJoint.Define(stage, path)
+    fixed.CreateBody0Rel().SetTargets(joint.GetBody0Rel().GetForwardedTargets())
+    fixed.CreateBody1Rel().SetTargets(joint.GetBody1Rel().GetForwardedTargets())
+    fixed.CreateLocalPos0Attr(joint.GetLocalPos0Attr().Get())
+    fixed.CreateLocalPos1Attr(joint.GetLocalPos1Attr().Get())
+    fixed.CreateLocalRot0Attr(joint.GetLocalRot0Attr().Get())
+    fixed.CreateLocalRot1Attr(joint.GetLocalRot1Attr().Get())
+    fixed.CreateCollisionEnabledAttr(joint.GetCollisionEnabledAttr().Get())
+    prim.SetActive(False)
+    return f"fixed {str(path).lstrip('/')} at authored home {home:.9g}"
+
+
+_TRAY = "/root/E_Flipframe_2_1/RevoluteJoint_flip_shoe_cabinet_1_left_1"
+_SISTER = "RevoluteJoint_flip_shoe_cabinet_1_left_2"
+
+
+def normalize_joint_limits(stage, source_id):
+    """Apply the reviewed scalar-limit policy to a disposable wrapper layer.
+
+    Return a TOML string array for attribution.joint_limit_corrections. Run
+    before reversing joint directions, so bounds refer to the source axes.
+    """
+    corrections = []
+    for prim in list(stage.Traverse(Usd.TraverseInstanceProxies())):
+        revolute = prim.IsA(UsdPhysics.RevoluteJoint)
+        if not (revolute or prim.IsA(UsdPhysics.PrismaticJoint)):
+            continue
+        joint = UsdPhysics.Joint(prim)
+        if not joint.GetJointEnabledAttr().Get():
+            continue
+        path = str(prim.GetPath())
+        lower, upper = prim.GetAttribute("physics:lowerLimit"), prim.GetAttribute("physics:upperLimit")
+        lo, hi = lower.Get(), upper.Get()
+        if (lo, hi) == (-math.inf, math.inf) or (math.isfinite(lo) and math.isfinite(hi) and lo < hi):
+            continue
+        source = f"{path.lstrip('/')}: {'revolute' if revolute else 'prismatic'} [{lo}, {hi}]"
+        if math.isfinite(lo) and math.isfinite(hi):
+            if lo == hi:
+                target = _replace_lock(stage, joint, lo)
+                corrections.append(f"{source} -> {target}; locked-to-fixed")
+                continue
+            new_lo, new_hi, rule = hi, lo, "sorted-inverted"
+        elif revolute and lo < hi and math.isfinite(lo) != math.isfinite(hi):
+            _, _, _, _, axis, _, rotation = _joint_frames(stage, joint)
+            home = math.degrees(rotation[axis])
+            if lo <= home <= hi:
+                new_lo, new_hi = (lo, lo + 359.) if math.isfinite(lo) else (hi - 359., hi)
+                if not new_lo <= home <= new_hi:
+                    raise ValueError(f"359 degree stop would exclude home: {path}")
+                rule = "one-sided-359"
+            elif (source_id == "shoe_cabinet_flip_shoe_cabinet_1" and path == _TRAY
+                  and (lo, hi) == (60., math.inf) and abs(home) < 1e-4 and axis == 0):
+                new_lo, new_hi = 0., 60.
+                rule = f"reviewed tray correction from sister joint {_SISTER} (same size, axis, home and drive)"
+            else:
+                raise ValueError(f"Home outside one-sided limits: {path}")
+        else:
+            raise ValueError(f"Unsupported non-finite limits: {path}")
+        lower.Set(new_lo)
+        upper.Set(new_hi)
+        corrections.append(f"{source} -> [{new_lo}, {new_hi}]; {rule}")
+    return corrections
 
 
 def recover(source: Path, *, roles: dict[str, str] | None = None,
