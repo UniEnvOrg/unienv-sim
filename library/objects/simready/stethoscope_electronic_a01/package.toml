@@ -1,0 +1,93 @@
+id = "objects/simready/stethoscope_electronic_a01"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "stethoscope"
+noun_aliases = ["electronic stethoscope"]
+language_annotations = ["stethoscope", "black stethoscope with metal eartubes", "stethoscope with black tubing, dark eartips and a round silver chestpiece"]
+description = "Fixed parts are combined in one body."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "stethoscope_electronic_a01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_metal_glossy_a01_tile_alb.png",
+  "simready_usd/Textures/t_metal_glossy_a01_tile_nor.png",
+  "simready_usd/Textures/t_metal_glossy_a01_tile_orm.png",
+  "simready_usd/Textures/t_plastic_glossy_black_a01_tile_alb.png",
+  "simready_usd/Textures/t_plastic_glossy_black_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_glossy_black_a01_tile_orm.png",
+  "simready_usd/Textures/t_plastic_orange_a01_tile_alb.png",
+  "simready_usd/Textures/t_plastic_orange_a01_tile_nor.png",
+  "simready_usd/Textures/t_plastic_orange_a01_tile_orm.png",
+  "simready_usd/Textures/t_rubber_glossy_black_a01_tile_alb.png",
+  "simready_usd/Textures/t_rubber_glossy_black_a01_tile_nor.png",
+  "simready_usd/Textures/t_rubber_glossy_black_a01_tile_orm.png",
+  "simready_usd/Textures/t_rubber_new_a01_tile_alb.png",
+  "simready_usd/Textures/t_rubber_new_a01_tile_nor.png",
+  "simready_usd/Textures/t_rubber_new_a01_tile_orm.png",
+  "simready_usd/payloads/MuJoCo/disabled.usda",
+  "simready_usd/payloads/MuJoCo/enabled.usda",
+  "simready_usd/payloads/Newton/disabled.usda",
+  "simready_usd/payloads/Newton/enabled.usda",
+  "simready_usd/payloads/PhysX/disabled.usda",
+  "simready_usd/payloads/PhysX/enabled.usda",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/sm_stethoscope_electronic_a01_01.usd",
+  "simready_usd/source_assets/OmniGlass.mdl",
+  "simready_usd/source_assets/OmniGlass_Opacity.mdl",
+  "simready_usd/source_assets/OmniPBR.mdl",
+  "simready_usd/source_assets/OmniPBRBase.mdl",
+  "simready_usd/source_assets/OmniPBR_ClearCoat.mdl",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "stethoscope_electronic_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Catmull–Clark surface rendered as its control cage."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/stethoscope_electronic_a01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/stethoscope_electronic_a01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", "simready_usd/source_assets/OmniGlass_Opacity.mdl", "simready_usd/source_assets/OmniPBR.mdl", "simready_usd/source_assets/OmniPBRBase.mdl", "simready_usd/source_assets/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 0.7514084148735046
+mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. stethoscope_01_mesh_00: 0.745104 kg pinned (authored COM and inertia); stethoscope_glass_01_mesh_00: 0.0063044 kg estimated (2.5217476e-06 m³ summed convex pieces × bound density 2500 kg/m³ (physics_mat_m_trans__glass__clean_a01, minimum 0.1 g); authored mass 0.0450096 kg rejected as implausible (implied density 17848.6 kg/m³); estimated 0.0063044 kg)."
+collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+[attribution.physics.generated]
+tool = "CoACD"
+version = "1.0.14"
+params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-17"
+basis = "Stethoscope with black tubing, dark eartips and a round silver chestpiece."
