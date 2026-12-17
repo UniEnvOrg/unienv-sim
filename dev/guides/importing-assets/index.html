@@ -9982,7 +9982,7 @@
 <tr>
 <td>USD</td>
 <td><code>get_importer("usd")</code></td>
-<td>The <code>usd</code> extra. Reads UsdPhysics, UsdPreviewSurface and OmniPBR from the composed stage.</td>
+<td>The <code>usd</code> extra. Reads UsdPhysics, UsdPreviewSurface, OmniPBR and OmniGlass from the composed stage.</td>
 </tr>
 <tr>
 <td>glTF / GLB</td>
@@ -10024,7 +10024,7 @@ these inputs to a potentially stale <code>UsdPreviewSurface</code> on the same m
 <code>pbr_needs_sync</code> is diagnostic only. When Preview supplies a missing or
 inaccessible channel, uses a different UV primvar, or the MDL transform cannot
 be baked, the whole material stays on Preview (<code>omnipbr_preview_fallback</code>).
-Other MDL shaders, including OmniGlass, still use Preview when available.</p>
+Other than OmniPBR and OmniGlass, MDL shaders still use Preview when available.</p>
 <p>OmniPBR uses the mesh's <code>st</code> coordinates, rotating clockwise about the origin
 before scale and translation. The importer applies tint and brightness, chooses
 roughness and metalness maps at influence ≥ 0.5 (intermediate blends are
@@ -10034,6 +10034,23 @@ Otherwise, non-black Preview emission or an emissive texture takes precedence.
 If neither exists, an enabled OmniPBR shader supplies colour × intensity and
 its emission texture. The importer preserves HDR values for renderer tone mapping.
 Bump strength, tangent flips, albedo addition and desaturation are not baked.</p>
+<p>The importer also reads <code>OmniGlass.mdl</code> as data, with the same <code>st</code> and UV
+transform rules. It prefers OmniGlass to Preview, but falls back per material
+if a required texture cannot be read (<code>omniglass_preview_fallback</code>). Glass
+has <code>transmission=1</code>, the authored index of refraction (<code>ior</code>), colour tint,
+normal map and frosting roughness. An enabled ORM contributes only its green
+roughness channel. <code>enable_opacity</code> controls cutout coverage independently:
+a positive threshold gives a mask; zero keeps fractional coverage. Volume
+absorption depth, thin-walled transport and tangent flips are not reproduced.</p>
+<p>GLB carries transmission and IOR via <code>KHR_materials_transmission</code> and
+<code>KHR_materials_ior</code> for Blender. MJCF (MuJoCo GL and Filament) and USD
+PreviewSurface approximate transmission with tinted alpha blending, not
+refraction. For colour-factor luminance <code>Y</code> (linear Rec. 709) and roughness
+<code>r</code> (factor times mean map value), RGB is multiplied by <code>Y</code> and coverage by
+<code>min(0.9, max(1 - Y², min(0.45, 0.25 + 0.75 r²)))</code>. Colour textures keep
+their texels and alpha. USD PreviewSurface also receives <code>ior</code>. Renderers
+without alpha support, including Genesis and Newton Warp, keep opaque tint.
+Preview-only glass keeps the previous MJCF heuristic.</p>
 <h2 id="diagnostics">Diagnostics<a class="headerlink" href="#diagnostics" title="Permanent link">&para;</a></h2>
 <p>Every importer reports structured diagnostics, like a compiler:</p>
 <table>
