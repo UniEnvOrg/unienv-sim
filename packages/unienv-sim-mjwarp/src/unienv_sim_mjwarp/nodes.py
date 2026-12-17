@@ -6,12 +6,16 @@ from unienv_sim.state import fields as f
 
 class JointState(JointStateNode):
     def get_observation(self):
+        if self.world.hosted_physics:
+            return super().get_observation()
         return self.read_joint_observations(lambda field: self.world._read_entity(self.entity, field))
 
 
 class LinkPose(LinkPoseNode):
     def get_observation(self):
         world = self.world
+        if world.hosted_physics:
+            return super().get_observation()
         if self.entity in world.split_slots:
             pose = world._read_entity(self.entity, f.ROOT_POSE)[:, None, :]
         else:

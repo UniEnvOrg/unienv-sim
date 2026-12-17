@@ -1097,3 +1097,32 @@ def test_hosted_and_local_procedural_deformable_evidence_matches(representation)
     local, hosted = entries
     assert hosted == local
     assert any(row['rule_id'] == 'deformable.rest.procedural' for row in hosted['fallbacks'])
+
+
+@pytest.mark.hosting
+@pytest.mark.parametrize("kind", ["JointState", "LinkPose"])
+def test_mjwarp_hosted_proprioception_uses_snapshot(kind):
+    from unienv_sim.nodes import JointStateNode, LinkPoseNode
+
+    pytest.importorskip("mujoco_warp")
+    if not pytest.importorskip("torch").cuda.is_available():
+        pytest.skip("MJWarp requires CUDA")
+    node, kwargs = (JointStateNode, {"joints": "elbow"}) if kind == "JointState" else (
+        LinkPoseNode, {"links": "tcp", "frame": "base"})
+    world = initialize(make_world(arm_scene(), physics="mjwarp", num_envs=2,
+                                  physics_host=HostConfig(call_timeout=240.)))
+    try:
+        native = node(world, "native", "arm", **kwargs)
+        generic = node(world, "generic", "arm", impl="generic", **kwargs)
+        assert type(native) is not type(generic)
+        native.after_reload()
+        generic.after_reload()
+        for _ in range(2):
+            expected = generic.get_observation()
+            actual = native.get_observation()
+            assert actual.keys() == expected.keys()
+            for field in expected:
+                np.testing.assert_array_equal(actual[field], expected[field])
+            world.step()
+    finally:
+        world.close()
