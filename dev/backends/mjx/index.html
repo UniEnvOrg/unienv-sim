@@ -9950,13 +9950,15 @@ MjSpec scene composition and MJCF asset inputs.</p>
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>packages/unienv-sim<span class="w"> </span>-e<span class="w"> </span>packages/unienv-sim-mujoco<span class="w"> </span>-e<span class="w"> </span><span class="s1">'packages/unienv-sim-mjx[sim]'</span>
 </code></pre></div>
 <p>Install the JAX build for your target device separately. The validated NVIDIA
-stack is MuJoCo and MJX 4.1.0, Python 3.12 and JAX 0.12.1 with CUDA 13. On
+stack uses matching MuJoCo and MJX major.minor versions (<code>&gt;=4.1.0,&lt;4.3</code>),
+Python 3.12 and JAX 0.12.1 with CUDA 13. On
 machines with different GPU architectures, expose only the GPU being used:
 <code>CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false</code>. Use the current
 UniEnvPy checkout for masked functional adapters. The package can be discovered
 without importing the simulator or JAX. The Warp option additionally needs the
 MJX Warp runtime and CUDA. The <a href="https://mujoco.readthedocs.io/en/4.1.0/mjx.html#installation">upstream install guide</a>
-provides the <code>mujoco-mjx[warp]==4.1.0</code> extra, which pins <code>warp-lang==1.19.0</code>. This option executes
+describes the <code>mujoco-mjx[warp]</code> extra. It pins Warp 1.19.0 with 4.1.0
+and Warp 1.20.0 with 4.2.0. This option executes
 <code>mjx.step</code> on Warp-backed JAX arrays, not the standalone MJWarp adapter, and
 cannot be differentiated. Set <code>naconmax</code> (whole batch) and <code>njmax</code> (per row)
 when the default capacities (128 × batch size and 512 respectively) are not

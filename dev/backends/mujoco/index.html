@@ -10111,7 +10111,7 @@
 <h1 id="mujoco">MuJoCo<a class="headerlink" href="#mujoco" title="Permanent link">&para;</a></h1>
 <p>For native settings, see the generated <a href="../native-options/mujoco/">MuJoCo</a> option reference.</p>
 <p><code>unienv-sim-mujoco</code> runs <a href="https://mujoco.org">MuJoCo</a> 4 on the CPU, with classic OpenGL and Filament renderers. It is the parity anchor for drift comparisons.</p>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">"packages/unienv-sim-mujoco[sim]"</span><span class="w">     </span><span class="c1"># MuJoCo == 4.1.0</span>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">"packages/unienv-sim-mujoco[sim]"</span><span class="w">     </span><span class="c1"># MuJoCo &gt;=4.1.0,&lt;4.3</span>
 </code></pre></div>
 <p>The entry point is light: discovery does not import MuJoCo or create a graphics context.</p>
 <h2 id="sharp-bits">Sharp bits<a class="headerlink" href="#sharp-bits" title="Permanent link">&para;</a></h2>
