@@ -1054,7 +1054,7 @@ class _Reader:
                 return False
         return attr.Get(self.time) == "st"
 
-    def texture_usage(self, shader, has_texcoords, error):
+    def texture_usage(self, shader, has_texcoords, error, *, emission_only=False):
         """Preserve the historical fast path; carry exact sampling for other static graphs."""
         channels = {"diffuseColor": {"rgb"}, "normal": {"rgb"}, "emissiveColor": {"rgb"},
                     **dict.fromkeys(("metallic", "roughness", "occlusion", "opacity"), {"r", "g", "b", "a"})}
@@ -1074,12 +1074,14 @@ class _Reader:
         def node_for(edge):
             return self.s.Shader(edge[0].GetPrim()) if edge else self.s.Shader()
 
-        if value(shader, "useSpecularWorkflow", 0) != 0:
+        if not emission_only and value(shader, "useSpecularWorkflow", 0) != 0:
             return error("UsdPreviewSurface specular workflow is unsupported")
         samples, packed, scales = {}, {}, set()
         legacy = True
         for attr in shader.GetInputs():
             name = attr.GetBaseName()
+            if emission_only and name != "emissiveColor":
+                continue
             if attr.GetAttr().ValueMightBeTimeVarying():
                 return error(f"time-varying material input {name} is unsupported")
             if not attr.HasConnectedSource():
@@ -1399,9 +1401,17 @@ class _Reader:
         # Preview carries calibrated HDR emission, even on SimReady lights
         # with no MDL switch. Keep it intact for renderer-side tone mapping.
         emission = value("enable_emission")
-        radiance, emissive = (0.,)*3, None
+        radiance, emissive, emission_sample = (0.,)*3, None, None
         if preview and emission is not False:
-            radiance, emissive = self.preview_emission(preview)
+            # A fileless UsdUVTexture can carry a Preview fallback sample.
+            # Keep that graph rather than losing its scale, bias or fallback.
+            radiance, emissive = self.preview_emission(preview, extended_textures=True)
+            channel = preview.GetInput("emissiveColor")
+            if channel and channel.HasConnectedSource() and not emissive:
+                usage = self.texture_usage(preview, has_uv, approximated.append, emission_only=True)
+                if usage and usage[2]:
+                    _, emission_sample = usage[2]["emissiveColor"]
+                    radiance = (1.,)*3
         mdl_emission = emission and not (emissive or any(radiance))
         if mdl_emission:
             strength = float(value("emissive_intensity", 1.))
@@ -1443,11 +1453,11 @@ class _Reader:
         if approximated:
             self.loss(shader.GetPrim(), "omnipbr_inputs", "unmapped OmniPBR " + ", ".join(approximated), action="approximated")
         extended = transform is not None and not (sx == sy and sx > 0 and dx == dy == degrees == 0)
-        packed = orm if metal and rough and not extended else None
+        packed = orm if metal and rough and not extended and not emission_sample else None
         if packed:
             metal = rough = None
         samples = ()
-        if extended or orm and (metal or rough):
+        if extended or emission_sample or orm and (metal or rough):
             # A single selected ORM channel is not a red-channel scalar map.
             # The existing sample baker consumes all active maps as one set.
             samples = tuple(sample for path, sample in (
@@ -1456,7 +1466,7 @@ class _Reader:
                 (metal, TextureSample("metallic_texture", "b" if orm else "r")),
                 (rough, TextureSample("roughness_texture", "g" if orm else "r")),
                 (occlusion, TextureSample("occlusion_texture", "r")),
-                (emissive, TextureSample("emissive_texture", "rgb", srgb=True)),
+                (emissive or emission_sample, emission_sample or TextureSample("emissive_texture", "rgb", srgb=True)),
                 (transparent, TextureSample("opacity_texture", "r")),
             ) if path)
         return PBRMaterial(name=_name(mat.GetPrim()), base_color=(*vec(np.clip(color, 0., 1.)), alpha),

@@ -41,7 +41,14 @@ def surface(tmp_path):
 
     def load(*, paired=True, sync=False, primvar='st', subset=False, transform=False, glow=None, **inputs):
         if paired:
-            if glow in ('texture', 'hdr_texture'):
+            if glow == 'fileless':
+                empty = UsdShade.Shader.Define(stage, '/Mat/Empty')
+                empty.CreateIdAttr('UsdUVTexture')
+                empty.CreateInput('wrapS', t.Token).Set('repeat')
+                empty.CreateInput('wrapT', t.Token).Set('repeat')
+                empty.CreateInput('st', t.Float2).ConnectToSource(uv.ConnectableAPI(), 'result')
+                preview.CreateInput('emissiveColor', t.Color3f).ConnectToSource(empty.ConnectableAPI(), 'rgb')
+            elif glow in ('texture', 'hdr_texture'):
                 if glow == 'hdr_texture':
                     tex.CreateInput('scale', t.Float4).Set((4., 2., .125, 1.))
                 preview.CreateInput('emissiveColor', t.Color3f).ConnectToSource(tex.ConnectableAPI(), 'rgb')
@@ -146,6 +153,16 @@ def test_mdl_only_emission_and_ao_are_opt_in(surface, enabled):
     assert m.emissive_texture == ('emit.png' if enabled else None)
     assert ('omnipbr_emission_strength' in result.loss.features()) == enabled
     assert any('albedo_add' in d.message and 'albedo_desaturation' in d.message for d in result.diagnostics)
+
+
+def test_fileless_preview_emission_keeps_fallback_sample(surface):
+    m, _, result = surface(subset=True, glow='fileless', diffuse_texture='base.png')
+    sample, = [s for s in m.texture_samples if s.field == 'emissive_texture']
+    assert sample.fallback == (0., 0., 0., 1.)
+    assert m.emissive == (1., 1., 1.)
+    assert m.base_color_texture == 'base.png'
+    assert 'omnipbr_preview_fallback' not in result.loss.features()
+    assert not any(d.code == 'TEXTURE_NOT_FOUND' for d in result.diagnostics)
 
 
 @pytest.mark.parametrize('glow,inputs,color,texture', [
