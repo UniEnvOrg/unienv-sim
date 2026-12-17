@@ -92,34 +92,40 @@ def _rotation(transform):
     return Gf.Matrix3d((u @ vt).tolist()).ExtractRotation().GetQuat().GetNormalized()
 
 
+def _weld_pair(stage, cache, parent_body, child_body):
+    main, path = parent_body.GetPath(), child_body.GetPath()
+    parent = cache.GetLocalToWorldTransform(parent_body)
+    rotation = _rotation(parent)
+    target = stage.GetDefaultPrim().GetPath().AppendChild(f"weld_{path.name}")
+    if stage.GetPrimAtPath(target):
+        raise ValueError(f"Weld name collision: {target}")
+    child = cache.GetLocalToWorldTransform(child_body)
+    # Place the common anchor at the child's origin. Use the full inverse
+    # for position, but compose rotations without scale for orientation.
+    pos = parent.GetInverse().Transform(child.ExtractTranslation())
+    rot = rotation.GetInverse() * _rotation(child)
+    weld = UsdPhysics.FixedJoint.Define(stage, target)
+    weld.CreateBody0Rel().SetTargets([main])
+    weld.CreateBody1Rel().SetTargets([path])
+    weld.CreateLocalPos0Attr(Gf.Vec3f(pos))
+    weld.CreateLocalRot0Attr(Gf.Quatf(rot.GetNormalized()))
+    weld.CreateLocalPos1Attr(Gf.Vec3f(0))
+    weld.CreateLocalRot1Attr(Gf.Quatf(1))
+    return target
+
+
 def _weld(stage, bodies, joints, roles):
     groups = _groups(stage, bodies, joints)
     if len(groups) < 2:
         raise ValueError("Expected disconnected rigid bodies")
     main = _main(groups)
     cache = UsdGeom.XformCache()
-    parent = cache.GetLocalToWorldTransform(bodies[main])
-    rotation = _rotation(parent)
     labels = []
     for path in sorted(set(groups) - {main}):
         role = roles.get(path.name)
         if not role:
             raise ValueError(f"Supply a reviewed role for loose group {path}")
-        target = stage.GetDefaultPrim().GetPath().AppendChild(f"weld_{path.name}")
-        if stage.GetPrimAtPath(target):
-            raise ValueError(f"Weld name collision: {target}")
-        child = cache.GetLocalToWorldTransform(bodies[path])
-        # Place the common anchor at the child's origin. Use the full inverse
-        # for position, but compose rotations without scale for orientation.
-        pos = parent.GetInverse().Transform(child.ExtractTranslation())
-        rot = rotation.GetInverse() * _rotation(child)
-        weld = UsdPhysics.FixedJoint.Define(stage, target)
-        weld.CreateBody0Rel().SetTargets([main])
-        weld.CreateBody1Rel().SetTargets([path])
-        weld.CreateLocalPos0Attr(Gf.Vec3f(pos))
-        weld.CreateLocalRot0Attr(Gf.Quatf(rot.GetNormalized()))
-        weld.CreateLocalPos1Attr(Gf.Vec3f(0))
-        weld.CreateLocalRot1Attr(Gf.Quatf(1))
+        _weld_pair(stage, cache, bodies[main], bodies[path])
         labels.append(f"{path.name} ({role})")
     return (f"{len(labels)} loose part groups welded to the main body at their authored pose "
             f"({main.name}): {', '.join(labels)}. Payload items are not separable in this package.")
