@@ -116,3 +116,155 @@ def test_layer_copy_and_indexed_uv_override(tmp_path):
     assert len(values) == 6 and values[1][0] < 0.5 < values[3][0]
     files = {final.GetAttributeAtPath(key).Get().resolvedPath for key in keys}
     assert len(files) == 1 and Path(files.pop()).is_file()
+
+
+def _seam_stage():
+    from pxr import Sdf, Usd, UsdGeom, UsdShade
+
+    stage = Usd.Stage.CreateInMemory()
+    mesh = UsdGeom.Mesh.Define(stage, "/Item")
+    mesh.CreateSubdivisionSchemeAttr("none")
+    mesh.CreatePointsAttr([(0, 0, 0), (2, 0, 0), (2, 1, 0), (0, 1, 0), (-1, 1, 0)])
+    mesh.CreateFaceVertexCountsAttr([4, 3])
+    mesh.CreateFaceVertexIndicesAttr([0, 1, 2, 3, 0, 3, 4])
+    mesh.CreateNormalsAttr(
+        [(0, 0, 1), (1, 0, 0), (1, 0, 0), (0, 0, 1)] + [(0, 1, 0)] * 3
+    )
+    mesh.SetNormalsInterpolation("faceVarying")
+    api = UsdGeom.PrimvarsAPI(mesh)
+    st = api.CreatePrimvar("st", Sdf.ValueTypeNames.TexCoord2fArray, "faceVarying")
+    st.Set([(0, 0), (2, 0), (2, 1), (0, 1), (1, 1)])
+    st.SetIndices([0, 1, 2, 3, 0, 4, 3])
+    value = api.CreatePrimvar("heat", Sdf.ValueTypeNames.FloatArray, "vertex")
+    value.Set([2, 0, -1])
+    value.SetIndices([1, 0, 0, 1, 2])
+    api.CreatePrimvar("section", Sdf.ValueTypeNames.IntArray, "uniform").Set([10, 11])
+    mat = UsdShade.Material.Define(stage, "/Material")
+    group = UsdShade.MaterialBindingAPI.Apply(mesh.GetPrim()).CreateMaterialBindSubset(
+        "coated", [0]
+    )
+    UsdShade.MaterialBindingAPI.Apply(group.GetPrim()).Bind(mat)
+    UsdGeom.Subset.CreateGeomSubset(mesh, "labels", "face", [0, 1])
+    return stage, mesh, mat
+
+
+def _area(xy):
+    x, y = xy.T
+    return (x @ np.roll(y, -1) - y @ np.roll(x, -1)) / 2
+
+
+def test_clip_quad_with_subsets_and_indexed_primvars():
+    from pxr import Usd, UsdGeom
+
+    stage, mesh, mat = _seam_stage()
+    grid = atlas.layout([1001, 1002], 32)
+    layer = Usd.Stage.CreateInMemory()
+    assert atlas._overrides(stage, {mat.GetPath(): (grid, "st")}, layer) == (1, 1, 4)
+    layer.GetRootLayer().subLayerPaths = [stage.GetRootLayer().identifier]
+    result = UsdGeom.Mesh.Get(layer, "/Item")
+    api = UsdGeom.PrimvarsAPI(result)
+    points = np.asarray(result.GetPointsAttr().Get())
+    indices = np.asarray(result.GetFaceVertexIndicesAttr().Get())
+    counts = np.asarray(result.GetFaceVertexCountsAttr().Get())
+    st = np.asarray(api.GetPrimvar("st").ComputeFlattened())
+    # Three cuts including the shared fan diagonal; no duplicated positions.
+    assert len(points) == 8
+    np.testing.assert_array_equal(points[:5], mesh.GetPointsAttr().Get())
+    np.testing.assert_array_equal(indices[:3], [0, 3, 4])
+    np.testing.assert_array_equal(st[:3], [[0, 0], [1, 1], [0, 1]])
+    np.testing.assert_allclose(api.GetPrimvar("heat").ComputeFlattened(), points[:, 0])
+    np.testing.assert_array_equal(api.GetPrimvar("section").Get(), [11, 10, 10, 10, 10])
+    assert list(UsdGeom.Subset.Get(layer, "/Item/coated").GetIndicesAttr().Get()) == [
+        1,
+        2,
+        3,
+        4,
+    ]
+    assert list(UsdGeom.Subset.Get(layer, "/Item/labels").GetIndicesAttr().Get()) == [
+        0,
+        1,
+        2,
+        3,
+        4,
+    ]
+    normals = np.asarray(result.GetNormalsAttr().Get())
+    np.testing.assert_array_equal(normals[:3], [[0, 1, 0]] * 3)
+    np.testing.assert_allclose(
+        normals[indices >= 5], np.full((sum(indices >= 5), 3), [1, 0, 1]) / np.sqrt(2)
+    )
+    areas = np.zeros(2)
+    surface = 0
+    for i, n in zip(counts.cumsum()[1:] - counts[1:], counts[1:]):
+        xy = points[indices[i : i + n], :2]
+        tile = int(xy[:, 0].mean())
+        surface += _area(xy)
+        uv = (st[i : i + n] * grid.size - grid.pad - [tile * grid.cell, 0]) / grid.tile
+        np.testing.assert_allclose(uv, xy - [tile, 0], atol=1e-6)
+        areas[tile] += _area(uv)
+    assert surface == pytest.approx(2)
+    np.testing.assert_allclose(areas, [1, 1], atol=1e-6)
+
+
+@pytest.mark.parametrize("attr", ["HoleIndices", "CreaseIndices", "CornerIndices"])
+def test_special_topology_on_seam_held(attr):
+    from pxr import Usd
+
+    stage, mesh, mat = _seam_stage()
+    getattr(mesh, "Create" + attr + "Attr")([0])
+    with pytest.raises(atlas.Hold, match="hole, corner or crease"):
+        atlas._overrides(
+            stage,
+            {mat.GetPath(): (atlas.layout([1001, 1002], 16), "st")},
+            Usd.Stage.CreateInMemory(),
+        )
+
+
+def test_multi_axis_cut_preserves_triangle_area_and_winding():
+    tri = np.array([[0.25, 0.25], [2.75, 0.25], [0.25, 2.75]])
+    pieces = atlas._clip_triangle(tri)
+    area = 0
+    for poly in pieces:
+        coords, weights = map(np.array, zip(*poly))
+        np.testing.assert_allclose(coords, weights @ tri)
+        tile = np.floor(coords.mean(axis=0))
+        assert ((coords >= tile) & (coords <= tile + 1)).all()
+        assert _area(coords) > 0
+        area += _area(coords)
+    assert area == pytest.approx(_area(tri))
+
+
+def test_build_splits_only_material_subset_in_wrapper(tmp_path):
+    from pxr import Sdf, Usd, UsdGeom, UsdShade
+
+    source = tmp_path / "source"
+    source.mkdir()
+    stage, mesh, _mat = _seam_stage()
+    stage.SetDefaultPrim(mesh.GetPrim())
+    texture = UsdShade.Shader.Define(stage, "/Material/map")
+    texture.CreateIdAttr("UsdUVTexture")
+    texture.CreateInput("file", Sdf.ValueTypeNames.Asset).Set(
+        Sdf.AssetPath("./alb.<UDIM>.png")
+    )
+    for tile in (1001, 1002):
+        assert atlas.cv2.imwrite(
+            str(source / f"alb.{tile}.png"), np.zeros((8, 8, 3), np.uint8)
+        )
+    path = source / "data.usda"
+    stage.GetRootLayer().Export(str(path))
+    before = path.read_bytes()
+    result = atlas.build(source, path.name, tmp_path / "package", default_uv="st")
+    assert path.read_bytes() == before
+    assert (
+        "UDIM: 1 face crossing tile boundaries split along the tile edges (4 new faces)"
+        in result["attribution"]
+    )
+    mapped = Usd.Stage.Open(str(tmp_path / "package" / result["entry"]))
+    assert (
+        len(UsdGeom.Mesh(mapped.GetDefaultPrim()).GetFaceVertexCountsAttr().Get()) == 5
+    )
+    assert list(UsdGeom.Subset.Get(mapped, "/Item/coated").GetIndicesAttr().Get()) == [
+        1,
+        2,
+        3,
+        4,
+    ]
