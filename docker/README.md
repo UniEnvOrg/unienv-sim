@@ -13,6 +13,10 @@ docker build -f docker/host.Dockerfile --build-context unienv=../UniEnvPy \
   -t unienv-sim-mujoco:local .
 ```
 
+The host builds default to MuJoCo 4.1.0. Pass `--build-arg MUJOCO_FAMILY=4.2.0`
+to build at the other tested endpoint. One constraint sets the same version for
+MuJoCo, MJWarp and MJX without installing unused engines.
+
 Blender GPU rendering needs NVIDIA Container Toolkit on Linux. `HostConfig`
 passes `--gpus` and enables the NVIDIA graphics libraries for EEVEE. MuJoCo's
 physics here runs on CPU. Outside the built-in conformance fixtures, mount

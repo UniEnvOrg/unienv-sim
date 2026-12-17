@@ -1,4 +1,5 @@
 **
+!docker/mujoco-constraints.txt
 !packages/
 !packages/unienv-sim/
 !packages/unienv-sim/**

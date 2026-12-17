@@ -1,0 +1,4 @@
+# pip expands the Docker build argument; constraints do not install optional engines.
+mujoco==${MUJOCO_FAMILY}
+mujoco-warp==${MUJOCO_FAMILY}
+mujoco-mjx==${MUJOCO_FAMILY}
