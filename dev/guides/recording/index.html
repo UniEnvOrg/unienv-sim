@@ -10038,13 +10038,17 @@ truncation or close. A terminated or truncated lane waits for reset before recor
 <p>Portable physics asset hashes cover the canonical IR and its resource bytes <strong>before</strong> backend-specific source selection. For example, a robot recorded with Genesis collision hulls can be rendered in MuJoCo without treating the hulls as part of its canonical geometry. Selected sources remain in the manifest. Older episodes that hashed a backend-specific representation still need its source files to reproduce and verify that hash.</p>
 <h3 id="command-latency">Command latency<a class="headerlink" href="#command-latency" title="Permanent link">&para;</a></h3>
 <p>When <a href="../../concepts/controllers/#command-latency">command latency</a> is enabled,
-<code>episode.frame(i)["command_latency"][entity]</code> contains four vectors in canonical
-actuator order: the physical <code>target</code> issued at this step, total <code>delay_ticks</code>,
+<code>episode.frame(i)["command_latency"][node_name]</code> contains four vectors over that
+node's actuators in canonical order: the physical <code>target</code> issued at this step, total <code>delay_ticks</code>,
 <code>switch_tick</code> within the destination control interval, and <code>effective_tick</code> from the
 start of the episode (zero-based). Commands still in the FIFO at episode end may
 have an effective tick beyond the last recorded frame. The target actually applied
 at the end of each step is part of the ordinary physics state.</p>
-<p>Use the same node configuration and tick size for <code>action_replay</code>. Replay restores
+<p><code>episode.metadata["build_report"]["command_latency"][node_name]</code> identifies the
+<code>entity</code> and ordered <code>actuators</code>. Actuators outside the node's scope are omitted.
+Use the same node names, configuration and tick size for <code>action_replay</code>.
+Older recordings keyed by entity are accepted with one latency node per entity;
+replay projects the full-entity vectors onto its claimed actuators. Replay restores
 the recorded delay ticks instead of relying on a fresh jitter draw: the original
 lane may have been reset separately. The FIFO starts from the recorded initial
 targets. Seeking a single physics frame is not a checkpoint of pending commands.</p>

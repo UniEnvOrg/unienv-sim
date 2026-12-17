@@ -10533,17 +10533,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#unienv_sim.nodes.CommandLatency.collecting" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;collecting
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#unienv_sim.nodes.CommandLatency.switch_tick" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10570,39 +10559,6 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;after_reset
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#unienv_sim.nodes.CommandLatency.begin" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;begin
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#unienv_sim.nodes.CommandLatency.collect" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;collect
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
-  <a href="#unienv_sim.nodes.CommandLatency.flush" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;flush
       
     </span>
   </a>
@@ -15333,7 +15289,10 @@ cameras and segmentation stay stateless. This is for a hosted
         <p>Passive node for one entity. Delay selectors are actuator names, indices or embodiment roles.</p>
 <p>Specify seconds directly, or <code>{'delay_s': .011, 'jitter': {'kind': 'uniform', 'width_s': .002}}</code>.
 The offset is drawn on reset, before rounding the requested delay up to ticks.
-A more specific delay inherits its group's jitter unless explicitly overridden.</p>
+A more specific delay inherits its group's jitter unless explicitly overridden.
+Nodes on the same entity need distinct names and disjoint actuator scopes.
+Reusing a shared jitter label on disjoint lists adds each node's name to
+that stream's RNG key. Adding or removing a collision changes those draws.</p>
 
 
 
@@ -15365,30 +15324,6 @@ A more specific delay inherits its group's jitter unless explicitly overridden.<
             </tr>
             <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="            after_reset (unienv_sim.nodes.CommandLatency.after_reset)" href="#unienv_sim.nodes.CommandLatency.after_reset">after_reset</a></code></td>
-              <td>
-                <div class="doc-md-description">
-                  
-                </div>
-              </td>
-            </tr>
-            <tr class="doc-section-item">
-              <td><code><a class="autorefs autorefs-internal" title="            begin (unienv_sim.nodes.CommandLatency.begin)" href="#unienv_sim.nodes.CommandLatency.begin">begin</a></code></td>
-              <td>
-                <div class="doc-md-description">
-                  
-                </div>
-              </td>
-            </tr>
-            <tr class="doc-section-item">
-              <td><code><a class="autorefs autorefs-internal" title="            collect (unienv_sim.nodes.CommandLatency.collect)" href="#unienv_sim.nodes.CommandLatency.collect">collect</a></code></td>
-              <td>
-                <div class="doc-md-description">
-                  
-                </div>
-              </td>
-            </tr>
-            <tr class="doc-section-item">
-              <td><code><a class="autorefs autorefs-internal" title="            flush (unienv_sim.nodes.CommandLatency.flush)" href="#unienv_sim.nodes.CommandLatency.flush">flush</a></code></td>
               <td>
                 <div class="doc-md-description">
                   
@@ -15491,22 +15426,6 @@ A more specific delay inherits its group's jitter unless explicitly overridden.<
       class-attribute
       instance-attribute
    (unienv_sim.nodes.CommandLatency.after_reset_priorities)" href="#unienv_sim.nodes.CommandLatency.after_reset_priorities">after_reset_priorities</a></code></td>
-            <td>
-            </td>
-            <td>
-              <div class="doc-md-description">
-                
-              </div>
-            </td>
-          </tr>
-          <tr class="doc-section-item">
-            <td><code><a class="autorefs autorefs-internal" title="            collecting
-
-
-  
-      class-attribute
-      instance-attribute
-   (unienv_sim.nodes.CommandLatency.collecting)" href="#unienv_sim.nodes.CommandLatency.collecting">collecting</a></code></td>
             <td>
             </td>
             <td>
@@ -15640,29 +15559,6 @@ A more specific delay inherits its group's jitter unless explicitly overridden.<
 
 
 
-<h3 id="unienv_sim.nodes.CommandLatency.collecting" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">collecting</span>
-
-
-  <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
-      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
-  </span>
-
-<a href="#unienv_sim.nodes.CommandLatency.collecting" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">collecting</span> <span class="o">=</span> <span class="kc">False</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-attribute">
-
-
-
 <h3 id="unienv_sim.nodes.CommandLatency.switch_tick" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">switch_tick</span>
 
@@ -15711,60 +15607,6 @@ A more specific delay inherits its group's jitter unless explicitly overridden.<
 
 <a href="#unienv_sim.nodes.CommandLatency.after_reset" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">after_reset</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">priority</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="unienv_sim.nodes.CommandLatency.begin" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">begin</span>
-
-
-<a href="#unienv_sim.nodes.CommandLatency.begin" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">begin</span><span class="p">()</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="unienv_sim.nodes.CommandLatency.collect" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">collect</span>
-
-
-<a href="#unienv_sim.nodes.CommandLatency.collect" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">collect</span><span class="p">(</span><span class="n">kind</span><span class="p">,</span> <span class="n">ids</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span>
-</code></pre></div>
-
-    <div class="doc doc-contents ">
-
-
-    </div>
-
-</div>
-
-<div class="doc doc-object doc-function">
-
-
-<h3 id="unienv_sim.nodes.CommandLatency.flush" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">flush</span>
-
-
-<a href="#unienv_sim.nodes.CommandLatency.flush" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">flush</span><span class="p">()</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">

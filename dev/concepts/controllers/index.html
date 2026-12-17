@@ -9956,7 +9956,7 @@
 <p>Every physics backend implements <strong>joint targets</strong> (position, velocity, effort) through actuators with the IR's physical gains: that is <code>world.set_actuator_targets(entity, kind, values, actuator_ids, mask)</code>, and the <code>ActuatorTargetNode</code> action. Above that, a <strong>controller node</strong> turns a higher-level action into joint targets every control step.</p>
 <h2 id="command-latency">Command latency<a class="headerlink" href="#command-latency" title="Permanent link">&para;</a></h2>
 <p><code>CommandLatency</code> delays <strong>physical actuator targets</strong>. It adds no policy inputs or outputs.
-By default there is no delay. Add one node per entity alongside its ordinary controls:</p>
+By default there is no delay. Add the node alongside the entity's ordinary controls:</p>
 <div class="language-python highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">make_env</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.nodes</span><span class="w"> </span><span class="kn">import</span> <span class="n">CommandLatency</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>
@@ -9976,6 +9976,22 @@ use canonical actuator names or zero-based actuator indices. Without an embodime
 <code>{"bus": {"actuators": ["motor_a", "motor_b"], "delay_s": .011}}</code> names an explicit
 group. An actuator selection overrides a side, which overrides a role. Conflicting
 selectors at the same level are errors. Unspecified actuators have zero delay.</p>
+<p>Several nodes can control disjoint parts of the same robot. For example, instead
+of the single <code>delay</code> node above, use:</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">arms</span> <span class="o">=</span> <span class="n">CommandLatency</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">handle</span><span class="o">.</span><span class="n">entity</span><span class="p">,</span> <span class="p">{</span><span class="s2">"arms.left"</span><span class="p">:</span> <span class="n">arm_bus</span><span class="p">,</span> <span class="s2">"arms.right"</span><span class="p">:</span> <span class="n">arm_bus</span><span class="p">},</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>                      <span class="n">embodiment</span><span class="o">=</span><span class="n">handle</span><span class="o">.</span><span class="n">embodiment</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"arm_latency"</span><span class="p">)</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">hands</span> <span class="o">=</span> <span class="n">CommandLatency</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">handle</span><span class="o">.</span><span class="n">entity</span><span class="p">,</span> <span class="p">{</span><span class="s2">"hands"</span><span class="p">:</span> <span class="mf">.004</span><span class="p">},</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>                       <span class="n">embodiment</span><span class="o">=</span><span class="n">handle</span><span class="o">.</span><span class="n">embodiment</span><span class="p">,</span> <span class="n">name</span><span class="o">=</span><span class="s2">"hand_latency"</span><span class="p">)</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">env</span> <span class="o">=</span> <span class="n">make_env</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="p">[</span><span class="o">*</span><span class="n">handle</span><span class="o">.</span><span class="n">nodes</span><span class="p">(</span><span class="n">action</span><span class="o">=</span><span class="s2">"joint"</span><span class="p">),</span> <span class="n">arms</span><span class="p">,</span> <span class="n">hands</span><span class="p">])</span>
+</code></pre></div>
+<p>Names must be unique across the world (default: <code>{entity}_latency</code>). Each node
+claims exactly the actuators its selectors match, <strong>including explicit zero delays</strong>.
+Overlapping nodes are errors; selector precedence applies only within one node.
+Unclaimed commands are immediate. The nodes share one scheduling mode and stage
+one batched write per command kind each interval, with separate delay queues.
+Give explicit groups distinct labels when possible: reusing a shared jitter label
+on two disjoint lists adds the node name to each random stream's key. Reordering
+nodes preserves draws; creating or removing a label collision changes those streams.</p>
 <p>Use seconds for jitter. On reset, each environment draws a continuous uniform
 offset between <code>-width_s</code> and <code>+width_s</code> and keeps it for the episode. In this
 example each arm has its own draw, shared by that arm's actuators. Its requested
@@ -9990,12 +10006,14 @@ Add the offset <strong>before</strong> rounding the delay up to whole ticks:
 During the first <code>k</code> ticks the previous target remains in force. A delay spanning
 control intervals uses a FIFO of commands plus the remaining ticks. A masked reset
 refills only the selected rows with the reset targets.
-<code>world.build_report()["command_latency"][handle.entity]</code> reports the actuator order,
+<code>world.build_report()["command_latency"][delay.name]</code> reports the entity, actuator order,
 nominal ticks, requested and realised seconds, and signed errors.
 <code>min_realised_delay_s</code> and <code>max_realised_delay_s</code> are observed extrema across the
-current environments and all actuators (including undelayed ones), not theoretical
-bounds. <code>actuator_min_realised_delay_s</code> and <code>actuator_max_realised_delay_s</code> give
-one such range per actuator in the same order.</p>
+current environments and the actuators claimed by that node (including explicit
+zero delays), not theoretical bounds. <code>actuator_min_realised_delay_s</code> and
+<code>actuator_max_realised_delay_s</code> give one such range per actuator in the same order.
+<code>delay.switch_tick</code> contains only these columns. Use <code>list(delay.indices.values())</code>
+to find their column numbers in the full entity target array.</p>
 <p><code>max_abs_delay_error_s</code> is the largest absolute difference between realised and
 requested delay across environments and actuators, including tick rounding. For
 example, 11 ms at 2.02 ms per tick gives an error of 1.12 ms without jitter.
@@ -10029,16 +10047,16 @@ call <code>world.step()</code> exactly <code>ticks</code> times. Both arrays hav
 Integer entries of <code>k</code> range from 0 (before the first tick) through <code>ticks</code> (after the
 last, before the next interval). Stage each actuator only once.</p>
 <h2 id="gravity-feedforward-for-joint-targets">Gravity feedforward for joint targets<a class="headerlink" href="#gravity-feedforward-for-joint-targets" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">arm</span> <span class="o">=</span> <span class="n">ActuatorTargetNode</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"arm"</span><span class="p">,</span> <span class="s2">"robot"</span><span class="p">,</span> <span class="n">joints</span><span class="o">=</span><span class="p">[</span><span class="s2">"shoulder"</span><span class="p">,</span> <span class="s2">"elbow"</span><span class="p">],</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>                         <span class="n">kind</span><span class="o">=</span><span class="s2">"position"</span><span class="p">,</span> <span class="n">gravity_compensation</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">arm</span> <span class="o">=</span> <span class="n">ActuatorTargetNode</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"arm"</span><span class="p">,</span> <span class="s2">"robot"</span><span class="p">,</span> <span class="n">joints</span><span class="o">=</span><span class="p">[</span><span class="s2">"shoulder"</span><span class="p">,</span> <span class="s2">"elbow"</span><span class="p">],</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>                         <span class="n">kind</span><span class="o">=</span><span class="s2">"position"</span><span class="p">,</span> <span class="n">gravity_compensation</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
 </code></pre></div>
 <p><code>gravity_compensation</code> is a finite nonnegative scale. The default <code>0.</code> leaves the servo unchanged. At <code>1.</code> the controller counters the gravity load of the selected joints' articulated subtrees, including attached tools but not grasped objects. A smaller or larger scale models under- or over-compensation. Each control interval samples the current configuration and masses per environment and adds that effort to the servo <strong>before</strong> force limits. The target and its limits are unchanged. Gravity remains active elsewhere; this is not <code>RobotSpec.disable_gravity</code>.</p>
 <p>Local MuJoCo CPU uses inverse dynamics at zero velocity and acceleration, then writes the actuator's affine bias. Body <code>gravcomp</code> routed through <code>actuatorgravcomp</code> would affect unselected ancestors and bypass individual actuator force limits. Genesis projects link weights onto the joint axes and updates the constant term of the native PD bias. For velocity commands it uses PD mode with zero position gain because Genesis 1.5 velocity-only mode ignores that term.</p>
 <p>Use one direct scalar position or velocity servo per selected joint. Unsupported adapters and transmissions (including named <code>actuators=</code>, effort commands, PID or tendon drives and non-native Genesis servos), slots and entities with body gravity cancellation raise <code>UnsupportedError</code> when compensation is requested.</p>
 <h2 id="the-standard-end-effector-controller">The standard end-effector controller<a class="headerlink" href="#the-standard-end-effector-controller" title="Permanent link">&para;</a></h2>
 <p><code>EEFPoseController</code> (in <code>unienv_sim.controllers</code>) is the one standard definition of an end-effector action. Every implementation, portable or native, must meet it, and the conformance kit checks it by tracking reference trajectories.</p>
-<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>EEFPoseController(world, name, entity, links, joints=None, *, mode="delta", frame="base",
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>                  rotation="axis_angle", solver=None, gripper_joints=None)
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>EEFPoseController(world, name, entity, links, joints=None, *, mode="delta", frame="base",
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>                  rotation="axis_angle", solver=None, gripper_joints=None)
 </code></pre></div>
 <table>
 <thead>
@@ -10128,10 +10146,10 @@ last, before the next interval). Stage each actuator only once.</p>
 <h2 id="defaults-from-a-robot-package">Defaults from a robot package<a class="headerlink" href="#defaults-from-a-robot-package" title="Permanent link">&para;</a></h2>
 <p>A part can supply a named table in <code>package.toml</code>. For example, an arm may
 export an interface frame named <code>flange</code> and declare:</p>
-<div class="language-toml highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="k">[controllers.arm]</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">links</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"flange"</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">joints</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"joint1"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint2"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint3"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint4"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint5"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint6"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint7"</span><span class="p">]</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">max_joint_speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.4</span>
+<div class="language-toml highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="k">[controllers.arm]</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">links</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"flange"</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">joints</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="s2">"joint1"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint2"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint3"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint4"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint5"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint6"</span><span class="p">,</span><span class="w"> </span><span class="s2">"joint7"</span><span class="p">]</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">max_joint_speed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.4</span>
 </code></pre></div>
 <p>Use <code>EEFPoseController.from_asset(world, "arm", "robot", frame="world")</code> to
 create a controller from the table. Explicit arguments win, including <code>None</code>
