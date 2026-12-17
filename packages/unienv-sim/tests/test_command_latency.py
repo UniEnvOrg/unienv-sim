@@ -72,6 +72,23 @@ def test_schedule_errors():
                 stage(np.zeros((2, 2), int))
 
 
+@pytest.mark.parametrize('seconds,tick,k', [(.035, .005, 7), (.070, .010, 7), (.070, .005, 14),
+                                           (.140, .005, 28), (.03, .01, 3), (.3, .1, 3)])
+def test_exact_tick_multiples_are_not_rounded_up(seconds, tick, k):
+    w = arm(tick=tick, ticks=10)
+    delay = CommandLatency(w, 'arm', {'bend': seconds})
+    with controls(w, delay) as env:
+        env.reset()
+        assert delay.enabled
+        np.testing.assert_array_equal(delay.requested_s[:, 0], seconds)
+        np.testing.assert_array_equal(delay.delay_ticks[:, 0], k)
+        report = w.build_report()['command_latency']['arm']
+        assert report['nominal_ticks'] == [k, 0]
+        assert report['requested_delay_s'] == report['realised_delay_s'] == [[seconds, 0.]] * 2
+        assert report['max_abs_delay_error_s'] == 0
+        np.testing.assert_array_equal(report['error_s'], 0.)
+
+
 @pytest.mark.parametrize('tick,ticks,k', [(.00098, 68, 12), (.00202, 33, 6)])
 def test_dual_arm_ceil_and_actual_tick(monkeypatch, tick, ticks, k):
     w = arm(tick=tick, ticks=ticks)

@@ -4,7 +4,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from copy import deepcopy
 from dataclasses import asdict, dataclass
-from math import ceil, isfinite
+from math import isfinite
 from numbers import Real
 
 import numpy as np
@@ -15,6 +15,18 @@ from ..state.arrays import to_numpy
 from ..state.fields import ACTUATOR_TARGET_FIELDS
 from ..state.layout import resolve_actuator_ids
 from ..world._target_schedule import latency_mode
+
+
+def _roundoff_s(seconds, tick_s):
+    # A few float64 rounding units, capped well below one tick. Scale with
+    # the request so a tiny positive delay still takes at least one tick.
+    return np.minimum(4 * np.finfo(float).eps * np.abs(seconds), 1e-9 * tick_s)
+
+
+def _ceil_ticks(seconds, tick_s):
+    # Even an exact multiple like .035 / .005 can divide to 7.000000000000001.
+    corrected = seconds - _roundoff_s(seconds, tick_s)
+    return np.ceil(np.maximum(0., corrected) / tick_s).astype(np.int64)
 
 
 @dataclass(frozen=True)
@@ -167,10 +179,10 @@ class CommandLatency(WorldNode):
         self.specs = _resolve(self.ir.actuators, self._embodiment, self._config)
         self.tick_s = w.world_timestep
         self.ticks = round(w.scene.control_dt / self.tick_s)
-        self.nominal = np.array([ceil(s.delay_s / self.tick_s) for s in self.specs], dtype=np.int64)
+        self._seconds = np.array([s.delay_s for s in self.specs])
+        self.nominal = _ceil_ticks(self._seconds, self.tick_s)
         self.enabled = any(self.nominal) or any(s.width or s.width_s for s in self.specs)
         self.mode = latency_mode(w, self.entity) if self.enabled else 'off'
-        self._seconds = np.array([s.delay_s for s in self.specs])
         maximum, _ = self._quantize(np.array([s.width for s in self.specs]),
                                     np.array([s.width_s for s in self.specs]))
         self.depth = int(maximum.max() // self.ticks)
@@ -197,7 +209,7 @@ class CommandLatency(WorldNode):
             return steps * self.ticks, requested
         # Continuous jitter changes the request *before* rounding. Add whole
         # ticks afterwards to avoid floating-point drift at exact multiples.
-        ticks = np.ceil(seconds / self.tick_s).astype(np.int64)
+        ticks = _ceil_ticks(seconds, self.tick_s)
         return np.maximum(0, ticks + tick_offsets), requested
 
     def after_reset(self, *, priority=0, mask=None):
@@ -269,6 +281,9 @@ class CommandLatency(WorldNode):
 
     def report(self):
         realised = self.delay_ticks * self.tick_s
+        # Suppress only representation noise in the reverse conversion, too.
+        exact = np.abs(realised - self.requested_s) <= _roundoff_s(self.requested_s, self.tick_s)
+        realised = np.where(exact, self.requested_s, realised)
         error = realised - self.requested_s
         low, high = realised.min(axis=0), realised.max(axis=0)
         step_bound = self.world.scene.control_dt / 2 if self.mode == 'step_quantized' else 0.
