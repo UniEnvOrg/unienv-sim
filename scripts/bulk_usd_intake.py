@@ -151,6 +151,8 @@ def author(directory, package, name, family, category, source, frame, review, *,
         text += 'Planar decal collider disabled; backing panel collider retained. '
     if renamed:
         text += 'Wrapper edits: duplicate joint names made unique. '
+    for note in edits.get('joint_limit_corrections', []):
+        text += note + '. '
     for note in edits.get('assembly_notes', []):
         text += note.rstrip('.') + '. '
     if 'disabled_colliders' in edits:
@@ -193,7 +195,8 @@ def author(directory, package, name, family, category, source, frame, review, *,
     })
     result = {k: v for k, v in (('mdl_preview_from', origins), ('renamed_joints', renamed)) if v}
     result.update((key, value) for key, value in edits.items()
-                  if key.startswith('slab_') or key in ('articulation_root', 'joint_anchor_corrections', 'assembly_notes'))
+                  if key.startswith('slab_') or key in ('articulation_root', 'joint_anchor_corrections',
+                                                         'joint_limit_corrections', 'assembly_notes'))
     return result
 
 
