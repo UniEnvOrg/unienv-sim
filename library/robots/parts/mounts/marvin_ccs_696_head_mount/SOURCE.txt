@@ -1,4 +1,5 @@
-Source: lab-printed head camera mount (PLA), measured CAD mesh. The mount was designed by the lab and is released under Apache-2.0.
+Designed by Qi Wu, Cornell University
+Source: lab-printed head camera mount (PLA), measured CAD mesh. Released under Apache-2.0.
 Prepared with scripts/blender/make_tianji_head_mount.py in unienv-genesis.
 Metres, Marvin base axes (+X forward, +Y left, +Z up); plate underside at z = 0.200.
 The seat is the centre of the 153.4 x 14 mm pattern on the camera-facing rear plate.
