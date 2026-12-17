@@ -17,6 +17,8 @@ from .ref import INITIAL_VERSION, Version, _package_id, _SHA256, _version_spec, 
 
 _ROBOT_PARTS = {"arms": "arm", "eefs": "eef", "mounts": "mount", "bases": "base", "cameras": "camera"}
 _KINDS = frozenset({*_ROBOT_PARTS.values(), "assembled", "object", "fixture", "scene", "layout", "hdri", "texture", "material"})
+UPSTREAM_PATH_NOTICE = ("Pinned upstream USD metadata retains absolute authoring paths from the source; "
+                        "they are not file references and are unchanged.")
 _GIT_REV = re.compile(r"[0-9a-f]{40}")
 
 
@@ -330,6 +332,13 @@ def _parse_spec(data) -> PackageSpec:
         _path(glob, "licenses glob")
         _string(label, "licenses label")
     tables = {name: _mapping(data.get(name, {}), name) for name in ("sources", "attribution", "parity", "metadata")}
+    attribution = tables["attribution"]
+    if "upstream_path_metadata" in attribution:
+        if attribution["upstream_path_metadata"] != "retained" or not external:
+            raise ValueError('attribution.upstream_path_metadata requires "retained" and pinned external files')
+        text = _string(attribution["text"], "attribution.text").rstrip() if "text" in attribution else ""
+        if not text.endswith(UPSTREAM_PATH_NOTICE):
+            tables["attribution"] = {**attribution, "text": f"{text} {UPSTREAM_PATH_NOTICE}".lstrip()}
     alias = _alias(data, kind, files, tables["metadata"]) if "alias" in data else None
     if alias and "mass" in alias:
         tables["metadata"] = {**tables["metadata"], "mass": alias["mass"]}

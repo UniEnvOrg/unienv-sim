@@ -118,3 +118,81 @@ def test_g10_text_usd_asset_path_in_custom_data(tmp_path):
     name = write_usd(tmp_path, 'asset inputs:file = @./a.png@ (customData = { asset default = @/home/example/a.png@ })')
     with pytest.raises(ValueError, match="Private path"):
         privacy(tmp_path, [name])
+
+
+@pytest.mark.parametrize('format', ['usda', 'usdc'])
+@pytest.mark.parametrize('field', ['attribute', 'metadata', 'asset', 'nested_asset', 'reference', 'payload', 'sublayer'])
+def test_retained_upstream_usd_is_only_for_strings(tmp_path, field, format):
+    pytest.importorskip('pxr')
+    from pxr import Sdf
+
+    layer = Sdf.Layer.CreateAnonymous()
+    prim = Sdf.CreatePrimInLayer(layer, '/Root')
+    value = '/abs/x.png'
+    if field == 'metadata':
+        layer.customLayerData = {'label': value}
+    elif field == 'attribute':
+        Sdf.AttributeSpec(prim, 'label', Sdf.ValueTypeNames.String).default = value
+    elif field == 'asset':
+        Sdf.AttributeSpec(prim, 'file', Sdf.ValueTypeNames.Asset).default = Sdf.AssetPath(value)
+    elif field == 'nested_asset':
+        prim.customData = {'nested': {'file': Sdf.AssetPath(value)}}
+    elif field == 'reference':
+        prim.referenceList.prependedItems = [Sdf.Reference(value)]
+    elif field == 'payload':
+        prim.payloadList.prependedItems = [Sdf.Payload(value)]
+    else:
+        layer.subLayerPaths = [value]
+    name = 'model.usd'
+    assert layer.Export(str(tmp_path / name), args={'format': format})
+    with pytest.raises(ValueError, match='Private path'):
+        privacy(tmp_path, [name], external=[name])  # No opt-in.
+    with pytest.raises(ValueError, match='Private path'):
+        privacy(tmp_path, [name], upstream_path_metadata='retained')  # Authored.
+    with pytest.raises(ValueError, match='Private path'):
+        privacy(tmp_path, [name], external=[name], upstream_path_metadata='retained', modified=[name])
+    if field in {'attribute', 'metadata'}:
+        assert privacy(tmp_path, [name], external=[name], upstream_path_metadata='retained') == {
+            'upstream_metadata_paths': {name: 1}}
+    else:
+        with pytest.raises(ValueError, match='Private path'):
+            privacy(tmp_path, [name], external=[name], upstream_path_metadata='retained')
+
+
+@pytest.mark.parametrize('suffix', ['usda', 'usdc'])
+@pytest.mark.parametrize('identity', ['testartista', 'testrenderhosta'])
+def test_retained_metadata_never_exempts_identity(tmp_path, monkeypatch, identity, suffix):
+    pytest.importorskip('pxr')
+    from pxr import Sdf
+    from unienv_sim_assets.publish import checks
+
+    monkeypatch.setattr(checks.getpass, 'getuser', lambda: 'testartista')
+    monkeypatch.setattr(checks.socket, 'gethostname', lambda: 'testrenderhosta')
+    layer = Sdf.Layer.CreateAnonymous()
+    layer.customLayerData = {'label': f'/abs/{identity}/x.png'}
+    name = f'model.{suffix}'
+    assert layer.Export(str(tmp_path / name))
+    with pytest.raises(ValueError, match='Private path'):
+        privacy(tmp_path, [name], external=[name], upstream_path_metadata='retained')
+
+
+def test_retained_metadata_does_not_exempt_comments_or_other_file_types(tmp_path):
+    pytest.importorskip('pxr')
+    name = write_usd(tmp_path, 'string label = "/abs/name" # /abs/name')
+    (tmp_path / 'notes.txt').write_text('/abs/name')
+    for path in (name, 'notes.txt'):
+        with pytest.raises(ValueError, match='Private path'):
+            privacy(tmp_path, [path], external=[path], upstream_path_metadata='retained')
+
+
+@pytest.mark.parametrize('suffix', ['usda', 'usdc'])
+def test_retained_metadata_accounts_for_escaped_backslashes(tmp_path, suffix):
+    pytest.importorskip('pxr')
+    from pxr import Sdf
+
+    layer = Sdf.Layer.CreateAnonymous()
+    layer.customLayerData = {'messages': r'input C:\project\source, record \note'}
+    name = f'model.{suffix}'
+    assert layer.Export(str(tmp_path / name))
+    assert privacy(tmp_path, [name], external=[name], upstream_path_metadata='retained') == {
+        'upstream_metadata_paths': {name: 2}}

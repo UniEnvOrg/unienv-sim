@@ -322,7 +322,10 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
         if inventory is not None:
             gate("G9", lambda: _verify_external(inventory, tree))
             gate("G4", lambda: checks.denylist(library, inventory.hashes))
-            gate("G10", lambda: checks.privacy(tree, inventory.hashes, external=inventory.hashes.keys() - inventory.files.keys()))
+            attribution = parsed[0].attribution if parsed and gates["G9"]["status"] == "passed" else {}
+            gate("G10", lambda: checks.privacy(
+                tree, inventory.hashes, external=inventory.hashes.keys() - inventory.files.keys(),
+                upstream_path_metadata=attribution.get("upstream_path_metadata"), modified=attribution.get("modified", ())))
         if parsed is not None and inventory is not None:
             spec, manifest = parsed
             licences = checks.labels(spec, inventory.hashes)
@@ -543,7 +546,11 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
         sidecar["frame_check"] = gates["G13"]["evidence"]
     write(copy / SIDECAR, sidecar)
     if gates["G10"]["status"] == "passed":
+        # The generated sidecar is never upstream. Keep the tree scan's counts on success.
+        evidence = gates["G10"].get("evidence")
         gate("G10", lambda: checks.privacy(copy, [SIDECAR]))
+        if evidence and gates["G10"]["status"] == "passed":
+            gates["G10"]["evidence"] = evidence
     write(envelope / SIDECAR, sidecar)
     report = {k: sidecar[k] for k in ("id", "version", "kind", "digest", "tier", "licenses", "file_licenses",
                                       "attribution", "physics_class", "parity", "variants", "parts")}
