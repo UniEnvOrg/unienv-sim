@@ -10,7 +10,6 @@ nc_only_package_ids = [
   "robots/parts/arms/marvin_ccs_696_left", "robots/parts/arms/marvin_ccs_696_right",
   "robots/parts/mounts/marvin_base", "robots/parts/mounts/marvin_ccs_696_base",
   "robots/parts/mounts/tianji_stand", "robots/parts/mounts/marvin_ccs_696_stand",
-  "robots/parts/mounts/marvin_ccs_696_head_mount",
   "robots/parts/mounts/marvin_ccs_696_pedestal",
 ]
 

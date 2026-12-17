@@ -1,0 +1,9 @@
+Source: lab-printed head camera mount (PLA), measured CAD mesh. The mount was designed by the lab and is released under Apache-2.0.
+Prepared with scripts/blender/make_tianji_head_mount.py in unienv-genesis.
+Metres, Marvin base axes (+X forward, +Y left, +Z up); plate underside at z = 0.200.
+The seat is the centre of the 153.4 x 14 mm pattern on the camera-facing rear plate.
+Seat position: 0.045577215 0.000000000 0.357018038; rotation +40 degrees about Y (looking down).
+The ZED 2i bottom thread datum is 21.8 mm forward and 15.1 mm down from this seat:
+0.052570891 0.000000000 0.331437997, same rotation. No hand-eye correction.
+Authored collision boxes approximate the clamp, stem, brace and cradle, leaving
+clearance for the rear connector. Black PLA finish and print density are estimates.

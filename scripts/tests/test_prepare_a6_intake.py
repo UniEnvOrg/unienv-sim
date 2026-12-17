@@ -92,7 +92,7 @@ def test_wrist_mjcf_split_preserves_inertia_and_collider():
         assert result.find(f".//mesh[@name='{name}']").get("file") == f"visual/{name}.STL"
 
 
-@pytest.mark.parametrize("package,kind", [(STAND, "stand"), (PEDESTAL, "pedestal"), (HEAD_MOUNT, "head_mount")])
+@pytest.mark.parametrize("package,kind", [(STAND, "stand"), (PEDESTAL, "pedestal")])
 def test_mount_uses_locked_generator_output_and_legacy_notice(tmp_path, package, kind):
     legacy = tmp_path / "legacy"
     (legacy / STAND).mkdir(parents=True)
@@ -121,10 +121,27 @@ def test_pedestal_is_a_separate_nc_intake(tmp_path, options):
         prepare(tmp_path / "intake", pedestal_dir=tmp_path / "pedestal", **options)
 
 
-@pytest.mark.parametrize("options", [{"tier": "public"}, {"stand_dir": Path("stand")}, {"pedestal_dir": Path("pedestal")}])
-def test_head_mount_is_a_separate_nc_intake(tmp_path, options):
+@pytest.mark.parametrize("options", [{"tier": "nc"}, {"stand_dir": Path("stand")}, {"pedestal_dir": Path("pedestal")},
+                                     {"marvin_ccs_696": Path("legacy")}])
+def test_head_mount_is_a_separate_public_intake(tmp_path, options):
     with pytest.raises(ValueError, match="--head-mount-dir"):
         prepare(tmp_path / "intake", head_mount_dir=tmp_path / "bracket", **options)
+
+
+def test_public_head_mount_needs_no_gated_files(tmp_path):
+    from unienv_sim_assets.spec import read_spec
+
+    spec = read_spec(LIBRARY / HEAD_MOUNT / "package.toml")
+    assert spec.licenses == {"**": "Apache-2.0"}
+    assert spec.files["LICENSE"] == "repo:LICENSE"
+    assert spec.files["SOURCE.txt"] == "repo:SOURCE.txt"
+    files = {"bracket.obj": b"mesh", "model.xml": b"<mujoco><asset><material name='black_pla'/></asset></mujoco>"}
+    (tmp_path / "bracket.obj").write_bytes(files["bracket.obj"])
+    (tmp_path / "tianji_head_mount.xml").write_bytes(files["model.xml"])
+    locked = SimpleNamespace(files={k: sha256(v).hexdigest() for k, v in files.items()})
+    spec.attribution["material_input_sha256"] = {"model.xml": locked.files["model.xml"]}
+    inputs = {k: data for k, _, data in intake_files(tmp_path, spec, locked)}
+    assert inputs == {"bracket.obj": b"mesh", "model.xml": shade(files["model.xml"], spec.attribution["materials"])}
 
 
 def test_head_mount_rear_and_tripod_datums_give_same_left_eye():
