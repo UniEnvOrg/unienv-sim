@@ -49,12 +49,22 @@ def test_canonical_descriptions_preserve_mesh_and_rest_lengths(world_factory, mo
     from unienv_sim.assets.deformables import prepare_deformable_asset, rest_geometry
 
     grid = ClothGrid((.28, .28), (4, 4)) if model == "cloth" else VolumeGrid((.1, .1, .1), (2, 2, 2))
-    specs = [DeformableSpec(f"part{i}", model, grid, pose=Pose((.4 * i, 0., .5))) for i in range(2)]
+    specs = [DeformableSpec(f"part{i}", model, grid, pose=Pose((.4 * i, 0., .5)),
+                            self_collision=model == "cloth" and i == 0) for i in range(2)]
     rest = rest_geometry(prepare_deformable_asset(specs[0]).ir, model)
     sim = initialize(world_factory(SceneSpec(.002, deformables=specs))).native.sim
     assert sim.n_entities == 2
     if model == "cloth":
+        from genesis.utils.misc import qd_to_torch
+
         solver = sim.pbd_solver
+        particles = solver.pbd_info.particles
+        tags = host(qd_to_torch(particles.pos0 if hasattr(particles, "pos0") else particles.pos_rest, copy=True))
+        # Rest tags translate the first connected panel, collapse the second (no self contact).
+        stride = .28 + 2 * solver.particle_size
+        expected = rest.vertices + (.4 + .28 + stride, 0., .5)
+        np.testing.assert_allclose(tags[:16], expected, atol=1e-7)
+        np.testing.assert_allclose(tags[16:], np.tile((.4 + .14 + 2 * stride, 0., 0.), (16, 1)), atol=1e-7)
         assert (solver.n_particles, solver.n_edges, solver.n_inner_edges) == (32, 66, 42)
     else:
         solver = sim.fem_solver
@@ -64,7 +74,9 @@ def test_canonical_descriptions_preserve_mesh_and_rest_lengths(world_factory, mo
         if model == "cloth":
             np.testing.assert_array_equal(desc.mesh.faces, rest.faces)
             verts = desc.init_particles
-            for edges, lengths in ((desc.edges, desc.edges_len_rest), (desc.inner_edges[:, 2:], desc.inner_edges_len_rest)):
+            rest_lengths = ((desc.edges_len0, desc.inner_edges_len0) if hasattr(desc, "edges_len0") else
+                            (desc.edges_len_rest, desc.inner_edges_len_rest))
+            for edges, lengths in zip((desc.edges, desc.inner_edges[:, 2:]), rest_lengths, strict=True):
                 np.testing.assert_array_equal(lengths, np.linalg.norm(verts[edges[:, 0]] - verts[edges[:, 1]], axis=1))
         else:
             np.testing.assert_array_equal(desc.elems, rest.elements)

@@ -7,7 +7,7 @@ from unienv_sim.plugins.torch_cuda import cuda_unavailable
 from unienv_sim.world.gl import gl_unavailable, configure_gl_loader
 from unienv_sim.world.graphics import configure_graphics
 
-from ._upstream import RASTER_GL_PROBE
+from ._upstream import RASTER_GL_PROBE, _require_nyx_layout, require_madrona_layout
 
 
 def nyx_vendor(value):
@@ -60,6 +60,10 @@ def setup(backend, variants, options):
             module, extra = {"batch": ("gs_madrona", "batch"), "nyx": ("gs_nyx_plugin", "nyx")}[variant]
             if find_spec(module) is None:
                 return f"{module} is not installed (requires unienv-sim-genesis[{extra}])"
+            if variant == "nyx":
+                _require_nyx_layout()
+            else:
+                require_madrona_layout()
             if variant == "nyx" and family is not None and device != family:
                 return f"does not match Nyx gpu_vendor={vendor!r}"
             if device == "amd:hip":

@@ -55,7 +55,11 @@ def option(cls, values, name):
             if value is not None and len(args) == 2 and type(None) in args:
                 annotation = next(arg for arg in args if arg is not type(None))
             if isinstance(annotation, type) and issubclass(annotation, Enum) and not isinstance(value, annotation):
-                value = annotation[value] if isinstance(value, str) and value in annotation.__members__ else annotation(value)
+                # 1.6 serializes e.g. Newton and SAP as newton and sap. Resolve
+                # either spelling against the installed enum, including on 1.5.
+                if isinstance(value, str):
+                    value = next((m for k, m in annotation.__members__.items() if k.casefold() == value.casefold()), value)
+                value = annotation(value)
             resolved[key] = value
         return cls(**resolved)
     except (KeyError, TypeError, ValueError) as exc:

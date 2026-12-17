@@ -14,6 +14,10 @@ import logging
 from pathlib import Path
 from types import MethodType
 
+from unienv_sim.plugins.upstream import satisfies
+
+from .spec import BACKEND
+
 
 def _collision_sources(morph, patch, link_name, cols, assets):
     if len(assets) == 1:
@@ -280,7 +284,40 @@ def install_glb_material(mesh, source, material, uv, path):
     mesh.trimesh.visual = trimesh.visual.TextureVisuals(uv=uv, material=copy(material))
 
 
+# UPSTREAM(asset_parity.collision_pair_readback)
+def eligible_geom_pairs(solver):
+    """Read built collision eligibility, never infer it from observed contacts."""
+    import numpy as np
+
+    collider = solver.collider
+    modern = satisfies(version("genesis-world"), ">=1.6")
+    pairs = getattr(collider, "_valid_geom_pairs" if modern else "_valid_collision_pairs", None)
+    if pairs is None:
+        return None
+    # Both tables enumerate the strict upper triangle in solver-global geom
+    # indices, after filtering (including masks, adjacency and exclusions).
+    n = solver.n_geoms
+    if (pairs.ndim != 2 or pairs.shape[1] != 2 or not np.issubdtype(pairs.dtype, np.integer)
+            or np.any(pairs < 0) or np.any(pairs >= n) or np.any(pairs[:, 0] >= pairs[:, 1])):
+        raise RuntimeError("Genesis: invalid eligible collision geom indices")
+    if modern:
+        # 1.6 also exposes a public symmetric inverse table: -1 means filtered.
+        index = collider.geom_pair_idx
+        i, j = pairs.T
+        ids = np.arange(len(pairs))
+        if (index.shape != (n, n) or np.count_nonzero(index >= 0) != 2 * len(pairs)
+                or not np.array_equal(index[i, j], ids) or not np.array_equal(index[j, i], ids)):
+            raise RuntimeError("Genesis: collision filters disagree with the eligible geom pairs")
+    return {tuple(row) for row in pairs.tolist()}
+
+
 # UPSTREAM(adapter.canonical_deformable_entities)
+def _cloth_rest_fields():
+    if satisfies(version("genesis-world"), ">=1.6"):
+        return "edges_len0", "inner_edges_len0", "pos0"
+    return "edges_len_rest", "inner_edges_len_rest", "pos_rest"
+
+
 def add_canonical_deformable(scene, spec, rest, points, model, material, surface):
     """Register the canonical mesh directly, without remeshing or tetrahedralizing."""
     import genesis as gs
@@ -304,11 +341,15 @@ def add_canonical_deformable(scene, spec, rest, points, model, material, surface
         # Bend across the shared edge: the rest length joins the two opposite vertices.
         opposite = faces[adjacency].sum(axis=-1) - shared.sum(axis=1)[:, None]
         inner = np.column_stack((shared, opposite)).astype(gs.np_int)
+        edge_length, bend_length, _ = _cloth_rest_fields()
         desc = PBDClothDescription(
             native_spec, surface, init_particles=verts, origin=np.asarray(morph.pos, dtype=gs.np_float),
             vmesh=mesh, mesh=mesh, mass=mesh.area * material.rho, edges=edges,
-            edges_len_rest=np.linalg.norm(verts[edges[:, 0]] - verts[edges[:, 1]], axis=1),
-            inner_edges=inner, inner_edges_len_rest=np.linalg.norm(verts[inner[:, 2]] - verts[inner[:, 3]], axis=1),
+            inner_edges=inner,
+            **{
+                edge_length: np.linalg.norm(verts[edges[:, 0]] - verts[edges[:, 1]], axis=1),
+                bend_length: np.linalg.norm(verts[inner[:, 2]] - verts[inner[:, 3]], axis=1),
+            },
         )
     else:
         # Core canonicalizes tetrahedron winding; retain every element and ID.
@@ -361,7 +402,8 @@ def set_cloth_rest_tags(scene, bindings):
     # touching layers collide. A single tag suppresses self-collision.
     if not any(b.mesh and b.model == "pbd" for b in bindings.values()):
         return
-    field = scene.sim.pbd_solver.pbd_info.particles.pos_rest
+    _, _, rest_position = _cloth_rest_fields()
+    field = getattr(scene.sim.pbd_solver.pbd_info.particles, rest_position)
     data = qd_to_torch(field, copy=True)
     # Separate every tag by more than any one cloth's x extent. Keep
     # original world distances within a self-colliding connected patch.
@@ -397,7 +439,7 @@ def install_nyx_recon(camera):
     if (not callable(getattr(renderer, "_update_recon_slot", None))
             or any(getattr(renderer, name, None) is None
                    for name in ("_deformable_verts_backend", "_deformable_indices_backend"))):
-        raise RuntimeError("Genesis Nyx: missing reconstruction hook or buffers (requires gs-nyx-plugin 0.1.12)")
+        raise RuntimeError("Genesis Nyx: missing reconstruction hook or buffers")
     renderer._unienv_recon_warned = set()
     renderer._update_recon_slot = MethodType(update_nyx_recon, renderer)
 
@@ -526,8 +568,23 @@ def _nyx_light_converter(converter):
 
 @lru_cache(maxsize=1)
 def _require_nyx_layout():
-    if version("gs-nyx-plugin") != "0.1.12" or version("gs-nyx") != "0.1.12":
-        raise RuntimeError("Genesis Nyx: native hooks require gs-nyx-plugin and gs-nyx 0.1.12")
+    engine = version("genesis-world")
+    plugin = version("gs-nyx-plugin")
+    sdk = version("gs-nyx")
+    required = "0.1.13" if satisfies(engine, ">=1.6") else "0.1.12"
+    if (not satisfies(engine, BACKEND.verified_with["genesis-world"]) or plugin != required
+            or sdk != BACKEND.verified_with["gs-nyx"]):
+        raise RuntimeError(f"Genesis Nyx: require gs-nyx-plugin 0.1.12 for Genesis >=1.5.1,<1.6 or 0.1.13 "
+                           f"for 1.6.x, and gs-nyx 0.1.12; installed Genesis {engine}, plugin {plugin}, SDK {sdk}")
+
+
+def require_madrona_layout():
+    engine = version("genesis-world")
+    madrona = version("gs-madrona")
+    if (not satisfies(engine, BACKEND.verified_with["genesis-world"])
+            or madrona != BACKEND.verified_with["gs-madrona"]):
+        raise RuntimeError(f"Genesis Madrona: require genesis-world{BACKEND.verified_with['genesis-world']} and "
+                           f"gs-madrona 0.0.10; installed Genesis {engine}, gs-madrona {madrona}")
 
 
 def set_nyx_light_units(camera):
@@ -544,7 +601,7 @@ def nyx_render_device(camera):
     try:
         return camera._shared_metadata.renderer.device
     except AttributeError as exc:
-        raise RuntimeError("Genesis Nyx could not identify the shared renderer device (requires gs-nyx-plugin 0.1.12)") from exc
+        raise RuntimeError("Genesis Nyx could not identify the shared renderer device") from exc
 
 
 # UPSTREAM(render.nyx.live_lighting)
@@ -630,8 +687,8 @@ def bind_batch_geometry_reset(renderer):
     from genesis.vis.batch_renderer import GenesisGeomRetriever
 
     old = getattr(renderer, "_geom_retriever", None)
-    if (version("genesis-world") != "1.5.1" or version("gs-madrona") != "0.0.10"
-            or not isinstance(old, GenesisGeomRetriever)):
+    require_madrona_layout()
+    if not isinstance(old, GenesisGeomRetriever):
         raise RuntimeError("Genesis Madrona: missing geometry retriever or unverified layout; cannot rebuild runtime lighting")
     solver, level = old.rigid_solver, old.seg_level
 

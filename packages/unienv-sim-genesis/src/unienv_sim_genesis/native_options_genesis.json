@@ -1081,6 +1081,6 @@
   ],
   "schema_version": 1,
   "versions": {
-    "genesis-world": "1.5.1"
+    "genesis-world": ">=1.5.1,<1.7"
   }
 }

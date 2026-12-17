@@ -446,6 +446,8 @@ def _mujoco(world, entity):
 
 
 def _genesis(world, entity):
+    from unienv_sim_genesis._upstream import eligible_geom_pairs
+
     bind = world._rigids[entity]
     n = len(bind.body_ids)
     masses = array(bind.native.get_links_mass(bind.body_ids)).reshape(-1, n)[0]
@@ -462,9 +464,8 @@ def _genesis(world, entity):
     for name, l in zip(bind.index.body_names, bind.links):
         geoms[name] = [geometry(str(g.type.name), g.init_pos, g.init_quat, vertices=g.init_verts) for g in l.geoms]
     result = dict(bodies=bodies, joints=joints, geoms=geoms)
-    pairs = getattr(world.native.rigid_solver.collider, '_valid_collision_pairs', None)
-    if pairs is not None:
-        valid = {tuple(sorted((int(i), int(j)))) for i, j in pairs}
+    valid = eligible_geom_pairs(world.native.rigid_solver)
+    if valid is not None:
         sites = [(name, [g.idx for g in link.geoms]) for name, link in zip(bind.index.body_names, bind.links)]
         result['filters'] = [[a, b, any(tuple(sorted((i, j))) in valid for i in x for j in y)]
                              for (a, x), (b, y) in combinations(sites, 2) if x and y]

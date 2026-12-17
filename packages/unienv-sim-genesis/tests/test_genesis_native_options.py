@@ -89,3 +89,20 @@ def test_friction_hold_pinned_clock(genesis_device, batched):
         assert drift[:, 1].min() > .05
     finally:
         world.close()
+
+
+@pytest.mark.parametrize("key, name", [("broadphase_traversal", "SAP"), ("broadphase_traversal", "ALL_VS_ALL"),
+                                       ("constraint_solver", "CG"), ("constraint_solver", "Newton"),
+                                       ("integrator", "Euler")])
+def test_rigid_enum_spellings(key, name):
+    gs = pytest.importorskip("genesis")
+    from unienv_sim.world.native_options import resolve
+    from unienv_sim_genesis._native_options import option
+    from unienv_sim_genesis.spec import BACKEND
+
+    for spelling in (name, name.lower()):
+        raw = {key: spelling}
+        resolved, _ = resolve(BACKEND, "physics", {"genesis": {"rigid": raw}})
+        for values in (raw, resolved["rigid"]):
+            rigid = option(gs.options.RigidOptions, values, "rigid")
+            assert getattr(rigid, key).name == name

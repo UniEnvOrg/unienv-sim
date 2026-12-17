@@ -12,7 +12,9 @@ os.environ.setdefault("XLA_PYTHON_CLIENT_PREALLOCATE", "false")
 def genesis_available():
     # Importing even an unsupported Genesis replaces Trimesh's OBJ loaders
     # process-wide, affecting unrelated asset tests later in the session.
+    from unienv_sim.plugins.upstream import satisfies
+
     try:
-        return version("genesis-world") == "1.5.1"
+        return satisfies(version("genesis-world"), ">=1.5.1,<1.7")
     except PackageNotFoundError:
         return False

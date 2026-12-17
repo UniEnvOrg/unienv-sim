@@ -12,6 +12,8 @@ def test_nyx_gpu_backends(runtime, monkeypatch):
     from unienv_sim_genesis.spec import BATCH, NYX
 
     monkeypatch.setattr(_graphics, "find_spec", lambda name: object())
+    monkeypatch.setattr(_graphics, "_require_nyx_layout", lambda: None)
+    monkeypatch.setattr(_graphics, "require_madrona_layout", lambda: None)
     monkeypatch.setattr(torch.version, "cuda", "12.8" if runtime == "nvidia" else None)
     monkeypatch.setattr(torch.version, "hip", "7.0" if runtime == "amd" else None)
     monkeypatch.setattr(torch.cuda, "is_available", lambda: runtime != "cpu")
