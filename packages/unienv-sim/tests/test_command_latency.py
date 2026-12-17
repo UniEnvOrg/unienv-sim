@@ -95,6 +95,23 @@ def test_dual_arm_ceil_and_actual_tick(monkeypatch, tick, ticks, k):
         report = w.build_report()['command_latency']['arm']
         assert report['nominal_ticks'] == [k, k]
         np.testing.assert_allclose(report['realised_delay_s'], k * tick)
+        assert report['max_abs_delay_error_s'] == pytest.approx(k * tick - .011)
+        assert report['max_step_quantization_error_s'] == 0
+
+
+def test_delay_error_includes_ceil_after_per_env_clipping():
+    w = arm(rows=32)
+    specs = {'bend': .00175, 'raise': {'delay_s': .00075, 'jitter': {'ticks': 'uniform', 'width': 1}}}
+    with controls(w, CommandLatency(w, 'arm', specs)) as env:
+        env.reset(seed=24)
+        report = w.build_report()['command_latency']['arm']
+        errors = np.array(report['error_s'])
+        # A negative jitter tick clips the sub-tick request to zero, otherwise
+        # rounding up adds 1.25 ms to the second actuator's request.
+        assert errors[:, 1].min() == 0
+        assert errors[:, 1].max() == pytest.approx(.00125)
+        assert report['max_abs_delay_error_s'] == pytest.approx(.00125)
+        assert report['max_step_quantization_error_s'] == 0
 
 
 def test_role_side_actuator_and_shared_jitter():
@@ -155,14 +172,15 @@ def test_unsupported_requires_explicit_quantization():
     with pytest.raises(UnsupportedError, match='schedule'):
         controls(w, CommandLatency(w, 'arm', {'bend': .01}))
     w = make_world(arm_scene(), physics='reference', fallback_policy={'*': {'actuator.command_latency': ['step_quantized']}})
-    latency = CommandLatency(w, 'arm', {'bend': .015, 'raise': .004})
+    latency = CommandLatency(w, 'arm', {'bend': .015, 'raise': .007})
     with controls(w, latency) as env:
         env.reset()
         old = target(w)
         env.step(action(.2, 1))
         np.testing.assert_array_equal(target(w), np.array([[old[0, 0], .2]], np.float32))
         report = w.build_report()
-        assert report['command_latency']['arm']['max_quantization_error_s'] == .01
+        assert report['command_latency']['arm']['max_step_quantization_error_s'] == .01
+        assert report['command_latency']['arm']['max_abs_delay_error_s'] == pytest.approx(.007)
         assert any(row['category'] == 'approximated' and row['feature'] == 'actuator.command_latency'
                    for row in report['fallbacks'])
 

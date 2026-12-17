@@ -239,12 +239,15 @@ class CommandLatency(WorldNode):
         self.elapsed += self.ticks
 
     def report(self):
+        realised = self.delay_ticks * self.tick_s
+        error = realised - self.requested_s
+        step_bound = self.world.scene.control_dt / 2 if self.mode == 'step_quantized' else 0.
         return dict(mode=self.mode, tick_s=self.tick_s, ticks_per_interval=self.ticks,
-                    max_quantization_error_s=self.world.scene.control_dt / 2 if self.mode == 'step_quantized' else 0.,
+                    max_abs_delay_error_s=float(np.max(np.abs(error))), max_step_quantization_error_s=step_bound,
                     actuators=[dict(name=n, **asdict(s)) for n, s in zip(self.indices, self.specs)],
                     nominal_ticks=self.nominal.tolist(), delay_ticks=self.delay_ticks.tolist(),
-                    requested_delay_s=self.requested_s.tolist(), realised_delay_s=(self.delay_ticks * self.tick_s).tolist(),
-                    error_s=(self.delay_ticks * self.tick_s - self.requested_s).tolist())
+                    requested_delay_s=self.requested_s.tolist(), realised_delay_s=realised.tolist(),
+                    error_s=error.tolist())
 
     def recording(self):
         return dict(target=self.command, delay_ticks=self.delay_ticks, switch_tick=self.switch_tick,

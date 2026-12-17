@@ -46,6 +46,12 @@ control intervals uses a FIFO of commands plus the remaining ticks. A masked res
 refills only the selected rows with the reset targets.
 `world.build_report()["command_latency"][handle.entity]` reports the actuator order,
 nominal ticks, requested and realised seconds, and signed errors.
+`max_abs_delay_error_s` is the largest absolute difference between realised and
+requested delay across environments and actuators, including tick rounding. For
+example, 11 ms at 2.02 ms per tick gives an error of 1.12 ms without jitter.
+`max_step_quantization_error_s` is a **bound** on the control-boundary
+approximation only: zero for native scheduling, half a control interval for the
+`step_quantized` fallback.
 
 On MJWarp and MJX the `SimWorld` interface stages each selection once per control
 interval. Validation and the FIFO still run on the host. The device compares each
