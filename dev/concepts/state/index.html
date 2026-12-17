@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../unienv/favicon.svg">
-      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.8.3">
     
     
       
@@ -59,7 +59,7 @@
     
       <link rel="stylesheet" href="../../asset-library/viewer.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -3506,6 +3506,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -3601,6 +3605,34 @@
     
   
     asset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/assets/box_collider/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    box_collider
   
 
     
@@ -3761,6 +3793,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/assets/cookable_hull/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    cookable_hull
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/assets/corpus/" class="md-nav__link">
         
   
@@ -3900,7 +3960,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_1_1_12" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_1_1_14" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -3922,14 +3982,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_10_1_1_12" id="__nav_10_1_1_12_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_10_1_1_14" id="__nav_10_1_1_14_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_10_1_1_12_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_10_1_1_12">
+        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_10_1_1_14_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_1_1_14">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4177,7 +4237,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_1_1_14" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10_1_1_16" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -4199,14 +4259,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_10_1_1_14" id="__nav_10_1_1_14_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_10_1_1_16" id="__nav_10_1_1_16_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_10_1_1_14_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_10_1_1_14">
+        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_10_1_1_16_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10_1_1_16">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -10117,8 +10177,8 @@ See the table for backend capability limits. Keys containing <code>/</code> or <
 <td>Bit-identical L0/L1 restore across processes. Tested sensors and continuation were bitwise at the same batch width. A changed width can change floating-point reductions (1.9×10⁻¹⁵ N immediate contact residual, up to 9.4×10⁻⁴ rad/s next-step joint-speed residual in the independent probe).</td>
 </tr>
 <tr>
-<td>Genesis 1.5.1</td>
-<td>Exact for the tested rigid, slot-free, same-device, same-width batch. Packets must include per-solver input-staleness flags; 1.5.0 packets cannot be loaded. Separate CPU and CUDA processes reproduced L0/L1, controller state, native IMU and rigid net-force/point observations at restore and for eight further steps. Managed IMU, Range and opt-in ContactForce snapshots bridge the upstream sensor cache reset; raw native element handles and arbitrary node/renderer histories are not rewound. <code>Scene.reset(state, envs_idx)</code> can restore selected rigid integration state, but drops the last contact solve; masked L2 writes remain unavailable.</td>
+<td>Genesis</td>
+<td>Exact for the tested rigid, slot-free, same-version, same-device, same-width batch. Packets must include per-solver input-staleness flags; 1.5.0 packets cannot be loaded. Separate CPU and CUDA processes reproduced L0/L1, controller state, native IMU and rigid net-force/point observations at restore and for eight further steps. Managed IMU, Range and opt-in ContactForce snapshots bridge the upstream sensor cache reset; raw native element handles and arbitrary node/renderer histories are not rewound. <code>Scene.reset(state, envs_idx)</code> can restore selected rigid integration state, but drops the last contact solve; masked L2 writes remain unavailable.</td>
 </tr>
 <tr>
 <td>Isaac Lab Newton</td>

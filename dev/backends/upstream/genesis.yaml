@@ -153,7 +153,7 @@
   rung: approximated
   fallback: Keep the native default integrator and report the measured out-of-gate free-space friction response.
   reason: >-
-    On the pinned Menagerie Robot Soccer Kit (0.002 s, 0.05 rad/s velocity command), the canonical wheel
+    Measured on Genesis 1.5.1 on the pinned Menagerie Robot Soccer Kit (0.002 s, 0.05 rad/s velocity command), the canonical wheel
     response is 0.019917 rad/s, while Genesis approximate_implicitfast measures 0.031999 rad/s with
     no contacts. The same model and pose give 0.029873 rad/s with implicitfast, within the existing gate;
     removing joint friction gives 0.033195 rad/s, agreeing to less than 1e-6 rad/s with the frictionless
@@ -166,7 +166,7 @@
   rung: approximated
   fallback: Keep Genesis's default friction solver; report the checked Talos response differences without treating them as exact.
   reason: >-
-    In the isolated Talos arm probes, a +2.5 Nm effort step moves axis 2 by 0.00850619/0.00864273 rad/s
+    In the isolated Talos arm probes on Genesis 1.5.1, a +2.5 Nm effort step moves axis 2 by 0.00850619/0.00864273 rad/s
     (left/right), versus 0.003348/0.003323 canonically. Neither Euler nor implicitfast alone resolves it.
     With the public noslip_iterations=16 option, the same contact-free pose and command yield
     0.00330787/0.00328765 rad/s. A +0.02 rad position command on axis 3 similarly changes the default
@@ -180,11 +180,14 @@
 - feature: asset_parity.collision_pair_readback
   coverage_checks: [collision_filter]
   rung: refused
-  fallback: Compare loaded geometry and test contact behavior separately; report eligible collision pairs as unavailable.
-  reason: Public collision queries return contacts at the probed configuration, not the set of eligible pairs. Absence of contact at one pose does not establish a filter decision.
-  checked_with: {genesis-world: '1.5.1'}
-  recheck_when: Genesis exposes the eligible collision-pair table.
-  probe: null
+  fallback: If the built pair table is absent, report eligible pairs as unavailable. Do not infer them from contacts.
+  reason: >-
+    The collider stores filtered, solver-global geom indices in _valid_collision_pairs (1.5.1) or
+    _valid_geom_pairs (1.6.0). Read only the upper triangle and check it against the inverse
+    geom_pair_idx on 1.6. All six four-bar collision_filter checks agree on both versions.
+  checked_with: {genesis-world: '1.6.0'}
+  recheck_when: Genesis changes its pair indexing or exposes a public eligibility query.
+  probe: test_upstream_guards.py::test_collision_pair_table_excludes_same_link_and_fixed_pairs
 - feature: asset_parity.plane_on_moving_link
   rung: refused
   fallback: Use an immovable owner for an analytic plane. A world-link floor with a floating descendant is supported.
@@ -221,12 +224,12 @@
   fallback: Coalesce changes; rebuild only when batch is next requested, using a kernel cache scoped to the CUDA architecture.
   reason: >-
     Genesis exposes no public post-build light update or handle to its live Madrona adapter, so UniEnv Sim uses a
-    synchronous rebuild. Installed 1.5.1 vis/batch_renderer.py leaves its one-shot geometry retriever built
+    synchronous rebuild. In 1.5.1 and 1.6.0, vis/batch_renderer.py leaves its one-shot geometry retriever built
     after destroy; verify the retriever type at build and bind a factory for a fresh retriever without changing the old build flag or cache.
     See the [BatchRenderer reference](https://genesis-world.readthedocs.io/en/latest/api_reference/visualization/renderers/batch_renderer.html).
     In a historical fixed-light-count probe on an RTX 3080, re-calling the public gs-madrona adapter init
     took 3.4 to 4.5 ms per update; the probe reached the adapter through a private Genesis handle.
-  checked_with: {genesis-world: '1.5.1', gs-madrona: '0.0.10'}
+  checked_with: {genesis-world: '1.6.0', gs-madrona: '0.0.10'}
   recheck_when: Genesis exposes a public batch-light update or a public handle to the live Madrona adapter.
   probe: test_runtime_render.py::test_runtime_light_photometry
 - feature: lighting.madrona_rebuild_vram_retention
@@ -302,10 +305,11 @@
   fallback: >-
     Construct native cloth and volume entities with canonical topology and register them with the solver.
   reason: >-
-    Simulator.add_entity(desc=...) accepts PBDClothDescription and FEMEntityDescription in 1.5.1.
+    Simulator.add_entity(desc=...) accepts PBDClothDescription and FEMEntityDescription in 1.5.1 and 1.6.0.
+    Genesis 1.6 renames edges_len_rest and inner_edges_len_rest to edges_len0 and inner_edges_len0.
     Supply canonical particles, edges, bending lengths and tetrahedra directly instead of letting the
     morph resolver remesh. Cap solver-wide support neighbours to the smallest canonical cloth.
-  checked_with: {genesis-world: '1.5.1'}
+  checked_with: {genesis-world: '1.6.0'}
   recheck_when: The resolved description fields or solver registration contract changes.
   probe: test_deformables.py::test_canonical_descriptions_preserve_mesh_and_rest_lengths
 - feature: adapter.cloth_rest_tags
@@ -314,7 +318,8 @@
     Tag disconnected cloth components in the PBD rest-position field.
   reason: >-
     PBD suppresses neighbouring-particle collisions using rest distance; connected-component tags express the authored self-collision intent.
-  checked_with: {genesis-world: '1.5.1'}
+    The rest field is particles.pos_rest in 1.5.1 and particles.pos0 in 1.6.0; the tagged positions agree exactly.
+  checked_with: {genesis-world: '1.6.0'}
   recheck_when: PBD exposes per-cloth or per-component collision control.
   probe: test_deformables.py::test_deformable_self_collision_separates_nearby_layers
 - feature: adapter.nonrigid_masked_reset
