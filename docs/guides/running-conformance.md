@@ -172,6 +172,17 @@ parity and pairings), `--backend` to select a subset, or `--no-publish` for a
 complete run without updating the docs inputs. Dry and partial runs never
 publish tiers.
 
+Add `--range-top` to repeat the selected backends with a wheel set in
+`scripts/version_matrix.toml` **after** the normal jobs. The extra lane runs the
+conformance kit and drift, not the asset corpus or pairings. Even MuJoCo at the
+upper endpoint is compared with the floor MuJoCo CPU interpreter. Use `--plan`
+to see the selection without installing anything. The runner checks the shared
+floor versions, installs only the hash-locked top wheels in a private overlay
+(CPython 3.12 on Linux x86-64), and reuses the same GPU admission rules. Top
+failures affect the run status; the `range_top` results and `range-top-*.json`
+files never replace the floor's published backend reports. For a standalone
+command see `python3 scripts/backend_overlay.py --help`.
+
 Every run writes `summary.json`, `summary.md`, raw reports and child logs in a
 UTC-dated directory, including the selected physical GPU and admission wait
 for each GPU job. Pytest logs the active test and writes native stderr directly

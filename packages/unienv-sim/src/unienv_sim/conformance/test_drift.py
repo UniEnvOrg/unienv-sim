@@ -84,7 +84,10 @@ def test_report_only_drift(scene_name, factory, duration, pytestconfig, record_p
         pytest.skip(f"drift anchor {baseline!r} is a testing backend, not a simulator")
     if not baseline:
         baseline = DRIFT_ANCHOR if DRIFT_ANCHOR in names else (names[0] if names else None)
-    pairs = [(baseline, name) for name in names if name != baseline]
+    same = pytestconfig.getoption("--drift-same-backend")
+    if same and not anchor_python:
+        pytest.fail("--drift-same-backend requires --anchor-python")
+    pairs = [(baseline, name) for name in names if name != baseline or same]
     if not pairs:
         pytest.skip("drift requires two simulator backends (testing backends are not compared)")
     results = []

@@ -540,3 +540,52 @@ def test_experimental_pairing_uses_its_own_interpreter(physics, route, capsys, t
     job, = nightly.run_pairings(tmp_path, args, {}, specs, specs)
     assert job["tier"] == "experimental"
     assert job["command"][job["command"].index("--renderer-python") + 1] == python
+
+
+def test_range_plan_filters_matrix_without_installing(monkeypatch, capsys):
+    monkeypatch.setattr(nightly.backend_overlay, 'prepare', lambda *_: pytest.fail('overlay started'))
+    assert nightly.main(['--range-top', '--backend', 'mjwarp', '--backend', 'blender', '--plan']) == 0
+    assert json.loads(capsys.readouterr().out)['range_top'] == ['mjwarp']
+
+
+def test_range_top_uses_floor_anchor_same_admission_and_separate_reports(tmp_path, monkeypatch):
+    args = nightly.parse_args(['--range-top', '--backend', 'mujoco', '--backend', 'mjx'])
+    calls = []
+    specs = {name: {'physics': True} for name in args.backend}
+
+    def fake_execute(label, cmd, cwd, env, options, *, gpu):
+        calls.append((label, cmd, gpu))
+        return {'status': 'passed', 'name': label}
+
+    monkeypatch.setattr(nightly, 'execute', fake_execute)
+    monkeypatch.setattr(nightly.backend_overlay, 'prepare', lambda *a, **kw: ('top', 'floor-anchor'))
+    config, baseline = nightly.read_baseline(args.baseline)
+    monkeypatch.setattr(nightly, 'conformance_report', lambda name, *a, **kw: {
+        'drift': [row for row in config['drift'] if row['candidate'] == name]})
+    params = (tmp_path, args, {}, args.backend, specs, 'floor', 'sha', config, baseline)
+    suites, _ = nightly.run_suites(*params)
+    extra, _ = nightly.run_suites(*params, top=True)
+    assert suites['mujoco']['drift']['status'] == 'not_applicable'
+    assert '--anchor-python' not in calls[0][1]
+    for name, (label, cmd, gpu) in zip(args.backend, calls[2:], strict=True):
+        assert label == 'range-top-' + name
+        assert extra[label]['report'] == label + '.json'
+        assert extra[label]['drift']['status'] == 'passed'
+        assert gpu == nightly_gpu.SUITE_NEEDS[name]
+        assert cmd[0] == 'top' and cmd[cmd.index('--anchor-python') + 1] == 'floor-anchor'
+        assert ('--drift-same-backend' in cmd) == (name == 'mujoco')
+
+
+def test_range_top_setup_error_fails_only_that_lane(tmp_path, monkeypatch):
+    args = nightly.parse_args(['--range-top', '--backend', 'mujoco'])
+
+    def bad_wheel(*a, **kw):
+        raise ValueError('hash mismatch')
+
+    monkeypatch.setattr(nightly.backend_overlay, 'prepare', bad_wheel)
+    config, baseline = nightly.read_baseline(args.baseline)
+    suites, _ = nightly.run_suites(tmp_path, args, {}, args.backend, {'mujoco': {'physics': True}},
+                                    'floor', 'sha', config, baseline, top=True)
+    failures, _, _ = nightly.classify_all(suites, [], [], full=False)
+    assert 'hash mismatch' in failures[0]
+    assert not (tmp_path / 'mujoco.json').exists()

@@ -21,6 +21,7 @@ import subprocess
 import sys
 import time
 
+import backend_overlay
 from _repo import ROOT, projects
 from _interpreters import config_path, python_path, read_config
 from nightly_gpu import NEEDS, SUITE_NEEDS, Deferred, admit, need
@@ -388,7 +389,8 @@ def markdown(summary):
              f"**{summary['status'].upper()}** · {summary['mode']} · `{summary['source_commit']}` · baseline `{summary['baseline']}`", "",
              "| Backend | Conformance | Pass / skip / fail | Drift | Support tier | Time (s) | GPU | GPU wait (s) |",
              "|---|---|---:|---|---|---:|---:|---:|"]
-    for backend, row in summary["backends"].items():
+    runs = {**summary["backends"], **summary.get("range_top", {})}
+    for backend, row in runs.items():
         c = row.get("counts", {})
         lines.append(f"| {backend} | [{row['status']}]({row['log']}) | {c.get('passed', 0)} / {c.get('skipped', 0)} / "
                      f"{c.get('failed', 0)} | {row['drift']['status']} | {row['tier']} | {row['seconds']:.1f} | {row.get('gpu', '—')} | {row['wait_seconds']:.1f} |")
@@ -403,7 +405,7 @@ def markdown(summary):
                  for r in summary["regressions"])
     if not summary["regressions"]:
         lines.append("None.")
-    pending = [(name, len(row["drift"]["unbaselined"])) for name, row in summary["backends"].items() if row["drift"]["unbaselined"]]
+    pending = [(name, len(row["drift"]["unbaselined"])) for name, row in runs.items() if row["drift"]["unbaselined"]]
     if pending:
         lines.extend(("", "## Unbaselined drift", "", *(f"- {name}: {count} statistics measured but not gated" for name, count in pending)))
     if summary.get("deferred"):
@@ -435,6 +437,8 @@ def parse_args(argv=None):
     parser.add_argument("--asset-package", action="append", type=Path, default=[], help="extra hosted manifest or tree")
     parser.add_argument("--corpus-source", action="append", type=Path, default=[], help="extra local corpus source")
     parser.add_argument("--dry-run", action="store_true", help="run selected smoke tests, gather timings, never publish")
+    parser.add_argument("--range-top", action="store_true",
+                        help="also run conformance and drift at the upper endpoints in version_matrix.toml")
     parser.add_argument("--plan", action="store_true", help="show resolved interpreters and pairings; start no simulators")
     parser.add_argument("--no-publish", action="store_true", help="keep reports in the dated output directory only")
     parser.add_argument("--preferred-gpu", type=int, default=0, help="preferred NVIDIA physical device index")
@@ -488,6 +492,12 @@ def parse_args(argv=None):
             parser.error(f"experimental renderer requires --python {renderer}=/ABS/PYTHON")
         pairs.append((physics, renderer))
     args.pairs = tuple(dict.fromkeys(pairs))
+    args.range_profiles = {}
+    if args.range_top:
+        profiles = backend_overlay.wheel_sets()
+        args.range_profiles = {name: profiles[name] for name in args.backend or BACKENDS if name in profiles}
+        if not args.range_profiles:
+            parser.error("no selected backend has a range-top wheel set")
     return args
 
 
@@ -643,28 +653,43 @@ def loaded_asset_job(directory, env, args, backend, spec, packages):
     return job
 
 
-def run_suites(directory, args, env, selected, specs, cpu_python, source, config, baseline):
+def run_suites(directory, args, env, selected, specs, cpu_python, source, config, baseline, *, top=False):
     # Blender's conformance driver uses the CPU interpreter and starts the 3.13
     # renderer via RPC. Both parent and host see the same checkout overlay.
     suites, raw = {}, {}
     interpreters = args.interpreters
     # Pytest's default FD capture hides native stderr (and faulthandler) if
     # a simulator aborts before the test can return its captured output.
-    drift_candidates = {name for name, spec in specs.items() if spec["physics"] and name != DRIFT_ANCHOR}
+    drift_candidates = {name for name, spec in specs.items() if spec["physics"] and (top or name != DRIFT_ANCHOR)}
     for name in selected:
-        report = directory / f"{name}.json"
-        job = unconfigured_job(directory, name, args, name)
+        label = f"range-top-{name}" if top else name
+        report = directory / f"{label}.json"
+        job = unconfigured_job(directory, label, args, name)
+        anchor = cpu_python
         if job is None:
             python = cpu_python if name == "blender" else interpreters[name]
+            if top:
+                try:
+                    python, anchor = backend_overlay.prepare(args.range_profiles[name], directory / "overlays",
+                                                             python, cpu_python, env=env)
+                except (OSError, ValueError, subprocess.SubprocessError) as exc:
+                    reason = f"range-top setup: {exc}"
+                    log = directory / f"{label}.log"
+                    log.write_text(reason + "\n", encoding="utf-8")
+                    job = {"name": label, "status": "failed", "reason": reason, "log": log.name,
+                           "seconds": 0., "wait_seconds": 0., "command": []}
+        if job is None:
             command = [python, "-m", "pytest", "-p", "unienv_sim_conformance", "--pyargs",
                        "unienv_sim.conformance", "--backend", name, "--report", report, "-v", "--capture=no",
                        "-p", "no:cacheprovider"]
             if name in drift_candidates:
-                command += ["--drift-anchor", DRIFT_ANCHOR, "--anchor-subprocess", "--anchor-python", cpu_python]
+                command += ["--drift-anchor", DRIFT_ANCHOR, "--anchor-subprocess", "--anchor-python", anchor]
+                if name == DRIFT_ANCHOR:
+                    command.append("--drift-same-backend")
             if args.dry_run:
                 command += ["-k", SMOKE_TESTS]
             runtime_env = {**env, "JAX_PLATFORMS": "cuda"} if name == "mjx" else env
-            job = execute(name, command, directory, runtime_env, args, gpu=SUITE_NEEDS[name])
+            job = execute(label, command, directory, runtime_env, args, gpu=SUITE_NEEDS[name])
         job.update(timestamp=now(), source_commit=source, report=report.name)
         raw[name] = None if job["status"] == "deferred" else conformance_report(name, report, job, require_gpu=name != "mujoco")
         drift = {"status": "not_applicable", "regressions": [], "unbaselined": []}
@@ -677,7 +702,7 @@ def run_suites(directory, args, env, selected, specs, cpu_python, source, config
             except (KeyError, TypeError, ValueError) as exc:
                 drift.update(status="failed", reason=str(exc))
         job["drift"] = drift
-        suites[name] = job
+        suites[label] = job
     return suites, raw
 
 
@@ -759,17 +784,19 @@ def classify_all(suites, assets, pairings, *, full):
 
 
 def write_summary(directory, args, started, source, config, suites, assets, pairings,
-                  failures, regressions, deferred, advisories, *, full):
+                  failures, regressions, deferred, advisories, *, full, top_suites):
     summary = {"schema_version": 1, "started": started, "finished": now(), "source_commit": source,
                "status": "failed" if failures or regressions else "deferred" if deferred else "passed", "mode": "full" if full else "dry run" if args.dry_run else "partial",
                "baseline": config["reference"], "backends": suites, "assets": assets, "pairings": pairings,
                "regressions": regressions, "failures": failures, "deferred": deferred,
                "upstream_advisories": advisories}
+    if top_suites:
+        summary["range_top"] = top_suites
     write_json(directory / "summary.json", summary)
     (directory / "summary.md").write_text(markdown(summary), encoding="utf-8")
     labels = [short_reason(r["metric"]) for r in regressions]
     problems = [short_reason(row.splitlines()[0]) for row in failures]
-    waiting = ", ".join(job["name"] for job in (*suites.values(), *pairings) if job["status"] == "deferred")
+    waiting = ", ".join(job["name"] for job in (*suites.values(), *top_suites.values(), *pairings) if job["status"] == "deferred")
     print(f"{summary['status'].upper()} nightly ({summary['mode']}): {len(suites)} backends, "
           f"{len(pairings)} pairings; regressions: {', '.join(labels) or 'none'}; failures: {'; '.join(problems) or 'none'}; "
           f"deferred: {waiting or 'none'}; {directory / 'summary.md'}")
@@ -837,9 +864,18 @@ def run(args, directory):
         assets.extend(run_hosting(directory, cpu_python, env, args))
     pairings = run_pairings(directory, args, env, selected, specs)
     failures, regressions, deferred = classify_all(suites, assets, pairings, full=full)
+    top_suites = {}
+    if args.range_profiles:
+        # Same admission and gates. Never replace a floor support report with an overlay run.
+        top_suites, _ = run_suites(directory, args, env, args.range_profiles, specs, cpu_python,
+                                   source, config, baseline, top=True)
+        errors, drift, waits = classify_all(top_suites, [], [], full=False)
+        failures.extend(errors)
+        regressions.extend(drift)
+        deferred.extend(waits)
     advisories = upstream_advisories(directory, cpu_python, env, specs)
     summary = write_summary(directory, args, started, source, config, suites, assets, pairings,
-                            failures, regressions, deferred, advisories, full=full)
+                            failures, regressions, deferred, advisories, full=full, top_suites=top_suites)
     if full and not args.no_publish and not deferred:
         publish(args.reports_dir, suites, raw, pairings, started)
     return int(summary["status"] == "failed")
@@ -854,6 +890,7 @@ def main(argv=None):
     if args.plan:
         print(json.dumps({"interpreters": {k: str(v) for k, v in args.interpreters.items()},
                           "backends": args.backend or list(BACKENDS), "pairings": args.pairs,
+                          "range_top": list(args.range_profiles),
                           "experimental_pairings": EXPERIMENTAL_PAIRS, "unconfigured": args.unconfigured,
                           "gpu": {"preferred": args.preferred_gpu, "fallback": args.fallback_gpu,
                                   "max_utilization": args.max_gpu_utilization, "wait_s": args.gpu_wait,

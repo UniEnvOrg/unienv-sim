@@ -18,6 +18,8 @@ def pytest_addoption(parser):
     group.addoption("--drift-anchor", default=None,
                      help="simulator backend the others are compared against in the report-only drift test "
                           f"(default: {DRIFT_ANCHOR} when requested); testing backends are never compared")
+    group.addoption("--drift-same-backend", action="store_true",
+                    help="compare a second version of the anchor backend against --anchor-python")
     group.addoption("--graphics-path", action="append", default=None,
                      help="force a projection conformance probe for BACKEND.VARIANT/API/DEVICE (also unverified paths)")
     group.addoption("--anchor-subprocess", action="store_true",

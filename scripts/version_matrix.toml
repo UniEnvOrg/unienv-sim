@@ -1,0 +1,24 @@
+# Nightly verification endpoints (CPython 3.12, Linux x86-64), not user install constraints.
+# The three engines share an environment. Upgrade the matched set together;
+# unlisted dependencies, including JAX, come from the floor interpreter.
+[mujoco_family]
+backends = ["mujoco", "mjwarp", "mjx"]
+
+[mujoco_family.floor]
+mujoco = "4.1.0"
+mujoco-core = "4.1.0"
+mujoco-mjx = "4.1.0"
+mujoco-studio = "4.1.0"
+mujoco-studio-wasm = "4.1.0"
+mujoco-warp = "4.1.0"
+warp-lang = "1.19.0"
+jax = "0.12.1"
+
+[mujoco_family.top]
+mujoco = { version = "4.2.0", sha256 = "1324c504ca49193e66838f93bd2ddfe46da650b7dde03d38d596582dbb36997a" }
+mujoco-core = { version = "4.2.0", sha256 = "01a061366563c2222101f8a8cb72d8b6d121fcf050119eec2358b695f8cd1841" }
+mujoco-mjx = { version = "4.2.0", sha256 = "faae23af5ef0e0e89eb61c880ee3ef5cf4b9583ed1420bccd91854b1c56b7a2a" }
+mujoco-studio = { version = "4.2.0", sha256 = "5315c35aeeec5863dceeff7855966573763ac5ee88c61a3c89a7c4ab7b9a17ec" }
+mujoco-studio-wasm = { version = "4.2.0", sha256 = "3a78bad4e8e8f80368f5293fd5e0a4760de12f9023e4f8c4976d6981e351cfe7" }
+mujoco-warp = { version = "4.2.0", sha256 = "ec1b8474f070e9f80f89d8ac430bcab2e008bb5c2238b2631a2be7d5e5fb9810" }
+warp-lang = { version = "1.20.0", sha256 = "18ac0c593fbb9f2686639daf7919f5fbbdb267800799193a279b760c3cba2ef0" }
