@@ -1453,6 +1453,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#command-latency" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Command latency
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#saving-and-recovery" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6198,6 +6209,8 @@
       
         
       
+        
+      
     
     
     
@@ -6349,6 +6362,34 @@
     
   
     generic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/nodes/latency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    latency
   
 
     
@@ -9855,6 +9896,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#command-latency" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Command latency
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#saving-and-recovery" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -9984,6 +10036,18 @@ only affected rows. In automatic mode an episode ends on reset, reload, terminat
 truncation or close. A terminated or truncated lane waits for reset before recording again. No empty episode is published. Step <code>i</code> stores the <strong>action applied</strong> and the <strong>resulting</strong> state, reward, termination/truncation, <code>success</code> and <code>info</code>; the initial state is in the once-per-episode record. <code>observations=True</code> stores non-image observations; a string or sequence selects top-level keys. <code>level="L0"</code> means kinematics/geometry, while L1 additionally captures portable actuation and controller state. <code>level="L2"</code> adds a same-backend native checkpoint.</p>
 <p>The episode manifest records the versioned frozen <code>SceneSpec</code> and element ownership, selected asset sources and (for portable recordings only) asset content hashes, material/lighting/native-element/build provenance, backend and simulator versions, source env index, seed stream and phase counters, sampled scene values and outcome. References point to source files and cached artifacts; this is <strong>not</strong> a self-contained asset bundle. Keep the sources and licenses with the dataset if you need to move it. The recorder snapshots numeric camera and lighting values by default when cameras are present, so edits and sampled per-row poses survive replay. <code>include_render=False</code> opts out. Unsupported <code>info</code> objects must be made JSON-compatible; non-finite floats are tagged. Per-step <code>info</code> is limited to 16,384 JSON characters.</p>
 <p>Portable physics asset hashes cover the canonical IR and its resource bytes <strong>before</strong> backend-specific source selection. For example, a robot recorded with Genesis collision hulls can be rendered in MuJoCo without treating the hulls as part of its canonical geometry. Selected sources remain in the manifest. Older episodes that hashed a backend-specific representation still need its source files to reproduce and verify that hash.</p>
+<h3 id="command-latency">Command latency<a class="headerlink" href="#command-latency" title="Permanent link">&para;</a></h3>
+<p>When <a href="../../concepts/controllers/#command-latency">command latency</a> is enabled,
+<code>episode.frame(i)["command_latency"][entity]</code> contains four vectors in canonical
+actuator order: the physical <code>target</code> issued at this step, total <code>delay_ticks</code>,
+<code>switch_tick</code> within the destination control interval, and <code>effective_tick</code> from the
+start of the episode (zero-based). Commands still in the FIFO at episode end may
+have an effective tick beyond the last recorded frame. The target actually applied
+at the end of each step is part of the ordinary physics state.</p>
+<p>Use the same node configuration and tick size for <code>action_replay</code>. Replay restores
+the recorded delay ticks instead of relying on a fresh jitter draw: the original
+lane may have been reset separately. The FIFO starts from the recorded initial
+targets. Seeking a single physics frame is not a checkpoint of pending commands.</p>
 <h3 id="saving-and-recovery">Saving and recovery<a class="headerlink" href="#saving-and-recovery" title="Permanent link">&para;</a></h3>
 <p>Ending an episode assigns its ref; <strong>the next save makes it loadable</strong>. The defaults are
 <code>save_steps=1000</code> vector steps or <code>save_seconds=60</code> elapsed seconds, whichever comes first,

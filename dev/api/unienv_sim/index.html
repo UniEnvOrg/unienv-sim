@@ -6062,6 +6062,8 @@
       
         
       
+        
+      
     
     
     
@@ -6213,6 +6215,34 @@
     
   
     generic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="nodes/latency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    latency
   
 
     
@@ -11420,6 +11450,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.SceneSampler.draw_render_values" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;draw_render_values
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.SceneSampler.configure" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11453,10 +11494,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#unienv_sim.SceneSampler.draw_render_values" class="md-nav__link">
+  <a href="#unienv_sim.SceneSampler.draw_runtime_values" class="md-nav__link">
     <span class="md-ellipsis">
       
-        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;draw_render_values
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;draw_runtime_values
       
     </span>
   </a>
@@ -21313,7 +21354,7 @@ repeated builds/reloads also resample without advancing reset episodes.</p>
               </td>
             </tr>
             <tr class="doc-section-item">
-              <td><code><a class="autorefs autorefs-internal" title="            draw_render_values (unienv_sim.SceneSampler.draw_render_values)" href="#unienv_sim.SceneSampler.draw_render_values">draw_render_values</a></code></td>
+              <td><code><a class="autorefs autorefs-internal" title="            draw_runtime_values (unienv_sim.SceneSampler.draw_runtime_values)" href="#unienv_sim.SceneSampler.draw_runtime_values">draw_runtime_values</a></code></td>
               <td>
                 <div class="doc-md-description">
                   <p>Draw independent per-field runtime streams, committing counters after validation.</p>
@@ -21448,6 +21489,22 @@ repeated builds/reloads also resample without advancing reset episodes.</p>
             <td>
               <div class="doc-md-description">
                 <p>A single deterministic seed derived from the world seed, for global backends.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            draw_render_values
+
+
+  
+      class-attribute
+      instance-attribute
+   (unienv_sim.SceneSampler.draw_render_values)" href="#unienv_sim.SceneSampler.draw_render_values">draw_render_values</a></code></td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
               </div>
             </td>
           </tr>
@@ -21599,6 +21656,29 @@ repeated builds/reloads also resample without advancing reset episodes.</p>
 
 </div>
 
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.SceneSampler.draw_render_values" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">draw_render_values</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.SceneSampler.draw_render_values" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">draw_render_values</span> <span class="o">=</span> <span class="n"><a class="autorefs autorefs-internal" title="            draw_runtime_values (unienv_sim.scene.sample.SceneSampler.draw_runtime_values)" href="scene/sample/#unienv_sim.scene.sample.SceneSampler.draw_runtime_values">draw_runtime_values</a></span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
 
 
 
@@ -21665,12 +21745,12 @@ repeated builds/reloads also resample without advancing reset episodes.</p>
 <div class="doc doc-object doc-function">
 
 
-<h3 id="unienv_sim.SceneSampler.draw_render_values" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">draw_render_values</span>
+<h3 id="unienv_sim.SceneSampler.draw_runtime_values" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">draw_runtime_values</span>
 
 
-<a href="#unienv_sim.SceneSampler.draw_render_values" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">draw_render_values</span><span class="p">(</span><span class="n">distributions</span><span class="p">,</span> <span class="n">ids</span><span class="p">,</span> <span class="n">validate</span><span class="p">)</span>
+<a href="#unienv_sim.SceneSampler.draw_runtime_values" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">draw_runtime_values</span><span class="p">(</span><span class="n">distributions</span><span class="p">,</span> <span class="n">ids</span><span class="p">,</span> <span class="n">validate</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">

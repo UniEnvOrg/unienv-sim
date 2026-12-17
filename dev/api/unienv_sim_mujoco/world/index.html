@@ -6060,6 +6060,8 @@
       
         
       
+        
+      
     
     
     
@@ -6211,6 +6213,34 @@
     
   
     generic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../unienv_sim/nodes/latency/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    latency
   
 
     
@@ -10648,6 +10678,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.world.MujocoWorld.stage_targets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;stage_targets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim_mujoco.world.MujocoWorld.reload" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11997,6 +12038,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.world.MujocoWorld.stage_targets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;stage_targets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim_mujoco.world.MujocoWorld.reload" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -12734,7 +12786,15 @@
               <td><code><a class="autorefs autorefs-internal" title="            control_interval (unienv_sim_mujoco.world.MujocoWorld.control_interval)" href="#unienv_sim_mujoco.world.MujocoWorld.control_interval">control_interval</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Scope consecutive physics ticks; local worlds require no staging.</p>
+                  <p>Scope consecutive physics ticks and any staged actuator switches.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            stage_targets (unienv_sim_mujoco.world.MujocoWorld.stage_targets)" href="#unienv_sim_mujoco.world.MujocoWorld.stage_targets">stage_targets</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Schedule <code>(entity, kind, actuator_ids)</code> before stepping a control interval.</p>
                 </div>
               </td>
             </tr>
@@ -15693,7 +15753,30 @@ state schema is unchanged; this envelope is for recording and replay.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Scope consecutive physics ticks; local worlds require no staging.</p>
+        <p>Scope consecutive physics ticks and any staged actuator switches.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="unienv_sim_mujoco.world.MujocoWorld.stage_targets" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">stage_targets</span>
+
+
+<a href="#unienv_sim_mujoco.world.MujocoWorld.stage_targets" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">stage_targets</span><span class="p">(</span><span class="n">actuators</span><span class="p">,</span> <span class="n">values</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">switch_tick</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Schedule <code>(entity, kind, actuator_ids)</code> before stepping a control interval.</p>
+<p>Both arrays are (batch, selected actuators). Integer tick zero switches
+before the first step; <code>ticks</code> switches immediately after the last.
+Each selected actuator can be staged once per interval.</p>
 
 
     </div>
