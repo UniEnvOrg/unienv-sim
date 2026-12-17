@@ -23,6 +23,36 @@ class _Delay:
     width: int = 0
     group: str = ''
     scope: str = 'shared'
+    width_s: float = 0.
+
+    def report(self):
+        # Replay compares these records. Keep the old layout for tick jitter.
+        record = asdict(self)
+        del record['width' if self.width_s else 'width_s']
+        return record
+
+
+def _jitter_widths(jitter):
+    if not isinstance(jitter, Mapping):
+        raise ValueError('Expected a jitter mapping')
+    seconds = 'kind' in jitter
+    kind, width = ('kind', 'width_s') if seconds else ('ticks', 'width')
+    if set(jitter) - {kind, width, 'scope'}:
+        raise ValueError('Use either kind/width_s or ticks/width for jitter')
+    if jitter.get(kind) == 'fixed':
+        if width in jitter:
+            raise ValueError('Fixed jitter has no width')
+        return 0, 0.
+    if jitter.get(kind) != 'uniform':
+        raise ValueError(f'jitter.{kind} must be fixed or uniform')
+    value = jitter.get(width)
+    if seconds:
+        if isinstance(value, bool) or not isinstance(value, Real) or not isfinite(value) or value < 0:
+            raise ValueError('jitter.width_s must be finite and nonnegative')
+        return 0, float(value)
+    if type(value) is not int or value < 0:
+        raise ValueError('Expected nonnegative integer jitter width')
+    return value, 0.
 
 
 def _override(base, spec, selector):
@@ -33,26 +63,15 @@ def _override(base, spec, selector):
     seconds = spec.get('delay_s', base.delay_s)
     if isinstance(seconds, bool) or not isinstance(seconds, Real) or not isfinite(seconds) or seconds < 0:
         raise ValueError('delay_s must be finite and nonnegative')
-    width, group, scope = base.width, base.group, base.scope
+    width, width_s, group, scope = base.width, base.width_s, base.group, base.scope
     if 'jitter' in spec:
         jitter = spec['jitter']
-        if not isinstance(jitter, Mapping) or set(jitter) - {'ticks', 'width', 'scope'}:
-            raise ValueError('Expected a jitter mapping')
-        if jitter.get('ticks') == 'fixed':
-            width = 0
-            if 'width' in jitter:
-                raise ValueError('Fixed jitter has no width')
-        elif jitter.get('ticks') == 'uniform':
-            width = jitter.get('width')
-            if type(width) is not int or width < 0:
-                raise ValueError('Expected nonnegative integer jitter width')
-        else:
-            raise ValueError('jitter.ticks must be fixed or uniform')
+        width, width_s = _jitter_widths(jitter)
         group, scope = str(selector), jitter.get('scope', 'shared')
     scope = spec.get('scope', scope)
     if scope not in ('shared', 'independent'):
         raise ValueError('Expected shared or independent jitter scope')
-    return _Delay(float(seconds), width, group, scope)
+    return _Delay(float(seconds), width, group, scope, width_s)
 
 
 def _resolve(actuators, embodiment, delays):
@@ -115,7 +134,8 @@ def issue_targets(world, entity, kind, values, ids=None, *, names=None):
 class CommandLatency(WorldNode):
     """Passive node for one entity. Delay selectors are actuator names, indices or embodiment roles.
 
-    Specify seconds directly, or ``{'delay_s': .011, 'jitter': {'ticks': 'uniform', 'width': 2}}``.
+    Specify seconds directly, or ``{'delay_s': .011, 'jitter': {'kind': 'uniform', 'width_s': .002}}``.
+    The offset is drawn on reset, before rounding the requested delay up to ticks.
     A more specific delay inherits its group's jitter unless explicitly overridden.
     """
 
@@ -148,10 +168,11 @@ class CommandLatency(WorldNode):
         self.tick_s = w.world_timestep
         self.ticks = round(w.scene.control_dt / self.tick_s)
         self.nominal = np.array([ceil(s.delay_s / self.tick_s) for s in self.specs], dtype=np.int64)
-        self.enabled = any(self.nominal) or any(s.width for s in self.specs)
+        self.enabled = any(self.nominal) or any(s.width or s.width_s for s in self.specs)
         self.mode = latency_mode(w, self.entity) if self.enabled else 'off'
         self._seconds = np.array([s.delay_s for s in self.specs])
-        maximum, _ = self._quantize(np.array([s.width for s in self.specs]))
+        maximum, _ = self._quantize(np.array([s.width for s in self.specs]),
+                                    np.array([s.width_s for s in self.specs]))
         self.depth = int(maximum.max() // self.ticks)
         shape = w.batch_size, len(self.specs)
         self._queue = np.empty((self.depth, *shape), np.float32)
@@ -166,26 +187,34 @@ class CommandLatency(WorldNode):
         self._written = np.zeros_like(self._active)
         self._kinds = np.array([a.command_kind for a in self.ir.actuators])
 
-    def _quantize(self, offsets):
-        requested = np.maximum(0., self._seconds + offsets * self.tick_s)
+    def _quantize(self, tick_offsets, second_offsets):
+        seconds = self._seconds + second_offsets
+        requested = np.maximum(0., seconds + tick_offsets * self.tick_s)
         if self.mode == 'step_quantized':
             # Round the request itself, not a delay already rounded up to a
             # tick. On some backends one tick is a whole control interval.
             steps = np.floor(requested / self.world.scene.control_dt + .5).astype(np.int64)
             return steps * self.ticks, requested
-        return np.maximum(0, self.nominal + offsets), requested
+        # Continuous jitter changes the request *before* rounding. Add whole
+        # ticks afterwards to avoid floating-point drift at exact multiples.
+        ticks = np.ceil(seconds / self.tick_s).astype(np.int64)
+        return np.maximum(0, ticks + tick_offsets), requested
 
     def after_reset(self, *, priority=0, mask=None):
         rows = self.world.env_ids(mask)
         paths = {i: ('command_latency', self.entity, 'group', s.group) if s.scope == 'shared' else
                  ('command_latency', self.entity, 'actuator', a.name)
-                 for i, (a, s) in enumerate(zip(self.ir.actuators, self.specs)) if s.width}
+                 for i, (a, s) in enumerate(zip(self.ir.actuators, self.specs)) if s.width or s.width_s}
         draws = self.world.sampler.draw_runtime_values({p: Uniform(0., 1.) for p in paths.values()}, rows, dict)
-        offsets = np.zeros((len(rows), len(self.specs)), np.int64)
+        tick_offsets = np.zeros((len(rows), len(self.specs)), np.int64)
+        second_offsets = np.zeros_like(tick_offsets, dtype=np.float64)
         for i, path in paths.items():
-            width = self.specs[i].width
-            offsets[:, i] = (draws[path] * (2 * width + 1)).astype(np.int64) - width
-        self.delay_ticks[rows], self.requested_s[rows] = self._quantize(offsets)
+            spec = self.specs[i]
+            if spec.width_s:
+                second_offsets[:, i] = (2 * draws[path] - 1) * spec.width_s
+            else:
+                tick_offsets[:, i] = (draws[path] * (2 * spec.width + 1)).astype(np.int64) - spec.width
+        self.delay_ticks[rows], self.requested_s[rows] = self._quantize(tick_offsets, second_offsets)
         self._fill(rows)
 
     def _fill(self, rows):
@@ -241,10 +270,13 @@ class CommandLatency(WorldNode):
     def report(self):
         realised = self.delay_ticks * self.tick_s
         error = realised - self.requested_s
+        low, high = realised.min(axis=0), realised.max(axis=0)
         step_bound = self.world.scene.control_dt / 2 if self.mode == 'step_quantized' else 0.
         return dict(mode=self.mode, tick_s=self.tick_s, ticks_per_interval=self.ticks,
                     max_abs_delay_error_s=float(np.max(np.abs(error))), max_step_quantization_error_s=step_bound,
-                    actuators=[dict(name=n, **asdict(s)) for n, s in zip(self.indices, self.specs)],
+                    min_realised_delay_s=float(low.min()), max_realised_delay_s=float(high.max()),
+                    actuator_min_realised_delay_s=low.tolist(), actuator_max_realised_delay_s=high.tolist(),
+                    actuators=[dict(name=n, **s.report()) for n, s in zip(self.indices, self.specs)],
                     nominal_ticks=self.nominal.tolist(), delay_ticks=self.delay_ticks.tolist(),
                     requested_delay_s=self.requested_s.tolist(), realised_delay_s=realised.tolist(),
                     error_s=error.tolist())

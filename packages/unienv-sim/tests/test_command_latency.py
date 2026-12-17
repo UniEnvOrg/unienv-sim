@@ -99,6 +99,61 @@ def test_dual_arm_ceil_and_actual_tick(monkeypatch, tick, ticks, k):
         assert report['max_step_quantization_error_s'] == 0
 
 
+@pytest.mark.parametrize('tick,ticks', [(.00098, 68), (.00202, 33)])
+def test_seconds_jitter_before_ceil_and_realised_range(tick, ticks):
+    w = arm(rows=32, tick=tick, ticks=ticks)
+    jitter = {'kind': 'uniform', 'width_s': .002}
+    delay = CommandLatency(w, 'arm', {'bend': {'delay_s': .011, 'jitter': jitter}})
+    with controls(w, delay) as env:
+        env.reset(seed=71)
+        report = w.build_report()['command_latency']['arm']
+        requested = np.array(report['requested_delay_s'])[:, 0]
+        assert np.all(np.abs(requested - .011) <= .002)
+        assert np.unique(requested).size == 32  # not a draw of whole ticks
+        expected = np.ceil(requested / tick).astype(int)
+        np.testing.assert_array_equal(delay.switch_tick[:, 0], expected)
+        assert report['min_realised_delay_s'] == 0  # undelayed shoulder
+        assert report['max_realised_delay_s'] == expected.max() * tick
+        assert report['actuator_min_realised_delay_s'] == [expected.min() * tick, 0.]
+        assert report['actuator_max_realised_delay_s'] == [expected.max() * tick, 0.]
+        assert report['max_abs_delay_error_s'] == pytest.approx(np.max(expected * tick - requested))
+        env.step(action(.2, 32))
+        np.testing.assert_array_equal(delay.requested_s[:, 0], requested)
+        env.reset(mask=np.arange(32) < 16)
+        np.testing.assert_array_equal(delay.requested_s[16:, 0], requested[16:])
+        assert np.all(delay.requested_s[:16, 0] != requested[:16])
+        env.reset(seed=71)
+        np.testing.assert_array_equal(delay.requested_s[:, 0], requested)
+
+
+def test_seconds_jitter_shared_clipped_and_fifo_depth():
+    w = arm(rows=32)
+    embodiment = SimpleNamespace(arms={'left': SimpleNamespace(joints=('elbow', 'shoulder'))}, eefs={})
+    specs = {'arms': {'delay_s': 0., 'jitter': {'kind': 'uniform', 'width_s': .004}}, 'raise': .019}
+    delay = CommandLatency(w, 'arm', specs, embodiment=embodiment)
+    with controls(w, delay) as env:
+        env.reset(seed=71)
+        offset = delay.requested_s[:, 1] - .019
+        assert offset.min() < 0 < offset.max()
+        np.testing.assert_allclose(delay.requested_s[:, 0], np.maximum(0., offset))
+        old = target(w)
+        carry = delay.delay_ticks[:, 1] >= delay.ticks
+        assert carry.any() and not carry.all()
+        env.step(action(.3, 32))
+        np.testing.assert_array_equal(target(w)[carry, 1], old[carry, 1])
+        env.step(action(.5, 32))
+        np.testing.assert_array_equal(target(w)[carry, 1], action(.3, 32)[carry, 1])
+
+
+@pytest.mark.parametrize('jitter', [{'kind': 'uniform', 'width_s': v} for v in (-1., np.nan, np.inf, True, None)] + [
+    {'kind': 'uniform', 'width': 2}, {'ticks': 'uniform', 'width_s': .001},
+    {'kind': 'uniform', 'width_s': .001, 'ticks': 'uniform', 'width': 2}])
+def test_reject_invalid_seconds_jitter(jitter):
+    w = arm()
+    with pytest.raises(ValueError, match='jitter'):
+        controls(w, CommandLatency(w, 'arm', {'bend': {'jitter': jitter}}))
+
+
 def test_delay_error_includes_ceil_after_per_env_clipping():
     w = arm(rows=32)
     specs = {'bend': .00175, 'raise': {'delay_s': .00075, 'jitter': {'ticks': 'uniform', 'width': 1}}}
@@ -216,7 +271,8 @@ def test_fused_remote_parity_and_no_early_flush(monkeypatch):
         np.testing.assert_array_equal(target(remote), action(.7))
 
 
-def test_recording_replay_with_different_seed(tmp_path):
+@pytest.mark.parametrize('jitter', [{'ticks': 'uniform', 'width': 4}, {'kind': 'uniform', 'width_s': .008}])
+def test_recording_replay_with_different_seed(tmp_path, jitter):
     pytest.importorskip('h5py')
     from unienv_sim.nodes import RecordingNode, TaskNode, TaskSignals
     from unienv_sim.recording import Episode, action_replay
@@ -226,7 +282,7 @@ def test_recording_replay_with_different_seed(tmp_path):
             done = np.zeros(self.world.batch_size, bool)
             return TaskSignals(done.astype(float), done, done)
 
-    specs = {'bend': {'delay_s': .03, 'jitter': {'ticks': 'uniform', 'width': 4}}, 'raise': .004}
+    specs = {'bend': {'delay_s': .03, 'jitter': jitter}, 'raise': .004}
     w = arm()
     node = CommandLatency(w, 'arm', specs)
     recorder = RecordingNode(w, directory=tmp_path, level='L0')

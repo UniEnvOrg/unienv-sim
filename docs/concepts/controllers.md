@@ -12,7 +12,7 @@ from unienv_sim import make_env
 from unienv_sim.nodes import CommandLatency
 
 # handle = embodiment.attach(world) for a bimanual robot
-arm_bus = {"delay_s": .011, "jitter": {"ticks": "uniform", "width": 2}}
+arm_bus = {"delay_s": .011, "jitter": {"kind": "uniform", "width_s": .002}}
 delay = CommandLatency(world, handle.entity, {
     "arms.left": arm_bus,
     "arms.right": arm_bus,
@@ -29,29 +29,38 @@ use canonical actuator names or zero-based actuator indices. Without an embodime
 group. An actuator selection overrides a side, which overrides a role. Conflicting
 selectors at the same level are errors. Unspecified actuators have zero delay.
 
-A uniform jitter draw is an integer in `[-width, +width]` physics ticks. The draw is
-seeded separately for each environment and group on reset and held for the episode.
-The example gives the left and right arms separate draws. A declaration for `arms`
-would share one draw across both. An overridden delay inherits the group's jitter;
-use `"jitter": {"ticks": "fixed"}` to remove it, or `"scope": "independent"` for a
-separate draw per actuator instead of the default `"shared"`. Negative realised
-delays are clipped to zero.
+Use seconds for jitter. On reset, each environment draws a continuous uniform
+offset between `-width_s` and `+width_s` and keeps it for the episode. In this
+example each arm has its own draw, shared by that arm's actuators. Its requested
+delay ranges from 9 to 13 ms. A declaration for `arms` would share one draw across
+both arms. Use `"scope": "independent"` for a separate draw per actuator. An
+overridden delay inherits the group's jitter; `"jitter": {"kind": "fixed"}` removes it.
 
 On MuJoCo CPU, MJWarp and MJX, local or hosted, a physics tick means one
 `world.step()` of duration `world.world_timestep`, not an internal solver substep.
-The nominal delay rounds **up** to whole ticks before adding jitter. Without jitter,
+Add the offset **before** rounding the delay up to whole ticks:
+`max(0, ceil((delay_s + offset) / world.world_timestep))`. Without jitter,
 11 ms means **12 ticks** at 0.98 ms (11.76 ms) or **6 ticks** at 2.02 ms (12.12 ms).
 During the first `k` ticks the previous target remains in force. A delay spanning
 control intervals uses a FIFO of commands plus the remaining ticks. A masked reset
 refills only the selected rows with the reset targets.
 `world.build_report()["command_latency"][handle.entity]` reports the actuator order,
 nominal ticks, requested and realised seconds, and signed errors.
+`min_realised_delay_s` and `max_realised_delay_s` are observed extrema across the
+current environments and all actuators (including undelayed ones), not theoretical
+bounds. `actuator_min_realised_delay_s` and `actuator_max_realised_delay_s` give
+one such range per actuator in the same order.
+
 `max_abs_delay_error_s` is the largest absolute difference between realised and
 requested delay across environments and actuators, including tick rounding. For
 example, 11 ms at 2.02 ms per tick gives an error of 1.12 ms without jitter.
 `max_step_quantization_error_s` is a **bound** on the control-boundary
 approximation only: zero for native scheduling, half a control interval for the
 `step_quantized` fallback.
+
+For tick-based experiments the advanced form `"jitter": {"ticks": "uniform", "width": 2}`
+instead draws an integer from −2 through +2, added to the nominal tick count.
+Use `{"ticks": "fixed"}` for no jitter. Do not mix tick and second keys.
 
 On MJWarp and MJX the `SimWorld` interface stages each selection once per control
 interval. Validation and the FIFO still run on the host. The device compares each
