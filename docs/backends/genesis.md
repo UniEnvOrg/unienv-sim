@@ -2,15 +2,22 @@
 
 For native settings, see the generated [Genesis](native-options/genesis.md) option reference.
 
-`unienv-sim-genesis` runs rigid physics and cameras through one batched [Genesis](https://genesis-world.readthedocs.io) scene. It targets Genesis 1.5.1 on Python 3.12 or newer.
+`unienv-sim-genesis` runs rigid physics and cameras through one batched [Genesis](https://genesis-world.readthedocs.io) scene. It supports `genesis-world>=1.5.1,<1.7` on Python 3.12 or newer.
 
 ```bash
-pip install -e "packages/unienv-sim-genesis[sim]"     # genesis-world == 1.5.1
+pip install -e "packages/unienv-sim-genesis[sim]"     # genesis-world >=1.5.1,<1.7
 pip install -e "packages/unienv-sim-genesis[batch]"   # optional: the Madrona batch renderer
 pip install -e "packages/unienv-sim-genesis[nyx]"     # optional: the Nyx path tracer
 ```
 
-The renderer stack uses the newest mutually compatible releases: Nyx plugin/SDK 0.1.12 and Madrona 0.0.10. Genesis 1.5.1 itself pins Madrona 0.0.10 on Linux x86-64. Madrona 0.0.11 is not a supported install despite a successful smoke test; recheck when a released Genesis wheel permits it.
+Use the matching renderer packages. Both Genesis releases pin Madrona 0.0.10 on Linux x86-64. The adapter rejects mismatched renderer versions before building a scene.
+
+| Genesis | `gs-madrona` | `gs-nyx-plugin` | `gs-nyx` SDK |
+| --- | --- | --- | --- |
+| 1.5.x from 1.5.1 | 0.0.10 | 0.1.12 | 0.1.12 |
+| 1.6.x | 0.0.10 | 0.1.13 | 0.1.12 |
+
+The 1.5.1 minimum is required for native deformable descriptions and checkpoint input flags. Use the same engine version to record and restore a native checkpoint. The native option keys are unchanged: both versions accept the original rigid enum names (`SAP`, `ALL_VS_ALL`, `CG`, `Newton`, `Euler`) and their lowercase spellings. The Menagerie Robot Soccer Kit and Talos friction controls were measured on **1.5.1 only**; loaded parity does not apply those figures to other versions.
 
 Discovery does not import Genesis. The backend returns **PyTorch tensors on its device**, so write tasks with the world's array backend (`self.backend` in a node) rather than NumPy; Getting Started's task does. On NVIDIA, use `CUDA_VISIBLE_DEVICES` to control which GPUs PyTorch sees before starting the process; on AMD use `ROCR_VISIBLE_DEVICES`. Genesis initialization and its global seed are process-wide.
 
@@ -126,7 +133,7 @@ Genesis loads URDF + GLB exports, generated from the canonical IR (`asset_target
 
 Raster's OpenGL/EGL path is vendor-neutral, tested here on NVIDIA. AMD can use a compatible `libEGL`/OpenGL driver (e.g. Mesa exposing EGL device enumeration and platform-device support); no ROCm is needed for CPU-output raster. Installed 1.5.1 `vis/rasterizer.py` selects the GL loader independently of the physics backend, in line with the [Rasterizer API](https://genesis-world.readthedocs.io/en/v1.4.5/api_reference/visualization/renderers/rasterizer.html) and [1.4.0 OSMesa release note](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.0) (#3302). Madrona remains NVIDIA-only: installed 1.5.1 `vis/batch_renderer.py` requires `gs.cuda`. The [BatchRenderer API](https://genesis-world.readthedocs.io/en/v1.4.5/api_reference/visualization/renderers/batch_renderer.html) requires `gs-madrona`; its [0.0.10 release notes](https://github.com/Genesis-Embodied-AI/gs-madrona/releases/tag/v0.0.10) describe CUDA external-memory interop, not HIP.
 
-Nyx SDK and plugin 0.1.12 require a GPU PyTorch build and a Vulkan ray-tracing device; there is no CPU fallback. AMD additionally requires a ROCm-supported RDNA 2 or newer GPU, ROCm 6.x or 7.x PyTorch, and on Linux system `libdrm` and `libdrm_amdgpu`. The denoiser uses OIDN HIP on AMD. See Nyx's [GPU guide](https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/advanced/gpu_backends.html), [installation](https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/installation.html) and [changelog](https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/changelog.html). `render_options={"genesis": {"gpu_vendor": "amd"}}` (or `"nvidia"`) selects the vendor for the **whole scene**: the first Nyx camera's `NyxCameraOptions.gpu_vendor` configures the shared renderer. Leave it unset for upstream's default (most VRAM). On a mixed-vendor host, set it to the vendor of the installed PyTorch GPU runtime if automatic selection picks an incompatible GPU. Nyx reports its actual GPU in the image metadata, not the physics GPU. `render_path_verified` is false for AMD Nyx, and the BuildReport flags the unverified path. Selecting HIP interop for ROCm PyTorch does not set `gpu_vendor` on the SDK.
+The Nyx SDK and plugin require a GPU PyTorch build and a Vulkan ray-tracing device; there is no CPU fallback. AMD additionally requires a ROCm-supported RDNA 2 or newer GPU, ROCm 6.x or 7.x PyTorch, and on Linux system `libdrm` and `libdrm_amdgpu`. The denoiser uses OIDN HIP on AMD. See Nyx's [GPU guide](https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/advanced/gpu_backends.html), [installation](https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/installation.html) and [changelog](https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/changelog.html). `render_options={"genesis": {"gpu_vendor": "amd"}}` (or `"nvidia"`) selects the vendor for the **whole scene**: the first Nyx camera's `NyxCameraOptions.gpu_vendor` configures the shared renderer. Leave it unset for upstream's default (most VRAM). On a mixed-vendor host, set it to the vendor of the installed PyTorch GPU runtime if automatic selection picks an incompatible GPU. Nyx reports its actual GPU in the image metadata, not the physics GPU. `render_path_verified` is false for AMD Nyx, and the BuildReport flags the unverified path. Selecting HIP interop for ROCm PyTorch does not set `gpu_vendor` on the SDK.
 
 For software rasterization request `render_options={"genesis": {"graphics": "opengl-osmesa"}}` in a fresh process with `libOSMesa` installed. CPU output or CPU physics does not imply software rasterization. A requested path that cannot run raises an error.
 
@@ -226,7 +233,7 @@ CUDA_VISIBLE_DEVICES=0 MUJOCO_GL=egl python scripts/benchmark_segmentation.py ge
 
 ### Runtime edits and batch memory
 
-Genesis 1.5.1 has no public way to update batch lights after build or reach the live Madrona adapter. UniEnv Sim coalesces edits and rebuilds Madrona only when a batch frame is requested, using the same architecture-scoped kernel cache as the initial build. On an RTX 3080 with Genesis 1.4.6, five rebuilds took 1.17–1.69 s each and raised process VRAM from 5,359 to 5,835 MiB (about 96 MiB per rebuild; Torch's allocator stayed flat). With Genesis 1.5.1 on an RTX PRO 6000, the same five rebuilds took 1.84–2.40 s each and raised process VRAM from 6,700 to 7,180 MiB, again with no change in the Torch allocator. Reproduce with `packages/unienv-sim-genesis/examples/benchmark_madrona_rebuild.py`. UniEnv Sim warns once at eight successful rebuilds per renderer. Monitor process VRAM and restart the renderer host before it runs low.
+Neither supported Genesis series has a public way to update batch lights after build or reach the live Madrona adapter. UniEnv Sim coalesces edits and rebuilds Madrona only when a batch frame is requested, using the same architecture-scoped kernel cache as the initial build. On an RTX 3080 with Genesis 1.4.6, five rebuilds took 1.17–1.69 s each and raised process VRAM from 5,359 to 5,835 MiB (about 96 MiB per rebuild; Torch's allocator stayed flat). With Genesis 1.5.1 on an RTX PRO 6000, the same five rebuilds took 1.84–2.40 s each and raised process VRAM from 6,700 to 7,180 MiB, again with no change in the Torch allocator. Reproduce with `packages/unienv-sim-genesis/examples/benchmark_madrona_rebuild.py`. UniEnv Sim warns once at eight successful rebuilds per renderer. Monitor process VRAM and restart the renderer host before it runs low.
 
 A batch draw that needs to rebuild lighting raises `GraphicsUnavailable` if a Genesis EGL raster renderer is already live in the same process: Madrona teardown would invalidate that raster context (`EGL_BAD_CONTEXT`). Raster-only draws still work. Keep batch lighting static or use separate simulator host processes.
 
@@ -281,7 +288,7 @@ and `packages/unienv-sim-genesis/DEFORMABLES.md` for solver options and limitati
 
 ## Upstream refusal evidence
 
-The installed source is `genesis-world==1.5.1` (Quadrants 1.5.0, Madrona
+The following evidence was collected on `genesis-world==1.5.1` (Quadrants 1.5.0, Madrona
 0.0.10, Nyx SDK and plugin 0.1.12). We compared the
 [latest docs](https://genesis-world.readthedocs.io/en/latest/) against
 the installed code and GitHub release changelogs for
