@@ -1,10 +1,10 @@
 id = "robots/assembled/marvin_ccs_696_dual__shadow_hand"
-version = "0.2.0"
+version = "0.3.0"
 kind = "assembled"
 
 [metadata]
 name = "Tianji Marvin CCS 696 dual × Shadow Hand E3M5"
-description = "Both aluminium-flange Marvin arms on the common base, mounted with Shadow Hand E3M5 end effectors and the UCMA palm control frames. Palms face down at zero arm joint angles."
+description = "Both aluminium-flange Marvin arms on the common base, mounted with Shadow Hand E3M5 end effectors and the UCMA palm control frames. Palms face down at zero arm joint angles. Nominal command latency of the lab arm's control path ≈ 11 ms (±2 ms); not modelled by the asset. To opt in, add the `unienv_sim.nodes.CommandLatency` node returned by `marvin_ccs_696_command_latency(world, handle)` from `unienv_sim_collection.embodiments`."
 
 [frame]
 up = "+z"
@@ -14,7 +14,7 @@ reason = "The origin is the Marvin dual-arm mounting datum, not floor height."
 
 [composition]
 root = "body"
-parts = { "body" = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/assembled/marvin_ccs_696_dual@0.1.1", "eef_left" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/shadow_hand_left@0.1.2", "eef_right" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/shadow_hand_right@0.1.2" }
+parts = { "body" = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/assembled/marvin_ccs_696_dual@0.2.0", "eef_left" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/shadow_hand_left@0.1.2", "eef_right" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/shadow_hand_right@0.1.2" }
 mounts = [
     { "parent" = "body", "child" = "eef_left", "at" = "flange_left", "prefix" = "left_g_", "pose" = { "position" = [0.0, -0.114523, 0.0], "quat" = [0.5000000978350598, 0.5000000978350598, 0.4999999021649212, -0.4999999021649212] }, "exclude" = [["left_Link7_L", "left_g_hand_palm"], ["left_Link6_L", "left_g_hand_palm"]] },
     { "parent" = "body", "child" = "eef_right", "at" = "flange_right", "prefix" = "right_g_", "pose" = { "position" = [0.0, -0.114523, 0.0], "quat" = [0.5000000978350598, 0.5000000978350598, -0.4999999021649212, 0.4999999021649212] }, "exclude" = [["right_Link7_R", "right_g_hand_palm"], ["right_Link6_R", "right_g_hand_palm"]] },

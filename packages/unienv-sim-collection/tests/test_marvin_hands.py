@@ -5,7 +5,7 @@ import tomllib
 
 import pytest
 
-from unienv_sim_collection.embodiments import EEFS, marvin_ccs_696
+from unienv_sim_collection.embodiments import EEFS, marvin_ccs_696, marvin_ccs_696_command_latency
 from unienv_sim_collection.embodiments._marvin import PARTS, wrist_pose
 
 
@@ -20,12 +20,12 @@ def test_marvin_authored_pairing(family):
         assert len((eef.hand or eef.gripper).joints) == _FAMILIES[family]
     path = _PACKAGE_ROOT / f"marvin_ccs_696_dual__{family}" / "package.toml"
     data = tomllib.loads(path.read_text())
-    assert data["version"] == ("0.1.1" if family == "franka_hand" else "0.2.0")
+    assert data["version"] == ("0.2.0" if family == "franka_hand" else "0.3.0")
     if family in {"dex3", "sharpa_wave"}:
         assert PARTS[family][1] == f"{family}_right@^0.1.1"
     assert data["licenses"]["**"] == "LicenseRef-Tianji-Marvin"
     recipe = data["composition"]
-    assert recipe["parts"]["body"].endswith("-nc/robots/assembled/marvin_ccs_696_dual@0.1.1")
+    assert recipe["parts"]["body"].endswith("-nc/robots/assembled/marvin_ccs_696_dual@0.2.0")
     frames = {frame["name"]: (frame["link"], frame["origin"]) for frame in recipe["frames"]}
     for i, (side, mount) in enumerate(zip(("left", "right"), recipe["mounts"], strict=True)):
         part, caret = PARTS[family][i].split("@^")
@@ -103,7 +103,7 @@ def test_marvin_split_latency_matches_one_node(monkeypatch):
         handle = rig.attach(world, keyframe=None)
         entity = handle.entity
         if split:
-            nodes = [CommandLatency(world, entity, specs, embodiment=rig, name="arms"),
+            nodes = [marvin_ccs_696_command_latency(world, handle),
                      CommandLatency(world, entity, {"hands": .024}, embodiment=rig, name="hands")]
         else:
             nodes = [CommandLatency(world, entity, {**specs, "hands": .024}, embodiment=rig)]
@@ -146,7 +146,7 @@ def test_marvin_public_policy_keeps_nc_body_gated():
     from unienv_sim_assets import resolve
     from unienv_sim_assets.licenses import LicensePolicy, LicensePolicyError
 
-    selector = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/assembled/marvin_ccs_696_dual@^0.1.1"
+    selector = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/assembled/marvin_ccs_696_dual@^0.2.0"
     with pytest.raises(LicensePolicyError):
         resolve(selector, offline=True, policy=LicensePolicy(public_only=True))
 
@@ -171,3 +171,59 @@ def test_marvin_public_hand_axes_match_canonical_geometry(part, approach, openin
     assert findings["checks"]["open"]["status"] == "passed", findings
     assert findings["inferred"]["approach"]["nearest_axis"] == approach
     assert findings["inferred"]["open"]["nearest_axis"] == opening
+
+
+def test_marvin_optional_command_latency(monkeypatch):
+    if not os.getenv("UNIENV_SIM_TEST_MARVIN_HANDS"):
+        pytest.skip("requires cached Marvin and Wuji2 packages")
+    pytest.importorskip("mujoco")
+    import numpy as np
+    from unienv_sim import SceneSpec, make_env, make_world
+    from unienv_sim.scene import PhysicsSpec
+    from unienv_sim.state.fields import ACTUATOR_TARGET_POS
+
+    # Pour's control rate and fine-contact physics timestep.
+    dt = 1 / 15
+    physics = PhysicsSpec(backends={"mujoco": {"adapter": {"timestep": dt / 68}}})
+    rig = marvin_ccs_696()
+    for enabled in (False, True):
+        world = make_world(SceneSpec(dt, physics=physics), physics="mujoco", num_envs=2, seed=7)
+        handle = rig.attach(world, disable_gravity=True)
+        nodes = list(handle.nodes(action="joint", observe=("joints",)))
+        if enabled:
+            delay = marvin_ccs_696_command_latency(world, handle)
+            assert delay.name == "marvin_ccs_696_arm_latency"
+            nodes.append(delay)
+        with make_env(world, nodes, direct_return=False) as env:
+            env.reset(seed=7)
+            old = world.state()[handle.entity][ACTUATOR_TARGET_POS].copy()
+            trace = []
+            step = world.step
+
+            def capture():
+                result = step()
+                trace.append(world.state()[handle.entity][ACTUATOR_TARGET_POS].copy())
+                return result
+
+            monkeypatch.setattr(world._composed_world, "step", capture)
+            env.step({k: np.full(env.action_space[k].shape, .1, np.float32) for k in env.action_space.keys()})
+            assert len(trace) == 68
+            if not enabled:
+                assert handle.entity not in world.build_report().get("command_latency", {})
+                np.testing.assert_array_equal(trace[0], trace[-1])
+                continue
+            arm_ticks = []
+            # Scatter the node's columns into entity order; unclaimed hands switch immediately.
+            expected = np.zeros_like(old, dtype=int)
+            expected[:, list(delay.indices.values())] = delay.switch_tick
+            np.testing.assert_array_equal(delay.switch_tick, np.ceil(delay.requested_s / world.world_timestep))
+            np.testing.assert_array_equal(np.count_nonzero(expected, axis=1), 14)
+            for side in ("left", "right"):
+                ids = [i for i, a in enumerate(rig.asset.ir.actuators) if a.joint in rig.arms[side].joints]
+                ticks = expected[:, ids]
+                assert ticks.shape == (2, 7) and np.all(ticks == ticks[:, :1])
+                assert np.all((ticks >= 10) & (ticks <= 14))
+                arm_ticks.append(ticks)
+            assert np.any(arm_ticks[0] != arm_ticks[1])
+            for k, row in enumerate(trace):
+                np.testing.assert_array_equal(row, np.where(expected <= k, trace[-1], old))

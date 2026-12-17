@@ -1,10 +1,10 @@
 id = "robots/parts/arms/marvin_ccs_696_left"
-version = "0.1.1"
+version = "0.2.0"
 kind = "arm"
 
 [metadata]
 name = "Tianji Marvin CCS 696 — Left arm"
-description = "Tianji Marvin CCS 696: Left seven-axis arm with its vendor shoulder datum and bare wrist flange."
+description = "Tianji Marvin CCS 696: Left seven-axis arm with its vendor shoulder datum and bare wrist flange. Nominal command latency of the lab arm's control path ≈ 11 ms (±2 ms); not modelled by the asset. To opt in, add the `unienv_sim.nodes.CommandLatency` node returned by `marvin_ccs_696_command_latency(world, handle)` from `unienv_sim_collection.embodiments`."
 
 [frame]
 up = "+z"

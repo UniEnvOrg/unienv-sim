@@ -27,6 +27,33 @@ def checked(path, digest):
     return data
 
 
+def fit_marvin_arm(source, joints):
+    """Apply the fitted drives and coupled wrist limits to a gated arm in controller order."""
+    doc = ET.fromstring(source)
+    kp = (360, 360, 325, 260, 170, 170, 110)
+    kd = (29, 29, 16, 16, 6, 6, 6)
+    armature = (.148, .148, .067, .067, .088, .088, .088)
+    friction = (.430, .430, 0., 0., .281, .281, .281)
+    if doc.find("compiler[@angle='radian']") is None or doc.find("tendon") is not None:
+        raise ValueError("Expected an uncoupled Marvin arm in radians")
+    # J1–4 used to share one default. Specify all seven explicitly instead.
+    for default in doc.findall(".//default/joint"):
+        for field in ("armature", "frictionloss", "damping"):
+            default.attrib.pop(field, None)
+    for name, p, d, inertia, loss in zip(joints, kp, kd, armature, friction, strict=True):
+        joint, = doc.findall(f"./worldbody//joint[@name='{name}']")
+        drive, = doc.findall(f"./actuator/position[@joint='{name}']")
+        joint.attrib.update(armature=f"{inertia:.3f}", frictionloss=f"{loss:.3f}", damping="0")
+        drive.attrib.update(kp=str(p), kv=str(d))
+    tendons = ET.SubElement(doc, "tendon")
+    for suffix, coef in (("a", "1.025"), ("b", "-1.025")):
+        fixed = ET.SubElement(tendons, "fixed", name=f"wrist_env_{suffix}", limited="true", range="-1.9024 1.9024")
+        ET.SubElement(fixed, "joint", joint=joints[5], coef=coef)
+        ET.SubElement(fixed, "joint", joint=joints[6], coef="1")
+    ET.indent(doc, space="  ")
+    return ET.tostring(doc, encoding="utf-8") + b"\n"
+
+
 def shade(source, materials):
     """Write visual factors only; a mesh-scoped entry can declare a new material."""
     doc = ET.fromstring(source)
@@ -163,6 +190,9 @@ def intake_files(source_dir, spec, locked, *, stand_dir=None, pedestal_dir=None)
             if name == "model.xml" and addons:
                 data = split_wrist_visuals(data, spec.attribution["visual_flange_split"]["mesh"])
             data = shade(data, spec.attribution["materials"])
+        if name == "model.xml" and spec.id in ("robots/parts/arms/marvin_ccs_696_left",
+                                                "robots/parts/arms/marvin_ccs_696_right"):
+            data = fit_marvin_arm(data, spec.controllers["arm"]["joints"])
         yield name, relative, data
 
 

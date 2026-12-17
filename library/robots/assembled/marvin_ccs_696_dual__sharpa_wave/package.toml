@@ -1,10 +1,10 @@
 id = "robots/assembled/marvin_ccs_696_dual__sharpa_wave"
-version = "0.2.0"
+version = "0.3.0"
 kind = "assembled"
 
 [metadata]
 name = "Tianji Marvin CCS 696 dual × Sharpa Wave"
-description = "Both aluminium-flange Marvin arms on the common base, mounted with Sharpa Wave end effectors and the UCMA palm control frames. Palms face down at zero arm joint angles."
+description = "Both aluminium-flange Marvin arms on the common base, mounted with Sharpa Wave end effectors and the UCMA palm control frames. Palms face down at zero arm joint angles. Nominal command latency of the lab arm's control path ≈ 11 ms (±2 ms); not modelled by the asset. To opt in, add the `unienv_sim.nodes.CommandLatency` node returned by `marvin_ccs_696_command_latency(world, handle)` from `unienv_sim_collection.embodiments`."
 
 [frame]
 up = "+z"
@@ -14,7 +14,7 @@ reason = "The origin is the Marvin dual-arm mounting datum, not floor height."
 
 [composition]
 root = "body"
-parts = { "body" = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/assembled/marvin_ccs_696_dual@0.1.1", "eef_left" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/sharpa_wave_left@0.1.2", "eef_right" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/sharpa_wave_right@0.1.1" }
+parts = { "body" = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/assembled/marvin_ccs_696_dual@0.2.0", "eef_left" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/sharpa_wave_left@0.1.2", "eef_right" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/sharpa_wave_right@0.1.1" }
 mounts = [
     { "parent" = "body", "child" = "eef_left", "at" = "flange_left", "prefix" = "left_g_", "pose" = { "position" = [0.0034650000045093796, -0.0998669, -0.000925001735809182], "quat" = [1.3835968187825287e-07, 1.3835968187825287e-07, -0.707106781186534, 0.707106781186534] }, "exclude" = [["left_Link7_L", "left_g_left_hand_C_MC"], ["left_Link6_L", "left_g_left_hand_C_MC"]] },
     { "parent" = "body", "child" = "eef_right", "at" = "flange_right", "prefix" = "right_g_", "pose" = { "position" = [-0.0034650000045093796, -0.0998669, -0.000925001735809182], "quat" = [0.707106781186534, 0.707106781186534, -1.3835968187825287e-07, 1.3835968187825287e-07] }, "exclude" = [["right_Link7_R", "right_g_right_hand_C_MC"], ["right_Link6_R", "right_g_right_hand_C_MC"]] },

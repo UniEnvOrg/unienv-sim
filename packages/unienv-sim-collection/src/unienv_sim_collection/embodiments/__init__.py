@@ -11,7 +11,7 @@ from unienv_sim.assets.composition import Composition, Mount, PartInterface
 from unienv_sim.assets.overrides import AssetOverrides
 from unienv_sim.controllers import EEFPoseController
 from unienv_sim.controllers.ik_model import link_paths
-from unienv_sim.nodes import ActuatorTargetNode, JointStateNode, LinkPoseNode
+from unienv_sim.nodes import ActuatorTargetNode, CommandLatency, JointStateNode, LinkPoseNode
 from unienv_sim.plugins import resolve_component
 from unienv_sim.scene import Value
 
@@ -27,7 +27,7 @@ from ._profiles import ARMS, EEFS, ArmControl, EefControl, GripperProfile, HandP
 
 __all__ = ["ARMS", "EEFS", "ArmControl", "DigitLinks", "EefControl", "Embodiment", "EmbodimentHandle",
            "GripperActionNode", "GripperProfile", "HandLinks", "HandProfile", "assemble", "fr3", "hand_links",
-           "marvin_ccs_696"]
+           "marvin_ccs_696", "marvin_ccs_696_command_latency"]
 
 
 def _load(ref):
@@ -395,6 +395,18 @@ def _load_marvin_package(selector, *, nc=False):
         return _load(f"local://{selector}")
 
 
+def marvin_ccs_696_command_latency(world: SimWorld, handle: EmbodimentHandle, *, delay_s: float = .011,
+                                   jitter_s: float = .002, name: str = "marvin_ccs_696_arm_latency") -> CommandLatency:
+    """Return the optional lab arm delay node; pass it alongside ``handle.nodes()``.
+
+    Uniform jitter is shared by the seven joints of each arm, independently
+    across arms. Hand and gripper actuators are not selected.
+    """
+    bus = {"delay_s": delay_s, "jitter": {"kind": "uniform", "width_s": jitter_s}}
+    return CommandLatency(world, handle.entity, {"arms.left": bus, "arms.right": bus},
+                          embodiment=handle.embodiment, name=name)
+
+
 def marvin_ccs_696(left: str | None = "wuji2", right: str | None = "wuji2", *, name="robot") -> Embodiment:
     """Tianji Marvin CCS 696 with a named hand family or a bare flange per side.
 
@@ -402,6 +414,10 @@ def marvin_ccs_696(left: str | None = "wuji2", right: str | None = "wuji2", *, n
     wrists use the same Link7-relative mounting and expose ``<side>_tcp`` and
     ``<side>_palm`` for Cartesian control. Standard dexterous hands have
     palms down at zero arm joint angles.
+
+    The lab arm command path has nominal latency ≈ 11 ms (±2 ms). The asset
+    does not model it. Opt in by adding the ``unienv_sim.nodes.CommandLatency``
+    node returned by ``marvin_ccs_696_command_latency(world, handle)``.
     """
     from unienv_sim_assets.errors import PackageNotFound
 
@@ -410,17 +426,14 @@ def marvin_ccs_696(left: str | None = "wuji2", right: str | None = "wuji2", *, n
             raise ValueError("Tianji Marvin CCS 696 requires a supported hand family name")
     if left is not None and left == right and left in _marvin.PARTS:
         try:
-            minimum = "0.1.1" if left == "franka_hand" else "0.2.0"
+            minimum = "0.2.0" if left == "franka_hand" else "0.3.0"
             packed = _load_marvin_package(f"{_MARVIN_BODY}__{left}@^{minimum}", nc=True)
         except PackageNotFound:
             pass
         else:
             return Embodiment.from_assembled(packed, name=name)
-    # The audited legacy intake still stages the 0.1.0 bare body. Standard
-    # hand pairings require the 0.1.1 aluminium-flange model, but the existing
-    # bare/specialist assembly path can use either compatible body version.
-    minimum = "0.1.1" if any(family in _marvin.PARTS for family in (left, right)) else "0.1.0"
-    body = _load_marvin_package(f"{_MARVIN_BODY}@^{minimum}", nc=True)
+    # Keep bare and mixed wrists on the same fitted arm plant as the packed rigs.
+    body = _load_marvin_package(f"{_MARVIN_BODY}@^0.2.0", nc=True)
     if left is None and right is None:
         return Embodiment.from_assembled(body, name=name)
     parts, mounts, frames, drives = {"body": body}, [], [], {}

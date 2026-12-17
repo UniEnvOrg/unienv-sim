@@ -1,10 +1,10 @@
 id = "robots/assembled/marvin_ccs_696_dual"
-version = "0.1.1"
+version = "0.2.0"
 kind = "assembled"
 
 [metadata]
 name = "Tianji Marvin CCS 696 — Dual-arm robot"
-description = "Tianji Marvin CCS 696: Bare dual-arm assembly on the common base mount; end effectors and the illustrative stand are separate."
+description = "Tianji Marvin CCS 696: Bare dual-arm assembly on the common base mount; end effectors and the illustrative stand are separate. Nominal command latency of the lab arm's control path ≈ 11 ms (±2 ms); not modelled by the asset. To opt in, add the `unienv_sim.nodes.CommandLatency` node returned by `marvin_ccs_696_command_latency(world, handle)` from `unienv_sim_collection.embodiments`."
 
 [frame]
 up = "+z"
@@ -17,8 +17,8 @@ reason = "The datum is the metal base mount joining both arms; the stand is a se
 
 [composition.parts]
 "base" = "robots/parts/mounts/marvin_ccs_696_base@0.1.0"
-"left" = "robots/parts/arms/marvin_ccs_696_left@0.1.1"
-"right" = "robots/parts/arms/marvin_ccs_696_right@0.1.1"
+"left" = "robots/parts/arms/marvin_ccs_696_left@0.2.0"
+"right" = "robots/parts/arms/marvin_ccs_696_right@0.2.0"
 
 [[composition.mounts]]
 at = "child_left"
@@ -69,20 +69,20 @@ origin = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] }
 "right_Joint7_R" = 0.0
 
 [composition.overrides.actuators]
-"left_Joint1_L" = { "kd" = 200.0, "kind" = "position", "kp" = 2000.0 }
-"left_Joint2_L" = { "kd" = 200.0, "kind" = "position", "kp" = 2000.0 }
-"left_Joint3_L" = { "kd" = 160.0, "kind" = "position", "kp" = 1600.0 }
-"left_Joint4_L" = { "kd" = 160.0, "kind" = "position", "kp" = 1600.0 }
-"left_Joint5_L" = { "kd" = 80.0, "kind" = "position", "kp" = 800.0 }
-"left_Joint6_L" = { "kd" = 80.0, "kind" = "position", "kp" = 800.0 }
-"left_Joint7_L" = { "kd" = 80.0, "kind" = "position", "kp" = 800.0 }
-"right_Joint1_R" = { "kd" = 200.0, "kind" = "position", "kp" = 2000.0 }
-"right_Joint2_R" = { "kd" = 200.0, "kind" = "position", "kp" = 2000.0 }
-"right_Joint3_R" = { "kd" = 160.0, "kind" = "position", "kp" = 1600.0 }
-"right_Joint4_R" = { "kd" = 160.0, "kind" = "position", "kp" = 1600.0 }
-"right_Joint5_R" = { "kd" = 80.0, "kind" = "position", "kp" = 800.0 }
-"right_Joint6_R" = { "kd" = 80.0, "kind" = "position", "kp" = 800.0 }
-"right_Joint7_R" = { "kd" = 80.0, "kind" = "position", "kp" = 800.0 }
+"left_Joint1_L" = { "kd" = 29.0, "kind" = "position", "kp" = 360.0 }
+"left_Joint2_L" = { "kd" = 29.0, "kind" = "position", "kp" = 360.0 }
+"left_Joint3_L" = { "kd" = 16.0, "kind" = "position", "kp" = 325.0 }
+"left_Joint4_L" = { "kd" = 16.0, "kind" = "position", "kp" = 260.0 }
+"left_Joint5_L" = { "kd" = 6.0, "kind" = "position", "kp" = 170.0 }
+"left_Joint6_L" = { "kd" = 6.0, "kind" = "position", "kp" = 170.0 }
+"left_Joint7_L" = { "kd" = 6.0, "kind" = "position", "kp" = 110.0 }
+"right_Joint1_R" = { "kd" = 29.0, "kind" = "position", "kp" = 360.0 }
+"right_Joint2_R" = { "kd" = 29.0, "kind" = "position", "kp" = 360.0 }
+"right_Joint3_R" = { "kd" = 16.0, "kind" = "position", "kp" = 325.0 }
+"right_Joint4_R" = { "kd" = 16.0, "kind" = "position", "kp" = 260.0 }
+"right_Joint5_R" = { "kd" = 6.0, "kind" = "position", "kp" = 170.0 }
+"right_Joint6_R" = { "kd" = 6.0, "kind" = "position", "kp" = 170.0 }
+"right_Joint7_R" = { "kd" = 6.0, "kind" = "position", "kp" = 110.0 }
 
 [files]
 "LICENSE" = "intake:robots/assembled/marvin_ccs_696_dual/LICENSE-Tianji-Marvin"
