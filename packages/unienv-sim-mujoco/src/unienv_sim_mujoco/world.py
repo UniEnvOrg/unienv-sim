@@ -807,7 +807,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
     def step(self):
         schedule = self._target_schedule
-        if schedule is not None and (schedule.pending or schedule.tick in schedule.events):
+        self._staging_ticks = 0
+        if schedule is not None:
             schedule.apply(self, schedule.tick)
         clamp = self._speed_clamp
         if clamp is not None:

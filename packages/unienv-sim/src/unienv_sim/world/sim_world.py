@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import logging
 from abc import ABC, abstractmethod
-from contextlib import contextmanager
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, FrozenSet, Literal, Mapping, Optional, Sequence
 
@@ -71,6 +70,34 @@ ActuatorTargetKind = Literal["position", "velocity", "effort"]
 
 
 _LOG = logging.getLogger("unienv_sim.build")
+
+
+class _ControlInterval:
+    """Reusable marker for the staging window, not an allocation per control step."""
+
+    def __init__(self, world, ticks):
+        self.world = world
+        self.ticks = ticks
+
+    def __enter__(self):
+        world = self.world
+        self.previous_ticks = world._staging_ticks
+        self.previous_schedule = world._target_schedule
+        world._staging_ticks = self.ticks
+        world._target_schedule = None
+
+    def __exit__(self, exc_type, exc, tb):
+        world = self.world
+        schedule = world._target_schedule
+        try:
+            if (schedule is not None and exc_type is None and schedule.events
+                    and not world.capabilities.tick_scheduled_targets and not world.hosted_physics):
+                schedule.apply(world, self.ticks)
+        finally:
+            world._target_schedule = self.previous_schedule
+            world._staging_ticks = self.previous_ticks
+
+
 class SimWorld(World, RenderInputs, RecordingState, ABC):
     """A simulator in the physics role. ``batch_size`` is the number of environments; arrays are on
     ``backend`` / ``device``. ``world_timestep`` is set by the backend (its physics step times its
@@ -236,20 +263,18 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     build_report = build_report
 
     _target_schedule = None
+    _staging_ticks = 0  # writable only between interval entry and the first tick
+    _control_scope = None
 
-    @contextmanager
     def control_interval(self, ticks, dt, *, defer_targets=False, return_state=False):
         """Scope consecutive physics ticks and any staged actuator switches."""
         if type(ticks) is not int or ticks < 1:
             raise ValueError("Expected a positive tick count")
-        previous = self._target_schedule
-        self._target_schedule = schedule = TargetSchedule(ticks)
-        try:
-            yield
-            if not self.capabilities.tick_scheduled_targets and not self.hosted_physics:
-                schedule.apply(self, ticks)
-        finally:
-            self._target_schedule = previous
+        if self._staging_ticks or self._target_schedule is not None:  # preserve outer staging on nesting
+            return _ControlInterval(self, ticks)
+        if self._control_scope is None or self._control_scope.ticks != ticks:
+            self._control_scope = _ControlInterval(self, ticks)
+        return self._control_scope
 
     def stage_targets(self, actuators, values, *, switch_tick):
         """Schedule ``(entity, kind, actuator_ids)`` before stepping a control interval.
@@ -258,9 +283,11 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         before the first step; ``ticks`` switches immediately after the last.
         Each selected actuator can be staged once per interval.
         """
-        if self._target_schedule is None:
-            raise RuntimeError("stage_targets requires an active control_interval")
-        self._target_schedule.stage(self, actuators, values, switch_tick)
+        if not self._staging_ticks:
+            raise RuntimeError("Stage targets before the first physics tick of an active control_interval")
+        schedule = self._target_schedule or TargetSchedule(self._staging_ticks)
+        schedule.stage(self, actuators, values, switch_tick)
+        self._target_schedule = schedule
 
     def reload(self, *, seed: Optional[int] = None, mask: Any = None, **kwargs) -> None:
         """Full reload samples all fields and calls build; masked reload calls reload_envs."""

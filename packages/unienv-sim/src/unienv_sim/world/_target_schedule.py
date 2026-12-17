@@ -34,8 +34,6 @@ class TargetSchedule:
         self.events = {}
 
     def stage(self, world, actuators, values, switch_tick):
-        if self.tick:
-            raise RuntimeError('Stage targets before the first physics tick')
         entity, kind, ids = actuators
         columns = tuple(map(int, resolve_actuator_ids(world.asset_ir(entity), entity, kind, ids, world.backend_name)))
         shape = world.batch_size, len(columns)

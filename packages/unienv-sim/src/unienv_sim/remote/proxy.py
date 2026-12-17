@@ -477,11 +477,11 @@ class RemoteSimWorld(_Remote, SimWorld):
         else:
             # State reads may flush ordinary deferred writes, never future switches.
             schedule = self._target_schedule
-            extra = (schedule.pending,) if schedule.pending else ()
+            extra = (schedule.pending,) if schedule is not None else ()
             elapsed, snapshot, readings = self._call("control_interval", interval.ticks, interval.dt, actions,
                                                      interval.take_targets(), interval.return_state, *extra)
-            schedule.tick += interval.ticks
-            schedule.pending = []
+            self._staging_ticks = 0
+            self._target_schedule = None
             interval.elapsed = iter(elapsed)
             elapsed = next(interval.elapsed)
         self._host_caches.nodes = readings

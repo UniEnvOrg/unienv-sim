@@ -308,3 +308,23 @@ def test_named_drive_reordering_and_independent_offsets():
         values = np.tile(np.array([[.1, .2]], np.float32), (16, 1))
         env.step(values)
         np.testing.assert_array_equal(target(w), values[:, ::-1])
+
+
+@pytest.mark.parametrize('hosted', [False, pytest.param(True, marks=pytest.mark.hosting)])
+def test_ordinary_env_never_allocates_a_schedule(monkeypatch, hosted):
+    from unienv_sim.world import sim_world
+
+    def unexpected(*args):
+        pytest.fail('Allocated a target schedule without any staged writes')
+
+    monkeypatch.setattr(sim_world, 'TargetSchedule', unexpected)
+    w = arm(hosted=hosted)
+    with controls(w) as env:
+        env.reset()
+        for v in (.1, .2, .3):
+            env.step(action(v))
+            np.testing.assert_array_equal(target(w), action(v))
+        with w.control_interval(10, .02):
+            w.step()
+            with pytest.raises(RuntimeError, match='before'):
+                w.stage_targets(('arm', 'position', None), action(.1), switch_tick=np.zeros((2, 2), int))
