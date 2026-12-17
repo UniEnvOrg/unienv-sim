@@ -4,7 +4,11 @@ from contextlib import ExitStack
 import os
 import sys
 
-from .spec import PYTHON_VERSION
+from unienv_sim.errors import UnienvSimError
+from unienv_sim.plugins._metadata import installed_version
+from unienv_sim.plugins.upstream import satisfies
+
+from .spec import NEWTON_MUJOCO, PYTHON_VERSION
 
 _stack = ExitStack()
 _mode = None
@@ -49,6 +53,23 @@ def require_optix(device):
     except Exception as exc:
         raise optix_unavailable("requires unienv-sim-isaaclab[optix], Isaac Lab 3.1.0 "
                                 f"and an RTX GPU ({exc})") from exc
+
+
+def require_newton_mujoco():
+    """Newton 1.6.1 uses add_geom(solmix=...) and the 3.12 contact_force_fn signature."""
+    newton = installed_version("newton")
+    if not newton or not satisfies(newton, "==1.6.1"):
+        return  # Other Newton releases (e.g. the OptiX stack) have different requirements.
+    # MuJoCo 4.x can install the bindings via mujoco-core without the metapackage.
+    core = installed_version("mujoco-core")
+    mujoco = core or installed_version("mujoco") or "not installed"
+    mjwarp = installed_version("mujoco-warp") or "not installed"
+    if not (satisfies(mujoco, NEWTON_MUJOCO) and satisfies(mjwarp, NEWTON_MUJOCO)):
+        raise UnienvSimError(
+            f"isaaclab-newton: Newton {newton} requires mujoco{NEWTON_MUJOCO} and mujoco-warp{NEWTON_MUJOCO}; "
+            f"found {'mujoco-core' if core else 'mujoco'} {mujoco} and mujoco-warp {mjwarp}. "
+            "Install the matching pair in a separate Newton environment."
+        )
 
 
 def prepare_newton_assets(*, device=None):

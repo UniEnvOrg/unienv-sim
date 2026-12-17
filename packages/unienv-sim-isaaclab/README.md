@@ -16,8 +16,10 @@ Linux x86-64, Python 3.12, CUDA-capable NVIDIA driver and GPU. Kit additionally
 requires a supported Vulkan/RTX device and the [Isaac Sim EULA][sim-install].
 Do not install these stacks into an existing UniEnv environment. Follow the
 [Isaac Lab 3 wheel instructions][lab-install]; in particular the Kit extra
-needs NVIDIA's resolver overrides. Isaac Lab pins Newton and MuJoCo Warp;
-do not upgrade those dependencies independently.
+needs NVIDIA's resolver overrides. Isaac Lab 3.0.0 pins `newton[sim]==1.6.1`
+and `warp-lang==1.17.0`. Newton requires both `mujoco~=3.12.0` and
+`mujoco-warp~=3.12.0`. Keep the standalone MuJoCo 4.x stack in a separate
+environment: its geometry and contact APIs are incompatible with this solver.
 
 The experimental `[optix]` extra requires **another** environment with Isaac Lab
 3.1.0 and Newton 1.9.0, not the 3.0.0 environments below. See the

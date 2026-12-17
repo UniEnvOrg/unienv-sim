@@ -27,7 +27,7 @@ from ._deformables import (NodalBinding, author as author_deformable, author_att
                            author_render_mesh, write_render_meshes)
 from ._overrides import apply_sampled_overrides
 from ._report import physics_decisions, render_decisions
-from ._runtime import cuda_device, launch, optix_unavailable, require_optix
+from ._runtime import cuda_device, launch, optix_unavailable, require_newton_mujoco, require_optix
 from ._state import checked_state, pack_slots, plan_slot_writes
 from ._scale import ScaledAsset, scaled, scene_scales
 from ._visual_mirror import ENV as _ENV, ENV0 as _ENV0, REGEX as _REGEX, VisualMirror
@@ -54,6 +54,8 @@ class IsaacWorld(SimWorld, Renderer):
             Renderer.__init__(self, num_envs=num_envs, device=device, backend_name=backend_name)
             self.options = {}
         else:
+            if self.uses_newton:
+                require_newton_mujoco()
             scene_scales(scene, backend_name)
             super().__init__(scene, num_envs=num_envs, device=device, seed=seed, options=options, backend_name=backend_name)
         unknown = self.options.keys() - {*_native_options.adapter_keys(self.backend_name), self.physics_options_group}
