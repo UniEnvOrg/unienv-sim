@@ -908,13 +908,13 @@ frames `left_tcp` / `left_palm` and `right_tcp` / `right_palm`. The generic part
 TCP is still available as `left_g_tcp` / `right_g_tcp`. The frozen standard
 recipes pin the exact dual body and hand versions.
 
-**Wuji 2.2:** the gated `robots/assembled/marvin_ccs_696_dual__wuji2@0.1.1`
-recipe uses the Bare `wuji2_left` and `wuji2_right` 0.2.1 parts. Its radial
-slots align to the four Ø50 flange bolts. Compared with the legacy wrist pose,
-the left tool rotates −45° and the right +45° about each outward Link7 −Y axis.
-The TCP origin is unchanged, but absolute orientation targets must be updated.
-The same clocking is used in one-sided and mixed-hand assemblies. The model
-fit does not establish the real hardware clocking or certify installation.
+**Wuji 2.2:** the gated `robots/assembled/marvin_ccs_696_dual__wuji2@0.2.0`
+recipe mounts the bare `wuji2_left` and `wuji2_right` 0.2.1 parts directly
+on the aluminium flanges, with both palms down at zero arm joint angles.
+Compared with 0.1.1, the left tool rotates −90° and the right +90° about
+Link7 +Y. The mounting position stays at (0, −95, 0) mm in Link7; revisit
+absolute TCP orientation targets and recorded joint trajectories. One-sided
+and mixed-hand assemblies use the same clocking.
 
 ```python
 from unienv_sim_collection.embodiments import marvin_ccs_696

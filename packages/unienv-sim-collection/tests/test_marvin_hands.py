@@ -20,6 +20,8 @@ def test_marvin_authored_pairing(family):
         assert len((eef.hand or eef.gripper).joints) == _FAMILIES[family]
     path = _PACKAGE_ROOT / f"marvin_ccs_696_dual__{family}" / "package.toml"
     data = tomllib.loads(path.read_text())
+    if family == "wuji2":
+        assert data["version"] == "0.2.0"
     if family in {"dex3", "sharpa_wave"}:
         assert data["version"] == "0.1.3"
         assert PARTS[family][1] == f"{family}_right@^0.1.1"
@@ -65,6 +67,22 @@ def test_marvin_cached_rig_controls(family):
             assert eef.gripper.offset == pytest.approx((.02, .02))
             assert all(actuators[j].kp == 3000. for j in control.joints)
     assert len(ir.couplings) == {"franka_hand": 2, "shadow_hand": 8}.get(family, 0)
+
+
+def test_marvin_wuji2_palms_down_at_zero():
+    if not os.getenv("UNIENV_SIM_TEST_MARVIN_HANDS"):
+        pytest.skip("requires the Marvin and Wuji 2.2 packages in the asset cache")
+    from unienv_sim.assets._kinematics import matrix
+    from unienv_sim.state.kinematics import link_pose_map
+
+    ir = marvin_ccs_696("wuji2", "wuji2").asset.ir
+    poses = link_pose_map(ir, {joint.name: 0. for joint in ir.movable_joints})
+    for side, sign in (("left", 1), ("right", -1)):
+        # In the Marvin base frame the fingers extend laterally (+Z of the
+        # hand) and flex down (+X of the hand), not toward the front.
+        palm = matrix(poses[f"{side}_g_palm"])
+        assert palm[:3, 2] == pytest.approx((0., sign, 0.), abs=2e-5)
+        assert palm[:3, 0] == pytest.approx((0., 0., -1.), abs=2e-5)
 
 
 def test_marvin_mixed_and_bare_wrist():
