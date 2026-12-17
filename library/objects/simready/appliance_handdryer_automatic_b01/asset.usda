@@ -20,11 +20,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.052157085, -0.00055896054, 0.17572564)
-            float3 physics:diagonalInertia = (0.1532063, 0.21992156, 0.3186668)
+            point3f physics:centerOfMass = (0.023195446, -0.00065512717, 0.18386354)
+            float3 physics:diagonalInertia = (0.06666375, 0.10273549, 0.15972796)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 19.719
-            quatf physics:principalAxes = (0.7122593, -0.014427278, -0.701768, -0.00053301716)
+            float physics:mass = 9.037287
+            quatf physics:principalAxes = (0.70710677, -0, -0.70710677, -0)
             bool physics:rigidBodyEnabled = 1
 
             over "dryer_01_mesh_00" (

@@ -1,5 +1,5 @@
 id = "objects/simready/engineassembly_v12_engine_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -87,7 +87,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "engineAssembly_v12_engine_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "engineAssembly_v12_engine_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. 0.1.1: Mass now uses the authored source values."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/engineAssembly_v12_engine_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/engineAssembly_v12_engine_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -95,8 +95,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 6097.6
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. body_02_obj_00: 3592.8 kg estimated (0.44909702 m³ summed convex pieces × bound density 8000 kg/m³ (physics_mat_m_opaque__metal__steelstainless_a01, minimum 0.1 g); used estimate instead of source 368.55 kg (820.7 kg/m³) for open or out-of-range source); body_01_obj_00: 2504.8 kg estimated (0.31309781 m³ summed convex pieces × bound density 8000 kg/m³ (physics_mat_m_opaque__metal__steelstainless_a01, minimum 0.1 g); used estimate instead of source 156.63 kg (500.2 kg/m³) for open or out-of-range source)."
+mass_kg = 525.1790008544922
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. body_02_obj_00: 368.553 kg pinned (authored COM and inertia); body_01_obj_00: 156.626 kg pinned (authored COM and inertia)."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

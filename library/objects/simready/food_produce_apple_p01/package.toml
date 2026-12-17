@@ -1,5 +1,5 @@
 id = "objects/simready/food_produce_apple_p01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_produce_apple_p01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "food_produce_apple_p01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. 0.1.1: Mass now uses the authored source value."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_produce_apple_p01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_produce_apple_p01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -59,8 +59,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.061533
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. sm_food_produce_apple_p01_obj_00: 0.061533 kg estimated (0.00012306681 m³ summed convex pieces × bound density 500 kg/m³ (physics_mat_m_opaque__organic__apple_p01, minimum 0.1 g); used estimate instead of source 0.13357 kg (1085 kg/m³) for open or out-of-range source)."
+mass_kg = 0.13356934487819672
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_food_produce_apple_p01_obj_00: 0.1335693 kg pinned (authored COM and inertia)."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

@@ -20,11 +20,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (1.8112246, -0.6242736, 1.590299)
-            float3 physics:diagonalInertia = (6571.705, 11737.195, 12670.778)
+            point3f physics:centerOfMass = (1.5907638, -0.020581767, 1.6837683)
+            float3 physics:diagonalInertia = (53.392212, 53.776608, 55.33012)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 4258.5
-            quatf physics:principalAxes = (0.10845413, 0.4087671, 0.8658288, 0.2673716)
+            float physics:mass = 30.816895
+            quatf physics:principalAxes = (0.5, 0.5, 0.5, 0.5)
             bool physics:rigidBodyEnabled = 1
 
             over "cubicleCurtain_01_mesh_00" (

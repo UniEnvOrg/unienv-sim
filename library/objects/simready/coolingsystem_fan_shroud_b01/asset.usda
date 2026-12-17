@@ -20,11 +20,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.0051366114, 0.0037332028, 0.01679777)
-            float3 physics:diagonalInertia = (0.0015915288, 0.0018849465, 0.0033814916)
+            point3f physics:centerOfMass = (0.00009988545, -2.987592e-7, 0.02009181)
+            float3 physics:diagonalInertia = (0.0012470735, 0.0014777037, 0.0026517434)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 0.47054
-            quatf physics:principalAxes = (0.013846766, -0.6521934, -0.75770384, 0.01835549)
+            float physics:mass = 0.3595656
+            quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
             bool physics:rigidBodyEnabled = 1
 
             over "fanShroud_01_mesh_00" (

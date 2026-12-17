@@ -1,5 +1,5 @@
 id = "objects/simready/drivetrain_axle_shaft_b01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -71,7 +71,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "drivetrain_axle_shaft_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "drivetrain_axle_shaft_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. 0.1.1: Mass now uses the authored source values."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/drivetrain_axle_shaft_b01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/drivetrain_axle_shaft_b01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -79,8 +79,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 12.94881486377716
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. boot_01_mesh_00: 0.689292 kg pinned (authored COM and inertia); hub_02_mesh_00: 4.9906 kg estimated (0.00062382924 m³ summed convex pieces × bound density 8000 kg/m³ (physics_mat_m_opaque__metal__steel_a01, minimum 0.1 g); used estimate instead of source 2.7601 kg (4425 kg/m³) for open or out-of-range source); shaft_01_mesh_00: 1.01921 kg pinned (authored COM and inertia); hub_01_mesh_00: 5.559 kg estimated (0.00069487833 m³ summed convex pieces × bound density 8000 kg/m³ (physics_mat_m_opaque__metal__steel_a01, minimum 0.1 g); used estimate instead of source 2.7601 kg (3972 kg/m³) for open or out-of-range source); boot_02_mesh_00: 0.690716 kg pinned (authored COM and inertia)."
+mass_kg = 7.919504284858704
+mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. boot_01_mesh_00: 0.6892918 kg pinned (authored COM and inertia); hub_02_mesh_00: 2.760145 kg pinned (authored COM and inertia); shaft_01_mesh_00: 1.019207 kg pinned (authored COM and inertia); hub_01_mesh_00: 2.760145 kg pinned (authored COM and inertia); boot_02_mesh_00: 0.6907156 kg pinned (authored COM and inertia)."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

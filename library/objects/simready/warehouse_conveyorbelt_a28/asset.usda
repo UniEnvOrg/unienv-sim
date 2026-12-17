@@ -20,11 +20,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (5.67839, 0.0014895425, 3.8895264)
-            float3 physics:diagonalInertia = (72898.34, 496105.22, 554350.06)
+            point3f physics:centerOfMass = (5.4195695, -0.000029632438, 3.8088295)
+            float3 physics:diagonalInertia = (7827.1543, 20132.707, 26938.643)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 51857
-            quatf physics:principalAxes = (0.689856, 0.6891688, -0.15676002, 0.15675268)
+            float physics:mass = 1297.4025
+            quatf physics:principalAxes = (0.70710677, 0.70710677, 0, 0)
             bool physics:rigidBodyEnabled = 1
 
             over "ConveyorBelt_A28_mesh_00" (

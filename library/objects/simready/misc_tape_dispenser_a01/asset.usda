@@ -20,11 +20,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.0057334825, -0.00004299273, 0.026147583)
-            float3 physics:diagonalInertia = (0.0002138437, 0.00095945457, 0.0009605728)
+            point3f physics:centerOfMass = (0.0016870495, 0.00083289767, 0.02041969)
+            float3 physics:diagonalInertia = (0.00014591898, 0.0003302622, 0.00038112348)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 0.41687
-            quatf physics:principalAxes = (0.76997805, 0.6380658, 0.0017578695, -0.0016518123)
+            float physics:mass = 0.13483539
+            quatf physics:principalAxes = (0.70710677, 0.70710677, 0, 0)
             bool physics:rigidBodyEnabled = 1
 
             over "tapeDispenser_01_mesh_00" (

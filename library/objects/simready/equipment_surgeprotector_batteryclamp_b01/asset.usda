@@ -20,11 +20,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.010419947, -0.046686884, 0.014387843)
-            float3 physics:diagonalInertia = (0.0031406826, 0.0121279, 0.015171908)
+            point3f physics:centerOfMass = (-0.010982942, -0.05781941, 0.01642941)
+            float3 physics:diagonalInertia = (0.00998733, 0.029193165, 0.038783953)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 0.77943
-            quatf physics:principalAxes = (0.9888384, 0.007248974, 0.0011157761, 0.14881143)
+            float physics:mass = 2.10972
+            quatf physics:principalAxes = (1, 0, 0, 0)
             bool physics:rigidBodyEnabled = 1
 
             over "batteryClamp_01_mesh_00" (

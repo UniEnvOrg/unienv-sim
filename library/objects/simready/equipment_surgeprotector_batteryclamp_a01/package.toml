@@ -1,5 +1,5 @@
 id = "objects/simready/equipment_surgeprotector_batteryclamp_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -71,7 +71,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "equipment_surgeProtector_batteryClamp_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "equipment_surgeProtector_batteryClamp_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. 0.1.1: Corrected part masses now use authored source values; see mass basis for retained estimates."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/equipment_surgeProtector_batteryClamp_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/equipment_surgeProtector_batteryClamp_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -79,8 +79,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", 
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 7.70160626
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. body_01_obj_00: 7.7013 kg estimated (0.00098106248 m³ summed convex pieces × bound density 7850 kg/m³ (physics_mat_m_opaque__metal__glossy_a01, minimum 0.1 g); used estimate instead of source 3.8172 kg (3891 kg/m³) for open or out-of-range source); glass_01_mesh_00: 0.00030626 kg estimated (glass oriented solid 1.25006e-07 m³ at 2450 kg/m³; used estimate instead of source 0.0030352 kg (2.428e+04 kg/m³) for open or out-of-range source)."
+mass_kg = 3.8175333851678466
+mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. body_01_obj_00: 3.817227 kg pinned (authored COM and inertia); glass_01_mesh_00: authored mass 0.003035217 kg rejected as implausible (implied density 24280.56 kg/m³ outside [40, 3400] kg/m³); estimated 0.00030626 kg (unchanged from 0.1.0)."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

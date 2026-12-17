@@ -19,11 +19,11 @@ over "RootNode"
             prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
         )
         {
-            point3f physics:centerOfMass = (-0.045912337, 0.002664668, 0.5069737)
-            float3 physics:diagonalInertia = (0.7581836, 1.1318538, 1.5100472)
+            point3f physics:centerOfMass = (-0.042826038, -0.00085061975, 0.4686516)
+            float3 physics:diagonalInertia = (0.085630976, 0.08860938, 0.09473006)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 23.63
-            quatf physics:principalAxes = (0.9448433, 0.00912272, 0.32704392, 0.015171133)
+            float physics:mass = 1.6680512
+            quatf physics:principalAxes = (1, 0, 0, 0)
             bool physics:rigidBodyEnabled = 1
 
             over "sm_chair_office_amf_black_a01_01_ob" (

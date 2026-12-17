@@ -20,11 +20,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.11895399, -0.08957687, 0.44269568)
-            float3 physics:diagonalInertia = (79.84654, 384.31226, 422.0292)
+            point3f physics:centerOfMass = (-0.21153998, -0.04343021, 0.61755824)
+            float3 physics:diagonalInertia = (5.2262077, 16.156878, 16.927488)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 818.48
-            quatf physics:principalAxes = (0.1050206, -0.6802644, -0.7142761, 0.12657282)
+            float physics:mass = 22.6846
+            quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
             bool physics:rigidBodyEnabled = 1
 
             over "body_01_mesh_00" (

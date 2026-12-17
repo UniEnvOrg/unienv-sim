@@ -19,11 +19,11 @@ over "RootNode"
             prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
         )
         {
-            point3f physics:centerOfMass = (0.00015646513, -0.000087749606, 0.041108157)
-            float3 physics:diagonalInertia = (0.0017106439, 0.0017737523, 0.00196461)
+            point3f physics:centerOfMass = (1.8626451e-9, 1.8626451e-9, 0.038514405)
+            float3 physics:diagonalInertia = (0.0008740925, 0.0008740928, 0.001111385)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 1.4535
-            quatf physics:principalAxes = (0.9997674, 0.004847431, 0.016811015, 0.0126110315)
+            float physics:mass = 0.46035874
+            quatf physics:principalAxes = (1, 0, 0, 0)
             bool physics:rigidBodyEnabled = 1
 
             over "grocery_crystalSugar_jarred_a01_mesh_00" (
