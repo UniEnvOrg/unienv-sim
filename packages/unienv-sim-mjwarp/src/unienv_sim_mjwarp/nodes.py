@@ -5,6 +5,9 @@ from unienv_sim.state import fields as f
 
 
 class JointState(JointStateNode):
+    interval_fusable = True
+    reads_state_after_step = True
+
     def get_observation(self):
         if self.world.hosted_physics:
             return super().get_observation()
@@ -12,6 +15,9 @@ class JointState(JointStateNode):
 
 
 class LinkPose(LinkPoseNode):
+    interval_fusable = True
+    reads_state_after_step = True
+
     def get_observation(self):
         world = self.world
         if world.hosted_physics:

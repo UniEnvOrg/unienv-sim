@@ -124,6 +124,8 @@ def test_per_world_mass_updates_inertia_and_changes_dynamics():
 
 @needs_gpu
 def test_overrides_match_generic_without_snapshot(monkeypatch):
+    from unienv_sim.nodes.fusion import FusionPolicy, fusion_policy
+
     world = initialize(make_world(arm_scene(), physics="mjwarp", num_envs=8))
     try:
         pairs = [(JointStateNode(world, "j", "arm", joints="elbow"),
@@ -135,6 +137,7 @@ def test_overrides_match_generic_without_snapshot(monkeypatch):
             world.step()
         for native, generic in pairs:
             assert type(native) is not type(generic)
+            assert fusion_policy(native) == fusion_policy(generic) == FusionPolicy(True, True)
             native.after_reload()
             generic.after_reload()
             expected = generic.get_observation()
