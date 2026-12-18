@@ -14,7 +14,29 @@ measure = runpy.run_path(str(Path(__file__).parents[1] / "measure_sweep_margin.p
 
 
 def test_sweep_set():
-    assert len(measure["NAMES"]) == 19
+    counts = {
+        "coin": 3,
+        "bottle_cap": 3,
+        "washer": 3,
+        "nut": 1,
+        "receipt": 1,
+        "cracker": 2,
+        "crisp": 1,
+        "toy_brick": 2,
+        "pen_cap": 1,
+        "eraser": 1,
+        "sticky_notes": 1,
+    }
+    assert set(measure["NAMES"]) == {f"{category}_{i}" for category, n in counts.items() for i in range(n)}
+    for category, mm in {
+        "coin": [18, 24, 28],
+        "bottle_cap": [26, 28, 38],
+        "washer": [16, 24, 37],
+        "cracker": [32, 36],
+    }.items():
+        for index, diameter in enumerate(mm):
+            spec = measure["PROPS"] / f"{category}_{index}" / "package.toml"
+            assert f"{diameter} mm" in tomllib.loads(spec.read_text())["metadata"]["description"]
 
 
 @pytest.fixture(params=measure["NAMES"])
@@ -32,7 +54,8 @@ def test_sweep_manifest_and_mass(prop):
     for path in package["files"]:
         assert hashlib.sha256((folder / path).read_bytes()).hexdigest() == hashes[path]
     words = package["metadata"]
-    assert words["noun"] and words["category"]
+    assert words["noun"] and words["category"] and words["description"]
+    assert len(words["size_mm"]) == 3 and min(words["size_mm"]) > 0
     assert 3 <= len(set(words["language_annotations"])) <= 5
     notes = package["attribution"]
     assert notes["colliders"]

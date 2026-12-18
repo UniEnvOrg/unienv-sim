@@ -62,3 +62,28 @@ these masks; other renderers refuse stains. Wipe edges use deterministic noisy
 2.5 mm subcells, not extra recorded state. Water is faint on GL, which lacks the
 wet specular response of RTX. Export the original CC0 textures for inspection
 with `python -m unienv_sim.scene.stains DIRECTORY` (an existing directory).
+
+## Sweep props
+
+The CC0 sweep objects are single rigid bodies with their origin at the support
+surface. Add them with `ObjectSpec` at the tabletop height. Each size is a
+separate asset, for example `hf://unienv-sim-assets/objects/props/coin_0@0.1.0`.
+The index orders variants by nominal size within a family:
+
+| Family under `objects/props/` | `_0` | `_1` | `_2` |
+| --- | --- | --- | --- |
+| `coin` | Copper, 18 mm | Nickel, 24 mm | Brass, 28 mm |
+| `bottle_cap` | Steel crown, 26 mm seat | Blue screw, 28 mm | Green screw, 38 mm |
+| `washer` | M8 | M12 | M20 |
+| `cracker` | Square, 32 mm | Round, 36 mm | |
+| `toy_brick` | Red, 2 × 2 | Yellow, 2 × 4 | |
+
+The other IDs are `nut_0`, `receipt_0`, `crisp_0`, `pen_cap_0`, `eraser_0`
+and `sticky_notes_0`. Each package records the visual bounds in `metadata.size_mm`
+(X, Y, Z), natural-language descriptions, and collider approximations. For example,
+the curled receipt is 0.36 mm thick but has a 1.10 mm collision plate for stability.
+
+Run `python scripts/measure_sweep_margin.py coin_0 pen_cap_0` for the CPU MuJoCo
+tilt checks. They separate sliding on a pad using the prop's own friction from
+rolling or tipping on a high-friction pad. A table with a higher friction value
+can increase the sliding threshold under MuJoCo's default mixing rule.

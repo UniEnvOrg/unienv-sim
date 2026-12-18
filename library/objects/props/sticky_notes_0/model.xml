@@ -1,0 +1,18 @@
+<mujoco model="sticky_notes_0">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <material name="shade" roughness="0.82" metallic="0.0" specular="0.22" shininess="0.276" rgba="0.88 0.69 0.07 1" />
+    <mesh name="shade" file="shade.obj" />
+    <material name="lemon" roughness="0.82" metallic="0.0" specular="0.22" shininess="0.276" rgba="0.98 0.83 0.135 1" />
+    <mesh name="lemon" file="lemon.obj" />
+  </asset>
+  <worldbody>
+    <body name="base">
+      <freejoint />
+      <inertial mass="0.00092384160646" pos="-2.172756904e-20 4.210517665e-20 0.0004074858741" fullinertia="1.111793488e-07 1.111793488e-07 2.222443767e-07 9.913492249e-25 5.708303643e-25 1.154355212e-10" />
+      <geom name="stack" type="box" pos="0 0 0.0004" size="0.019 0.019 0.0004" group="3" rgba="0 0 0 0" friction="0.28 0.00005 0.00001" />
+      <geom name="shade_visual" type="mesh" mesh="shade" group="1" contype="0" conaffinity="0" material="shade" />
+      <geom name="lemon_visual" type="mesh" mesh="lemon" group="1" contype="0" conaffinity="0" material="lemon" />
+    </body>
+  </worldbody>
+</mujoco>

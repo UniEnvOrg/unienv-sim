@@ -1,0 +1,59 @@
+id = "objects/props/crisp_0"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+"*" = "model.xml"
+
+[files]
+"fried.obj" = "repo:fried.obj"
+"fried.png" = "repo:fried.png"
+"model.xml" = "repo:model.xml"
+"patch_0_0.obj" = "repo:patch_0_0.obj"
+"patch_0_1.obj" = "repo:patch_0_1.obj"
+"patch_0_2.obj" = "repo:patch_0_2.obj"
+"patch_1_0.obj" = "repo:patch_1_0.obj"
+"patch_1_1.obj" = "repo:patch_1_1.obj"
+"patch_1_2.obj" = "repo:patch_1_2.obj"
+"patch_2_0.obj" = "repo:patch_2_0.obj"
+"patch_2_1.obj" = "repo:patch_2_1.obj"
+"patch_2_2.obj" = "repo:patch_2_2.obj"
+"patch_3_0.obj" = "repo:patch_3_0.obj"
+"patch_3_1.obj" = "repo:patch_3_1.obj"
+"patch_3_2.obj" = "repo:patch_3_2.obj"
+"patch_4_0.obj" = "repo:patch_4_0.obj"
+"patch_4_1.obj" = "repo:patch_4_1.obj"
+"patch_4_2.obj" = "repo:patch_4_2.obj"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Original procedural geometry and finishes by UniEnv, dedicated to the public domain under CC0 1.0."
+author = "UniEnv"
+generator = "scripts/generate_sweep_props.py"
+colliders = "Fifteen convex patches across a shallow saddle with flat contact at both ends. Edge wrinkles and blisters averaged."
+friction = "0.367: Dry starch proxy, not measured on this snack: Tabatabaeefar, Moisture-dependent physical properties of wheat, Table 2, wheat on plywood at 0% d.b. https://www.international-agrophysics.org/pdf-106749-37591"
+mass_model = "Closed material volumes, including hollows. Aggregate centroid and parallel-axis inertia. Coatings treated as negligible."
+
+[attribution.solids.potato]
+density_kg_m3 = 390
+volume_mm3 = 1346.942894
+source = "Segnini et al., Volume Measurement Method of Potato Chips, Fig. 3 (0.38–0.45 g/ml), https://doi.org/10.1081/JFP-120022494"
+
+[metadata]
+description = "Golden potato crisp with browned blisters and a gentle saddle curve. About 43 mm long and 1.4 mm thick."
+size_mm = [42.571, 30.882, 7.859]
+name = "Curved potato chip"
+noun = "potato chip"
+category = "snack"
+language_annotations = ["the potato chip", "curved potato chip", "the golden crisp", "a thin potato crisp"]
+
+[metadata.language_provenance]
+source = "authored"
+basis = "Shape, size, material and colour of the procedural model."

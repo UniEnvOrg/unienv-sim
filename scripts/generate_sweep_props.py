@@ -141,8 +141,9 @@ def write_mesh(path, mesh, size=None):
 
 
 class Prop:
-    def __init__(self, key, category, noun, phrases, contact, notes):
+    def __init__(self, key, description, category, noun, phrases, contact, notes):
         self.key, self.category, self.noun = key, category, noun
+        self.description = description
         self.phrases, self.notes = phrases, notes
         self.mu, self.friction_source = FRICTION[contact]
         self.parts = {}
@@ -300,10 +301,15 @@ class Prop:
                     f'source = "{ref}"',
                 ]
             )
+        # Visual extents include curls and relief, not the contact padding.
+        bounds = np.array([mesh.bounds for row in self.parts.values() for mesh in row[0]])
+        size = bounds[:, 1].max(axis=0) - bounds[:, 0].min(axis=0)
         data.extend(
             [
                 "",
                 "[metadata]",
+                f'description = "{self.description}"',
+                f"size_mm = {json.dumps(np.round(size, 3).tolist())}",
                 f'name = "{self.phrases[0].capitalize()}"',
                 f'noun = "{self.noun}"',
                 f'category = "{self.category}"',
@@ -331,11 +337,14 @@ def patina(rgb, scale, *, seed=42, metal=True):
 
 
 def coin(d, h, metal, rgb):
+    index = (18, 24, 28).index(d)
+    size = ("small", "medium", "large")[index]
     p = Prop(
-        f"coin_{d}mm",
+        f"coin_{index}",
+        f"{metal.capitalize()} coin, {d} mm across and {h} mm thick, with a raised rim and concentric relief.",
         "token",
         "coin",
-        [f"{metal} coin", f"a {d} mm coin", "a round token"],
+        [f"{metal} coin", f"a {size} {metal} coin", f"the {d} mm coin", "a round token"],
         "metal",
         "One cylinder through the raised rim; face recess and edge chamfers under 0.2 mm.",
     )
@@ -358,7 +367,8 @@ def washer(thread, d, bore, h, square=False):
     r, b = d / 2, bore / 2
     if square:
         p = Prop(
-            "square_nut",
+            "nut_0",
+            "Thin square steel nut, 14 mm across the flats and 4 mm thick, with a threaded bore.",
             "hardware",
             "nut",
             ["thin square nut", "the threaded nut", "a silver fastener"],
@@ -384,10 +394,11 @@ def washer(thread, d, bore, h, square=False):
             p.shape(f"corner_{i}", "box", ((b + 0.52) * cos(a), (b + 0.52) * sin(a), h / 2), (1.04, 2.8, h), yaw=a)
     else:
         p = Prop(
-            f"flat_washer_m{thread}",
+            f"washer_{(8, 12, 20).index(thread)}",
+            f"M{thread} flat steel washer, {d} mm outside diameter, {bore} mm bore and {h} mm thick.",
             "hardware",
             "washer",
-            [f"M{thread} flat washer", "a steel ring", "the silver washer"],
+            [f"M{thread} flat washer", "a steel ring", "the silver washer", f"a {d} mm washer"],
             "metal",
             "Sixteen tangent boxes around the through-hole. Sagitta under 0.36 mm; no hub across the bore.",
         )
@@ -410,10 +421,11 @@ def washer(thread, d, bore, h, square=False):
 
 def crown():
     p = Prop(
-        "crown_cap",
+        "bottle_cap_0",
+        "Red enamelled steel crown cap for a 26 mm bottle mouth, with a crimped skirt and plastic liner.",
         "closure",
         "bottle cap",
-        ["red crown cap", "the crimped metal cap", "a steel bottle top"],
+        ["red crown cap", "the crimped metal cap", "a steel bottle top", "a small 26 mm crown cap"],
         "metal",
         "Top disk and two rows of 16 slender skirt segments; the 21 flutes and tiny rolled edge are averaged. Open beneath.",
     )
@@ -445,10 +457,11 @@ def screw(d):
     r, h = d / 2, 11.0 if d == 28 else 13.0
     color, rgb = ("blue", (0.014, 0.185, 0.59)) if d == 28 else ("green", (0.02, 0.33, 0.145))
     p = Prop(
-        f"screw_cap_{d}mm",
+        f"bottle_cap_{1 if d == 28 else 2}",
+        f"{color.capitalize()} polypropylene screw cap, {d} mm across and {h:g} mm high, with a ribbed grip.",
         "closure",
         "screw cap",
-        [f"{color} screw cap", f"a {d} mm lid", "the ribbed plastic cap"],
+        [f"{color} screw cap", f"a {d} mm lid", "the ribbed plastic cap", f"the {color} plastic bottle cap"],
         "plastic",
         "One cylinder for the closed end; 16 tangent wall boxes leave the cavity open. Fine knurl, rounded shoulder and inner lands omitted.",
     )
@@ -482,10 +495,11 @@ def brick(count):
     w, d, h = count * 8 - 0.2, 15.8, 9.6
     color, rgb = ("red", (0.76, 0.027, 0.017)) if count == 2 else ("yellow", (0.94, 0.53, 0.009))
     p = Prop(
-        f"brick_2x{count}",
+        f"toy_brick_{0 if count == 2 else 1}",
+        f"{color.capitalize()} ABS interlocking brick with 2 × {count} studs and a hollow underside. Body {w:g} × {d:g} × {h:g} mm.",
         "toy",
         "toy brick",
-        [f"{color} toy brick", f"a two by {count} brick", "the studded block"],
+        [f"{color} toy brick", f"a 2 by {count} brick", "the studded block"],
         "plastic",
         "Four hollow side walls and roof boxes, one cylinder per stud and eight tangent boxes per underside clutch tube. Small mould radii omitted.",
     )
@@ -515,7 +529,8 @@ def brick(count):
 
 def pen_cap():
     p = Prop(
-        "pen_cap",
+        "pen_cap_0",
+        "Teal plastic pen cap, 40 mm long, resting on a broad pocket clip.",
         "stationery",
         "pen cap",
         ["teal pen cap", "a cap with a pocket clip", "the pen lid"],
@@ -583,7 +598,8 @@ def plate(w, d, t, curve, jagged=False):
 
 def receipt():
     p = Prop(
-        "receipt",
+        "receipt_0",
+        "Curled paper receipt with abstract printed marks on a 32 × 56 mm slip.",
         "paper",
         "receipt",
         ["curled receipt", "a printed paper scrap", "the white slip"],
@@ -619,7 +635,8 @@ def receipt():
 
 def sticky():
     p = Prop(
-        "sticky_notes",
+        "sticky_notes_0",
+        "Eight yellow sticky notes in a 38 × 38 mm pad with one curling edge.",
         "paper",
         "sticky notes",
         ["yellow sticky notes", "a small note pad", "the stack of paper"],
@@ -642,7 +659,8 @@ def sticky():
 
 def eraser():
     p = Prop(
-        "eraser",
+        "eraser_0",
+        "Rectangular pink rubber eraser with rounded edges, 36 × 16 × 8 mm.",
         "stationery",
         "eraser",
         ["pink pencil eraser", "a rubber eraser", "the pink rectangle"],
@@ -692,10 +710,11 @@ def cracker(square):
     d, h = (32, 4.0) if square else (36, 4.6)
     name = "square" if square else "round"
     p = Prop(
-        name + "_cracker",
+        "cracker_0" if square else "cracker_1",
+        f"{name.capitalize()} cracker with scalloped edges and toasted dimples, {d} mm across and {h:g} mm thick.",
         "snack",
         "cracker",
-        [name + " cracker", "a salted biscuit", "the golden cracker"],
+        [name + " cracker", "a salted biscuit", "the golden cracker", f"the {d} mm {name} cracker"],
         "food",
         "A box" if square else "A cylinder",
     )
@@ -742,7 +761,8 @@ def fried_surface():
 
 def crisp():
     p = Prop(
-        "crisp",
+        "crisp_0",
+        "Golden potato crisp with browned blisters and a gentle saddle curve. About 43 mm long and 1.4 mm thick.",
         "snack",
         "potato chip",
         ["curved potato chip", "the golden crisp", "a thin potato crisp"],

@@ -1,0 +1,43 @@
+id = "objects/props/bottle_cap_1"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+"*" = "model.xml"
+
+[files]
+"model.xml" = "repo:model.xml"
+"polymer.obj" = "repo:polymer.obj"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Original procedural geometry and finishes by UniEnv, dedicated to the public domain under CC0 1.0."
+author = "UniEnv"
+generator = "scripts/generate_sweep_props.py"
+colliders = "One cylinder for the closed end; 16 tangent wall boxes leave the cavity open. Fine knurl, rounded shoulder and inner lands omitted."
+friction = "0.4: Hard plastic. UF EML2322L, friction coefficient summary, dry wood: https://web.mae.ufl.edu/designlab/Class%20Projects/Background%20Information/Friction%20coefficients.htm"
+mass_model = "Closed material volumes, including hollows. Aggregate centroid and parallel-axis inertia. Coatings treated as negligible."
+
+[attribution.solids.PP]
+density_kg_m3 = 905
+volume_mm3 = 1716.798749
+source = "Plastics International material data sheets, nominal specific gravity; https://www.plasticsintl.com/technical-resources/material-data-sheets"
+
+[metadata]
+description = "Blue polypropylene screw cap, 28 mm across and 11 mm high, with a ribbed grip."
+size_mm = [28.0, 28.0, 11.0]
+name = "Blue screw cap"
+noun = "screw cap"
+category = "closure"
+language_annotations = ["the screw cap", "blue screw cap", "a 28 mm lid", "the ribbed plastic cap", "the blue plastic bottle cap"]
+
+[metadata.language_provenance]
+source = "authored"
+basis = "Shape, size, material and colour of the procedural model."

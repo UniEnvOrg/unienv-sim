@@ -1,0 +1,50 @@
+<mujoco model="bottle_cap_0">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <material name="enamel" roughness="0.26" metallic="0.14" specular="0.2788" shininess="0.6679999999999999" rgba="0.65 0.029 0.018 1" />
+    <mesh name="enamel" file="enamel.obj" />
+    <material name="seal" roughness="0.45" metallic="0.0" specular="0.22" shininess="0.5349999999999999" rgba="0.84 0.78 0.64 1" />
+    <mesh name="seal" file="seal.obj" />
+  </asset>
+  <worldbody>
+    <body name="base">
+      <freejoint />
+      <inertial mass="0.0023023018624" pos="2.582339149e-18 -1.808940821e-18 0.004254105352" fullinertia="1.653216636e-07 1.653216636e-07 3.146695149e-07 4.618355831e-23 2.457868863e-23 -3.207022997e-23" />
+      <geom name="lid" type="cylinder" pos="0 0 0.00555" size="0.013 0.00055" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" />
+      <geom name="hem_0" type="box" pos="0.01450348776 0 0.0013" size="0.0004534877631 0.002975127411 0.0013" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" />
+      <geom name="hem_1" type="box" pos="0.01339947549 0.005550244478 0.0013" size="0.0004534877631 0.002975127411 0.0013" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 0.3926990817" />
+      <geom name="hem_2" type="box" pos="0.01025551455 0.01025551455 0.0013" size="0.0004534877631 0.002975127411 0.0013" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 0.7853981634" />
+      <geom name="hem_3" type="box" pos="0.005550244478 0.01339947549 0.0013" size="0.0004534877631 0.002975127411 0.0013" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 1.178097245" />
+      <geom name="hem_4" type="box" pos="8.880824933e-19 0.01450348776 0.0013" size="0.0004534877631 0.002975127411 0.0013" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 1.570796327" />
+      <geom name="hem_5" type="box" pos="-0.005550244478 0.01339947549 0.0013" size="0.0004534877631 0.002975127411 0.0013" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 1.963495408" />
+      <geom name="hem_6" type="box" pos="-0.01025551455 0.01025551455 0.0013" size="0.0004534877631 0.002975127411 0.0013" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 2.35619449" />
+      <geom name="hem_7" type="box" pos="-0.01339947549 0.005550244478 0.0013" size="0.0004534877631 0.002975127411 0.0013" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 2.748893572" />
+      <geom name="hem_8" type="box" pos="-0.01450348776 1.776164987e-18 0.0013" size="0.0004534877631 0.002975127411 0.0013" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 3.141592654" />
+      <geom name="hem_9" type="box" pos="-0.01339947549 -0.005550244478 0.0013" size="0.0004534877631 0.002975127411 0.0013" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 3.534291735" />
+      <geom name="hem_10" type="box" pos="-0.01025551455 -0.01025551455 0.0013" size="0.0004534877631 0.002975127411 0.0013" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 3.926990817" />
+      <geom name="hem_11" type="box" pos="-0.005550244478 -0.01339947549 0.0013" size="0.0004534877631 0.002975127411 0.0013" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 4.319689899" />
+      <geom name="hem_12" type="box" pos="-2.66424748e-18 -0.01450348776 0.0013" size="0.0004534877631 0.002975127411 0.0013" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 4.71238898" />
+      <geom name="hem_13" type="box" pos="0.005550244478 -0.01339947549 0.0013" size="0.0004534877631 0.002975127411 0.0013" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 5.105088062" />
+      <geom name="hem_14" type="box" pos="0.01025551455 -0.01025551455 0.0013" size="0.0004534877631 0.002975127411 0.0013" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 5.497787144" />
+      <geom name="hem_15" type="box" pos="0.01339947549 -0.005550244478 0.0013" size="0.0004534877631 0.002975127411 0.0013" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 5.890486225" />
+      <geom name="skirt_0" type="box" pos="0.01348809512 0 0.0038" size="0.0004880951229 0.002780037089 0.0012" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" />
+      <geom name="skirt_1" type="box" pos="0.01246137502 0.005161670538 0.0038" size="0.0004880951229 0.002780037089 0.0012" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 0.3926990817" />
+      <geom name="skirt_2" type="box" pos="0.009537523527 0.009537523527 0.0038" size="0.0004880951229 0.002780037089 0.0012" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 0.7853981634" />
+      <geom name="skirt_3" type="box" pos="0.005161670538 0.01246137502 0.0038" size="0.0004880951229 0.002780037089 0.0012" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 1.178097245" />
+      <geom name="skirt_4" type="box" pos="8.259076259e-19 0.01348809512 0.0038" size="0.0004880951229 0.002780037089 0.0012" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 1.570796327" />
+      <geom name="skirt_5" type="box" pos="-0.005161670538 0.01246137502 0.0038" size="0.0004880951229 0.002780037089 0.0012" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 1.963495408" />
+      <geom name="skirt_6" type="box" pos="-0.009537523527 0.009537523527 0.0038" size="0.0004880951229 0.002780037089 0.0012" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 2.35619449" />
+      <geom name="skirt_7" type="box" pos="-0.01246137502 0.005161670538 0.0038" size="0.0004880951229 0.002780037089 0.0012" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 2.748893572" />
+      <geom name="skirt_8" type="box" pos="-0.01348809512 1.651815252e-18 0.0038" size="0.0004880951229 0.002780037089 0.0012" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 3.141592654" />
+      <geom name="skirt_9" type="box" pos="-0.01246137502 -0.005161670538 0.0038" size="0.0004880951229 0.002780037089 0.0012" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 3.534291735" />
+      <geom name="skirt_10" type="box" pos="-0.009537523527 -0.009537523527 0.0038" size="0.0004880951229 0.002780037089 0.0012" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 3.926990817" />
+      <geom name="skirt_11" type="box" pos="-0.005161670538 -0.01246137502 0.0038" size="0.0004880951229 0.002780037089 0.0012" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 4.319689899" />
+      <geom name="skirt_12" type="box" pos="-2.477722878e-18 -0.01348809512 0.0038" size="0.0004880951229 0.002780037089 0.0012" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 4.71238898" />
+      <geom name="skirt_13" type="box" pos="0.005161670538 -0.01246137502 0.0038" size="0.0004880951229 0.002780037089 0.0012" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 5.105088062" />
+      <geom name="skirt_14" type="box" pos="0.009537523527 -0.009537523527 0.0038" size="0.0004880951229 0.002780037089 0.0012" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 5.497787144" />
+      <geom name="skirt_15" type="box" pos="0.01246137502 -0.005161670538 0.0038" size="0.0004880951229 0.002780037089 0.0012" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 5.890486225" />
+      <geom name="enamel_visual" type="mesh" mesh="enamel" group="1" contype="0" conaffinity="0" material="enamel" />
+      <geom name="seal_visual" type="mesh" mesh="seal" group="1" contype="0" conaffinity="0" material="seal" />
+    </body>
+  </worldbody>
+</mujoco>

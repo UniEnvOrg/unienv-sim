@@ -1,0 +1,43 @@
+id = "objects/props/toy_brick_0"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+"*" = "model.xml"
+
+[files]
+"model.xml" = "repo:model.xml"
+"resin.obj" = "repo:resin.obj"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Original procedural geometry and finishes by UniEnv, dedicated to the public domain under CC0 1.0."
+author = "UniEnv"
+generator = "scripts/generate_sweep_props.py"
+colliders = "Four hollow side walls and roof boxes, one cylinder per stud and eight tangent boxes per underside clutch tube. Small mould radii omitted."
+friction = "0.4: Hard plastic. UF EML2322L, friction coefficient summary, dry wood: https://web.mae.ufl.edu/designlab/Class%20Projects/Background%20Information/Friction%20coefficients.htm"
+mass_model = "Closed material volumes, including hollows. Aggregate centroid and parallel-axis inertia. Coatings treated as negligible."
+
+[attribution.solids.ABS]
+density_kg_m3 = 1050
+volume_mm3 = 1244.935184
+source = "Plastics International material data sheets, nominal specific gravity; https://www.plasticsintl.com/technical-resources/material-data-sheets"
+
+[metadata]
+description = "Red ABS interlocking brick with 2 × 2 studs and a hollow underside. Body 15.8 × 15.8 × 9.6 mm."
+size_mm = [15.8, 15.8, 11.4]
+name = "Red toy brick"
+noun = "toy brick"
+category = "toy"
+language_annotations = ["the toy brick", "red toy brick", "a 2 by 2 brick", "the studded block"]
+
+[metadata.language_provenance]
+source = "authored"
+basis = "Shape, size, material and colour of the procedural model."

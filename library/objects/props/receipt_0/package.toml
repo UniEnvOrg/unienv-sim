@@ -1,0 +1,44 @@
+id = "objects/props/receipt_0"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+"*" = "model.xml"
+
+[files]
+"model.xml" = "repo:model.xml"
+"print.obj" = "repo:print.obj"
+"print.png" = "repo:print.png"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Original procedural geometry and finishes by UniEnv, dedicated to the public domain under CC0 1.0."
+author = "UniEnv"
+generator = "scripts/generate_sweep_props.py"
+colliders = "Three boxes, centre flat and both ends sloped up. Rigid 0.36 mm paper scrap; collision thickness 1.10 mm grows upward only to reduce tunnelling."
+friction = "0.28: Blau, Appendix: Static and Kinetic Friction, Table 5, copier paper / paper static 0.28 as a cellulose surface proxy; not measured on a desk. ASM Handbook 18."
+mass_model = "Closed material volumes, including hollows. Aggregate centroid and parallel-axis inertia. Coatings treated as negligible."
+
+[attribution.solids.paper]
+density_kg_m3 = 800
+volume_mm3 = 641.779200
+source = "Nominal stock 80 g/m² at 100 µm (800 kg/m³); apparent density by ISO 534 thickness / grammage convention."
+
+[metadata]
+description = "Curled paper receipt with abstract printed marks on a 32 × 56 mm slip."
+size_mm = [32.0, 56.0, 1.78]
+name = "Curled receipt"
+noun = "receipt"
+category = "paper"
+language_annotations = ["the receipt", "curled receipt", "a printed paper scrap", "the white slip"]
+
+[metadata.language_provenance]
+source = "authored"
+basis = "Shape, size, material and colour of the procedural model."

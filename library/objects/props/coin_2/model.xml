@@ -1,0 +1,16 @@
+<mujoco model="coin_2">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <texture name="disc" type="2d" file="disc.png" colorspace="auto" />
+    <material name="disc" roughness="0.445" metallic="0.72" specular="0.5224" shininess="0.5385" texture="disc" rgba="1 1 1 1" />
+    <mesh name="disc" file="disc.obj" />
+  </asset>
+  <worldbody>
+    <body name="base">
+      <freejoint />
+      <inertial mass="0.0097284437974" pos="-2.02542551e-19 -6.958358394e-20 0.0009325963674" fullinertia="4.823020937e-07 4.823020937e-07 9.589665852e-07 1.529632717e-23 -2.39325452e-24 -2.125652525e-25" />
+      <geom name="rim" type="cylinder" pos="0 0 0.001" size="0.014 0.001" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" />
+      <geom name="disc_visual" type="mesh" mesh="disc" group="1" contype="0" conaffinity="0" material="disc" />
+    </body>
+  </worldbody>
+</mujoco>
