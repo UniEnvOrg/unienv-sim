@@ -280,6 +280,22 @@ def test_g7_refuses_custom_parity_even_if_all_measurements_pass(project, stamp):
         project.publish(dry_run=True)
 
 
+def test_g7_refuses_in_memory_recipe_even_if_all_measurements_pass(project):
+    project.author()
+    project.stage()
+    row = next(r for r in project.rows if r["backend"] == "isaaclab-newton")
+    row["evidence"]["transient_oracle"] = {"canonical_sources": [
+        {"part": [], "graft_usd": {}},
+        {"part": [], "recipe": {"<in-memory>": "a" * 64}, "recipe_source": "in_memory"},
+    ]}
+    report, = project.verify()
+    assert report["gates"]["G7"]["status"] == "failed"
+    assert "in-memory recipe" in report["gates"]["G7"]["detail"]
+    with pytest.raises(ValueError, match="gates must pass"):
+        project.publish(dry_run=True)
+    assert not parity.has_release_pass({r["backend"]: dict(r, admissible=True) for r in project.rows})
+
+
 def test_g7_rejects_stamped_envelopes_and_never_reuses_stamped_rows(project):
     path = project.base / "receipt.json"
     write(path, {"reports": project.rows, "options": "custom"})
