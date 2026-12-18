@@ -3,6 +3,8 @@
 from unienv_sim.assets.ir import SCALAR_JOINT_TYPES
 from unienv_sim.scene.parity import ParityRule, ParityRules
 
+from ._render_versions import lab31
+
 
 PHYSICS_RULES = ParityRules("physics", (
     ParityRule("physics.isaac.dynamic_weld.unsupported", "body.dynamic_weld", "refused",
@@ -67,7 +69,10 @@ RENDER_RULES = ParityRules("output", (
     ParityRule("output.isaac.rtx_opacity_mask", "material.alpha_mode", "mapped", "author Preview Surface opacity threshold"),
     ParityRule("output.isaac.rtx_opacity_texture", "material.opacity_texture", "mapped", "sample Preview Surface opacity for alpha testing"),
     ParityRule("output.isaac.rtx_normal_texture", "material.normal_texture", "approximated", "evaluate tangent-space Preview Surface normal mapping"),
-    ParityRule("output.isaac.deformable_warp_material", "deformable.color", "dropped", "retain native Warp fallback shading on triangles"),
+    (ParityRule("output.isaac.deformable_warp_material", "deformable.color", "mapped",
+                "use native Warp per-face display colours") if lab31() else
+     ParityRule("output.isaac.deformable_warp_material", "deformable.color", "dropped",
+                "retain native Warp fallback shading on triangles")),
     ParityRule("output.isaac.deformable_warp_cable_color", "deformable.color", "mapped", "author displayColor on native capsule labels"),
     ParityRule("output.isaac.deformable_warp_opacity", "deformable.opacity", "dropped", "render Warp surfaces as opaque"),
     ParityRule("output.isaac.deformable_warp", "deformable.surface", "mapped", "draw native VBD meshes and capsules in Warp"),

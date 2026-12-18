@@ -1266,6 +1266,8 @@ def test_deformable_cloth_ignores_other_clone_support(isaac_backend, isaac_world
 @pytest.mark.newton
 @pytest.mark.parametrize("kind,depth", [("cloth", 1.), ("volume", .94), ("rod", .980)])
 def test_deformable_warp_rgb_depth(isaac_backend, isaac_world, kind, depth):
+    from importlib.metadata import version
+
     from unienv_sim import (Background, CameraSpec, ClothGrid, DeformableMaterial, DeformableSpec, Intrinsics,
                             Lighting, Pose, Rod, SceneSpec, VolumeGrid)
     from unienv_sim.conformance.scenes import host, initialize
@@ -1295,13 +1297,16 @@ def test_deformable_warp_rgb_depth(isaac_backend, isaac_world, kind, depth):
     assert observed[0, y, 32] >= camera.far
     assert np.max(np.abs(rgb[0, y, x].astype(int) - rgb[0, y, 32])) > 8
     hit = rgb[0, y, x].astype(int)
-    if kind == "rod":
+    colored = kind == "rod" or version("isaaclab") == "3.1.0"
+    if colored:
         assert hit[0] - max(hit[1:]) > 20, hit
     else:
-        assert hit[0] - max(hit[1:]) < 20, hit  # synthetic particle hits have no material
+        assert hit[0] - max(hit[1:]) < 20, hit  # Lab 3.0 has no soft-triangle colour
     rule = "deformable_warp_cable_color" if kind == "rod" else "deformable_warp_material"
     material, = [row for row in world.build_report()["isaac_parity"] if row["rule_id"] == f"output.isaac.{rule}"]
-    assert material["category"] == ("mapped" if kind == "rod" else "dropped")
+    assert material["category"] == ("mapped" if colored else "dropped")
+    if colored and kind != "rod":
+        assert "per-face" in material["detail"]
     if kind == "cloth":
         assert "two-sided shading" in material["detail"]
     assert any(row["rule_id"] == "output.isaac.deformable_warp_opacity" and row["category"] == "dropped"

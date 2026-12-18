@@ -6,6 +6,7 @@ from unienv_sim.world.build_report import DEFORMABLE_RULES, output_id
 from ._contact import REBOUND_NOTE, REBOUND_PROBE
 from ._drives import physical_speed_cap
 from ._parity import PHYSICS_RULES, RENDER_RULES
+from ._render_versions import lab31
 
 
 def report_sections(report):
@@ -272,7 +273,8 @@ def render_decisions(world, rows, variants, sample):
                     if spec.representation == "rod":
                         record("deformable_warp_cable_color", rgb_outputs)
                     else:
-                        detail = "Synthetic soft-triangle hits cannot address native shape colours."
+                        detail = ("Newton reads per-face display colours from Model.tri_color." if lab31() else
+                                  "Synthetic soft-triangle hits cannot address native shape colours.")
                         if spec.representation == "cloth":
                             detail += " Back faces retain the winding normal and may appear dark; use OVRTX for two-sided shading."
                         record("deformable_warp_material", rgb_outputs, detail)
