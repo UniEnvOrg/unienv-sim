@@ -194,8 +194,12 @@ def _loc(prim):
     # Sdf.PrimSpec in usd-core does not expose source line numbers for most
     # layers. Retain the strongest spec's layer identifier when no path exists.
     line = getattr(spec, "lineNumber", None) if spec is not None else None
-    return Location(str(prim.GetPath()) if prim else "/", line,
-                    (layer.realPath or layer.identifier) if layer else None)
+    file = (layer.realPath or layer.identifier) if layer else None
+    if layer and layer.anonymous:
+        # The pseudo-root's strongest spec is usually the session layer.
+        # Keep its diagnostic tag, not the per-open address in the IR.
+        file = re.sub(r"^anon:0x[0-9a-fA-F]+(?=:|$)", "anon", file)
+    return Location(str(prim.GetPath()) if prim else "/", line, file)
 
 
 def _name(prim):

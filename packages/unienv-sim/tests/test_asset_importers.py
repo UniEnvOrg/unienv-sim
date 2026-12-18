@@ -188,6 +188,20 @@ def test_gltf_large_multimaterial_metadata_matches_general_reader(tmp_path, monk
     assert fast.ir.links[0].visuals[0].material is None
 
 
+def test_usd_anonymous_layer_locations_are_stable(tmp_path):
+    pytest.importorskip("pxr")
+    from pxr import Usd
+    from unienv_sim.assets.importers.usd import _loc
+
+    path = tmp_path / "source.usda"
+    path.write_text('#usda 1.0\ndef Xform "Root" {}\n')
+    first, second = Usd.Stage.Open(str(path)), Usd.Stage.Open(str(path))
+    assert first.GetSessionLayer().identifier != second.GetSessionLayer().identifier
+    for stage in (first, second):
+        assert _loc(stage.GetPseudoRoot()).file == "anon:source-session.usda"
+        assert _loc(stage.GetPrimAtPath("/Root")).file == str(path)
+
+
 def test_usd_articulation_units_groups_preview_and_mdl_fallback(tmp_path):
     pytest.importorskip("pxr")
     from pxr import Gf, Sdf, Usd, UsdGeom as G, UsdPhysics as P, UsdShade as S
