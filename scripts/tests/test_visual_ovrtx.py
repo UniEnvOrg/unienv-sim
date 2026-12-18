@@ -182,6 +182,8 @@ def test_leap_contact_pair_fallback_is_scoped_to_exact_recipe_and_refusal():
     leaf = SimpleNamespace(handle=select)
     assembled = SimpleNamespace(composition=SimpleNamespace(parts={'eef_arm': leaf}))
     assert visual.contact_pair_refusal(assembled, '0' * 64) is None
+    right = '620d52b8763d5b5beb67f0661e3a273f1cc3c2185f2b1dd2fbb76e6a666bf5e3'
+    assert visual.contact_pair_refusal(leaf, right)['items'] == [item.to_metadata()]
     assert visual.contact_pair_refusal(assembled, key)['items'] == [item.to_metadata()]
     refusal = SelectionError('unrelated selection error', items=())
     with pytest.raises(SelectionError, match='unrelated selection error'):

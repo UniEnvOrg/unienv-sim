@@ -68,6 +68,14 @@ def test_adding_a_card_keeps_existing_media_pins():
     assert revised['media']['frame'] == previous[0]['media']['frame']
 
 
+def test_leap_right_no_public_preview_is_digest_bound():
+    c = card('robots/parts/eefs/leap_v2_adv_right', version='0.1.0', kind='eef')
+    c.update(tier='nc', digest='620d52b8763d5b5beb67f0661e3a273f1cc3c2185f2b1dd2fbb76e6a666bf5e3')
+    assert 'all 59' in cat.gated_preview_note(c)
+    assert cat.gated_preview_note(dict(c, digest=KEY)) is None
+    assert cat.gated_preview_note(dict(c, published=False)) is None
+
+
 def test_nc_has_public_renders_but_no_private_evidence_or_source_fields():
     c = card('robots/parts/arms/demo', kind='arm')
     c.update(tier='nc', parity={'private': 'report'}, source={'url':'https://example.org/private'},

@@ -33,7 +33,10 @@ def contact_pair_refusal(asset, digest):
         # a family-wide exception. Probe the same leaf native source that
         # fails during loaded part-based Newton spawning.
         asset = asset.composition.parts["eef_arm"]
-    elif digest != "cde1825d12ac81427e17e3fe0c62347f88e3b6df3716209a2accf9c2d4dda5b0":
+    elif digest not in {
+        "cde1825d12ac81427e17e3fe0c62347f88e3b6df3716209a2accf9c2d4dda5b0",  # leap_v2_adv
+        "620d52b8763d5b5beb67f0661e3a273f1cc3c2185f2b1dd2fbb76e6a666bf5e3",  # leap_v2_adv_right
+    }:
         return None
     from unienv_sim.errors import SelectionError
 
