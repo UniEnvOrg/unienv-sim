@@ -59,7 +59,7 @@
     A sphere's 0.34 mm margin reached MJWarp alone and became zero with a
     box in the model. Newton 1.9.0 / MJWarp 4.1.0 retained it in both cases.
     The separate mjc:gap detection distance is not a substitute for margin.
-  checked_with: {newton: '1.6.1, 1.9.0', mujoco-warp: '3.12.0, 4.1.0'}
+  checked_with: {newton: '1.6.1', mujoco-warp: '3.12.0'}
   recheck_when: The supported Lab stack moves past Newton 1.6.1; compare geom_margin with and without a box.
   probe: test_isaac_native_options.py::test_newton_mjwarp_geom_contact_parameters
 - feature: contact.geom_solmix
@@ -70,7 +70,7 @@
     1.9.0 reads the deprecated property but warns and ignores it: MuJoCo 4.1
     removed per-geom solmix. The default for equal-priority contacts there
     is equal weighting. A USD value of 0.7 reached the older solver only.
-  checked_with: {newton: '1.6.1, 1.9.0', mujoco-warp: '3.12.0, 4.1.0'}
+  checked_with: {newton: '1.6.1', mujoco-warp: '3.12.0'}
   recheck_when: Newton changes support for MuJoCo contact mixing or the supported MuJoCo version changes.
   probe: test_isaac_native_options.py::test_newton_mjwarp_geom_contact_parameters
 - feature: contact.rigid_restitution
