@@ -1,0 +1,6205 @@
+#usda 1.0
+(
+    defaultPrim = "RootNode"
+    kilogramsPerUnit = 1
+    metersPerUnit = 1
+    subLayers = [
+        @./simready_usd/sm_utensil_stand_stainlessSteel_c01_01.usda@
+    ]
+    upAxis = "Z"
+)
+
+over "RootNode"
+{
+    over "Geometry"
+    {
+        over "base_01_obj_00"
+        {
+            over "contact_wall0_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_4" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_5" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_6" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_7" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_7" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_7" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_7" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_7" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_7" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_7" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_8" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_8" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_8" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_8" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_8" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_8" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_8" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_9" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_9" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_9" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_9" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_9" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_9" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_9" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_10" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_10" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_10" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_10" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_10" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_10" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_10" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_11" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_11" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_11" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_11" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_11" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_11" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_11" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_12" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_12" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_12" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_12" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_12" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_12" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_12" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_13" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_13" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_13" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_13" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_13" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_13" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_13" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_14" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall15_14" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall23_14" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_14" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall39_14" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_14" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_14" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_15" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_16" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_17" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall15_17" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall23_17" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_17" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall39_17" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_17" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_17" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_18" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_18" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_18" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_18" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_18" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_18" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_18" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_19" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_19" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_19" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_19" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_19" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_19" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_19" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_20" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_20" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_20" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_20" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_20" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_20" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_20" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_21" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_21" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_21" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_21" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_21" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_21" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_21" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_22" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_22" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_22" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_22" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_22" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_22" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_22" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_23" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_23" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_23" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_23" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_23" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_23" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_23" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_24" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_24" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_24" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_24" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_24" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_24" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_24" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_25" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_26" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_27" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_28" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_28" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_28" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_28" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_28" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_28" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_28" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_29" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_29" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_29" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_29" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_29" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_29" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_29" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_30" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_30" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_30" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_30" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_30" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_30" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_30" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_31" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_31" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_31" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_31" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_31" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_31" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_31" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_32" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_32" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_32" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_32" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_32" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_32" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_32" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_33" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_33" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_33" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_33" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_33" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_33" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_33" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_34" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_34" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_34" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_34" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_34" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_34" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_34" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_35" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_35" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_35" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_35" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_35" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_35" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_35" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_36" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_37" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_38" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_39" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_39" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_39" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_39" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_39" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_39" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_39" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_40" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_40" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_40" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_40" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_40" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_40" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_40" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_41" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_41" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_41" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_41" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_41" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_41" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_41" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_42" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_42" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_42" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_42" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_42" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_42" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_42" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_43" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_43" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_43" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_43" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_43" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_43" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_43" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_44" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_44" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_44" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_44" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_44" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_44" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_44" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_45" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_45" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_45" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_45" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_45" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_45" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_45" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_46" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall15_46" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall23_46" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_46" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall39_46" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_46" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_46" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_47" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_48" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_49" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall15_49" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall23_49" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_49" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall39_49" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_49" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_49" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_50" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_50" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_50" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_50" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_50" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_50" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_50" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_51" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_51" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_51" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_51" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_51" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_51" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_51" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_52" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_52" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_52" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_52" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_52" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_52" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_52" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_53" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_53" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_53" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_53" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_53" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_53" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_53" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_54" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_54" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_54" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_54" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_54" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_54" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_54" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_55" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_55" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_55" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_55" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_55" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_55" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_55" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_56" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_56" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_56" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_56" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_56" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_56" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_56" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_57" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_58" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_59" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_60" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_60" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_60" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_60" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_60" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_60" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_60" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_61" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_61" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_61" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_61" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_61" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_61" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_61" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_62" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_62" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_62" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_62" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_62" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_62" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_62" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall0_63" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall16_63" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall24_63" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall31_63" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall40_63" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall48_63" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_wall56_63" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_4" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_5" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_6" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_7" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_8" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_9" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_10" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_11" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_12" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_13" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_14" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_15" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_16" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_17" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_18" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_19" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_20" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_21" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_22" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_23" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_24" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_25" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_26" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_27" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_28" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_29" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_30" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_31" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_32" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_33" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_34" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_35" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_36" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_37" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_38" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_39" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_40" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_41" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_42" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_43" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_44" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_45" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_46" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_47" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_48" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_49" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_50" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_51" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_52" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_53" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_54" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_55" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_56" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_57" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_58" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_59" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_60" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_61" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_62" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_63" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_64" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_65" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_66" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_67" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_68" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_69" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_70" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_71" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_72" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_73" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_74" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_75" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_76" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_77" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_78" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_79" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_80" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_81" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_82" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_83" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_84" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_85" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_86" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_87" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_88" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_89" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_90" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_91" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_92" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_93" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_94" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_95" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_96" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_97" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_98" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_99" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_100" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_101" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_102" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_103" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_104" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_105" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_106" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_107" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_108" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_109" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_110" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_111" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_112" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_113" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_114" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_115" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_116" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_117" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_118" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_119" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_120" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_121" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_122" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_123" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_124" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_125" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_126" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_127" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_128" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_129" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_130" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_131" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_132" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_133" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_134" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_135" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_136" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_137" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_138" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_139" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_140" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_141" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_142" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_143" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_144" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_145" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_146" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_147" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_148" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_149" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_150" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_151" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_152" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_153" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_154" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_155" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_156" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_157" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_158" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_159" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_160" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_161" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_162" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_163" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_164" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_165" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_166" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_167" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_168" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_169" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_170" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_171" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_172" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_173" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_174" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_175" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_176" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_177" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_178" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_179" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_180" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_181" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_182" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_183" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_184" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_185" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_186" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_187" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_188" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_189" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_190" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_191" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_192" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_193" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_194" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_195" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_196" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_197" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_198" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_199" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_200" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_201" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_202" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_203" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_204" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_205" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_206" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_207" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_208" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_209" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_210" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_211" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_212" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_213" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_214" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_215" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_216" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_217" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_218" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_219" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_220" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_221" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_222" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_223" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_224" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_225" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_226" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_227" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_228" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_229" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_230" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_231" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_232" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_233" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_234" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_235" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_236" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_237" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_238" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_239" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_240" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_241" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_242" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_243" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_244" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_245" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_246" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_247" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_248" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_249" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_250" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_251" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_252" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_253" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_254" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_255" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_256" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_257" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_258" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_259" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_260" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_261" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_262" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_263" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_264" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_265" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_266" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_267" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_268" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_269" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_270" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_271" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_272" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_273" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_274" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_275" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_276" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_277" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_278" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_279" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_280" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_281" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_282" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_283" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_284" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_285" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_286" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_287" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_288" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_289" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_290" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_291" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_292" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_293" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_294" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_295" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_296" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_297" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_298" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_299" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_300" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_301" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_302" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_303" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_304" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_305" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_306" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_307" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_308" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_309" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_310" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_311" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_312" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_313" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_314" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_315" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_316" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_317" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_318" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_319" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_320" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_321" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_322" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_323" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_324" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_325" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_326" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_327" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_328" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_329" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_330" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_331" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_332" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_333" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_334" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_335" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_sole_sheet_336" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_0_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_0_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_0_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_0_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_1_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_1_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_1_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_1_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_2_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_2_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_2_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_2_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_3_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_3_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_3_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_3_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_4_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_4_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_4_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_4_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_5_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_5_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_5_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_5_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_6_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_6_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_6_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_6_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_7_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_7_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_7_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_7_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_8_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_8_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_8_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_8_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_9_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_9_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_9_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_9_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_10_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_10_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_10_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_10_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_11_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_11_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_11_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_11_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_12_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_12_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_12_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_12_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_13_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_13_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_13_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_13_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_14_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_14_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_14_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_14_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_15_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_15_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_15_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_15_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_16_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_16_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_16_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_16_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_17_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_17_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_17_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_17_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_18_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_18_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_18_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_18_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_19_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_19_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_19_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_19_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_20_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_20_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_20_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_20_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_21_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_21_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_21_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_21_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_22_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_22_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_22_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_22_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_23_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_23_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_23_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_23_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_24_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_24_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_24_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_24_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_25_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_25_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_25_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_25_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_26_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_26_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_26_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_26_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_27_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_27_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_27_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_27_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_28_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_28_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_28_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_28_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_29_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_29_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_29_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_29_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_30_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_30_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_30_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_30_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_31_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_31_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_31_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_31_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_32_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_32_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_32_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_32_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_33_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_33_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_33_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_33_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_34_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_34_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_34_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_34_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_35_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_35_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_35_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_35_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_36_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_36_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_36_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_36_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_37_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_37_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_37_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_37_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_38_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_38_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_38_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_38_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_39_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_39_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_39_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_39_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_40_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_40_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_40_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_40_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_41_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_41_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_41_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_41_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_42_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_42_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_42_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_42_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_43_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_43_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_43_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_43_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_44_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_44_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_44_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_44_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_45_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_45_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_45_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_45_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_46_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_46_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_46_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_46_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_47_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_47_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_47_2" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_rolled_base_47_3" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_bearing_foot_0_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_bearing_foot_0_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_bearing_foot_1_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_bearing_foot_1_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_bearing_foot_2_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_bearing_foot_2_1" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_bearing_foot_3_0" (
+                active = false
+            )
+            {
+            }
+
+            over "contact_bearing_foot_3_1" (
+                active = false
+            )
+            {
+            }
+
+            def Scope "CollisionPieces" (
+                prepend references = @./collision.usda@</CollisionPieces>
+            )
+            {
+                over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_02" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_03" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_04" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_05" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_06" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_07" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_08" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_09" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_10" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_11" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_12" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_13" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_14" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_15" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_16" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_17" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_18" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_19" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_20" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_21" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_22" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_23" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_24" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_25" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_26" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_27" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_28" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_29" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_30" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_31" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_32" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_33" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_34" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_35" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_36" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_37" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_38" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_39" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_40" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_41" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_42" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_43" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_44" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_45" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_46" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_47" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_48" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_49" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_50" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_51" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_52" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_53" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_54" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_55" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_56" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_57" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_58" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_59" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_60" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_61" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_62" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_63" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_64" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_65" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_66" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_67" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_68" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_69" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_70" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_71" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_72" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_73" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_74" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_75" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_76" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_77" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_78" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_79" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_80" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_81" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_82" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_83" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_84" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_85" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_86" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_87" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_88" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_89" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_90" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_91" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_92" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_93" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_94" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_95" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_96" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_97" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_98" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_99" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_100" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_101" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_102" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_103" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_104" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_105" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_106" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_107" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_108" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_109" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_110" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_111" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_112" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_113" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_114" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_115" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_116" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_117" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_118" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_119" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+
+                over "hull_120" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_stand_stainlessSteel_c01>
+                }
+            }
+        }
+    }
+}

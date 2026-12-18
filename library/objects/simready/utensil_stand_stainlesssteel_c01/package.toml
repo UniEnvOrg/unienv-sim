@@ -1,0 +1,72 @@
+id = "objects/simready/utensil_stand_stainlesssteel_c01"
+version = "0.1.0"
+kind = "object"
+
+[metadata]
+noun = "utensil holder"
+noun_aliases = ["utensil stand", "utensil crock"]
+language_annotations = ["utensil holder", "cylindrical stainless steel utensil holder", "open metal cylinder with rows of horizontal slots around its sides"]
+description = "Open-top collision shell approximates the perforated stand. The slots are visual only."
+
+[sources]
+"*" = "asset.usda"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "upstream USD datum"
+reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+
+[[external]]
+name = "source"
+url = "hf://datasets/nvidia/simready-assets"
+rev = "dd1221ce6cb796f5a62dc6534bf9e902c995bfb2"
+path = "utensil_stand_stainlessSteel_c01"
+include = [
+  ".metadata/LICENSE.txt",
+  "simready_usd/Textures/t_utensil_stand_stainlessSteel_c01_alb.png",
+  "simready_usd/Textures/t_utensil_stand_stainlessSteel_c01_nor.png",
+  "simready_usd/Textures/t_utensil_stand_stainlessSteel_c01_orm.png",
+  "simready_usd/payloads/Physics/physics.usda",
+  "simready_usd/payloads/base.usda",
+  "simready_usd/payloads/geometries.usd",
+  "simready_usd/payloads/instances.usda",
+  "simready_usd/payloads/instances_mujoco.usda",
+  "simready_usd/payloads/instances_newton.usda",
+  "simready_usd/payloads/instances_physx.usda",
+  "simready_usd/payloads/materials.usda",
+  "simready_usd/payloads/materials/OmniPBR.mdl",
+  "simready_usd/payloads/materials/OmniPBRBase.mdl",
+  "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl",
+  "simready_usd/runnables/physics/mujoco.usd",
+  "simready_usd/runnables/physics/newton.usd",
+  "simready_usd/runnables/physics/physx.usd",
+  "simready_usd/sm_utensil_stand_stainlessSteel_c01_01.usda",
+]
+
+[files]
+"asset.usda" = "repo:asset.usda"
+"collision.usda" = "repo:collision.usda"
+
+[licenses]
+"**/*.mdl" = "BSD-3-Clause"
+"**" = "CC-BY-4.0"
+
+[attribution]
+modified = ["asset.usda", "collision.usda"]
+text = "utensil_stand_stainlessSteel_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv replaced the collision guides with an open-top shell and base. Original visuals and rigid-body mass properties are unchanged."
+source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_stand_stainlessSteel_c01"
+original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_stand_stainlessSteel_c01"
+license_url = "https://creativecommons.org/licenses/by/4.0/"
+notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl", "simready_usd/payloads/materials/OmniPBRBase.mdl", "simready_usd/payloads/materials/OmniPBR_ClearCoat.mdl"]
+
+[attribution.physics]
+author = "UniEnv"
+mass_kg = 0.10611271113157272
+mass_basis = "Source body mass, centre of mass and inertia retained."
+collision = "Approximation: replaced 889 enabled guide proxies with 121 convex pieces measured from the visual mesh. Open top; 24 sectors around the wall (54.7 mm inner and 55 mm outer radii, 0.30 mm thick; chord error at most 0.48 mm), rounded heel in three bands, rolled lip (53.5 mm inner radius), and one bottom plate. Overall z = 0.214 to 136 mm. Side and drain holes filled, support feet included in the plate. Source steel contact material retained."
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-18"
+basis = "Open metal cylinder with rows of horizontal slots around its sides."
