@@ -6,7 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
-- **Robot finishes:** Kinova Gen3 7-DoF and its A50 adapter `0.1.2`, and UR5e `0.3.2`, update visual materials and detailing without changing collision geometry, mass, control or frames. Procgen stations pin the new arm versions.
+- **Robot finishes:** Visual-only patch releases: Kinova Gen3 7-DoF and its A50 adapter `0.1.2`, UR5e `0.3.2`, KUKA iiwa 14 `0.2.2`, UFACTORY xArm7 `0.1.2` and Unitree R1-A7-D `0.1.2` update shell, joint and metal finishes. The R1 + Dex3 assembly `0.1.2` pins the new body and keeps the existing hands. Collision geometry, dynamics and frames are unchanged. Procgen stations pin the new arm versions.
 - **Robot catalogue:** Shorter names and descriptions for 11 arm, mount, camera and assembly packages. The robot guides now cover control cycles, tooling, collider changes and camera datums. Patch releases update the package pins without changing geometry or physics.
 - **Asset packages:** Objects and fixtures can reference a published design by exact version and digest. Aliases reuse its model and stills, optionally resize it uniformly, and can specify a listing mass for movable objects.
 - **MJWarp:** Automatically budget rigid contact and constraint buffers even in small scenes. The `overflow` adapter option defaults to `"native"` (device prints, no adapter checks at reset, reload or close). Opt into `"raise"` or `"warn"` for boundary checks, or `"ignore"` to silence overflow notifications.
