@@ -396,3 +396,32 @@ def test_declared_native_solver_receives_clipped_gripper_command():
         np.testing.assert_allclose(world.state()["arm"][f.JOINT_POS][0, -1], .08)
     finally:
         env.close()
+
+
+@pytest.fixture
+def lifted_arm():
+    return AssetIR("lifted", "root", tuple(Link(name) for name in ("root", "one", "two", "tcp")),
+                   (Joint("stage1", "prismatic", "root", "one", axis=(0, 0, 1)),
+                    Joint("stage2", "prismatic", "one", "two", axis=(0, 0, 1)),
+                    Joint("arm", "prismatic", "two", "tcp", axis=(1, 0, 0))),
+                   couplings=(JointCoupling("stage2", "stage1"),))
+
+
+def test_ik_frozen_coupled_ancestors_use_live_positions(lifted_arm):
+    from unienv_sim.controllers.ik_model import IKModel
+
+    model = IKModel(lifted_arm, ["tcp"], ["arm"])
+    fixed = np.array([[0., 0., 0.], [.21, .21, 0.]])
+    np.testing.assert_allclose(model.frozen_poses(fixed)[..., 2], fixed[:, :2])
+    target = np.array([[[.3, 0., 0., 1., 0., 0., 0.]], [[.3, 0., .42, 1., 0., 0., 0.]]])
+    pos, rot = model.errors(target, np.full((2, 1), .3), fixed)
+    np.testing.assert_allclose(pos, 0., atol=1e-7)
+    np.testing.assert_allclose(rot, 0., atol=1e-7)
+
+
+@pytest.mark.parametrize("controlled", ["stage1", "stage2"])
+def test_ik_cannot_control_either_coupled_joint(lifted_arm, controlled):
+    from unienv_sim.controllers.ik_model import IKModel
+
+    with pytest.raises(ValueError, match="couplings"):
+        IKModel(lifted_arm, ["tcp"], [controlled, "arm"])

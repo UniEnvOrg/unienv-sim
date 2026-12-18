@@ -69,7 +69,9 @@ class IKModel:
         scalar = {j.name for j in chain if j.type in SCALAR_JOINT_TYPES}
         if not joints or len(set(joints)) != len(joints) or not set(joints) <= scalar:
             raise ValueError("IK joints must be distinct scalar movable ancestors of the target links")
-        if any(c.follower in moving or c.leader in joints for c in ir.couplings):
+        # Frozen coupled ancestors (e.g. two linked lift slides) contribute
+        # live FK, not optimization variables. Never vary either endpoint.
+        if any(c.follower in joints or c.leader in joints for c in ir.couplings):
             raise ValueError("Portable IK does not enforce joint couplings on controlled paths")
         for loop in ir.loop_closures:
             a, _, _ = link_paths(ir, (loop.link_a,))
