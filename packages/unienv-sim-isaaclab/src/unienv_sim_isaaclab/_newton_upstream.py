@@ -59,8 +59,10 @@ def loaded_soft_equalities(world, entity):
     from unienv_sim.assets._loaded_model import array, realization_evidence
     from unienv_sim.assets._probe_configurations import ProbeUnavailable
     from unienv_sim.assets._soft_equality_probe import (
+        SourceChanged,
         _FIELDS,
         _signature,
+        allows_signature_fallback,
         checked_referenced_usd,
         needs_graft_proof,
     )
@@ -112,7 +114,13 @@ def loaded_soft_equalities(world, entity):
         # manager clock only on integration, after the equality probe starts.
         packet['initial_solver_dt'] = sim.physics_manager.get_solver_dt()
     if handle.composition and not handle.supplied and needs_graft_proof(handle._asset):
-        packet['graft_usd'] = _graft_usd(handle, world._composed_usd.get(id(handle)))
+        try:
+            packet['graft_usd'] = _graft_usd(handle, world._composed_usd.get(id(handle)))
+        except SourceChanged:
+            raise
+        except ProbeUnavailable:
+            if not packet['checked_referenced_usd'] or not allows_signature_fallback(handle._asset):
+                raise
     return packet
 
 
