@@ -10814,6 +10814,20 @@ and a change in compiled batch width are separate from bitwise comparisons of th
 <a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>True
 </code></pre></div>
 <p>The elbow of this arm starts at 0.15 rad, the MJCF joint's reference position. MuJoCo fills <code>body_pose</code> (its <code>body_pose_in_state</code> capability); the reference backend does not, and the rule ignores the optional field in both directions. <a href="../../guides/recording/">Recording and Replay</a> uses the same rule to replay a MuJoCo recording on another backend.</p>
+<p>MuJoCo (CPU), MJWarp, MJX, and the Isaac Lab adapters (Newton, Kit and OvPhysX)
+include <code>body_pose</code> for ordinary rigid bodies and articulations. Isaac copies
+Lab's public link poses into the snapshot in canonical link order, relative to
+the environment origin, with wxyz quaternions. A saved snapshot does not follow
+later writes. As with other derived fields, <code>write_state</code> ignores supplied poses
+for individual links; edit <code>root_pose</code> and <code>joint_pos</code> instead.</p>
+<p>Native float32 poses need not be bit-identical to portable forward kinematics
+(FK). For example, on a dual Marvin + Shadow rig, the maximum measured Newton
+component differences were about 0.7 µm in position and 8.4 × 10⁻⁷ in quaternion
+coordinates. These are measurements, not error bounds. When <code>body_pose</code> is
+absent (e.g. an Isaac weld collapsed into a single body), <code>LinkPoseNode</code> uses
+only the requested FK paths. Generic nodes for one entity share that computation
+for the same snapshot within an environment step. <code>world.body_poses(entity, state)</code>
+still returns the full table for the supplied snapshot.</p>
 <p>Deformable mesh state uses world-space <code>vertex_pos</code> and <code>vertex_vel</code> of shape <code>(N, V, 3)</code>.
 Particle systems use <code>pos</code> and <code>vel</code> of shape <code>(N, P, 3)</code> and an <code>active</code> mask of shape <code>(N, P)</code>.
 <code>P</code> is the fixed capacity; inactive entries must not be compacted. State compatibility checks the canonical
