@@ -2,6 +2,7 @@
 
 import math
 from functools import lru_cache, partial
+from hashlib import sha256
 from types import MappingProxyType
 
 import numpy as np
@@ -411,8 +412,14 @@ class IsaacWorld(SimWorld, Renderer):
 
             key = id(handle)
             if key not in self._composed_usd:
-                self._composed_usd[key] = composed_stage(handle, consumer=self.backend_name, newton=self.uses_newton)
-            resolved = self._composed_usd[key]  # Own the anonymous layer for the lifetime of its references.
+                resolved = composed_stage(handle, consumer=self.backend_name, newton=self.uses_newton)
+                # Anonymous opinions cannot be checked against disk during G7.
+                root = resolved[1].GetRootLayer()
+                pin = None
+                if self.uses_newton and root.anonymous and (ir.couplings or ir.loop_closures):
+                    pin = sha256(root.ExportToString().encode()).hexdigest()
+                self._composed_usd[key] = resolved, pin
+            resolved, _ = self._composed_usd[key]  # Own the anonymous layer for the lifetime of its references.
         links, joints, mapped_restitution, mapped_groups, empty_frames, collider_paths, sdf_paths, limit_count = spawn_physics(
             self._sim.stage, path, handle, poses[0], fixed, newton=self.uses_newton,
             isolate_clones=(self.batch_size > 1 and self.uses_ovphysx) or (batched_kit and bool(self.scene.deformables)),

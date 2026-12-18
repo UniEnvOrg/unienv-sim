@@ -112,6 +112,23 @@ preload, independently of the command response. The hard-tangent prediction
 remains a diagnostic. This path does not certify a different collision source
 and does not change the 100 ms check or the tolerances.
 
+For a nested MJCF recipe or one with position-gain overrides, Newton G7 can
+use either a checked anonymous assembly of generated part USDs or one generated
+USD for the whole graft. It requires a strict, unreplayed realization without
+aliases or alternate sources. The probe checks the anonymous layer against its
+build-time hash, matches the loaded layers to the selected exports, compares
+them with disk and rechecks their hashes after compiling the reference. Each
+USD export must be self-contained. Each recipe must pin its parts by digest or
+by the verifier's rewritten manifest paths; the probe checks the recipe hashes,
+mounts and overrides recursively.
+
+The independent solve applies only static `kp`/`kd` patches to existing scalar
+position drives, inside out and in joint units (accounting for gear squared).
+It checks the effective gains, directed equality pairs, active states and tuning.
+Missing proof or unsupported edits leave the transient `incomplete`, not a
+hard-tangent pass; changed pinned inputs or mismatched equalities fail. Direct,
+unpatched part references retain their separate equality-signature check.
+
 Otherwise, the hard-tangent one-step check assumes ideal constraints. A
 mismatch remains a failure unless a matched native control reproduces it and
 isolates an integration or equality realization difference. Such a transient

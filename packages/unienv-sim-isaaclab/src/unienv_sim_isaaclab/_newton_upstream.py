@@ -4,6 +4,52 @@ from importlib.metadata import version
 import warp as wp
 
 
+def _graft_usd(handle, retained):
+    """Inspect the stage retained from spawn, not a new export of the requested recipe."""
+    from hashlib import sha256
+    from pathlib import Path
+
+    from pxr import Sdf, Tf
+    from unienv_sim.assets._probe_configurations import ProbeUnavailable
+    from unienv_sim.assets._soft_equality_probe import SourceChanged
+    from unienv_sim.assets.ir import file_hash
+
+    if retained is None:
+        raise ProbeUnavailable('Newton graft has no retained USD stage')
+    (source, stage, _), root_pin = retained
+    root, session = stage.GetRootLayer(), stage.GetSessionLayer()
+    if root.identifier != source or not session.empty:
+        raise ProbeUnavailable('Newton graft needs an unmodified USD source and empty session')
+    exports = handle.composition.parts if root.anonymous else {'': handle}
+    paths = {}
+    for name, part in exports.items():
+        selection = part.provenance
+        if not selection or not selection.resolved_path:
+            raise ProbeUnavailable('Newton graft USD export has no source path')
+        paths[name] = str(selection.resolved_path.resolve())
+    layers = set(stage.GetUsedLayers()) - {session}
+    if root.anonymous:
+        if not root_pin:
+            raise ProbeUnavailable('Newton graft has no checked anonymous layer pin')
+        if sha256(root.ExportToString().encode()).hexdigest() != root_pin:
+            raise SourceChanged('Newton graft anonymous USD opinions changed after realization')
+        layers.discard(root)
+    if {layer.realPath for layer in layers} != set(paths.values()):
+        raise ProbeUnavailable('Newton graft uses additional or different USD layers')
+    digests = {}
+    for layer in layers:
+        path = layer.realPath
+        try:
+            digests[path] = file_hash(Path(path))
+            disk = Sdf.Layer.OpenAsAnonymous(path)  # bypass the USD layer registry
+        except (FileNotFoundError, Tf.ErrorException) as exc:
+            raise SourceChanged('loaded Newton graft USD layer missing or unreadable') from exc
+        if layer.dirty or not disk or disk.ExportToString() != layer.ExportToString():
+            raise SourceChanged('loaded Newton graft USD layer differs from disk')
+    return {'files': {name: digests[path] for name, path in paths.items()},
+            'anonymous_root_sha256': root_pin}
+
+
 def loaded_soft_equalities(world, entity):
     """Read the actual SolverMuJoCo options and equality rows for isolated G7."""
     from dataclasses import fields
@@ -16,6 +62,7 @@ def loaded_soft_equalities(world, entity):
         _FIELDS,
         _signature,
         checked_referenced_usd,
+        needs_graft_proof,
     )
 
     sim = world.native
@@ -57,9 +104,12 @@ def loaded_soft_equalities(world, entity):
         options[key] = array(value)[0].tolist() if hasattr(value, 'numpy') else array(value).tolist()
     handle = world.physics_assets[entity]
     realization = realization_evidence(handle)
-    return {'solver': family, 'mujoco_version': mj.__version__, 'scene_options': options,
-            'fixed': bind.fixed, 'scale': world.built_asset_scales.get(entity, 1.), 'equalities': equalities,
-            'realization': realization, 'checked_referenced_usd': checked_referenced_usd(handle, realization)}
+    packet = {'solver': family, 'mujoco_version': mj.__version__, 'scene_options': options,
+              'fixed': bind.fixed, 'scale': world.built_asset_scales.get(entity, 1.), 'equalities': equalities,
+              'realization': realization, 'checked_referenced_usd': checked_referenced_usd(handle, realization)}
+    if handle.composition and not handle.supplied and needs_graft_proof(handle._asset):
+        packet['graft_usd'] = _graft_usd(handle, world._composed_usd.get(id(handle)))
+    return packet
 
 
 def checkpoint_solver_arrays(manager, rows):
