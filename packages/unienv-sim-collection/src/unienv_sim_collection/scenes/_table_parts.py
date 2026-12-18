@@ -61,7 +61,7 @@ def _batch(label, finish, phase, tint=None):
     return Mesh(label, material, tile, phase, key == 'walnut_veneer')
 
 
-def _strips(width, top, end_grain, batches):
+def _strips(width, top, end_grain, batches, *, maple):
     """Edge-grain block: five timber tones, irregular stave widths and flush glue lines."""
     def tone(mesh, index, rgb):
         name = f'{mesh.name}_{index}'
@@ -72,7 +72,9 @@ def _strips(width, top, end_grain, batches):
         return result
 
     tones = [(top, end_grain)]
-    for i, rgb in enumerate(((.90, .84, .79), (.95, .91, .88), (.84, .76, .68), (.97, .94, .88))):
+    stains = ((.83, .74, .65), (.95, .91, .88), (.71, .58, .44), (.97, .94, .86)) if maple else (
+        (.90, .84, .79), (.95, .91, .88), (.84, .76, .68), (.97, .94, .88))
+    for i, rgb in enumerate(stains):
         tones.append((tone(top, i, rgb), tone(end_grain, i, rgb)))
     glue = tone(top, 'glue', (.63, .55, .49))
     count = round(width / .036)
@@ -265,7 +267,12 @@ def table_link(recipe):
     species = recipe.finish
     if species == 'butcher_block':
         species = 'maple' if recipe.archetype == 'workbench' else 'walnut'
-    top = _batch('top', recipe.top_material or species, recipe.uv_offset)
+    # A warm oil finish on workbench maple and a honey stain on office oak.
+    tint = None if recipe.top_material else {
+        ('workbench', 'maple'): (.94, .80, .61),
+        ('office_desk', 'oak'): (.98, .98, .84),
+    }.get((recipe.archetype, species))
+    top = _batch('top', recipe.top_material or species, recipe.uv_offset, tint)
     frame = _frame(recipe, top)
     edge = top
     if recipe.edge_material is not None:
@@ -280,11 +287,12 @@ def table_link(recipe):
     boxes = [CollisionGeom('top', Box(size), Pose(center))]
     end_grain, strips = None, ()
     if species in ('maple', 'oak', 'walnut') and not (recipe.top_material or recipe.edge_material):
-        tint = (.44, .32, .29) if species == 'walnut' else (.96, .96, .97)
+        if tint is None:
+            tint = (.44, .32, .29) if species == 'walnut' else (.96, .96, .97)
         end_grain = _batch('end_grain', 'wood_end_grain', recipe.uv_offset, tint)
         batches.append(end_grain)
         if recipe.finish == 'butcher_block':
-            strips = _strips(min(w, d), top, end_grain, batches)
+            strips = _strips(min(w, d), top, end_grain, batches, maple=species == 'maple')
     top.block(center, size, recipe.edge_radius, edge=edge, rounded=recipe.edge_profile == 'round',
               end_grain=end_grain, strips=strips)
     _legs(recipe, frame, pads, metal, boxes, x, y, z)
