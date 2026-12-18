@@ -47,6 +47,7 @@ class ArmControl:
     reference_speed: float | None = None
     flange: str | None = None
     flange_excludes: tuple[str, ...] = ()
+    a50_adapter: str | None = None
 
 
 @dataclass(frozen=True)
@@ -68,7 +69,9 @@ ARMS: Mapping[str, ArmControl] = {
                                        # Capsule reaches the seat; visual ends 46.85 mm short.
                                        flange_excludes=("wrist_2_link",)),
     "ufactory_xarm7": ArmControl(tuple(f"joint{i}" for i in range(1, 8)), reference_speed=.4, flange="iso9409_a50"),
-    "kinova_gen3_7dof": ArmControl(tuple(f"joint_{i}" for i in range(1, 8)), reference_speed=.4),
+    "kinova_gen3_7dof": ArmControl(tuple(f"joint_{i}" for i in range(1, 8)), reference_speed=.4,
+                                    flange="kinova_gen3",
+                                    a50_adapter="robots/parts/mounts/kinova_gen3_a50_adapter@^0.1"),
     "kuka_iiwa_14": ArmControl(tuple(f"joint{i}" for i in range(1, 8)), reference_speed=.4, flange="iso9409_a50"),
     # The short IDs are still used by immutable published recipes created before the rename.
     **{f"{prefix}_{side}": ArmControl(tuple(f"Joint{i}_{side[0].upper()}" for i in range(1, 8)), reference_speed=.2)

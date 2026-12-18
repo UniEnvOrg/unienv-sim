@@ -17,6 +17,7 @@ from unienv_sim.controllers import EEFPoseController, PortableIK
 from unienv_sim.plugins import BackendSpec, registry
 from unienv_sim.scene import PhysicsSpec
 from unienv_sim.state import fields
+from unienv_sim_collection import embodiments
 from unienv_sim_collection.embodiments import (
     EEFS,
     ArmControl,
@@ -91,6 +92,47 @@ def part(tmp_path):
     return part
 
 
+_GEN3_ADAPTER = "robots/parts/mounts/kinova_gen3_a50_adapter@^0.1"
+
+
+@pytest.fixture
+def gen3_adapter(part, monkeypatch):
+    # Exercise the authored plate frames without requiring a published package.
+    path = Path(__file__).resolve().parents[3] / "library" / _GEN3_ADAPTER.split("@")[0]
+    spec = tomllib.loads((path / "package.toml").read_text())
+    plate = part(path.name, "mount", '<mujoco><worldbody><body name="plate"/></worldbody></mujoco>',
+                 spec["interface"]["frames"])
+
+    def load(selector):
+        assert selector == _GEN3_ADAPTER
+        return plate
+
+    monkeypatch.setattr(embodiments, "_load_package", load)
+    return plate
+
+
+def test_gen3_a50_plain_eef_and_native_bypass(part, gen3_adapter, monkeypatch):
+    arm = part("kinova_gen3_7dof", "arm", '<mujoco><worldbody><body name="wrist"/></worldbody></mujoco>',
+               {"flange": {"link": "wrist"}})
+    monkeypatch.setitem(EEFS, "box", EefControl())
+    hand = part("box", "eef", '<mujoco><worldbody><body name="box"/></worldbody></mujoco>',
+                {"mount": {"link": "box"}, "tcp": {"link": "box"}})
+    asset = assemble(arm, hand).asset
+    plate, eef = asset.composition.mounts
+    assert (plate.parent, plate.at, plate.pose) == ("body", "flange", Pose())
+    assert (eef.parent, eef.at, eef.pose) == (plate.child, "child", Pose())
+    assert gen3_adapter.interface.frames["parent"].origin == Pose()
+    child = gen3_adapter.interface.frames["child"].origin
+    assert child.position == (0, 0, .030)
+    np.testing.assert_allclose(child.quat, (np.cos(3 * np.pi / 8), 0, 0, np.sin(3 * np.pi / 8)))
+    pairs = asset.ir.collision_filter.exclude_pairs
+    assert ("a_plate", "wrist") in pairs and ("a_plate", "g_box") in pairs
+    pose = Pose((0, .01, .02))
+    native = assemble(arm, hand, eef_poses={"arm": pose}).asset.composition
+    assert native.mounts == (Mount("eef_arm", "body", "flange", pose, "g_"),)
+    assert set(native.parts) == {"body", "eef_arm"}
+
+
 def test_a50_seats_match_fr3_recipes():
     library = Path(__file__).resolve().parents[3] / "library/robots/assembled"
     # No downloads: check the authored mount and actuator values, not the mesh assets.
@@ -114,21 +156,27 @@ def test_a50_seats_match_fr3_recipes():
 
 @pytest.mark.parametrize("name", ["fr3", "panda", "universal_robots_ur5e", "ufactory_xarm7", "kuka_iiwa_14",
                                   "kinova_gen3_7dof", "marvin_ccs_696_left", "marvin_ccs_696_right"])
-def test_default_seat_and_explicit_identity(part, name):
+def test_default_seat_and_explicit_identity(part, name, gen3_adapter):
     body = part(name, "arm", '<mujoco><worldbody><body name="wrist_2_link"><body name="tool"/>'
                 '</body></worldbody></mujoco>', {"flange": {"link": "tool"}})
     jaw = part("robotiq_2f85", "eef", '<mujoco><worldbody><body name="base_mount"><body name="base"/>'
                '</body></worldbody></mujoco>', {"mount": {"link": "base_mount"}, "tcp": {"link": "base"}})
     support = part("stand", "base", '<mujoco><worldbody><body name="post"/></worldbody></mujoco>',
                    {"mount": {"link": "post"}})
-    seated = assemble(body, jaw, mount=support).asset.composition.mounts[-1]
-    if name.startswith(("kinova", "marvin")):
+    recipe = assemble(body, jaw, mount=support).asset.composition
+    seated = recipe.mounts[-1]
+    if name == "kinova_gen3_7dof":
+        assert recipe.mounts[1].exclude == (("b_tool", "a_plate"),)
+        assert (seated.parent, seated.at) == ("adapter", "child")
+        assert seated.pose == EEF_SEATS["robotiq_2f85"].pose
+        assert seated.exclude == (("a_plate", "g_base_mount"), ("a_plate", "g_base"))
+    elif name.startswith("marvin"):
         assert seated.pose == Pose() and not seated.exclude
     else:
         assert seated.pose == Pose((0, 0, .007), (.38268343236508984, 0, 0, .9238795325112867))
         links = ("b_tool", "b_wrist_2_link") if name == "universal_robots_ur5e" else ("b_tool",)
         assert seated.exclude == tuple((link, g) for link in links for g in ("g_base_mount", "g_base"))
-    explicit = assemble(body, jaw, eef_poses={"arm": Pose()}).asset.composition.mounts[0]
+    explicit, = assemble(body, jaw, eef_poses={"arm": Pose()}).asset.composition.mounts
     assert explicit.pose == Pose()
     assert explicit.exclude == ((("wrist_2_link", "g_base_mount"),) if name == "universal_robots_ur5e" else ())
 
@@ -173,9 +221,10 @@ def test_dex3_seat_overrides_and_proxy_exclusion_are_side_local(part):
 
 
 @pytest.mark.parametrize("eef", ["allegro_right", "aloha_gripper", "leap_v1_right", "umi_gripper"])
-def test_a50_requires_adapter_or_explicit_pose(part, eef):
+@pytest.mark.parametrize("arm", ["fr3", "kinova_gen3_7dof"])
+def test_a50_requires_adapter_or_explicit_pose(part, eef, arm):
     model = '<mujoco><worldbody><body name="link"/></worldbody></mujoco>'
-    body = part("fr3", "arm", model, {"flange": {"link": "link"}})
+    body = part(arm, "arm", model, {"flange": {"link": "link"}})
     hand = part(eef, "eef", model, {"mount": {"link": "link"}, "tcp": {"link": "link"}})
     with pytest.raises(ValueError, match=rf"{A50_ADAPTERS[eef]}.*fr3__{eef}.*eef_poses"):
         assemble(body, hand)
@@ -192,7 +241,7 @@ def test_a50_requires_adapter_or_explicit_pose(part, eef):
     ("kinova_gen3_7dof", tuple(f"joint_{i}" for i in range(1, 8))),
     ("kuka_iiwa_14", tuple(f"joint{i}" for i in range(1, 8))),
 ])
-def test_bare_and_franka_hand_profiles(part, name, joints):
+def test_bare_and_franka_hand_profiles(part, name, joints, gen3_adapter):
     n = len(joints)
     home = " ".join(str(i / 10) for i in range(n))
     chain = ''.join(f'<body name="link{i}"><joint name="{j}" range="-2 2"/>'
@@ -206,8 +255,10 @@ def test_bare_and_franka_hand_profiles(part, name, joints):
                {"flange": {"link": f"link{n}"}})
     bare = Asset.compose(Composition("body", {"body": arm}, (), interface=arm.interface), name=name)
     profile = Embodiment.from_assembled(bare)
-    control = ArmControl(joints, reference_speed=.4, flange=None if name == "kinova_gen3_7dof" else "iso9409_a50",
-                         flange_excludes=("wrist_2_link",) if name == "universal_robots_ur5e" else ())
+    gen3 = name == "kinova_gen3_7dof"
+    control = ArmControl(joints, reference_speed=.4, flange="kinova_gen3" if gen3 else "iso9409_a50",
+                         flange_excludes=("wrist_2_link",) if name == "universal_robots_ur5e" else (),
+                         a50_adapter=_GEN3_ADAPTER if gen3 else None)
     assert profile.arms == {"arm": control}
     assert profile.frames == {"arm": "flange"}
     assert not profile.eefs

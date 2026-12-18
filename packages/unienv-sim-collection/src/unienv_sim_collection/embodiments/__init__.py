@@ -333,11 +333,14 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
     ISO 9409 A50 arms (including FR3 and Panda) now seat known EEFs as in
     their packaged FR3 recipes rather than assuming an identity transform.
     This includes the seat's exclusions and actuator overrides, but not
-    recipe keyframes. An explicit ``eef_poses`` entry bypasses all seat
-    defaults for its side. Arm-level flange exclusions still apply to the
-    EEF mount link, even for explicit or unseated placements. Adapter EEFs
-    require a recipe or explicit placement on these arms. Other pairings
-    still default to identity.
+    recipe keyframes. Gen3 inserts the 30 mm Kinova-to-A50 adapter and
+    applies the same rules at its child frame: use the known seat, otherwise
+    identity. EEFs requiring a further A50 adapter raise on all these arms.
+
+    An explicit ``eef_poses`` entry is relative to the native flange and
+    bypasses all seat defaults for its side, including the Gen3 adapter.
+    Arm-level flange exclusions still apply to the EEF mount link, even for
+    explicit or unseated placements. Other pairings default to identity.
     """
     body = _load(body)
     interface = body.interface
@@ -378,28 +381,41 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
             raise ValueError(f"{hand.name!r} is not an EEF part")
         key = f"eef_{side}"
         prefix = "g_" if side == "arm" else f"{side}_g_"
-        parts[key] = hand
+        parent = "body"
         pose = placements.get(side, Pose())
         exclude = ()
         seat = None
-        if side not in placements and arm and arm.flange == "iso9409_a50":
+        if side not in placements and arm and (arm.flange == "iso9409_a50" or arm.a50_adapter):
             eef = _identity(hand)
-            if adapter := A50_ADAPTERS.get(eef):
-                raise ValueError(f"{eef} requires {adapter} on an A50 flange; use the fr3__{eef} recipe "
+            if required := A50_ADAPTERS.get(eef):
+                raise ValueError(f"{eef} requires {required} on an A50 flange; use the fr3__{eef} recipe "
                                  f"or supply an explicit eef_poses entry for {side!r}")
+            flange = body_prefix + interface.frames[at].link
+            links = ()
+            if arm.a50_adapter:
+                adapter = _load_package(arm.a50_adapter)
+                parent = "adapter" if side == "arm" else f"adapter_{side}"
+                parts[parent] = adapter
+                adapter_prefix = "a_" if side == "arm" else f"{side}_a_"
+                # The adapter's IR root may be world, not the physical plate.
+                plate = adapter_prefix + adapter.interface.frames["parent"].link
+                mounts.append(Mount(parent, "body", at, prefix=adapter_prefix, exclude=((flange, plate),)))
+                at = "child"
+                flange = adapter_prefix + adapter.interface.frames[at].link
+                links = (hand.interface.frames["mount"].link,)
             if seat := EEF_SEATS.get(eef):
                 pose = seat.pose
                 drives.update({prefix + j: replace(row) for j, row in seat.overrides.items()})
-                # Composition already excludes the IR root against the flange.
-                extra = A50_EXTRA_EXCLUDES.get((arm_id, eef), ())
-                flange = body_prefix + interface.frames[at].link
-                exclude = tuple((flange, prefix + link) for link in (*seat.exclude, *extra) if link != hand.ir.root)
+                links += seat.exclude + A50_EXTRA_EXCLUDES.get((arm_id, eef), ())
+            # Composition already excludes the IR root against the flange.
+            exclude = tuple((flange, prefix + link) for link in dict.fromkeys(links) if link != hand.ir.root)
         if arm and arm.flange_excludes:
             links = seat.exclude if seat else ()
             mounted = dict.fromkeys((hand.interface.frames["mount"].link, *links))
-            exclude += tuple((body_prefix + parent, prefix + link)
-                             for parent in arm.flange_excludes for link in mounted)
-        mounts.append(Mount(key, "body", at, pose, prefix, exclude=exclude))
+            exclude += tuple((body_prefix + neighbor, prefix + link)
+                             for neighbor in arm.flange_excludes for link in mounted)
+        parts[key] = hand
+        mounts.append(Mount(key, parent, at, pose, prefix, exclude=exclude))
         tcp = hand.interface.frames["tcp"]
         alias = "tcp" if side == "arm" else f"{side}_tcp"
         frames.append(Frame(alias, prefix + tcp.link, tcp.origin))
@@ -423,7 +439,7 @@ def fr3(eef="franka_hand", *, name="robot", render="default") -> Embodiment:
 _MARVIN_BODY = "robots/assembled/marvin_ccs_696_dual"
 
 
-def _load_marvin_package(selector, *, nc=False):
+def _load_package(selector, *, nc=False):
     from unienv_sim_assets.errors import PackageNotFound
 
     repo = "UniEnvOrg/unienv-sim-assets" + ("-nc" if nc else "")
@@ -717,13 +733,13 @@ def marvin_ccs_696(left: str | None = "wuji2", right: str | None = "wuji2", *, n
     if left is not None and left == right and left in _marvin.PARTS:
         try:
             minimum = "0.2.0" if left == "franka_hand" else "0.3.0"
-            packed = _load_marvin_package(f"{_MARVIN_BODY}__{left}@^{minimum}", nc=True)
+            packed = _load_package(f"{_MARVIN_BODY}__{left}@^{minimum}", nc=True)
         except PackageNotFound:
             pass
         else:
             return Embodiment.from_assembled(packed, name=name)
     # Keep bare and mixed wrists on the same fitted arm plant as the packed rigs.
-    body = _load_marvin_package(f"{_MARVIN_BODY}@^0.2.0", nc=True)
+    body = _load_package(f"{_MARVIN_BODY}@^0.2.0", nc=True)
     if left is None and right is None:
         return Embodiment.from_assembled(body, name=name)
     parts, mounts, frames, drives = {"body": body}, [], [], {}
@@ -732,12 +748,12 @@ def marvin_ccs_696(left: str | None = "wuji2", right: str | None = "wuji2", *, n
             continue
         stem = "robots/parts/eefs/"
         if family in _marvin.PARTS:
-            hand = _load_marvin_package(stem + _marvin.PARTS[family][side == "right"])
+            hand = _load_package(stem + _marvin.PARTS[family][side == "right"])
         else:
             try:
-                hand = _load_marvin_package(f"{stem}{family}_{side}@^0.1.0")
+                hand = _load_package(f"{stem}{family}_{side}@^0.1.0")
             except PackageNotFound:
-                hand = _load_marvin_package(f"{stem}{family}@^0.1.0")
+                hand = _load_package(f"{stem}{family}@^0.1.0")
         if hand.interface is None or hand.interface.role != "eef":
             raise ValueError(f"{hand.name!r} is not an EEF part")
         key, prefix, at = f"eef_{side}", f"{side}_g_", f"flange_{side}"

@@ -1,0 +1,37 @@
+id = "robots/parts/mounts/kinova_gen3_a50_adapter"
+version = "0.1.0"
+kind = "mount"
+
+[metadata]
+name = "Kinova Gen3 to ISO 9409-1-50 adapter"
+language_annotations = ["Kinova Gen3 wrist adapter", "silver ISO 9409-1-50 flange"]
+description = "Original simplified anodised aluminium flange based on published dimensions, not vendor CAD. The 30 mm stack includes the Ø71 wrist register, Ø75 body and Ø63 tool rim. The Ø71 register overlaps the faceted Menagerie Gen3 wrist visual by about 0.115 mm radially. The four M5 wrist holes are on a 54 × 32 mm rectangle. Four M6 tool holes and the −X locating hole are on Ø50. The bores and steps are illustrative. Collision and inertia use a solid Ø75 × 30 mm cylinder with the bare flange mass of 102 g, without electronics."
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+"*" = "adapter.xml"
+
+[interface]
+role = "mount"
+# FR3 flange coordinates: +45° pin and cardinal bolts. In native Gen3
+# coordinates the pin is on −X and the bolts are diagonal.
+frames = { parent = { link = "plate" }, child = { link = "plate", pose = [0, 0, 0.030, 0.38268343236508984, 0, 0, 0.9238795325112867] } }
+
+[files]
+"adapter.xml" = "repo:adapter.xml"
+"detail.obj" = "repo:detail.obj"
+"LICENSE" = "repo:LICENSE"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "Original simplified model of the Kinova KR13890 ISO 9409-1-50 flange reference design and the equivalent Bota ACC-KG3-ISO; dimensions from published drawings; no vendor CAD."
+notices = ["LICENSE"]
+
+[attribution.materials]
+aluminium = { metallic = 0.78, roughness = 0.35, rationale = "UniEnv satin anodised aluminium estimate; no vendor texture." }
