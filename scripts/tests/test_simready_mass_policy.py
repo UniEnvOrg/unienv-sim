@@ -29,6 +29,14 @@ def test_strict_weights_and_anchored_prefix(kg, flags):
     assert m.prior_for("kitchenware_kettlebell_a01") is None
 
 
+def test_electric_kettle_includes_power_base():
+    p = package(9.594, "appliance_kettle_electric_a01")
+    assert m.check(p) == {"W+"}
+    assert m.correct(replace(p, material="plastic")).kg == 0.9
+    assert m.correct(replace(p, dimensions=(0.3, 0.3, 0.3))).kg == 1.8
+    assert m.correct(package(1.2, p.name)) is None
+
+
 def test_densities_scale_and_volume():
     p = package(10000, "other_a01", 1.0)
     assert not m.check(p)

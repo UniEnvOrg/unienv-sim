@@ -62,6 +62,9 @@ class Prior:
 
 # Engineering review intervals for loose props, not manufacturer weights.
 _PRIOR_GROUPS = {
+    "appliance_kettle_electric": Prior(
+        0.9, 1.8, "Empty countertop kettle including lid, heating element and power base.", vessel=True
+    ),
     "kitchenware_kettle": Prior(0.35, 2.5, "Empty kettle with lid/base, sheet through ceramic.", vessel=True),
     "kitchenware_jug": Prior(0.1, 2.5, "Small creamer to large pitcher without water.", vessel=True),
     "utensil_jar_large": Prior(1, 4, "40 cm jar, 1.5–5 mm glass plus fittings.", vessel=True),
