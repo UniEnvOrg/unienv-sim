@@ -109,8 +109,8 @@ def route_mirror_clones(configs, *, newton):
             cfg.cloning_contexts = (physics, cloner.OvrtxReplicateContext)
 
 
-def tune_products(sim, configs, backend):
-    """Set stable scene exposure for the portable RGB contract."""
+def tune_products(sim, configs, backend, *, isolate_clones):
+    """Set stable scene exposure and isolate cloned replay cameras."""
     import numpy as np
     from ovrtx import FilterKind
 
@@ -120,6 +120,16 @@ def tune_products(sim, configs, backend):
         if not paths:
             raise RuntimeError("no camera render products registered")
         renderer.write_attribute(paths, "omni:rtx:rt:ambientLight:intensity", np.zeros(len(paths), dtype=np.float32))
+        if isolate_clones:
+            # Lab enables this viewer option in its detached export. OVRTX 0.7
+            # can then show neighbours even to partitioned cameras when the
+            # partition bounds are large (e.g. a room floor). Older exports
+            # have no such opinion. Keep Lab's camera and env tokens intact.
+            option = "omni:rtx:scenePartitioning:showAllPartitionsByDefault"
+            settings = list(renderer.query_prims(require_all=[(FilterKind.PRIM_TYPE, "RenderSettings"),
+                                                               (FilterKind.HAS_ATTRIBUTE, option)]))
+            if settings:
+                renderer.write_attribute(settings, option, np.zeros(len(settings), dtype=np.bool_))
         if not callable(renderer.reset):
             raise TypeError("OVRTX history reset is unavailable")
     except (AttributeError, TypeError, ValueError, RuntimeError) as exc:
