@@ -462,12 +462,14 @@ UR5E_STAND = dict(column_radius=.076, mount_offset=0., height_range=(.65, 1.02))
 XARM7_STAND = dict(column_radius=.095, mount_offset=0., height_range=(.65, 1.02))
 
 
-def _arm_workstation(setback, *, work, arms, upper, zmax, table_options, separation=0., inward_yaw=0.):
+def _arm_workstation(setback, *, work, arms, upper, zmax, table_options,
+                     separation=0., inward_yaw=0., park=(None, None)):
     """Bare arm mounted level with the worktop. Sweep bounds in base coordinates.
 
     First valid IK solution per 25 mm cell at surface +100 mm, flange within
     60 degrees of downward and 10 mm of target. Include home and five joint
-    interpolation samples per solution. Bounds use link origins and collision
+    interpolation samples per solution. For a pair, also include both parks
+    and the paths there from home. Bounds use link origins and collision
     AABBs, symmetrized in Y and padded 50 mm except at floor. Not a path
     guarantee: no self-collision test and no tool attached.
     """
@@ -483,7 +485,8 @@ def _arm_workstation(setback, *, work, arms, upper, zmax, table_options, separat
     half = separation / 2
     mounts = ()
     if separation:
-        mounts = (StationMount("left", (0., half), -inward_yaw), StationMount("right", (0., -half), inward_yaw))
+        mounts = (StationMount("left", (0., half), -inward_yaw, park[0]),
+                  StationMount("right", (0., -half), inward_yaw, park[1]))
         # Outer semicircles, including both ends of each tangent.
         footprint = tuple((.2*cos(i*pi/32), y + .2*sin(i*pi/32))
                           for y, start in ((half, 0), (-half, 32)) for i in range(start, start + 33))
@@ -511,17 +514,27 @@ def ur5e_workstation(dual=False, *, table_probability=.25, table_size_range=_TAB
     """UR5e bare arm, 836/836 cells in the flange IK sweep.
 
     Pass table_probability=0 for furniture first and a fixed fallback instead
-    of sampled tables. Use ``workstation_stand(world, ws, name="stand", **UR5E_STAND)`` and mount
+    of sampled tables.
+
+    Use ``workstation_stand(world, ws, name="stand", **UR5E_STAND)`` and mount
     the robot separately at ``ws.base.pose``. With ``dual=True`` mount one arm
     per ``ws.mounts`` entry at its ``pose``: 0.500 m separation, 0.395 m setback,
     0° inward yaw. Each reaches 750/836 cells; overlap 664/836, union 836/836.
-    A parked arm clears these samples, not necessarily a simultaneous reach.
+    Before a single-arm reach, move the idle arm from home to its ``park_q``
+    (controller order, radians). Independent parks clear the sampled reaches
+    by at least 126 mm. Mirroring the left pose would reduce right-side
+    clearance and require a much longer move from home. Check actual paths.
     """
     table_options = _table_options(table_probability, table_size_range, table_height_range,
                                    UR5E_STAND["height_range"], 0.)
     if dual:
-        return _arm_workstation(.395, table_options=table_options, separation=.500, work=(-.135, .979, .385),
-                                arms=(-.269, 1.026, .695), upper=(-.237, 1.022, .676), zmax=.703)
+        return _arm_workstation(
+            .395, separation=.500, work=(-.135, .979, .385), arms=(-.269, 1.026, .695),
+            upper=(-.283, 1.022, .676), zmax=.906,
+            table_options=table_options,
+            park=((2.916858, -1.945209, 1.466777, -1.551461, -1.583775, 0.),
+                  (3.176980, -1.940516, 1.546123, -1.575933, -1.571883, 0.)),
+        )
     return _arm_workstation(.320, work=(-.135, .919, .543), arms=(-.251, .977, .637),
                             upper=(-.221, .977, .627), zmax=.709,
                             table_options=table_options)
@@ -532,21 +545,31 @@ def xarm7_workstation(dual=False, *, table_probability=.25, table_size_range=_TA
     """xArm7 bare arm, 749/836 cells (89.6% IK coverage), far corners uncovered.
 
     Pass table_probability=0 for furniture first and a fixed fallback instead
-    of sampled tables. Use ``workstation_stand(world, ws, name="stand", **XARM7_STAND)`` and mount
+    of sampled tables.
+
+    Use ``workstation_stand(world, ws, name="stand", **XARM7_STAND)`` and mount
     the robot separately at ``ws.base.pose``. With ``dual=True`` mount one arm
     per ``ws.mounts`` entry at its ``pose``: 0.450 m separation, 0.220 m setback,
     20° inward yaw. Left/right reach 679/680 cells out of 836; overlap 547/836,
     union 812/836. This coverage-first choice requires runtime arm-arm checks:
-    even with the other arm parked at home, 220/679 left and 171/680 right
-    reaches come within 10 mm (minimum gaps -69 mm and -82 mm respectively).
+    with the other arm at home, 220/679 left and 171/680 right reaches come
+    within 10 mm (minimum gaps -69 mm and -82 mm respectively). Before a
+    single-arm reach, move the idle arm from home to its ``park_q`` (controller
+    order, radians). No samples came within 10 mm then. Parks are independent:
+    mirroring the left park would collide with the other arm during the move.
     """
     table_options = _table_options(table_probability, table_size_range, table_height_range,
                                    XARM7_STAND["height_range"], 0.)
     if dual:
         from math import radians
 
-        return _arm_workstation(.220, table_options=table_options, separation=.450, inward_yaw=radians(20), work=(-.162, .768, .472),
-                                arms=(-.218, .842, .603), upper=(-.594, .839, .612), zmax=.921)
+        return _arm_workstation(
+            .220, separation=.450, inward_yaw=radians(20), work=(-.162, .768, .472),
+            arms=(-.247, .842, .603), upper=(-.594, .839, .671), zmax=.921,
+            table_options=table_options,
+            park=((-0.778553, -0.652999, 0.053817, 1.065617, 0.240555, 1.191190, -0.014792),
+                  (0.064071, -0.714614, -0.873037, 1.301568, -0.019093, 1.062588, 0.027949)),
+        )
     return _arm_workstation(.220, work=(-.148, .667, .458), arms=(-.210, .843, .791),
                             upper=(-.525, .839, .791), zmax=.942,
                             table_options=table_options)

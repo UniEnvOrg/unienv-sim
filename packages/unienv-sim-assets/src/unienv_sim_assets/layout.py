@@ -438,8 +438,10 @@ class WorkstationBase:
 
 @dataclass(frozen=True)
 class WorkstationMount:
+    """World mount pose and optional idle joint angles in controller order (radians)."""
     name: str
     pose: Pose
+    park_q: tuple[float, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -526,8 +528,11 @@ def _station(row, fixed, names):
     mounts = []
     if 'mounts' in row:
         for m in _rows(row['mounts'], 'workstation.mounts'):
-            _fields(m, 'workstation mount', required=('name', 'pose'))
-            mount = WorkstationMount(_string(m['name'], 'mount name'), pose(m['pose']))
+            _fields(m, 'workstation mount', required=('name', 'pose'), optional=('park_q',))
+            q = m.get('park_q')
+            if q is not None:
+                q = tuple(_number(v, 'park_q') for v in _rows(q, 'park_q'))
+            mount = WorkstationMount(_string(m['name'], 'mount name'), pose(m['pose']), q)
             if mount.pose.position[2] != station_base.z:
                 raise ValueError('Expected workstation mount at base height')
             mounts.append(mount)
