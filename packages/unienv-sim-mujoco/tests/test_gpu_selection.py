@@ -96,6 +96,44 @@ def test_egl_render_holds_one_binding_across_cameras_and_rows(monkeypatch):
         world.close()
 
 
+def test_gl_cubemap_and_pinhole_use_independent_sample_counts():
+    """Even same-sized viewports need different buffers; alternate them on one GL world."""
+    from dataclasses import replace
+
+    from unienv_sim import Distortion, Intrinsics, make_world
+    from unienv_sim.conformance.helpers import projection_scene
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim.world.graphics import GraphicsUnavailable
+
+    scene = projection_scene("mujoco.gl", ["rgb", "depth", "seg_visual"])
+    camera = replace(scene.cameras[0], resolution=(112, 112))
+    # f=54 gives a 108-pixel face plus two guard pixels on each side.
+    lens = replace(camera, name="lens", intrinsics=Intrinsics(54, 54, 55.5, 55.5),
+                   distortion=Distortion("equidistant", (0.,) * 4))
+    scene.cameras = [lens, camera]
+    world = make_world(scene, physics="mujoco")
+    try:
+        initialize(world)
+        adapter = world.render_pipeline.renderer_for_route(("mujoco", "gl"))
+        samples = adapter.host_model.vis.quality.offsamples
+        draw = world.render_pipeline.render
+        expected = {}
+        for name in ("lens", "camera"):
+            expected[name] = {k: v.copy() for k, v in draw([name])[name].items()}
+            assert np.any(expected[name]["seg_visual"] > 0)
+            assert adapter.host_model.vis.quality.offsamples == samples
+            counts = {r.context.offSamples for r in adapter._gl.values()}
+            assert counts == ({0} if name == "lens" else {0, samples})
+        actual = draw(["lens", "camera"])
+        for name, frame in expected.items():
+            for output, image in frame.items():
+                np.testing.assert_array_equal(actual[name][output], image)
+    except GraphicsUnavailable as exc:
+        pytest.skip(str(exc))
+    finally:
+        world.close()
+
+
 def test_split_renderer_reads_grouped_gpu_option():
     from unienv_sim import PhysicsSpec, make_world
     from unienv_sim.conformance.helpers import projection_scene

@@ -91,7 +91,11 @@ zoom scales the view height. A fixed orthographic camera still uses `camera/fovy
 in length units. Native MJCF can describe fisheye and lens distortion, but 4.1 does not yet guarantee
 a rendered projection. For `CameraSpec` with equidistant distortion, UniEnv Sim uses
 [guarded pinhole faces and a cubemap remap](../concepts/worlds-and-renderers.md#camera-conventions)
-instead of relying on MJCF distortion.
+instead of relying on MJCF distortion. Classic GL disables multisampling for both RGB and geometry
+on these faces, so depth and labels sample the texel centers used to reconstruct range. This adds
+no draws; RGB still uses linear-light bilinear remapping but may show more aliasing at silhouettes.
+Ordinary pinhole views retain their configured multisampling. A mixed GL rig caches a separate
+MuJoCo rendering context for the single-sample faces when the sample counts differ.
 
 Native MJCF spatial tendons can wrap over consecutive cylindrical idlers or use a
 multi-turn spool. A spatial tendon with `springlength="0 L"` and positive `L` now

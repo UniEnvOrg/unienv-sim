@@ -92,6 +92,7 @@ class ClassicGL:
         self._vis_option.flags[mj.mjtVisFlag.mjVIS_FLEXEDGE] = True
         self._debug = {}
         self._cameras = self.render_cameras(scene)
+        self._cubemap_faces = self._cameras.keys() - {c.name for c in scene.cameras}
         sample = self.render_sample(sample)
         self._rigs, self._light_names = {}, {}
         self._skybox_size = 256
@@ -252,14 +253,24 @@ class ClassicGL:
             return self._filament
         w, h = camera.resolution
         api = self.graphics_paths[variant][0]
-        key = None if api == "opengl-egl" else (w, h)
+        # MSAA depth resolves can select an off-centre sample. Cubemap range
+        # reconstruction assumes the face texel centre; use one sample for all
+        # face passes, leaving ordinary cameras at the model's sample count.
+        m = self._host
+        default = m.vis.quality.offsamples
+        samples = 0 if camera.name in self._cubemap_faces else default
+        key = (None if api == "opengl-egl" else (w, h), samples)
         if key not in self._gl:
-            m = self._host
-            renderer, metadata, surface = make_classic(
-                m, w, h, max(10000, m.ngeom * 2 + 512), self._gpu, api, getattr(self, "_egl_surface", None))
+            # MjrContext reads offsamples when allocating its framebuffer.
+            try:
+                m.vis.quality.offsamples = samples
+                renderer, metadata, surface = make_classic(
+                    m, w, h, max(10000, m.ngeom * 2 + 512), self._gpu, api, getattr(self, "_egl_surface", None))
+            finally:
+                m.vis.quality.offsamples = default
             self._gl[key], self._render_metadata[variant], self._egl_surface = renderer, metadata, surface
         renderer = self._gl[key]
-        if key is None:
+        if api == "opengl-egl":
             renderer.resize(w, h)
         return renderer
 
@@ -358,6 +369,9 @@ class ClassicGL:
                     m.vis.map.znear, m.vis.map.zfar = c.near / m.stat.extent, c.far / m.stat.extent
                     # Software contexts are sized per viewport; EGL stays bound across cameras.
                     with renderer.surface.as_current() if classic and not egl_bound else nullcontext():
+                        if classic and egl_bound and len(self._gl) > 1:
+                            # Mixed sample counts share the EGL surface, not the framebuffer.
+                            mj.mjr_setBuffer(mj.mjtFramebuffer.mjFB_OFFSCREEN, renderer.context)
                         for i, row in enumerate(rows):
                             d = self._render_data(row)
                             m.geom_group[:] = groups
