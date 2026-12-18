@@ -105,6 +105,18 @@ def coupling():
     return coupling
 
 
+def check_cable_root(backend, spec, order):
+    # One hard point-to-xform attachment at either endpoint becomes a BALL
+    # root in Newton 1.9. Multiple attachments/points and interior pins do not.
+    if LAB31 and len(spec.attachments) == 1:
+        vertices = spec.attachments[0].vertex_ids
+        if len(vertices) == 1 and vertices[0] in (order[0], order[-1]):
+            from ._deformables import refuse
+
+            refuse(backend, spec, 'attachment', 'a single endpoint pin creates a BALL root in Newton 1.9; '
+                   'Lab 3.1 CableObject requires a FREE root followed by ROD joints')
+
+
 def ray_mount():
     return {} if LAB31 else {'spawn': None}
 

@@ -32,12 +32,14 @@ def author_cable(world, spec, index):
     from isaaclab.sim import CableCfg, CableMaterialCfg, PreviewSurfaceCfg, UsdPhysicsCollisionCfg
     from isaaclab.utils.string import string_to_callable
 
+    from ._lab_api import check_cable_root
     from ._upstream import cable_damping
     from ._visual_mirror import ENV0, REGEX
 
     suffix = f"/Deformable{index}"
     rest = world.rest_geometry(spec.name)
     order = chain_order(world, spec)
+    check_cable_root(world.backend_name, spec, order)
     pose = world._build_sample.values[spec.name]["pose"][0]
     spawn = CableCfg(positions=list(map(tuple, rest.vertices[order])),
                      physics_material=CableMaterialCfg(**material_parameters(world.backend_name, spec)),
