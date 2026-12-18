@@ -286,6 +286,23 @@ def test_deferred_g7_cannot_publish(project, monkeypatch):
     assert not project.target.exists()
 
 
+@pytest.mark.parametrize("overshoot,passes", [(.0001, True), (.00011, False)])
+def test_flange_overshoot_blocks_parity_and_preserves_evidence(project, overshoot, passes):
+    id = "robots/parts/arms/test"
+    xml = XML.replace("</body>", '<body name="tip"><joint name="slide" type="slide"/>'
+                                '<geom size=".02" group="2" contype="0" conaffinity="0"/>'
+                                f'<geom name="proxy" size="{.02 + overshoot}" group="3"/></body></body>')
+    project.author(id=id, kind="arm", xml=xml, extra='[interface]\nrole="arm"\nframes.flange={link="tip"}\n')
+    project.stage(id)
+    report, = project.verify()
+    gate = report["gates"]["G14"]
+    assert gate["status"] == ("passed" if passes else "failed")
+    row, = gate["evidence"]["colliders"]
+    assert row["geom"] == "proxy" and row["overshoot_m"] == pytest.approx(overshoot)
+    assert report["ok"] == passes
+    assert (report["gates"]["G7"]["status"] == "passed") == passes
+
+
 def test_staged_controller_defaults_are_hashed(project):
     id = "robots/parts/arms/test"
     xml = (XML.replace("</body>", '<body name="tip"><joint name="slide" type="slide"/>'

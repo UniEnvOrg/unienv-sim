@@ -1,4 +1,4 @@
-"""Run G1–G13 on staged plain trees and bind the evidence to the release inputs."""
+"""Run G1–G14 on staged plain trees and bind the evidence to the release inputs."""
 from collections import Counter
 from copy import deepcopy
 from contextlib import contextmanager
@@ -25,7 +25,7 @@ from .common import FRAME_SHEET, LOADED_REPORT, LOCK, NO_PHYSICS, REPORT, REPOS,
 from .pack import TOOLCHAIN, pack_tree, record
 from .stage import manifest_document, sidecar_manifest
 
-GATES = tuple(f"G{i}" for i in range(1, 14))
+GATES = tuple(f"G{i}" for i in range(1, 15))
 
 
 def _locks(envelope, sidecar):
@@ -439,6 +439,13 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                 if gates["G6"]["status"] == "passed":
                     sidecar["physics_class"] = physics_class = checks.physics_class(asset)
                     gate("G8", lambda: _bump(sidecar, spec, catalog, snapshot, asset, work, tree))
+                    flange = gate("G14", lambda: frame.flange_colliders(asset))
+                    if flange:
+                        worst = max(flange["colliders"], key=lambda row: row["overshoot_m"], default=None)
+                        if worst and worst["overshoot_m"] > flange["tolerance_m"] + 1e-12:
+                            gates["G14"].update(status="failed", detail=(
+                                f"{worst['link']}/{worst['geom']} extends {worst['overshoot_m'] * 1000:.4f} mm "
+                                f"past the {worst['frame']} visual (limit {flange['tolerance_m'] * 1000:g} mm)"))
                     if spec.kind in frame.NO_FRAME:
                         gates["G13"] = {"status": "skipped", "detail": "No physical asset frame"}
                     else:
@@ -477,12 +484,13 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                             gates["G13"] = {"status": "failed" if blocking else "reported",
                                             "detail": checks.scrub(str(exc), str(work), str(tree)),
                                             "evidence": {"outcome": "inconclusive"}}
+                    ready_for_g7 = gates["G13"]["status"] in {"passed", "reported"} and all(
+                        gates[key]["status"] == "passed" for key in ("G3", "G4", "G5", "G8", "G9", "G10", "G14"))
                     if spec.kind in NO_PHYSICS:
                         gates["G7"] = {"status": "skipped", "detail": "No physics content"}
                     elif not backends:
                         gates["G7"] = {"status": "deferred", "detail": "No simulator backends selected; not publishable"}
-                    elif (gates["G13"]["status"] in {"passed", "reported"} and
-                          all(gates[key]["status"] == "passed" for key in ("G3", "G4", "G5", "G8", "G9", "G10"))
+                    elif (ready_for_g7
                           and (parent := _reusable_parent(gates["G8"].get("evidence", {}), catalog, work, backends))):
                         # Descriptive-only: every non-metadata file is byte-identical to
                         # the latest published parent, so its physics rows and still stand.
@@ -494,8 +502,7 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                         else:
                             render_records = gate("G7", lambda: ovrtx.bind(ovrtx_store, envelope, parent, catalog, work, asset=asset))
                         gates["G7"].update(reused_from=previous)
-                    elif (gates["G13"]["status"] in {"passed", "reported"} and
-                          all(gates[key]["status"] == "passed" for key in ("G3", "G4", "G5", "G8", "G9", "G10"))):
+                    elif ready_for_g7:
                         evaluate = _loaded_evaluator(spec, asset, sidecar, inventory, catalog, work, backends)
 
                         def loaded_gate():

@@ -135,7 +135,7 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   published versions to compare. Verify rechecks against its target snapshot.
   Only `stage` writes staged ZIPs. `zip-v1` records the packer format/version and
   build/runtime zlib versions; split parts are independently readable ZIPs.
-- **Verify** records G1–G13 against a target index snapshot. It uses the core
+- **Verify** records G1–G14 against a target index snapshot. It uses the core
   parity CLI; pass `--host-env BACKEND=ENV` for backends in separate runtime
   environments. The default release matrix runs the full MuJoCo audit and one
   native OvPhysX rest configuration (mass, inertia, pose and five steps; no
@@ -277,6 +277,20 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   writes `NOTICE` and `licenses.json` using recording/scene/build provenance,
   including NC restrictions and composition parts. `--offline` uses cached
   package files when fetching the named notices.
+
+### Arm flange collision geometry (G14)
+
+For each `flange` or `flange_*` frame of an arm, the maximum collision +Z
+must not exceed the maximum visual +Z by more than **0.1 mm**. Some arms
+place the flange frame at a wrist datum rather than on the physical face,
+so the reference is the visual geometry, not the frame origin. The verifier
+measures the flange link and all links connected to it through fixed joints
+in either direction. Moving neighbours are excluded: only this rigid group
+has a constant pose relative to the flange. A group with colliders needs
+visual geometry to establish the bound. `verify-report.json` records each
+collider's maximum, the group's visual maximum and the overshoot in metres.
+G14 blocks release even before 1.0. It does not test radial clearance or
+replace contact checks with moving fingers.
 
 ### Canonical frames and graduation (G13)
 

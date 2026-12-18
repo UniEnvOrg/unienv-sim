@@ -1,4 +1,4 @@
-"""Synthetic canonical IR fixtures for build-time G13 measurements."""
+"""Synthetic canonical IR fixtures for build-time G13 and G14 measurements."""
 import pytest
 
 from dataclasses import replace
@@ -359,3 +359,33 @@ def test_camera_mode_angle_and_mask(tmp_path):
         lens['max_angle'] = angle
         with pytest.raises(ValueError, match='max_angle'):
             calibration(asset, {}, data)
+
+
+def test_flange_datum_uses_the_whole_fixed_component_but_not_moving_links():
+    from unienv_sim.assets import Cylinder, Sphere, VisualGeom
+
+    # Local +Z points along link +X. Walk up from the datum to the visual,
+    # then down a different fixed joint to find the offending collider.
+    visual = VisualGeom("face", Box((.08, .1, .1)))
+    proxy = CollisionGeom("proxy", Cylinder(.021, .1))
+    far = Sphere(.5)
+    links = (Link("parent", visuals=(visual,)), Link("tip"), Link("tool", collisions=(proxy,)),
+             Link("moving", visuals=(VisualGeom("far", far),), collisions=(CollisionGeom("far", far),)))
+    joints = (Joint("datum", "fixed", "parent", "tip", Pose((.01, 0, 0))),
+              Joint("weld", "fixed", "parent", "tool", Pose((.02, 0, 0))),
+              Joint("turn", "continuous", "tip", "moving"))
+    flange = Frame("flange_left", "tip", Pose((.005, 0, 0), (.5 ** .5, 0, .5 ** .5, 0)))
+    asset = Asset(AssetIR("arm", "parent", links, joints))
+    assert frame.flange_colliders(asset) is None
+    asset._interface = PartInterface("arm", {flange.name: flange})
+    row, = frame.flange_colliders(asset)["colliders"]
+    assert (row["frame"], row["link"], row["geom"]) == ("flange_left", "tool", "proxy")
+    assert row["visual_max_z_m"] == pytest.approx(.025)
+    assert row["overshoot_m"] == pytest.approx(.001)
+
+
+def test_flange_with_only_collision_geometry_cannot_be_certified():
+    asset = object_asset(Box((.1, .1, .1)), Pose())
+    asset._interface = PartInterface("arm", {"flange": Frame("flange", "base")})
+    with pytest.raises(ValueError, match="No visual geometry"):
+        frame.flange_colliders(asset)
