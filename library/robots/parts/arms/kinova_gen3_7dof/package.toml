@@ -1,0 +1,72 @@
+id = "robots/parts/arms/kinova_gen3_7dof"
+version = "0.1.0"
+kind = "arm"
+
+[metadata]
+description = "Kinova Gen3 seven-axis arm with vision. Continuous payload without gripper: 4 kg mid-range, 2 kg full-range. Reach 902 mm. Kortex low-level BaseCyclic cycle up to 1 kHz (1 ms), not command latency. Joint speeds 79.64 degrees/s J1-4 and 69.91 degrees/s J5-7. Kinova interface module (not ISO 9409), four M5 on a 54 x 32 mm rectangle."
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+"*" = "gen3.xml"
+
+[controllers.arm]
+links = "flange"
+joints = ["joint_1", "joint_2", "joint_3", "joint_4", "joint_5", "joint_6", "joint_7"]
+max_joint_speed = { joint_1 = 1.389980216288284, joint_2 = 1.389980216288284, joint_3 = 1.389980216288284, joint_4 = 1.389980216288284, joint_5 = 1.2201596800692358, joint_6 = 1.2201596800692358, joint_7 = 1.2201596800692358 }
+
+[interface]
+role = "arm"
+frames = { flange = { link = "bracelet_link", origin = { position = [0.0, 0.0, -0.061525], quat = [0.0, 1.0, 0.0, 0.0] } } }
+
+[[external]]
+name = "menagerie"
+url = "github:google-deepmind/mujoco_menagerie"
+rev = "c78175e250ba36b0c131b8886bdce64eb77bb22a"
+path = "kinova_gen3"
+mount = "."
+include = ["LICENSE", "assets/base_link.stl", "assets/bracelet_with_vision_link.stl", "assets/forearm_link.stl", "assets/half_arm_1_link.stl", "assets/half_arm_2_link.stl", "assets/shoulder_link.stl", "assets/spherical_wrist_1_link.stl", "assets/spherical_wrist_2_link.stl"]
+
+[files]
+"gen3.xml" = "intake:robots/parts/arms/kinova_gen3_7dof/gen3.xml"
+
+[licenses]
+"**" = "BSD-3-Clause"
+
+[attribution]
+text = """
+Kinova Gen3 from MuJoCo Menagerie, derived from Kinova's Kortex URDF (BSD-3-Clause, see LICENSE). Seven-axis model with vision bracelet and integrated mechanical coupling; do not stack a second Robotiq coupler.
+https://github.com/google-deepmind/mujoco_menagerie/tree/c78175e250ba36b0c131b8886bdce64eb77bb22a/kinova_gen3
+UniEnv made mesh paths package-relative and removed duplicate keyframe ctrl from home and retract so core restores targets from the unchanged qpos. Kept the original wrist camera and pinch_site.
+Vendor data: Kinova Gen3 User Guide R07, actuator specifications p20, general specifications, low-level servoing (BaseCyclic), Tables 39-40, 44, 71-72 and Figures 12-13, 38, 84.
+https://www.kinovarobotics.com/uploads/User-Guide-Gen3-R07.pdf
+Set force limits to peak actuator ratings 54 Nm (J1-4) and 34 Nm (J5-7), not continuous ratings. The former 105/52 Nm values are upper safety thresholds; 39/9 Nm are high-level soft limits.
+Set joint and control limits to +/-128.9 degrees J2, +/-147.8 J4, +/-120.3 J6. Hardware J1/3/5/7 are continuous; +/-360 degrees is UniEnv's finite bound for action spaces and normalization. General speed limits 79.64 degrees/s J1-4 and 69.91 degrees/s J5-7.
+Kept Menagerie kp/kv (2000/100 J1-4, 500/50 J5-7), armature 0.1 and zero passive damping and friction loss. Model values, not measurements. No joint couplings added.
+Excluded only the adjacent base_link and shoulder_link contact. The static base_link is welded to world, so MuJoCo's parent-child filter does not apply to this pair. Their convex collision hulls overlap by 12 mm at home and the contact cancels J1 actuation. Even unedited Menagerie misses a 5 degree J1 step by 4.48 degrees after 2 s. Geometry unchanged.
+The native flange is pinch_site on bracelet_link (0, 0, -0.061525) m, quaternion (0, 1, 0, 0) wxyz, +Z outward, +Y toward vision. Matches end_effector_link:
+https://github.com/Kinovarobotics/ros2_kortex/blob/b2aa46b29ae8fadd5b293c57e3500925c61eb8e8/kortex_description/arms/gen3/7dof/urdf/gen3_macro.xacro#L440-L451
+Robot face: four M5 holes at (+/-27, +/-16) mm, 4 mm dowel on -X at approximately (-30.5, 0) mm (scaled from an undimensioned drawing), 13 x 6 mm pogo opening centred at (-12.7, 0) mm. Figure 38 shows the mating tool face, mirrored relative to the robot face. The outer rim and 3 mm O-ring relief are simplified visible geometry, not functional mating features.
+UniEnv promoted the single visual default RGBA to a shared grey-silver material with estimated finish. No separate actuator ring meshes to recolour. Visual reference: https://www.kinovarobotics.com/product/gen3-robots
+"""
+notices = ["LICENSE"]
+modified = ["gen3.xml"]
+source_sha256 = "7eb65b8238a649ee3d39d5826f27a091d2e6a6cbb53e179a006b2201dae64438"
+
+[attribution.materials]
+silver = { metallic = 0.35, roughness = 0.43, rationale = "Grey-silver painted links and bracelet." }
+
+[attribution.input_sha256]
+"LICENSE" = "50ee431dbfbfcc53d976d3a5a2918e2fff4236f7f3c492d405e98a3f72106736"
+"assets/base_link.stl" = "3e38517e653d58f4160cfdcee34c9dea983d8b3ecb8f2c147444f58235335260"
+"assets/bracelet_with_vision_link.stl" = "8bb05e420a88532b4eee3948a0047fb8e7f341c3e5cc971d54e97e2aaffcf878"
+"assets/forearm_link.stl" = "a00d96d2c7ec37e9fe4c5fb6d3fa2b4386dfd48fea5ac25632f4cb83b3505105"
+"assets/half_arm_1_link.stl" = "8df461a71780d8e2d09104a507584424279d85173adf14867e359f7e58b3bba7"
+"assets/half_arm_2_link.stl" = "8a9f38de21648804b3ab7076ec73726031f2ade7c95eb2541d070553e025407b"
+"assets/shoulder_link.stl" = "a98e232e5197f09e9cd520e7a450c21bcec74bc49e2a19ce7cf86c5dc25f2e18"
+"assets/spherical_wrist_1_link.stl" = "0b97a5e3b2de535344f8e8d4176d77f0cdb3455b235f35430fa0413208856e66"
+"assets/spherical_wrist_2_link.stl" = "12271fb7d0ee78fb5642424cf5078be20f0476061e74203db964b674031ce879"
+"gen3.xml" = "7eb65b8238a649ee3d39d5826f27a091d2e6a6cbb53e179a006b2201dae64438"

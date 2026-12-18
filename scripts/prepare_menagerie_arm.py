@@ -24,10 +24,12 @@ REV = "c78175e250ba36b0c131b8886bdce64eb77bb22a"
 
 @dataclass(frozen=True)
 class Recipe:
-    limits_deg: tuple[tuple[int, int], ...]
+    limits_deg: tuple[tuple[float, float], ...]
     home_pan: float | None = None
     max_torque: tuple[float, ...] | None = None
     base_z: float | None = None
+    visual_material: str | None = None
+    exclude_pair: tuple[str, str] | None = None
 
 
 _TURN = (-360, 360)
@@ -38,6 +40,12 @@ RECIPES = {
         (_TURN, (-117, 116), _TURN, (-6, 225), _TURN, (-97, 180), _TURN),
         max_torque=(163.2, 163.2, 81.6, 81.6, 81.6, 30.6, 30.6),
         base_z=0.0,
+    ),
+    "kinova_gen3_7dof": Recipe(
+        (_TURN, (-128.9, 128.9), _TURN, (-147.8, 147.8), _TURN, (-120.3, 120.3), _TURN),
+        max_torque=(54, 54, 54, 54, 34, 34, 34),
+        visual_material="silver",
+        exclude_pair=("base_link", "shoulder_link"),
     ),
 }
 
@@ -102,6 +110,19 @@ def derive_xml(data, recipe, spec):
     if recipe.max_torque is not None:
         for drive, torque in zip(doc.find("actuator"), recipe.max_torque, strict=True):
             drive.set("forcerange", f"{-torque} {torque}")
+
+    if recipe.exclude_pair is not None:
+        # A static base is welded to world and misses MuJoCo's automatic
+        # adjacent-link filter. Its hull otherwise locks Gen3 joint 1.
+        base, shoulder = recipe.exclude_pair
+        ET.SubElement(ET.SubElement(doc, "contact"), "exclude", body1=base, body2=shoulder)
+
+    if recipe.visual_material is not None:
+        # Gen3 declares a single RGBA on its visual default, not an asset
+        # material. Promote it for PBR, leaving the collision default alone.
+        visual, = doc.findall("./default/default[@class='visual']/geom")
+        ET.SubElement(doc.find("asset"), "material", name=recipe.visual_material, rgba=visual.attrib.pop("rgba"))
+        visual.set("material", recipe.visual_material)
 
     for name, row in spec.attribution["materials"].items():
         material, = doc.findall(f"./asset/material[@name='{name}']")
