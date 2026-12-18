@@ -1180,12 +1180,22 @@ def test_dual_arm_station(station_catalog, kind, factory, stand):
     from unienv_sim_procgen.placement import yaw
 
     spec = factory(dual=True)
+    single = factory()
+    for key in ('table_probability', 'table_size_range', 'table_height_range'):
+        assert getattr(spec, key) == getattr(single, key)
+    sampled = factory(dual=True, table_probability=1, table_height_range=(0.73, 0.77),
+                      table_size_range=((1.10, 1.20), (0.65, 0.75)))
+    assert sampled.table_probability == 1
+    assert sampled.table_height_range == (0.73, 0.77)
+    assert sampled.table_size_range == ((1.10, 1.20), (0.65, 0.75))
+    assert factory(dual=True, table_probability=0).table_size_range is None
     assert WorkstationSpec.from_dict(json.loads(canonical(asdict(spec)))) == spec
     left, right = spec.mounts
     assert (left.name, right.name) == ('left', 'right')
-    half = left.xy[1]
-    assert half >= 0.2 and left.xy == (0, half) and right.xy == (0, -half)
-    assert left.yaw == -right.yaw <= 0
+    half, setback, angle = (0.25, 0.395, 0) if factory is ur5e_workstation else (0.225, 0.220, 20)
+    assert spec.setback == setback
+    assert left.xy == (0, half) and right.xy == (0, -half)
+    assert left.yaw == -right.yaw == pytest.approx(-np.deg2rad(angle))
     assert len(spec.footprint) >= 64
     x, y = np.asarray(spec.footprint).T
     np.testing.assert_allclose(np.hypot(x, abs(y) - half), 0.2)
@@ -1205,6 +1215,8 @@ def test_dual_arm_station(station_catalog, kind, factory, stand):
         assert set(geoms) == {'foot_left', 'foot_right', 'column_left', 'column_right'}
         for local, mount, moved in zip(spec.mounts, ws.mounts, shifted.mounts, strict=True):
             assert local.name == mount.name == moved.name
+            assert local.park_q == mount.park_q == moved.park_q
+            assert len(mount.park_q) == (6 if factory is ur5e_workstation else 7)
             expected = compose_pose(ws.base.pose, Pose((*local.xy, 0.0), yaw(local.yaw)))
             restored = compose_pose(inverse(offset), moved.pose)
             for pose in (mount.pose, restored):
@@ -1226,6 +1238,8 @@ def test_mount_validation_and_yaw(station_catalog):
         replace(left, name='')
     with pytest.raises(ValueError, match='unique'):
         replace(spec, mounts=(left, left))
+    with pytest.raises(ValueError, match='park_q'):
+        replace(left, park_q=(float('nan'),))
     turned = replace(spec, mounts=(replace(left, yaw=-0.2), replace(right, yaw=0.2)))
     program = replace(PROGRAMS['kitchen'], furniture=(), scatter=(), workstation=turned)
     data = room(program, station_catalog, 0)
@@ -1236,7 +1250,14 @@ def test_mount_validation_and_yaw(station_catalog):
         np.testing.assert_allclose(mount.pose.quat, expected.quat, atol=1e-12)
     row = data['workstations'][0]
     m = row['mounts'][0]
-    for bad in ([], [m, m], [{**m, 'name': ''}], [{**m, 'pose': [0, 0, 0, 1, 0, 0, 0]}]):
+    for bad in (
+        [],
+        [m, m],
+        [{**m, 'name': ''}],
+        [{**m, 'pose': [0, 0, 0, 1, 0, 0, 0]}],
+        [{**m, 'park_q': []}],
+        [{**m, 'park_q': [float('inf')]}],
+    ):
         with pytest.raises(ValueError):
             decode_layout({**data, 'workstations': [{**row, 'mounts': bad}]})
 

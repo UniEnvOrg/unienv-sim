@@ -41,16 +41,24 @@ class WorkVolume:
 
 @dataclass(frozen=True)
 class Mount:
-    """Arm position and yaw in the workstation base frame."""
+    """Arm position and yaw in the workstation base frame.
+
+    ``park_q`` is an optional idle pose in controller joint order (radians).
+    """
 
     name: str
     xy: tuple[float, float]
     yaw: float
+    park_q: tuple[float, ...] | None = None
 
     def __post_init__(self):
         _pair(self.xy)
         if not isinstance(self.name, str) or not self.name.strip() or not isfinite(self.yaw):
             raise ValueError('Invalid workstation mount')
+        if self.park_q is not None and (
+            not self.park_q or any(type(q) not in (int, float) or not isfinite(q) for q in self.park_q)
+        ):
+            raise ValueError('Invalid workstation park_q')
 
 
 @dataclass(frozen=True)
@@ -131,6 +139,10 @@ class WorkstationSpec:
         sizes = data.get('table_size_range')
         heights = data.get('table_height_range')
 
+        def mount(m):
+            q = m.get('park_q')
+            return Mount(**{**m, 'xy': tuple(m['xy']), 'park_q': None if q is None else tuple(q)})
+
         def volume(v):
             return WorkVolume(**{**v, 'x': tuple(v['x']), 'y': tuple(v['y']), 'z': tuple(map(tuple, v['z']))})
 
@@ -145,7 +157,7 @@ class WorkstationSpec:
                 },
                 'swept': tuple(map(volume, data['swept'])),
                 'approach': volume(data['approach']),
-                'mounts': tuple(Mount(**{**m, 'xy': tuple(m['xy'])}) for m in data.get('mounts', ())),
+                'mounts': tuple(map(mount, data.get('mounts', ()))),
                 'fallback_table': None
                 if table is None
                 else TableRecipe(**{**table, 'size': tuple(table['size'])}),
@@ -413,7 +425,11 @@ def _candidate(spec, scene, blocked, placed, box, front, support, table=None, sh
         }
     if spec.mounts:
         row['mounts'] = [
-            {'name': m.name, 'pose': [*(m.xy @ axes + origin), z, *yaw(heading + m.yaw)]}
+            {
+                'name': m.name,
+                'pose': [*(m.xy @ axes + origin), z, *yaw(heading + m.yaw)],
+                'park_q': None if m.park_q is None else list(m.park_q),
+            }
             for m in spec.mounts
         ]
     if clip:
