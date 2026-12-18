@@ -26,12 +26,19 @@ REV = "c78175e250ba36b0c131b8886bdce64eb77bb22a"
 class Recipe:
     limits_deg: tuple[tuple[int, int], ...]
     home_pan: float | None = None
+    max_torque: tuple[float, ...] | None = None
+    base_z: float | None = None
 
 
 _TURN = (-360, 360)
 RECIPES = {
     "universal_robots_ur5e": Recipe((_TURN, _TURN, (-180, 180), _TURN, _TURN, _TURN),
                                     home_pan=2.8756846814886012),
+    "ufactory_xarm7": Recipe(
+        (_TURN, (-117, 116), _TURN, (-6, 225), _TURN, (-97, 180), _TURN),
+        max_torque=(163.2, 163.2, 81.6, 81.6, 81.6, 30.6, 30.6),
+        base_z=0.0,
+    ),
 }
 
 
@@ -69,6 +76,11 @@ def derive_xml(data, recipe, spec):
             raise ValueError(f"Unpinned mesh: {path}")
         mesh.set("file", path)
 
+    if recipe.base_z is not None:
+        root, = doc.findall("./worldbody/body")
+        x, y, _ = root.attrib["pos"].split()
+        root.set("pos", f"{x} {y} {recipe.base_z}")
+
     for key in doc.findall("./keyframe/key"):
         qpos = key.attrib["qpos"].split()
         if "ctrl" in key.attrib:
@@ -86,6 +98,10 @@ def derive_xml(data, recipe, spec):
         interval = " ".join(str(radians(v)) for v in limits)
         joint.set("range", interval)
         drive.set("ctrlrange", interval)
+
+    if recipe.max_torque is not None:
+        for drive, torque in zip(doc.find("actuator"), recipe.max_torque, strict=True):
+            drive.set("forcerange", f"{-torque} {torque}")
 
     for name, row in spec.attribution["materials"].items():
         material, = doc.findall(f"./asset/material[@name='{name}']")

@@ -1,0 +1,73 @@
+id = "robots/parts/arms/ufactory_xarm7"
+version = "0.1.0"
+kind = "arm"
+
+[metadata]
+description = "UFACTORY xArm7 bare seven-axis arm. Payload 3.5 kg, reach 700 mm. ServoJ receive cycle up to 250 Hz (4 ms), not command latency. Maximum joint speed 180 degrees/s on every axis. ISO 9409-1-50-4-M6 flange pattern, locating pin inferred at +45 degrees."
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+"*" = "xarm7_nohand.xml"
+
+[controllers.arm]
+links = "flange"
+joints = ["joint1", "joint2", "joint3", "joint4", "joint5", "joint6", "joint7"]
+max_joint_speed = 3.141592653589793
+
+[interface]
+role = "arm"
+frames = { flange = { link = "link7", origin = { position = [0.0, 0.0, 0.0], quat = [0.38268343236508984, 0.0, 0.0, -0.9238795325112867] } } }
+
+[[external]]
+name = "menagerie"
+url = "github:google-deepmind/mujoco_menagerie"
+rev = "c78175e250ba36b0c131b8886bdce64eb77bb22a"
+path = "ufactory_xarm7"
+mount = "."
+include = ["LICENSE", "assets/end_tool.stl", "assets/link1.stl", "assets/link2.stl", "assets/link3.stl", "assets/link4.stl", "assets/link5.stl", "assets/link6.stl", "assets/link7.stl", "assets/link_base.stl"]
+
+[files]
+"xarm7_nohand.xml" = "intake:robots/parts/arms/ufactory_xarm7/xarm7_nohand.xml"
+
+[licenses]
+"**" = "BSD-3-Clause"
+
+[attribution]
+text = """
+UFACTORY xArm7 from MuJoCo Menagerie, derived from UFACTORY's xarm_ros URDF (BSD-3-Clause, see LICENSE). Bare xarm7_nohand model only.
+https://github.com/google-deepmind/mujoco_menagerie/tree/c78175e250ba36b0c131b8886bdce64eb77bb22a/ufactory_xarm7
+UniEnv made mesh paths package-relative, moved link_base from Z=0.12 m to Z=0 so the base sits on the mounting plane, and removed duplicate keyframe ctrl so core restores targets from the unchanged home qpos.
+Set joint and control limits to current vendor degrees: odd joints +/-360, J2 -117 to 116, J4 -6 to 225, J6 -97 to 180. Menagerie's older J2 and J4 ranges are approximately -118 to 120 and -11 to 225 respectively. Limits, payload, reach and speed: https://docs.xarm.ufactory.cc/8.technical_specifications.html
+ServoJ cycle (firmware 1.4.0 onward): https://docs.ufactory.cc/user_manual/ufactoryStudio/10.motion_mode_and_state.html
+Replaced simulated actuator force limits with vendor ROS maximum efforts 163.2/163.2/81.6/81.6/81.6/30.6/30.6 Nm (overload-based, not continuous ratings).
+https://github.com/xArm-Developer/xarm_ros2/blob/34f6b7667a47d8b2b934411701e85e76b6dab239/xarm_description/config/xarm7/joint_limits.yaml#L1-L22
+Kept Menagerie kp/kv (1500/150 J1-2, 1000/100 J3-5, 800/80 J6-7), armature 0.1, damping 10/10/5/5/5/2/2 and friction loss 1. These are model values, not measurements. No couplings added. ROS damping and friction reference:
+https://github.com/xArm-Developer/xarm_ros2/blob/34f6b7667a47d8b2b934411701e85e76b6dab239/xarm_description/urdf/xarm7/xarm7.urdf.xacro#L111-L289
+The interface retains attachment_site at the end_tool face (link7 Z=0, +Z outward). Its -135 degree yaw about site Z is an orientation inference from the current vendor drawing, not mesh-verified or serial-specific: the figure with the housing tab at the top puts the 6 mm pin toward the tab, registered here to end_tool's -Y projection. This places the pin at +45 degrees and the four M6 holes on the 50 mm bolt circle on cardinal axes. The two extra M6 holes are on the 63 mm circle. The mesh has no holes; the separately declared link7.stl remains unused.
+https://docs.xarm.ufactory.cc/4.robotic_electrical_interface.html
+UniEnv added approximate material finishes for the white housing and grey tool face, preserving upstream colours. No separate steel rings are modelled. Visual reference: https://www.ufactory.cc/product-page/ufactory-xarm-7/
+"""
+notices = ["LICENSE"]
+modified = ["xarm7_nohand.xml"]
+source_sha256 = "90bcc0e2fbbe5fa95dbbafb74e56bd0106ecc6f5767a4dc3e7c511016efc023c"
+
+[attribution.materials]
+white = { metallic = 0.1, roughness = 0.32, rationale = "Glossy painted housing." }
+gray = { metallic = 0.75, roughness = 0.34, rationale = "Satin metal tool face." }
+
+[attribution.input_sha256]
+"LICENSE" = "4fe659325706d0fc41592c8743d085a0bdf778056249f2a108943d22be916fb2"
+"assets/end_tool.stl" = "e06112781cdd615b7df536569f50addb445a6f4b4acced6d53b0742018b6c768"
+"assets/link1.stl" = "34b541122df84d2ef5fcb91b715eb19659dc15ad8d44a191dde481f780265636"
+"assets/link2.stl" = "61e641cd47c169ecef779683332e00e4914db729bf02dfb61bfbe69351827455"
+"assets/link3.stl" = "9e2798e7946dd70046c95455d5ba96392d0b54a6069caba91dc4ca66e1379b42"
+"assets/link4.stl" = "c757fee95f873191a0633c355c07a360032960771cabbd7593a6cdb0f1ffb089"
+"assets/link5.stl" = "715ad5787c5dab57589937fd47289882707b5e1eb997e340d567785b02f4ec90"
+"assets/link6.stl" = "85b320aa420497827223d16d492bba8de091173374e361396fc7a5dad7bdb0cb"
+"assets/link7.stl" = "97115d848fbf802cb770cd9be639ae2af993103b9d9bbb0c50c943c738a36f18"
+"assets/link_base.stl" = "cf52275a913a0977595f5d12373f06583513e26fe18b8cf2827c74da94a4f0be"
+"xarm7_nohand.xml" = "90bcc0e2fbbe5fa95dbbafb74e56bd0106ecc6f5767a4dc3e7c511016efc023c"
