@@ -205,6 +205,18 @@
          <lastmod>2026-12-18</lastmod>
     </url>
     <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/cameras/</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/cameras/calibration/</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/cameras/lens/</loc>
+         <lastmod>2026-12-18</lastmod>
+    </url>
+    <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/components/</loc>
          <lastmod>2026-12-18</lastmod>
     </url>
