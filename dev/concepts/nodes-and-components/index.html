@@ -10695,8 +10695,8 @@ scene document. For example, given a <code>scene</code>:</p>
 <a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="k">finally</span><span class="p">:</span>
 <a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>    <span class="n">world</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 </code></pre></div>
-<p>Supported locally on <code>mujoco</code> (CPU) and <code>isaaclab-newton</code> (verified rigid CUDA
-MJWarp solver, <code>newton_contact_pipeline="mujoco"</code>, <code>update_data_interval=1</code>).
+<p>Supported locally on <code>mujoco</code> (CPU), <code>mjwarp</code> (CUDA), and <code>isaaclab-newton</code>
+(verified rigid CUDA MJWarp solver, <code>newton_contact_pipeline="mujoco"</code>, <code>update_data_interval=1</code>).
 Other physics providers refuse the request. In particular, the Newton contact
 conversion pipeline can silently clamp results, so it is not supported. No
 <code>Contact</code> sensor is required. Asking a world built without this option for pairs
@@ -10705,7 +10705,7 @@ or names raises <code>RuntimeError</code>.</p>
 Convex decomposition pieces share their parent collision geom. An unresolved
 collider gets <code>(entity_or_"?", "?", native_label)</code> and a build warning.
 <code>world.contact_pairs(*, clear_union=True, refresh=None)</code> returns a <code>ContactPairsReading</code> with
-owned NumPy arrays on CPU or torch tensors on the Isaac device. By default
+owned NumPy arrays on CPU or torch tensors on the CUDA device. By default
 <code>r.solved</code> is <code>True</code> (a scalar flag, not a row-validity mask). The snapshot is
 the contacts of the last solver substep, computed at that substep's <strong>start
 state</strong>, before integration, just like CPU MuJoCo <code>d.contact</code> after <code>mj_step</code>.
@@ -10777,7 +10777,7 @@ on scratch data. It builds constraints (active means <code>efc_address &gt;= 0</
 neither solves nor integrates. The result has <code>solved=False</code>, all rows valid,
 and NaN snapshot forces for populated pairs. It returns a copy of any existing
 union, ignores <code>clear_union</code>, and leaves the last solved reading unchanged.</p>
-<p>On Newton, MJWarp <code>OverflowType.ITERATIONS</code> and <code>LS_ITERATIONS</code> are solver
+<p>On <code>mjwarp</code> and Newton, MJWarp <code>OverflowType.ITERATIONS</code> and <code>LS_ITERATIONS</code> are solver
 warnings, <strong>not</strong> capacity overflows. The reading reports each solver bit only
 once per episode, even if it fires again. Every solved read consumes the new
 bits (even with <code>clear_union=False</code>); collision refresh only peeks. A masked
@@ -10821,11 +10821,11 @@ reached, even while the corresponding bit stays set:</p>
 </table>
 <p>Check overflow on both tables. An explicit read warns once per world per kind
 of overflow and may synchronize the device. Increase <code>ContactPairsSpec.capacity</code>
-for canonical overflow (the first C sorted pairs were retained), or the Newton
-option <code>newton_contact_capacity</code> for native overflow (<code>solver.njmax</code> for
-constraint rows). The native warning gives the current budgets and suggests
-doubling them. The first step after build checks native usage once; stepping
-does not copy the contact tables back to the host.</p>
+for canonical overflow (the first C sorted pairs were retained). For native
+overflow, increase <code>nconmax</code> or <code>njmax</code> on <a href="../../backends/mujoco-warp/#solver-capacity-and-overflow">standalone MJWarp</a>,
+or <code>newton_contact_capacity</code> or <code>solver.njmax</code> on Newton. The native warning gives
+the current budgets and suggests doubling them. Newton also checks usage once
+after the first step. Stepping does not copy the contact tables back to the host.</p>
 <h2 id="native-nodes">Native nodes<a class="headerlink" href="#native-nodes" title="Permanent link">&para;</a></h2>
 <p>A node may be written for specific backends: it declares <code>backends = {"mujoco"}</code> and reads <code>world.native</code> (for MuJoCo, the <code>MjModel</code> and the per-env <code>MjData</code> tuple). <code>make_env</code> accepts it only on matching backends (the physics backend or any of the world's renderers). Mark looks-only nodes <code>required = False</code> so tasks stay portable where they are skipped.</p>
 

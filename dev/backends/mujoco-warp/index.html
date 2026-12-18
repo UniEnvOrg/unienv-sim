@@ -2136,6 +2136,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#solved-geom-pairs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Solved geom pairs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cpu-mujoco-sidecar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CPU MuJoCo sidecar
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#solver-capacity-and-overflow" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10569,6 +10591,28 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#solved-geom-pairs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Solved geom pairs
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#cpu-mujoco-sidecar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        CPU MuJoCo sidecar
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#solver-capacity-and-overflow" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10859,6 +10903,56 @@ bitwise guarantee.</p>
 <p>Native MJCF with consecutive cylinder idlers, spools, or pull-only cables
 (<code>springlength="0 L"</code>) with damping or stiffness that can push is refused during model build on the standalone 4.1.0 wheel.
 Use MuJoCo or MJX for these tendons; ordinary spatial tendons remain available.</p>
+<h3 id="solved-geom-pairs">Solved geom pairs<a class="headerlink" href="#solved-geom-pairs" title="Permanent link">&para;</a></h3>
+<p>Set <code>SceneSpec.contact_pairs=ContactPairsSpec(capacity=512, union=True)</code> before
+building to identify contacts by <code>(entity, link, collision geom)</code>. Read
+<code>r = world.contact_pairs()</code> once per control tick. Use <code>world.contact_pair_names</code>
+to decode <code>r.a</code> and <code>r.b</code>. Results are owned CUDA tensors, not live solver views.
+See the <a href="../../concepts/nodes-and-components/#solved-geom-pairs">shared field and reset contract</a>.</p>
+<ul>
+<li><code>r.normal_force</code> is in <strong>newtons</strong>: for the last solve, sum the absolute
+  contact-frame normal components of all active contact points for that
+  canonical pair. It is not a vector sum, impulse or time average. Contacts
+  refer to the start of the last physics substep, before integration.</li>
+<li><code>r.union.normal_force</code> is the <strong>maximum</strong> of those per-solve sums since clear.
+  It need not come from the substep with the minimum distance. Both ordinary
+  and scheduled CUDA graphs accumulate every substep. A read clears the union
+  unless you pass <code>clear_union=False</code>. With <code>union_forces=False</code> the union's
+  populated forces are NaN; the solved snapshot still has forces.</li>
+<li>Use <code>union=False</code> if only the last solve matters. This defers point and force
+  reduction until a read or a state change that could discard the snapshot.
+  Transient contacts are not retained. With the default <code>contact_pairs=None</code>
+  there is no pair collection.</li>
+<li><code>world.contact_pairs(refresh="collision")</code> runs position forward on scratch
+  data using current poses and the live batched model, including after masked
+  writes or resets. It returns <code>solved=False</code> and NaN forces without advancing
+  the simulation or consuming the solved snapshot, warning bits or union.</li>
+</ul>
+<p>Pair overflow is independent of the solver's <code>overflow</code> option below. Check
+<code>overflow</code> (canonical pair budget) and <code>native_overflow</code> (native limits) on
+both tables. Pair reads separate <code>ITERATIONS</code> and <code>LS_ITERATIONS</code> into solver
+warnings, not capacity overflow. Reading may synchronize; stepping does not.</p>
+<h3 id="cpu-mujoco-sidecar">CPU MuJoCo sidecar<a class="headerlink" href="#cpu-mujoco-sidecar" title="Permanent link">&para;</a></h3>
+<p>For a local, compiled physics world, query or dry-run one environment without
+advancing the GPU simulation:</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">mujoco</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">sidecar</span> <span class="o">=</span> <span class="n">world</span><span class="o">.</span><span class="n">mujoco_sidecar</span><span class="p">()</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">model</span><span class="p">,</span> <span class="n">data</span> <span class="o">=</span> <span class="n">sidecar</span><span class="o">.</span><span class="n">sync</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>  <span class="c1"># row 0, including mj_forward</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">mujoco</span><span class="o">.</span><span class="n">mj_step</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">data</span><span class="p">)</span>    <span class="c1"># CPU preview only</span>
+</code></pre></div>
+<p><code>sync(i)</code> waits for the caller's CUDA stream and copies the selected row's
+integration state, including controls, forces, mocap, equalities, history and
+warm start. Use <code>forward=False</code> (or <code>None</code>) for the copy alone, <code>"position"</code>
+for <code>mj_fwdPosition</code>, or <code>True</code> (default) / <code>"full"</code> for <code>mj_forward</code>.
+Contacts are recomputed at the <strong>integrated</strong> pose, not copied from the last
+solved substep. CPU numerics and collision detection can differ from MJWarp;
+CPU stepping does not run adapter callbacks or a scheduled target sequence.</p>
+<p>Treat <code>model</code> as <strong>read-only</strong>: it is the exact compiled <code>world.host_model</code>,
+not a copy. All rows share a single scratch <code>MjData</code>; the next sync overwrites
+its integration state. Reacquire the sidecar after a rebuild. A row with
+per-world model values different from the template (for example randomized
+mass, friction or parking margins) raises <code>ValueError</code> listing those fields.</p>
 <h3 id="solver-capacity-and-overflow">Solver capacity and overflow<a class="headerlink" href="#solver-capacity-and-overflow" title="Permanent link">&para;</a></h3>
 <p>For rigid scenes the adapter budgets <code>min(256, max(128, 2 * count))</code> contacts per world,
 where <code>count</code> is the number of moving collidable geoms. The largest contact dimension
@@ -10898,7 +10992,7 @@ sizing unless overridden. Inspect <code>world.build_report()["native_options"]["
 for the mode, capacities, automatic inputs and native <code>warn_overflow</code> mask.</p>
 <p>Overflow can drop contacts or constraints. The default <code>overflow="native"</code> keeps
 MJWarp's device prints and propagates native exceptions unchanged. The adapter does
-not read overflow flags at reset, reload or close.</p>
+not copy overflow flags to the host at reset, reload or close.</p>
 <p>Set <code>options={"adapter": {"overflow": "raise"}}</code> to check at those boundaries and
 raise <code>UnienvSimError</code> with flag names, world indices and sizing suggestions. Use
 <code>"warn"</code> for one Python warning per build instead. Both keep the device prints.
@@ -10906,7 +11000,8 @@ MJWarp 4.1 retains flags until reset. A partial reset checks only the selected w
 before clearing them; other worlds keep their flags. Neither mode synchronizes <code>step()</code>.</p>
 <p><code>debug_checks=True</code> checks overflow on <code>state()</code> reads and raises even in <code>"native"</code>
 mode. <code>"warn"</code> still warns once per build. <code>"ignore"</code> suppresses both Python and
-device overflow notifications, not the debug finite-state check.</p>
+device solver notifications, not the debug finite-state check or warnings from
+explicit <code>contact_pairs()</code> reads.</p>
 <h2 id="rendering">Rendering<a class="headerlink" href="#rendering" title="Permanent link">&para;</a></h2>
 <p>The default variant is <code>mjwarp.raytrace</code> (fused by default; also usable as a separate renderer for another backend's physics). It returns CUDA arrays and draws through Warp on NVIDIA CUDA (verified); the ROCm Warp build does not supply the required texture path:</p>
 <ul>
@@ -10919,8 +11014,8 @@ device overflow notifications, not the debug finite-state check.</p>
 <h3 id="experimental-mjwarpoptix">Experimental: <code>mjwarp.optix</code><a class="headerlink" href="#experimental-mjwarpoptix" title="Permanent link">&para;</a></h3>
 <p>Use a separate Python 3.12 environment on an OptiX-capable NVIDIA GPU (tested with driver 595.99).
 With the core and MuJoCo adapter installed in that environment:</p>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>micromamba<span class="w"> </span>create<span class="w"> </span>-y<span class="w"> </span>-n<span class="w"> </span>unienv-sim-mjwarp-optix<span class="w"> </span>--clone<span class="w"> </span>unienv-sim-mujoco-next
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>micromamba<span class="w"> </span>run<span class="w"> </span>-n<span class="w"> </span>unienv-sim-mjwarp-optix<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>packages/unienv-sim<span class="w"> </span>-e<span class="w"> </span>packages/unienv-sim-mujoco<span class="w"> </span>-e<span class="w"> </span><span class="s1">'packages/unienv-sim-mjwarp[sim,optix]'</span>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>micromamba<span class="w"> </span>create<span class="w"> </span>-y<span class="w"> </span>-n<span class="w"> </span>unienv-sim-mjwarp-optix<span class="w"> </span>--clone<span class="w"> </span>unienv-sim-mujoco-next
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>micromamba<span class="w"> </span>run<span class="w"> </span>-n<span class="w"> </span>unienv-sim-mjwarp-optix<span class="w"> </span>python<span class="w"> </span>-m<span class="w"> </span>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span>packages/unienv-sim<span class="w"> </span>-e<span class="w"> </span>packages/unienv-sim-mujoco<span class="w"> </span>-e<span class="w"> </span><span class="s1">'packages/unienv-sim-mjwarp[sim,optix]'</span>
 </code></pre></div>
 <p>The extras pin Warp 1.19.0 and warp-optix 0.3.2. If the environment manager only clones conda packages, install the same CUDA PyTorch wheel and core dependencies as in the original environment. For nightly's optional MuJoCo split pairing, pass <code>--python mjwarp.optix=/absolute/path/to/optix/python</code> (or quote <code>"mjwarp.optix"</code> as a <code>[python]</code> key). This does not replace the usual <code>mjwarp</code> interpreter.</p>
 <p>Set camera <code>outputs=dict.fromkeys(("rgb", "depth", "seg_visual"), "mjwarp.optix")</code>. This uses the same lighting, depth-derived normals, label palette and device-side packing. Rendering runs eagerly; physics graphs are unchanged. Masks gather the selected rows from a full draw to preserve native world-cell coordinates. The packed cells have finite extent: keep geometry in the initial workspace. Large offsets can change hits at silhouette boundaries. Smooth cloth and volume flexes are supported, but 1-D flexes, particles and splats are not. An absent OptiX runtime or a rejected native backend raises <code>UnsupportedError</code>, never an implicit switch to <code>raytrace</code>.</p>
@@ -11082,9 +11177,9 @@ With the core and MuJoCo adapter installed in that environment:</p>
 </table>
 <p>The workstation is shared; these are observations, not guarantees. <code>VALIDATION.md</code> lists the commands, including <code>packages/unienv-sim-mjwarp/tools/validate.py</code> for the corpus and the benchmarks.</p>
 <h2 id="conformance">Conformance<a class="headerlink" href="#conformance" title="Permanent link">&para;</a></h2>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nv">CUDA_VISIBLE_DEVICES</span><span class="o">=</span><span class="m">0</span><span class="w"> </span>pytest<span class="w"> </span>packages/unienv-sim-mjwarp/tests<span class="w">        </span><span class="c1"># backend-specific tests</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="nv">CUDA_VISIBLE_DEVICES</span><span class="o">=</span><span class="m">0</span><span class="w"> </span>pytest<span class="w"> </span>--pyargs<span class="w"> </span>unienv_sim.conformance<span class="w"> </span>--backend<span class="w"> </span>mjwarp<span class="w"> </span>--drift-anchor<span class="w"> </span>mujoco<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="w">  </span>--report<span class="w"> </span>mjwarp.json
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nv">CUDA_VISIBLE_DEVICES</span><span class="o">=</span><span class="m">0</span><span class="w"> </span>pytest<span class="w"> </span>packages/unienv-sim-mjwarp/tests<span class="w">        </span><span class="c1"># backend-specific tests</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="nv">CUDA_VISIBLE_DEVICES</span><span class="o">=</span><span class="m">0</span><span class="w"> </span>pytest<span class="w"> </span>--pyargs<span class="w"> </span>unienv_sim.conformance<span class="w"> </span>--backend<span class="w"> </span>mjwarp<span class="w"> </span>--drift-anchor<span class="w"> </span>mujoco<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span>--report<span class="w"> </span>mjwarp.json
 </code></pre></div>
 <p>See the <a href="../support-matrix/#mjwarp">support matrix</a> for the latest committed report.</p>
 <h3 id="deformable-throughput">Deformable throughput<a class="headerlink" href="#deformable-throughput" title="Permanent link">&para;</a></h3>
@@ -11172,9 +11267,9 @@ run-to-run noise. Reproduce with <code>python scripts/benchmark_deformables.py -
 <p>The cloth fit used <code>young ≈ 19,999.63</code> Pa and native <code>damping ≈ 0.0029895</code>; the rod fit
 used <code>young ≈ 18,190.46</code> Pa; the volume smoke fit used <code>young ≈ 16,680.87</code> Pa. These fits apply to the measured fixtures only. The starting
 candidate used 18,000 Pa, not the backend's defaults. Example:</p>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>python<span class="w"> </span>scripts/calibrate_deformables.py<span class="w"> </span>mjwarp<span class="w"> </span>cloth_sag<span class="w"> </span>cloth_drape<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="w">  </span>--parameter<span class="w"> </span><span class="nv">young</span><span class="o">=</span><span class="m">18000</span>,10000,30000<span class="w"> </span>--parameter<span class="w"> </span><span class="nv">damping</span><span class="o">=</span>.003,.001,.008<span class="w"> </span><span class="se">\</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="w">  </span>--report<span class="w"> </span>build/calibration-cloth.json
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>python<span class="w"> </span>scripts/calibrate_deformables.py<span class="w"> </span>mjwarp<span class="w"> </span>cloth_sag<span class="w"> </span>cloth_drape<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="w">  </span>--parameter<span class="w"> </span><span class="nv">young</span><span class="o">=</span><span class="m">18000</span>,10000,30000<span class="w"> </span>--parameter<span class="w"> </span><span class="nv">damping</span><span class="o">=</span>.003,.001,.008<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="w">  </span>--report<span class="w"> </span>build/calibration-cloth.json
 </code></pre></div>
 <p>Use <code>CalibrationResult.apply(material)</code> to install a fit explicitly. The report stores the
 reference and residual and does not change authored SI values. Volume and particle fixtures do
