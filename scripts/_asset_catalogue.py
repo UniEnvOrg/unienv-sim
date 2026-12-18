@@ -91,14 +91,15 @@ SHA = re.compile(r"[0-9a-f]{40}")
 # Explicit public-metadata approval for an exact gated release. No match on a newer
 # version, a staged candidate, or an asset whose previews are allowed publicly.
 GATED_PREVIEW_NOTES = {
-    (f"robots/parts/eefs/{name}", "0.1.0", digest):
+    (f"robots/{path}", "0.1.0", digest):
         "MuJoCo passed verification with all 59 authored contact-pair overrides. OvPhysX does not support those "
         "overrides and did not substitute other contacts. Other backends were not verified. The gated OVRTX "
         "preview shows the home pose only; it does not exercise Newton physics. The mount frame is an authored "
         "alignment, not a verified mechanical mounting datum."
-    for name, digest in (
-        ("leap_v2_adv", "cde1825d12ac81427e17e3fe0c62347f88e3b6df3716209a2accf9c2d4dda5b0"),
-        ("leap_v2_adv_right", "620d52b8763d5b5beb67f0661e3a273f1cc3c2185f2b1dd2fbb76e6a666bf5e3"),
+    for path, digest in (
+        ("parts/eefs/leap_v2_adv", "cde1825d12ac81427e17e3fe0c62347f88e3b6df3716209a2accf9c2d4dda5b0"),
+        ("parts/eefs/leap_v2_adv_right", "620d52b8763d5b5beb67f0661e3a273f1cc3c2185f2b1dd2fbb76e6a666bf5e3"),
+        ("assembled/fr3__leap_v2_adv_right", "f9c6daa62c5c6e94551621977d92288b54aaa6899ce61ba7b3987164430e4d8e"),
     )
 }
 GATED_PREVIEW_NOTES.update({

@@ -68,9 +68,13 @@ def test_adding_a_card_keeps_existing_media_pins():
     assert revised['media']['frame'] == previous[0]['media']['frame']
 
 
-def test_leap_right_no_public_preview_is_digest_bound():
-    c = card('robots/parts/eefs/leap_v2_adv_right', version='0.1.0', kind='eef')
-    c.update(tier='nc', digest='620d52b8763d5b5beb67f0661e3a273f1cc3c2185f2b1dd2fbb76e6a666bf5e3')
+@pytest.mark.parametrize('pid,kind,digest', [
+    ('robots/parts/eefs/leap_v2_adv_right', 'eef', '620d52b8763d5b5beb67f0661e3a273f1cc3c2185f2b1dd2fbb76e6a666bf5e3'),
+    ('robots/assembled/fr3__leap_v2_adv_right', 'assembled', 'f9c6daa62c5c6e94551621977d92288b54aaa6899ce61ba7b3987164430e4d8e'),
+])
+def test_leap_right_no_public_preview_is_digest_bound(pid, kind, digest):
+    c = card(pid, version='0.1.0', kind=kind)
+    c.update(tier='nc', digest=digest)
     assert 'all 59' in cat.gated_preview_note(c)
     assert cat.gated_preview_note(dict(c, digest=KEY)) is None
     assert cat.gated_preview_note(dict(c, published=False)) is None
