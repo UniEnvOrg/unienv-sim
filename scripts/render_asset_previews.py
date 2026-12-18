@@ -612,14 +612,14 @@ def _load(package: Package):
 
 def _groups(ir, package, embodiment):
     """(joint names, list of targets) per actuated group, using the collection's control profiles."""
-    from unienv_sim_collection.embodiments._profiles import ARMS, EEFS
+    from unienv_sim_collection.embodiments._profiles import EEFS, arm_profiles
 
     if embodiment is not None:
         arms = [arm.joints for arm in embodiment.arms.values()]
         eefs = list(embodiment.eefs.values())
     else:
         identity = package.metadata["id"].rsplit("/", 1)[-1]
-        arms = [ARMS[identity].joints] if identity in ARMS else []
+        arms = [arm.joints for arm in arm_profiles(identity)]
         eefs = [EEFS[identity]] if identity in EEFS else []
     groups = [("arm", joints) for joints in arms]
     groups += [("gripper", eef.gripper) if eef.gripper else ("hand", eef.hand.joints) for eef in eefs]

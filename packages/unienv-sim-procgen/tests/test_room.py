@@ -1560,3 +1560,26 @@ def test_random_table_and_furniture_order(catalog):
     fixed = replace(spec, table_size_range=None, table_height_range=None)
     assert reserve(fixed, scene, [], [], Random(1)).row['random_table']
     assert 'random_table' not in reserve(fixed, scene, [], [], Random(0)).row
+
+
+@pytest.mark.parametrize('kind', ['kitchen', 'office'])
+@pytest.mark.parametrize('lift', [None, 0.0, 0.42, 0.84])
+def test_r1d_floor_station(station_catalog, kind, lift):
+    from dataclasses import asdict
+
+    from unienv_sim_collection.embodiments import r1d_workstation
+    from unienv_sim_procgen import WorkstationSpec
+
+    spec = r1d_workstation(lift=lift, table_probability=1)
+    assert WorkstationSpec.from_dict(json.loads(canonical(asdict(spec)))) == spec
+    assert spec.setback - max(x for x, _ in spec.footprint) >= 0.02
+    program = replace(PROGRAMS[kind], furniture=(), scatter=(), floors=('interior_tiles',), workstation=spec)
+    (ws,) = decode_layout(room(program, station_catalog, 0), pinned=True).workstations
+    assert not ws.mounts and ws.floor_z == 0
+    assert ws.base.z == pytest.approx(ws.top.z - 0.06)
+    if lift is not None:
+        assert ws.top.z == pytest.approx(0.375 + lift)
+        assert spec.surface_height == pytest.approx((ws.top.z - 0.01, ws.top.z + 0.01))
+        assert spec.table_height_range is None
+    else:
+        assert 0.275 <= ws.base.z - 0.315 <= 0.645

@@ -6,9 +6,9 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Literal, Mapping
 
 from unienv_sim import Asset, Pose, RobotSpec
-from unienv_sim.assets import Frame
+from unienv_sim.assets import Frame, JointLimits
 from unienv_sim.assets.composition import Composition, Mount, PartInterface
-from unienv_sim.assets.overrides import AssetOverrides
+from unienv_sim.assets.overrides import ActuatorOverride, AssetOverrides, JointOverride, merge_overrides
 from unienv_sim.controllers import EEFPoseController
 from unienv_sim.controllers.ik_model import link_paths
 from unienv_sim.nodes import ActuatorTargetNode, CommandLatency, JointStateNode, LinkPoseNode
@@ -21,13 +21,16 @@ if TYPE_CHECKING:
     from ..scenes import Footprint
 
 from . import _marvin
+from ._body import BodyTargetNode
 from ._gripper import GripperActionNode
 from ._hand_links import DigitLinks, HandLinks, hand_links
 from ._profiles import (
-    A50_ADAPTERS, A50_EXTRA_EXCLUDES, ARMS, EEF_SEATS, EEFS, ArmControl, EefControl, GripperProfile, HandProfile,
+    A50_ADAPTERS, A50_EXTRA_EXCLUDES, ARMS, ARM_EEF_SEATS, BODY_GROUPS, EEF_SEATS, EEFS, R1D_ID, R1D_SLOTS,
+    ArmControl, BodyGroup, EefControl, GripperProfile, HandProfile, arm_profiles,
 )
 
-__all__ = ["ARMS", "EEFS", "ArmControl", "DigitLinks", "EefControl", "Embodiment", "EmbodimentHandle",
+__all__ = ["ARMS", "EEFS", "R1D_PARK", "R1D_SLOTS", "r1d", "r1d_workstation",
+           "ArmControl", "BodyGroup", "DigitLinks", "EefControl", "Embodiment", "EmbodimentHandle",
            "GripperActionNode", "GripperProfile", "HandLinks", "HandProfile", "assemble", "fr3", "hand_links",
            "marvin_ccs_696", "marvin_ccs_696_command_latency", "marvin_ccs_696_workstation",
            "GEN3_STAND", "IIWA14_STAND", "UR5E_STAND", "XARM7_STAND",
@@ -161,6 +164,7 @@ class Embodiment:
     frames: Mapping[str, str]
     flanges: Mapping[str, str] = field(default_factory=dict)
     hands: Mapping[str, HandLinks] = field(default_factory=dict)
+    groups: Mapping[str, BodyGroup] = field(default_factory=dict)
 
     @classmethod
     def from_assembled(cls, ref: str | Path | Asset, *, name="robot", render="default") -> "Embodiment":
@@ -173,6 +177,7 @@ class Embodiment:
         ir = asset.ir
         canonical_frames = _frames(asset)
         arm_parts, mounts, eef_parts = [], [], {}
+        groups = {}
         for part, path, prefix in _parts(asset):
             rename = prefix.__add__
             interface = part.interface
@@ -180,8 +185,15 @@ class Embodiment:
             if interface.role == "arm":
                 if identity not in ARMS:
                     raise ValueError(f"No arm control profile for {identity!r}")
-                arm = ARMS[identity]
-                arm_parts.append(replace(arm, joints=tuple(map(rename, arm.joints))))
+                for arm in arm_profiles(identity):
+                    arm_parts.append(replace(arm, joints=tuple(map(rename, arm.joints))))
+                for group, profile in BODY_GROUPS.get(identity, {}).items():
+                    joints = tuple(map(rename, profile.joints))
+                    if group == "lift":
+                        leader = next(j for j in ir.joints if j.name == joints[0])
+                        if leader.limits and leader.limits.upper - leader.limits.lower < .001:
+                            continue  # Locked slides are holds, not actions.
+                    groups[rename(group)] = replace(profile, joints=joints)
             elif interface.role == "mount":
                 # A servo-actuated mount can be the TCP's motion chain without an arm.
                 drives = {a.joint for a in part.ir.actuators if a.kind == "position"}
@@ -242,7 +254,7 @@ class Embodiment:
                 arms[side] = selected[0]
             elif joints := tuple(j for j in mounts if j in ancestors):
                 arms[side] = ArmControl(joints)
-        return cls(name, asset, arms, eefs, frames, flange_frames, hands)
+        return cls(name, asset, arms, eefs, frames, flange_frames, hands, groups)
 
     def robot_spec(self, *, base_pose: Value[Pose] = Pose(), keyframe="home", resample_on="reset",
                    disable_gravity=False) -> RobotSpec:
@@ -322,12 +334,19 @@ class EmbodimentHandle:
             if pads and "pads" in observe:
                 contact = resolve_component(world, "Contact")
                 nodes.append(contact(world, prefix + "pads", entity, pads))
+        for group, profile in emb.groups.items():
+            joints = profile.joints
+            speed = emb.asset.ir.controllers.get(group, {}).get("max_joint_speed")
+            nodes.append(BodyTargetNode(world, f"{entity}_{group}", entity, joints, coupled=profile.coupled,
+                                        max_joint_speed=speed))
+            if "joints" in observe:
+                nodes.append(JointStateNode(world, f"{entity}_{group}_joints", entity, joints))
         return nodes
 
 
 def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, str | Path | Asset], *,
              mount: str | Path | Asset | None = None, eef_poses: Mapping[str, Pose] | None = None,
-             name="robot") -> Embodiment:
+             overrides: AssetOverrides | None = None, name="robot") -> Embodiment:
     """Mount EEFs on a body's flange(s) or directly on a mount's child frame(s).
 
     ISO 9409 A50 arms (including FR3 and Panda) now seat known EEFs as in
@@ -341,6 +360,9 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
     bypasses all seat defaults for its side, including the Gen3 adapter.
     Arm-level flange exclusions still apply to the EEF mount link, even for
     explicit or unseated placements. Other pairings default to identity.
+    Arm-specific seats take precedence over A50 defaults, including on
+    assumed A50 flanges. Explicit ``overrides`` apply last, in the assembled
+    namespace.
     """
     body = _load(body)
     interface = body.interface
@@ -370,7 +392,7 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
     if placements.keys() - selected.keys():
         raise ValueError("EEF poses must name selected sides")
     arm_id = _identity(body)
-    arm = ARMS.get(arm_id) if interface.role == "arm" else None
+    profiles = arm_profiles(arm_id) if interface.role == "arm" else ()
     drives = {}
     for side, ref in selected.items():
         at = stem if side == "arm" else f"{stem}_{side}"
@@ -385,7 +407,8 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
         pose = placements.get(side, Pose())
         exclude = ()
         seat = None
-        if side not in placements and arm and (arm.flange == "iso9409_a50" or arm.a50_adapter):
+        arm = profiles[0] if len(profiles) == 1 else next((p for p in profiles if p.flange_frame == at), None)
+        if side not in placements and arm and (arm.flange in {"iso9409_a50", "a50_assumed"} or arm.a50_adapter):
             eef = _identity(hand)
             if required := A50_ADAPTERS.get(eef):
                 raise ValueError(f"{eef} requires {required} on an A50 flange; use the fr3__{eef} recipe "
@@ -403,7 +426,7 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
                 at = "child"
                 flange = adapter_prefix + adapter.interface.frames[at].link
                 links = (hand.interface.frames["mount"].link,)
-            if seat := EEF_SEATS.get(eef):
+            if seat := ARM_EEF_SEATS.get((arm_id, eef), EEF_SEATS.get(eef)):
                 pose = seat.pose
                 drives.update({prefix + j: replace(row) for j, row in seat.overrides.items()})
                 links += seat.exclude + A50_EXTRA_EXCLUDES.get((arm_id, eef), ())
@@ -419,9 +442,69 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
         tcp = hand.interface.frames["tcp"]
         alias = "tcp" if side == "arm" else f"{side}_tcp"
         frames.append(Frame(alias, prefix + tcp.link, tcp.origin))
-    recipe = Composition(root, parts, tuple(mounts), tuple(frames), interface=export)
-    asset = Asset.compose(recipe, name=name, overrides=AssetOverrides(actuators=drives))
+    patches = AssetOverrides(actuators=drives)
+    if overrides is not None:
+        patches = merge_overrides(patches, overrides)
+    asset = _compose(Composition(root, parts, tuple(mounts), tuple(frames), interface=export), name, patches)
     return Embodiment.from_assembled(asset, name=name)
+
+
+def _compose(recipe, name, patches):
+    # Keep the reset key and the joint references in sync. MuJoCo applies
+    # composition defaults through the key, preserving equality coordinates.
+    initial = {j: row.default_position for j, row in patches.joints.items() if row.default_position is not None}
+    if initial:
+        recipe = replace(recipe, keyframes={"home": initial})
+    return Asset.compose(recipe, name=name, overrides=patches)
+
+
+def _r1d_locks(lift_height, lock_lift, lock_wheels):
+    if not lock_wheels:
+        raise ValueError("R1-D mobile-base motion is not supported; wheels must stay locked")
+    if not 0 <= lift_height <= .840:
+        raise ValueError("R1-D lift_height must be in [0, 0.840] m")
+
+    def hold(value):
+        # Equal bounds are invalid in MuJoCo. Use narrow stops plus the
+        # position servos (damping alone for the unactuated casters).
+        return JointOverride(limits=JointLimits(value - .0001, value + .0001), default_position=value)
+
+    joints = {R1D_SLOTS[slot]: hold(0.) for slot in (0, 1)}
+    for end in ("front", "rear"):
+        for side in ("left", "right"):
+            for axis in ("Yaw", "Roll"):
+                joints[f"{end}_{side}_caster_{axis}_joint"] = hold(0.)
+    drives = {}
+    for stage in ("lift_stage1_joint", "lift_stage2_joint"):
+        joints[stage] = hold(lift_height / 2) if lock_lift else JointOverride(default_position=lift_height / 2)
+    if lock_lift:
+        # Keep the measured stage-2 hold gains when the lock is engaged.
+        drives["lift_stage2_joint"] = ActuatorOverride(kind="position", kp=500000., kd=4000.,
+                                                       effort_limit=3000., ctrl_range=(0., .42))
+    return AssetOverrides(joints=joints, actuators=drives)
+
+
+def r1d(left="dex3_left", right="dex3_right", *, lift_height=0., lock_lift=True, lock_wheels=True,
+        name="robot") -> Embodiment:
+    """Floor-mounted Unitree R1-A7-D. Pass None for either bare wrist.
+
+    ``lift_height`` is total extension in metres from the mechanical stop.
+    One lift action targets both stages (half the total each), at ≤0.04 m/s.
+    Use an EEF package name, full selector, path or Asset for each side.
+    """
+    locks = _r1d_locks(lift_height, lock_lift, lock_wheels)
+    body = _load(f"robots/parts/arms/{R1D_ID}@^0.1")
+    hands = {}
+    for side, hand in (("left", left), ("right", right)):
+        if hand is None:
+            continue
+        if isinstance(hand, str) and "/" not in hand and "@" not in hand:
+            hand = f"robots/parts/eefs/{hand}@^0.1"
+        hands[side] = hand
+    if hands:
+        return assemble(body, hands, overrides=locks, name=name)
+    bare = Composition("body", {"body": body}, (), interface=body.interface)
+    return Embodiment.from_assembled(_compose(bare, name, locks), name=name)
 
 
 def fr3(eef="franka_hand", *, name="robot", render="default") -> Embodiment:
@@ -562,6 +645,57 @@ def _arm_workstation(setback, *, work, arms, upper, zmax, table_options,
         calibrated_surface_height=.75, calibrated_base_z=.75, base_z_range=(.65, 1.02),
         fallback_table=TableRecipe(size=(1.20, .75, .75)),
         **table_options,
+    )
+
+
+# Independent, controller-order parks for the idle arm of an R1-D.
+R1D_PARK = {
+    "left": (1.666847, .301697, .144047, -.910276, -.460157, -.157933, .119970),
+    "right": (.222347, -1.793988, 1.335458, -.903314, -.537587, .028236, 1.019890),
+}
+
+
+def r1d_workstation(*, lift=None, table_probability=.25, table_size_range=_TABLE_SIZE_RANGE,
+                    table_height_range=_TABLE_HEIGHT_RANGE):
+    """Floor-mounted Unitree R1-A7-D. No separate stand or arm mounts.
+
+    Put the robot at the station base XY and yaw, but on the floor. Base Z
+    denotes pelvis height. By default use ``lift_height=ws.base.z - ws.floor_z
+    - .315`` (.275–.645 m lift for .65–1.02 m surfaces). With a fixed ``lift``
+    (0–.840 m), use that extension. Furniture must be within 1 cm of the
+    target height (.375 + lift); dedicated/fallback tables use it exactly,
+    overriding table_height_range even outside the usual catalogue range.
+
+    At .250 m setback, the bare flanges reach 409/836 cells at surface +.10 m
+    with waist zero (left 277, right 275, both 143). Allowing waist yaw adds
+    87 cells (496/836). Reservations use waist zero and include both paths to
+    R1D_PARK. Park the idle arm before a single-arm task. Check paths at run
+    time: straight interpolation can hit the table or the other arm.
+    """
+    from unienv_sim_procgen import WorkstationSpec, WorkVolume
+    from ..scenes import TableRecipe
+
+    height, surfaces = .75, (.65, 1.02)
+    if lift is not None:
+        if not 0 <= lift <= .840:
+            raise ValueError("R1-D lift must be in [0, 0.840] m")
+        height = .375 + lift
+        surfaces = (height - .01, height + .01)
+        table_height_range = None
+    options = _table_options(table_probability, table_size_range, table_height_range, surfaces, 0.)
+    return WorkstationSpec(
+        footprint=((-.3026, -.2421), (.2273, -.2421), (.2273, .2421), (-.3026, .2421)),
+        setback=.250, lateral=0.,
+        swept=(
+            WorkVolume((-.359, .543), (-.546, .546), (("floor", 0.), ("surface", 0.))),
+            WorkVolume((-.261, .543), (-.546, .546), (("surface", -.100), ("base", .090)), clip_wall=True),
+            WorkVolume((-.270, .616), (-.593, .593), (("base", -.010), ("base", .350)), clip_wall=True),
+            WorkVolume((-.268, .464), (-.502, .502), (("base", .250), ("base", .521))),
+        ),
+        approach=WorkVolume((-1., -.2), (-.6, .6), (("floor", 0.), ("base", 0.))),
+        surface_kinds=("counter", "desk", "dining_table"), surface_height=surfaces, min_free=(.95, .55),
+        calibrated_surface_height=height, calibrated_base_z=height - .06, base_z_range=(.315, 1.155),
+        fallback_table=TableRecipe(size=(1.20, .75, height)), **options,
     )
 
 
