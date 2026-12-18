@@ -1951,6 +1951,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#newton-control-intervals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Newton control intervals
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#collisions-between-fixed-bodies" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10803,6 +10814,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#newton-control-intervals" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Newton control intervals
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#collisions-between-fixed-bodies" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11500,6 +11522,21 @@ pose. With the new defaults neither batch overflowed and the dropped plate
 settled within 0.1 mm of its original height. Increasing the budget alone
 is not a cure for single-point contact drift: multiple-contact convex collision
 also helps stabilize planar supports.</p>
+<h3 id="newton-control-intervals">Newton control intervals<a class="headerlink" href="#newton-control-intervals" title="Permanent link">&para;</a></h3>
+<p>During <code>env.step()</code> the Newton adapter submits changed actuator targets on
+<em>their physics tick</em>, including delayed command switches. Native drives
+consume persistent targets. Explicit feedback drives still compute each
+tick. The solver, contact sensors, contact union and speed clamp run at the
+original physics cadence.</p>
+<p>Lab asset updates for otherwise unread rigid bodies can be batched inside a
+control interval. The adapter updates the asset before reading or writing
+its data, and updates on the final two ticks to retain last-tick velocity
+differences at the boundary. IMU mounts and speed-clamped articulations
+update every tick. If using raw Lab assets for per-tick accelerations or
+external wrenches, obtain <code>world.native_assets</code> <strong>before</strong> the interval.
+This opts the built world back into per-tick writes and updates until the
+assets are rebuilt. First acquiring the handle midway through an interval
+can only give the average acceleration since the previous asset update.</p>
 <h3 id="collisions-between-fixed-bodies">Collisions between fixed bodies<a class="headerlink" href="#collisions-between-fixed-bodies" title="Permanent link">&para;</a></h3>
 <p>On <code>isaaclab-newton</code>, fixed props can be kinematic free bodies instead of
 world welds. A bolted bracket overlapping the fixed base of a robot would
