@@ -10,7 +10,9 @@ from hashlib import sha256
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-from unienv_sim_assets.spec import read_spec
+from unienv_sim_assets.spec import read_lock, read_spec
+
+from _arm_finishes import apply_finishes
 
 
 PART = 'robots/parts/arms/unitree_r1_a7_d'
@@ -67,8 +69,7 @@ def convert(data):
                     drive.set('ctrlrange', bounds)
         mesh = link.find('visual/geometry/mesh').get('filename')
         ET.SubElement(assets, 'mesh', name=name, file=mesh)
-        color = link.find('visual/material/color').get('rgba')
-        ET.SubElement(body, 'geom', type='mesh', mesh=name, group='2', contype='0', conaffinity='0', rgba=color)
+        ET.SubElement(body, 'geom', type='mesh', mesh=name, group='2', contype='0', conaffinity='0')
         ET.SubElement(body, 'geom', type='mesh', mesh=name, group='3')
         for child in robot.findall('joint'):
             if child.find('parent').get('link') == name and '_dex1_' not in child.get('name'):
@@ -88,8 +89,7 @@ def convert(data):
     ET.SubElement(ET.SubElement(root, 'equality'), 'joint', joint1='lift_stage2_joint', joint2='lift_stage1_joint',
                   polycoef='0 1 0 0 0')
     ET.SubElement(ET.SubElement(root, 'keyframe'), 'key', name='home', qpos=' '.join(positions))
-    ET.indent(root)
-    return ET.tostring(root, encoding='utf-8') + b'\n'
+    return root
 
 
 def main():
@@ -103,7 +103,28 @@ def main():
         raise ValueError('Wrong R1-D URDF: use the unitree_ros revision pinned in package.toml')
     dest = args.intake / PART
     dest.mkdir(parents=True, exist_ok=True)
-    (dest / 'r1d.xml').write_bytes(convert(data))
+    lock = read_lock(Path(__file__).resolve().parents[1] / 'library' / PART / 'package.lock.json')
+    inputs = {}
+    for name, digest in lock.external['unitree_ros'].files.items():
+        source = (args.upstream / 'robots/r1d_description' / name).read_bytes()
+        if sha256(source).hexdigest() != digest:
+            raise ValueError(f'Wrong R1-D mesh: {name}')
+        inputs[name] = source
+    doc = convert(data)
+    for name, row in spec.attribution['materials'].items():
+        mat = ET.SubElement(doc.find('asset'), 'material', name=name)
+        for key in ('rgba', 'metallic', 'roughness', 'specular', 'shininess'):
+            mat.set(key, str(row[key]))
+    outputs = {}
+    apply_finishes(doc, inputs, outputs, r1=True)
+    ET.indent(doc)
+    outputs['r1d.xml'] = ET.tostring(doc, encoding='utf-8') + b'\n'
+    if set(outputs) != set(spec.files) or set(outputs) != set(spec.attribution['modified']):
+        raise ValueError('Derived output inventory differs from package declaration')
+    for name, source in outputs.items():
+        path = dest / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(source)
 
 
 if __name__ == '__main__':

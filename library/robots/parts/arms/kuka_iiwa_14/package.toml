@@ -1,5 +1,5 @@
 id = "robots/parts/arms/kuka_iiwa_14"
-version = "0.2.1"
+version = "0.2.2"
 kind = "arm"
 
 [metadata]
@@ -61,7 +61,7 @@ FRI send and command periods: https://github.com/kroshu/kuka_drivers/blob/3cd279
 Basic flange: link_7.obj face at +45 mm on link7 Z, matching attachment_site and KUKA's 1306 mm straight-arm height (1180 + 81 + 45). Not the longer +71 mm tool0 in the ROS macro:
 https://github.com/kroshu/kuka_robot_descriptions/blob/d2fa4377b77b7370cdcf6e52b430fc514a0eef19/kuka_lbr_iiwa_support/urdf/lbr_iiwa14_r820_macro.xacro#L162-L188
 Mesh shows the 50-7-M6 pattern: 6 mm locating hole at (-25, 0) mm and seven tap holes at the remaining 45 degree intervals on the 50 mm circle. Yaw the interface +135 degrees about local +Z (outward) so the pin is at +45 degrees, four M6 holes are cardinal and the extra three M6 are at 135, 225 and 315 degrees. MJCF site unchanged.
-Kept upstream RGBA and KUKA lettering. Estimated finish per material from the manufacturer brochure:
+Visual-only finish update: retained Menagerie’s mesh/material assignments, including the original KUKA lettering (assets/kuka.obj). No new logo or texture; the pinned visual meshes have no mapped colours. The four upstream colours already render, but the orange reads as yellow and the housings as dark grey. UniEnv estimated linear base colours, roughness, metallic and classic highlights from the vendor brochure, page 2:
 https://www.kuka.com/-/media/kuka-downloads/files/87f2706ce77c4318877932fb36f6002d/kuka_lbr_iiwa_brochure_en.pdf
 """
 notices = ["LICENSE", "LICENSE.TXT", "iiwa_stack.LICENSE.txt"]
@@ -69,10 +69,10 @@ modified = ["iiwa14.xml"]
 source_sha256 = "14f76300c04ebb55765f47819a68b1243c0122903727b3de6de2317c2f62b517"
 
 [attribution.materials]
-gray = { metallic = 0.35, roughness = 0.43, rationale = "Silver-grey housings and tool face." }
-light_gray = { metallic = 0.3, roughness = 0.4, rationale = "Light band behind the lettering." }
-black = { metallic = 0, roughness = 0.5, rationale = "Printed KUKA lettering." }
-orange = { metallic = 0, roughness = 0.3, rationale = "Glossy orange joint covers." }
+gray = { rgba = ".86 .90 .95 1", metallic = 0.24, roughness = 0.38, specular = 0.48, shininess = 0.34, rationale = "Light cool satin silver housing, including tool face." }
+light_gray = { rgba = ".892 .917 .952 1", metallic = 0.15, roughness = 0.36, specular = 0.35, shininess = 0.33, rationale = "Pale band behind the original lettering." }
+black = { rgba = ".009 .009 .012 1", metallic = 0, roughness = 0.46, specular = 0.22, shininess = 0.18, rationale = "Existing KUKA lettering mesh." }
+orange = { rgba = "1 .158 .006 1", metallic = 0, roughness = 0.28, specular = 0.48, shininess = 0.42, rationale = "Saturated KUKA orange joint covers." }
 
 [attribution.input_sha256]
 "LICENSE" = "c0ddafa1e3b5f0edcb02b6ef477a9792e3e423b8fcd20abbd7654f4005e21ef8"

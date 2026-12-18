@@ -185,6 +185,10 @@ def prepare(arm, upstream, intake):
         from _gen3_visuals import apply_finish
 
         outputs.update(apply_finish(doc, inputs))
+    if arm == "ufactory_xarm7":
+        from _arm_finishes import apply_finishes
+        ET.SubElement(doc.find("asset"), "material", name="collar")
+        apply_finishes(doc, inputs, outputs, r1=False)
     for name, row in spec.attribution["materials"].items():
         material, = doc.findall(f"./asset/material[@name='{name}']")
         for field in ("metallic", "roughness"):

@@ -124,7 +124,7 @@ A station doesn't mount the arms. Call `check_dual_eefs(station, left, right)`
 with the family and EEF names in your mounting code. It raises for entries in
 `DUAL_HOME_CONFLICTS`; absence is not a safety certificate. On dual `xarm7`,
 two open `leap_v2_adv_right@0.1.0` hands intersect by **4.31 mm** before any
-park motion or fixture is added. At the `ufactory_xarm7@0.1.1` packaged home
+park motion or fixture is added. At the `ufactory_xarm7@0.1.2` packaged home
 `(0, -.247, 0, .909, 0, 1.15644, 0)`, the left `g_4_finger_frame` and right
 `g_thumb_with_motor_base` have signed distance −.0043143 m. This pair is
 excluded from the park envelope. A custom home or seat needs independent

@@ -58,7 +58,7 @@ def test_r1d_unsupported_modes():
 
 @packages
 def test_r1d_assembly_and_seat_precedence():
-    recipe = Embodiment.from_assembled(RECIPE + "@0.1.1")
+    recipe = Embodiment.from_assembled(RECIPE + "@0.1.2")
     default = r1d()
     assert default.arms == recipe.arms and default.eefs == recipe.eefs
     assert default.frames == recipe.frames == {"left": "left_tcp", "right": "right_tcp"}
@@ -66,7 +66,7 @@ def test_r1d_assembly_and_seat_precedence():
     assert recipe.groups["lift"].coupled
     override = AssetOverrides(actuators={"left_g_thumb_0": ActuatorOverride(kp=3.5)},
                               joints={"re:lift_stage[12]_joint": JointOverride(default_position=.1)})
-    one = assemble(PART + "@0.1.1", {"left": "robots/parts/eefs/dex3_left@^0.1"}, overrides=override)
+    one = assemble(PART + "@0.1.2", {"left": "robots/parts/eefs/dex3_left@^0.1"}, overrides=override)
     assert one.frames == {"left": "left_tcp", "right": "flange_right"}
     drive = next(a for a in one.asset.ir.actuators if a.joint == "left_g_thumb_0")
     assert (drive.kp, drive.kd) == (3.5, .1)

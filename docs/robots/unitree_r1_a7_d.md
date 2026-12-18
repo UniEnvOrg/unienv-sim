@@ -14,8 +14,8 @@ one = r1d(left=None, right="dex3_right", lock_lift=False)
 ```
 
 `left` and `right` also accept EEF package selectors, paths or `Asset`s. The
-part `robots/parts/arms/unitree_r1_a7_d@0.1.1` and the recipe
-`robots/assembled/unitree_r1_a7_d__dex3@0.1.1` both start at lift zero, with
+part `robots/parts/arms/unitree_r1_a7_d@0.1.2` and the recipe
+`robots/assembled/unitree_r1_a7_d__dex3@0.1.2` both start at lift zero, with
 full lift travel and continuous wheel and caster joints. Neither models a
 free chassis. `lock_wheels=False` is unsupported in the factory.
 
@@ -170,7 +170,13 @@ right pitch upper 0.5326 as a typo for 0.5236. URDF slides allow 0.425 m.
 `scripts/prepare_r1d.py` converts the pinned BSD-3-Clause
 [Unitree URDF](https://github.com/unitreerobotics/unitree_ros/blob/31d9427f0958d30d824a3a2b79603bf1c0b80fd0/robots/r1d_description/r1d.urdf)
 to MJCF, removing both Dex1 subtrees (0.570772 kg each). Bare mass is
-39.780 kg. The original inertias and meshes remain.
+39.780 kg. The original inertias and collision meshes remain.
+
+In **0.1.2**, visual triangles are grouped by finish, with colour masks on
+the shoulder and elbow inserts and joint bands. The dark head visor covers
+the camera locations; the camera frames are unchanged. The chest indicator
+is not emissive. The lift model lacks the product's outer shrouds.
+
 Home elbows are −0.8 rad to clear the worktop; other body joints start at
 zero except for the chosen lift. Gains, damping and home are simulation
 choices, not firmware settings.

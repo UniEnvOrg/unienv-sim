@@ -1,5 +1,5 @@
 id = "robots/parts/arms/ufactory_xarm7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "arm"
 
 [metadata]
@@ -33,6 +33,16 @@ include = ["LICENSE", "assets/end_tool.stl", "assets/link1.stl", "assets/link2.s
 
 [files]
 "xarm7_nohand.xml" = "intake:robots/parts/arms/ufactory_xarm7/xarm7_nohand.xml"
+"visual/link1_collar.stl" = "intake:robots/parts/arms/ufactory_xarm7/visual/link1_collar.stl"
+"visual/link1_white.stl" = "intake:robots/parts/arms/ufactory_xarm7/visual/link1_white.stl"
+"visual/link2_collar.stl" = "intake:robots/parts/arms/ufactory_xarm7/visual/link2_collar.stl"
+"visual/link2_white.stl" = "intake:robots/parts/arms/ufactory_xarm7/visual/link2_white.stl"
+"visual/link3_collar.stl" = "intake:robots/parts/arms/ufactory_xarm7/visual/link3_collar.stl"
+"visual/link3_white.stl" = "intake:robots/parts/arms/ufactory_xarm7/visual/link3_white.stl"
+"visual/link4_collar.stl" = "intake:robots/parts/arms/ufactory_xarm7/visual/link4_collar.stl"
+"visual/link4_white.stl" = "intake:robots/parts/arms/ufactory_xarm7/visual/link4_white.stl"
+"visual/link5_collar.stl" = "intake:robots/parts/arms/ufactory_xarm7/visual/link5_collar.stl"
+"visual/link5_white.stl" = "intake:robots/parts/arms/ufactory_xarm7/visual/link5_white.stl"
 
 [licenses]
 "**" = "BSD-3-Clause"
@@ -50,15 +60,28 @@ Kept Menagerie kp/kv (1500/150 J1-2, 1000/100 J3-5, 800/80 J6-7), armature 0.1, 
 https://github.com/xArm-Developer/xarm_ros2/blob/34f6b7667a47d8b2b934411701e85e76b6dab239/xarm_description/urdf/xarm7/xarm7.urdf.xacro#L111-L289
 The interface retains attachment_site at the end_tool face (link7 Z=0, +Z outward). Its -135 degree yaw about site Z is an orientation inference from the current vendor drawing, not mesh-verified or serial-specific: the figure with the housing tab at the top puts the 6 mm pin toward the tab, registered here to end_tool's -Y projection. This places the pin at +45 degrees and the four M6 holes on the 50 mm bolt circle on cardinal axes. The two extra M6 holes are on the 63 mm circle. The mesh has no holes; the separately declared link7.stl remains unused.
 https://docs.xarm.ufactory.cc/4.robotic_electrical_interface.html
-UniEnv added approximate material finishes for the white housing and grey tool face, preserving upstream colours. No separate steel rings are modelled. Visual reference: https://www.ufactory.cc/product-page/ufactory-xarm-7/
+The two Menagerie materials (white and tool grey) are present, but neither the pinned source nor xarm_ros2 at the revision above supplies textured xArm7 link meshes. UniEnv estimated finishes from the product image: gloss white, silver aluminium collars and base, machined tool. The embossed link6 badge is part of the original STL. No added logos or textures. scripts/_arm_finishes.py partitions links 1–5 along existing barrel seams by link-local Y and radial distance. Derived visual STLs copy original triangles without cutting or moving vertices; the original full STLs still supply collision. Visual reference: https://www.ufactory.cc/product-page/ufactory-xarm-7/
 """
 notices = ["LICENSE"]
-modified = ["xarm7_nohand.xml"]
+modified = [
+    "xarm7_nohand.xml",
+    "visual/link1_collar.stl",
+    "visual/link1_white.stl",
+    "visual/link2_collar.stl",
+    "visual/link2_white.stl",
+    "visual/link3_collar.stl",
+    "visual/link3_white.stl",
+    "visual/link4_collar.stl",
+    "visual/link4_white.stl",
+    "visual/link5_collar.stl",
+    "visual/link5_white.stl",
+]
 source_sha256 = "90bcc0e2fbbe5fa95dbbafb74e56bd0106ecc6f5767a4dc3e7c511016efc023c"
 
 [attribution.materials]
-white = { metallic = 0.1, roughness = 0.32, rationale = "Glossy painted housing." }
-gray = { metallic = 0.75, roughness = 0.34, rationale = "Satin metal tool face." }
+white = { rgba = ".89 .898 .923 1", metallic = 0, roughness = 0.285, specular = 0.49, shininess = 0.42, rationale = "White high-gloss housings." }
+collar = { rgba = ".8 .824 .861 1", metallic = 0.79, roughness = 0.32, specular = 0.72, shininess = 0.46, rationale = "Brushed silver aluminium joint bands and base." }
+gray = { rgba = ".47 .49 .52 1", metallic = 0.84, roughness = 0.29, specular = 0.76, shininess = 0.49, rationale = "Machined tool flange." }
 
 [attribution.input_sha256]
 "LICENSE" = "4fe659325706d0fc41592c8743d085a0bdf778056249f2a108943d22be916fb2"

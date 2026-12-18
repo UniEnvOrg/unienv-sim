@@ -1,5 +1,5 @@
 id = "robots/parts/arms/unitree_r1_a7_d"
-version = "0.1.1"
+version = "0.1.2"
 kind = "arm"
 
 [metadata]
@@ -101,6 +101,36 @@ include = ["LICENSE"]
 
 [files]
 "r1d.xml" = "intake:robots/parts/arms/unitree_r1_a7_d/r1d.xml"
+"visual/band.png" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/band.png"
+"visual/base_link_chassis.stl" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/base_link_chassis.stl"
+"visual/base_link_glass.stl" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/base_link_glass.stl"
+"visual/base_link_graphite.stl" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/base_link_graphite.stl"
+"visual/base_link_silver.stl" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/base_link_silver.stl"
+"visual/cap.png" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/cap.png"
+"visual/head_yaw_link_glass.stl" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/head_yaw_link_glass.stl"
+"visual/head_yaw_link_graphite.stl" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/head_yaw_link_graphite.stl"
+"visual/head_yaw_link_silver.stl" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/head_yaw_link_silver.stl"
+"visual/left_elbow_link_band.obj" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/left_elbow_link_band.obj"
+"visual/left_elbow_link_silver.stl" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/left_elbow_link_silver.stl"
+"visual/left_shoulder_roll_link_band.obj" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/left_shoulder_roll_link_band.obj"
+"visual/left_shoulder_roll_link_cap.obj" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/left_shoulder_roll_link_cap.obj"
+"visual/left_shoulder_roll_link_silver.stl" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/left_shoulder_roll_link_silver.stl"
+"visual/left_shoulder_yaw_link_band.obj" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/left_shoulder_yaw_link_band.obj"
+"visual/left_shoulder_yaw_link_cap.obj" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/left_shoulder_yaw_link_cap.obj"
+"visual/left_shoulder_yaw_link_graphite.stl" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/left_shoulder_yaw_link_graphite.stl"
+"visual/left_shoulder_yaw_link_silver.stl" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/left_shoulder_yaw_link_silver.stl"
+"visual/right_elbow_link_band.obj" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/right_elbow_link_band.obj"
+"visual/right_elbow_link_silver.stl" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/right_elbow_link_silver.stl"
+"visual/right_shoulder_roll_link_band.obj" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/right_shoulder_roll_link_band.obj"
+"visual/right_shoulder_roll_link_cap.obj" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/right_shoulder_roll_link_cap.obj"
+"visual/right_shoulder_roll_link_silver.stl" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/right_shoulder_roll_link_silver.stl"
+"visual/right_shoulder_yaw_link_band.obj" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/right_shoulder_yaw_link_band.obj"
+"visual/right_shoulder_yaw_link_cap.obj" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/right_shoulder_yaw_link_cap.obj"
+"visual/right_shoulder_yaw_link_graphite.stl" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/right_shoulder_yaw_link_graphite.stl"
+"visual/right_shoulder_yaw_link_silver.stl" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/right_shoulder_yaw_link_silver.stl"
+"visual/waist_yaw_link_graphite.stl" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/waist_yaw_link_graphite.stl"
+"visual/waist_yaw_link_indicator.stl" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/waist_yaw_link_indicator.stl"
+"visual/waist_yaw_link_silver.stl" = "intake:robots/parts/arms/unitree_r1_a7_d/visual/waist_yaw_link_silver.stl"
 
 [licenses]
 "**" = "BSD-3-Clause"
@@ -108,11 +138,56 @@ include = ["LICENSE"]
 [attribution]
 text = """Unitree Robotics, unitreerobotics/unitree_ros, BSD-3-Clause.
 Source: https://github.com/unitreerobotics/unitree_ros/blob/31d9427f0958d30d824a3a2b79603bf1c0b80fd0/robots/r1d_description/r1d.urdf
-Converted to MJCF by UniEnv scripts/prepare_r1d.py. Removed both Dex1 subtrees including cameras (0.570772 kg each); retained original inertias, colours, visual and collision meshes. Added massless base_footprint on the floor under base_link (+0.155 m); root world and base frame coincide there. Added 13 hull contact exclusions listed in the description.
+Converted to MJCF by UniEnv scripts/prepare_r1d.py. Removed both Dex1 subtrees including cameras (0.570772 kg each); retained original inertias, visual surfaces and collision meshes. Added massless base_footprint on the floor under base_link (+0.155 m); root world and base frame coincide there. Added 13 hull contact exclusions listed in the description.
 SDK https://doc-cdn.unitree.com/37/1708/en/37_1708_en vs URDF, rad: waist ±0.6109 vs ±2.618, wrist roll ±2.0944 vs ±1.9199, pitch ±0.7854 vs ±0.5236 (right upper 0.5326 treated as typo), yaw ±1.5708 both. Take stricter values. Lift stages 0–0.420 m (URDF 0–0.425), stage2=stage1. Mechanical zero is 5 mm below hardware zero. Effort caps from URDF. Speeds are controller metadata, not physical clamps.
 Simulation-only choices: caster damping 0.05, position gains kp/kv: wheels 100/0.4, stages 1 and 2 each 1200000/12000, waist 500/20, head pitch 100/2 and yaw 20/0.4, shoulders pitch/roll 600/15 and yaw 300/5, elbow 400/6, wrists roll 100/0.4, pitch 75/0.3 and yaw 50/0.08. Home elbows −0.8 rad to clear worktop; other joints zero.
 Flange = OEM Dex1 attachment point (48.5, ∓3, 20) mm L/R, +Z along wrist X, +X along wrist Z. Within 0.5 mm of max X, terminal vertices span 47.69–48.07 mm. Centroids (47.883, −2.737, 20.090) and (47.883, 2.746, 20.147) mm would intersect Dex3 palms. Orientation is conventional, not vendor specified.
-Head camera frames: model_estimate from unitreerobotics/unitree_robotskills@f0f3f2eaa9eca4c6fd1eb5389512f521babda6fe skills/r1d-chess/config/head_camera_calibration.json (Apache-2.0), left OpenCV orientation and X/Z with assumed ±30 mm Y. Not a measured baseline."""
-modified = ["r1d.xml"]
+Head camera frames: model_estimate from unitreerobotics/unitree_robotskills@f0f3f2eaa9eca4c6fd1eb5389512f521babda6fe skills/r1d-chess/config/head_camera_calibration.json (Apache-2.0), left OpenCV orientation and X/Z with assumed ±30 mm Y. Not a measured baseline.
+The pinned unitree_ros R1-D visual assets are untextured STLs, with generic per-link URDF colours. UniEnv estimated finishes from the R1-A7-D product images at https://shop.unitree.com/products/unitree-r1-d (L2 and MID360 options). Silver aluminium lift extrusion, satin silver chassis, torso, head and limbs, dark visor and ear panels, black wheel treads. No logos or vendor imagery added. scripts/_arm_finishes.py groups existing visual triangles by CAD component face ranges (visor, LiDAR, chest indicator) and local circular or axial seams (ear and joint inserts). Authored circular and axial masks on planar UVs (OBJ patches, no photo content) define shoulder and elbow inserts and joint bands where the surface has no matching edge loop. No vertex edits or new triangles; the original meshes still provide collision. The chest lens is a colour approximation, not an active light."""
+modified = [
+    "r1d.xml",
+    "visual/band.png",
+    "visual/base_link_chassis.stl",
+    "visual/base_link_glass.stl",
+    "visual/base_link_graphite.stl",
+    "visual/base_link_silver.stl",
+    "visual/cap.png",
+    "visual/head_yaw_link_glass.stl",
+    "visual/head_yaw_link_graphite.stl",
+    "visual/head_yaw_link_silver.stl",
+    "visual/left_elbow_link_band.obj",
+    "visual/left_elbow_link_silver.stl",
+    "visual/left_shoulder_roll_link_band.obj",
+    "visual/left_shoulder_roll_link_cap.obj",
+    "visual/left_shoulder_roll_link_silver.stl",
+    "visual/left_shoulder_yaw_link_band.obj",
+    "visual/left_shoulder_yaw_link_cap.obj",
+    "visual/left_shoulder_yaw_link_graphite.stl",
+    "visual/left_shoulder_yaw_link_silver.stl",
+    "visual/right_elbow_link_band.obj",
+    "visual/right_elbow_link_silver.stl",
+    "visual/right_shoulder_roll_link_band.obj",
+    "visual/right_shoulder_roll_link_cap.obj",
+    "visual/right_shoulder_roll_link_silver.stl",
+    "visual/right_shoulder_yaw_link_band.obj",
+    "visual/right_shoulder_yaw_link_cap.obj",
+    "visual/right_shoulder_yaw_link_graphite.stl",
+    "visual/right_shoulder_yaw_link_silver.stl",
+    "visual/waist_yaw_link_graphite.stl",
+    "visual/waist_yaw_link_indicator.stl",
+    "visual/waist_yaw_link_silver.stl",
+]
 notices = ["LICENSE"]
 source_sha256 = "39ad1a206c34c3deecd33745ccda0c0c94ece4195f674dfbaf950f567f08809c"
+
+[attribution.materials]
+silver = { rgba = ".69 .714 .78 1", metallic = 0.4, roughness = 0.37, specular = 0.53, shininess = 0.34, rationale = "Satin silver body and arm covers, head." }
+extrusion = { rgba = ".735 .757 .797 1", metallic = 0.54, roughness = 0.69, specular = 0.31, shininess = 0.19, rationale = "Brushed silver lift column and rear frame." }
+chassis = { rgba = ".595 .61 .67 1", metallic = 0.32, roughness = 0.42, specular = 0.42, shininess = 0.28, rationale = "Silver mobile base shell." }
+alloy = { rgba = ".38 .398 .45 1", metallic = 0.57, roughness = 0.36, specular = 0.55, shininess = 0.37, rationale = "Darker satin wrist and waist hardware." }
+graphite = { rgba = ".039 .041 .055 1", metallic = 0.21, roughness = 0.45, specular = 0.33, shininess = 0.27, rationale = "Shoulders, elbow seams and sensor trim." }
+band = { rgba = ".69 .714 .78 1", metallic = 0.4, roughness = 0.37, specular = 0.53, shininess = 0.34, rationale = "Silver with a graphite seam via RGB mask." }
+cap = { rgba = ".69 .714 .78 1", metallic = 0.4, roughness = 0.37, specular = 0.53, shininess = 0.34, rationale = "Silver with a grey circular insert via RGB mask." }
+glass = { rgba = ".007 .008 .014 1", metallic = 0.18, roughness = 0.185, specular = 0.72, shininess = 0.61, rationale = "Dark visor and optical sensor cover, not transparent." }
+rubber = { rgba = ".018 .019 .022 1", metallic = 0, roughness = 0.81, specular = 0.16, shininess = 0.1, rationale = "Black wheel treads." }
+indicator = { rgba = ".57 .865 1 1", metallic = 0, roughness = 0.27, specular = 0.36, shininess = 0.33, rationale = "Pale blue chest indicator, non-emissive." }
