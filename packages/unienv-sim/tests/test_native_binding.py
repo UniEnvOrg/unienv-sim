@@ -48,7 +48,7 @@ def test_native_binding_never_exposes_a_host_model():
 
 
 @pytest.mark.parametrize('backend', ['reference', 'mujoco'])
-def test_mujoco_sidecar_requires_newton(backend):
+def test_mujoco_sidecar_requires_newton_or_mjwarp(backend):
     if backend == "mujoco":
         pytest.importorskip("unienv_sim_mujoco")
     pytest.importorskip('mujoco', reason='arm_scene uses an MJCF fixture')

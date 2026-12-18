@@ -729,3 +729,75 @@ def test_scheduled_targets_reuse_graph(monkeypatch):
             assert len(captures) == 1  # ordinary step graph already exists
         finally:
             world.close()
+
+
+@needs_gpu
+def test_sidecar_syncs_integrated_row_not_last_solved_pose():
+    import mujoco as mj
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim_mjwarp._upstream import mjw
+
+    scene = replace(contact_scene(), robots=arm_scene().robots)
+    world = make_world(scene, physics="mjwarp", num_envs=2, render=False)
+    try:
+        assert world.capabilities.mujoco_sidecar
+        with pytest.raises(UnsupportedError):
+            world.mujoco_sidecar()
+        initialize(world)
+        world.set_actuator_targets("arm", "position", [[.3, -.1], [.6, .2]])
+        world.tensor("qfrc_applied")[1, 0] = .1
+        for _ in range(100):
+            world.step()
+        model, data = world.native
+        # The step's contact buffer predates integration. Refresh for comparison.
+        with world._cuda():
+            mjw.fwd_position(model, data, factorize=False)
+        ncon = np.bincount(data.contact.worldid.numpy()[:data.nacon.numpy()[0]], minlength=2)
+        assert np.all(ncon > 0)
+        sidecar = world.mujoco_sidecar()
+        assert world.mujoco_sidecar() is sidecar
+        with pytest.raises(ValueError, match="Invalid environment row"):
+            sidecar.sync(-1)
+        template = world.host_model
+        mass, friction, timestep = template.body_mass.copy(), template.geom_friction.copy(), template.opt.timestep
+        for i in (0, 1):
+            m, d = sidecar.sync(i, forward=False)
+            assert m is template
+            for name in ("time", "qpos", "qvel", "ctrl", "qacc_warmstart", "qfrc_applied", "xfrc_applied"):
+                np.testing.assert_array_equal(getattr(d, name), world.tensor(name)[i].cpu().numpy())
+            mj.mj_forward(m, d)
+            np.testing.assert_allclose(d.xpos, data.xpos.numpy()[i], atol=1e-6)
+            np.testing.assert_allclose(d.xquat, data.xquat.numpy()[i], atol=1e-6)
+            assert d.ncon == ncon[i]
+            mj.mj_step(m, d)
+            assert sidecar.sync(i) == (m, d)
+            np.testing.assert_allclose(d.xpos, data.xpos.numpy()[i], atol=1e-6)
+            np.testing.assert_array_equal(d.qpos, data.qpos.numpy()[i])
+        np.testing.assert_array_equal(template.body_mass, mass)
+        np.testing.assert_array_equal(template.geom_friction, friction)
+        assert template.opt.timestep == timestep
+    finally:
+        world.close()
+    with pytest.raises(RuntimeError, match="invalidated"):
+        sidecar.sync(0)
+
+
+@needs_gpu
+def test_sidecar_refuses_only_overridden_rows():
+    world = initialize(make_world(contact_scene(), physics="mjwarp", num_envs=2, render=False,
+                                  options={"runtime_body_properties": True}))
+    try:
+        prop = resolve_component("mjwarp", "BodyProperties")(world, "props")
+        prop.set("box", "friction", [[.22]], [False, True])
+        sidecar = world.mujoco_sidecar()
+        with pytest.raises(ValueError, match="row 1.*geom_friction"):
+            sidecar.sync(1)
+        m, _ = sidecar.sync(0)
+        original = m.body_mass.copy()
+        prop.set("box", "mass", [[4.]], [False, True])
+        with pytest.raises(ValueError, match="row 1.*body_mass.*geom_friction"):
+            sidecar.sync(1)
+        sidecar.sync(0)
+        np.testing.assert_array_equal(m.body_mass, original)
+    finally:
+        world.close()

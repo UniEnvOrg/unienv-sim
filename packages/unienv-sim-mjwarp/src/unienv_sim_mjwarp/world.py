@@ -164,6 +164,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._scheduled_step = None
         self._cached = None
         self._model = self._data = self._host = None
+        self._sidecar = None
         self._view = {}
         self._choices = {}
         self._poses = self._wp_poses = self._contact = self._wp_contact = self._wp_reset = None
@@ -208,6 +209,15 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         # A retained native handle can modify device arrays without notifying us.
         self._render_native_exposed = True
         return self._model, self._data
+
+    def mujoco_sidecar(self):
+        if self._render_only or not self._compiled or self._model is None:
+            return super().mujoco_sidecar()
+        if self._sidecar is None:
+            from .mujoco_sidecar import MujocoSidecar
+
+            self._sidecar = MujocoSidecar(self, _INTEGRATION)
+        return self._sidecar
 
     @property
     def index(self):
@@ -381,6 +391,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         return m, d, fields
 
     def _build_model_and_data(self, m, d, fields):
+        self._batched_fields = frozenset(fields)
         self._model = mjw.put_model(m, batch_sizes=dict.fromkeys(fields, self.batch_size))
         if not self._render_only:
             if self.options.get("deterministic", False):

@@ -751,9 +751,9 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         return self.native
 
     def mujoco_sidecar(self):
-        """Local, per-environment CPU MuJoCo query copies (Newton only)."""
+        """Local CPU MuJoCo queries for a compiled Newton or MJWarp world."""
         raise unsupported(WORLD_RULES, "world.mujoco_sidecar", "physics/mujoco_sidecar",
-                          f"{self.backend_name}: requires a compiled local Newton rigid world",
+                          f"{self.backend_name}: requires a compiled local Newton rigid world or standalone MJWarp world",
                           consumer=self.backend_name, role="physics")
 
     def native_binding(self, entity: str, env_id: int = 0) -> NativeBinding:

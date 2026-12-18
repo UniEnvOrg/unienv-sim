@@ -88,6 +88,33 @@ Pair overflow is independent of the solver's `overflow` option below. Check
 both tables. Pair reads separate `ITERATIONS` and `LS_ITERATIONS` into solver
 warnings, not capacity overflow. Reading may synchronize; stepping does not.
 
+### CPU MuJoCo sidecar
+
+For a local, compiled physics world, query or dry-run one environment without
+advancing the GPU simulation:
+
+```python
+import mujoco
+
+sidecar = world.mujoco_sidecar()
+model, data = sidecar.sync(0)  # row 0, including mj_forward
+mujoco.mj_step(model, data)    # CPU preview only
+```
+
+`sync(i)` waits for the caller's CUDA stream and copies the selected row's
+integration state, including controls, forces, mocap, equalities, history and
+warm start. Use `forward=False` (or `None`) for the copy alone, `"position"`
+for `mj_fwdPosition`, or `True` (default) / `"full"` for `mj_forward`.
+Contacts are recomputed at the **integrated** pose, not copied from the last
+solved substep. CPU numerics and collision detection can differ from MJWarp;
+CPU stepping does not run adapter callbacks or a scheduled target sequence.
+
+Treat `model` as **read-only**: it is the exact compiled `world.host_model`,
+not a copy. All rows share a single scratch `MjData`; the next sync overwrites
+its integration state. Reacquire the sidecar after a rebuild. A row with
+per-world model values different from the template (for example randomized
+mass, friction or parking margins) raises `ValueError` listing those fields.
+
 ### Solver capacity and overflow
 
 For rigid scenes the adapter budgets `min(256, max(128, 2 * count))` contacts per world,
