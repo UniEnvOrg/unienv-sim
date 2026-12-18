@@ -12,9 +12,8 @@ import pytest
 
 @pytest.mark.parametrize("backend", ["isaaclab-newton", "ovphysx"])
 def test_split_ovrtx_accepts_only_cloth(backend):
-    from unienv_sim import CameraSpec, DeformableSpec, Intrinsics, SceneSpec, UnsupportedError, VolumeGrid
+    from unienv_sim import UnsupportedError
     from unienv_sim.plugins import get_backend
-    from unienv_sim.world._routes import plan_routes
     from unienv_sim_isaaclab._graphics import check_split_cloth_shading
 
     caps = get_backend(backend).render.capabilities
@@ -22,15 +21,25 @@ def test_split_ovrtx_accepts_only_cloth(backend):
     assert variant.draws_deformable("cloth", "seg_link", split=True)
     assert variant.draws_deformable("volume", "depth")
     assert not variant.draws_deformable("rod", "depth", split=True)
-    camera = CameraSpec("cam", (64, 60), Intrinsics(60, 60, 32, 30), outputs={"depth": backend + ".ovrtx"})
-    soft = DeformableSpec("soft", "volume", VolumeGrid((.3, .2, .5), (4, 3, 4)))
-    scene = SceneSpec(.01, deformables=[soft], cameras=[camera])
-    with pytest.raises(UnsupportedError, match="volume surface") as exc:
-        plan_routes(scene, {backend: caps}, backend, 1)
-    assert exc.value.items[0].rule_id == "output.deformables.unsupported"
     with pytest.raises(UnsupportedError, match="smooth vertex normals") as exc:
         check_split_cloth_shading(backend, {"deformable_shading": "flat"})
     assert exc.value.items[0].rule_id == "output.isaac.deformable_ovrtx_flat"
+
+
+@pytest.mark.parametrize("backend", ["isaaclab-newton", "ovphysx"])
+@pytest.mark.parametrize("kind", ["volume", "rod"])
+def test_split_ovrtx_rejects_noncloth_before_build(backend, kind):
+    from types import SimpleNamespace
+    from unienv_sim import CameraSpec, DeformableSpec, Intrinsics, Rod, SceneSpec, UnsupportedError, VolumeGrid
+    from unienv_sim.recording import EpisodeRenderer
+
+    camera = CameraSpec("cam", (64, 60), Intrinsics(60, 60, 32, 30), outputs={})
+    asset = VolumeGrid((.3, .2, .5), (4, 3, 4)) if kind == "volume" else Rod(.2, 4)
+    scene = SceneSpec(.01, deformables=[DeformableSpec("soft", kind, asset)], cameras=[camera])
+    episode = SimpleNamespace(scene=lambda: scene, metadata={"seed": {"world": 0}, "slot_modes": {}})
+    with pytest.raises(UnsupportedError, match=f"{kind} surface") as exc:
+        EpisodeRenderer(episode, backend + ".ovrtx", outputs={"cam": {"depth": None}}, local=True)
+    assert exc.value.items[0].rule_id == "output.deformables.unsupported"
 
 
 def test_split_ovrtx_vertex_normals_are_area_weighted():
@@ -244,6 +253,7 @@ def test_mjwarp_cloth_playback(tmp_path, isaac_backend, count, monkeypatch):
             labels = pipe.segmentation_labels("cam", "link")
             assert labels == {0: "background", 1: "soft/surface"}
             world = pipe.renderer_for_route((isaac_backend, "ovrtx"))
+            assert not world._native_assets and not world._mirror.visuals
             _check_meshes(world, triangles, count)
             first = None
             for i in (0, 8, 3, 11, 0):
@@ -277,6 +287,7 @@ def test_mjwarp_cloth_playback(tmp_path, isaac_backend, count, monkeypatch):
                 np.testing.assert_array_equal(tilted["depth"], first["depth"])
                 inside = first["seg_link"] == 1
                 assert _mae(tilted["rgb"][inside], first["rgb"][inside]) > 5
+            assert world.native.get_physics_step_count() == 0
             empty = _seek(replay, 5)
             assert not empty["seg_link"].any() and np.isinf(empty["depth"]).all()
             assert np.ptp(empty["rgb"]) == 0

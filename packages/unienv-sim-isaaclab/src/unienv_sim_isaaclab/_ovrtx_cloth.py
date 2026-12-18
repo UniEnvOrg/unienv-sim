@@ -16,6 +16,7 @@ def clone_anchor(world):
     suffix = "/_unienv_clone_anchor"
     prim = UsdGeom.Xform.Define(world.native.stage, ENV0 + suffix).GetPrim()
     set_pose(prim, (0., 0., 0., 1., 0., 0., 0.))
+    # FrameView clone metadata only: no asset handle, state access or physics steps in replay.
     UsdPhysics.RigidBodyAPI.Apply(prim).CreateKinematicEnabledAttr(True)
     mass = UsdPhysics.MassAPI.Apply(prim)
     mass.CreateMassAttr(1.)

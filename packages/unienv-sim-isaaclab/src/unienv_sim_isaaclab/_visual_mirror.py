@@ -71,6 +71,8 @@ class VisualMirror:
             from ._ovrtx_cloth import ClothMirror
 
             for spec in scene.deformables:
+                if spec.representation != "cloth":
+                    continue
                 rest = rest_geometry(assets[spec.name].ir, spec.representation)
                 self.cloths[spec.name] = ClothMirror(world, spec, rest)
         for i, (name, asset) in enumerate(assets.items()):

@@ -292,7 +292,7 @@ class IsaacWorld(SimWorld, Renderer):
                 raise optix_unavailable("Newton OptiX cannot share a model with Gaussian splats")
             require_optix(self.device)
         ovrtx_outputs = {key for outputs in routes.values() for key, variant in outputs if variant == "ovrtx"}
-        if ovrtx_outputs and "physics" not in roles and scene.deformables:
+        if ovrtx_outputs and "physics" not in roles and any(s.representation == "cloth" for s in scene.deformables):
             from ._graphics import check_split_cloth_shading
 
             check_split_cloth_shading(self.backend_name, self.render_options)
@@ -1119,9 +1119,14 @@ class IsaacWorld(SimWorld, Renderer):
         return self._dt
 
     def reset_render_history(self):
+        """Invalidate cached camera outputs and clear OVRTX temporal history.
+
+        In async mode Lab also drains pending captures and resets the OVRTX
+        cameras' timestamps and frame counters before the next capture.
+        """
         if self._cameras and "ovrtx" in self._cameras.passes:
-            self._cameras.passes["ovrtx"].ovrtx_renderer.reset()
             self._cameras.reset()
+            self._cameras.passes["ovrtx"].ovrtx_renderer.reset()
 
     def sync(self, state, mask=None):
         if "physics" not in self.roles:
