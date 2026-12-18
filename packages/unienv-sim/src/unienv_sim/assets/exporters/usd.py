@@ -17,14 +17,42 @@ from ._glass import glass_rgba
 from ._mesh import collision_mesh, material, material_color, uv_for, visuals
 
 
+# MJCF import records compiled values even for unauthored properties. Preserve
+# the target's contact defaults (notably Lab's 1 cm gap) unless tuned.
+_MJC_GEOM_DEFAULTS = {
+    "solref": (.02, 1.), "solimp": (.9, .95, .001, .5, 2.), "priority": 0,
+    "condim": 3, "margin": 0., "gap": 0., "solmix": 1.,
+}
+
+
+def _mjc_contact_overrides(native):
+    collider, material = {}, {}
+    for key, value in native.items():
+        if key == "friction":
+            _, torsional, rolling = value
+            if not math.isclose(torsional, .005, rel_tol=0., abs_tol=1e-12):
+                material["torsionalfriction"] = torsional
+            if not math.isclose(rolling, .0001, rel_tol=0., abs_tol=1e-12):
+                material["rollingfriction"] = rolling
+        elif key in _MJC_GEOM_DEFAULTS:
+            default = _MJC_GEOM_DEFAULTS[key]
+            if not np.allclose(value, default, rtol=0., atol=1e-12):
+                collider[key] = value
+    return collider, material
+
+
 class USDExporter:
     target = "usd"
     version = "18"  # author sampler addressing on all UsdUVTexture nodes
 
     def cache_tags(self, ir, role):
         # Only physics exports with native contact data changed from v18.
-        if role != "render" and any(g.contact.backends.get("mujoco") for link in ir.links for g in link.collisions):
-            return ("mjc-contact-v1",)
+        if role != "render":
+            for link in ir.links:
+                for geom in link.collisions:
+                    native = geom.contact.backends.get("mujoco")
+                    if native and any(_mjc_contact_overrides(native)):
+                        return ("mjc-contact-v2",)
         return ()
 
     @quality_export
@@ -472,12 +500,10 @@ def _contact_properties(stage, out, prim, geom):
 
     params = geom.contact
     native = params.backends.get("mujoco", {})
-    friction = native.get("friction")
+    collider, material = _mjc_contact_overrides(native)
     dynamic = params.friction
-    if dynamic is None and friction is not None:
-        dynamic = friction[0]
     static = params.backends.get("usd", {}).get("static_friction", params.friction)
-    if static is not None or dynamic is not None or params.restitution is not None:
+    if static is not None or dynamic is not None or params.restitution is not None or material:
         mat = UsdShade.Material.Define(stage, prim.GetPath().AppendChild("PhysicsMaterial"))
         api = UsdPhysics.MaterialAPI.Apply(mat.GetPrim())
         if static is not None:
@@ -486,26 +512,24 @@ def _contact_properties(stage, out, prim, geom):
             api.CreateDynamicFrictionAttr(dynamic)
         if params.restitution is not None:
             api.CreateRestitutionAttr(params.restitution)
-        # Newton reads the two additional coefficients on the bound material,
-        # not on the collider. The portable scalar overrides sliding only.
-        if friction is not None:
-            _, torsional, rolling = friction
-            for key, value in (("torsionalfriction", torsional), ("rollingfriction", rolling)):
-                mat.GetPrim().CreateAttribute(f"mjc:{key}", Sdf.ValueTypeNames.Double, custom=False).Set(value)
+        # Newton reads the two additional coefficients on the bound material.
+        for key, value in material.items():
+            mat.GetPrim().CreateAttribute(f"mjc:{key}", Sdf.ValueTypeNames.Double, custom=False).Set(value)
         UsdShade.MaterialBindingAPI.Apply(prim).Bind(mat, materialPurpose="physics")
 
-    # An authored mjc:solref selects RAW mode in SolverMuJoCo. Do not fill
-    # defaults: e.g. absent gap uses the solver's gap, unlike explicit zero.
     types = Sdf.ValueTypeNames
-    collider = {"solref": types.DoubleArray, "solimp": types.DoubleArray, "priority": types.Int,
-                "condim": types.Int, "gap": types.Double, "margin": types.Double, "solmix": types.Double}
+    for key, value in collider.items():
+        if key in ("solref", "solimp"):
+            attr_type, value = types.DoubleArray, Vt.DoubleArray(value)
+        else:
+            attr_type = types.Int if key in ("priority", "condim") else types.Double
+        prim.CreateAttribute(f"mjc:{key}", attr_type, custom=False).Set(value)
+    # Preserve the v18 loss report for fields still omitted, including on cache hits.
     for backend, values in params.backends.items():
-        for key, value in values.items():
-            if backend == "mujoco" and key in collider:
-                if key in ("solref", "solimp"):
-                    value = Vt.DoubleArray(value)
-                prim.CreateAttribute(f"mjc:{key}", collider[key], custom=False).Set(value)
-            elif (backend, key) not in (("usd", "static_friction"), ("mujoco", "friction")):
+        for key in values:
+            if backend == "mujoco" and (key in collider or (key == "friction" and material)):
+                continue
+            if (backend, key) != ("usd", "static_friction"):
                 out.loss("contact_parameter", geom.name, f"{backend}.{key} is not a UsdPhysics property")
 
 

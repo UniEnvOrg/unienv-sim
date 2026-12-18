@@ -220,7 +220,8 @@ def test_newton_mjwarp_geom_contact_parameters(isaac_backend, isaac_world):
     assert model.geom_condim.numpy()[index] == 6
     np.testing.assert_allclose(model.geom_solimp.numpy()[0, index], tuned["solimp"])
     np.testing.assert_allclose(model.geom_friction.numpy()[0, index], [.72, .009, .002])
-    assert model.geom_gap.numpy()[0, index] == 0.
+    # A compiled MJCF zero is the MuJoCo default, not a request to change Lab's gap.
+    assert model.geom_gap.numpy()[0, index] == pytest.approx(.01)
     assert model.geom_margin.numpy()[0, index] == pytest.approx(.0003)
     assert model.geom_solmix.numpy()[0, index] == pytest.approx(.45)
 

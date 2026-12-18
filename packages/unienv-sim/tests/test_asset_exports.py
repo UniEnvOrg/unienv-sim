@@ -302,7 +302,7 @@ def test_usd_joints_and_collision(arm, tmp_path):
 
 @pytest.mark.parametrize("key,value,usd_type", [
     ("solref", (.004, 1.), "double[]"), ("solimp", [.7, .88, .003, .4, 1.5], "double[]"),
-    ("priority", 1, "int"), ("condim", 6, "int"), ("gap", 0., "double"), ("margin", 0., "double"),
+    ("priority", 1, "int"), ("condim", 6, "int"),
     ("gap", .002, "double"), ("margin", .001, "double"), ("solmix", 0., "double"),
 ])
 def test_usd_native_collider_contact(arm, tmp_path, key, value, usd_type):
@@ -325,6 +325,47 @@ def test_usd_native_collider_contact(arm, tmp_path, key, value, usd_type):
     assert (list(attr.Get()) if usd_type == "double[]" else attr.Get()) == pytest.approx(value)
 
 
+def test_usd_native_mjcf_defaults_keep_portable_bytes_and_cache_key(tmp_path):
+    pytest.importorskip("pxr")
+    pytest.importorskip("mujoco")
+    source = tmp_path / "default.xml"
+    source.write_text('<mujoco><worldbody><body name="body"><geom type="sphere" size=".02"/></body></worldbody></mujoco>')
+    ir = Asset.load(source).ir
+    link = ir.links[-1]
+    geom, = link.collisions
+    assert geom.contact.backends["mujoco"]["gap"] == 0.
+    portable = replace(geom, contact=ContactParams(friction=geom.contact.friction))
+    stripped = replace(ir, links=(*ir.links[:-1], replace(link, collisions=(portable,))))
+    exporter = get_exporter("usd")
+    assert not exporter.cache_tags(ir, "physics") and not exporter.cache_tags(ir, None)
+    actual = export_cached(ir, exporter, "physics", False, tmp_path)
+    baseline = export_cached(stripped, exporter, "physics", False, tmp_path)
+    assert actual.path.parent.name == baseline.path.parent.name
+    assert actual.path.read_bytes() == baseline.path.read_bytes()
+
+
+@pytest.mark.parametrize("friction,field", [
+    ((.6, .005, .0001), None), ((.6, .005 + 1e-13, .0001), None),
+    ((.6, 0., .0001), "torsionalfriction"), ((.6, .005, .00011), "rollingfriction"),
+])
+def test_usd_native_contact_only_tuned_fields(tmp_path, friction, field):
+    pytest.importorskip("pxr")
+    from pxr import Usd
+
+    native = {"friction": friction, "gap": 0., "margin": 0., "priority": 0, "condim": 3, "solmix": 1.,
+              "solref": [.02 + 1e-13, 1.], "solimp": [.9, .95, .001, .5, 2.]}
+    contact = ContactParams(.6, backends={"mujoco": native})
+    geom = CollisionGeom("solid", Box((.1, .2, .3)), contact=contact)
+    ir = AssetIR("test", "base", (Link("base", collisions=(geom,)),))
+    exporter = get_exporter("usd")
+    assert bool(exporter.cache_tags(ir, "physics")) == bool(field)
+    assert not exporter.cache_tags(ir, "render")
+    result = Asset(ir).export("usd", tmp_path)
+    stage = Usd.Stage.Open(str(result.path))
+    attrs = [a.GetName() for p in stage.Traverse() for a in p.GetAuthoredPropertiesInNamespace("mjc")]
+    assert attrs == ([f"mjc:{field}"] if field else [])
+
+
 @pytest.mark.parametrize("portable", [None, 0., .32])
 def test_usd_native_contact_material_and_losses(tmp_path, portable):
     pytest.importorskip("pxr")
@@ -343,7 +384,10 @@ def test_usd_native_contact_material_and_losses(tmp_path, portable):
     assert list(prim.GetAttribute("mjc:solref").Get()) == native["solref"]
     material, _ = UsdShade.MaterialBindingAPI(prim).ComputeBoundMaterial("physics")
     api = UsdPhysics.MaterialAPI(material.GetPrim())
-    assert api.GetDynamicFrictionAttr().Get() == pytest.approx(.6 if portable is None else portable)
+    if portable is None:
+        assert not api.GetDynamicFrictionAttr().HasAuthoredValueOpinion()
+    else:
+        assert api.GetDynamicFrictionAttr().Get() == pytest.approx(portable)
     assert api.GetStaticFrictionAttr().Get() == pytest.approx(.9)
     assert api.GetRestitutionAttr().Get() == pytest.approx(.3)
     assert material.GetPrim().GetAttribute("mjc:torsionalfriction").Get() == .012

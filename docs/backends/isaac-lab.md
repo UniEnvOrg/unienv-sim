@@ -140,13 +140,19 @@ versus 8.87 to 0.22 mm on CPU MuJoCo 3.12 with matched settings. This is
 not the distance-sign error discussed below. Study traces on the lab server:
 `/mnt/datadrive/usd-contact/` (`jitter2.log`, `worst.png`, `*-slot-3.0.0.npz`).
 
-For rigid colliders the USD exporter carries `ContactParams.backends["mujoco"]`
-values `solref`, `solimp`, `priority`, `condim`, `gap`, `margin` and `solmix`
-on the collision prim. An omitted value keeps the backend default; zero is
-explicit. The bound physics material carries sliding, torsional and rolling
-friction. `ContactParams.friction` overrides only the sliding component of a
-MuJoCo triplet. An explicit `solref` takes precedence over the adapter's
-20 ms restitution approximation. With MuJoCo's default reference safety
+For rigid colliders the USD exporter writes **non-default**
+`ContactParams.backends["mujoco"]` values `solref`, `solimp`, `priority`,
+`condim`, `gap`, `margin` and `solmix` on the collision prim. The bound
+physics material uses the portable `ContactParams.friction` for sliding and
+receives non-default torsional and rolling coefficients independently.
+An exported `solref` takes precedence over the adapter's 20 ms restitution
+approximation.
+
+MJCF import records compiled values, including MuJoCo's built-in defaults.
+The exporter deliberately omits default-valued native fields, even if
+specified explicitly. This keeps Lab's own defaults: in particular, MJCF
+`gap=0` leaves Lab's **0.01 m** gap in effect. The exporter does not request
+full MuJoCo default parity. With MuJoCo's default reference safety
 limit, use a physics step no greater than half the positive time constant
 (e.g. ≤2 ms for `solref=[0.004, 1]`). This does not tune cloth or flex contacts.
 
