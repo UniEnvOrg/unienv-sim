@@ -15,6 +15,7 @@ unienv-sim-procgen = "unienv_sim_procgen.cli:main"
 
 [project.optional-dependencies]
 settle = ["unienv-sim-mujoco[sim]==0.0.1"]
+workstation = ["unienv-sim-mujoco[sim]==0.0.1", "scipy"]
 dev = ["pytest"]
 
 [tool.setuptools.packages.find]

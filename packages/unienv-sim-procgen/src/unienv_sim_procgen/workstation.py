@@ -10,6 +10,17 @@ import numpy as np
 from unienv_sim.assets.importers.primitives import rotation
 from unienv_sim_collection.scenes.table import TableRecipe
 
+from ._keep_out import (
+    DUAL_HOME_CONFLICTS as DUAL_HOME_CONFLICTS,
+    Box as Box,
+    Capsule as Capsule,
+    Cylinder as Cylinder,
+    KeepOut,
+    PartKeepOut as PartKeepOut,
+    check_dual_eefs as check_dual_eefs,
+    decode,
+    ucma_zed_rail as ucma_zed_rail,
+)
 from .catalog import canonical
 from .placement import FRONT, SEAM, WALL_GAP, NoFit, separated, yaw
 
@@ -80,8 +91,11 @@ class WorkstationSpec:
     table_size_range: tuple[tuple[float, float], tuple[float, float]] | None = None
     table_height_range: tuple[float, float] | None = None
     mounts: tuple[Mount, ...] = ()
+    keep_out: tuple[KeepOut, ...] = ()
 
     def __post_init__(self):
+        if not isinstance(self.keep_out, tuple) or any(not isinstance(v, KeepOut) for v in self.keep_out):
+            raise ValueError('Expected a tuple of keep_out volumes')
         if len({m.name for m in self.mounts}) != len(self.mounts):
             raise ValueError('Workstation mount names must be unique')
         for p in self.footprint:
@@ -125,10 +139,16 @@ class WorkstationSpec:
             if self.table_height_range[0] <= 0:
                 raise ValueError('Table heights must be positive')
 
+    def report(self, *, keep_out=None):
+        """Return sampled reach and clearance diagnostics, optionally trying a new fixture."""
+        from ._station_search import report
+
+        return report(self, keep_out)
+
     def _digest(self):
         data = asdict(self)
         # Omit optional extensions at their defaults to retain historical hashes.
-        for name in ('table_probability', 'table_size_range', 'table_height_range', 'mounts'):
+        for name in ('table_probability', 'table_size_range', 'table_height_range', 'mounts', 'keep_out'):
             if data[name] == self.__dataclass_fields__[name].default:
                 del data[name]
         return sha256(canonical(data).encode()).hexdigest()
@@ -157,6 +177,7 @@ class WorkstationSpec:
                 },
                 'swept': tuple(map(volume, data['swept'])),
                 'approach': volume(data['approach']),
+                'keep_out': tuple(decode(**k) for k in data.get('keep_out', ())),
                 'mounts': tuple(map(mount, data.get('mounts', ()))),
                 'fallback_table': None
                 if table is None
@@ -493,3 +514,33 @@ def reserve(spec, scene, blocked, placed, rng):
     if spec.required:
         raise NoFit('No clear workstation')
     return None
+
+
+def _main():
+    import argparse
+    import json
+    from pathlib import Path
+
+    from unienv_sim_collection import embodiments
+
+    parser = argparse.ArgumentParser(description='Workstation swept volume and reach arbitration (metres)')
+    parser.add_argument('command', choices=['report'])
+    parser.add_argument('factory', type=lambda name: name.removesuffix('_workstation'),
+                        choices=['marvin_ccs_696', 'ur5e', 'xarm7', 'gen3', 'iiwa14'])
+    parser.add_argument('--dual', action='store_true')
+    fixture = parser.add_mutually_exclusive_group()
+    fixture.add_argument('--ucma', action='store_true', help='UCMA ZED 2i dual rail fixture')
+    fixture.add_argument('--keep-out', type=Path, help='JSON array of keep-out rows')
+    args = parser.parse_args()
+    if args.ucma and not args.dual or args.dual and args.factory == 'marvin_ccs_696':
+        parser.error('UCMA needs a dual station; Marvin has no dual option')
+    volumes = ucma_zed_rail(args.factory) if args.ucma else ()
+    if args.keep_out:
+        volumes = tuple(decode(**k) for k in json.loads(args.keep_out.read_text()))
+    options = {'dual': True} if args.dual else {}
+    spec = getattr(embodiments, args.factory + '_workstation')(keep_out=volumes, **options)
+    print(canonical(spec.report()))
+
+
+if __name__ == '__main__':
+    _main()

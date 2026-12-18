@@ -570,7 +570,7 @@ def _table_options(probability, sizes, heights, stand_range, column_offset):
     return dict(table_probability=probability, table_size_range=sizes, table_height_range=heights)
 
 
-def marvin_ccs_696_workstation(*, surface_kinds=("counter", "desk", "dining_table"),
+def marvin_ccs_696_workstation(*, keep_out=(), surface_kinds=("counter", "desk", "dining_table"),
                                table_probability=.25, table_size_range=_TABLE_SIZE_RANGE,
                                table_height_range=_TABLE_HEIGHT_RANGE):
     """Opt into a right-sized stand and reserved worktop (requires unienv-sim-procgen).
@@ -603,7 +603,7 @@ def marvin_ccs_696_workstation(*, surface_kinds=("counter", "desk", "dining_tabl
 
     return WorkstationSpec(
         footprint=tuple((.2*cos(i*pi/32), .2*sin(i*pi/32)) for i in range(64)),
-        setback=.244, lateral=0.,
+        setback=.244, lateral=0., keep_out=keep_out,
         swept=(
             WorkVolume((-0.250, 0.300), (-0.288, 0.288), (("floor", 0.000000000), ("base", -0.286573167))),
             WorkVolume((-0.136, 0.897), (-0.703, 0.703), (("surface", -0.100000000), ("base", 0.090000000)), clip_wall=True),
@@ -625,7 +625,7 @@ UR5E_STAND = dict(column_radius=.076, mount_offset=0., height_range=(.65, 1.02))
 XARM7_STAND = dict(column_radius=.095, mount_offset=0., height_range=(.65, 1.02))
 
 
-def _arm_workstation(setback, *, work, arms, upper, zmax, table_options,
+def _arm_workstation(setback, *, station, keep_out, work, arms, upper, zmax, table_options,
                      below=None, separation=0., inward_yaw=0., park=(None, None)):
     """Bare arm mounted level with the worktop. Sweep bounds in base coordinates.
 
@@ -655,8 +655,8 @@ def _arm_workstation(setback, *, work, arms, upper, zmax, table_options,
                           for y, start in ((half, 0), (-half, 32)) for i in range(start, start + 33))
     else:
         footprint = tuple((.2*cos(i*pi/32), .2*sin(i*pi/32)) for i in range(64))
-    return WorkstationSpec(
-        footprint=footprint, mounts=mounts,
+    spec = WorkstationSpec(
+        footprint=footprint, mounts=mounts, keep_out=keep_out,
         setback=setback, lateral=0.,
         swept=(
             layer(below or (-.250, .250, half + .250), (("floor", 0.), ("base", 0.))),
@@ -670,6 +670,11 @@ def _arm_workstation(setback, *, work, arms, upper, zmax, table_options,
         fallback_table=TableRecipe(size=(1.20, .75, .75)),
         **table_options,
     )
+    if mounts and keep_out:
+        from unienv_sim_procgen._station_search import repark
+
+        return repark(station, spec)
+    return spec
 
 
 # Independent, controller-order parks for the idle arm of an R1-D.
@@ -725,7 +730,7 @@ def r1d_workstation(*, lift=None, table_probability=.25, table_size_range=_TABLE
     )
 
 
-def ur5e_workstation(dual=False, *, table_probability=.25, table_size_range=_TABLE_SIZE_RANGE,
+def ur5e_workstation(dual=False, *, keep_out=(), table_probability=.25, table_size_range=_TABLE_SIZE_RANGE,
                        table_height_range=_TABLE_HEIGHT_RANGE):
     """UR5e bare arm, 836/836 cells in the flange IK sweep.
 
@@ -747,16 +752,16 @@ def ur5e_workstation(dual=False, *, table_probability=.25, table_size_range=_TAB
         return _arm_workstation(
             .395, separation=.500, work=(-.135, .979, .385), arms=(-.269, 1.026, .695),
             upper=(-.283, 1.022, .676), zmax=.906,
-            table_options=table_options,
+            station="ur5e", keep_out=keep_out, table_options=table_options,
             park=((2.916858, -1.945209, 1.466777, -1.551461, -1.583775, 0.),
                   (3.176980, -1.940516, 1.546123, -1.575933, -1.571883, 0.)),
         )
     return _arm_workstation(.320, work=(-.135, .919, .543), arms=(-.251, .977, .637),
                             upper=(-.221, .977, .627), zmax=.709,
-                            table_options=table_options)
+                            station="ur5e", keep_out=keep_out, table_options=table_options)
 
 
-def xarm7_workstation(dual=False, *, table_probability=.25, table_size_range=_TABLE_SIZE_RANGE,
+def xarm7_workstation(dual=False, *, keep_out=(), table_probability=.25, table_size_range=_TABLE_SIZE_RANGE,
                        table_height_range=_TABLE_HEIGHT_RANGE):
     """xArm7 bare arm, 749/836 cells (89.6% IK coverage), far corners uncovered.
 
@@ -782,16 +787,16 @@ def xarm7_workstation(dual=False, *, table_probability=.25, table_size_range=_TA
         return _arm_workstation(
             .220, separation=.450, inward_yaw=radians(20), work=(-.162, .768, .472),
             arms=(-.247, .842, .603), upper=(-.594, .839, .671), zmax=.921,
-            table_options=table_options,
+            station="xarm7", keep_out=keep_out, table_options=table_options,
             park=((-0.778553, -0.652999, 0.053817, 1.065617, 0.240555, 1.191190, -0.014792),
                   (0.064071, -0.714614, -0.873037, 1.301568, -0.019093, 1.062588, 0.027949)),
         )
     return _arm_workstation(.220, work=(-.148, .667, .458), arms=(-.210, .843, .791),
                             upper=(-.525, .839, .791), zmax=.942,
-                            table_options=table_options)
+                            station="xarm7", keep_out=keep_out, table_options=table_options)
 
 
-def gen3_workstation(dual=False, *, table_probability=.25, table_size_range=_TABLE_SIZE_RANGE,
+def gen3_workstation(dual=False, *, keep_out=(), table_probability=.25, table_size_range=_TABLE_SIZE_RANGE,
                       table_height_range=_TABLE_HEIGHT_RANGE):
     """Kinova Gen3 7-DoF bare arm, 834/836 cells in the flange IK sweep.
 
@@ -816,16 +821,16 @@ def gen3_workstation(dual=False, *, table_probability=.25, table_size_range=_TAB
         return _arm_workstation(
             .295, separation=.600, inward_yaw=radians(10), below=(-.250, .416, .550),
             work=(-.110, .519, .476), arms=(-.177, .953, .940), upper=(-.357, .921, 1.141),
-            zmax=1.249, table_options=table_options,
+            zmax=1.249, station="gen3", keep_out=keep_out, table_options=table_options,
             park=((-1.603014, 0.286070, 3.141634, -2.268742, 0.000113, 0.960054, 1.570811),
                   (-0.857129, -0.533646, 2.965136, -1.863142, -0.032878, 0.925888, 1.567471)),
         )
     return _arm_workstation(.220, below=(-.250, .250, .423), work=(-.105, .456, .492),
                             arms=(-.198, .902, .644), upper=(-.471, .893, .926), zmax=1.247,
-                            table_options=table_options)
+                            station="gen3", keep_out=keep_out, table_options=table_options)
 
 
-def iiwa14_workstation(dual=False, *, table_probability=.25, table_size_range=_TABLE_SIZE_RANGE,
+def iiwa14_workstation(dual=False, *, keep_out=(), table_probability=.25, table_size_range=_TABLE_SIZE_RANGE,
                         table_height_range=_TABLE_HEIGHT_RANGE):
     """KUKA iiwa 14 bare arm, 836/836 cells in the flange IK sweep.
 
@@ -852,13 +857,13 @@ def iiwa14_workstation(dual=False, *, table_probability=.25, table_size_range=_T
         return _arm_workstation(
             .220, separation=.700, below=(-.250, .512, .600), work=(-.210, .879, .880),
             arms=(-.242, .915, .988), upper=(-.345, .909, .988), zmax=.944,
-            table_options=table_options,
+            station="iiwa14", keep_out=keep_out, table_options=table_options,
             park=((0.836065, 0.913590, 0.054134, -1.564629, 0.001816, -0.000070, 0.000230),
                   (-0.670901, 0.278032, -0.258693, -1.531056, -0.000030, -0.000030, -0.000030)),
         )
     return _arm_workstation(.245, work=(-.210, .201, .201), arms=(-.210, .894, .559),
                             upper=(-.166, .862, .525), zmax=.782,
-                            table_options=table_options)
+                            station="iiwa14", keep_out=keep_out, table_options=table_options)
 
 
 def marvin_ccs_696_command_latency(world: SimWorld, handle: EmbodimentHandle, *, delay_s: float = .011,
