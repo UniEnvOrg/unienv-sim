@@ -3,6 +3,8 @@ from dataclasses import dataclass, field
 from math import isfinite
 from typing import Any, Mapping
 
+from packaging.version import Version
+
 from unienv_sim.assets.overrides import ActuatorOverride
 from unienv_sim.scene.spec import Pose, Vec3
 
@@ -49,6 +51,13 @@ class ArmControl:
     flange_excludes: tuple[str, ...] = ()
     a50_adapter: str | None = None
     flange_frame: str | None = None
+    flange_excludes_below: str | None = None
+
+    def excludes_for(self, version: str | None) -> tuple[str, ...]:
+        """Flange neighbours to exclude for a loaded arm; keep legacy filters if unversioned."""
+        if version and self.flange_excludes_below and Version(version) >= Version(self.flange_excludes_below):
+            return ()
+        return self.flange_excludes
 
 
 @dataclass(frozen=True)
@@ -100,7 +109,7 @@ ARMS: Mapping[str, ArmControl | tuple[ArmControl, ...]] = {
                                         "wrist_1_joint", "wrist_2_joint", "wrist_3_joint"),
                                        reference_speed=.4, flange="iso9409_a50",
                                        # Capsule reaches the seat; visual ends 46.85 mm short.
-                                       flange_excludes=("wrist_2_link",)),
+                                       flange_excludes=("wrist_2_link",), flange_excludes_below="0.3.0"),
     "ufactory_xarm7": ArmControl(tuple(f"joint{i}" for i in range(1, 8)), reference_speed=.4, flange="iso9409_a50"),
     "kinova_gen3_7dof": ArmControl(tuple(f"joint_{i}" for i in range(1, 8)), reference_speed=.4,
                                     flange="kinova_gen3",

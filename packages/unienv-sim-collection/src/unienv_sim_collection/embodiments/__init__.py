@@ -129,9 +129,12 @@ def _frames(asset):
     return frames
 
 
+def _package(asset):
+    return (asset.manifest.package or {}) if asset.manifest else {}
+
+
 def _identity(asset):
-    package = (asset.manifest.package or {}) if asset.manifest else {}
-    return package.get("id", asset.name).rsplit("/", 1)[-1]
+    return _package(asset).get("id", asset.name).rsplit("/", 1)[-1]
 
 
 def _side(frame):
@@ -188,7 +191,8 @@ class Embodiment:
                 if identity not in ARMS:
                     raise ValueError(f"No arm control profile for {identity!r}")
                 for arm in arm_profiles(identity):
-                    arm_parts.append(replace(arm, joints=tuple(map(rename, arm.joints))))
+                    arm_parts.append(replace(arm, joints=tuple(map(rename, arm.joints)),
+                                             flange_excludes=arm.excludes_for(_package(part).get("version"))))
                 for group, profile in BODY_GROUPS.get(identity, {}).items():
                     joints = tuple(map(rename, profile.joints))
                     if group == "lift":
@@ -394,6 +398,7 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
     if placements.keys() - selected.keys():
         raise ValueError("EEF poses must name selected sides")
     arm_id = _identity(body)
+    version = _package(body).get("version")
     profiles = arm_profiles(arm_id) if interface.role == "arm" else ()
     drives = {}
     for side, ref in selected.items():
@@ -434,16 +439,15 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
                 links += seat.exclude
                 if (arm_id, eef) == ("kuka_iiwa_14", "dex3_right"):
                     # The pre-0.2 link7 sphere protrudes 16 mm; retire this when 0.1.x pins are gone.
-                    version = (body.manifest.package or {}).get("version") if body.manifest else None
                     if not version or Version(version) < Version("0.2.0"):
                         links += ("thumb_base",)
             # Composition already excludes the IR root against the flange.
             exclude = tuple((flange, prefix + link) for link in dict.fromkeys(links) if link != hand.ir.root)
-        if arm and arm.flange_excludes:
+        if arm and (neighbors := arm.excludes_for(version)):
             links = seat.exclude if seat else ()
             mounted = dict.fromkeys((hand.interface.frames["mount"].link, *links))
             exclude += tuple((body_prefix + neighbor, prefix + link)
-                             for neighbor in arm.flange_excludes for link in mounted)
+                             for neighbor in neighbors for link in mounted)
         parts[key] = hand
         mounts.append(Mount(key, parent, at, pose, prefix, exclude=exclude))
         tcp = hand.interface.frames["tcp"]

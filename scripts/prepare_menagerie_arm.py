@@ -35,13 +35,13 @@ class Recipe:
     base_z: float | None = None
     visual_material: str | None = None
     exclude_pair: tuple[str, str] | None = None
-    flange_link: str | None = None
+    visual_hulls: tuple[str, ...] = ()
 
 
 _TURN = (-360, 360)
 RECIPES = {
     "universal_robots_ur5e": Recipe((_TURN, _TURN, (-180, 180), _TURN, _TURN, _TURN),
-                                    home_pan=2.8756846814886012, flange_link="wrist_3_link"),
+                                    home_pan=2.8756846814886012, visual_hulls=("wrist_2_link", "wrist_3_link")),
     "ufactory_xarm7": Recipe(
         (_TURN, (-117, 116), _TURN, (-6, 225), _TURN, (-97, 180), _TURN),
         max_torque=(163.2, 163.2, 81.6, 81.6, 81.6, 30.6, 30.6),
@@ -56,7 +56,7 @@ RECIPES = {
     "kuka_iiwa_14": Recipe(
         ((-170, 170), (-120, 120), (-170, 170), (-120, 120), (-170, 170), (-120, 120), (-175, 175)),
         max_torque=(320, 320, 176, 176, 110, 40, 40),
-        flange_link="link7",
+        visual_hulls=("link7",),
         # Drake rotor inertia reflected through the reduction (see attribution).
         armature=(3.38176, 3.38176, 3.38176, 3.38176, 1.321, 1.16224, 1.16224),
     ),
@@ -133,14 +133,19 @@ def derive_xml(data, recipe, spec):
         base, shoulder = recipe.exclude_pair
         ET.SubElement(ET.SubElement(doc, "contact"), "exclude", body1=base, body2=shoulder)
 
-    if recipe.flange_link:
-        # Both visual meshes end at or behind the face. Reuse their convex
-        # collision hull, not the oversized Menagerie sphere/cylinder proxy.
-        wrist, = doc.findall(f".//body[@name='{recipe.flange_link}']")
-        visual, = wrist.findall("geom[@class='visual']")
-        proxy, = [g for g in wrist.findall("geom") if g.get("class") in {"collision", "eef_collision"}]
-        proxy.attrib.clear()
-        proxy.attrib.update({"class": "collision", "type": "mesh", "mesh": visual.attrib["mesh"]})
+    for link in recipe.visual_hulls:
+        # Use each visual mesh's convex hull instead of oversized wrist proxies.
+        wrist, = doc.findall(f".//body[@name='{link}']")
+        proxies = [g for g in wrist.findall("geom") if g.get("class") in {"collision", "eef_collision"}]
+        visuals = wrist.findall("geom[@class='visual']")
+        if not proxies or not visuals:
+            raise ValueError(f"Expected visual meshes and collision proxies on {link}")
+        start = list(wrist).index(proxies[0])
+        for proxy in proxies:
+            wrist.remove(proxy)
+        for i, visual in enumerate(visuals):
+            wrist.insert(start + i, ET.Element("geom", {"class": "collision", "type": "mesh",
+                                                       "mesh": visual.attrib["mesh"]}))
 
     if recipe.visual_material is not None:
         # Gen3 declares a single RGBA on its visual default, not an asset

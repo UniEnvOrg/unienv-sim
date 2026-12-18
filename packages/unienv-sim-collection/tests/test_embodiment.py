@@ -185,10 +185,11 @@ def test_default_seat_and_explicit_identity(part, name, gen3_adapter):
 
 
 @pytest.mark.parametrize("pose", [None, Pose((0, 0, .01))])
-def test_ur5e_flange_excludes_unseated_box(part, monkeypatch, pose):
+@pytest.mark.parametrize("version,legacy", [(None, True), ("0.2.0", True), ("0.3.0", False), ("0.10.0", False)])
+def test_ur5e_flange_excludes_unseated_box(part, monkeypatch, pose, version, legacy):
     arm = part("universal_robots_ur5e", "arm", '<mujoco><worldbody><body name="wrist_2_link">'
                '<body name="wrist_3_link"><joint/><geom size=".01"/></body></body></worldbody></mujoco>',
-               {"flange": {"link": "wrist_3_link"}})
+               {"flange": {"link": "wrist_3_link"}}, version)
     monkeypatch.setitem(EEFS, "box", EefControl())
     box = part("box", "eef", '<mujoco><worldbody><geom type="box" size=".02 .02 .02"/></worldbody></mujoco>',
                {"mount": {"link": "world"}, "tcp": {"link": "world"}})
@@ -196,8 +197,11 @@ def test_ur5e_flange_excludes_unseated_box(part, monkeypatch, pose):
     asset = assemble(arm, box, eef_poses=None if pose is None else {"arm": pose}).asset
     mount, = asset.composition.mounts
     assert mount.pose == (pose or Pose())
-    assert mount.exclude == (("wrist_2_link", "g_world"),)
-    assert ("g_world", "wrist_2_link") in asset.ir.collision_filter.exclude_pairs
+    assert mount.exclude == ((("wrist_2_link", "g_world"),) if legacy else ())
+    assert (("g_world", "wrist_2_link") in asset.ir.collision_filter.exclude_pairs) == legacy
+    control = embodiments.ARMS["universal_robots_ur5e"]
+    assert control.flange_excludes == ("wrist_2_link",)
+    assert control.excludes_for(version) == (("wrist_2_link",) if legacy else ())
 
 
 @pytest.mark.parametrize("version,legacy", [(None, True), ("0.1.0", True), ("0.2.0", False)])
@@ -257,12 +261,12 @@ def test_bare_and_franka_hand_profiles(part, name, joints, gen3_adapter):
     arm = part(name, "arm", '<mujoco><compiler angle="radian"/><worldbody><body name="link0">'
                f'{chain}{"</body>" * (n + 1)}</worldbody><actuator>{drives}</actuator>'
                f'<keyframe><key name="home" qpos="{home}"/></keyframe></mujoco>',
-               {"flange": {"link": f"link{n}"}})
+               {"flange": {"link": f"link{n}"}}, version="0.3.0" if name == "universal_robots_ur5e" else None)
     bare = Asset.compose(Composition("body", {"body": arm}, (), interface=arm.interface), name=name)
     profile = Embodiment.from_assembled(bare)
     gen3 = name == "kinova_gen3_7dof"
     control = ArmControl(joints, reference_speed=.4, flange="kinova_gen3" if gen3 else "iso9409_a50",
-                         flange_excludes=("wrist_2_link",) if name == "universal_robots_ur5e" else (),
+                         flange_excludes_below="0.3.0" if name == "universal_robots_ur5e" else None,
                          a50_adapter=_GEN3_ADAPTER if gen3 else None)
     assert profile.arms == {"arm": control}
     assert profile.frames == {"arm": "flange"}

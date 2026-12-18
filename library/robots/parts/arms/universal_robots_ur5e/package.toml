@@ -1,9 +1,9 @@
 id = "robots/parts/arms/universal_robots_ur5e"
-version = "0.2.0"
+version = "0.3.0"
 kind = "arm"
 
 [metadata]
-description = "Universal Robots UR5e bare six-axis arm. Payload 5 kg, reach 850 mm. RTDE output cycle up to 500 Hz (2 ms), not command latency. Joint speed limit 180 degrees/s on all axes. ISO 9409-1-50-4-M6 flange, with the locating pin at +45 degrees. Replaced the wrist_3_link collision cylinder (40 mm radius, 40 mm long) with the convex hull of the wrist3 visual mesh. At 5 mm behind the flange the outer radius drops from 40 to 34.34 mm. Axial overshoot beyond the visual drops from 1.065 mm to 0 mm; the hull ends 1.065 mm behind the nominal face."
+description = "Universal Robots UR5e bare six-axis arm. Payload 5 kg, reach 850 mm. RTDE output cycle up to 500 Hz (2 ms), not command latency. Joint speed limit 180 degrees/s on all axes. ISO 9409-1-50-4-M6 flange, with the locating pin at +45 degrees. Replaced the wrist_3_link collision cylinder (40 mm radius, 40 mm long) with the convex hull of the wrist3 visual mesh. At 5 mm behind the flange the outer radius drops from 40 to 34.34 mm. Axial overshoot beyond the visual drops from 1.065 mm to 0 mm; the hull ends 1.065 mm behind the nominal face. In 0.3.0 both wrist_2_link collision capsules (40 mm radius) are replaced with three convex hulls, one per wrist2 visual mesh. Along flange +Z their maximum drops from the flange plane to 46.852 mm behind it: overshoot beyond the wrist_2 visual drops from 46.852 mm to 0 mm."
 
 [frame]
 up = "+z"
@@ -68,6 +68,7 @@ Maximum joint torques 150/150/150/28/28/28 Nm are unchanged; these are not paylo
 https://www.universal-robots.com/articles/ur/robot-care-maintenance/max-joint-torques-cb3-and-e-series/
 Menagerie position gains (2000/400 for J1-3, 500/100 for J4-6), armature 0.1, zero passive damping and friction loss are model values, not measurements. No couplings added.
 The interface retains the nominal attachment_site origin at wrist Y=100 mm (simplified mesh ends 1.065 mm short). Its normalized orientation is rotated -135 degrees about site-local Z so Z points into the tool, the four M6 holes on the 50 mm bolt circle are cardinal and the 6 mm locating hole is at +45 degrees. The source site itself is unchanged.
+UniEnv replaced the wrist_2 capsules and wrist_3 cylinder with mesh collision hulls of their corresponding visuals.
 UniEnv added approximate mesh material finishes for the painted links, joints, dark trim and blue caps without changing the source colours. Dimensions, payload, speed and visual reference: https://www.universal-robots.com/media/1807465/ur5e_e-series_datasheets_web.pdf
 RTDE cycle: https://docs.universal-robots.com/tutorials/communication-protocol-tutorials/rtde-guide.html
 """
