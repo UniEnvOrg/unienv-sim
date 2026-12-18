@@ -826,7 +826,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             require_callback_free(clamp.request, 'step capped world')
         self._native_sensor_rows.fill(False)
         pairs = self._pair_reader
-        if any(self._parked) or (pairs is not None and pairs.spec.union):
+        if any(self._parked) or (self._substeps > 1 and pairs is not None and pairs.spec.union):
             # Parked parts are independent collision-free subtrees. Put them
             # back into their frozen state after each solver substep.
             for _ in range(self._substeps):

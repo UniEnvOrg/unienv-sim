@@ -1,4 +1,4 @@
-"""Reference pair reducer. Copy each row before the batched MjData scratch is reused."""
+"""Vectorized CPU contact readback. Own point arrays before MjData is reused."""
 from dataclasses import dataclass
 
 import mujoco as mj
@@ -8,53 +8,191 @@ from unienv_sim.world.contact_pairs import ContactPairs, ContactPairsReading, Pa
 from ._identity import geom_identity
 
 
-@dataclass
-class _Pair:
-    dist: float
-    normal: np.ndarray
-    force: float
-    points: int
+_CHUNK = 128
+_PYRAMID = mj.mjtCone.mjCONE_PYRAMIDAL
 
 
-def _snapshot(model, data, indices):
-    result = {}
-    skipped = 0
-    force = np.empty(6)
-    for i in range(data.ncon):
-        contact = data.contact[i]
-        if contact.efc_address < 0:
-            continue
-        first, second = contact.geom
-        if first < 0 or second < 0:
-            skipped += 1
-            continue
-        a, b = indices[first], indices[second]
-        if a < 0 or b < 0:
+def _normal_force(efc_force, address, dim):
+    """The normal component of mj_contactForce on active contacts, in native order."""
+    if dim is None:  # Elliptic
+        return np.abs(efc_force[address])
+    # A frictionless contact is a single unilateral row, not a zero-edge pyramid.
+    width = np.maximum(1, 2 * (dim - 1))
+    offsets = np.arange(10)  # condim <= 6
+    valid = offsets < width[:, None]
+    edges = efc_force[np.where(valid, address[:, None] + offsets, 0)]
+    return np.abs(np.add.accumulate(np.where(valid, edges, 0.), axis=1)[:, -1])
+
+
+class _Lookup:
+    """Signed canonical keys: sign orients normals, magnitude orders pairs."""
+    def __init__(self, indices, width):
+        self.width = max(width, 1)
+        self.indices = np.asarray(indices, dtype=np.int64)
+        self.dense = None
+        if len(indices) <= 4096:
+            self.dense = np.empty((len(indices), len(indices)), np.int32)
+            # Fill in blocks to bound temporary storage for large models.
+            b = self.indices.astype(np.int32)
+            for i in range(0, len(b), 128):
+                a = b[i:i+128, None]
+                self.dense[i:i+128] = np.where(a < b, a * self.width + b, -(b * self.width + a))
+
+    def keys(self, geom):
+        x, y = geom.T
+        if self.dense is not None:
+            keys = self.dense[x, y]
+        else:
+            # Sparse path: form only observed keys; _reduce searches their sorted set.
+            a, b = self.indices[x], self.indices[y]
+            keys = np.where(a < b, a * self.width + b, -(b * self.width + a))
+        if np.any((self.indices[x] < 0) | (self.indices[y] < 0)):
             raise RuntimeError('Unexpected solved contact on a visual-only geom')
-        if a == b:
-            continue  # Internal to one canonical collider.
-        key = (a, b) if a < b else (b, a)
-        pair = result.get(key)
-        if pair is None:
-            pair = result[key] = _Pair(np.inf, None, 0., 0)
-        if contact.dist < pair.dist:
-            pair.dist = contact.dist
-            pair.normal = contact.frame[:3] * (1 if a < b else -1)
-        mj.mj_contactForce(model, data, i, force)
-        pair.force += abs(force[0])
-        pair.points += 1
-    return result, skipped
+        return keys
 
 
-def _merge(union, snapshot):
-    for key, current in snapshot.items():
-        previous = union.get(key)
-        deepest = previous if previous is not None and previous.dist <= current.dist else current
-        union[key] = _Pair(deepest.dist, deepest.normal,
-                           max(previous.force, current.force) if previous else current.force, deepest.points)
+@dataclass
+class _Pairs:
+    keys: np.ndarray
+    dist: np.ndarray
+    normal: np.ndarray
+    force: np.ndarray | None
+    points: np.ndarray
 
 
-def _pack(rows, skipped, capacity):
+class _Chunk:
+    """Owned point storage for one row. The last slice survives a flush until the next capture."""
+    def __init__(self, pyramid, union, union_forces):
+        self.union = union
+        self.keep_forces = union and union_forces
+        self.geom = np.empty((0, 2), np.int32)
+        self.dist = np.empty(0)
+        self.normal = np.empty((0, 3))
+        self.address = np.empty(0, np.int32)
+        self.dim = np.empty(0, np.int32) if pyramid else None
+        self.efc = np.empty(0)
+        self.lengths = []
+        self.offsets = []
+        self.reset()
+
+    def reset(self):
+        self.last = self.end = self.force_end = self.force_start = 0
+        self.clear()
+
+    def clear(self):
+        self.lengths.clear()
+        self.offsets.clear()
+
+    def capture(self, data, *, solved=True):
+        n = data.ncon
+        self.last = self.end if self.lengths else 0
+        self.end = self.last + n
+        self.force_start = self.force_end if self.offsets else 0
+        if self.union:
+            self.lengths.append(n)
+            if self.keep_forces:
+                self.offsets.append(self.force_start)
+        if not n:
+            self.force_end = self.force_start
+            return
+        # No views of this private storage escape the reducer. Grow geometrically
+        # (not to capacity: every native point counts even on pair overflow).
+        if self.end > self.dist.size:
+            capacity = 2 * self.end
+            self.geom.resize((capacity, 2), refcheck=False)
+            self.dist.resize(capacity, refcheck=False)
+            self.normal.resize((capacity, 3), refcheck=False)
+            self.address.resize(capacity, refcheck=False)
+            if self.dim is not None:
+                self.dim.resize(capacity, refcheck=False)
+        c = data.contact
+        s = slice(self.last, self.end)
+        self.geom[s] = c.geom
+        self.dist[s] = c.dist
+        self.normal[s] = c.frame[:, :3]
+        self.address[s] = c.efc_address
+        if self.dim is not None:
+            self.dim[s] = c.dim
+        if not solved:
+            return
+        # Even with union forces disabled, the last *solved* snapshot needs
+        # its own force rows. In that mode overwrite rather than append them.
+        force = data.efc_force
+        self.force_end = self.force_start + force.size
+        if self.force_end > self.efc.size:
+            self.efc.resize(2 * self.force_end, refcheck=False)
+        self.efc[self.force_start:self.force_end] = force
+
+
+def _deepest(index, dist, size):
+    minimum = np.full(size, np.inf)
+    np.minimum.at(minimum, index, dist)
+    # Preserve the first contact (and first substep) on equal distances.
+    tied = np.flatnonzero(dist == minimum[index])
+    first = np.full(size, len(index), dtype=np.intp)
+    np.minimum.at(first, index[tied], tied)
+    return first
+
+
+def _reduce(lookup, chunk, *, latest, forces):
+    """Reduce the last sample for a read, or all staged samples for the union."""
+    start = chunk.last if latest else 0
+    if start == chunk.end:
+        return None, 0
+    geom = chunk.geom[start:chunk.end]
+    address = chunk.address[start:chunk.end]
+    valid = address >= 0
+    flex = (geom[:, 0] < 0) | (geom[:, 1] < 0)
+    skipped = np.count_nonzero(valid & flex)
+    active = np.flatnonzero(valid & ~flex)
+    if not active.size:
+        return None, skipped
+    signed = lookup.keys(geom[active])
+    code = np.abs(signed)
+    keep = code % (lookup.width + 1) != 0  # diagonal: internal to a single IR collider
+    active, signed, code = active[keep], signed[keep], code[keep]
+    if not active.size:
+        return None, skipped
+    keys = np.unique(code)
+    pair = np.searchsorted(keys, code)
+    dist = chunk.dist[start + active]
+    first = _deepest(pair, dist, keys.size)
+    normal = chunk.normal[start + active[first]]
+    normal[signed[first] < 0] *= -1
+    step = 0 if latest else np.repeat(np.arange(len(chunk.lengths)), chunk.lengths)[active]
+    # Separate (substep, pair) bins: never sum forces across time. The number
+    # of substeps is bounded and bins only span keys actually seen in the chunk.
+    bins = step * keys.size + pair
+    points = np.bincount(bins)[bins[first]]
+    if forces:
+        offsets = chunk.force_start if latest else np.asarray(chunk.offsets)[step]
+        dim = None if chunk.dim is None else chunk.dim[start + active]
+        values = _normal_force(chunk.efc, address[active] + offsets, dim)
+        totals = np.bincount(bins, weights=values)
+        force = np.zeros(keys.size)
+        np.maximum.at(force, pair, totals[bins])
+    else:
+        force = None
+    return _Pairs(keys, dist[first], normal, force, points), skipped
+
+
+def _merge(previous, current):
+    if previous is None or current is None:
+        return current if previous is None else previous
+    codes = np.concatenate((previous.keys, current.keys))
+    keys = np.unique(codes)
+    index = np.searchsorted(keys, codes)
+    dist = np.concatenate((previous.dist, current.dist))
+    first = _deepest(index, dist, len(keys))
+    force = None
+    if current.force is not None:
+        force = np.zeros(len(keys))
+        np.maximum.at(force, index, np.concatenate((previous.force, current.force)))
+    return _Pairs(keys, dist[first], np.concatenate((previous.normal, current.normal))[first], force,
+                  np.concatenate((previous.points, current.points))[first])
+
+
+def _pack(rows, skipped, capacity, width):
     n = len(rows)
     a = np.full((n, capacity), -1, np.int32)
     b = a.copy()
@@ -62,15 +200,18 @@ def _pack(rows, skipped, capacity):
     normal = np.full((*a.shape, 3), np.nan)
     force = np.zeros_like(dist)
     points = np.zeros_like(a)
-    sizes = np.array(list(map(len, rows)), np.int32)
+    sizes = np.zeros(n, np.int32)
     for i, row in enumerate(rows):
-        for j, key in enumerate(sorted(row)[:capacity]):
-            pair = row[key]
-            a[i, j], b[i, j] = key
-            dist[i, j], normal[i, j] = pair.dist, pair.normal
-            force[i, j], points[i, j] = pair.force, pair.points
+        if row is None:
+            continue
+        sizes[i] = len(row.keys)
+        s = slice(0, min(capacity, sizes[i]))
+        a[i, s], b[i, s] = np.divmod(row.keys[s], width)
+        dist[i, s], normal[i, s] = row.dist[s], row.normal[s]
+        force[i, s] = np.nan if row.force is None else row.force[s]
+        points[i, s] = row.points[s]
     return ContactPairs(np.minimum(sizes, capacity), np.maximum(sizes - capacity, 0), a, b, dist, normal,
-                        force, points, skipped.copy(), np.zeros(n, bool))
+                        force, points, np.asarray(skipped, np.int32).copy(), np.zeros(n, bool))
 
 
 class CpuPairs(PairReader):
@@ -78,43 +219,64 @@ class CpuPairs(PairReader):
         table = geom_identity(world._host, world._parts)
         super().__init__(world.scene.contact_pairs, tuple(sorted(set(table) - {None})))
         indices = {key: i for i, key in enumerate(self.names)}
-        self.indices = [indices.get(key, -1) for key in table]
+        self.lookup = _Lookup([indices.get(key, -1) for key in table], len(indices))
+        self.pyramid = world._host.opt.cone == _PYRAMID
         n = world.batch_size
-        self.snapshot = [{} for _ in range(n)]
-        self.union = [{} for _ in range(n)]
-        self.steps = np.zeros(n, np.int32)
-        self.skipped = np.zeros_like(self.steps)
-        self.total_skipped = np.zeros_like(self.steps)
-        self.valid = np.zeros(n, bool)
+        self.pending = [_Chunk(self.pyramid, self.spec.union, self.spec.union_forces) for _ in range(n)]
+        self.union = [None] * n
+        self.steps = [0] * n
+        self.total_skipped = np.zeros(n, np.int32)
+        self.valid = [False] * n
 
     def invalidate(self, rows):
-        self.valid[rows] = False
-        self.steps[rows] = self.skipped[rows] = self.total_skipped[rows] = 0
         for row in rows:
-            self.snapshot[row].clear()
-            self.union[row].clear()
+            self.valid[row] = False
+            self.steps[row] = self.total_skipped[row] = 0
+            self.union[row] = None
+            self.pending[row].reset()
+
+    def _flush(self, row):
+        chunk = self.pending[row]
+        if chunk.lengths:
+            current, skipped = _reduce(self.lookup, chunk, latest=False, forces=self.spec.union_forces)
+            self.union[row] = _merge(self.union[row], current)
+            self.total_skipped[row] += skipped
+            chunk.clear()
 
     def accumulate(self, world):
-        for row in range(world.batch_size):
-            model = world._host if world.native_batch is not None else world._sim.model_at(row)
-            data = world._sim.snapshot(row)
-            current, skipped = _snapshot(model, data, self.indices)
-            self.snapshot[row], self.skipped[row] = current, skipped
-            if self.spec.union:
-                _merge(self.union[row], current)
-                self.total_skipped[row] += skipped
-        self.steps += 1
-        self.valid.fill(True)
+        for row, chunk in enumerate(self.pending):
+            chunk.capture(world._sim.snapshot(row))
+            self.valid[row] = True
+            self.steps[row] += 1
+            if len(chunk.lengths) == _CHUNK:
+                self._flush(row)
 
-    def read(self, clear_union):
-        snapshot = _pack(self.snapshot, self.skipped, self.spec.capacity)
+    def _reading(self, snapshots, clear_union, solved):
+        rows, skipped = zip(*(_reduce(self.lookup, s, latest=True, forces=solved) for s in snapshots))
+        snapshot = _pack(rows, skipped, self.spec.capacity, self.lookup.width)
         union = steps = None
         if self.spec.union:
-            union = _pack(self.union, self.total_skipped, self.spec.capacity)
-            steps = self.steps.copy()
+            for row in range(len(self.pending)):
+                self._flush(row)
+            union = _pack(self.union, self.total_skipped, self.spec.capacity, self.lookup.width)
+            steps = np.asarray(self.steps, np.int32)
             if clear_union:
-                for row in self.union:
-                    row.clear()
-                self.steps.fill(0)
+                self.union = [None] * len(self.union)
+                self.steps = [0] * len(self.steps)
                 self.total_skipped.fill(0)
-        return self.checked(ContactPairsReading(**vars(snapshot), valid=self.valid.copy(), union=union, union_steps=steps))
+        valid = np.asarray(self.valid) if solved else np.ones_like(self.valid)
+        return self.checked(ContactPairsReading(**vars(snapshot), valid=valid, union=union, union_steps=steps,
+                                                solved=solved))
+
+    def read(self, clear_union):
+        return self._reading(self.pending, clear_union, True)
+
+    def collision(self, world):
+        snapshots = []
+        for row in range(world.batch_size):
+            model, data = world.native_snapshot(row)
+            mj.mj_fwdPosition(model, data)
+            chunk = _Chunk(False, False, False)
+            chunk.capture(data, solved=False)
+            snapshots.append(chunk)
+        return self._reading(snapshots, False, False)

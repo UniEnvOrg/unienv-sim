@@ -5,36 +5,69 @@ import numpy as np
 import pytest
 from unienv_sim import ContactPairsSpec, ObjectSpec, Pose, make_world
 from unienv_sim.conformance.scenes import asset, contact_scene, initialize
-from unienv_sim_mujoco._contact_pairs import _merge, _Pair
+from unienv_sim_mujoco._contact_pairs import _Chunk, _Lookup, _merge, _normal_force, _reduce
 from unienv_sim_mujoco.model import mj
 
 
-def _world(n=1, *, count=1, capacity=512, union=True, substeps=1):
+def _world(n=1, *, count=1, capacity=512, union=True, union_forces=True, substeps=1):
     scene = contact_scene()
     boxes = [ObjectSpec(f'box{i}', asset('box.urdf'), pose=Pose((.2 * i, 0, .0899))) for i in range(count)]
-    scene = replace(scene, objects=[scene.objects[0], *boxes], contact_pairs=ContactPairsSpec(capacity, union))
+    pairs = ContactPairsSpec(capacity, union, union_forces)
+    scene = replace(scene, objects=[scene.objects[0], *boxes], contact_pairs=pairs)
     return initialize(make_world(scene, physics='mujoco', render=False, num_envs=n,
                                  options={'timestep': .002, 'substeps': substeps}))
 
 
-def test_excluded_contacts_and_flex_are_not_geom_pairs():
+@pytest.mark.parametrize('ngeom', [4, 4097])
+def test_chunk_reduction_and_merge(ngeom):
     from types import SimpleNamespace
-    from unienv_sim_mujoco._contact_pairs import _snapshot
 
-    contacts = [SimpleNamespace(efc_address=-1, geom=(0, 1)),
-                SimpleNamespace(efc_address=0, geom=(-1, 2))]
-    assert _snapshot(None, SimpleNamespace(ncon=2, contact=contacts), []) == ({}, 1)
-
-
-def test_merge_retains_deepest_sample_and_peak_force():
-    first = _Pair(-.002, np.array([0., 1., 0.]), 1., 3)
-    second = _Pair(-.001, np.array([1., 0., 0.]), 2., 4)
-    history = {}
-    for sample in (first, second, second):
-        _merge(history, {(0, 1): sample})
-    seen = history[0, 1]
-    assert (seen.dist, seen.force, seen.points) == (-.002, 2., 3)
+    # Two native pieces of canonical geom 1, reversed ordering, one inactive
+    # point, one flex point and a contact internal to the canonical collider.
+    lookup = _Lookup([0, 1, 1, 2] + [-1] * (ngeom - 4), 3)
+    assert (lookup.dense is None) == (ngeom > 4096)
+    chunk = _Chunk(False, True, True)
+    contacts = SimpleNamespace(geom=[[0, 1], [2, 0], [2, 3], [-1, 2], [1, 2]],
+                               frame=np.eye(5, 9), dist=[-.001, -.002, -.003, -.004, -.005],
+                               efc_address=[0, 1, -1, 2, 3])
+    data = SimpleNamespace(ncon=5, contact=contacts, efc_force=np.array([1., 2., 8., 9.]))
+    chunk.capture(data)
+    contacts.dist[0] = -.002  # tie at a later substep; retain the earlier normal
+    data.efc_force[0] = 3.
+    chunk.capture(data)
+    first, skipped = _reduce(lookup, chunk, latest=False, forces=True)
+    assert first.keys.tolist() == [1] and skipped == 2
+    np.testing.assert_equal(first.normal[0], [0., -1., 0.])
+    assert (first.dist[0], first.force[0], first.points[0]) == (-.002, 5., 2)
+    chunk.clear()
+    contacts.dist[:2] = [-.001, -.001]
+    data.efc_force[0] = 6.
+    chunk.capture(data)
+    second, _ = _reduce(lookup, chunk, latest=False, forces=True)
+    seen = _merge(first, second)
+    assert (seen.dist[0], seen.force[0], seen.points[0]) == (-.002, 8., 2)
     np.testing.assert_array_equal(seen.normal, first.normal)
+
+
+@pytest.mark.parametrize('cone', ['pyramidal', 'elliptic'])
+@pytest.mark.parametrize('dim', [1, 3, 4, 6])
+def test_normal_force_matches_native(cone, dim):
+    m = mj.MjModel.from_xml_string(f'''<mujoco><option cone="{cone}"/>
+      <default><geom condim="{dim}"/></default>
+      <worldbody><geom type="plane" size="1 1 .1"/>
+        <body pos="0 0 .049"><freejoint/><geom type="box" size=".04 .04 .05" mass="1"/></body>
+      </worldbody></mujoco>''')
+    d = mj.MjData(m)
+    d.qvel[:] = [.1, .1, -.3, .1, .2, .3]
+    mj.mj_step(m, d)
+    c = d.contact
+    assert d.ncon == 4 and (c.dim == dim).all() and (c.efc_address >= 0).all()
+    got = _normal_force(d.efc_force, c.efc_address, c.dim if cone == 'pyramidal' else None)
+    expected = np.empty((d.ncon, 6))
+    for i in range(d.ncon):
+        mj.mj_contactForce(m, d, i, expected[i])
+    assert expected[:, 0].sum() > 0.
+    np.testing.assert_allclose(got, expected[:, 0], atol=1e-9, rtol=0.)
 
 
 def test_solved_points_and_masked_invalidation():
@@ -87,3 +120,82 @@ def test_capacity_counts_distinct_pairs():
         w.step()
         r = w.contact_pairs()
         assert r.union is r.union_steps is None and r.valid.all()
+
+
+@pytest.mark.parametrize('forces', [True, False])
+def test_chunk_boundary_and_force_mask(forces):
+    with closing(_world(union_forces=forces)) as w:
+        for _ in range(128):
+            w.step()
+        peek = w.contact_pairs(clear_union=False)
+        assert peek.normal_force[0, 0] > 0. and peek.union_steps[0] == 128
+        assert bool(np.isfinite(peek.union.normal_force[0, 0])) == forces
+        w.step()
+        r = w.contact_pairs()
+        assert r.union_steps[0] == 129 and r.union.dist[0, 0] <= peek.union.dist[0, 0]
+        if forces:
+            assert r.union.normal_force[0, 0] == max(peek.union.normal_force[0, 0], r.normal_force[0, 0])
+        else:
+            assert np.isnan(r.union.normal_force[0, 0])
+        again = w.contact_pairs()
+        assert again.union_steps[0] == 0 and again.union.count[0] == 0
+        np.testing.assert_array_equal(r.normal_force, again.normal_force)
+
+
+@pytest.mark.parametrize('n', [1, 2])
+def test_collision_refresh_preserves_step_and_readback(n):
+    def state(w):
+        m, d = w.native_snapshot(0)
+        spec = mj.mjtState.mjSTATE_INTEGRATION
+        buf = np.empty(mj.mj_stateSize(m, spec))
+        mj.mj_getState(m, d, buf, spec)
+        return buf.tobytes()
+
+    def trial(refresh):
+        with closing(_world(n=n)) as w:
+            w.reset()
+            if refresh:
+                with pytest.raises(ValueError, match='refresh'):
+                    w.contact_pairs(refresh='forward')
+                r = w.contact_pairs(refresh='collision')
+                assert r.solved is False and r.valid.all() and (r.count == 1).all()
+                assert np.isnan(r.normal_force[:, 0]).all()
+                assert not w.contact_pairs().valid.any()
+            w.write_state({'box0': {'root_pose': [[0., 0., .0895, 1., 0., 0., 0.]] * n}})
+            if refresh:
+                before = state(w)
+                r = w.contact_pairs(refresh='collision')
+                assert state(w) == before
+                np.testing.assert_allclose(r.dist[:, 0], -.0005, atol=1.e-7)
+            w.step()
+            if refresh:
+                before = state(w)
+                r = w.contact_pairs(refresh='collision')
+                assert state(w) == before
+                assert (r.union_steps == 1).all() and (r.union.normal_force[:, 0] > 0.).all()
+                r.union.dist.fill(1.)
+            r = w.contact_pairs()
+            assert r.solved is True and (r.normal_force[:, 0] > 0.).all()
+            assert (r.union_steps == 1).all() and (r.union.dist[:, 0] < 0.).all()
+            w.step()
+            return state(w)
+
+    assert trial(False) == trial(True)
+
+
+@pytest.mark.parametrize('write', [True, False])
+def test_invalidation_drops_only_selected_pending_rows(write):
+    with closing(_world(n=2)) as w:
+        w.step()
+        w.step()
+        if write:
+            w.write_state({'box0': {'root_pose': [[0., 0., .2, 1., 0., 0., 0.]]}}, mask=[True, False])
+        else:
+            w.reset(mask=[True, False])
+        r = w.contact_pairs(clear_union=False)
+        assert r.valid.tolist() == [False, True]
+        assert r.union.count.tolist() == [0, 1] and r.union_steps.tolist() == [0, 2]
+        w.step()
+        after = w.contact_pairs()
+        assert after.union_steps.tolist() == [1, 3]
+        assert after.union.count.tolist() == [int(not write), 1]

@@ -129,8 +129,9 @@ or names raises `RuntimeError`.
 `contact_pair_names` is a stable tuple of canonical `(entity, link, geom)` names.
 Convex decomposition pieces share their parent collision geom. An unresolved
 collider gets `(entity_or_"?", "?", native_label)` and a build warning.
-`world.contact_pairs(*, clear_union=True)` returns a `ContactPairsReading` with
-owned NumPy arrays on CPU or torch tensors on the Isaac device. The snapshot is
+`world.contact_pairs(*, clear_union=True, refresh=None)` returns a `ContactPairsReading` with
+owned NumPy arrays on CPU or torch tensors on the Isaac device. By default
+`r.solved` is `True` (a scalar flag, not a row-validity mask). The snapshot is
 the contacts of the last solver substep, computed at that substep's **start
 state**, before integration, just like CPU MuJoCo `d.contact` after `mj_step`.
 Only contacts included in the solve (`efc_address >= 0`) count. With N environments
@@ -152,6 +153,16 @@ distance (with that sample's normal and point count), maximum summed normal
 force, cumulative skipped points and any native overflow. Read once per control
 tick to catch touches that ended before the final substep. `clear_union=False`
 peeks without clearing. With `union=False`, `union` and `union_steps` are `None`.
+Set `ContactPairsSpec(union_forces=False)` to omit union force tracking: populated
+`r.union.normal_force` entries are NaN, but the ordinary snapshot still reports
+forces. The default is `True`.
+
+Use `world.contact_pairs(refresh="collision")` to query the **current** poses,
+including immediately after reset or a state write. This runs position forward
+on scratch data. It builds constraints (active means `efc_address >= 0`) but
+neither solves nor integrates. The result has `solved=False`, all rows valid,
+and NaN snapshot forces for populated pairs. It returns a copy of any existing
+union, ignores `clear_union`, and leaves the last solved reading unchanged.
 
 Check overflow on both tables. An explicit read warns once per world per kind
 of overflow and may synchronize the device. Increase `ContactPairsSpec.capacity`

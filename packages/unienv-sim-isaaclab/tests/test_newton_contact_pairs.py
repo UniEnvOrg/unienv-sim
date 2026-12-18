@@ -9,10 +9,11 @@ from unienv_sim.conformance.scenes import asset, contact_scene, host, initialize
 pytestmark = [pytest.mark.gpu, pytest.mark.newton]
 
 
-def _build(factory, backend, count=1, *, capacity=512, union=True, height=.0899, **options):
+def _build(factory, backend, count=1, *, capacity=512, union=True, union_forces=True, height=.0899, **options):
     scene = contact_scene()
     boxes = [ObjectSpec(f'box{i}', asset('box.urdf'), pose=Pose((.2 * i, 0, height))) for i in range(count)]
-    scene = replace(scene, objects=[scene.objects[0], *boxes], contact_pairs=ContactPairsSpec(capacity, union))
+    pairs = ContactPairsSpec(capacity, union, union_forces)
+    scene = replace(scene, objects=[scene.objects[0], *boxes], contact_pairs=pairs)
     return initialize(factory(scene, physics=backend, render=False, num_envs=2,
                               options={'timestep': .002, 'solver': {'enable_multiccd': True}, **options}))
 
@@ -114,3 +115,45 @@ def test_native_overflow(isaac_backend, isaac_world):
 def test_refuse_unobservable_overflow(isaac_backend, isaac_world):
     with pytest.raises(UnsupportedError, match='newton_contact_pipeline'):
         _build(isaac_world, isaac_backend, newton_contact_pipeline='newton')
+
+
+@pytest.mark.parametrize('forces', [True, False])
+def test_collision_refresh_and_union_mask(isaac_backend, isaac_world, forces):
+    from unienv_sim_isaaclab._identity import mjwarp_solver
+
+    def trial(refresh):
+        w = _build(isaac_world, isaac_backend, union_forces=forces)
+        data = mjwarp_solver(w).mjw_data
+
+        def state():
+            return [getattr(data, name).numpy().tobytes() for name in ('time', 'qpos', 'qvel', 'act', 'ctrl')]
+
+        w.reset()
+        if refresh:
+            assert host(w.contact_pairs(refresh='collision').count).tolist() == [1, 1]
+        w.write_state({'box0': {'root_pose': [[0., 0., .2, 1., 0., 0., 0.]]}}, mask=[True, False])
+        if refresh:
+            before = state()
+            r = w.contact_pairs(refresh='collision')
+            assert state() == before
+            assert r.solved is False and host(r.valid).all()
+            assert host(r.count).tolist() == [0, 1]
+            assert host(r.dist)[1, 0] == pytest.approx(-.0001, abs=1.e-7)
+            assert np.isnan(host(r.normal_force)[1, 0])
+            assert not host(w.contact_pairs().valid).any()
+        w.step()
+        w.step()
+        if refresh:
+            r = w.contact_pairs(refresh='collision')
+            assert host(r.union_steps).tolist() == [2, 2]
+            r.union.dist.fill_(1.)
+        r = w.contact_pairs()
+        assert r.solved is True and host(r.normal_force)[1, 0] > 0.
+        assert host(r.union_steps).tolist() == [2, 2] and host(r.union.dist)[1, 0] < 0.
+        assert bool(np.isfinite(host(r.union.normal_force)[1, 0])) == forces
+        w.step()
+        result = state()
+        w.close()
+        return result
+
+    assert trial(False) == trial(True)

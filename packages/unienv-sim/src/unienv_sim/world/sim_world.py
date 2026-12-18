@@ -729,9 +729,21 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         """Canonical (entity, link, collision geom) names for this compiled world."""
         return self._require_contact_pairs().names
 
-    def contact_pairs(self, *, clear_union: bool = True) -> ContactPairsReading:
-        """Contacts solved at the start of the last substep, plus the optional since-clear union."""
-        return self._require_contact_pairs().read(clear_union)
+    def contact_pairs(self, *, clear_union: bool = True,
+                      refresh: Literal["collision"] | None = None) -> ContactPairsReading:
+        """Return the last solved substep (before integration) and optional since-clear union.
+
+        ``refresh="collision"`` instead computes active contacts (``efc_address >= 0``)
+        at the current state, including immediately after a reset or state write.
+        The snapshot has ``solved=False`` and NaN forces. This does not advance
+        time, replace the solved snapshot or change the union (clear_union ignored).
+        """
+        reader = self._require_contact_pairs()
+        if refresh == "collision":
+            return reader.collision(self)
+        if refresh is not None:
+            raise ValueError('contact_pairs.refresh must be "collision" or None')
+        return reader.read(clear_union)
 
     def native_model(self, env_id: int) -> object | None:
         """Compiled native model for a local row. Override for row-specific handles."""

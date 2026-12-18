@@ -13,7 +13,7 @@ import numpy as np
 from .alternatives import Alternative, Alternatives
 from .dist import Choice, Dist, Fixed, Normal, PlanarPose, Uniform
 from .native import NativeElement
-from .spec import CameraSpec, DeformableMaterial, ObjectSpec, RobotSpec, SceneSpec
+from .spec import CameraSpec, ContactPairsSpec, DeformableMaterial, ObjectSpec, RobotSpec, SceneSpec
 
 _DISTS = {cls.__name__: cls for cls in (Fixed, Uniform, Normal, Choice, PlanarPose)}
 _UNIONS = (Union, UnionType)
@@ -113,6 +113,8 @@ def _encode(value, annotation, Asset):
         data = {f.name: _encode(getattr(value, f.name), hints[f.name], Asset) for f in fields(value)}
         if isinstance(value, SceneSpec) and value.contact_pairs is None:
             del data["contact_pairs"]
+        if isinstance(value, ContactPairsSpec) and value.union_forces:
+            del data["union_forces"]
         if isinstance(value, CameraSpec) and value.distortion.is_default:
             del data["distortion"]
         if isinstance(value, CameraSpec) and value.oversample == 1.:

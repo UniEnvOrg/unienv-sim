@@ -552,15 +552,22 @@ class RenderSpec:
 
 @dataclass(frozen=True)
 class ContactPairsSpec:
-    """Opt in to solved geom pairs, with a per-environment canonical pair budget."""
+    """Opt in to geom pairs, with a per-environment canonical pair budget.
+
+    ``union`` also tracks transient pairs between reads. ``union_forces=False``
+    skips the union force calculation (NaN), not the solved snapshot forces.
+    """
     capacity: int = 512
     union: bool = True
+    union_forces: bool = True
 
     def __post_init__(self):
         if type(self.capacity) is not int or self.capacity <= 0:
             raise ValueError('contact_pairs.capacity must be a positive integer')
         if type(self.union) is not bool:
             raise ValueError('contact_pairs.union must be a boolean')
+        if type(self.union_forces) is not bool:
+            raise ValueError('contact_pairs.union_forces must be a boolean')
 
 
 @dataclass

@@ -20,3 +20,11 @@ def test_pairs_are_opt_in_and_lossless():
 def test_bad_capacity(capacity):
     with pytest.raises(ValueError, match='capacity'):
         ContactPairsSpec(capacity)
+
+
+def test_optional_union_forces():
+    assert ContactPairsSpec().union_forces is True
+    with pytest.raises(ValueError, match='union_forces'):
+        ContactPairsSpec(union_forces=1)
+    scene = SceneSpec(.02, contact_pairs=ContactPairsSpec(union_forces=False))
+    assert SceneSpec.from_dict(scene.to_dict()).contact_pairs == scene.contact_pairs

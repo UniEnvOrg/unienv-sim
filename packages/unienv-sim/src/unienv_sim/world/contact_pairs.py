@@ -21,10 +21,14 @@ class ContactPairs:
 
 @dataclass(frozen=True)
 class ContactPairsReading(ContactPairs):
-    """Final solver substep (before integration), plus optional since-clear union."""
+    """Last solved substep or current collision refresh, plus optional since-clear union.
+
+    ``solved`` distinguishes the snapshot type. Check ``valid`` for each row.
+    """
     valid: Any
     union: ContactPairs | None
     union_steps: Any | None
+    solved: bool = True
 
 
 class PairReader:
@@ -34,6 +38,9 @@ class PairReader:
         self._warned = set()
 
     def read(self, clear_union: bool) -> ContactPairsReading:
+        raise NotImplementedError
+
+    def collision(self, world) -> ContactPairsReading:
         raise NotImplementedError
 
     def invalidate(self, rows):

@@ -81,7 +81,7 @@ class NewtonPairs(PairReader):
         self.indices = wp.array([indices[key] for key in table.geom_identity], dtype=int, device=self.device)
         capacity = self.solver.mjw_data.naconmax
         self.ids = wp.from_torch(torch.arange(capacity, dtype=torch.int32, device=self.device))
-        self.force = wp.empty(capacity, dtype=wp.spatial_vector, device=self.device)
+        self.force = wp.zeros(capacity, dtype=wp.spatial_vector, device=self.device)
         self.links = wp.zeros(self.n + capacity, dtype=int, device=self.device)
         self.steps = wp.zeros(self.n, dtype=int, device=self.device)
         self.snapshot = _table(self.n, self.spec.capacity, self.width, self.device)
@@ -93,27 +93,30 @@ class NewtonPairs(PairReader):
         # This is host control flow at graph *construction*, not a device flag.
         # Never consume stale data on entry, including after reset/write/clear.
         if not self.first:
-            self._accumulate()
+            self._accumulate(self.spec.union_forces)
         self.first = False
 
     def after_step(self):
         self._accumulate()
         self.first = True
 
-    def _accumulate(self):
+    def _accumulate(self, forces=True):
         if self.solver is None:
             return
         d = self.solver.mjw_data
+        if forces:
+            self.contact_force(self.solver.mjw_model, d, self.ids, False, self.force)
+        self._reduce(d, self.force, self.snapshot, self.spec.union, self.steps, self.device_valid)
+
+    def _reduce(self, d, force, snapshot, accumulate, steps, valid):
         c = d.contact
-        self.contact_force(self.solver.mjw_model, d, self.ids, False, self.force)
         wp.launch(compact_solved, dim=d.naconmax, device=self.device,
                   inputs=[d.nacon, c.worldid, c.efc_address, self.links])
         # Each contact belongs to just one row. Separate blocks avoid serializing
         # every row's ordered insertions in the same divergent warp at small N.
         wp.launch(reduce_pairs, dim=self.n, block_dim=1, device=self.device,
-                  inputs=[d.nacon, d.overflow, self.links, c.geom, c.dist, c.frame, self.force,
-                          self.indices, self.width, self.snapshot, self.history, self.spec.union, self.steps,
-                          self.device_valid])
+                  inputs=[d.nacon, d.overflow, self.links, c.geom, c.dist, c.frame, force,
+                          self.indices, self.width, snapshot, self.history, accumulate, steps, valid])
 
     def invalidate(self, rows):
         self.valid.index_fill_(0, rows, False)
@@ -123,12 +126,52 @@ class NewtonPairs(PairReader):
             _clear(self.history, rows)
 
     def read(self, clear_union):
-        snapshot = _pack(self.snapshot, self.width)
+        return self._reading(self.snapshot, self.valid, clear_union, True)
+
+    def _reading(self, table, valid, clear_union, solved):
+        snapshot = _pack(table, self.width)
+        if not solved:
+            snapshot.normal_force.masked_fill_(snapshot.a >= 0, torch.nan)
         union = steps = None
         if self.spec.union:
             union = _pack(self.history, self.width)
+            if not self.spec.union_forces:
+                union.normal_force.masked_fill_(union.a >= 0, torch.nan)
             steps = wp.to_torch(self.steps).clone()
             if clear_union:
                 _clear(self.history, None)
                 self.steps.zero_()
-        return self.checked(ContactPairsReading(**vars(snapshot), valid=self.valid.clone(), union=union, union_steps=steps))
+        return self.checked(ContactPairsReading(**vars(snapshot), valid=valid.clone(), union=union,
+                                                union_steps=steps, solved=solved))
+
+    def collision(self, world):
+        from copy import copy
+        import mujoco as mj
+        import mujoco_warp
+        from ._sidecar_state import written_state
+
+        # Use the live (potentially randomized) model but never mutate solver data.
+        live = self.solver.mjw_data
+        with wp.ScopedDevice(self.device):
+            d = mujoco_warp.make_data(self.solver.mj_model, nworld=self.n, naconmax=live.naconmax,
+                                      naccdmax=live.naccdmax, njmax=live.njmax, njmax_nnz=live.njmax_nnz,
+                                      nvmax=live.nvmax)
+            poses = ('qpos', 'qvel', 'mocap_pos', 'mocap_quat')
+            for name in (*poses, 'eq_active', 'time'):
+                wp.copy(getattr(d, name), getattr(live, name))
+            for row in range(self.n):
+                if world._valid_contacts[row] and not world._checkpoint_contact_rows[row]:
+                    continue
+                # As in sidecar.sync, Newton joint writes haven't reached MJWarp yet.
+                model = copy(self.solver.mj_model)
+                data = mj.MjData(model)
+                written_state(world, self.solver, row, model, data)
+                for name in poses:
+                    value = getattr(data, name)
+                    if value.size:
+                        wp.to_torch(getattr(d, name))[row].copy_(torch.as_tensor(value))
+            mujoco_warp.fwd_position(self.solver.mjw_model, d, factorize=False)
+            snapshot = _table(self.n, self.spec.capacity, self.width, self.device)
+            valid = torch.zeros_like(self.valid)
+            self._reduce(d, wp.zeros_like(self.force), snapshot, False, wp.zeros_like(self.steps), wp.from_torch(valid))
+            return self._reading(snapshot, valid, False, False)
