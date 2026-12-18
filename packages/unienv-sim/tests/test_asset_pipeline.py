@@ -228,3 +228,26 @@ def test_usd_tensor_tolerance_tracks_float32_principal_axes_not_near_zero_entry(
     assert not compare_offset(5e-8)
     mismatch, = compare_offset(.001)
     assert mismatch.field == "inertial.inertia" and "atol=" in mismatch.tolerance
+
+
+@pytest.mark.parametrize("target", ["mjcf", "usd", "urdf"])
+def test_continuous_hinge_with_limit_override(tmp_path, target):
+    if target != "urdf":
+        pytest.importorskip("mujoco" if target == "mjcf" else "pxr.Usd")
+    ir = AssetIR("cart", "base", (Link("base"), Link("wheel", Inertial(1, inertia=(1, 1, 1, 0, 0, 0)))),
+                 (Joint("axle", "continuous", "base", "wheel"),))
+
+    def patch(lower, upper):
+        return Asset(ir).with_overrides(AssetOverrides(joints={
+            "axle": JointOverride(limits=JointLimits(lower, upper)),
+        }))
+
+    for bounds in [(-float("inf"), .1), (-.1, float("inf")), (-float("inf"), float("inf"))]:
+        assert patch(*bounds).ir.joints[0].type == "continuous"
+    locked = patch(-.0001, .0001)
+    assert ir.joints[0].type == "continuous"
+    assert locked.ir.joints[0].type == "revolute"
+    result = locked.export(target, tmp_path / target)
+    joint = next(j for j in Asset.load(result.path).ir.joints if j.type != "fixed")
+    assert joint.type == "revolute"
+    assert (joint.limits.lower, joint.limits.upper) == pytest.approx((-.0001, .0001))
