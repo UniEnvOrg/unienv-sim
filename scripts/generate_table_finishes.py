@@ -109,17 +109,17 @@ def maps(name, pixels, color, roughness, seed):
     yield 'orm', np.stack((1 - .035 * wear, rough, np.full_like(x, metal)), axis=-1) * 255
 
 
-def main():
-    for name, (proxy, tile, color, rough, seed) in FINISHES.items():
-        pixels = 1024 if name == 'brushed_stainless' else 512
-        root = Path('library/material') / name
-        root.mkdir(exist_ok=True)
-        version = '0.1.1' if name in _RELIEF else '0.1.0'
-        surface = f', relief_scale = {_RELIEF[name]}' if name in _RELIEF else ''
-        for key, data in maps(name, pixels, color, rough, seed):
-            image = Image.fromarray(np.clip(np.rint(data), 0, 255).astype(np.uint8))
-            image.save(root / f'{key}.jpg', quality=93, subsampling=0, optimize=True)
-        (root / 'package.toml').write_text(f'''id = "material/{name}"
+def write_finish(name, proxy, tile, color, rough, seed, pixels, channels, *, generator,
+                 title=None, note='Physical class is an approximation.', normal_quality=93,
+                 version='0.1.0', surface=''):
+    """Write the common CC0 material recipe and three native-resolution RGB maps."""
+    root = Path('library/material') / name
+    root.mkdir(exist_ok=True)
+    for key, data in channels:
+        image = Image.fromarray(np.clip(np.rint(data), 0, 255).astype(np.uint8))
+        quality = normal_quality if key == 'normal' else 93
+        image.save(root / f'{key}.jpg', quality=quality, subsampling=0, optimize=True)
+    (root / 'package.toml').write_text(f'''id = "material/{name}"
 version = "{version}"
 kind = "material"
 
@@ -135,13 +135,13 @@ kind = "material"
 "**" = "CC0-1.0"
 
 [attribution]
-text = "Procedural {name.replace('_', ' ')} by UniEnv. Original diffuse, OpenGL normal and ORM maps dedicated to the public domain under CC0 1.0. Physical class is an approximation."
+text = "Procedural {name.replace('_', ' ')} by UniEnv. Original diffuse, OpenGL normal and ORM maps dedicated to the public domain under CC0 1.0. {note}"
 author = "UniEnv"
-generator = "scripts/generate_table_finishes.py"
+generator = "scripts/{generator}"
 parameters = {{finish = "{name}", seed = {seed}, pixels = {pixels}, color = {list(color)}, roughness = {rough}{surface}}}
 
 [metadata]
-name = "{name.replace('_', ' ').title()}"
+name = "{title or name.replace('_', ' ').title()}"
 physical_class = "{proxy}"
 tile_size_m = {tile}
 
@@ -150,6 +150,16 @@ base_color = "color.jpg"
 normal = "normal.jpg"
 orm = "orm.jpg"
 ''')
+
+
+def main():
+    for name, (proxy, tile, color, rough, seed) in FINISHES.items():
+        pixels = 1024 if name == 'brushed_stainless' else 512
+        version = '0.1.1' if name in _RELIEF else '0.1.0'
+        surface = f', relief_scale = {_RELIEF[name]}' if name in _RELIEF else ''
+        write_finish(name, proxy, tile, color, rough, seed, pixels,
+                     maps(name, pixels, color, rough, seed), generator='generate_table_finishes.py',
+                     version=version, surface=surface)
 
 
 if __name__ == '__main__':

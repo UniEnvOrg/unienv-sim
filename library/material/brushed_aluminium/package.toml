@@ -1,0 +1,30 @@
+id = "material/brushed_aluminium"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "color.jpg"
+
+[files]
+"color.jpg" = "repo:color.jpg"
+"normal.jpg" = "repo:normal.jpg"
+"orm.jpg" = "repo:orm.jpg"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Procedural brushed aluminium by UniEnv. Original diffuse, OpenGL normal and ORM maps dedicated to the public domain under CC0 1.0. Grain follows +U. Directional normal and roughness variation approximate brushing."
+author = "UniEnv"
+generator = "scripts/generate_hand_finishes.py"
+parameters = {finish = "brushed_aluminium", seed = 321, pixels = 1024, color = [210, 212, 214], roughness = 0.35}
+
+[metadata]
+name = "Brushed Aluminium"
+physical_class = "aluminium"
+tile_size_m = 0.064
+
+[metadata.maps]
+base_color = "color.jpg"
+normal = "normal.jpg"
+orm = "orm.jpg"

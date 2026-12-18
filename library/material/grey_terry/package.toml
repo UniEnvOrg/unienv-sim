@@ -1,0 +1,30 @@
+id = "material/grey_terry"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "color.jpg"
+
+[files]
+"color.jpg" = "repo:color.jpg"
+"normal.jpg" = "repo:normal.jpg"
+"orm.jpg" = "repo:orm.jpg"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Procedural grey terry by UniEnv. Original diffuse, OpenGL normal and ORM maps dedicated to the public domain under CC0 1.0. Physical class is an approximation."
+author = "UniEnv"
+generator = "scripts/generate_hand_finishes.py"
+parameters = {finish = "grey_terry", seed = 214, pixels = 1024, color = [151, 153, 156], roughness = 0.9}
+
+[metadata]
+name = "Grey Terry Loop Pile"
+physical_class = "fabric"
+tile_size_m = 0.064
+
+[metadata.maps]
+base_color = "color.jpg"
+normal = "normal.jpg"
+orm = "orm.jpg"

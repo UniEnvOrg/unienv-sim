@@ -1,0 +1,30 @@
+id = "material/silver_bead_blasted_aluminium"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "color.jpg"
+
+[files]
+"color.jpg" = "repo:color.jpg"
+"normal.jpg" = "repo:normal.jpg"
+"orm.jpg" = "repo:orm.jpg"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Procedural silver bead blasted aluminium by UniEnv. Original diffuse, OpenGL normal and ORM maps dedicated to the public domain under CC0 1.0. Physical class is an approximation."
+author = "UniEnv"
+generator = "scripts/generate_hand_finishes.py"
+parameters = {finish = "silver_bead_blasted_aluminium", seed = 611, pixels = 512, color = [197, 201, 205], roughness = 0.48}
+
+[metadata]
+name = "Silver Bead-Blasted Anodised Aluminium"
+physical_class = "aluminium"
+tile_size_m = 0.032
+
+[metadata.maps]
+base_color = "color.jpg"
+normal = "normal.jpg"
+orm = "orm.jpg"
