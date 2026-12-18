@@ -56,7 +56,7 @@ delay ranges from 9 to 13 ms. A declaration for `arms` would share one draw acro
 both arms. Use `"scope": "independent"` for a separate draw per actuator. An
 overridden delay inherits the group's jitter; `"jitter": {"kind": "fixed"}` removes it.
 
-On MuJoCo CPU, MJWarp and MJX, local or hosted, a physics tick means one
+On MuJoCo CPU, MJWarp, MJX and `isaaclab-newton`, local or hosted, a physics tick means one
 `world.step()` of duration `world.world_timestep`, not an internal solver substep.
 Add the offset **before** rounding the delay up to whole ticks:
 `max(0, ceil((delay_s + offset) / world.world_timestep))`. Without jitter,
@@ -83,6 +83,11 @@ approximation only: zero for native scheduling, half a control interval for the
 For tick-based experiments the advanced form `"jitter": {"ticks": "uniform", "width": 2}`
 instead draws an integer from −2 through +2, added to the nominal tick count.
 Use `{"ticks": "fixed"}` for no jitter. Do not mix tick and second keys.
+
+On `isaaclab-newton` the host applies masked target writes before the corresponding
+physics solve. For example, at 15 Hz control, setting `options={"timestep": 1 / (15 * 67)}`
+on `make_world` gives 67 ticks of about 0.995 ms each. An 11 ms request without jitter
+switches at tick 12, within that control step.
 
 On MJWarp and MJX the `SimWorld` interface stages each selection once per control
 interval. Validation and the FIFO still run on the host. The device compares each

@@ -987,7 +987,13 @@ class IsaacWorld(SimWorld, Renderer):
         return projected_joint_force(self, entity, names)
 
     def step(self):
+        schedule = None
         if self.uses_newton:
+            self._staging_ticks = 0
+            schedule = self._target_schedule
+            if schedule is not None:
+                # Both explicit drives and native servos consume targets in bind.step().
+                schedule.apply(self, schedule.tick)
             for binding in self._deformables.values():
                 if isinstance(binding, NodalBinding):
                     binding.update_pins(self._rows(None))
@@ -1008,6 +1014,10 @@ class IsaacWorld(SimWorld, Renderer):
         self._cache = None
         if self._cameras:
             self._cameras.invalidate()
+        if schedule is not None:
+            schedule.tick += 1
+            if schedule.tick == schedule.ticks and schedule.events:
+                schedule.apply(self, schedule.tick)
         return self._dt
 
     def sync(self, state, mask=None):
