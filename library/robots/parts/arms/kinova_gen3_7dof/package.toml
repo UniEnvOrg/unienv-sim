@@ -1,5 +1,5 @@
 id = "robots/parts/arms/kinova_gen3_7dof"
-version = "0.1.1"
+version = "0.1.2"
 kind = "arm"
 
 [metadata]
@@ -32,6 +32,16 @@ mount = "."
 include = ["LICENSE", "assets/base_link.stl", "assets/bracelet_with_vision_link.stl", "assets/forearm_link.stl", "assets/half_arm_1_link.stl", "assets/half_arm_2_link.stl", "assets/shoulder_link.stl", "assets/spherical_wrist_1_link.stl", "assets/spherical_wrist_2_link.stl"]
 
 [files]
+"visual/gen3_rgb.png" = "intake:robots/parts/arms/kinova_gen3_7dof/visual/gen3_rgb.png"
+"visual/gen3_orm.png" = "intake:robots/parts/arms/kinova_gen3_7dof/visual/gen3_orm.png"
+"visual/base_link_visual.obj" = "intake:robots/parts/arms/kinova_gen3_7dof/visual/base_link_visual.obj"
+"visual/bracelet_with_vision_link_visual.obj" = "intake:robots/parts/arms/kinova_gen3_7dof/visual/bracelet_with_vision_link_visual.obj"
+"visual/forearm_link_visual.obj" = "intake:robots/parts/arms/kinova_gen3_7dof/visual/forearm_link_visual.obj"
+"visual/half_arm_1_link_visual.obj" = "intake:robots/parts/arms/kinova_gen3_7dof/visual/half_arm_1_link_visual.obj"
+"visual/half_arm_2_link_visual.obj" = "intake:robots/parts/arms/kinova_gen3_7dof/visual/half_arm_2_link_visual.obj"
+"visual/shoulder_link_visual.obj" = "intake:robots/parts/arms/kinova_gen3_7dof/visual/shoulder_link_visual.obj"
+"visual/spherical_wrist_1_link_visual.obj" = "intake:robots/parts/arms/kinova_gen3_7dof/visual/spherical_wrist_1_link_visual.obj"
+"visual/spherical_wrist_2_link_visual.obj" = "intake:robots/parts/arms/kinova_gen3_7dof/visual/spherical_wrist_2_link_visual.obj"
 "gen3.xml" = "intake:robots/parts/arms/kinova_gen3_7dof/gen3.xml"
 
 [licenses]
@@ -51,14 +61,14 @@ Excluded only the adjacent base_link and shoulder_link contact. The static base_
 The native flange is pinch_site on bracelet_link (0, 0, -0.061525) m, quaternion (0, 1, 0, 0) wxyz, +Z outward, +Y toward vision. Matches end_effector_link:
 https://github.com/Kinovarobotics/ros2_kortex/blob/b2aa46b29ae8fadd5b293c57e3500925c61eb8e8/kortex_description/arms/gen3/7dof/urdf/gen3_macro.xacro#L440-L451
 Robot face: four M5 holes at (+/-27, +/-16) mm, 4 mm dowel on -X at approximately (-30.5, 0) mm (scaled from an undimensioned drawing), 13 x 6 mm pogo opening centred at (-12.7, 0) mm. Figure 38 shows the mating tool face, mirrored relative to the robot face. The outer rim and 3 mm O-ring relief are simplified visible geometry, not functional mating features.
-UniEnv promoted the single visual default RGBA to a shared grey-silver material with estimated finish. No separate actuator ring meshes to recolour. Visual reference: https://www.kinovarobotics.com/product/gen3-robots
+Menagerie supplies a single grey visual default. The ros2_kortex 7dof meshes at the pin above use flat white and base blue, without textures. UniEnv 0.1.2 authors a satin shell with blue trim, panel seams and smoked sensor glass; no vendor artwork or logos added. scripts/_gen3_visuals.py maps local axial bands and planar wrist projections to shared RGB and ORM atlases, preserving every STL triangle in visual OBJs. The windows and four screw bosses are painted details, not geometry; the centre disc sits inside the original recessed wrist. Collision uses the original STLs. Visual reference: https://www.kinovarobotics.com/product/gen3-robots
 """
 notices = ["LICENSE"]
-modified = ["gen3.xml"]
+modified = ["gen3.xml", "visual/gen3_rgb.png", "visual/gen3_orm.png", "visual/base_link_visual.obj", "visual/bracelet_with_vision_link_visual.obj", "visual/forearm_link_visual.obj", "visual/half_arm_1_link_visual.obj", "visual/half_arm_2_link_visual.obj", "visual/shoulder_link_visual.obj", "visual/spherical_wrist_1_link_visual.obj", "visual/spherical_wrist_2_link_visual.obj"]
 source_sha256 = "7eb65b8238a649ee3d39d5826f27a091d2e6a6cbb53e179a006b2201dae64438"
 
 [attribution.materials]
-silver = { metallic = 0.35, roughness = 0.43, rationale = "Grey-silver painted links and bracelet." }
+gen3_finish = { rgba = "1 1 1 1", metallic = 1.0, roughness = 1.0, specular = 0.33, shininess = 0.32, rationale = "Unit factors for authored RGB and ORM layers. Estimated shell metallic 0.06, roughness 0.34; blue collars 0.30, 0.30; vision glass 0.24, 0.16." }
 
 [attribution.input_sha256]
 "LICENSE" = "50ee431dbfbfcc53d976d3a5a2918e2fff4236f7f3c492d405e98a3f72106736"

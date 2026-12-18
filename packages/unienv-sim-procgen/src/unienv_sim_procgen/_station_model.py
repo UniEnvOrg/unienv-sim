@@ -14,9 +14,9 @@ from unienv_sim_collection import embodiments
 from ._keep_out import Box, Capsule, PartKeepOut, check_dual_eefs
 
 ARMS = {
-    'ur5e': 'universal_robots_ur5e@0.3.1',
+    'ur5e': 'universal_robots_ur5e@0.3.2',
     'xarm7': 'ufactory_xarm7@0.1.1',
-    'gen3': 'kinova_gen3_7dof@0.1.1',
+    'gen3': 'kinova_gen3_7dof@0.1.2',
     'iiwa14': 'kuka_iiwa_14@0.2.1',
 }
 

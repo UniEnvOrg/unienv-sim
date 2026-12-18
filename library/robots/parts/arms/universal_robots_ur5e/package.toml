@@ -1,5 +1,5 @@
 id = "robots/parts/arms/universal_robots_ur5e"
-version = "0.3.1"
+version = "0.3.2"
 kind = "arm"
 
 [metadata]
@@ -70,7 +70,7 @@ https://www.universal-robots.com/articles/ur/robot-care-maintenance/max-joint-to
 Menagerie position gains (2000/400 for J1-3, 500/100 for J4-6), armature 0.1, zero passive damping and friction loss are model values, not measurements. No couplings added.
 The interface retains the nominal attachment_site origin at wrist Y=100 mm (simplified mesh ends 1.065 mm short). Its normalized orientation is rotated -135 degrees about site-local Z so Z points into the tool, the four M6 holes on the 50 mm bolt circle are cardinal and the 6 mm locating hole is at +45 degrees. The source site itself is unchanged.
 UniEnv replaced the wrist_2 capsules and wrist_3 cylinder with mesh collision hulls of their corresponding visuals.
-UniEnv added approximate mesh material finishes for the painted links, joints, dark trim and blue caps without changing the source colours. Dimensions, payload, speed and visual reference: https://www.universal-robots.com/media/1807465/ur5e_e-series_datasheets_web.pdf
+UniEnv 0.3.2 keeps the Menagerie visual partitions and authors the finishes below. Menagerie and the UR5e visual DAEs from Universal_Robots_ROS2_Description at d2d53bb3dd80ff343852c01464474fd2aee18453 have four flat colours, no texture maps. No logos added; any relief is part of the unmodified mesh geometry. Dimensions, payload, speed and visual reference: https://www.universal-robots.com/media/1807465/ur5e_e-series_datasheets_web.pdf
 RTDE cycle: https://docs.universal-robots.com/tutorials/communication-protocol-tutorials/rtde-guide.html
 """
 notices = ["LICENSE"]
@@ -78,10 +78,10 @@ modified = ["assets/base_0.obj", "assets/base_1.obj", "assets/forearm_0.obj", "a
 source_sha256 = "2311486b7d013caa5db76d0abe46b5b235642c7baf3b91fbb7dbd93048774fa5"
 
 [attribution.materials]
-black = { metallic = 0.0, roughness = 0.55, rationale = "Dark polymer joint trim." }
-jointgray = { metallic = 0.3, roughness = 0.5, rationale = "Satin grey joint housings." }
-linkgray = { metallic = 0.3, roughness = 0.5, rationale = "Painted aluminium links and tool face." }
-urblue = { metallic = 0.0, roughness = 0.45, rationale = "Blue dielectric caps." }
+black = { rgba = "0.016 0.019 0.023 1", metallic = 0.0, roughness = 0.57, specular = 0.12, shininess = 0.17, rationale = "Dark polymer joint trim." }
+jointgray = { rgba = "0.34 0.356 0.375 1", metallic = 0.68, roughness = 0.36, specular = 0.52, shininess = 0.32, rationale = "Satin grey alloy joint housings." }
+linkgray = { rgba = "0.735 0.745 0.76 1", metallic = 0.83, roughness = 0.29, specular = 0.72, shininess = 0.42, rationale = "Brushed aluminium links and tool face, isotropic approximation." }
+urblue = { rgba = "0.18 0.415 0.675 1", metallic = 0.02, roughness = 0.37, specular = 0.24, shininess = 0.30, rationale = "Blue dielectric caps." }
 
 [attribution.input_sha256]
 "LICENSE" = "5ec71ccf66c8d03261448f2441a586765b97f2248c860a1ae19689fb1c45cee6"

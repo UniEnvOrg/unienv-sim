@@ -1,10 +1,10 @@
 id = "robots/parts/mounts/kinova_gen3_a50_adapter"
-version = "0.1.1"
+version = "0.1.2"
 kind = "mount"
 
 [metadata]
 name = "Gen3 A50 adapter"
-language_annotations = ["Kinova Gen3 wrist adapter", "silver ISO 9409-1-50 flange"]
+language_annotations = ["Kinova Gen3 wrist adapter", "black anodised ISO 9409-1-50 flange"]
 description = "Simplified adapter from the Kinova Gen3 wrist to an ISO 9409-1-50 tool flange, drawn from published dimensions (not vendor CAD)."
 
 [frame]
@@ -24,14 +24,18 @@ frames = { parent = { link = "plate" }, child = { link = "plate", pose = [0, 0, 
 [files]
 "adapter.xml" = "repo:adapter.xml"
 "detail.obj" = "repo:detail.obj"
+"bores.obj" = "repo:bores.obj"
+"bevels.obj" = "repo:bevels.obj"
 "LICENSE" = "repo:LICENSE"
 
 [licenses]
 "**" = "Apache-2.0"
 
 [attribution]
-text = "Original simplified model of the Kinova KR13890 ISO 9409-1-50 flange reference design and the equivalent Bota ACC-KG3-ISO; dimensions from published drawings; no vendor CAD."
+text = "Original simplified model of the Kinova KR13890 ISO 9409-1-50 flange reference design; dimensions from published drawings; no vendor CAD or logo. Finish follows common anodised A50 adapters. Visual triangles partitioned by radius and height into bore interiors, machined chamfers and black anodised shell."
 notices = ["LICENSE"]
 
 [attribution.materials]
-aluminium = { metallic = 0.78, roughness = 0.35, rationale = "UniEnv satin anodised aluminium estimate; no vendor texture." }
+aluminium = { metallic = 0.58, roughness = 0.32, rationale = "Black anodised aluminium estimate; no vendor texture." }
+cut = { metallic = 0.85, roughness = 0.24, rationale = "Exposed metal on machined bevels." }
+bore = { metallic = 0.43, roughness = 0.44, rationale = "Darker inner bore walls and recesses." }

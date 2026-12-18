@@ -50,7 +50,7 @@ RECIPES = {
     "kinova_gen3_7dof": Recipe(
         (_TURN, (-128.9, 128.9), _TURN, (-147.8, 147.8), _TURN, (-120.3, 120.3), _TURN),
         max_torque=(54, 54, 54, 54, 34, 34, 34),
-        visual_material="silver",
+        visual_material="gen3_finish",
         exclude_pair=("base_link", "shoulder_link"),
     ),
     "kuka_iiwa_14": Recipe(
@@ -181,6 +181,10 @@ def prepare(arm, upstream, intake):
     inputs = {name: checked(paths[name], pin) for name, pin in hashes.items()}
     doc = derive_xml(inputs[xml], RECIPES[arm], spec)
     outputs = {}
+    if arm == "kinova_gen3_7dof":
+        from _gen3_visuals import apply_finish
+
+        outputs.update(apply_finish(doc, inputs))
     for name, row in spec.attribution["materials"].items():
         material, = doc.findall(f"./asset/material[@name='{name}']")
         for field in ("metallic", "roughness"):
