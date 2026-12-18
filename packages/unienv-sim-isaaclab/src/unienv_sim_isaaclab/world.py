@@ -611,6 +611,11 @@ class IsaacWorld(SimWorld, Renderer):
                 if spec.representation == "rod" and spec.attachments:
                     author_cable_attachments(self, spec, self._soft_cfgs[spec.name])
         cfgs += list(self._soft_cfgs.values())
+        if "physics" not in self.roles and self.batch_size > 1 and self._cameras and "ovrtx" in self._cameras.passes:
+            from ._ovrtx import route_mirror_clones
+
+            # Cloth and stain surfaces live outside the cloned env roots.
+            route_mirror_clones(cfgs, newton=self.uses_newton)
         cfgs += [cfg for _, cfg in self._cameras.configs] if self._cameras else []
         positions = np.zeros((self.batch_size, 3), dtype=np.float64)
         width = math.ceil(math.sqrt(self.batch_size))

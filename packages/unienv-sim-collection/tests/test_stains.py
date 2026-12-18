@@ -234,7 +234,6 @@ def test_swept_rectangle_mjwarp_parity():
 def test_tiled_stains_shared_lighting():
     """N=4 uniform light restore is atomic; masks are still per episode."""
     import os
-    from importlib.metadata import version
     from types import SimpleNamespace
 
     from unienv_sim_collection.scenes.table import TableRecipe, _table_spec
@@ -243,8 +242,6 @@ def test_tiled_stains_shared_lighting():
     if backend not in ("isaaclab-newton", "ovphysx"):
         pytest.skip("requires a Kit-less OVRTX runtime selected by UNIENV_ISAAC_BACKEND")
     pytest.importorskip("ovrtx")
-    if version("ovrtx").startswith("0.7."):
-        pytest.skip("OVRTX 0.7 can lose cloned rigid visuals at N=4")
     spec = StainRecipe().spec("spot", Pose((0., 0., .7506)))
     scene = SceneSpec(.01, objects=[_table_spec("table", TableRecipe(), Pose())],
                       stains=[spec], cameras=[_camera(None)])

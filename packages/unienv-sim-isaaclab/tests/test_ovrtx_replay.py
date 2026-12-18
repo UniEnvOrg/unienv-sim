@@ -23,20 +23,24 @@ def _table_episode():
 
 @pytest.mark.ovrtx
 @pytest.mark.gpu
-def test_tiled_fixed_table(isaac_backend, request):
-    from importlib.metadata import version
+@pytest.mark.parametrize("count", [2, 4])
+def test_tiled_fixed_table(isaac_backend, count):
     from unienv_sim.conformance.scenes import host
     from unienv_sim.recording import EpisodeRenderer
 
-    pytest.importorskip("ovrtx")
-    if version("ovrtx").startswith("0.7."):
-        request.node.add_marker(pytest.mark.xfail(
-            strict=False, reason="known issue: OVRTX 0.7 can return blank cloned tiles at N=4"))
+    ovrtx = pytest.importorskip("ovrtx")
     source = _table_episode()
     outputs = {"cam": dict.fromkeys(("rgb", "seg_link", "depth"))}
-    with EpisodeRenderer(source, isaac_backend + ".ovrtx", batch=[source]*4, outputs=outputs, local=True,
+    with EpisodeRenderer(source, isaac_backend + ".ovrtx", batch=[source]*count, outputs=outputs, local=True,
                          frame_packet=lambda row, index: row.initial) as replay:
-        ids = {v: k for k, v in replay.world.render_pipeline.segmentation_labels("cam", "link").items()}
+        pipe = replay.world.render_pipeline
+        world = pipe.renderer_for_route((isaac_backend, "ovrtx"))
+        renderer = world._cameras.passes["ovrtx"].ovrtx_renderer
+        # Check the detached stage, not Lab's USD stage (which always has the copies).
+        meshes = list(renderer.query_prims(require_all=[(ovrtx.FilterKind.PRIM_TYPE, "Mesh")]))
+        for row in range(count):
+            assert sum(path.startswith(f"/World/envs/env_{row}/") for path in meshes) == 1
+        ids = {v: k for k, v in pipe.segmentation_labels("cam", "link").items()}
         for i in (None, 2, 1, None):
             frame = replay.seek(i)["cam"]
             np.testing.assert_array_equal(host(frame["seg_link"])[:, 96, 96], ids["table/base"])

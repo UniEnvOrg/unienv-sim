@@ -89,6 +89,26 @@ def renderer_cfg(options, backend="isaaclab-newton"):
     return OVRTXRendererCfg(async_rendering=asynchronous, colorize_semantic_segmentation=True, log_level="warn")
 
 
+def route_mirror_clones(configs, *, newton):
+    """Include already-authored mirror views in the detached OVRTX clone plan."""
+    from isaaclab_ov import cloner
+
+    if not hasattr(cloner, "OvrtxReplicateContext"):
+        return  # Older Lab exports the entire environment.
+    if newton:
+        from isaaclab_newton.cloner import NewtonReplicateContext
+
+        physics = NewtonReplicateContext
+    else:
+        physics = cloner.OvPhysxReplicateContext
+    # With per-asset routing, spawn=None defaults to physics alone. Lab
+    # removes unrouted subtrees from *every* env before cloning for OVRTX.
+    # Explicit contexts replace, not extend, the physics default.
+    for cfg in configs:
+        if cfg.spawn is None:
+            cfg.cloning_contexts = (physics, cloner.OvrtxReplicateContext)
+
+
 def tune_products(sim, configs, backend):
     """Set stable scene exposure for the portable RGB contract."""
     import numpy as np
