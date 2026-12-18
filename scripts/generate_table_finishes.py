@@ -13,9 +13,10 @@ FINISHES = {
     'white_laminate': ('laminate', .48, (234, 230, 219), .39, 153),
     'melamine': ('laminate', .4, (226, 228, 227), .52, 265),
     'powder_coat': ('steel', .32, (231, 233, 237), .41, 340),
-    'brushed_stainless': ('steel', .22, (191, 194, 196), .265, 907),
+    'brushed_stainless': ('steel', .22, (191, 194, 196), .38, 907),
     'linoleum': ('rubber', .55, (42, 42, 42), .57, 801),
     'granite': ('ceramic_tile', .41, (33, 32, 31), .16, 181),
+    'woven_linen': ('fabric', .256, (237, 235, 229), .81, 412),
     'wood_end_grain': ('hardwood', .24, (215, 183, 142), .43, 815),
     'quartz': ('ceramic_tile', 1.35, (228, 225, 216), .25, 919),
 }
@@ -58,6 +59,19 @@ def maps(name, pixels, color, roughness, seed):
         variation = 1.6 * grains + 31 * (grains > 2.48) + 17 * (fine > 2.8)
         relief *= .21
         gloss_detail *= .45
+    elif name == 'woven_linen':
+        # A coarse 2 mm plain weave: alternating warp and weft at each crossing.
+        # Yarn widths wobble slightly; spun fibres carry variation along the thread.
+        u = x * 128 + .055 * noise(10, 36)
+        v = y * 128 + .055 * noise(36, 10)
+        warp, weft = np.cos(np.pi * u), np.cos(np.pi * v)
+        over = warp * weft > 0
+        crest = np.where(over, warp, weft)**2
+        strands = np.where(over, noise(.6, 21), noise(21, .6))
+        relief = .34 * crest + .11 * np.abs(warp * weft) + .032 * fine
+        variation = (18 * (crest - .5) + 22 * (np.abs(warp * weft) - .5) + 9 * strands
+                     + 6 * fine + 5 * clouds + 9 * noise(3) - 11 * over)
+        gloss_detail = -.077 * crest + .026 * strands + .025 * clouds + .026
     elif name == 'wood_end_grain':
         # Radial growth rings with small periodic distortions and medullary rays.
         dx, dy = np.sin(np.pi * x), np.sin(np.pi * y)

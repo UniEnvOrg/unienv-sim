@@ -13,7 +13,7 @@ from ._table_mesh import Mesh
 
 # Tile sizes are read from the corresponding pinned manifests, not from the preset.
 _PINS = {
-    'brushed_stainless': '7b2d274b72dff094b66f78f4e1bd8da76fe1435a19b0aa879d3dd5f6a66f305b',
+    'brushed_stainless': '80681b2af82fc19042ac999a0f8fa2104f5d9ec1579b5cc37836de383cb047e5',
     'granite': '1e18c4034ceb03305ed695a95d5c3b0c49d0131bcbbd9f247c8d246d463dbfb6',
     'linoleum': 'ee45e5fb4f268d9c7d2ab104854ee05c0fe6b764a994d41e885de8db7ed3b9a4',
     'melamine': '87cf10a2ab6af4e9ba062f49dc6e55114da6361b7b7aba11b0fe1dc5838d0dd5',
@@ -25,9 +25,16 @@ _PINS = {
     'white_laminate': 'bd13b702bcdc5da9debe3382d5bdbaeb0ac83a0bd1ec313a57808ea731737997',
     'white_maple_veneer': 'dcc89bec5a914365a6820d3bd3593bfa9f3770af2ba524c4bf952edcd08f15da',
     'wood_end_grain': '37e143109e9a81256e89687de48e06d8d1d0161b101dd67e6c4d45b6a06603fb',
+    'woven_linen': 'd8d6cb835023623452114cf70e752b9aeff46059d9af00c3f1cbc600bca2a138',
 }
 _PRESETS = {'oak': 'oak_veneer_03', 'walnut': 'walnut_veneer', 'maple': 'white_maple_veneer',
             'laminate': 'white_laminate', 'stainless': 'brushed_stainless'}
+_LINEN = {
+    'linen_oatmeal': (.79, .68, .53),
+    'linen_white': (1., 1., 1.),
+    'linen_grey': (.38, .39, .39),
+    'linen_blue': (.33, .43, .53),
+}
 _SIDES = (-1, 1)
 _CHROME = PBRMaterial('hardware', (.61, .63, .65, 1), metallic=.89, roughness=.24, classic=(.68, .72, 0))
 _RUBBER = PBRMaterial('pads', (.028, .025, .024, 1), roughness=.83)
@@ -77,7 +84,7 @@ def _strips(width, top, end_grain, batches, *, maple):
     for i, rgb in enumerate(stains):
         tones.append((tone(top, i, rgb), tone(end_grain, i, rgb)))
     glue = tone(top, 'glue', (.63, .55, .49))
-    count = round(width / .036)
+    count = int(width / .029) if maple else round(width / .036)
     if count > 1000:
         raise ValueError('Too many countertop strips for the 20k triangle budget')
     weights = [32 + (i * 7 % 9) for i in range(count)]
@@ -86,7 +93,9 @@ def _strips(width, top, end_grain, batches, *, maple):
     for i, boundary in enumerate(np.cumsum(weights) / sum(weights)):
         right = float('inf') if i + 1 == count else width * (boundary - .5) - .000375
         phase = (i * .381966 + top.offset[0]) % 1
-        strips.append((left, right, *tones[int(phase * len(tones))], phase))
+        # Alternate darker and lighter maple to keep separate staves legible.
+        index = (0, 1, 2, 3, 4, 1, 0, 3, 2, 1, 4, 3)[i % 12] if maple else int(phase * len(tones))
+        strips.append((left, right, *tones[index], phase))
         if i + 1 < count:
             left = right + .00075
             strips.append((right, left, glue, glue, 0.))
@@ -241,22 +250,34 @@ def _fasteners(recipe, metal, pads, x, y, z):
             metal.block((x0 * .39, y0, z - .014), (.023, .017, .028))
 
 
-def _cloth(cloth, w, d, h):
+def _linen(recipe):
+    finish = recipe.layer_material or ('linen_oatmeal' if recipe.layer == 'cloth' else 'linen_grey')
+    if not isinstance(finish, str) or finish not in _LINEN:
+        return _batch('cloth', finish, recipe.uv_offset)
+    return _batch('cloth', 'woven_linen', recipe.uv_offset, _LINEN[finish])
+
+
+def _cloth(cloth, hem, w, d, h):
     """A hemmed runner with shallow flutes extending down the long sides."""
     drop = .14
     cloth.block((0, 0, h + .00065), (w + .006, d + .006, .0012), .0005)
     xs = np.linspace(-w / 2 - .003, w / 2 + .003, round(w / .009))
-    folds = .012 * np.sin(42 * xs) + .003 * np.cos(61 * xs)
     for sign in _SIDES:
-        for height in (0, .25, .94, 1):
-            ys = sign * (d / 2 + .003 + (.016 + folds) * height**2)
-            zs = h + .0005 - height * (drop + folds * .13)
+        # Folded binding along the short edge and two inlaid woven stripes
+        # above the hem. The skirts are decoration and never collide.
+        hem.block((sign * (w / 2 - .005), 0, h + .0014), (.015, d + .006, .0007), .0003)
+        folds = .011 * np.sin(39 * xs + sign * np.sin(11 * xs)) + .005 * np.cos(57 * xs)
+        for height, fabric, lip in ((0, cloth, 0), (.38, cloth, 0), (.71, cloth, 0),
+                                    (.74, hem, 0), (.78, cloth, 0), (.85, hem, 0),
+                                    (.94, cloth, 0), (1, hem, .0015)):
+            ys = sign * (d / 2 + .003 + (.018 + folds) * height**2 + lip)
+            zs = h + .0005 - height * (drop + folds * .22)
             row = np.column_stack((xs, ys, zs))
             if height:
                 for j in range(1, len(row)):
                     quad = np.asarray((last[j - 1], last[j], row[j], row[j - 1]))[::sign]
                     n = np.cross(quad[1] - quad[0], quad[3] - quad[0])
-                    cloth.patch(quad, np.column_stack((quad[:, 0], quad[:, 2])), n)
+                    fabric.patch(quad, np.column_stack((quad[:, 0], quad[:, 2])), n)
             last = row
 
 
@@ -335,12 +356,17 @@ def table_link(recipe):
         if recipe.finish == 'maple':
             frame.block((0, -y, .29 * z), (2 * x, t * .7, t * .85))
     if recipe.layer:
-        cloth = _batch('cloth', recipe.layer_material or 'rough_linen', recipe.uv_offset)
-        batches.append(cloth)
+        cloth = _linen(recipe)
         if recipe.layer == 'cloth':
-            _cloth(cloth, w, d, h)
+            rgb = tuple(.53 * x for x in cloth.material.base_color[:3])
+            binding = replace(cloth.material, name='hem', base_color=(*rgb, 1.))
+            hem = Mesh('hem', binding, cloth.tile, recipe.uv_offset)
+            _cloth(cloth, hem, w, d, h)
+            batches.append(hem)
         else:
-            cloth.block((0, -.17 * d, h + .001), (min(w * .8, .44), min(d * .57, .31), .002), .0008, rounded=True)
+            cloth.block((0, -.17 * d, h + .002), (min(w * .8, .44), min(d * .57, .31), .004),
+                        .0017, rounded=True, corner_radius=.021)
+        batches.append(cloth)
     visuals = tuple(batch.visual() for batch in dict.fromkeys(batches) if batch.faces)
     if sum(len(geom.geometry.faces) for geom in visuals) > 20_000:
         raise ValueError('Detailed table exceeds 20k triangles; reduce size or choose a larger tile')

@@ -76,6 +76,12 @@ def test_variants(style, layer):
                                 leg_style=style, layer=layer, layer_material=PBRMaterial('linen'), **_LOCAL)
     link = _table_spec('table', recipe, Pose()).asset.ir.links[0]
     assert link.visuals[-1].name == 'cloth'
+    if layer == 'cloth':
+        assert link.visuals[-2].name == 'hem'
+    else:
+        points = np.asarray(link.visuals[-1].geometry.vertices)
+        assert np.ptp(points[:, 2]) == pytest.approx(.004)
+        assert not np.any((points[:, :2] == points[:, :2].max(axis=0)).all(axis=1))
     assert all(isinstance(g.geometry, Box) for g in link.collisions)
     assert link.collisions[0].geometry.size[:2] == (.96, .6)
 
@@ -135,5 +141,6 @@ def test_edge_grain_block(monkeypatch, kind, wood, size):
     assert len(tones) == 5
     spans = np.diff(seams)
     np.testing.assert_allclose(spans[::2], .00075, atol=1e-7)
-    assert .025 <= min(spans[1::2]) < max(spans[1::2]) <= .045
+    maximum = .034 if kind == 'workbench' else .045
+    assert .025 <= min(spans[1::2]) < max(spans[1::2]) <= maximum
     assert sum(len(v.geometry.faces) for v in link.visuals) <= 20_000

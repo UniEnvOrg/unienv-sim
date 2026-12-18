@@ -1,0 +1,30 @@
+id = "material/woven_linen"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "color.jpg"
+
+[files]
+"color.jpg" = "repo:color.jpg"
+"normal.jpg" = "repo:normal.jpg"
+"orm.jpg" = "repo:orm.jpg"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Procedural woven linen by UniEnv. Original diffuse, OpenGL normal and ORM maps dedicated to the public domain under CC0 1.0. Physical class is an approximation."
+author = "UniEnv"
+generator = "scripts/generate_table_finishes.py"
+parameters = {finish = "woven_linen", seed = 412, pixels = 512, color = [237, 235, 229], roughness = 0.81}
+
+[metadata]
+name = "Woven Linen"
+physical_class = "fabric"
+tile_size_m = 0.256
+
+[metadata.maps]
+base_color = "color.jpg"
+normal = "normal.jpg"
+orm = "orm.jpg"

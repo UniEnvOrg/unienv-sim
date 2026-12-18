@@ -85,7 +85,7 @@ class Mesh:
             mesh.patch(part[:, 1:4], part[:, 4:6] + offset, part[:, 6:])
 
     def block(self, center, size, radius=.0015, *, rot=None, edge=None, rounded=False,
-              end_grain=None, strips=()):
+              end_grain=None, strips=(), corner_radius=None):
         """Eased prism with concentric sections. Longest axis follows grain."""
         # Work in a cyclic permutation with the thinnest dimension vertical.
         axis = int(np.argmin(size))
@@ -95,7 +95,7 @@ class Mesh:
         r = min(radius, .92 * h)
         side = edge or self
         along, across = (basis[0], basis[1]) if a >= b else (basis[1], -basis[0])
-        corner = min((4 if rounded else 1.5) * r, .95 * min(a, b))
+        corner = min(corner_radius or (4 if rounded else 1.5) * r, .95 * min(a, b))
         count = 5 if rounded else 1
         outline = []
         for i, (x, y) in enumerate(((1, 1), (-1, 1), (-1, -1), (1, -1))):

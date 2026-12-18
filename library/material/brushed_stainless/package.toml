@@ -17,7 +17,7 @@ kind = "material"
 text = "Procedural brushed stainless by UniEnv. Original diffuse, OpenGL normal and ORM maps dedicated to the public domain under CC0 1.0. Physical class is an approximation."
 author = "UniEnv"
 generator = "scripts/generate_table_finishes.py"
-parameters = {finish = "brushed_stainless", seed = 907, pixels = 1024, color = [191, 194, 196], roughness = 0.265}
+parameters = {finish = "brushed_stainless", seed = 907, pixels = 1024, color = [191, 194, 196], roughness = 0.38}
 
 [metadata]
 name = "Brushed Stainless"

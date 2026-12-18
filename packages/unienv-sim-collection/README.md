@@ -129,6 +129,10 @@ requested height. Aprons (`apron` in metres), drawers (`drawers` count), pulls,
 modesty panels, storage shelves, braces, cable ports, the vise and the optional
 `layer="cloth"` or `"placemat"` are **visual only**. No movement or fabric
 simulation; don't rely on these details for contact or under-table clearance.
+Use `layer_material="linen_oatmeal"` (default drape), `"linen_grey"` (default
+placemat), `"linen_white"` or `"linen_blue"` for dyed woven linen. The cloth has
+a contrasting hem on a two-sided drape. The rounded mat is 4 mm thick. The
+scanned blue `rough_linen` is also available as an explicit material.
 
 For v3 table stations pass `build_room(world, layout, table_recipes={t.name:
 TableRecipe(t.size, t.top, t.leg, archetype="workbench")})` where `t` is the
@@ -150,12 +154,12 @@ The CC0 Poly Haven sets are `oak_veneer_03`, `walnut_veneer`,
 `white_maple_veneer` and `rough_linen`. Their package recipes carry the
 authors, URLs and map hashes. The wooden tops default to 2–4 mm round-overs,
 with a separate end-grain projection. `butcher_block` cuts maple (workbench)
-or walnut (other tables) into staves roughly 36 mm wide, varying the grain
+or walnut (other tables) into staves roughly 29 or 36 mm wide, varying the grain
 phase and stain and inserting thin flush glue lines. Explicit top or edge
 materials replace the automatic wood treatment.
 
 `white_laminate`, `melamine`, `powder_coat`, `linoleum`, `brushed_stainless`,
-`quartz`, `granite` and `wood_end_grain` are original CC0 UniEnv materials.
+`quartz`, `granite`, `woven_linen` and `wood_end_grain` are original CC0 UniEnv materials.
 `scripts/generate_table_finishes.py` regenerates their diffuse, OpenGL normal
 and packed ORM maps from the parameters recorded in each recipe (512², or
 1024² for brushed steel at 0.215 mm per texel).
