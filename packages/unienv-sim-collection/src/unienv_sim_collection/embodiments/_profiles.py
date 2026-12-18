@@ -48,6 +48,7 @@ class ArmControl:
     flange: str | None = None
     flange_excludes: tuple[str, ...] = ()
     a50_adapter: str | None = None
+    flange_frame: str | None = None
 
 
 @dataclass(frozen=True)
@@ -57,7 +58,39 @@ class EefControl:
 
 
 _FR3_CONTROL = ArmControl(tuple(f"fr3_joint{i}" for i in range(1, 8)), reference_speed=.4, flange="iso9409_a50")
-ARMS: Mapping[str, ArmControl] = {
+R1D_ID = "unitree_r1_a7_d"
+_R1D_ARMS = tuple(
+    ArmControl(tuple(f"{side}_{j}_joint" for j in ("shoulder_pitch", "shoulder_roll", "shoulder_yaw", "elbow",
+                                                 "wrist_roll", "wrist_pitch", "wrist_yaw")),
+               reference_speed=.4, flange="a50_assumed", flange_frame=f"flange_{side}")
+    for side in ("left", "right")
+)
+
+
+@dataclass(frozen=True)
+class BodyGroup:
+    """A non-IK joint group. A coupled group shares one absolute position target."""
+    joints: tuple[str, ...]
+    coupled: bool = False
+
+
+BODY_GROUPS: Mapping[str, Mapping[str, BodyGroup]] = {
+    R1D_ID: {
+        "torso": BodyGroup(("waist_yaw_joint",)),
+        "head": BodyGroup(("head_pitch_joint", "head_yaw_joint")),
+        "lift": BodyGroup(("lift_stage1_joint", "lift_stage2_joint"), coupled=True),
+    },
+}
+# R1-A-D SDK motor slots, not indices into the asset's joint array. Slot 12
+# denotes total lift; each stage receives half that extension.
+R1D_SLOTS = {
+    0: "Left_Wheel_joint", 1: "Right_Wheel_joint", 12: "LIFTING_COLUMN", 13: "waist_yaw_joint",
+    **dict(enumerate(_R1D_ARMS[0].joints, 15)), **dict(enumerate(_R1D_ARMS[1].joints, 22)),
+    29: "head_pitch_joint", 30: "head_yaw_joint",
+}
+
+ARMS: Mapping[str, ArmControl | tuple[ArmControl, ...]] = {
+    R1D_ID: _R1D_ARMS,
     "fr3": _FR3_CONTROL,
     # Panda's published arm controller uses this reference speed. The packaged
     # asset supplies joint limits, force limits and the home keyframe.
@@ -79,6 +112,11 @@ ARMS: Mapping[str, ArmControl] = {
 }
 
 
+def arm_profiles(identity: str) -> tuple[ArmControl, ...]:
+    profiles = ARMS.get(identity, ())
+    return (profiles,) if isinstance(profiles, ArmControl) else profiles
+
+
 @dataclass(frozen=True)
 class EefSeat:
     """An EEF mount in A50 flange coordinates, with unprefixed EEF links to exclude."""
@@ -94,6 +132,12 @@ _DEX3_DRIVES = {
     joint: ActuatorOverride(kind="position", kp=kp, kd=kd)
     for joint, kp, kd in (("thumb_0", 4., .1), ("thumb_1", 4., .08), ("thumb_2", 3., .05),
                           ("index_0", 5., .08), ("index_1", 3., .05), ("middle_0", 5., .08), ("middle_1", 3., .05))
+}
+# Cancel the R1's conventional flange rotation: housing axes match wrist
+# axes at the OEM Dex1 attachment point. Not a vendor-specified Dex3 seat.
+ARM_EEF_SEATS = {
+    (R1D_ID, f"dex3_{side}"): EefSeat(Pose(quat=(0., 2**-.5, 0., 2**-.5)), ("housing",), _DEX3_DRIVES)
+    for side in ("left", "right")
 }
 # fr3__sharpa_wave_right pins standalone damping: recomputing it from
 # mounted inertia makes MuJoCo's realization disagree with the graft.
