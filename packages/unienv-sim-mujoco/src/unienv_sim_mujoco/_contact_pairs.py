@@ -266,7 +266,8 @@ class CpuPairs(PairReader):
                 self.total_skipped.fill(0)
         valid = np.asarray(self.valid) if solved else np.ones_like(self.valid)
         return self.checked(ContactPairsReading(**vars(snapshot), valid=valid, union=union, union_steps=steps,
-                                                solved=solved))
+                                                solver_warnings=np.zeros(len(valid), np.int32),
+                                                solver_warnings_cumulative=np.zeros(len(valid), np.int32), solved=solved))
 
     def read(self, clear_union):
         return self._reading(self.pending, clear_union, True)

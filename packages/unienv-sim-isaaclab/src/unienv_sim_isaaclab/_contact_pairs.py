@@ -1,10 +1,23 @@
 """Device-only MJWarp contact collection. No sensor enablement or solver changes."""
+import logging
+
 import torch
 import warp as wp
 from unienv_sim.world.contact_pairs import ContactPairs, ContactPairsReading, PairReader
 
 from ._identity import geom_identity, mjwarp_solver
 from ._pair_kernel import Table, compact_solved, reduce_pairs
+
+
+_LOG = logging.getLogger(__name__)
+
+
+def _overflow_masks(mjw):
+    flags = getattr(mjw, 'OverflowType', None)
+    names = {name: int(getattr(flags, name, 0)) for name in ('ITERATIONS', 'LS_ITERATIONS')}
+    solver = names['ITERATIONS'] | names['LS_ITERATIONS']
+    # Complement the integer, not IntFlag: unknown future bits must fail closed.
+    return solver, ~solver, names
 
 
 def _table(n, capacity, width, device):
@@ -19,6 +32,7 @@ def _table(n, capacity, width, device):
     t.normal = zeros(shape, wp.vec3)
     t.force = zeros(shape, float)
     t.size, t.skipped, t.native = zeros(n), zeros(n), zeros(n)
+    t.previous_flags, t.solver_bits = zeros(n), zeros(n)
     words = (width * width + 31) // 32 if width * (width - 1) // 2 > capacity else 1
     t.seen = zeros((n, words))
     return t
@@ -70,6 +84,7 @@ class NewtonPairs(PairReader):
         import mujoco_warp
 
         self.contact_force = mujoco_warp.contact_force
+        self.solver_mask, self.capacity_mask, self.warning_names = _overflow_masks(mujoco_warp)
         self.solver = mjwarp_solver(world)
         table = geom_identity(world)
         self.names = table.names
@@ -86,6 +101,7 @@ class NewtonPairs(PairReader):
         self.steps = wp.zeros(self.n, dtype=int, device=self.device)
         self.snapshot = _table(self.n, self.spec.capacity, self.width, self.device)
         self.history = _table(self.n, self.spec.capacity, self.width, self.device) if self.spec.union else self.snapshot
+        self.previous_read = torch.zeros(self.n, device=self.device, dtype=torch.int32)
         self.valid = torch.zeros(self.n, device=self.device, dtype=torch.bool)
         self.device_valid = wp.from_torch(self.valid)
 
@@ -115,8 +131,17 @@ class NewtonPairs(PairReader):
         # Each contact belongs to just one row. Separate blocks avoid serializing
         # every row's ordered insertions in the same divergent warp at small N.
         wp.launch(reduce_pairs, dim=self.n, block_dim=1, device=self.device,
-                  inputs=[d.nacon, d.overflow, self.links, c.geom, c.dist, c.frame, force,
+                  inputs=[d.nacon, d.overflow, d.nefc, d.njmax, self.solver_mask, self.capacity_mask,
+                          self.links, c.geom, c.dist, c.frame, force,
                           self.indices, self.width, snapshot, self.history, accumulate, steps, valid])
+
+    def reset(self, rows):
+        self.invalidate(rows)
+        # Lab can reset the environment without clearing MJWarp's sticky flags.
+        # Baseline the selected rows only. Ordinary state writes are not resets.
+        wp.to_torch(self.snapshot.previous_flags)[rows] = wp.to_torch(self.solver.mjw_data.overflow)[rows]
+        wp.to_torch(self.snapshot.solver_bits).index_fill_(0, rows, 0)
+        self.previous_read.index_fill_(0, rows, 0)
 
     def invalidate(self, rows):
         self.valid.index_fill_(0, rows, False)
@@ -141,8 +166,18 @@ class NewtonPairs(PairReader):
             if clear_union:
                 _clear(self.history, None)
                 self.steps.zero_()
+        cumulative = wp.to_torch(self.snapshot.solver_bits).clone()
+        new = cumulative & ~self.previous_read
+        if solved:
+            self.previous_read.copy_(cumulative)
+            if _LOG.isEnabledFor(logging.DEBUG):
+                for name, bit in self.warning_names.items():
+                    if bit and name not in self._warned and (new & bit).any():
+                        _LOG.debug('MJWarp solver warning: %s', name)
+                        self._warned.add(name)
         return self.checked(ContactPairsReading(**vars(snapshot), valid=valid.clone(), union=union,
-                                                union_steps=steps, solved=solved))
+                                                union_steps=steps, solved=solved, solver_warnings=new,
+                                                solver_warnings_cumulative=cumulative))
 
     def collision(self, world):
         from copy import copy

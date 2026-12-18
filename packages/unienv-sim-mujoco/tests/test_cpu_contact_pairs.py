@@ -77,6 +77,8 @@ def test_solved_points_and_masked_invalidation():
         assert (empty.a == -1).all() and np.isnan(empty.normal).all()
         w.step()
         r = w.contact_pairs(clear_union=False)
+        for field in (r.solver_warnings, r.solver_warnings_cumulative):
+            assert field.shape == (2,) and field.dtype == np.int32 and not field.any()
         assert r.valid.all() and (r.count == 1).all() and (r.points[:, 0] == 4).all()
         np.testing.assert_allclose(r.dist[:, 0], -.0001, atol=1.e-7)
         np.testing.assert_allclose(r.normal[0, 0], [0., 0., -1.])

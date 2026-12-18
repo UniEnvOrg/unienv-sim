@@ -28,6 +28,8 @@ class ContactPairsReading(ContactPairs):
     valid: Any
     union: ContactPairs | None
     union_steps: Any | None
+    solver_warnings: Any
+    solver_warnings_cumulative: Any
     solved: bool = True
 
 

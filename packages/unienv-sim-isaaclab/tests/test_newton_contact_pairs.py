@@ -157,3 +157,62 @@ def test_collision_refresh_and_union_mask(isaac_backend, isaac_world, forces):
         return result
 
     assert trial(False) == trial(True)
+
+
+def test_native_flags(isaac_backend, isaac_world, caplog):
+    import logging
+    import warnings
+    import mujoco_warp as mjw
+    import warp as wp
+    from unienv_sim_isaaclab._contact_pairs import _overflow_masks
+    from unienv_sim_isaaclab._pair_kernel import reduce_pairs
+
+    assert _overflow_masks(object())[:2] == (0, -1)
+    w = _build(isaac_world, isaac_backend)
+    r = w._pair_reader
+    ls = int(mjw.OverflowType.LS_ITERATIONS)
+    it = int(mjw.OverflowType.ITERATIONS)
+    narrow = int(mjw.OverflowType.NARROWPHASE)
+
+    def inject(flags, nacon=0, nefc=(0, 0)):
+        # Synthetic kernel inputs; leave live solver data untouched.
+        def ints(values):
+            return wp.array(values, dtype=int, device=r.device)
+
+        bits = ints(flags)
+        empty = [wp.zeros(4, dtype=t, device=r.device) for t in
+                 (wp.vec2i, float, wp.mat33, wp.spatial_vector)]
+        wp.launch(reduce_pairs, dim=2, block_dim=1, device=r.device,
+                  inputs=[ints([nacon]), bits, ints(nefc), 10, r.solver_mask, r.capacity_mask,
+                          wp.zeros(6, dtype=int, device=r.device), *empty, r.indices, r.width,
+                          r.snapshot, r.history, True, r.steps, r.device_valid])
+        assert bits.numpy().tolist() == flags
+
+    with warnings.catch_warnings(), caplog.at_level(logging.DEBUG, logger='unienv_sim_isaaclab._contact_pairs'):
+        warnings.simplefilter('error', RuntimeWarning)
+        inject([ls, ls])
+        assert host(w.contact_pairs(refresh='collision').solver_warnings).tolist() == [ls, ls]
+        first = w.contact_pairs(clear_union=False)
+        assert host(first.solver_warnings).tolist() == [ls, ls]
+        assert not host(first.native_overflow).any() and not host(first.union.native_overflow).any()
+        inject([ls, ls | it])
+        second = w.contact_pairs()
+        assert host(second.solver_warnings).tolist() == [0, it]
+        assert host(second.solver_warnings_cumulative).tolist() == [ls, ls | it]
+        w.reset(mask=[True, False])
+        assert host(w.contact_pairs().solver_warnings_cumulative).tolist() == [0, ls | it]
+        inject([ls, ls | it])
+        assert host(w.contact_pairs().solver_warnings).tolist() == [ls, 0]
+        assert caplog.text.count('MJWarp solver warning: LS_ITERATIONS') == 1
+
+    flags = [narrow, 1 << 20]
+    inject(flags)
+    with pytest.warns(RuntimeWarning, match='newton_contact_capacity'):
+        assert host(w.contact_pairs().native_overflow).all()
+    inject(flags)
+    assert not host(w.contact_pairs().native_overflow).any()
+    for _ in range(2):
+        inject(flags, nefc=(10, 1))
+        assert host(w.contact_pairs().native_overflow).tolist() == [True, False]
+        inject(flags, nacon=4)
+        assert host(w.contact_pairs().native_overflow).all()

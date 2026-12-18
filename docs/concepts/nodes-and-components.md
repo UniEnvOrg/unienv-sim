@@ -145,9 +145,10 @@ and capacity C, per row:
 | `dist`, `normal` | N × C, N × C × 3 | Minimum signed distance in m (negative penetration); deepest point's world normal from a to b; unused: NaN |
 | `normal_force`, `points` | N × C | Sum of normal force magnitudes in N and number of contact points; unused: zero |
 | `skipped_flex` | N | Solved points omitted because a flex endpoint had no geom |
-| `native_overflow` | N | MJWarp reported overflow; even stored pairs may be incomplete |
+| `native_overflow` | N | Native capacity reached or exceeded; even stored pairs may be incomplete |
+| `solver_warnings`, `solver_warnings_cumulative` | N | int32 solver warning flags, new since last solved read and cumulative since row reset (both zero on CPU) |
 
-By default `r.union` has the same fields except `valid`, for all `r.union_steps`
+By default `r.union` has the same fields except `valid` and solver warning flags, for all `r.union_steps`
 solver substeps per row since the previous clear. It keeps each pair's minimum
 distance (with that sample's normal and point count), maximum summed normal
 force, cumulative skipped points and any native overflow. Read once per control
@@ -163,6 +164,20 @@ on scratch data. It builds constraints (active means `efc_address >= 0`) but
 neither solves nor integrates. The result has `solved=False`, all rows valid,
 and NaN snapshot forces for populated pairs. It returns a copy of any existing
 union, ignores `clear_union`, and leaves the last solved reading unchanged.
+
+On Newton, MJWarp `OverflowType.ITERATIONS` and `LS_ITERATIONS` are solver
+warnings, **not** capacity overflows. The reading reports each solver bit only
+once per episode, even if it fires again. Every solved read consumes the new
+bits (even with `clear_union=False`); collision refresh only peeks. A masked
+reset clears the selected rows' history and baselines the engine's sticky flags
+without modifying them. A bit still set at reset cannot be detected again until
+MJWarp clears it and a new rising edge is observed.
+
+All other bits, including unknown ones, signal native overflow on a rising
+edge. In addition, `nacon >= naconmax` (shared contact pool, all rows) and
+`nefc >= njmax` (constraint rows, per world) signal overflow every time the
+limit is reached. Other limits, such as broadphase and CCD, have only the
+edge check. Without `OverflowType`, every nonzero flag signals overflow.
 
 Check overflow on both tables. An explicit read warns once per world per kind
 of overflow and may synchronize the device. Increase `ContactPairsSpec.capacity`

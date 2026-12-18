@@ -12,6 +12,8 @@ class Table:
     size: wp.array[int]
     skipped: wp.array[int]
     native: wp.array[int]
+    previous_flags: wp.array[int]
+    solver_bits: wp.array[int]
     seen: wp.array2d[int]
 
 
@@ -93,13 +95,24 @@ def compact_solved(nacon: wp.array[int], worldid: wp.array[int], address: wp.arr
 
 
 @wp.kernel
-def reduce_pairs(nacon: wp.array[int], overflow: wp.array[int], links: wp.array[int], geom: wp.array[wp.vec2i],
+def reduce_pairs(nacon: wp.array[int], overflow: wp.array[int], nefc: wp.array[int], njmax: int,
+                 solver_mask: int, capacity_mask: int, links: wp.array[int], geom: wp.array[wp.vec2i],
                  dist: wp.array[float], frame: wp.array[wp.mat33],
                  force: wp.array[wp.spatial_vector], indices: wp.array[int], width: int,
                  snapshot: Table, history: Table, accumulate: bool, steps: wp.array[int], valid: wp.array[wp.bool]):
     row = wp.tid()
     valid[row] = True
-    native = int(overflow[row] != 0 or nacon[0] > geom.shape[0])
+    # MJWarp owns these sticky flags. Count rising edges without clearing them.
+    # Without a known solver mask keep treating every nonzero flag as overflow.
+    flags = overflow[row]
+    raised = flags
+    if solver_mask != 0:
+        raised = flags & (flags ^ snapshot.previous_flags[row])
+    snapshot.previous_flags[row] = flags
+    snapshot.solver_bits[row] = snapshot.solver_bits[row] | (raised & solver_mask)
+    # The contact pool is shared; the constraint budget is per world. Check
+    # both directly even when the corresponding overflow bit is still latched.
+    native = int((raised & capacity_mask) != 0 or nacon[0] >= geom.shape[0] or nefc[row] >= njmax)
     snapshot.size[row] = 0
     snapshot.skipped[row] = 0
     snapshot.native[row] = native

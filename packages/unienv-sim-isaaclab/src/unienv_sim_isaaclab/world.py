@@ -1001,7 +1001,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._checkpoint_contact_rows[rows] = False
         self._valid_contacts[rows] = False
         if self._pair_reader is not None:
-            self._pair_reader.invalidate(rows)
+            self._pair_reader.reset(rows)
         self._cache = None
 
     def bind_joint_force_reader(self, entity, names, quantity):
