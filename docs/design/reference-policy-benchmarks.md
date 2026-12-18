@@ -139,9 +139,30 @@ policy, batch size, mode and raw samples, and confirm with a longer memory
 probe before attributing it to a leak.
 
 The **MuJoCo CPU GoTo N=1,024** env + policy cell grew by 10,185 RSS bytes per
-tick over its last 300 ticks. A separate 2,000-tick run reproduced the growth:
-5,485 bytes per tick over its final 1,200 ticks and 28.3 MiB of total observed
-RSS growth. Treat this as a reproducible growth bug to investigate, not a
-confirmed leak. Kit OpenJoint also flagged RSS growth at N=1 (20,849 B/tick)
+tick over its last 300 ticks. A separate 2,000-tick run showed 5,485 bytes per
+tick over its final 1,200 ticks and 28.3 MiB total. A **20,000-tick follow-up**
+(`859186ec7`, MuJoCo 4.1.0, JAX 0.12.1, glibc 2.39) found a plateau, not
+evidence of a simulator leak. After 50 warm-up ticks and a reset, RSS rose
+91.4 MiB by tick 15,600 and 91.5 MiB by tick 17,600. The OS then paged out
+cold memory. RSS plus swap ended 92.1 MiB above reset, up just 0.8 MiB over
+the final 4,000 ticks.
+
+The growth came from **glibc arenas during batched PyRoki/JAX CPU IK**.
+Of 91.7 MiB of additional arena space, 69.1 MiB was free at tick 20,000.
+A single `malloc_trim(0)` then returned 157 MiB of RSS, including earlier
+startup allocations. In a second run, live traced NumPy buffers were flat
+from tick 400; Python allocations rose less than 8 KiB after tick 2,000.
+At N=256 over 2,000 ticks, stepping alone, policy alone and observation
+readback alone showed no RSS rise. Replaying just the compiled IK with
+fixed inputs reproduced it (+18.6 MiB), as did a standalone JAX CPU solve.
+
+Starting with `MALLOC_ARENA_MAX=2` reduced the first 2,400 ticks’ RSS rise
+from 63.9 to 4.2 MiB at N=1,024, but raised the post-warm-up baseline from
+2,545 to 2,864 MiB. Separate CPU timings (default → two arenas, ms per
+batched tick) were 91.3 → 92.2 at N=256 and 270.8 → 270.3 at N=1,024. These
+are medians of six 100-tick repeats per setting after warm-up, seed 0, not
+new P5 matrix rows. Timing ranges overlapped at both sizes.
+
+Kit OpenJoint also flagged RSS growth at N=1 (20,849 B/tick)
 and N=1,024 (11,250 B/tick); those two findings still need longer confirmation.
 No sampled VRAM series met the sustained-growth criterion.
