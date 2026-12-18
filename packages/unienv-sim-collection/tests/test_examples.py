@@ -15,6 +15,9 @@ def test_example_replay(collection_backend, example, tmp_path, monkeypatch, reco
     pytest.importorskip('unienv_data.replay_buffer')
     pytest.importorskip('h5py')
     pytest.importorskip('unienv_sim_assets')
+    if example != 'keypoint_tracking_demo':
+        pytest.importorskip('mink')
+        pytest.importorskip('daqp')
     from unienv_sim_assets.errors import PackageNotFound
 
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / 'examples'))

@@ -13,7 +13,7 @@ from unienv_sim.conformance.scenes import initialize
 from unienv_sim.state import fields
 from unienv_sim_collection.embodiments import ARMS, R1D_PARK, R1D_SLOTS, Embodiment, assemble, r1d
 from unienv_sim_collection.embodiments._profiles import (
-    A50_ADAPTERS, ARM_EEF_SEATS, BODY_GROUPS, EEFS, R1D_ID, R1D_SEAT_OVERLAPS, R1D_SUPPORTED_EEFS,
+    A50_ADAPTERS, ARM_EEF_SEATS, BODY_GROUPS, EEFS, EEF_SEATS, R1D_ID, R1D_SEAT_OVERLAPS, R1D_SUPPORTED_EEFS,
 )
 
 
@@ -119,12 +119,22 @@ def test_r1d_supported_seat(eef, tmp_path):
     data = mj.MjData(model)
     names = [model.body(i).name for i in model.geom_bodyid]
     visual = set(np.flatnonzero(model.geom_group == 0))
+    collision = set(np.flatnonzero(model.geom_contype | model.geom_conaffinity))
+    seat = ARM_EEF_SEATS.get((R1D_ID, eef)) or EEF_SEATS[eef]
+    mounts = {m.child: m for m in robot.asset.composition.mounts}
     for side, rows in _A7_EXTREMES.items():
         mj.mj_resetDataKeyframe(model, data, model.key("home").id)
         joints = [model.jnt_qposadr[model.joint(j).id] for j in robot.arms[side].joints]
         tool = {i for i, link in enumerate(names) if link.startswith(f"{side}_g_")}
         arm = {i for i, link in enumerate(names) if link.startswith(f"{side}_")} - tool
-        assert len(arm & visual) == 7 and tool & visual
+        mount = mounts[f"eef_{side}"]
+        assert mount.at == robot.flanges[side] == f"flange_{side}" and mount.pose == seat.pose
+        assert robot.frames[side] == f"{side}_tcp"
+        assert arm & collision and tool & collision and tool & visual
+        # PBR splits a link into multiple finishes. Require the same links as
+        # the source package, not one visual geom per moving joint.
+        expected = {link.name for link in body.ir.links if link.name.startswith(f"{side}_") and link.visuals}
+        assert expected and {names[i] for i in arm & visual} == expected
         neutral = (*rows[0][:4], 0., 0., 0.)
         for q in (data.qpos[joints], neutral, *rows):
             data.qpos[joints] = q
