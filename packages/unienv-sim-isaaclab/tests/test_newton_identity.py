@@ -5,6 +5,14 @@ import pytest
 
 
 def test_collision_identity():
+    # Opening the first stage freezes OpenUSD's schema registry. Register the
+    # Newton schemas first so later Newton worlds in this process keep NewtonMimicAPI.
+    try:
+        from unienv_sim_isaaclab._runtime import prepare_newton_assets
+
+        prepare_newton_assets()
+    except ImportError:
+        pass
     Usd = pytest.importorskip('pxr.Usd')
     from unienv_sim_isaaclab._identity import _build
 
