@@ -55,6 +55,11 @@ least recently used entries to its size budget. Don't run `prune` against files
 needed by a live hosted session that may reopen them later. Native simulators
 own their own preprocessing caches and the core does not evict them.
 
+Large inline triangle meshes also share serialized JSON in a process-local,
+least-recently-used cache. Set `UNIENV_SIM_FINGERPRINT_CACHE_BYTES` before
+starting the process to limit retained fragment bytes (default 1 GiB, `0`
+disables it). This does not cache whole assets or alter their fingerprints.
+
 ### Mechanical mount landmarks
 
 An end-effector package can set `[frame] mount_face = "mount_face"` and define

@@ -305,8 +305,14 @@ def _document_bytes(data, *, sort_keys=True):
     return json.dumps(data, sort_keys=sort_keys, separators=(",", ":"), allow_nan=False).encode()
 
 
-def _ir_document(ir, *, sort_keys=True):
-    return _document_bytes(ir.to_dict(), sort_keys=sort_keys)
+def _ir_document(ir, *, sort_keys=True, portable=False):
+    from ._mesh_fragments import document
+
+    def encode(asset):
+        data = asset.to_dict()
+        return _document_bytes(_portable_value(data) if portable else data, sort_keys=sort_keys)
+
+    return document(ir, encode, sort_keys=sort_keys)
 
 
 def fingerprint(ir, *, resource_cache=None, _document=None):
@@ -363,7 +369,7 @@ def _portable_value(value):
 
 def portable_fingerprint(ir, *, resource_cache=None):
     """Recording identity independent of where identical source files are stored."""
-    document = b"portable-v1\0" + _document_bytes(_portable_value(ir.to_dict()))
+    document = b"portable-v1\0" + _ir_document(ir, portable=True)
     return fingerprint(ir, resource_cache=resource_cache, _document=document)
 
 
