@@ -192,6 +192,42 @@ def test_newton_multiccd_warning_uses_solver_step_once_per_world(caplog):
 
 @pytest.mark.gpu
 @pytest.mark.newton
+def test_newton_mesh_multiccd_manifold(isaac_backend):
+    """Isolate upstream contact generation with two slightly tilted 20 mm mesh cubes."""
+    import mujoco as mj
+    import mujoco_warp as mjw
+    import warp as wp
+
+    model = mj.MjModel.from_xml_string("""<mujoco>
+      <option><flag multiccd="enable" nativeccd="enable"/></option>
+      <asset><mesh name="cube" scale=".01 .01 .01"
+        vertex="-1 -1 -1  1 -1 -1  -1 1 -1  1 1 -1  -1 -1 1  1 -1 1  -1 1 1  1 1 1"/></asset>
+      <worldbody>
+        <geom type="mesh" mesh="cube"/>
+        <body pos="0 .0012 .0199" quat="1 .003 .0015 .1">
+          <freejoint/><geom type="mesh" mesh="cube"/>
+        </body>
+      </worldbody>
+    </mujoco>""")
+    counts = []
+    with wp.ScopedDevice("cuda:0"):
+        for gap in (0., 1e-10, .01):
+            model.geom_gap[:] = gap
+            cpu = mj.MjData(model)
+            mj.mj_forward(model, cpu)
+            data = mjw.make_data(model, nworld=1, naconmax=64, njmax=512)
+            mjw.fwd_position(mjw.put_model(model), data)
+            n = int(data.nacon.numpy()[0])
+            counts.append((sum(c.efc_address >= 0 for c in cpu.contact),
+                           int((data.contact.efc_address.numpy()[:n, 0] >= 0).sum())))
+    # On 3.12 a positive gap changes CPU multiCCD, but MJWarp already
+    # returns one point at zero gap. The matched 4.1 stack gives four on both.
+    expected = [(4, 1), (1, 1), (1, 1)] if mj.__version__.startswith("3.12.") else [(4, 4)] * 3
+    assert counts == expected
+
+
+@pytest.mark.gpu
+@pytest.mark.newton
 def test_newton_mjwarp_geom_contact_parameters(isaac_backend, isaac_world):
     import numpy as np
     from unienv_sim import Asset, ObjectSpec, Pose, SceneSpec
