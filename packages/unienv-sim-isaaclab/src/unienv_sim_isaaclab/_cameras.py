@@ -18,6 +18,7 @@ from unienv_sim.world.segmentation import GEOMETRIC_LEVELS
 from ._binding import xyzw
 from ._lens import ftheta_coefficients
 from ._lighting import dome_strategy
+from ._render_versions import ovrtx_range_from_camera
 from ._usd import set_pose
 
 _SEG = "semantic_segmentation"
@@ -269,6 +270,8 @@ class CameraPass:
     def __init__(self, owner, scene, sample, prefix, variant):
         self.variant = variant
         self.is_rtx = variant in {"rtx", "ovrtx"}
+        # DistanceToCameraSD in OVRTX 0.7+ already includes the near segment.
+        self._range_from_near = variant == "rtx" or (variant == "ovrtx" and not ovrtx_range_from_camera())
         self.ovrtx_async = bool(owner.render_plan.requested_options.get("ovrtx", {}).get("ovrtx", {}).get("async_rendering", False))
         self.world = owner
         self.cameras = {}
@@ -550,8 +553,7 @@ class CameraPass:
             depth = data.output[_OUTPUTS["depth"]].torch[select, :, :, 0]
         if fisheye or "range" in outputs:
             distance = data.output[_OUTPUTS["range"]].torch[select, :, :, 0]
-            # RTX measures from the near point on each ray, even off axis.
-            if self.is_rtx:
+            if self._range_from_near:
                 distance = distance + spec.near
         # Match core unprojection: pinhole planes clip optical Z, fisheye
         # clips ray distance. RTX semantics alone can include sub-near hits.

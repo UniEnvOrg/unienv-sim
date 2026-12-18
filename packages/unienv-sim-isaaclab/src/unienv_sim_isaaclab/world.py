@@ -27,6 +27,7 @@ from ._binding import Binding, NativeEntry, TARGET, xyzw
 from ._deformables import (NodalBinding, author as author_deformable, author_attachments,
                            author_render_mesh, write_render_meshes)
 from ._overrides import apply_sampled_overrides
+from ._render_versions import lab31
 from ._report import physics_decisions, render_decisions
 from ._runtime import cuda_device, launch, optix_unavailable, require_newton_mujoco, require_optix
 from ._state import checked_state, pack_slots, plan_slot_writes
@@ -589,6 +590,13 @@ class IsaacWorld(SimWorld, Renderer):
                 if spec.representation == "rod" and spec.attachments:
                     author_cable_attachments(self, spec, self._soft_cfgs[spec.name])
         cfgs += list(self._soft_cfgs.values())
+        if self.uses_newton and self._cameras and "ovrtx" in self._cameras.passes and lab31():
+            # Lab 3.1's OVRTX exporter keeps only explicitly routed prototypes.
+            # Pre-authored assets have no spawner to add the render context;
+            # an explicit tuple replaces, rather than extends, implicit physics.
+            renderer = self._cameras.passes["ovrtx"].configs[0][1].renderer_cfg
+            contexts = (self._sim.backend_manager.clone_context_type, *renderer.cloning_contexts)
+            cfgs = [replace(cfg, cloning_contexts=contexts) if cfg.spawn is None else cfg for cfg in cfgs]
         cfgs += [cfg for _, cfg in self._cameras.configs] if self._cameras else []
         positions = np.zeros((self.batch_size, 3), dtype=np.float64)
         width = math.ceil(math.sqrt(self.batch_size))
