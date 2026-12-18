@@ -158,6 +158,9 @@ def derive_xml(data, recipe, spec):
         material, = doc.findall(f"./asset/material[@name='{name}']")
         for field in ("metallic", "roughness"):
             material.set(field, str(row[field]))
+        for field in ("rgba", "specular", "shininess"):
+            if field in row:
+                material.set(field, str(row[field]))
     ET.indent(doc, space="  ")
     return ET.tostring(doc, encoding="utf-8") + b"\n"
 
