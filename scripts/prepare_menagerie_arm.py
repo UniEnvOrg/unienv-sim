@@ -1,0 +1,134 @@
+"""Rebuild a bare arm's local intake files from a pinned Menagerie checkout.
+
+Example (from the repo root, upstream contains universal_robots_ur5e/):
+    python scripts/prepare_menagerie_arm.py universal_robots_ur5e --upstream /path/to/mujoco_menagerie --intake intake
+    unienv-sim-assets stage robots/parts/arms/universal_robots_ur5e --intake intake --out staging --repo public
+
+No network access. Each package.toml pins every input, including edited meshes.
+Only [files] are packaged; untouched upstream files are fetched by stage.
+"""
+from argparse import ArgumentParser
+from dataclasses import dataclass
+from hashlib import sha256
+import json
+from math import radians
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+from unienv_sim_assets.spec import read_spec
+
+
+LIBRARY = Path(__file__).resolve().parents[1] / "library" / "robots/parts/arms"
+REV = "c78175e250ba36b0c131b8886bdce64eb77bb22a"
+
+
+@dataclass(frozen=True)
+class Recipe:
+    limits_deg: tuple[tuple[int, int], ...]
+    home_pan: float | None = None
+
+
+_TURN = (-360, 360)
+RECIPES = {
+    "universal_robots_ur5e": Recipe((_TURN, _TURN, (-180, 180), _TURN, _TURN, _TURN),
+                                    home_pan=2.8756846814886012),
+}
+
+
+def digest(data):
+    return sha256(data).hexdigest()
+
+
+def checked(path, expected):
+    data = path.read_bytes()
+    if digest(data) != expected:
+        raise ValueError(f"SHA-256 mismatch for pinned input {path}")
+    return data
+
+
+def clean_obj(data):
+    # Only OBJs explicitly included as edited inputs have dangling material
+    # references. Their mesh-scoped MJCF materials are authoritative.
+    kept = [line for line in data.splitlines(keepends=True)
+            if line.split(maxsplit=1)[:1] not in ([b"mtllib"], [b"usemtl"])]
+    cleaned = b"".join(kept)
+    if cleaned == data:
+        raise ValueError("Unmodified meshes must stay external")
+    return cleaned
+
+
+def derive_xml(data, recipe, spec):
+    doc = ET.fromstring(data, parser=ET.XMLParser(target=ET.TreeBuilder(insert_comments=True)))
+    compiler = doc.find("compiler")
+    if compiler.get("angle") != "radian" or doc.find("tendon") is not None or doc.find("equality") is not None:
+        raise ValueError("Expected a bare uncoupled arm in radians")
+    meshdir = compiler.attrib.pop("meshdir")
+    for mesh in doc.findall("./asset/mesh"):
+        path = f"{meshdir}/{mesh.attrib['file']}"
+        if path not in spec.attribution["input_sha256"]:
+            raise ValueError(f"Unpinned mesh: {path}")
+        mesh.set("file", path)
+
+    for key in doc.findall("./keyframe/key"):
+        qpos = key.attrib["qpos"].split()
+        if "ctrl" in key.attrib:
+            if list(map(float, key.attrib.pop("ctrl").split())) != list(map(float, qpos)):
+                raise ValueError(f"Cannot derive keyframe targets from qpos: {key.get('name')}")
+        if recipe.home_pan is not None and key.get("name") == "home":
+            qpos[0] = str(recipe.home_pan)
+            key.set("qpos", " ".join(qpos))
+
+    names = spec.controllers["arm"]["joints"]
+    for name, limits, drive in zip(names, recipe.limits_deg, doc.find("actuator"), strict=True):
+        joint, = doc.findall(f"./worldbody//joint[@name='{name}']")
+        if drive.get("joint") != name:
+            raise ValueError(f"Unexpected actuator order at {name}")
+        interval = " ".join(str(radians(v)) for v in limits)
+        joint.set("range", interval)
+        drive.set("ctrlrange", interval)
+
+    for name, row in spec.attribution["materials"].items():
+        material, = doc.findall(f"./asset/material[@name='{name}']")
+        for field in ("metallic", "roughness"):
+            material.set(field, str(row[field]))
+    ET.indent(doc, space="  ")
+    return ET.tostring(doc, encoding="utf-8") + b"\n"
+
+
+def prepare(arm, upstream, intake):
+    spec = read_spec(LIBRARY / arm / "package.toml")
+    source, = spec.external
+    if source.rev != REV or source.url != "github:google-deepmind/mujoco_menagerie":
+        raise ValueError("Wrong Menagerie pin")
+    xml = spec.sources["*"]
+    hashes = spec.attribution["input_sha256"]
+    if set(hashes) != set(spec.files) | set(source.include) or hashes[xml] != spec.attribution["source_sha256"]:
+        raise ValueError("Expected one input pin per file")
+    inputs = {name: checked(upstream / source.path / name, pin) for name, pin in hashes.items()}
+    outputs = {xml: derive_xml(inputs[xml], RECIPES[arm], spec)}
+    for name in spec.files:
+        if name.endswith(".obj"):
+            outputs[name] = clean_obj(inputs[name])
+    if set(outputs) != set(spec.files) or set(outputs) != set(spec.attribution["modified"]):
+        raise ValueError("Derived output inventory differs from package declaration")
+
+    root = intake / spec.id
+    root.mkdir(parents=True, exist_ok=False)
+    for name, data in outputs.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    record = {"id": spec.id, "version": str(spec.version), "revision": REV, "upstream": source.path,
+              "inputs": hashes, "edits": spec.attribution["text"],
+              "outputs": {name: digest(data) for name, data in outputs.items()}}
+    (root / "provenance.json").write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    return root
+
+
+if __name__ == "__main__":
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument("arm", choices=RECIPES)
+    parser.add_argument("--upstream", type=Path, required=True)
+    parser.add_argument("--intake", type=Path, required=True)
+    args = parser.parse_args()
+    print(prepare(args.arm, args.upstream, args.intake))
