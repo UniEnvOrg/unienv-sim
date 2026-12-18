@@ -8,6 +8,7 @@ from unienv_sim.state.arrays import host_array
 from unienv_sim.nodes.sensors import native_sensor_prefix
 from unienv_sim.components.contracts import BodyProperties as BodyPropertiesContract, Contact as ContactContract
 
+from . import _lab_api as lab
 from ._contact import REBOUND_NOTE, TIME_CONSTANT, solref_ratio, solref_restitution
 from ._parity import PHYSICS_RULES
 from ._refusals import refuse
@@ -83,7 +84,7 @@ class BodyProperties(BodyPropertiesContract):
             data = wp.to_torch(view.get_material_properties())
             channels = (0, 1) if prop == "friction" else (2,)
         else:
-            model = self.world.native.physics_manager.get_model()
+            model = lab.newton_model(self.world)
             data = wp.to_torch(view.get_attribute("shape_material_mu", model)[:, 0])[..., None]
             groups = [view.body_shapes[i] for i in body_ids]
             channels = (0,)
@@ -137,7 +138,7 @@ class BodyProperties(BodyPropertiesContract):
             return torch.stack(columns, dim=-1)
         if prop == "restitution" and self.world.uses_newton:
             view = native.root_view
-            ref, mode = newton_solref(view, self.world.native.physics_manager.get_model())
+            ref, mode = newton_solref(view, lab.newton_model(self.world))
             valid = (mode == SOLREF_RAW) & (ref[..., 0] > 0.) & (ref[..., 1] >= 0.)
             xp = self.world.backend
             data = xp.where(valid, solref_restitution(ref[..., 1], xp), 0.)[..., None]
@@ -227,7 +228,7 @@ class BodyProperties(BodyPropertiesContract):
             else:
                 from newton import ModelFlags
 
-                w.native.physics_manager.add_model_change(ModelFlags.SHAPE_PROPERTIES)
+                lab.manager(w).add_model_change(ModelFlags.SHAPE_PROPERTIES)
             return
         self.set_mass(bind, cols, rows, values)
 
@@ -253,8 +254,8 @@ class BodyProperties(BodyPropertiesContract):
         from newton import ModelFlags
 
         w = self.world
-        manager = w.native.physics_manager
-        model = manager.get_model()
+        manager = lab.manager(w)
+        model = lab.newton_model(w)
         refs, modes = newton_solref(view, model)
         # Stage both edits before writing, and use set_attribute so even a
         # gathered ArticulationView scatters back into the live model.

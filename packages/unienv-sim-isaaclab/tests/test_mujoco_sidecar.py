@@ -13,6 +13,7 @@ from unienv_sim import Asset, ContactPairsSpec, ObjectSlot, ObjectSpec, Pose, Ro
 from unienv_sim.conformance.scenes import arm_scene, contact_scene, initialize
 from unienv_sim.errors import UnsupportedError
 from unienv_sim_isaaclab._identity import mjwarp_solver
+from unienv_sim_isaaclab import _lab_api as lab
 
 pytestmark = [pytest.mark.gpu, pytest.mark.newton]
 _DT = .00202
@@ -25,10 +26,9 @@ def _poses(world, sidecar):
     import mujoco as mj
     from scipy.spatial.transform import Rotation
 
-    manager = world.native.physics_manager
     mapping = mjwarp_solver(world).mjc_geom_to_newton_shape.numpy()
-    model = manager.get_model()
-    bodies = manager.get_state_0().body_q.numpy().astype(float)
+    model = lab.newton_model(world)
+    bodies = lab.state_0(world).body_q.numpy().astype(float)
     owners = model.shape_body.numpy()
     local = model.shape_transform.numpy().astype(float)
     errors = []
@@ -165,7 +165,8 @@ def _check_contact_fields(sidecar, solver):
     for m in copies:
         assert m.opt.enableflags == model.opt.enableflags
         assert m.opt.disableflags == (model.opt.disableflags | mj.mjtDisableBit.mjDSBL_ISLAND)
-    for name in ('geom_margin', 'geom_gap', 'geom_solref', 'geom_solimp', 'geom_solmix', 'geom_friction',
+    mix = ('geom_solmix',) if lab.GEOM_SOLMIX else ()
+    for name in ('geom_margin', 'geom_gap', 'geom_solref', 'geom_solimp', *mix, 'geom_friction',
                  'geom_condim', 'geom_priority', 'geom_contype', 'geom_conaffinity', 'geom_size',
                  'geom_rbound', 'geom_aabb', 'geom_pos', 'geom_quat', 'geom_dataid', 'body_ipos',
                  'body_iquat', 'body_rootid', 'body_weldid', 'mesh_vert'):
@@ -675,10 +676,14 @@ def test_sidecar_kinematic_drop(isaac_backend, isaac_world):
     solver = mjwarp_solver(w)
     table, = sidecar.body_ids('table', 'base')
     target, = sidecar.body_ids('target', 'base')
-    flags = w.native.physics_manager.get_model().body_flags.numpy()
+    flags = lab.newton_model(w).body_flags.numpy()
     assert flags[solver.mjc_body_to_newton.numpy()[0, table]] & int(BodyFlags.KINEMATIC)
     m, d = sidecar.sync(0)
-    assert m.body_dofnum[table] == 6
+    mocap = getattr(w.native.cfg.physics.solver_cfg, 'kinematic_root_mode', None) == 'mocap'
+    assert m.body_dofnum[table] == (0 if mocap else 6)
+    if mocap:
+        assert m.body_mocapid[table] >= 0 and not sidecar._inertia
+        assert any('live n/a' in diff.effect for diff in sidecar.differences if diff.what == 'meaninertia')
     assert m.opt.disableflags & mj.mjtDisableBit.mjDSBL_ISLAND
     assert {'meaninertia', 'islands'} <= {diff.what for diff in sidecar.differences}
     assert m.stat.meaninertia == pytest.approx(solver.mj_model.dof_M0[m.dof_bodyid == target].mean())
@@ -703,4 +708,7 @@ def test_sidecar_kinematic_drop(isaac_backend, isaac_world):
     m.opt.disableflags &= ~int(mj.mjtDisableBit.mjDSBL_ISLAND)
     sidecar.sync(0)
     assert m.opt.disableflags & mj.mjtDisableBit.mjDSBL_ISLAND
-    assert m.stat.meaninertia == pytest.approx(solver.mj_model.dof_M0[m.dof_bodyid == target].mean())
+    if mocap:
+        assert m.stat.meaninertia == 1e10  # no locked DOFs, so no substitution
+    else:
+        assert m.stat.meaninertia == pytest.approx(solver.mj_model.dof_M0[m.dof_bodyid == target].mean())

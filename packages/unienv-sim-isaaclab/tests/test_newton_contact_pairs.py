@@ -6,6 +6,7 @@ import numpy as np
 import pytest
 from unienv_sim import ContactPairsSpec, ObjectSpec, Pose, UnsupportedError
 from unienv_sim.conformance.scenes import asset, contact_scene, host, initialize
+from unienv_sim_isaaclab import _lab_api as lab
 
 pytestmark = [pytest.mark.gpu, pytest.mark.newton]
 
@@ -191,7 +192,7 @@ def test_native_flags(isaac_backend, isaac_world, caplog):
                  (wp.vec2i, float, wp.mat33, wp.spatial_vector)]
         wp.launch(reduce_pairs, dim=2, block_dim=1, device=r.device,
                   inputs=[ints([nacon]), ints([ncollision]), bits, ints(nefc), 10, r.solver_mask, r.capacity_mask,
-                          wp.zeros(6, dtype=int, device=r.device), *empty, r.indices, r.width,
+                          lab.STICKY_OVERFLOW, wp.zeros(6, dtype=int, device=r.device), *empty, r.indices, r.width,
                           r.snapshot, r.history, True, r.steps, r.device_valid])
         assert bits.numpy().tolist() == flags
 
@@ -217,7 +218,10 @@ def test_native_flags(isaac_backend, isaac_world, caplog):
     with pytest.warns(RuntimeWarning, match='newton_contact_capacity'):
         assert host(w.contact_pairs().native_overflow).all()
     inject(flags)
-    assert not host(w.contact_pairs().native_overflow).any()
+    # A second consecutive overflow is a new event on Newton 1.9.
+    assert host(w.contact_pairs().native_overflow).tolist() == [not lab.STICKY_OVERFLOW] * 2
+    if not lab.STICKY_OVERFLOW:
+        flags = [0, 0]
     for _ in range(2):
         inject(flags, nefc=(10, 1))
         assert host(w.contact_pairs().native_overflow).tolist() == [True, False]

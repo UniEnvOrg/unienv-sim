@@ -5,6 +5,7 @@ import pytest
 
 from unienv_sim import ContactPairsSpec, ObjectSpec, Pose
 from unienv_sim.conformance.scenes import arm_scene, asset, contact_scene, host, initialize
+from unienv_sim_isaaclab import _lab_api as lab
 
 pytestmark = [pytest.mark.gpu, pytest.mark.newton]
 
@@ -61,7 +62,7 @@ def test_newton_pipeline_honors_filters(isaac_backend, isaac_world):
     assert opts['newton_contact_capacity_source'] == 'static'
     assert opts['newton_contact_s0_peak'] is None and not opts['newton_contact_rebuilt']
     assert opts['newton_contact_first_step_peak'] is not None
-    contacts = w.native.physics_manager.get_contacts()
+    contacts = lab.contacts(w)
     count = int(contacts.rigid_contact_count.numpy()[0])
     names = geom_identity(w).shape_identity
     pairs = {tuple(sorted((names[a][:2], names[b][:2]))) for a, b in zip(
@@ -116,7 +117,7 @@ def test_global_ground(isaac_backend, isaac_world):
         plane = builder.add_shape_plane(label='global_ground')
         assert builder.shape_world[plane] == -1
 
-    handle = w.native.physics_manager.register_callback(ground, PhysicsEvent.MODEL_INIT, order=-1)
+    handle = lab.manager(w).register_callback(ground, PhysicsEvent.MODEL_INIT, order=-1)
     try:
         w.after_reload()
     finally:

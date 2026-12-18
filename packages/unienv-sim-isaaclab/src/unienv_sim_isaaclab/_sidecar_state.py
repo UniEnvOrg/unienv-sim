@@ -3,6 +3,8 @@ import mujoco as mj
 import numpy as np
 from newton import JointType
 
+from . import _lab_api as lab
+
 
 def _pose(xyzw):
     return xyzw[[0, 1, 2, 6, 3, 4, 5]].astype(float)
@@ -28,8 +30,7 @@ def _rotate(q, v):
 
 def written_state(world, solver, row, m, d):
     """The cloner repeats one template. SolverMuJoCo updates qpos/qvel only at step entry."""
-    manager = world.native.physics_manager
-    model, state = manager.get_model(), manager.get_state_0()
+    model, state = lab.newton_model(world), lab.state_0(world)
     n = world.batch_size
 
     def read(array, count):
@@ -74,9 +75,15 @@ def written_state(world, solver, row, m, d):
         for k, joint in enumerate(solver.mjc_mocap_to_newton_jnt.numpy()[row]):
             if joint >= 0:
                 j = joint - row * (nj // n)
-                pose = _compose(_pose(parent[j]), _inverse(_pose(child[j])))
+                anchor = _pose(parent[j])
+                # A kinematic free root can be compiled as a mocap body.
+                # Its pose includes joint motion, unlike fixed mocap roots.
+                if types[j] == JointType.FREE:
+                    a = q_start[j]
+                    anchor = _compose(anchor, _pose(q[a:a+7]))
+                pose = _compose(anchor, _inverse(_pose(child[j])))
                 d.mocap_pos[k], d.mocap_quat[k] = pose[:3], pose[3:]
     # MJWarp's timestep is assigned by step(), not at template compilation.
-    m.opt.timestep = manager.get_solver_dt()
+    m.opt.timestep = lab.solver_dt(world)
     if not world._checkpoint_contact_rows[row]:
         d.qacc_warmstart.fill(0.)

@@ -10,6 +10,7 @@ import numpy as np
 import warp as wp
 from unienv_sim.world.index import _native_binding_row
 
+from . import _lab_api as lab
 from ._identity import Identity, _entity, geom_identity, mjwarp_solver
 from ._sidecar_bvh import BodyBvh
 from ._visual_mirror import ENV0
@@ -101,7 +102,9 @@ _STATE = ('time', 'qpos', 'qvel', 'act', 'ctrl', 'history', 'userdata', 'mocap_p
 def _model_fields(model):
     # MJWarp's dataclass array metadata marks broadcastable world axes with
     # '*'. Testing size alone would e.g. mistake nbody == nworld for batching.
-    for prefix, block in (('', model), ('opt', model.opt), ('stat', model.stat)):
+    for prefix, block in (('', model), ('opt', model.opt), ('stat', getattr(model, 'stat', None))):
+        if block is None:
+            continue
         for field in fields(block):
             if getattr(field.type, 'shape', ())[:1] == ('*',):
                 yield prefix, field.name, getattr(block, field.name)
@@ -137,19 +140,28 @@ class MujocoSidecar:
         self._world = world
         self._solver = solver = mjwarp_solver(world)
         data = solver.mjw_data
-        if data.nworld != world.batch_size or solver.enable_sleeping or solver.update_data_interval != 1:
+        if data.nworld != world.batch_size or solver.enable_sleeping or lab.solver_interval(solver) != 1:
             raise RuntimeError('Sidecar requires one MJWarp world per row, no sleeping and update_data_interval=1')
         self._bvh = BodyBvh(solver.mj_model)
         self._envs = {}
         self._readbacks = {}
         identity = geom_identity(world)
         self._geoms = identity.geom_identity
-        model = world.native.physics_manager.get_model()
+        model = lab.newton_model(world)
         self._bodies = tuple(_names(world, model.body_label, solver.mjc_body_to_newton, 'bodies'))
         self._joints = tuple(_names(world, model.joint_label, solver.mjc_jnt_to_newton_jnt, 'joints'))
         self.differences = list(_differences(world, solver))
         self._inertia = _dynamic_inertia(solver, model)
-        if self._inertia:
+        if not hasattr(solver.mjw_model, 'stat'):
+            if not self._inertia:
+                self.differences.append(Difference('meaninertia', 'No locked DOFs to exclude',
+                                                   'CPU template unchanged; live n/a (MJWarp normalizes by the '
+                                                   'mass-matrix trace)', False))
+            for mean in sorted(set(self._inertia.values())):
+                self.differences.append(Difference('meaninertia', 'Kinematic locking armature excluded',
+                                                   f'CPU {mean:g} from dynamic template DOFs only; live n/a '
+                                                   '(MJWarp normalizes by the mass-matrix trace)'))
+        elif self._inertia:
             live = solver.mjw_model.stat.meaninertia.numpy()
             values = {(mean, float(live[i % len(live)])) for i, mean in self._inertia.items()}
             for mean, original in sorted(values):

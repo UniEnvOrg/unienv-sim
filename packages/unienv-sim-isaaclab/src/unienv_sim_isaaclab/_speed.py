@@ -1,27 +1,13 @@
 """Approximate passive scalar speed caps on Newton's stock CUDA MJWarp solver."""
 
-from importlib.metadata import PackageNotFoundError, version
-
 from unienv_sim.scene.fallbacks import VELOCITY_LIMIT, fallback_choices
 
+from . import _lab_api as lab
 from ._drives import physical_speed_cap
 from ._refusals import NEWTON_SPEED_CAP, refuse
 
 DEVICE_CLAMP = "device_substep_clamp"
-# Only the original combination has been measured for actual state mutation,
-# callback ordering and stock CUDA graph replay. Native adapters are unaffected.
-VERIFIED_RUNTIME = {"isaaclab": "3.0.0", "newton": "1.6.1", "mujoco-warp": "3.12.0", "warp-lang": "1.17.0"}
-
-# Evaluation branch only; do not admit mixed stacks.
-EVALUATION_RUNTIME = {"isaaclab": "3.1.0", "newton": "1.9.0", "mujoco-warp": "4.1.0", "warp-lang": "1.20.1"}
-
-
-def _verified_runtime():
-    try:
-        return any(all(version(name) == expected for name, expected in runtime.items())
-                   for runtime in (VERIFIED_RUNTIME, EVALUATION_RUNTIME))
-    except PackageNotFoundError:
-        return False
+_verified_runtime = lab.verified_runtime
 
 
 def selection(scene, ir):
@@ -46,7 +32,7 @@ def capped(ir):
 
 
 class DeviceClamp:
-    """Install graph-safe boundary updates before Lab registers state publication."""
+    """Install graph-safe boundary updates before Lab publishes state."""
 
     def __init__(self, world, caps):
         from isaaclab_newton.physics import MJWarpSolverCfg
@@ -55,15 +41,15 @@ class DeviceClamp:
         if not _verified_runtime():
             reject(entity, next(iter(per_joint)), "device clamp is not verified for the installed Newton runtime")
         cfg = world._sim.cfg.physics.solver_cfg
-        self.manager = world._sim.physics_manager
-        if (not isinstance(cfg, MJWarpSolverCfg) or cfg.use_mujoco_cpu or cfg.update_data_interval != 1
-                or not callable(getattr(self.manager, "register_state_force_callback", None))
-                or not callable(getattr(self.manager, "register_post_step_callback", None))):
+        self.world = world
+        manager = lab.manager(world)
+        if (not isinstance(cfg, MJWarpSolverCfg) or cfg.use_mujoco_cpu or not lab.configured_interval_ok(cfg)
+                or not callable(getattr(manager, "register_state_force_callback", None))
+                or not callable(getattr(manager, "register_post_step_callback", None))):
             reject(entity, next(iter(per_joint)), "requires the CUDA MJWarp solver with synchronized state hooks")
         self.device = world.device
         self.indices = None
-        self.manager.register_state_force_callback(self.before_substep)
-        self.manager.register_post_step_callback(self.after_step)
+        lab.step_hooks(world, self.before_substep, self.after_step, binding=False)
 
     def bind(self, world, bindings):
         import numpy as np
@@ -72,7 +58,8 @@ class DeviceClamp:
         from ._speed_kernel import clamp_velocities
 
         self.kernel = clamp_velocities
-        model = self.manager.get_model()
+        lab.step_hooks(world, self.before_substep, self.after_step, binding=True)
+        model = lab.newton_model(world)
         starts = model.articulation_start.numpy()
         ends = model.articulation_end.numpy()
         dofs = model.joint_qd_start.numpy()
@@ -127,7 +114,7 @@ class DeviceClamp:
         if self.indices is not None:
             import newton
 
-            state = self.manager.get_state_0()
+            state = lab.state_0(self.world)
             self.before_substep(state)
             # Keep public body twists consistent with the clamped generalized
             # velocities, before Lab publishes any reordered state or sensors.

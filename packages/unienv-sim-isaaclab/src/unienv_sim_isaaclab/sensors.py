@@ -9,6 +9,7 @@ from unienv_sim.nodes.sensors import inverse_rotate
 from unienv_sim.state.kinematics import quaternion_product, rotate, compose_pose
 from unienv_sim.world.build_report import SENSOR_RULES
 
+from . import _lab_api as lab
 from ._binding import wxyz
 from ._drives import drive_plan
 
@@ -219,6 +220,6 @@ class NewtonJointTorque(JointTorqueNode):
         import warp as wp
 
         w = self.world
-        state = w.native.physics_manager.get_state_0()
+        state = lab.state_0(w)
         effort = wp.to_torch(self._native_view.get_attribute("mujoco.qfrc_actuator", state)[:, 0])[:, self._columns]
         return {"effort": torch.where(w._valid_contacts[:, None], effort, torch.nan)}

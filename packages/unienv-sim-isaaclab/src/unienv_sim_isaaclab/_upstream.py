@@ -1,12 +1,15 @@
 """Version-sensitive Isaac Lab / Isaac Sim APIs and native audit observations."""
 
+from . import _lab_api as lab
+
+
 def audit_newton_contacts(world):
     """Read the completed step via Lab's public, sensor-populated contact buffer."""
     import numpy as np
 
     if not world.native_element('loaded_parity_contacts'):
         return None
-    buffer = world.native.physics_manager.get_contacts()
+    buffer = lab.loaded_contacts(world)
     if buffer is None or buffer.force is None:
         return None
     count = int(buffer.rigid_contact_count.numpy()[0])
@@ -49,18 +52,18 @@ def vertex_attachment(stage, path, sim_mesh, link, indices, positions):
 
 
 def newton_proxy_config(rigid, vbd, *, cable, one_way, proxy_bodies):
-    """Isaac Lab 3.0's experimental-public authored-task coupling preset."""
-    from isaaclab_contrib.coupling import CouplerEntryCfg, CouplerProxyCfg, CouplerProxyMappingCfg
+    """Isaac Lab's experimental-public authored-task coupling preset."""
     from isaaclab_newton.physics import NewtonCollisionPipelineCfg
 
+    coupling = lab.coupling()
     entities = r"/World/envs/env_[^/]+/Entity[0-9]+"
-    proxies = [CouplerProxyMappingCfg(source="rigid", destination="soft", bodies=proxy_bodies,
+    proxies = [coupling.CouplerProxyMappingCfg(source="rigid", destination="soft", bodies=proxy_bodies,
         mode="lagged", proxy_relaxation=0. if one_way else .15, collide_interval=1,
         collision_pipeline=NewtonCollisionPipelineCfg(enable_rigid_soft_full_surface_contact=not cable),
     )] if proxy_bodies else []
-    return CouplerProxyCfg(entries=[
-        CouplerEntryCfg(name="rigid", solver_cfg=rigid, bodies=[entities]),
-        CouplerEntryCfg(name="soft", solver_cfg=vbd, all_particles=not cable, include_static_shapes=True,
+    return coupling.CouplerProxyCfg(entries=[
+        coupling.CouplerEntryCfg(name="rigid", solver_cfg=rigid, bodies=[entities]),
+        coupling.CouplerEntryCfg(name="soft", solver_cfg=vbd, all_particles=not cable, include_static_shapes=True,
                         bodies=[r"/World/envs/env_[^/]+/Deformable[0-9]+"] if cable else []),
     ], proxies=proxies, iterations=1)
 

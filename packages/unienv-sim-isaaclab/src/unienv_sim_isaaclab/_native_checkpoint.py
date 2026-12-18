@@ -9,6 +9,8 @@ from unienv_sim.world.native_checkpoint import NativeCheckpoint
 from ._newton_upstream import checkpoint_solver_arrays
 from .components import _contact_sample
 
+from . import _lab_api as lab
+
 _STATE = ('joint_q', 'joint_qd', 'body_q', 'body_qd', 'body_f', 'body_qdd', 'body_parent_f')
 _CONTROL = ('joint_f', 'joint_target_q', 'joint_target_qd', 'joint_act')
 _PARAMETERS = (
@@ -24,8 +26,8 @@ class NewtonCheckpoint(NativeCheckpoint):
 
     def __init__(self, world):
         self.world = world
-        self.manager = world.native.physics_manager
-        self.model = self.manager.get_model()
+        self.manager = lab.manager(world)
+        self.model = lab.newton_model(world)
         self.n = world.batch_size
         # The cloner copies one rigid prototype per world, with no dynamic
         # global objects. Check that before treating the model arrays as rows.
@@ -37,7 +39,7 @@ class NewtonCheckpoint(NativeCheckpoint):
         first = len(joint_types) // self.n
         free = [int(starts[i]) for i, kind in enumerate(joint_types[:first]) if kind == int(JointType.FREE)]
         self.free = world._ids_tensor([i + j for i in free for j in range(3)]).reshape(-1, 3)
-        self.solver = checkpoint_solver_arrays(self.manager, self.n)
+        self.solver = checkpoint_solver_arrays(world, self.n)
         if not self.solver:
             raise ValueError("Newton checkpoint needs the verified rigid MJWarp warm-start path")
         engines = {k: version(k) for k in ('isaaclab', 'newton', 'mujoco', 'mujoco-warp', 'warp-lang')}
@@ -57,11 +59,11 @@ class NewtonCheckpoint(NativeCheckpoint):
         return result
 
     def layout(self):
-        w, manager = self.world, self.manager
-        current, following = manager.get_state_0(), manager.get_state_1()
+        w = self.world
+        current, following = lab.state_0(w), lab.state_1(w)
         out = {'current': self._fields_of(current, _STATE),
                'next': self._fields_of(following, _STATE),
-               'control': self._fields_of(manager.get_control(), _CONTROL),
+               'control': self._fields_of(lab.control(w), _CONTROL),
                'model_parameters': {flag.name: self._fields_of(self.model, names) for flag, names in _PARAMETERS},
                'origin': w._origins,
                'controllers': w.native_controller_arrays(),
@@ -135,8 +137,7 @@ class NewtonCheckpoint(NativeCheckpoint):
 
         # Publish the change and flush any pending solver/FK work before the
         # authoritative body transforms and control buffers are copied back.
-        self.manager.invalidate_body_state(env_ids=wp.from_torch(rows.int()))
-        self.manager.forward()
+        lab.invalidate_rows(w, rows)
         write(layout, data)
         for binding in w._rigids.values():
             binding.update_targets(rows)  # the Lab actuator bridge owns pending target commands

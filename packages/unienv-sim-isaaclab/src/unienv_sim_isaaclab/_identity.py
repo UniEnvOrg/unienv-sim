@@ -5,6 +5,8 @@ import warnings
 
 from unienv_sim.state.layout import slot_entity, split_asset_key
 
+from . import _lab_api as lab
+
 
 Identity = tuple[str, str, str]
 
@@ -28,7 +30,7 @@ def mjwarp_solver(world, *, required=True):
         raise RuntimeError('Newton geom identity requires the verified Lab 3.0 / Newton 1.6.1 / MJWarp 3.12 runtime')
     from newton.solvers import SolverMuJoCo
 
-    solver = getattr(world.native.physics_manager, '_solver', None)
+    solver = lab.newton_solver(world)
     if not isinstance(solver, SolverMuJoCo) or solver.use_mujoco_cpu:
         if not required:
             return None
@@ -111,6 +113,6 @@ def geom_identity(world) -> GeomIdentity:
     """Resolve once per native build. MJWarp contact geom IDs index the template, not the batch."""
     if world._geom_identity is None:
         solver = mjwarp_solver(world)
-        model = world.native.physics_manager.get_model()
+        model = lab.newton_model(world)
         world._geom_identity = _build(world, model.shape_label, solver.mjc_geom_to_newton_shape.numpy()[0])
     return world._geom_identity

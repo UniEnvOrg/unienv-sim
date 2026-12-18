@@ -909,6 +909,10 @@ class IsaacWorld(SimWorld, Renderer):
                         self._write_binding(name, vis, {f.ROOT_POSE: bind.pose[vis]})
                 else:
                     self._write_binding(name, selected, patch)
+            if self.uses_newton and poses_changed:
+                from ._lab_api import invalidate_rays
+
+                invalidate_rays(self, rows)
             if self.uses_ovphysx and poses_changed and self._cameras and self._cameras.passes:
                 # Publish geometric edits required by an active camera pass only.
                 self._sim.forward()

@@ -6,6 +6,8 @@ from unienv_sim.assets._mujoco_friction import friction_hold_options
 from unienv_sim.plugins import get_backend
 from unienv_sim.world.native_options import check_versions, publish, schema_fields, validate
 
+from . import _lab_api as lab
+
 
 # Units are native force per unit tendon-length error; the solver may exceed
 # the bounds under load. A portable tendon does not specify this penalty gain.
@@ -151,7 +153,7 @@ def _newton_report(world, solver, num_substeps):
     assets = ((key, entry.ir) for key, entry in world._entries.items())
     explicit = world.options.get("solver", {}).get("nconmax") is not None
     source = "upstream" if solver.nconmax is None else "static"
-    return {**friction_hold_options(assets),
+    return {**friction_hold_options(assets), **lab.contact_limitations(),
             NEWTON_PIPELINE: "mujoco" if solver.use_mujoco_contacts else "newton",
             "newton_mjcf_limit_count": world._limit_count,
             NEWTON_CAPACITY: solver.nconmax,

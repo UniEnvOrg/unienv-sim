@@ -2,6 +2,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+from unienv_sim_isaaclab import _lab_api as lab
 
 
 def test_collision_identity():
@@ -61,7 +62,7 @@ def test_template_mapping(isaac_backend, isaac_world):
     assert table is geom_identity(world)
     assert table.geom_identity == (('box', 'a-b', 'a+b'),)
     mapping = mjwarp_solver(world).mjc_geom_to_newton_shape.numpy()
-    worlds = world.native.physics_manager.get_model().shape_world.numpy()
+    worlds = lab.newton_model(world).shape_world.numpy()
     for row, shapes in enumerate(mapping):
         expected = np.where(worlds[mapping[0]] < 0, mapping[0], mapping[0] + row * (worlds == 0).sum())
         np.testing.assert_array_equal(shapes, expected)

@@ -3,6 +3,7 @@ import pytest
 
 from unienv_sim import PhysicsSpec, make_world
 from unienv_sim.conformance.scenes import arm_scene, initialize
+from unienv_sim_isaaclab import _lab_api as lab
 
 
 @pytest.mark.gpu
@@ -81,7 +82,6 @@ def test_newton_disabled_sensors_conflict_before_solver_launch(kind, monkeypatch
 @pytest.mark.gpu
 @pytest.mark.newton
 def test_mjwarp_options_preserved_with_deformable(isaac_backend, isaac_world):
-    from isaaclab_contrib.coupling import CouplerProxyCfg
     from isaaclab_newton.physics import MJWarpSolverCfg, VBDSolverCfg
     from unienv_sim import ClothGrid, DeformableSpec, Pose
 
@@ -92,7 +92,7 @@ def test_mjwarp_options_preserved_with_deformable(isaac_backend, isaac_world):
     initialize(world)
     world.step()
     cfg = world.native.cfg.physics.solver_cfg
-    assert isinstance(cfg, CouplerProxyCfg)
+    assert isinstance(cfg, lab.coupling().CouplerProxyCfg)
     assert isinstance(cfg.entries[0].solver_cfg, MJWarpSolverCfg)
     assert isinstance(cfg.entries[1].solver_cfg, VBDSolverCfg)
     assert cfg.entries[0].solver_cfg.iterations == 21
@@ -218,7 +218,7 @@ def test_newton_mjwarp_geom_contact_parameters(isaac_backend, isaac_world):
     world = initialize(isaac_world(SceneSpec(.001, objects=objects), physics=isaac_backend, render=False))
     world.step()
     # Read the solver's device arrays, not the USD stage or the Newton shape model.
-    model = world.native.physics_manager._solver.mjw_model
+    model = lab.newton_solver(world).mjw_model
     priority = model.geom_priority.numpy()
     order = np.argsort(priority)
     np.testing.assert_array_equal(priority[order], [0, 1, 2])
@@ -230,7 +230,11 @@ def test_newton_mjwarp_geom_contact_parameters(isaac_backend, isaac_world):
     # A compiled MJCF zero is the MuJoCo default, not a request to change Lab's gap.
     assert model.geom_gap.numpy()[0, index] == pytest.approx(.01)
     assert model.geom_margin.numpy()[0, index] == pytest.approx(.0003)
-    assert model.geom_solmix.numpy()[0, index] == pytest.approx(.45)
+    if lab.GEOM_SOLMIX:
+        assert model.geom_solmix.numpy()[0, index] == pytest.approx(.45)
+    else:
+        assert not hasattr(model, "geom_solmix")
+        assert world.build_report()["native_options"]["physics"]["effective"]["geom_solmix"] == "unsupported"
 
 
 def test_newton_large_rigid_contact_defaults_do_not_override_explicit_budgets():

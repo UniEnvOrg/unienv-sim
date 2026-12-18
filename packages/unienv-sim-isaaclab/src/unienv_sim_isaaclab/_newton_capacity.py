@@ -4,6 +4,7 @@ from time import perf_counter
 
 from unienv_sim.world.native_options import effective_native_options, publish
 
+from . import _lab_api as lab
 from ._identity import mjwarp_solver
 from ._native_options import NEWTON_CAPACITY
 
@@ -73,7 +74,7 @@ def size_initial_contacts(world):
         if rows > njmax:
             cfg.njmax = rows
         start = perf_counter()
-        sim.physics_manager.initialize_solver()
+        lab.reinit_solver(world)
         rebuild_time = perf_counter() - start
         physics = {**physics, 'newton_contact_capacity_source': 'auto_s0', NEWTON_CAPACITY: target,
                    'solver': {**physics['solver'], 'nconmax': target, 'njmax': cfg.njmax}}

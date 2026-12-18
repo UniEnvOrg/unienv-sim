@@ -5,6 +5,7 @@ import torch
 import warp as wp
 from unienv_sim.world.contact_pairs import ContactPairs, ContactPairsReading, PairReader
 
+from . import _lab_api as lab
 from ._identity import geom_identity, mjwarp_solver
 from ._pair_kernel import Table, compact_solved, reduce_pairs
 
@@ -67,7 +68,7 @@ class NewtonPairs(PairReader):
 
         cfg = world.native.cfg.physics.solver_cfg
         if (not _verified_runtime() or world.scene.deformables or cfg.use_mujoco_cpu or not cfg.use_mujoco_contacts
-                or cfg.update_data_interval != 1):
+                or not lab.configured_interval_ok(cfg)):
             raise unsupported(WORLD_RULES, 'world.contact_pairs.unsupported', 'world/contact_pairs',
                               'contact_pairs requires the verified rigid CUDA MJWarp solver, update_data_interval=1 '
                               'and newton_contact_pipeline="mujoco"; Newton conversion can silently clamp contacts',
@@ -75,10 +76,7 @@ class NewtonPairs(PairReader):
         super().__init__(world.scene.contact_pairs, ())
         self.solver = None
         self.first = True
-        manager = world.native.physics_manager
-        if self.spec.union:
-            manager.register_state_force_callback(self.before_substep)
-        manager.register_post_step_callback(self.after_step)
+        lab.step_hooks(world, self.before_substep if self.spec.union else None, self.after_step, binding=False)
 
     def bind(self, world):
         import mujoco_warp
@@ -86,6 +84,7 @@ class NewtonPairs(PairReader):
         self.contact_force = mujoco_warp.contact_force
         self.solver_mask, self.capacity_mask, self.warning_names = _overflow_masks(mujoco_warp)
         self.solver = mjwarp_solver(world)
+        lab.step_hooks(world, self.before_substep if self.spec.union else None, self.after_step, binding=True)
         table = geom_identity(world)
         self.names = table.names
         self.width = max(1, len(self.names))
@@ -136,7 +135,7 @@ class NewtonPairs(PairReader):
         # every row's ordered insertions in the same divergent warp at small N.
         wp.launch(reduce_pairs, dim=self.n, block_dim=1, device=self.device,
                   inputs=[d.nacon, d.ncollision, d.overflow, d.nefc, d.njmax, self.solver_mask, self.capacity_mask,
-                          self.links, c.geom, c.dist, c.frame, force,
+                          lab.STICKY_OVERFLOW, self.links, c.geom, c.dist, c.frame, force,
                           self.indices, self.width, snapshot, self.history, accumulate, steps, valid])
 
     def reset(self, rows):

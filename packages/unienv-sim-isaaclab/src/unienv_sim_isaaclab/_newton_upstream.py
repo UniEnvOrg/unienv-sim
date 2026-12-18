@@ -1,7 +1,8 @@
 """Isaac Lab/Newton solver extension points for checkpoints and loaded G7."""
-from importlib.metadata import version
 
 import warp as wp
+
+from . import _lab_api as lab
 
 
 def _graft_usd(handle, retained):
@@ -68,8 +69,7 @@ def loaded_soft_equalities(world, entity):
     )
 
     sim = world.native
-    # _solver is part of NewtonManager's subclass contract (see below).
-    solver = getattr(sim.physics_manager, '_solver', None)
+    solver = lab.newton_solver(world)
     family = type(solver).__name__
     if not isinstance(solver, SolverMuJoCo):
         return {'solver': family}
@@ -112,7 +112,7 @@ def loaded_soft_equalities(world, entity):
     if not sim.get_physics_step_count():
         # SolverMuJoCo.step fills mjw_model.opt.timestep from this public
         # manager clock only on integration, after the equality probe starts.
-        packet['initial_solver_dt'] = sim.physics_manager.get_solver_dt()
+        packet['initial_solver_dt'] = lab.solver_dt(world)
     if handle.composition and not handle.supplied and needs_graft_proof(handle._asset):
         try:
             packet['graft_usd'] = _graft_usd(handle, world._composed_usd.get(id(handle)))
@@ -124,20 +124,17 @@ def loaded_soft_equalities(world, entity):
     return packet
 
 
-def checkpoint_solver_arrays(manager, rows):
+def checkpoint_solver_arrays(world, rows):
     """Persistent MJWarp arrays for the verified rigid, per-step sync path."""
-    if tuple(version(package) for package in ("isaaclab", "newton", "mujoco-warp")) not in (
-        ("3.0.0", "1.6.1", "3.12.0"), ("3.1.0", "1.9.0", "4.1.0"),
-    ):
+    if not lab.verified_runtime(checkpoint=True):
         return {}
     from newton.solvers import SolverMuJoCo
 
-    # NewtonManager documents _solver as its subclass contract in _build_solver
-    # and initialize_solver. SolverMuJoCo exposes mjw_data; do not traverse its
+    # SolverMuJoCo exposes mjw_data; do not traverse its
     # private collision pipeline or try to pack shared ragged contact storage.
-    solver = getattr(manager, "_solver", None)
+    solver = lab.newton_solver(world)
     if (not isinstance(solver, SolverMuJoCo) or solver.use_mujoco_cpu
-            or solver.enable_sleeping or solver.update_data_interval != 1):
+            or solver.enable_sleeping or lab.solver_interval(solver) != 1):
         return {}
     data = solver.mjw_data
     if data is None or data.nworld != rows:

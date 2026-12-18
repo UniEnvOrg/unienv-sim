@@ -1,4 +1,4 @@
-"""The Isaac Lab 3.0 Newton solver needs both MuJoCo 3.12 APIs."""
+"""Newton solver pins and the Lab 3.0 MuJoCo guard."""
 import pytest
 
 from unienv_sim import SceneSpec
@@ -6,13 +6,18 @@ from unienv_sim.errors import UnienvSimError
 from unienv_sim.plugins.upstream import satisfies
 from unienv_sim_isaaclab import _runtime
 from unienv_sim_isaaclab.spec import NEWTON
+from unienv_sim_isaaclab import _lab_api as lab
 
 
 def test_newton_solver_versions():
     versions = NEWTON.verified_with
-    for name, pin in (("isaaclab", "3.0.0"), ("newton", "1.6.1"), ("warp-lang", "1.17.0")):
+    for name in ("isaaclab", "newton", "warp-lang"):
+        pin = lab.RUNTIME[name]
         assert versions[name] == f"=={pin}"
     for name in ("mujoco", "mujoco-warp"):
+        if lab.LAB31:
+            assert versions[name] == "==4.1.0"
+            continue
         assert satisfies("3.12.0", versions[name])
         assert satisfies("3.12.1", versions[name])
         assert not satisfies("3.11.0", versions[name])
