@@ -22,7 +22,16 @@ from unienv_sim.assets import (
     PBRMaterial,
 )
 from unienv_sim_assets.layout import WALLS, decode_layout, pin_layout
-from unienv_sim_collection.embodiments import UR5E_STAND, XARM7_STAND, ur5e_workstation, xarm7_workstation
+from unienv_sim_collection.embodiments import (
+    GEN3_STAND,
+    IIWA14_STAND,
+    UR5E_STAND,
+    XARM7_STAND,
+    gen3_workstation,
+    iiwa14_workstation,
+    ur5e_workstation,
+    xarm7_workstation,
+)
 from unienv_sim_collection.scenes import build_room
 from unienv_sim_collection.scenes.shell import shell_boxes, tiled_box
 from unienv_sim_procgen import PROGRAMS, RoomCatalog, room
@@ -1136,7 +1145,12 @@ def test_single_station_hash_compatibility():
 @pytest.mark.parametrize('kind', ['kitchen', 'office'])
 @pytest.mark.parametrize(
     'factory,stand,setback,radius',
-    [(ur5e_workstation, UR5E_STAND, 0.320, 0.076), (xarm7_workstation, XARM7_STAND, 0.220, 0.095)],
+    [
+        (ur5e_workstation, UR5E_STAND, 0.320, 0.076),
+        (xarm7_workstation, XARM7_STAND, 0.220, 0.095),
+        (gen3_workstation, GEN3_STAND, 0.220, 0.055),
+        (iiwa14_workstation, IIWA14_STAND, 0.245, 0.151),
+    ],
 )
 def test_bare_arm_station(station_catalog, kind, factory, stand, setback, radius):
     from dataclasses import asdict
@@ -1148,6 +1162,8 @@ def test_bare_arm_station(station_catalog, kind, factory, stand, setback, radius
     spec = factory(table_probability=0)
     assert WorkstationSpec.from_dict(json.loads(canonical(asdict(spec)))) == spec
     assert spec.setback == setback and spec.base_z_range == spec.surface_height == stand['height_range']
+    half_width = 0.423 if factory is gen3_workstation else 0.25
+    assert spec.swept[0].y == (-half_width, half_width)
     assert spec.min_free == (0.95, 0.55) and len(spec.footprint) == 64
     np.testing.assert_allclose(np.linalg.norm(spec.footprint, axis=1), 0.2)
     assert [v.clip_wall for v in spec.swept] == [False, True, True, False]
@@ -1169,8 +1185,16 @@ def test_bare_arm_station(station_catalog, kind, factory, stand, setback, radius
 
 
 @pytest.mark.parametrize('kind', ['kitchen', 'office'])
-@pytest.mark.parametrize('factory,stand', [(ur5e_workstation, UR5E_STAND), (xarm7_workstation, XARM7_STAND)])
-def test_dual_arm_station(station_catalog, kind, factory, stand):
+@pytest.mark.parametrize(
+    'factory,stand,half,setback,angle,below_xmax',
+    [
+        (ur5e_workstation, UR5E_STAND, 0.250, 0.395, 0, 0.250),
+        (xarm7_workstation, XARM7_STAND, 0.225, 0.220, 20, 0.250),
+        (gen3_workstation, GEN3_STAND, 0.300, 0.295, 10, 0.416),
+        (iiwa14_workstation, IIWA14_STAND, 0.350, 0.220, 0, 0.512),
+    ],
+)
+def test_dual_arm_station(station_catalog, kind, factory, stand, half, setback, angle, below_xmax):
     from dataclasses import asdict
 
     from unienv_sim.assets.importers.primitives import compose_pose, inverse
@@ -1192,13 +1216,13 @@ def test_dual_arm_station(station_catalog, kind, factory, stand):
     assert WorkstationSpec.from_dict(json.loads(canonical(asdict(spec)))) == spec
     left, right = spec.mounts
     assert (left.name, right.name) == ('left', 'right')
-    half, setback, angle = (0.25, 0.395, 0) if factory is ur5e_workstation else (0.225, 0.220, 20)
     assert spec.setback == setback
     assert left.xy == (0, half) and right.xy == (0, -half)
     assert left.yaw == -right.yaw == pytest.approx(-np.deg2rad(angle))
     assert len(spec.footprint) >= 64
     x, y = np.asarray(spec.footprint).T
     np.testing.assert_allclose(np.hypot(x, abs(y) - half), 0.2)
+    assert spec.swept[0].x == (-0.25, below_xmax)
     assert spec.swept[0].y == (-half - 0.25, half + 0.25)
     assert spec.approach.y == (-half - 0.6, half + 0.6)
     program = replace(PROGRAMS[kind], furniture=(), scatter=(), floors=('interior_tiles',), workstation=spec)
@@ -1481,7 +1505,7 @@ def test_random_station_and_legacy_hash(station_catalog):
     for key in ('table_probability', 'table_size_range', 'table_height_range'):
         del old[key]
     assert WorkstationSpec.from_dict(old) == legacy
-    for factory in (marvin_ccs_696_workstation, ur5e_workstation, xarm7_workstation):
+    for factory in (marvin_ccs_696_workstation, ur5e_workstation, xarm7_workstation, gen3_workstation, iiwa14_workstation):
         spec = factory()
         assert spec.table_probability == 0.25
         assert spec.table_size_range == ((1.0, 1.8), (0.6, 0.9))

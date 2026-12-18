@@ -30,7 +30,8 @@ from ._profiles import (
 __all__ = ["ARMS", "EEFS", "ArmControl", "DigitLinks", "EefControl", "Embodiment", "EmbodimentHandle",
            "GripperActionNode", "GripperProfile", "HandLinks", "HandProfile", "assemble", "fr3", "hand_links",
            "marvin_ccs_696", "marvin_ccs_696_command_latency", "marvin_ccs_696_workstation",
-           "UR5E_STAND", "XARM7_STAND", "ur5e_workstation", "xarm7_workstation"]
+           "GEN3_STAND", "IIWA14_STAND", "UR5E_STAND", "XARM7_STAND",
+           "gen3_workstation", "iiwa14_workstation", "ur5e_workstation", "xarm7_workstation"]
 
 
 def _load(ref):
@@ -495,15 +496,17 @@ def marvin_ccs_696_workstation(*, surface_kinds=("counter", "desk", "dining_tabl
 
 
 # The mounting plane of each bare arm is its base datum (no Marvin plate).
+GEN3_STAND = dict(column_radius=.055, mount_offset=0., height_range=(.65, 1.02))
+IIWA14_STAND = dict(column_radius=.151, mount_offset=0., height_range=(.65, 1.02))
 UR5E_STAND = dict(column_radius=.076, mount_offset=0., height_range=(.65, 1.02))
 XARM7_STAND = dict(column_radius=.095, mount_offset=0., height_range=(.65, 1.02))
 
 
 def _arm_workstation(setback, *, work, arms, upper, zmax, table_options,
-                     separation=0., inward_yaw=0., park=(None, None)):
+                     below=None, separation=0., inward_yaw=0., park=(None, None)):
     """Bare arm mounted level with the worktop. Sweep bounds in base coordinates.
 
-    First valid IK solution per 25 mm cell at surface +100 mm, flange within
+    One valid IK solution per 25 mm cell at surface +100 mm, flange within
     60 degrees of downward and 10 mm of target. Include home and five joint
     interpolation samples per solution. For a pair, also include both parks
     and the paths there from home. Bounds use link origins and collision
@@ -533,7 +536,7 @@ def _arm_workstation(setback, *, work, arms, upper, zmax, table_options,
         footprint=footprint, mounts=mounts,
         setback=setback, lateral=0.,
         swept=(
-            layer((-.250, .250, half + .250), (("floor", 0.), ("base", 0.))),
+            layer(below or (-.250, .250, half + .250), (("floor", 0.), ("base", 0.))),
             layer(work, (("surface", -.100), ("base", .090)), clip=True),
             layer(arms, (("base", -.010), ("base", .350)), clip=True),
             layer(upper, (("base", .250), ("base", zmax))),
@@ -609,6 +612,76 @@ def xarm7_workstation(dual=False, *, table_probability=.25, table_size_range=_TA
         )
     return _arm_workstation(.220, work=(-.148, .667, .458), arms=(-.210, .843, .791),
                             upper=(-.525, .839, .791), zmax=.942,
+                            table_options=table_options)
+
+
+def gen3_workstation(dual=False, *, table_probability=.25, table_size_range=_TABLE_SIZE_RANGE,
+                      table_height_range=_TABLE_HEIGHT_RANGE):
+    """Kinova Gen3 7-DoF bare arm, 834/836 cells in the flange IK sweep.
+
+    Use ``workstation_stand(world, ws, name="stand", **GEN3_STAND)`` and mount
+    the robot at ``ws.base.pose``. Pass table_probability=0 for furniture first
+    and a fixed fallback instead of sampled tables. The single-arm below layer
+    extends to ±0.423 m in Y to include a low elbow behind the table edge.
+
+    With ``dual=True`` mount one arm per ``ws.mounts`` entry at its ``pose``:
+    0.600 m separation, 0.295 m setback, 10° inward yaw. Each reaches 705/836
+    cells; overlap 574/836, union 836/836. The below layer reaches X=0.416 m.
+    Before a single-arm reach, move the idle arm from home to its ``park_q``
+    (controller order, radians). The collision hulls are not mirror symmetric,
+    so the parks were optimized independently. Sampled reaches clear the other
+    arm by at least 16 mm at home and 83 mm at park. Check actual paths.
+    """
+    table_options = _table_options(table_probability, table_size_range, table_height_range,
+                                   GEN3_STAND["height_range"], 0.)
+    if dual:
+        from math import radians
+
+        return _arm_workstation(
+            .295, separation=.600, inward_yaw=radians(10), below=(-.250, .416, .550),
+            work=(-.110, .519, .476), arms=(-.177, .953, .940), upper=(-.357, .921, 1.141),
+            zmax=1.249, table_options=table_options,
+            park=((-1.603014, 0.286070, 3.141634, -2.268742, 0.000113, 0.960054, 1.570811),
+                  (-0.857129, -0.533646, 2.965136, -1.863142, -0.032878, 0.925888, 1.567471)),
+        )
+    return _arm_workstation(.220, below=(-.250, .250, .423), work=(-.105, .456, .492),
+                            arms=(-.198, .902, .644), upper=(-.471, .893, .926), zmax=1.247,
+                            table_options=table_options)
+
+
+def iiwa14_workstation(dual=False, *, table_probability=.25, table_size_range=_TABLE_SIZE_RANGE,
+                        table_height_range=_TABLE_HEIGHT_RANGE):
+    """KUKA iiwa 14 bare arm, 836/836 cells in the flange IK sweep.
+
+    Use ``workstation_stand(world, ws, name="stand", **IIWA14_STAND)`` and mount
+    the robot at ``ws.base.pose``. Pass table_probability=0 for furniture first
+    and a fixed fallback instead of sampled tables.
+
+    With ``dual=True`` mount one arm per ``ws.mounts`` entry at its ``pose``:
+    0.700 m separation, 0.220 m setback, 0° inward yaw. Each reaches 747/836
+    cells; overlap 658/836, union 836/836. The below layer reaches X=0.512 m.
+    One cell per arm needed a fallback IK solution. The endpoint clears the
+    table, but straight interpolation from home reaches a signed gap of
+    -28.32 mm to the table enlarged by 10 mm (-18.32 mm to the actual table).
+    The opposite arm clears that cell in both cases. Check paths at runtime.
+
+    Before a single-arm reach, move the idle arm from home to its ``park_q``
+    (controller order, radians). Mirroring the left park would enter the free
+    work area, so the parks were optimized independently. Sampled reaches clear
+    the other arm by at least 19 mm at home and 30 mm at park.
+    """
+    table_options = _table_options(table_probability, table_size_range, table_height_range,
+                                   IIWA14_STAND["height_range"], 0.)
+    if dual:
+        return _arm_workstation(
+            .220, separation=.700, below=(-.250, .512, .600), work=(-.210, .879, .880),
+            arms=(-.242, .915, .988), upper=(-.345, .909, .988), zmax=.944,
+            table_options=table_options,
+            park=((0.836065, 0.913590, 0.054134, -1.564629, 0.001816, -0.000070, 0.000230),
+                  (-0.670901, 0.278032, -0.258693, -1.531056, -0.000030, -0.000030, -0.000030)),
+        )
+    return _arm_workstation(.245, work=(-.210, .201, .201), arms=(-.210, .894, .559),
+                            upper=(-.166, .862, .525), zmax=.782,
                             table_options=table_options)
 
 
