@@ -719,10 +719,16 @@ def _static_articulation_planes(stage, base, ir, links, prims):
         dest.SetCustomDataByKey('unienvSimStaticOwner', str(owner.GetPath()))
 
 
+def _is_collider(prim):
+    # SimReady also applies CollisionAPI to render meshes, explicitly disabled.
+    return (prim.HasAPI(UsdPhysics.CollisionAPI)
+            and UsdPhysics.CollisionAPI(prim).GetCollisionEnabledAttr().Get() is not False)
+
+
 def _hide_physics_visuals(prims):
     # Trust the render role for visuals, never duplicate physics-source visuals.
     for p in prims:
-        if p.IsA(UsdGeom.Gprim) and not p.HasAPI(UsdPhysics.CollisionAPI):
+        if p.IsA(UsdGeom.Gprim) and not _is_collider(p):
             UsdGeom.Imageable(p).MakeInvisible()
 
 
@@ -903,7 +909,7 @@ def _link_visuals(body):
     prims = iter(Usd.PrimRange(body, Usd.TraverseInstanceProxies()))
     for prim in prims:
         if prim != body and (prim.GetCustomDataByKey("unienvSimLink") or prim.HasAPI(UsdPhysics.RigidBodyAPI)
-                             or prim.HasAPI(UsdPhysics.CollisionAPI)):
+                             or _is_collider(prim)):
             prims.PruneChildren()
             continue
         image = UsdGeom.Imageable(prim)

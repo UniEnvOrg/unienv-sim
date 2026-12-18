@@ -84,6 +84,30 @@ def test_nested_mesh_subset_binding(visual_stage):
     assert UsdShade.MaterialBindingAPI(part).ComputeBoundMaterial()[0]
 
 
+@pytest.mark.parametrize('api,enabled,collider', [
+    (False, None, False), (True, False, False), (True, True, True), (True, None, True),
+])
+def test_collision_api_visual_role(visual_stage, api, enabled, collider):
+    from pxr import UsdGeom, UsdPhysics
+    from unienv_sim_isaaclab._usd import _hide_physics_visuals, _is_collider
+
+    src, dst, labels, attach = visual_stage
+    mesh = UsdGeom.Mesh.Define(src, '/Asset/body/shape').GetPrim()
+    if api:
+        collision = UsdPhysics.CollisionAPI.Apply(mesh)
+        if enabled is not None:
+            collision.CreateCollisionEnabledAttr(enabled)
+    assert _is_collider(mesh) is collider
+    attach()
+    assert labels == ([] if collider else [('/Render/Visual_0', 'body', 'shape')])
+    # Hide the physics copy only. Check the composed value through a reference.
+    physics = dst.DefinePrim('/Physics')
+    physics.GetReferences().AddReference(src.GetRootLayer().identifier, mesh.GetPath())
+    _hide_physics_visuals([physics])
+    assert (UsdGeom.Imageable(physics).ComputeVisibility() == UsdGeom.Tokens.invisible) is not collider
+    assert _is_collider(physics) is collider
+
+
 def test_skip_nonvisual_branches(visual_stage):
     from pxr import UsdGeom, UsdPhysics
 
@@ -106,7 +130,7 @@ def test_skip_nonvisual_branches(visual_stage):
         elif name == 'hidden':
             parent.MakeInvisible()
     collider = UsdGeom.Cube.Define(src, '/Asset/body/collider')
-    UsdPhysics.CollisionAPI.Apply(collider.GetPrim()).CreateCollisionEnabledAttr(False)
+    UsdPhysics.CollisionAPI.Apply(collider.GetPrim()).CreateCollisionEnabledAttr(True)
     attach()
     assert labels == [('/Render/Visual_8/mesh', 'body', 'box')]
     assert len(dst.GetPrimAtPath('/Render').GetChildren()) == 1
