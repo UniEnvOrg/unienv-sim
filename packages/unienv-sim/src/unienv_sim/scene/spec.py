@@ -548,6 +548,19 @@ class RenderSpec:
     backends: Mapping[str, Mapping[str, Any]] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class ContactPairsSpec:
+    """Opt in to solved geom pairs, with a per-environment canonical pair budget."""
+    capacity: int = 512
+    union: bool = True
+
+    def __post_init__(self):
+        if type(self.capacity) is not int or self.capacity <= 0:
+            raise ValueError('contact_pairs.capacity must be a positive integer')
+        if type(self.union) is not bool:
+            raise ValueError('contact_pairs.union must be a boolean')
+
+
 @dataclass
 class SceneSpec:
     """Everything in the world, independent of the simulator."""
@@ -572,6 +585,7 @@ class SceneSpec:
     #: Portable export quality (also used for generated backend assets).
     visual_quality: Quality = "lossless"
     collision_quality: Quality = "lossless"
+    contact_pairs: Optional[ContactPairsSpec] = None
 
     def __post_init__(self):
         from .fallbacks import normalize_fallback_policy

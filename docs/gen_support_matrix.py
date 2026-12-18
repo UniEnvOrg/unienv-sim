@@ -73,6 +73,7 @@ PHYSICS_ROWS = {
     "particles": "Particles",
     "body_properties_per_env": "Per-env body properties",
     "contact_partner_filter": "Contact partner filtering (ordinary rigid entities)",
+    "contact_pairs": "Solved geom pairs (local; Newton: rigid CUDA MJWarp contacts)",
     "derived_sensors": "Derived sensor nodes",
 }
 RENDER_ROWS = {

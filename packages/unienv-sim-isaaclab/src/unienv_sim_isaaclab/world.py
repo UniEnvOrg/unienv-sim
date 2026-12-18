@@ -170,6 +170,7 @@ class IsaacWorld(SimWorld, Renderer):
         return mask.nonzero().flatten()
 
     def _drop(self):
+        self._pair_reader = None
         self._native_visual_plans = {}
         self._native_visual_proofs = {}
         self._built_visual_assets = {}
@@ -660,6 +661,10 @@ class IsaacWorld(SimWorld, Renderer):
                     reject(name, next(iter(limits)), "no allowed fallback for this asset")
             if caps:
                 self._speed_clamp = DeviceClamp(self, caps)
+            if self.scene.contact_pairs is not None:
+                from ._contact_pairs import NewtonPairs
+
+                self._pair_reader = NewtonPairs(self)
         try:
             self._sim.reset()
         except RuntimeError as exc:
@@ -768,6 +773,8 @@ class IsaacWorld(SimWorld, Renderer):
             _native_options.publish_contact_coverage(self, contact_floor_results)
         if self._speed_clamp is not None:
             self._speed_clamp.bind(self, self._rigids)
+        if self._pair_reader is not None:
+            self._pair_reader.bind(self)
         for slot in self.scene.slots:
             split = slot.name in self.split_slots
             space = spaces[slot.name] = schema(None if split else self.asset_ir(slot.name))
@@ -859,6 +866,8 @@ class IsaacWorld(SimWorld, Renderer):
                 self._valid_contacts.fill_(False)
             else:
                 self._valid_contacts.index_fill_(0, rows, False)
+            if self._pair_reader is not None:
+                self._pair_reader.invalidate(rows)
             for name, choice in changes.items():
                 self._choices[name][rows] = choice
             poses_changed = False
@@ -989,6 +998,8 @@ class IsaacWorld(SimWorld, Renderer):
             self._cameras.reset()
         self._checkpoint_contact_rows[rows] = False
         self._valid_contacts[rows] = False
+        if self._pair_reader is not None:
+            self._pair_reader.invalidate(rows)
         self._cache = None
 
     def bind_joint_force_reader(self, entity, names, quantity):
@@ -1131,6 +1142,8 @@ class NewtonWorld(IsaacWorld):
 
     def write_native_state(self, native, mask=None):
         self._checkpoint().restore(native, self._rows(mask), mask)
+        if self._pair_reader is not None:
+            self._pair_reader.invalidate(self._rows(mask))
 
     spec = NEWTON
 

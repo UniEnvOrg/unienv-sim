@@ -188,6 +188,9 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             base = entity_state_space(part.ir, self.batch_size, backend=self.backend, dtype=self.backend.float32,
                                       body_pose=True)
             part.values = {key: np.zeros(base[key].shape, base[key].dtype) for key in base.keys()}
+        from ._contact_pairs import CpuPairs
+
+        self._pair_reader = CpuPairs(self) if self.scene.contact_pairs is not None else None
         self._speed_clamp = bind_velocity_clamp(self, m, self._requested_speed)
         sample = self.sampled_scene()
         self._choices = {name: sample.values[name]["choice"].copy().astype(np.int32) for name in self._slots}
@@ -488,6 +491,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._sim.set_const(ids[constants])
         self._sim.set_integration_state(ids, payload["integration"])
         self._dirty[ids] = True
+        if self._pair_reader is not None:
+            self._pair_reader.invalidate(ids)
         self._contact_valid[ids] = payload["contact_valid"]
         if self._checkpoint_ragged_contacts:
             self._contacts[ids] = payload["contact_force"]
@@ -628,6 +633,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._dirty[ids] = True
         self._native_sensor_rows[ids] = False
         self._contact_valid[ids] = False
+        if self._pair_reader is not None:
+            self._pair_reader.invalidate(ids)
         self._cached = None
 
     def _write_dense(self, rows, patches):
@@ -671,6 +678,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._dirty[rows] = True
         self._native_sensor_rows[rows] = False
         self._contact_valid[rows] = False
+        if self._pair_reader is not None:
+            self._pair_reader.invalidate(rows)
         self._cached = None
 
     def bind_deformable_attachments(self, mask=None):
@@ -781,6 +790,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._sim.reset(ids)
         self._native_sensor_rows[ids] = False
         self._contact_valid[ids] = False
+        if self._pair_reader is not None:
+            self._pair_reader.invalidate(ids)
         self._cached = None
 
     def sensor_field(self, key: str) -> np.ndarray:
@@ -814,21 +825,27 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         if clamp is not None:
             require_callback_free(clamp.request, 'step capped world')
         self._native_sensor_rows.fill(False)
-        if any(self._parked):
+        pairs = self._pair_reader
+        if any(self._parked) or (pairs is not None and pairs.spec.union):
             # Parked parts are independent collision-free subtrees. Put them
             # back into their frozen state after each solver substep.
             for _ in range(self._substeps):
                 if clamp is None:
-                    self._sim.step(1, contacts=self._body_contacts)
+                    self._sim.step(1, contacts=self._body_contacts or pairs is not None)
                 else:
                     self._sim.step_clamped(1, clamp)
+                if pairs is not None:
+                    pairs.accumulate(self)
                 for row, parts in enumerate(self._parked):
                     for p in parts:
                         self._write_part(p, row, {}, park=True)
-        elif clamp is not None:
-            self._sim.step_clamped(self._substeps, clamp)
         else:
-            self._sim.step(self._substeps, contacts=self._body_contacts)
+            if clamp is not None:
+                self._sim.step_clamped(self._substeps, clamp)
+            else:
+                self._sim.step(self._substeps, contacts=self._body_contacts or pairs is not None)
+            if pairs is not None:
+                pairs.accumulate(self)
         if self._body_contacts:
             self._contact_valid.fill(True)
             self._contact_dirty.fill(True)

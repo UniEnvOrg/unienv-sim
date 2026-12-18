@@ -62,6 +62,8 @@ class PhysicsCapabilities:
     deformable_fixed_attachment_motion: Optional[FrozenSet[str]] = None
     deformable_self_collision: FrozenSet[str] = frozenset()
     deformable_one_way: FrozenSet[str] = frozenset()
+    #: Local solved collision geom pair snapshots and substep unions.
+    contact_pairs: bool = field(default=False, kw_only=True)
     #: Whether Contact can filter forces between distinct ordinary rigid entities (not slots or slot choices).
     contact_partner_filter: bool = field(default=False, kw_only=True)
     #: Runtime body-property edits may differ per environment.

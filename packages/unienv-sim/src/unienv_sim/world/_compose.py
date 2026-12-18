@@ -67,6 +67,14 @@ def _select_scene_physics_spec(spec, physics, options):
 
 def _physics_checks(scene, spec, num_envs, device):
     caps = spec.physics.capabilities
+    if scene.contact_pairs is not None:
+        from ..scene.spec import ContactPairsSpec
+
+        if not isinstance(scene.contact_pairs, ContactPairsSpec):
+            raise TypeError('SceneSpec.contact_pairs must be ContactPairsSpec or None')
+        if not caps.contact_pairs:
+            _refuse(WORLD_RULES, "world.contact_pairs.unsupported", "world/contact_pairs",
+                    f"Backend {spec.name!r} does not support contact_pairs", consumer=f"{spec.name}:physics", role="physics")
     if num_envs > 1 and caps.parallel_envs == "single":
         _refuse(WORLD_RULES, "world.batch.unsupported", "world/environments",
                 f"Backend {spec.name!r} supports only one environment", consumer=f"{spec.name}:physics", role="physics")
@@ -490,6 +498,9 @@ def _compose_validated(scene, *, spec, discovered, placement, num_envs, device, 
         raise ValueError(f"render_options names unknown renderer backends: {sorted(unknown)}")
     render = _resolve_lighting(scene, placement.default_render, specs, caps, routes, discovered, num_envs, render_options)
     hosts = _resolve_hosts(placement, spec, render)
+    if simulate and scene.contact_pairs is not None and hosts.physics is not None:
+        _refuse(WORLD_RULES, "world.contact_pairs.unsupported", "world/contact_pairs",
+                "contact_pairs requires local physics", consumer=f"{spec.name}:physics", role="physics")
     scene, options = _plan_options(scene, spec, render, options, hosts)
     authored = scene
     scene, assets = _plan_assets(scene, spec, render, hosts, device, ledger, simulate=simulate)

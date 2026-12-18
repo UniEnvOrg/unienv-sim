@@ -27,6 +27,8 @@ if _TYPE_CHECKING:
     from .remote import HostConfig
     from .scene import *  # noqa: F401,F403
     from .world import (
+        ContactPairs,
+        ContactPairsReading,
         EntityIndex,
         Graphics,
         IndexMaps,
@@ -46,7 +48,7 @@ _exports = {
         ".scene": """Dist Fixed Uniform Normal Choice Value ResampleOn PlanarPose Pose AssetSource RobotSpec ObjectSpec
             ObjectSlot DeformableRepresentation ParticleKind Rod ClothGrid VolumeGrid ParticleBlock
             DeformableSource DeformableMaterial Attachment DeformableSpec CameraOutput SegmentationLevel
-            Intrinsics Distortion CameraSpec Light DistantLight PointLight SpotLight RectLight DiskLight AnyLight Gradient
+            Intrinsics Distortion ContactPairsSpec CameraSpec Light DistantLight PointLight SpotLight RectLight DiskLight AnyLight Gradient
             Background DomeLight Lighting SplatSpec Backdrop SplatBackdrop MeshBackdrop HDRIBackdrop PhysicsSpec
             RenderSpec SceneSpec SceneSample SceneSampler Alternative Alternatives FallbackItem Selection
             SelectionError as_alternatives choose check_override_keys register_intrinsics_preset NativeElement
@@ -54,7 +56,7 @@ _exports = {
         ".errors": "IKUnavailableError NativeStateMismatch UnienvSimError UnsupportedError",
         ".scene.parity": "ParityCategory ParityRefusal ParityRule ParityRules",
         ".world": """SimWorld Renderer RenderPipeline PhysicsCapabilities RenderCapabilities Graphics
-            LightingCapabilities EntityIndex IndexMaps make_world make_env""",
+            LightingCapabilities ContactPairs ContactPairsReading EntityIndex IndexMaps make_world make_env""",
         ".assets": "Asset AssetHandle Assets AssetIR AssetSelection AssetError Diagnostic MeshImport RestGeometry rest_geometry",
         ".remote": "HostConfig",
         ".nodes.native": "HostNode NativeNode NodeVariants",
