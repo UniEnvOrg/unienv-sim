@@ -106,7 +106,7 @@ def test_native_overflow(isaac_backend, isaac_world):
     w = _build(isaac_world, isaac_backend, 6, newton_contact_capacity=2, union=False, height=.2)
     w.write_state({f"box{i}": {"root_pose": [[.2 * i, 0, .0899, 1, 0, 0, 0]] * 2} for i in range(6)})
     w.step()
-    with pytest.warns(RuntimeWarning, match='newton_contact_capacity'):
+    with pytest.warns(RuntimeWarning, match='newton_contact_capacity from 2 to 4'):
         r = w.contact_pairs()
     assert host(r.native_overflow).all()
     assert r.union is r.union_steps is None
@@ -216,3 +216,32 @@ def test_native_flags(isaac_backend, isaac_world, caplog):
         assert host(w.contact_pairs().native_overflow).tolist() == [True, False]
         inject(flags, nacon=4)
         assert host(w.contact_pairs().native_overflow).all()
+
+
+@pytest.mark.parametrize('adapter', [True, False])
+def test_first_step_capacity(isaac_backend, isaac_world, caplog, adapter):
+    options = {'solver': {'njmax': 20, 'cone': 'pyramidal', 'enable_multiccd': True}}
+    if adapter:
+        options['newton_contact_capacity'] = 5
+    else:
+        options['solver']['nconmax'] = 5
+    w = _build(isaac_world, isaac_backend, **options)
+
+    def report():
+        return w.build_report()['native_options']['physics']['effective']
+
+    assert report()['newton_contact_first_step_peak'] is None
+    assert report()['newton_constraint_first_step_peak'] is None
+    w.step()
+    first = report()
+    assert first['newton_contact_capacity_source'] == 'explicit'
+    assert first['newton_contact_capacity'] == 5
+    assert first['newton_contact_first_step_peak'] == 4
+    assert first['newton_constraint_first_step_peak'] == 16
+    w.reset()
+    w.step()
+    w.write_state({'box0': {'root_pose': [[0, 0, 1, 1, 0, 0, 0]] * 2}})
+    w.step()
+    assert report() == first
+    message, = [m for m in caplog.messages if 'first step used' in m]
+    assert 'newton_contact_capacity=16' in message and 'solver.njmax=64' in message

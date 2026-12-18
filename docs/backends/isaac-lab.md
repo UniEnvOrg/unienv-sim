@@ -312,11 +312,26 @@ manual sizing (set `solver.enable_multiccd` explicitly if needed). For
 automatic Newton sizing or this override, `solver.njmax` defaults to four
 rows per contact plus 300 for other constraints. Explicit native budgets
 are respected; conflicting adapter and solver settings raise `ValueError`.
-Setting only low-level
-`solver.use_mujoco_contacts=False` retains native sizing. Check both adapter
-keys in `world.build_report()["native_options"]["physics"]["effective"]`
-(`None` means upstream sizing). Treat an “exceeded MJWarp limit” message
-as a failed run even if stepping continues; increase the capacity and retry.
+Setting only low-level `solver.use_mujoco_contacts=False` retains native sizing.
+
+Check `world.build_report()["native_options"]["physics"]["effective"]`:
+
+- On the verified rigid MJWarp runtime, `newton_contact_capacity` is the
+  live contact allocation per world (the pool is shared across environments).
+  `newton_contact_capacity_source` is `explicit` if either capacity knob was
+  supplied, otherwise `static`, including upstream defaults. The nested
+  `solver.nconmax` remains the requested configuration, possibly `None`.
+- `newton_contact_first_step_peak` and `newton_constraint_first_step_peak`
+  are `None` until the first `world.step()` after build. A one-time device
+  read then records the maximum stored contacts and constraint rows across
+  worlds at that step's last substep. These are native counts, not distinct
+  geom pairs. The check runs even without contact-pair readback and logs one
+  warning if either peak exceeds half its budget. A reset does not repeat it.
+  Outside the verified rigid MJWarp path these peaks stay `None`.
+
+This diagnostic does not resize the solver or predict later peaks. Treat an
+“exceeded MJWarp limit” message as a failed run even if stepping continues;
+increase the indicated capacity and retry.
 
 ## Newton: CPU MuJoCo queries and previews
 
