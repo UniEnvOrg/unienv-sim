@@ -18,8 +18,13 @@ FINISHES = {
     'granite': ('ceramic_tile', .41, (33, 32, 31), .16, 181),
     'woven_linen': ('fabric', .256, (237, 235, 229), .81, 412),
     'wood_end_grain': ('hardwood', .24, (215, 183, 142), .43, 815),
-    'quartz': ('ceramic_tile', 1.35, (228, 225, 216), .25, 919),
+    'quartz': ('ceramic_tile', 1.35, (228, 225, 216), .16, 919),
 }
+
+
+# A polished surface can have veins or grains without relief. Maintain a
+# neutral tangent-space normal on stone and light stippling on laminate.
+_RELIEF = {'quartz': 0., 'granite': 0., 'white_laminate': .25}
 
 
 def maps(name, pixels, color, roughness, seed):
@@ -57,7 +62,6 @@ def maps(name, pixels, color, roughness, seed):
     elif name == 'granite':
         grains = .86 * flecks + .45 * fine
         variation = 1.6 * grains + 31 * (grains > 2.48) + 17 * (fine > 2.8)
-        relief *= .21
         gloss_detail *= .45
     elif name == 'woven_linen':
         # A coarse 2 mm plain weave: alternating warp and weft at each crossing.
@@ -84,12 +88,15 @@ def maps(name, pixels, color, roughness, seed):
     elif name == 'quartz':
         u = x + y + .049 * noise(29) + .012 * noise(6) + .003 * flecks
         veins = np.sin(2 * np.pi * u)
+        gloss_detail *= .45
         variation -= 21 * np.exp(-np.abs(veins) * 17) + 4 * clouds + 24 * (fine > 2.44)
     elif name == 'linoleum':
         variation = .72 * fine + .47 * flecks + .5 * clouds - 2 * wear
         relief *= .45
     elif name == 'melamine':
         variation -= 19 * (fine > 2.16)
+
+    relief *= _RELIEF.get(name, 1.)
 
     def slope(axis):
         return np.roll(relief, 1, axis) - np.roll(relief, -1, axis)
@@ -107,11 +114,13 @@ def main():
         pixels = 1024 if name == 'brushed_stainless' else 512
         root = Path('library/material') / name
         root.mkdir(exist_ok=True)
+        version = '0.1.1' if name in _RELIEF else '0.1.0'
+        surface = f', relief_scale = {_RELIEF[name]}' if name in _RELIEF else ''
         for key, data in maps(name, pixels, color, rough, seed):
             image = Image.fromarray(np.clip(np.rint(data), 0, 255).astype(np.uint8))
             image.save(root / f'{key}.jpg', quality=93, subsampling=0, optimize=True)
         (root / 'package.toml').write_text(f'''id = "material/{name}"
-version = "0.1.0"
+version = "{version}"
 kind = "material"
 
 [sources]
@@ -129,7 +138,7 @@ kind = "material"
 text = "Procedural {name.replace('_', ' ')} by UniEnv. Original diffuse, OpenGL normal and ORM maps dedicated to the public domain under CC0 1.0. Physical class is an approximation."
 author = "UniEnv"
 generator = "scripts/generate_table_finishes.py"
-parameters = {{finish = "{name}", seed = {seed}, pixels = {pixels}, color = {list(color)}, roughness = {rough}}}
+parameters = {{finish = "{name}", seed = {seed}, pixels = {pixels}, color = {list(color)}, roughness = {rough}{surface}}}
 
 [metadata]
 name = "{name.replace('_', ' ').title()}"

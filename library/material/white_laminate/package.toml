@@ -1,5 +1,5 @@
 id = "material/white_laminate"
-version = "0.1.0"
+version = "0.1.1"
 kind = "material"
 
 [sources]
@@ -17,7 +17,7 @@ kind = "material"
 text = "Procedural white laminate by UniEnv. Original diffuse, OpenGL normal and ORM maps dedicated to the public domain under CC0 1.0. Physical class is an approximation."
 author = "UniEnv"
 generator = "scripts/generate_table_finishes.py"
-parameters = {finish = "white_laminate", seed = 153, pixels = 512, color = [234, 230, 219], roughness = 0.39}
+parameters = {finish = "white_laminate", seed = 153, pixels = 512, color = [234, 230, 219], roughness = 0.39, relief_scale = 0.25}
 
 [metadata]
 name = "White Laminate"

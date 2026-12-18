@@ -13,19 +13,19 @@ from ._table_mesh import Mesh
 
 # Tile sizes are read from the corresponding pinned manifests, not from the preset.
 _PINS = {
-    'brushed_stainless': '80681b2af82fc19042ac999a0f8fa2104f5d9ec1579b5cc37836de383cb047e5',
-    'granite': '1e18c4034ceb03305ed695a95d5c3b0c49d0131bcbbd9f247c8d246d463dbfb6',
-    'linoleum': 'ee45e5fb4f268d9c7d2ab104854ee05c0fe6b764a994d41e885de8db7ed3b9a4',
-    'melamine': '87cf10a2ab6af4e9ba062f49dc6e55114da6361b7b7aba11b0fe1dc5838d0dd5',
-    'oak_veneer_03': 'bd4c3d81dd41b57900b6e80c1f4ad63ea5c1bf727abc0b262f5191df3692a630',
-    'powder_coat': '26654d82df582e10b73292dd174f8e90cd4bfe2f7a4d6752212638485656345a',
-    'quartz': '6ce2d07f6b32957c6ee2decd5a3b0fc0fb91151d4194468483f0af68b461c258',
-    'rough_linen': '9015c4d54acd81d46b3f95777fd9829c4b400d7c042124b38f37a58a9275df80',
-    'walnut_veneer': '628e2f50af1c52f17d93b31db981fea3b222bd8581080e1fdab5a1d83c6b470c',
-    'white_laminate': 'bd13b702bcdc5da9debe3382d5bdbaeb0ac83a0bd1ec313a57808ea731737997',
-    'white_maple_veneer': 'dcc89bec5a914365a6820d3bd3593bfa9f3770af2ba524c4bf952edcd08f15da',
-    'wood_end_grain': '37e143109e9a81256e89687de48e06d8d1d0161b101dd67e6c4d45b6a06603fb',
-    'woven_linen': 'd8d6cb835023623452114cf70e752b9aeff46059d9af00c3f1cbc600bca2a138',
+    'brushed_stainless': '0.1.0#sha256:80681b2af82fc19042ac999a0f8fa2104f5d9ec1579b5cc37836de383cb047e5',
+    'granite': '0.1.1#sha256:9f0c398bea391f2ae5d8cc88a6346ee7c29f798914afe3592fa23c1d56affc0f',
+    'linoleum': '0.1.0#sha256:ee45e5fb4f268d9c7d2ab104854ee05c0fe6b764a994d41e885de8db7ed3b9a4',
+    'melamine': '0.1.0#sha256:87cf10a2ab6af4e9ba062f49dc6e55114da6361b7b7aba11b0fe1dc5838d0dd5',
+    'oak_veneer_03': '0.1.0#sha256:bd4c3d81dd41b57900b6e80c1f4ad63ea5c1bf727abc0b262f5191df3692a630',
+    'powder_coat': '0.1.0#sha256:26654d82df582e10b73292dd174f8e90cd4bfe2f7a4d6752212638485656345a',
+    'quartz': '0.1.1#sha256:383ef7ef6d029fa4c6567431dbc92d463040fc40521e72b1204e3d950c7f1253',
+    'rough_linen': '0.1.0#sha256:9015c4d54acd81d46b3f95777fd9829c4b400d7c042124b38f37a58a9275df80',
+    'walnut_veneer': '0.1.0#sha256:628e2f50af1c52f17d93b31db981fea3b222bd8581080e1fdab5a1d83c6b470c',
+    'white_laminate': '0.1.1#sha256:c3ab1089ee6b26a1ae048541916fa88db6d3412bfbd3e8e0e0c4c4ca7d1312e6',
+    'white_maple_veneer': '0.1.0#sha256:dcc89bec5a914365a6820d3bd3593bfa9f3770af2ba524c4bf952edcd08f15da',
+    'wood_end_grain': '0.1.0#sha256:37e143109e9a81256e89687de48e06d8d1d0161b101dd67e6c4d45b6a06603fb',
+    'woven_linen': '0.1.0#sha256:d8d6cb835023623452114cf70e752b9aeff46059d9af00c3f1cbc600bca2a138',
 }
 _PRESETS = {'oak': 'oak_veneer_03', 'walnut': 'walnut_veneer', 'maple': 'white_maple_veneer',
             'laminate': 'white_laminate', 'stainless': 'brushed_stainless'}
@@ -47,7 +47,7 @@ def _batch(label, finish, phase, tint=None):
 
     key = _PRESETS.get(finish, finish)
     if key in _PINS:
-        ref = f'hf://UniEnvOrg/unienv-sim-assets/material/{key}@0.1.0#sha256:{_PINS[key]}'
+        ref = f'hf://UniEnvOrg/unienv-sim-assets/material/{key}@{_PINS[key]}'
     else:
         ref = finish
         key = ref.split('@', 1)[0].rsplit('/', 1)[-1]

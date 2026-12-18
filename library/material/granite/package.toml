@@ -1,5 +1,5 @@
 id = "material/granite"
-version = "0.1.0"
+version = "0.1.1"
 kind = "material"
 
 [sources]
@@ -17,7 +17,7 @@ kind = "material"
 text = "Procedural granite by UniEnv. Original diffuse, OpenGL normal and ORM maps dedicated to the public domain under CC0 1.0. Physical class is an approximation."
 author = "UniEnv"
 generator = "scripts/generate_table_finishes.py"
-parameters = {finish = "granite", seed = 181, pixels = 512, color = [33, 32, 31], roughness = 0.16}
+parameters = {finish = "granite", seed = 181, pixels = 512, color = [33, 32, 31], roughness = 0.16, relief_scale = 0.0}
 
 [metadata]
 name = "Granite"

@@ -1,5 +1,5 @@
 id = "material/quartz"
-version = "0.1.0"
+version = "0.1.1"
 kind = "material"
 
 [sources]
@@ -17,7 +17,7 @@ kind = "material"
 text = "Procedural quartz by UniEnv. Original diffuse, OpenGL normal and ORM maps dedicated to the public domain under CC0 1.0. Physical class is an approximation."
 author = "UniEnv"
 generator = "scripts/generate_table_finishes.py"
-parameters = {finish = "quartz", seed = 919, pixels = 512, color = [228, 225, 216], roughness = 0.25}
+parameters = {finish = "quartz", seed = 919, pixels = 512, color = [228, 225, 216], roughness = 0.16, relief_scale = 0.0}
 
 [metadata]
 name = "Quartz"
