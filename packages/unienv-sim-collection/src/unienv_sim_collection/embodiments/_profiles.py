@@ -11,7 +11,10 @@ from unienv_sim.scene.spec import Pose, Vec3
 
 @dataclass(frozen=True)
 class GripperProfile:
-    """Map a scalar action to physical position targets: q = scale * u + offset."""
+    """Map a scalar action to physical position targets: q = scale * u + offset.
+
+    Approach and opening are unit vectors in the controlled TCP frame.
+    """
 
     joints: tuple[str, ...]
     scale: tuple[float, ...]

@@ -25,8 +25,8 @@ python keypoint_tracking_demo.py /tmp/keypoints-episode --verify
 | `keypoint_tracking_demo.py` | At least six tracked surface points on the target box are visible when its slide reaches the commanded endpoint. All three boxes move through ordinary actuator actions. |
 
 Robot examples default to the public DROID-clocked `fr3__robotiq_2f85@0.2.1`
-(FR3 `0.2.0`, Robotiq `0.2.1`) at its authored open home. The policies transform
-`frame.approach` and `frame.open` from the hand's mount into the assembly's
+(FR3 `0.2.0`, Robotiq `0.2.1`) at its authored open home. `Embodiment.from_assembled`
+transforms `frame.approach` and `frame.open` from the hand's mount into the
 exported TCP frame. `--robot-ref` accepts another public package ref with the
 same interfaces, including a `local://` ref from a staged tree.
 
