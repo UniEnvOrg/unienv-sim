@@ -196,23 +196,21 @@ def _primitive_contacts(shape, placement):
     return np.asarray(local) @ rotation.T + center
 
 
-def _fixed_poses(ir, flange):
-    """Link poses in flange coordinates. A weld can be traversed in either direction."""
+def _fixed_component(ir, root):
+    """A weld can be traversed in either direction."""
     edges = {link.name: [] for link in ir.links}
     for joint in ir.joints:
         if joint.type == "fixed":
-            pose = matrix(joint.origin)
-            edges[joint.parent].append((joint.child, pose))
-            edges[joint.child].append((joint.parent, np.linalg.inv(pose)))
-    poses = {flange.link: np.linalg.inv(matrix(flange.origin))}
-    pending = [flange.link]
+            edges[joint.parent].append(joint.child)
+            edges[joint.child].append(joint.parent)
+    component = {root}
+    pending = [root]
     while pending:
-        parent = pending.pop()
-        for child, pose in edges[parent]:
-            if child not in poses:
-                poses[child] = poses[parent] @ pose
-                pending.append(child)
-    return poses
+        for link in edges[pending.pop()]:
+            if link not in component:
+                component.add(link)
+                pending.append(link)
+    return component
 
 
 def _max_z(out, shape, pose):
@@ -225,11 +223,55 @@ def _max_z(out, shape, pose):
     return max((np.asarray(mesh.vertices) @ pose[2, :3]).max() for mesh in geometry(out, shape)) + pose[2, 3]
 
 
-def flange_colliders(asset):
-    """G14: no collider more than 0.1 mm past the visual maximum along flange +Z.
+_FLANGE_TOLERANCE = .0001
+_PRE_FLANGE_BAND = .005
 
-    A flange may be a datum, not the face. Use the whole fixed component's
-    visual extent; a movable neighbour never contributes to this bound.
+
+def _component_colliders(out, name, poses, component, role):
+    links = [link for link in out.ir.links if link.name in component]
+
+    def extent(link, geom):
+        z = _max_z(out, geom.geometry, poses[link.name] @ matrix(geom.origin))
+        if not np.isfinite(z):
+            raise ValueError(f"Non-finite extent for {name}/{link.name}/{geom.name}")
+        return float(z)
+
+    if not any(link.collisions for link in links):
+        return
+    face = max((extent(link, g) for link in links for g in link.visuals), default=None)
+    if face is None:
+        raise ValueError(f"No visual geometry on the {role} component of {name}")
+    for link in links:
+        for geom in link.collisions:
+            z = extent(link, geom)
+            overshoot = max(0., z - face)
+            status = "passed"
+            if overshoot > _FLANGE_TOLERANCE + 1e-12:
+                remote = role == "pre-flange" and z <= -_PRE_FLANGE_BAND
+                status = "reported" if remote else "failed"
+            yield {"frame": name, "component": role, "status": status, "link": link.name, "geom": geom.name,
+                   "max_z_m": z, "visual_max_z_m": face, "overshoot_m": overshoot}
+
+
+def _coaxial(joint, poses):
+    if joint.type not in {"revolute", "continuous"}:
+        return False
+    # Both the axis and the (possibly off-origin) pivot are in the child frame.
+    child = poses[joint.child]
+    axis = _unit(child[:3, :3] @ joint.axis)
+    pivot = child[:3, :3] @ joint.pivot + child[:3, 3]
+    return abs(axis[2]) >= 1 - 1e-9 and np.linalg.norm(np.cross(pivot, axis)) <= 1e-6
+
+
+def flange_colliders(asset):
+    """G14: no collider more than 0.1 mm past its component's visual maximum along flange +Z.
+
+    A flange may be a datum, not the face. Check its fixed component and,
+    separately, the parent component across a coaxial terminal hinge. Such
+    rotation preserves every point's flange Z, so joint zero suffices.
+    Seats and adapters start at Z = 0. On the pre-flange component only,
+    overshoot blocks release if the collider reaches Z > -5 mm (a buffer
+    around the seat); farther back, report the excess without failing.
     """
     if asset is None or not asset.interface or asset.interface.role != "arm":
         return None
@@ -237,30 +279,26 @@ def flange_colliders(asset):
     out = _mesh_context(ir)
     frames = {f.name: f for f in ir.frames}
     frames.update(asset.interface.frames)
-    rows = []
+    zero = link_pose_map(ir, {j.name: 0. for j in ir.movable_joints if j.type in {"revolute", "continuous"}})
+    rows, parents = [], {}
     for name, flange in frames.items():
         if name != "flange" and not name.startswith("flange_"):
             continue
-        poses = _fixed_poses(ir, flange)
-        links = [link for link in ir.links if link.name in poses]
-
-        def extent(link, geom):
-            z = _max_z(out, geom.geometry, poses[link.name] @ matrix(geom.origin))
-            if not np.isfinite(z):
-                raise ValueError(f"Non-finite extent for {name}/{link.name}/{geom.name}")
-            return float(z)
-
-        if not any(link.collisions for link in links):
+        inverse = np.linalg.inv(matrix(zero[flange.link]) @ matrix(flange.origin))
+        poses = {link: inverse @ matrix(pose) for link, pose in zero.items()}
+        component = _fixed_component(ir, flange.link)
+        rows.extend(_component_colliders(out, name, poses, component, "flange"))
+        terminal = next((j for j in ir.movable_joints if j.child in component), None)
+        if terminal is None:
+            parents[name] = {"status": "no terminal joint"}
             continue
-        face = max((extent(link, g) for link in links for g in link.visuals), default=None)
-        if face is None:
-            raise ValueError(f"No visual geometry on the fixed links of {name}")
-        for link in links:
-            for geom in link.collisions:
-                z = extent(link, geom)
-                rows.append({"frame": name, "link": link.name, "geom": geom.name, "max_z_m": z,
-                             "visual_max_z_m": face, "overshoot_m": max(0., z - face)})
-    return {"tolerance_m": .0001, "colliders": rows}
+        coaxial = _coaxial(terminal, poses)
+        parents[name] = {"joint": terminal.name, "status": "coaxial" if coaxial else "not coaxial"}
+        if coaxial:
+            parent = _fixed_component(ir, terminal.parent)
+            rows.extend(_component_colliders(out, name, poses, parent, "pre-flange"))
+    return {"tolerance_m": _FLANGE_TOLERANCE, "pre_flange_band_m": _PRE_FLANGE_BAND,
+            "colliders": rows, "pre_flange": parents}
 
 
 def _floor_contacts(ir, poses, points):

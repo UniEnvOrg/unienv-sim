@@ -389,3 +389,31 @@ def test_flange_with_only_collision_geometry_cannot_be_certified():
     asset._interface = PartInterface("arm", {"flange": Frame("flange", "base")})
     with pytest.raises(ValueError, match="No visual geometry"):
         frame.flange_colliders(asset)
+
+
+@pytest.mark.parametrize("axis,pivot_x,coaxial", [
+    ((0., 0., -1.), .01, True),       # antiparallel, offset pivot on flange axis
+    ((0., 0., 1.), .0100009, True),   # within 1 μm
+    ((0., 0., 1.), .0100011, False),
+    ((0., 1., 0.), .01, False),
+])
+def test_pre_flange_follows_welds_and_checks_child_frame_pivot(axis, pivot_x, coaxial):
+    from unienv_sim.assets import Sphere, VisualGeom
+
+    links = (Link("root", collisions=(CollisionGeom("proxy", Sphere(.02)),)),
+             Link("parent", visuals=(VisualGeom("shell", Sphere(.015)),)),
+             Link("child"), Link("tip", visuals=(VisualGeom("tool", Sphere(.1)),)))
+    joints = (Joint("p", "fixed", "root", "parent"),
+              Joint("turn", "continuous", "parent", "child", Pose((0, 0, .02)),
+                    axis=axis, pivot=(pivot_x, 0, 0), default_position=.2),
+              Joint("c", "fixed", "child", "tip", Pose((.01, 0, 0))))
+    asset = Asset(AssetIR("arm", "root", links, joints))
+    asset._interface = PartInterface("arm", {"flange": Frame("flange", "tip")})
+    evidence = frame.flange_colliders(asset)
+    assert evidence["pre_flange"]["flange"] == {"joint": "turn", "status": "coaxial" if coaxial else "not coaxial"}
+    if coaxial:
+        row, = evidence["colliders"]
+        assert row["component"] == "pre-flange" and row["link"] == "root"
+        assert row["overshoot_m"] == pytest.approx(.005) and row["status"] == "failed"
+    else:
+        assert not evidence["colliders"]

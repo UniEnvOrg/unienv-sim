@@ -3421,3 +3421,20 @@ def test_upstream_metadata_notice_is_not_a_license_credit(project, monkeypatch):
     report, = p.verify(backends=())
     assert report['gates']['G5']['status'] == 'failed'
     assert 'attribution.text' in report['gates']['G5']['detail']
+
+
+@pytest.mark.parametrize("reach,status", [(.005, "reported"), (.00501, "failed")])
+def test_pre_flange_band_blocks_only_near_seat_overshoot(project, reach, status):
+    id = "robots/parts/arms/test"
+    xml = f'''<mujoco><worldbody><body name="parent">
+        <geom size=".003" group="2" contype="0" conaffinity="0"/>
+        <geom name="proxy" size="{reach}" group="3"/>
+        <body name="tip" pos="0 0 .01"><joint name="turn"/><geom size=".01" mass="1"/></body>
+    </body></worldbody></mujoco>'''
+    project.author(id=id, kind="arm", xml=xml, extra='[interface]\nrole="arm"\nframes.flange={link="tip"}\n')
+    project.stage(id)
+    report, = project.verify()
+    gate = report["gates"]["G14"]
+    row, = (r for r in gate["evidence"]["colliders"] if r["component"] == "pre-flange")
+    assert row["status"] == status and row["max_z_m"] == pytest.approx(reach - .01)
+    assert report["ok"] == (status == "reported")
