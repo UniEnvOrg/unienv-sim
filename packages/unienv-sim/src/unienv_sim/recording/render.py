@@ -60,6 +60,12 @@ def _sample_row(tree, i):
     return tree[i:i+1]
 
 
+def _same_fields(a, b):
+    if not isinstance(a, Mapping) or not isinstance(b, Mapping):
+        return not isinstance(a, Mapping) and not isinstance(b, Mapping)
+    return a.keys() == b.keys() and all(_same_fields(a[k], b[k]) for k in a)
+
+
 def _stack_rows(rows):
     first = rows[0]
     if isinstance(first, Mapping):
@@ -249,11 +255,17 @@ class EpisodeRenderer:
     def prepare(self, index):
         """Install one frame's L0 and runtime render values without drawing."""
         packets = [self._frame_packet(source, index) for source in self.episodes]
-        for i, packet in enumerate(packets):
-            if "render" in packet:
-                self.world.render_pipeline.write_render_state(
-                    _array_tree(packet["render"], NP, None, batch=True),
-                    mask=None if len(packets) == 1 else np.arange(len(packets)) == i)
+        # A shared lighting edit must reach the renderer as one uniform batch,
+        # never as a series of transient, invalid single-row edits.
+        if len(packets) > 1 and "render" in packets[0] and all(
+                _same_fields(packets[0]["render"], p.get("render")) for p in packets[1:]):
+            self.world.render_pipeline.write_render_state(self._frame_rows(index, "render", packets))
+        else:
+            for i, packet in enumerate(packets):
+                if "render" in packet:
+                    self.world.render_pipeline.write_render_state(
+                        _array_tree(packet["render"], NP, None, batch=True),
+                        mask=None if len(packets) == 1 else np.arange(len(packets)) == i)
         self.world._packet = self._frame_rows(index, "physics", packets)
 
     def sync(self, renderer):

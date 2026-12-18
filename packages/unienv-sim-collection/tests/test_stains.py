@@ -149,3 +149,50 @@ def test_swept_rectangle_mjwarp_parity():
     if not pytest.importorskip("torch").cuda.is_available() or find_spec("mujoco_warp") is None:
         pytest.skip("requires MJWarp and CUDA")
     np.testing.assert_array_equal(_path("mjwarp"), _path("mujoco"))
+
+
+def test_tiled_stains_shared_lighting():
+    """N=4 uniform light restore is atomic; masks are still per episode."""
+    import os
+    from importlib.metadata import version
+    from types import SimpleNamespace
+
+    from unienv_sim_collection.scenes.table import TableRecipe, _table_spec
+
+    backend = os.environ.get("UNIENV_ISAAC_BACKEND")
+    if backend not in ("isaaclab-newton", "ovphysx"):
+        pytest.skip("requires a Kit-less OVRTX runtime selected by UNIENV_ISAAC_BACKEND")
+    pytest.importorskip("ovrtx")
+    if version("ovrtx").startswith("0.7."):
+        pytest.skip("OVRTX 0.7 can lose cloned rigid visuals at N=4")
+    spec = StainRecipe().spec("spot", Pose((0., 0., .7506)))
+    scene = SceneSpec(.01, objects=[_table_spec("table", TableRecipe(), Pose())],
+                      stains=[spec], cameras=[_camera(None)])
+    pose = np.array([0., 0., 0., 1., 0., 0., 0.], dtype=np.float32)
+    physics = {"table": {"root_pose": pose, "body_pose": pose[None]}}
+    metadata = {"seed": {"world": 0}, "slot_modes": {}, "sampled_scene": {},
+                "assets": {"physics": {}}, "backends": {"physics": "mujoco"}}
+    rows = [SimpleNamespace(scene=lambda: scene, metadata=metadata, lane=i) for i in range(4)]
+
+    def packet(row, index):
+        light = np.array(775. if index != 2 or not row.lane else 825.)
+        mask = np.full(spec.shape, 255 if (row.lane + (index or 0)) % 2 else 0, dtype=np.uint8)
+        render = {"options": {"0": {"lights": {"key": {"illuminance": light}}}}, "spot": {"mask": mask}}
+        return {"physics": physics, "render": render}
+
+    outputs = {"cam": dict.fromkeys(("rgb", "seg_link", "depth"))}
+    with EpisodeRenderer(rows[0], backend + ".ovrtx", batch=rows, outputs=outputs, local=True,
+                         frame_packet=packet) as replay:
+        pipe = replay.world.render_pipeline
+        labels = pipe.segmentation_labels("cam", "link")
+        for i in (None, 1, 0):
+            frame = replay.seek(i)["cam"]
+            masks = pipe.render_state()["spot"]["mask"]
+            for row, seg in zip(rows, host(frame["seg_link"])):
+                expected = packet(row, i)["render"]["spot"]["mask"]
+                np.testing.assert_array_equal(masks[row.lane], expected)
+                assert labels[seg[96, 96]] == ("spot/surface" if expected.any() else "table/base")
+            rgb = host(frame["rgb"])
+            assert np.abs(rgb[0].astype(float) - rgb[1])[55:135, 55:135].mean() > 4
+        with pytest.raises(UnsupportedError, match="shared distant light"):
+            replay.prepare(2)
