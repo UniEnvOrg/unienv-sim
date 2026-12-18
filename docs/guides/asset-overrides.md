@@ -12,6 +12,10 @@
 | `collision_filter=CollisionFilter(...)` | | Merged into the imported filter |
 | `scale` | | Uniform scale of the whole asset |
 
+Setting both bounds of `JointOverride.limits` to finite values converts a
+`continuous` hinge to `revolute` in the patched IR, before export. One-sided
+or unbounded limits leave the joint continuous.
+
 `MaterialOverride` patches a `PBRMaterial`: base color, metallic, roughness, emissive, and any texture path.
 
 Any key may be a regular expression with the `re:` prefix (`"re:finger_.*"`). A key that matches nothing is a warning diagnostic (`OVERRIDE_NO_MATCH`), since it is most likely a typo.

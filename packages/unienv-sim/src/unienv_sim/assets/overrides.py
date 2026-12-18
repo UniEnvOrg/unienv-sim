@@ -326,6 +326,9 @@ def apply_overrides(ir: AssetIR, overrides: AssetOverrides, *, material_resolver
         props = {}
         for patch in joint_rules[joint.name]:
             props.update(_static(patch))
+        limits = props.get("limits")
+        if joint.type == "continuous" and limits and isfinite(limits.lower) and isfinite(limits.upper):
+            props["type"] = "revolute"
         if "default_position" in props:
             props["origin"] = _reference_pose(joint, props["default_position"])
         joints.append(replace(joint, **props))
