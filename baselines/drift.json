@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "reference": "pre-release: 51c3ea4 reports and 2026-12-07 Isaac drift probe; 2026-12-17 MuJoCo 4.1.0 to 4.2.0 drift probe",
+  "reference": "pre-release: 51c3ea4 reports and 2026-12-07 Isaac drift probe; 2026-12-17 MuJoCo 4.1.0 to 4.2.0 drift probe; 2026-12-18 OvPhysX drift probe",
   "floors": {
     "m": 1e-06,
     "rad": 1e-06,
@@ -425,6 +425,76 @@
         "box.root_angular_velocity_rad_s": {
           "rms": 0.0,
           "max_abs": 0.0
+        }
+      }
+    },
+    {
+      "anchor": "mujoco",
+      "candidate": "ovphysx",
+      "scene": "two_link_arm",
+      "metrics": {
+        "arm.root_translation_m": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_rotation_rad": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_linear_velocity_m_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.root_angular_velocity_rad_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "arm.joint_position_rad": {
+          "rms": 0.0010301040224063006,
+          "max_abs": 0.002040766179561615
+        },
+        "arm.joint_velocity_rad_s": {
+          "rms": 0.00754422138349164,
+          "max_abs": 0.01693105697631836
+        }
+      }
+    },
+    {
+      "anchor": "mujoco",
+      "candidate": "ovphysx",
+      "scene": "box_drop",
+      "metrics": {
+        "floor.root_translation_m": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_rotation_rad": {
+          "rms": 2.4556165726721014e-08,
+          "max_abs": 2.4556165726721014e-08
+        },
+        "floor.root_linear_velocity_m_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "floor.root_angular_velocity_rad_s": {
+          "rms": 0.0,
+          "max_abs": 0.0
+        },
+        "box.root_translation_m": {
+          "rms": 0.0014051296902645762,
+          "max_abs": 0.004977047596685423
+        },
+        "box.root_rotation_rad": {
+          "rms": 1.9620393962217987e-06,
+          "max_abs": 8.287236629571029e-06
+        },
+        "box.root_linear_velocity_m_s": {
+          "rms": 0.047840781826388,
+          "max_abs": 0.22002141177654266
+        },
+        "box.root_angular_velocity_rad_s": {
+          "rms": 0.0026046054016010136,
+          "max_abs": 0.002812368795275688
         }
       }
     }

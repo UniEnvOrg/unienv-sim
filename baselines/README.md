@@ -6,6 +6,13 @@ the repository's existing committed conformance reports (`drift.json` and
 backends, the source is a fresh 2026-12-07 GPU 0 conformance probe, using the
 Isaac packages from `9102634` and MuJoCo 4.0.1 in the anchor subprocess. The
 measurements match the rounded values in the [Isaac validation notes](https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/VALIDATION.md).
+
+The 2026-12-18 OvPhysX snapshot comes from `test_report_only_drift` at
+`62672d84b` with OvPhysX 0.6.4.72118723 on GPU 1 and MuJoCo 4.1.0 in the
+anchor subprocess. Five independent runs returned identical statistics.
+The 4.98 mm peak box translation difference occurred during impact, not at
+rest: the box settled at 90.000 mm in OvPhysX and 89.892 mm in MuJoCo.
+
 New unbaselined values are visible in the nightly but do not pass the baseline
 coverage gate for a verified tier.
 
