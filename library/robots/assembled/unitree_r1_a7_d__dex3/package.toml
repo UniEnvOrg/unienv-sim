@@ -1,0 +1,68 @@
+id = "robots/assembled/unitree_r1_a7_d__dex3"
+version = "0.1.0"
+kind = "assembled"
+
+[metadata]
+name = "Unitree R1-A7-D × Dex3-1"
+description = "Unitree R1-A7-D with two Dex3-1 hands. The recipe is the free-lift robot; r1d() locks the lift and wheels by default. Housing at the OEM Dex1 attachment point: derived from mating-face geometry and G1/R1 precedent; not a published Unitree transform; to be checked against the delivered robot."
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[composition]
+root = "body"
+parts = { body = "robots/parts/arms/unitree_r1_a7_d@0.1.0", eef_left = "robots/parts/eefs/dex3_left@^0.1", eef_right = "robots/parts/eefs/dex3_right@^0.1" }
+
+[[composition.mounts]]
+parent = "body"
+child = "eef_left"
+at = "flange_left"
+prefix = "left_g_"
+pose = { position = [0.0, 0.0, 0.0], quat = [0.0, 0.7071067811865476, 0.0, 0.7071067811865476] }
+exclude = [["left_wrist_yaw_link", "left_g_housing"]]
+
+[[composition.mounts]]
+parent = "body"
+child = "eef_right"
+at = "flange_right"
+prefix = "right_g_"
+pose = { position = [0.0, 0.0, 0.0], quat = [0.0, 0.7071067811865476, 0.0, 0.7071067811865476] }
+exclude = [["right_wrist_yaw_link", "right_g_housing"]]
+
+[[composition.frames]]
+name = "left_tcp"
+link = "left_g_palm"
+
+[[composition.frames]]
+name = "right_tcp"
+link = "right_g_palm"
+
+[composition.overrides.actuators]
+left_g_thumb_0 = { kind = "position", kp = 4.0, kd = 0.1 }
+left_g_thumb_1 = { kind = "position", kp = 4.0, kd = 0.08 }
+left_g_thumb_2 = { kind = "position", kp = 3.0, kd = 0.05 }
+left_g_index_0 = { kind = "position", kp = 5.0, kd = 0.08 }
+left_g_index_1 = { kind = "position", kp = 3.0, kd = 0.05 }
+left_g_middle_0 = { kind = "position", kp = 5.0, kd = 0.08 }
+left_g_middle_1 = { kind = "position", kp = 3.0, kd = 0.05 }
+right_g_thumb_0 = { kind = "position", kp = 4.0, kd = 0.1 }
+right_g_thumb_1 = { kind = "position", kp = 4.0, kd = 0.08 }
+right_g_thumb_2 = { kind = "position", kp = 3.0, kd = 0.05 }
+right_g_index_0 = { kind = "position", kp = 5.0, kd = 0.08 }
+right_g_index_1 = { kind = "position", kp = 3.0, kd = 0.05 }
+right_g_middle_0 = { kind = "position", kp = 5.0, kd = 0.08 }
+right_g_middle_1 = { kind = "position", kp = 3.0, kd = 0.05 }
+
+[files]
+"LICENSE" = "repo:LICENSE"
+"NOTICE" = "repo:NOTICE"
+
+[licenses]
+"**" = "Apache-2.0"
+
+[attribution]
+text = "UniEnv R1-A7-D and Dex3-1 pairing. No meshes; component notices are on the pinned parts. Housing axes match the wrist axes. Use OEM Dex1 origin, not the intersecting G1 offset. The 0.43 mm axial gap is a simulation fit. One command shared by both lift drives, with a joint equality. Wheels and casters rotate, chassis remains fixed."
+parts = ["robots/parts/arms/unitree_r1_a7_d", "robots/parts/eefs/dex3_left", "robots/parts/eefs/dex3_right"]
+notices = ["LICENSE", "NOTICE"]
