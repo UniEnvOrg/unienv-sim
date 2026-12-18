@@ -36,6 +36,10 @@ class DifferentSource(ProbeUnavailable):
     """A variant is measured against hard tangent, not another file's native solve."""
 
 
+class _UnsupportedControl(ProbeUnavailable):
+    """The pinned actuator cannot be converted to an independent SI drive."""
+
+
 class SourceChanged(ProbeUnavailable):
     """The reference is no longer the source bound to the imported asset."""
 
@@ -92,7 +96,7 @@ def _gain_patches(asset):
     return patches
 
 
-def _apply_gain_patches(mj, spec, patches):
+def _apply_gain_patches(mj, spec, patches, *, newton_overrides=None):
     """Apply authored SI gains directly to the independent native graft.
 
     Preserve native transmission, control/force limits and equality parameters.
@@ -104,6 +108,15 @@ def _apply_gain_patches(mj, spec, patches):
             raise ProbeUnavailable(f'native position gain override needs one existing joint drive on {joint!r}')
         drive = drives[0]
         gear, kp = float(drive.gear[0]), float(drive.gainprm[0])
+        # A packaged Newton graft may explicitly convert a plain unit motor
+        # to a position drive. Use the same MjSpec conversion as MuJoCo's
+        # apply_composition_overrides (gear and control scale both one).
+        if (newton_overrides and newton_overrides[joint].kind == 'position' and gains.keys() == {'kp', 'kd'}
+                and drive.dyntype == mj.mjtDyn.mjDYN_NONE and drive.gaintype == mj.mjtGain.mjGAIN_FIXED
+                and drive.biastype == mj.mjtBias.mjBIAS_NONE and drive.delay == 0. and gear == kp == 1.
+                and drive.ctrllimited != mj.mjtLimited.mjLIMITED_TRUE and not np.any(drive.ctrlrange)):
+            drive.set_to_position(kp=gains['kp'], kv=gains['kd'])
+            continue
         if (drive.dyntype != mj.mjtDyn.mjDYN_NONE or drive.gaintype != mj.mjtGain.mjGAIN_FIXED
                 or drive.biastype != mj.mjtBias.mjBIAS_AFFINE or drive.delay != 0.
                 or not isfinite(gear) or gear == 0. or not isfinite(kp) or kp <= 0.
@@ -122,10 +135,14 @@ def _in_memory_recipe(asset):
 
 
 def needs_graft_proof(asset):
-    """Published direct unpatched part references keep the separate signature-only check."""
-    recipe = asset.composition
-    return recipe is not None and (_in_memory_recipe(asset) or bool(asset.overrides.actuators) or
-                                   any(part.composition is not None for part in recipe.parts.values()))
+    """Newton needs the loaded USD closure for every composed equality solve."""
+    return asset.composition is not None and bool(asset.ir.couplings or asset.ir.loop_closures)
+
+
+def allows_signature_fallback(asset):
+    """Only published, unpatched direct references have a signature-only route."""
+    return (asset.composition is not None and not _in_memory_recipe(asset) and not asset.overrides.actuators
+            and all(part.composition is None for part in asset.composition.parts.values()))
 
 
 def _pin_memory_recipe(asset, inputs, checks):
@@ -316,7 +333,7 @@ def _pin_newton_usd(asset, realized, report, inputs, checks):
     return None
 
 
-def _native_spec(mj, asset):
+def _native_spec(mj, asset, *, newton=False):
     if (recipe := asset.composition) is None:
         spec = mj.MjSpec.from_file(str(asset._canonical_path))
         # The importer derives stable names from the native index for anonymous
@@ -346,7 +363,7 @@ def _native_spec(mj, asset):
             part = recipe.parts[name]
             if part.ir.root != 'world':
                 raise ProbeUnavailable('native reference requires world-rooted composition parts')
-            child = _native_spec(mj, part)
+            child = _native_spec(mj, part, newton=newton)
             for key in tuple(child.keys):
                 child.delete(key)  # The probe supplies its own qpos and controls.
             prefix, body = '', spec.worldbody
@@ -365,7 +382,8 @@ def _native_spec(mj, asset):
                 raise ProbeUnavailable('native reference cannot move a world-body exclusion into a mount')
             spec.attach(child, prefix=prefix, frame=body.add_frame())
             attached.add(name)
-    _apply_gain_patches(mj, spec, _gain_patches(asset))
+    _apply_gain_patches(mj, spec, _gain_patches(asset),
+                        newton_overrides=asset.overrides.actuators if newton else None)
     return spec
 
 
@@ -682,7 +700,7 @@ def _newton_equalities(expected, actual):
 def _control(mj, model, drive, aid, jid):
     """Translate one SI command using only the pinned model's native actuator."""
     def unavailable():
-        return ProbeUnavailable(f'unsupported stateless scalar transmission in canonical MJCF: {drive.name}')
+        return _UnsupportedControl(f'unsupported stateless scalar transmission in canonical MJCF: {drive.name}')
 
     if (model.actuator_gaintype[aid] != int(mj.mjtGain.mjGAIN_FIXED) or
             model.actuator_dyntype[aid] != int(mj.mjtDyn.mjDYN_NONE) or
@@ -792,7 +810,7 @@ def _isolated_options(mj, asset, initial, observed, backend, step, requested=Non
 def _compile_isolated(mj, asset, opt, observed, checks, *, newton, isolated_root_pin=False):
     pin = None
     try:
-        spec = _native_spec(mj, asset)
+        spec = _native_spec(mj, asset, newton=newton)
         if isolated_root_pin:
             expected = {'body': asset.ir.root, 'nq': len(asset.ir.movable_joints), 'nv': len(asset.ir.movable_joints)}
             if newton or asset.composition is not None or observed.get('root_pin') != expected:
@@ -832,8 +850,8 @@ def pinned_referenced_signature(asset, *, step, requested=None):
     """Independently compile pinned MJCF equality data, without constructing a transient oracle."""
     import mujoco as mj
 
-    if asset.composition is None or not _declares_tuning(asset):
-        raise ProbeUnavailable('signature-only comparison requires an assembled recipe with authored tuning')
+    if not needs_graft_proof(asset):
+        raise ProbeUnavailable('signature-only comparison requires an assembled recipe with equalities')
     opt = _reference_options(mj, asset, 'isaaclab-newton', step, requested)
     sources, checks = [], []
     _pin(asset, None, (), sources, checks, signature_only=True)
@@ -845,7 +863,7 @@ def pinned_referenced_signature(asset, *, step, requested=None):
     return expected, sorted(sources, key=lambda source: source['part'])
 
 
-def _referenced_signature(a, asset, entity, initial, observed, step):
+def _referenced_signature(a, asset, entity, initial, observed, step, *, reason):
     import mujoco as mj
 
     requested = a.evidence.get('physics_options')
@@ -857,7 +875,10 @@ def _referenced_signature(a, asset, entity, initial, observed, step):
     a.item(REFERENCED_SIGNATURE, entity, 'passed' if match else 'failed', expected=expected, actual=actual,
            cause=None if match else 'asset_defect', detail='native equality topology and tuning match canonical' if match else
            'native equality topology or tuning differs from canonical')
-    return match
+    a.evidence['transient_oracle']['reason'] = reason
+    if match:
+        # Only finish_referenced_equality may certify the gap after drive measurement.
+        a.item('equality_parameters', entity, 'unavailable', detail=REFERENCED_GAP_DETAIL)
 
 
 def finish_referenced_equality(a):
@@ -960,12 +981,17 @@ def reference(a, asset, world, adapter, entity, initial, *, host, isolated_root_
             world.world_timestep, step, rtol=1e-7, atol=0.):
         record['reason'] = 'no matched canonical native reference for this backend/step'
         return None
-    if not _declares_tuning(asset):
+    # MuJoCo's default equality parameters are soft, too.
+    newton_recipe = backend == 'isaaclab-newton' and needs_graft_proof(asset)
+    if not newton_recipe and not _declares_tuning(asset):
         return None
-    require_soft = isolated_root_pin or (backend == 'isaaclab-newton' and needs_graft_proof(asset))
+    direct = newton_recipe and not isolated_root_pin and allows_signature_fallback(asset)
+    require_soft = isolated_root_pin or newton_recipe
     try:
         observed = (adapter._loaded_parity(entity, 'equalities') if host is not None
                     else loaded_equalities(adapter, entity))
+        if direct and observed.get('graft_usd') is None:
+            require_soft = False  # Preserve the old direct-reference checks on missing evidence.
         if backend == 'isaaclab-newton':
             record['solver'] = observed['solver']
             if observed['solver'] != 'SolverMuJoCo':
@@ -973,16 +999,19 @@ def reference(a, asset, world, adapter, entity, initial, *, host, isolated_root_
                 if require_soft:
                     raise ProbeUnavailable(record['reason'])
                 return None
-            if not require_soft and asset.composition is not None and observed.get('checked_referenced_usd') is True:
-                record['reason'] = REFERENCED_GAP_DETAIL
-                if _referenced_signature(a, asset, entity, initial, observed, step):
-                    # The drive probes run next. Do not label this as documented
-                    # coverage unless they all pass as well.
-                    a.item('equality_parameters', entity, 'unavailable', detail=REFERENCED_GAP_DETAIL)
-                return None
-        oracle = SoftEqualityReference(asset, world, entity, initial, observed, backend=backend,
-                                       step=step, tolerance=a.tol, isolated_root_pin=isolated_root_pin,
-                                       requested=requested)
+        # Missing evidence is distinct from a supplied proof which fails its
+        # checks. Only the original checked direct route may use a signature.
+        fallback = direct and observed.get('checked_referenced_usd') is True
+        if fallback and not require_soft:
+            return _referenced_signature(a, asset, entity, initial, observed, step, reason=REFERENCED_GAP_DETAIL)
+        try:
+            oracle = SoftEqualityReference(asset, world, entity, initial, observed, backend=backend,
+                                           step=step, tolerance=a.tol, isolated_root_pin=isolated_root_pin,
+                                           requested=requested)
+        except _UnsupportedControl as exc:
+            if not fallback:
+                raise
+            return _referenced_signature(a, asset, entity, initial, observed, step, reason=str(exc))
     except DifferentSource as exc:
         record['reason'] = str(exc)
         if require_soft:

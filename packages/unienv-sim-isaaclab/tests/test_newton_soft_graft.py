@@ -7,7 +7,7 @@ import numpy as np
 import pytest
 
 
-def _package(tmp_path, monkeypatch, generated):
+def _package(tmp_path, monkeypatch, generated, *, direct=False, tuned=True):
     from unienv_sim import Asset
     from unienv_sim.assets.ir import file_hash
     from unienv_sim.assets.manifest import ResolvedAssetSource
@@ -33,13 +33,16 @@ def _package(tmp_path, monkeypatch, generated):
         pins[uri] = ResolvedAssetSource(folder, digest=digest)
         return uri
 
-    hand = package('hand', '''<mujoco><worldbody>
+    tuning = 'solref=".005 1"' if tuned else ''
+    hand = package('hand', f'''<mujoco><worldbody>
         <body name="finger1"><joint name="drive" type="slide" range="-.2 .2"/>
           <geom mass=".15" size=".01"/></body>
         <body name="finger2" pos="1 0 0"><joint name="follow" type="slide" range="-.2 .2"/>
           <geom mass=".15" size=".01"/></body>
-        </worldbody><equality><joint joint1="follow" joint2="drive" solref=".005 1"/></equality>
+        </worldbody><equality><joint joint1="follow" joint2="drive" {tuning}/></equality>
         <actuator><position name="servo" joint="drive" kp="20" kv="2" ctrlrange="-.2 .2"/></actuator></mujoco>''')
+    if direct:
+        return Asset.load(package('rig', {'root': 'hand', 'parts': {'hand': hand}, 'mounts': []}))
     body = package('body', {'root': 'hand', 'parts': {'hand': hand}, 'mounts': [],
                             'overrides': {'actuators': {'drive': {'kp': 750., 'kd': 3.}}}})
     rig = {'root': 'body', 'parts': {'body': body}, 'mounts': []}
@@ -48,8 +51,10 @@ def _package(tmp_path, monkeypatch, generated):
     return Asset.load(package('rig', rig))
 
 
-@pytest.mark.parametrize('generated', [False, True], ids=['referenced-parts', 'whole-graft'])
-def test_newton_nested_soft_reference(tmp_path, monkeypatch, generated):
+@pytest.mark.parametrize('generated,direct,tuned', [
+    (False, False, True), (True, False, True), (False, True, True), (False, True, False),
+], ids=['referenced-parts', 'whole-graft', 'direct', 'direct-default-tuning'])
+def test_newton_soft_reference(tmp_path, monkeypatch, generated, direct, tuned):
     mj = pytest.importorskip('mujoco')
     pytest.importorskip('pxr.Usd')
     pytest.importorskip('warp')
@@ -61,7 +66,7 @@ def test_newton_nested_soft_reference(tmp_path, monkeypatch, generated):
     from unienv_sim_isaaclab._composition import composed_stage
     from unienv_sim_isaaclab._newton_upstream import _graft_usd
 
-    asset = _package(tmp_path, monkeypatch, generated)
+    asset = _package(tmp_path, monkeypatch, generated, direct=direct, tuned=tuned)
     backend = 'isaaclab-newton'
     handle = asset.handle(backend, 'physics', visual_quality='lossless', collision_quality='lossless')
     handle.prepare()
@@ -72,9 +77,9 @@ def test_newton_nested_soft_reference(tmp_path, monkeypatch, generated):
     assert bool(proof['anonymous_root_sha256']) == (not generated)
     row = {'eq_type': int(mj.mjtEq.mjEQ_JOINT), 'eq_objtype': int(mj.mjtObj.mjOBJ_UNKNOWN),
            'eq_active0': True, 'eq_active': True, 'eq_data': [0., 1.] + [0.] * 8 + [1.],
-           'eq_solref': [.005, 1.], 'eq_solimp': [.9, .95, .001, .5, 2.], 'objects': ['follow', 'drive']}
+           'eq_solref': [.005 if tuned else .02, 1.], 'eq_solimp': [.9, .95, .001, .5, 2.], 'objects': ['follow', 'drive']}
     packet = {'solver': 'SolverMuJoCo', 'fixed': True, 'scale': 1., 'mujoco_version': mj.__version__,
-              'realization': realization_evidence(handle), 'graft_usd': proof,
+              'realization': realization_evidence(handle), 'graft_usd': proof, 'checked_referenced_usd': direct,
               'scene_options': {'timestep': .002, 'integrator': int(mj.mjtIntegrator.mjINT_IMPLICITFAST),
                                 'disableflags': int(mj.mjtDisableBit.mjDSBL_MULTICCD),
                                 'run_collision_detection': True},
@@ -89,24 +94,53 @@ def test_newton_nested_soft_reference(tmp_path, monkeypatch, generated):
     audit = Audit(backend, asset.ir, ParityTolerances())
     oracle = probe()
     assert audit.result()['checks']['equality_parameters'] == {'passed': 1}
-    kp, kd = (3000., 35.) if generated else (750., 3.)
+    assert oracle.evidence['mode'] == 'canonical_mjcf_soft_equality'
+    assert oracle.evidence['canonical_sources'][0]['graft_usd'] == proof
+    kp, kd = (20., 2.) if direct else (3000., 35.) if generated else (750., 3.)
     np.testing.assert_array_equal(oracle.model.actuator('servo').biasprm[:3], [0., -kp, -kd])
     response = oracle.step(np.zeros((1, 2)), [.001])
     assert np.all(response > 0.) and not np.isclose(*response)  # finite compliance, not an ideal follower
 
-    for change in ({'eq_active': False}, {'objects': ['drive', 'follow']}, {'eq_solref': [.02, 1.]}):
+    # A transmission the independent solver cannot translate still permits
+    # the published direct signature, never a nested/gain-patched substitute.
+    from unienv_sim.assets import _soft_equality_probe as soft
+
+    def unsupported(*args):
+        raise soft._UnsupportedControl('unsupported control')
+
+    with monkeypatch.context() as patch:
+        patch.setattr(soft, '_control', unsupported)
+        audit = Audit(backend, asset.ir, ParityTolerances())
+        if direct:
+            assert probe() is None
+            assert audit.result()['checks'][soft.REFERENCED_SIGNATURE] == {'passed': 1}
+            assert audit.evidence['transient_oracle']['reason'] == 'unsupported control'
+        else:
+            with pytest.raises(ProbeUnavailable, match='unsupported control'):
+                probe()
+
+    for change in ({'eq_active': False}, {'objects': ['drive', 'follow']}, {'eq_solref': [.03, 1.]}):
         audit = Audit(backend, asset.ir, ParityTolerances())
         probe(equalities={'native': row | change})
         assert audit.result()['checks']['equality_parameters'] == {'failed': 1}
     audit = Audit(backend, asset.ir, ParityTolerances())
-    with pytest.raises(ProbeUnavailable, match='closure evidence'):
-        probe(graft_usd=None, checked_referenced_usd=True)
-    assert audit.result()['status'] == 'incomplete'
+    if direct:
+        assert probe(graft_usd=None) is None
+        assert audit.evidence['transient_oracle']['mode'] == 'hard_tangent'
+        assert audit.result()['checks']['equality_parameters.native_signature'] == {'passed': 1}
+    else:
+        with pytest.raises(ProbeUnavailable, match='closure evidence'):
+            probe(graft_usd=None, checked_referenced_usd=True)
+        assert audit.result()['status'] == 'incomplete'
     audit = Audit(backend, asset.ir, ParityTolerances())
     with pytest.raises(ProbeUnavailable, match='USD changed'):
         probe(graft_usd=dict(proof, files=dict.fromkeys(proof['files'], '0' * 64)))
     assert audit.result()['status'] == 'failed'
     audit = Audit(backend, asset.ir, ParityTolerances())
+    if direct:
+        with pytest.raises(ProbeUnavailable, match='closure evidence'):
+            probe(realization={'status': 'failed'})
+        return
     gains = asset.composition.parts['body'].overrides.actuators['drive']
     with monkeypatch.context() as patch:
         patch.setattr(gains, 'kp', 751.)  # unpinned runtime edit, even if shadowed by the parent

@@ -1115,6 +1115,7 @@ def test_newton_referenced_assembly_measures_equality_without_transient_oracle(t
     from unienv_sim.assets._soft_equality_probe import (
         REFERENCED_EQ,
         REFERENCED_SIGNATURE,
+        allows_signature_fallback,
         finish_referenced_equality,
         needs_graft_proof,
         reference,
@@ -1143,8 +1144,9 @@ def test_newton_referenced_assembly_measures_equality_without_transient_oracle(t
                                   'mounts': [{'child': 'hand', 'parent': 'arm', 'at': 'flange', 'prefix': 'g_'}]}))
     (tmp_path / 'manifest.json').write_text(json.dumps({'composition': recipe.name, 'hashes': {recipe.name: file_hash(recipe)}}))
     asset = Asset.load(tmp_path)
-    assert not needs_graft_proof(asset)  # Published direct part references stay signature-only.
-    assert needs_graft_proof(Asset.compose(asset.composition, name='runtime'))
+    runtime = Asset.compose(asset.composition, name='runtime')
+    assert needs_graft_proof(asset) and allows_signature_fallback(asset)
+    assert needs_graft_proof(runtime) and not allows_signature_fallback(runtime)
     native = {'eq_type': int(mj.mjtEq.mjEQ_JOINT), 'eq_objtype': int(mj.mjtObj.mjOBJ_UNKNOWN),
               'eq_active0': True, 'eq_active': True, 'eq_data': [0., 1.] + [0.] * 8 + [1.],
               'eq_solref': np.asarray([.005, 1.], np.float32).tolist(),
@@ -1291,3 +1293,41 @@ def test_soft_equality_reference_applies_nested_position_gain_overrides(tmp_path
         unsupported = Asset.compose(recipe, name='unsupported', overrides=gains(invalid))
         with pytest.raises(ProbeUnavailable, match='position gain override'):
             _native_spec(mj, unsupported)
+
+
+@pytest.mark.parametrize('restriction', ['', 'gear="2"', 'ctrlrange="-1 1"'])
+def test_soft_equality_newton_motor_conversion_matches_mujoco_composition(tmp_path, restriction):
+    mj = pytest.importorskip('mujoco')
+    pytest.importorskip('unienv_sim_mujoco.spec')
+    from unienv_sim import Asset
+    from unienv_sim.assets._probe_configurations import ProbeUnavailable
+    from unienv_sim.assets._soft_equality_probe import _native_spec
+    from unienv_sim.assets.composition import Composition
+    from unienv_sim.assets.overrides import ActuatorOverride, AssetOverrides
+    from unienv_sim_mujoco.composition_overrides import apply_composition_overrides
+
+    path = tmp_path / 'motor.xml'
+    path.write_text(f'''<mujoco><worldbody><body name="hand"><joint name="drive"/><geom size=".1"/></body>
+        </worldbody><actuator><motor name="servo" joint="drive" forcerange="-1.4 1.4" {restriction}/></actuator></mujoco>''')
+    (tmp_path / 'manifest.json').write_text(json.dumps({'sources': {'*': path.name}, 'interface': {
+        'role': 'arm', 'frames': {'flange': {'link': 'hand'}}}}))
+    recipe = Composition('hand', {'hand': Asset.load(tmp_path)}, ())
+    original = Asset.compose(recipe, name='rig')
+    overrides = AssetOverrides(actuators={'drive': ActuatorOverride(kind='position', kp=5., kd=.08)})
+    patched = original.with_overrides(overrides)
+    if restriction:
+        with pytest.raises(ProbeUnavailable, match='unsupported stateless'):
+            _native_spec(mj, patched, newton=True)
+        return
+    native = _native_spec(mj, original)
+    apply_composition_overrides(native, original.ir, patched.ir, overrides)
+    expected = native.compile().actuator('servo')
+    actual = _native_spec(mj, patched, newton=True).compile().actuator('servo')
+    for field in ('gainprm', 'biasprm', 'forcerange'):
+        np.testing.assert_array_equal(getattr(actual, field), getattr(expected, field))
+    assert actual.biasprm[:3].tolist() == [0., -5., -.08] and actual.forcerange.tolist() == [-1.4, 1.4]
+    with pytest.raises(ProbeUnavailable, match='unsupported stateless'):
+        _native_spec(mj, patched)  # Other backends retain their original scope.
+    for invalid in (ActuatorOverride(kind='position', kp=5.), ActuatorOverride(kp=5., kd=.08)):
+        with pytest.raises(ProbeUnavailable, match='unsupported stateless'):
+            _native_spec(mj, original.with_overrides(AssetOverrides(actuators={'drive': invalid})), newton=True)
