@@ -11,7 +11,7 @@ from unienv_sim.conformance.scenes import initialize
 from unienv_sim_assets import PackageNotFound, load, resolve
 from unienv_sim_collection import embodiments
 
-from ._keep_out import Box, Capsule, PartKeepOut, check_dual_eefs
+from ._keep_out import DUAL_HOME_CONFLICTS, Box, Capsule, PartKeepOut, check_dual_eefs
 
 ARMS = {
     'ur5e': 'universal_robots_ur5e@0.3.2',
@@ -20,8 +20,7 @@ ARMS = {
     'iiwa14': 'kuka_iiwa_14@0.2.2',
 }
 
-# The envelope, unlike an individual EEF choice, is a property of the
-# search algorithm. Bump the on-disk cache revision when changing it.
+# All eligible tools contribute to the same park search, not one user-selected EEF.
 EEF_VERSIONS = {
     'robotiq_2f85': '0.2.1',
     'franka_hand': '0.2.1',
@@ -99,20 +98,39 @@ def _closed(hand, joint, lo, hi):
     return hi
 
 
+def station_geometry(family):
+    names = embodiments.ARMS[ARMS[family].split('@')[0]].joints
+    radius = getattr(embodiments, family.upper() + '_STAND')['column_radius']
+    return names, radius
+
+
+def tools_for(family):
+    return {hand: f'robots/parts/eefs/{hand}@{EEF_VERSIONS[hand]}' for hand in embodiments.EEF_SEATS
+            if (family, hand, hand) not in DUAL_HOME_CONFLICTS}
+
+
+def equipped(arm, ref):
+    tool = package(ref)
+    return embodiments.assemble(arm, load(tool.ref)).asset
+
+
+def fixtures(spec):
+    return tuple(map(_fixture, spec.keep_out))
+
+
 class Model:
     """A bare or identically equipped pair, in pair coordinates. No stepping."""
 
-    def __init__(self, family, spec, arm, hand=None):
+    def __init__(self, family, spec, arm, hand=None, *, body=None, obstacles=None):
         self.spec = spec
         self.hand = hand
-        body = arm
-        if hand is not None:
-            if spec.mounts:
-                check_dual_eefs(family, hand, hand)
-            tool = package(f'robots/parts/eefs/{hand}@{EEF_VERSIONS[hand]}')
-            body = embodiments.assemble(arm, load(tool.ref)).asset
-        names = embodiments.ARMS[ARMS[family].split('@')[0]].joints
-        radius = getattr(embodiments, family.upper() + '_STAND')['column_radius']
+        if hand is not None and spec.mounts:
+            check_dual_eefs(family, hand, hand)
+        if body is None:
+            body = arm if hand is None else equipped(arm, tools_for(family)[hand])
+        if obstacles is None:
+            obstacles = fixtures(spec)
+        names, radius = station_geometry(family)
         poses = [Pose((*p.xy, 0.), (cos(p.yaw/2), 0., 0., sin(p.yaw/2))) for p in spec.mounts] or [Pose()]
         self.count = len(poses)
         with closing(make_world(SceneSpec(.002), physics='mujoco', render=False, num_envs=1, device='cpu', seed=1)) as w:
@@ -120,8 +138,7 @@ class Model:
                 w.scene.add_robot(RobotSpec(f'arm{i}', body, base_pose=pose,
                                             initial_joint_positions=body.ir.keyframes['home']))
             w.scene.add_object(ObjectSpec('station', _station(spec, radius), fixed=True))
-            for i, volume in enumerate(spec.keep_out):
-                obj, pose = _fixture(volume)
+            for i, (obj, pose) in enumerate(obstacles):
                 w.scene.add_object(ObjectSpec(f'fixture{i}', obj, pose=pose, fixed=True))
             initialize(w)
             self.m, (state,) = w.native

@@ -1,20 +1,18 @@
 """Optional call-time arm park search and public workstation report implementation."""
 
 from dataclasses import asdict, replace
-import json
-from pathlib import Path
-from tempfile import NamedTemporaryFile
+import warnings
 
 import numpy as np
 from unienv_sim.assets.cache_store import cache_home, lock
 from unienv_sim_collection import embodiments
 
-from ._keep_out import DUAL_HOME_CONFLICTS
+from . import _station_cache as cache
+from ._keep_out import PartKeepOut
 from ._station_clearance import Track
-from ._station_model import ARMS, Model, load, package
+from ._station_model import ARMS, Model, equipped, fixtures, load, package, tools_for
 from ._station_park import Search
 from ._station_reach import sweep
-from .catalog import canonical
 
 
 def _extend(model, parks):
@@ -52,25 +50,26 @@ def _extend(model, parks):
     return tuple(layers)
 
 
-def _search(family, spec, arm):
-    bare = Model(family, spec, arm)
+def _search(family, spec, arm, tools=None, obstacles=None):
+    bare = Model(family, spec, arm, obstacles=obstacles)
     for i, mount in enumerate(spec.mounts):
         home_gap = bare.closest(bare.arms[i], bare.solids)
         if home_gap < .010:
             raise ValueError(f'{mount.name}: no park possible; best candidate {mount.park_q} has '
                              f'clearance at most {home_gap:.6f} m at packaged home')
     models = [bare]
-    for hand in embodiments.EEF_SEATS:
-        if (family, hand, hand) not in DUAL_HOME_CONFLICTS:
-            equipped = Model(family, spec, arm, hand)
-            for closed in (False, True):
-                equipped.reset(closed)
-                for i, mount in enumerate(spec.mounts):
-                    gap = equipped.closest(equipped.tools[i], equipped.solids)
-                    if gap < .005:
-                        raise ValueError(f'{mount.name} {hand}: no park possible; best candidate {mount.park_q} '
-                                         f'has clearance at most {gap:.6f} m at packaged home')
-            models.append(equipped)
+    if tools is None:
+        tools = dict.fromkeys(tools_for(family))
+    for hand, body in tools.items():
+        model = Model(family, spec, arm, hand, body=body, obstacles=obstacles)
+        for closed in (False, True):
+            model.reset(closed)
+            for i, mount in enumerate(spec.mounts):
+                gap = model.closest(model.tools[i], model.solids)
+                if gap < .005:
+                    raise ValueError(f'{mount.name} {hand}: no park possible; best candidate {mount.park_q} '
+                                     f'has clearance at most {gap:.6f} m at packaged home')
+        models.append(model)
     rng = np.random.RandomState(418171)
     parks = []
     for i in range(2):
@@ -82,22 +81,47 @@ def _search(family, spec, arm):
 
 
 def repark(family, spec):
-    """Cache the deterministic result, not live simulator state or pickles."""
-    arm = package('robots/parts/arms/' + ARMS[family])
-    folder = cache_home() / 'workstation' / 'v2' / arm.digest.removeprefix('sha256:')
-    path = folder / (spec._digest() + '.json')
+    """Follow an exact-input alias or resolve the models and reuse a physics record."""
+    root = cache_home() / 'workstation'
+    records = root / cache.REVISION
+    name = spec._digest() + '.json'
+    selectors = tools_for(family)
+    alias = cache.alias_path(root, family, spec, selectors)
+    if path := cache.follow(alias, records, name):
+        return cache.read(path, spec)
+
+    pkg = package('robots/parts/arms/' + ARMS[family])
+    legacy = root / 'v2' / pkg.digest.removeprefix('sha256:') / name
+    arm = load(pkg.ref)
+    try:
+        # A miss must search the very same models whose fingerprints we took.
+        tools = {hand: equipped(arm, ref) for hand, ref in selectors.items()}
+        obstacles = fixtures(spec)
+    except (FileNotFoundError, PermissionError):
+        if legacy.exists():
+            warnings.warn('Using v2 park with unresolved dependencies; tool changes are unchecked.',
+                          RuntimeWarning, stacklevel=2)
+            return cache.read(legacy, spec)
+        return _search(family, spec, arm)
+
+    parts = [(v.ref, cache.physics_digest(obj)) for v, (obj, _) in zip(spec.keep_out, obstacles, strict=True)
+             if isinstance(v, PartKeepOut)]
+    envelope = cache.envelope_digest(family, tools)
+    physics = cache.cache_key(arm, envelope, parts)
+    path = records / physics / name
     with lock(path.with_suffix('.lock')):
         if path.exists():
-            row = json.loads(path.read_text())
-            result = type(spec).from_dict(row['spec'])
-            if result._digest() != row['digest']:
-                raise ValueError(f'Invalid workstation cache entry: {path}')
-            return result
-        result = _search(family, spec, load(arm.ref))
-        with NamedTemporaryFile('w', dir=folder, delete=False) as tmp:
-            tmp.write(canonical({'spec': asdict(result), 'digest': result._digest()}))
-        Path(tmp.name).replace(path)
-        return result
+            result = cache.read(path, spec)
+        else:
+            if legacy.exists() and cache.can_promote(family, envelope, parts):
+                result = cache.read(legacy, spec)
+            else:
+                result = _search(family, spec, arm, tools, obstacles)
+            cache.write(path, {'spec': asdict(result), 'digest': result._digest()})
+    # A floating selection may have advanced during online resolution.
+    if alias is not None and cache.alias_path(root, family, spec, selectors) == alias:
+        cache.write(alias, {'physics': physics})
+    return result
 
 
 def _arbitration(model, i, cells, path):

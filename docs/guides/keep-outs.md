@@ -56,10 +56,22 @@ when changing a fixture, not `dataclasses.replace` on a baked spec.
 Install `unienv-sim-procgen[workstation]` for CPU MuJoCo and SciPy. The first
 non-empty dual call resolves the arm, fixture parts and compatible tools
 (including noncommercial LEAP where applicable); allow several minutes.
-The resolver cache stores validated results under `workstation/`, by arm
-package digest and input spec digest. There is no per-EEF parameter or cache
-key. An unsuccessful search raises `ValueError` with a candidate and its
-limiting clearance rather than returning the shipped park.
+The resolver cache stores one park pair for the full compatible tool set,
+not one pair per EEF. Under `$UNIENV_SIM_CACHE/workstation/`, `aliases/`
+maps the pinned parts, seats, stand, input spec and search revision to
+`v3/<physics digest>/<spec digest>.json`. Floating selectors (including the
+Gen3 adapter) use a concrete cached ref when available. On an alias miss,
+the search compares non-visual IR, including collision mesh bytes, part
+interfaces, actual adapter and tool attachments, and fixture parts. A
+visual-only arm, adapter or tool release can reuse the result. Changing a
+fixture ref still changes the spec digest, even if the part looks identical.
+
+Matching v2 records can be promoted without changing the originals. If a
+dependency is unavailable but the arm and spec have an exact v2 hit, the
+factory warns that tool changes are unchecked and returns that result
+without promoting it. Otherwise missing packages still need to be resolved.
+An unsuccessful search raises `ValueError` with a candidate and its limiting
+clearance rather than returning the shipped park.
 
 The search starts at the shipped parks, maximizes the minimum bare-arm
 reach clearance to the parked arm, then tries to shorten travel within
