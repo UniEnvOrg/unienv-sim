@@ -514,6 +514,8 @@ class AssetIR:
     #: Authored drives without a one-to-one joint action column.
     fixed_sum_drives: Tuple[FixedSumDrive, ...] = ()
     spatial_tendon_drives: Tuple[SpatialTendonDrive, ...] = ()
+    #: Build-time welds: original joint names and baked scalar coordinates.
+    frozen_joints: Mapping[str, float] = field(default_factory=dict)
 
     @property
     def scene_base_joint(self) -> Optional[Joint]:
@@ -592,8 +594,10 @@ class AssetIR:
                     if (isinstance(value, AssetIR) and f.name == "provenance") or not f.compare:
                         continue
                     item = getattr(value, f.name)
-                    if isinstance(value, AssetIR) and f.name in ("keyframes", "default_keyframe", "controllers", "fixed_sum_drives", "spatial_tendon_drives") and not item:
-                        continue  # keep hashes unchanged for existing assets with no keyframes
+                    if isinstance(value, AssetIR) and f.name in (
+                            "keyframes", "default_keyframe", "controllers", "fixed_sum_drives",
+                            "spatial_tendon_drives", "frozen_joints") and not item:
+                        continue  # preserve existing hashes when optional metadata is absent
                     if isinstance(value, PBRMaterial) and (
                             f.name == "texture_samples" and not item or
                             f.name in ("transmission", "ior") and item == f.default):
@@ -657,6 +661,8 @@ class AssetIR:
             data.pop("spatial_tendon_drives")
         if not self.controllers:
             data.pop("controllers")
+        if not self.frozen_joints:
+            data.pop("frozen_joints")
         if not self.keyframes:
             data.pop("keyframes")
         if self.default_keyframe is None:

@@ -74,13 +74,17 @@ def baked_asset(asset, physics):
     return Asset(replace(asset.ir, links=tuple(links)))
 
 
-def build_room(world, layout_ref, *, offset=Pose()) -> RoomHandle:
+def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_live=()) -> RoomHandle:
     """Contribute a versioned room before freeze, using SI units and Z-up.
 
     ``offset`` maps the whole room into world coordinates. Each placement's yaw
     acts about room +Z before its authored local orientation. The canonical
     scene reset restores authored open fractions and zero joint velocity only
     on the reset rows; no separate room step or reset hook is needed.
+
+    ``freeze_fixtures`` selects fixture names (or ``"all"``), minus the names
+    in ``keep_live``. Selected joints are welded at the layout pose and lose
+    their state entries. Entity names, link poses and receptacles are preserved.
     """
     from unienv_sim_assets import load, resolve
     from unienv_sim_assets.layout import LAYOUT_FILE, ProceduralShell, RoomLayoutV2, decode_layout, read_layout
@@ -99,6 +103,17 @@ def build_room(world, layout_ref, *, offset=Pose()) -> RoomHandle:
             raise ValueError(f'{layout_ref!r} is not a layout package')
         recipe = read_layout(package.path / LAYOUT_FILE, pinned=True)
         ref, owner = package.ref, f'room:{package.id}'
+    valid = {p.name for p in recipe.fixtures}
+
+    def fixture_names(names):
+        return {names} if isinstance(names, str) else set(names)
+
+    selected = valid if freeze_fixtures == "all" else fixture_names(freeze_fixtures)
+    live = fixture_names(keep_live)
+    unknown = (selected | live) - valid
+    if unknown:
+        raise ValueError(f"Unknown fixtures: {sorted(unknown)}; valid fixtures: {sorted(valid)}")
+    frozen = selected - live
     stations = tuple(_transform_station(s, offset) for s in getattr(recipe, 'workstations', ()))
     tables = [s.surface for s in stations if s.mode == 'table']
     names = {'shell'} | {p.name for p in recipe.placements} | {t.name for t in tables}
@@ -126,7 +141,18 @@ def build_room(world, layout_ref, *, offset=Pose()) -> RoomHandle:
         rotation = quat_product((cos(yaw), 0., 0., sin(yaw)), placement.pose.quat)
         pose = compose_pose(offset, Pose(placement.pose.position, rotation))
         if kind == 'fixture' and asset.ir.movable_joints:
-            specs.append(RobotSpec(placement.name, asset, base_pose=pose, fixed_base=True, initial_joint_positions=q))
+            overrides = None
+            if placement.name in frozen:
+                from unienv_sim.assets import AssetOverrides, JointOverride
+
+                # fixed_base already pins the free placement edge of a standalone USD actor.
+                base = asset.ir.standalone_scene_base
+                overrides = AssetOverrides(joints={
+                    j.name: JointOverride(fixed=True, default_position=q.get(j.name))
+                    for j in asset.ir.movable_joints if j is not base})
+                q = {}
+            specs.append(RobotSpec(placement.name, asset, base_pose=pose, fixed_base=True,
+                                   initial_joint_positions=q, overrides=overrides))
         else:
             specs.append(ObjectSpec(placement.name, asset, pose=pose, fixed=not placement.dynamic))
     if tables:

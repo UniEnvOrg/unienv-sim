@@ -132,3 +132,19 @@ def test_room_builder_interprets_only_layout_json(tmp_path, monkeypatch):
     handle = build_room(SimpleNamespace(scene=scene), room.ref)
     assert handle.shell == 'shell' and len(added) == 1
     assert opened == ['layout.json']
+
+
+@pytest.mark.parametrize('selection,keep', [(('drawer',), ()), ('all', ()), ('all', ('drawer',))])
+def test_freeze_drawer_at_layout_position(room_ref, selection, keep):
+    pytest.importorskip('mujoco')
+    with closing(make_world(SceneSpec(.02), physics='mujoco', num_envs=1, render=False)) as world:
+        for key in ('freeze_fixtures', 'keep_live'):
+            with pytest.raises(ValueError, match='missing.*valid fixtures.*drawer'):
+                build_room(world, room_ref, **{key: ('missing',)})
+        room = build_room(world, room_ref, freeze_fixtures=selection, keep_live=keep)
+        initialize(world)
+        assert [r.name for r in world.scene.robots] == ['drawer']
+        assert (f.JOINT_POS in world.state()['drawer']) == bool(keep)
+        if not keep:
+            assert world.asset_ir('drawer').frozen_joints == {'drawer_slide': pytest.approx(.09)}
+        np.testing.assert_allclose(host(room.receptacle_pose('drawer_tray'))[0, :3], [-.7, .46, .095], atol=1e-6)

@@ -5,6 +5,8 @@ from unienv_sim.scene.parity import ParityRule, ParityRules
 
 
 PHYSICS_RULES = ParityRules("physics", (
+    ParityRule("physics.isaac.zero_dof_articulation.unsupported", "body.zero_dof_articulation", "refused",
+               "OvPhysX cannot pin an empty articulation joint buffer"),
     ParityRule("physics.isaac.dynamic_weld.unsupported", "body.dynamic_weld", "refused",
                "require a single link for dynamic rigid objects without articulation"),
     ParityRule("physics.isaac.triangle_mesh.unsupported", "collision.triangle_mesh", "refused",

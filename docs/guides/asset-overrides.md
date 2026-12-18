@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | `links={name: LinkOverride(...)}` | link name | `mass` (inertia scales with it unless `inertia` is given), `com`, `inertia`, `friction` and `restitution` (all collision geoms of the link), `material` (all visual geoms) |
 | `geoms={"link/geom": GeomOverride(...)}` | `"link/geom"` | `geometry`, `origin`, `material`, `friction`, `restitution`, `groups`, `enabled` |
-| `joints={name: JointOverride(...)}` | joint name | `limits`, `damping`, `friction`, `armature`, `default_position` |
+| `joints={name: JointOverride(...)}` | joint name | `limits`, `damping`, `friction`, `armature`, `default_position`, `fixed` |
 | `actuators={joint: ActuatorOverride(...)}` | the **joint** name | `kind`, `kp`, `kd`, `effort_limit`, `velocity_limit`, `ctrl_range`; creates an actuator if the joint has none and `kind` is given |
 | `add_frames=[Frame(...)]` | | Frames to add: TCPs, camera mounts |
 | `collision_filter=CollisionFilter(...)` | | Merged into the imported filter |
@@ -56,6 +56,45 @@ under `PhysxJointAxisAPI:linear` or `PhysxJointAxisAPI:angular`. Import converts
 stage mass and length units to SI. Different static and dynamic efforts and
 the older dimensionless `physxJoint:jointFriction` cannot be mapped to that
 one IR value; the importer records a loss instead of guessing.
+
+## Freeze passive joints at build time
+
+Use `JointOverride(fixed=True)` to remove a passive hinge or slide from the model, not just
+limit its travel. Supply a constant `default_position` in radians or metres to choose the
+pose. Otherwise the asset's default keyframe (`home` if none is named) or joint reference
+position is used. The weld preserves the joint origin, pivot and link geometry. Joint limits,
+springs, damping, friction and armature no longer apply.
+
+```python
+from unienv_sim import RobotSpec
+from unienv_sim.assets import AssetOverrides, JointOverride
+
+fixture = RobotSpec("cabinet", cabinet_asset, fixed_base=True, overrides=AssetOverrides(
+    joints={"door": JointOverride(fixed=True, default_position=0.4)},
+))
+```
+
+The same patch works on `ObjectSpec.overrides`. **Rebuild the world to change a weld.**
+Remove those joints from `initial_joint_positions`, state writes and observation selectors:
+`joint_pos` and `joint_vel` shrink in canonical order and disappear entirely when empty.
+`root_pose` and link poses remain available. `world.asset_ir(name).frozen_joints` records
+names and coordinates; the patched asset's diagnostics also list them.
+
+Only revolute, continuous and prismatic joints are supported. Actuated joints, fixed tendon
+terms, constant equalities and joints on a loop closure are refused. Freeze both ends of a
+mimic/coupling together or neither. A fully frozen fixed-base `RobotSpec` is supported on
+MuJoCo, MJWarp, Isaac Lab Newton and Kit. On OvPhysX, keep at least one joint live; the
+Lab 3.0 empty joint buffer cannot be pinned.
+
+For a room, `build_room` consumes the layout's initial positions for the selected fixtures.
+Use a collection of fixture names, or `"all"` minus `keep_live`. Unknown names raise an error.
+The room keeps its entity names and link-mounted receptacles.
+
+```python
+from unienv_sim_collection.scenes import build_room
+
+room = build_room(world, layout_ref, freeze_fixtures="all", keep_live=("drawer",))
+```
 
 ## Distributions in overrides
 

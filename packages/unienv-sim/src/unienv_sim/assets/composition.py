@@ -462,7 +462,9 @@ def graft(c: Composition, irs: Mapping[str, AssetIR]) -> tuple[AssetIR, NameMap]
                                       joints={j.name for j in joints if j.type in SCALAR_JOINT_TYPES})
     ir = AssetIR(root.name, root.root, tuple(links), tuple(joints), tuple(frames), tuple(actuators), tuple(couplings),
                  tuple(closures), tuple(tendons), filt, keyframes=keyframes, default_keyframe=default_keyframe,
-                 controllers=controllers, fixed_sum_drives=tuple(fixed_sum), spatial_tendon_drives=tuple(spatial))
+                 controllers=controllers, fixed_sum_drives=tuple(fixed_sum), spatial_tendon_drives=tuple(spatial),
+                 frozen_joints={prefixes[part] + name: q for part, source in ordered.items()
+                                for name, q in source.frozen_joints.items()})
     ir = at_default_keyframe(ir)
     if c.interface is not None:
         _validate_interface(c.root, c.interface, ir)

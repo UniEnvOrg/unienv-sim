@@ -10,6 +10,7 @@ from typing import Any, Union, get_args, get_origin, get_type_hints
 
 import numpy as np
 
+from ..assets.overrides import JointOverride
 from .alternatives import Alternative, Alternatives
 from .dist import Choice, Dist, Fixed, Normal, PlanarPose, Uniform
 from .native import NativeElement
@@ -111,6 +112,8 @@ def _encode(value, annotation, Asset):
             if get_args(dist):
                 hints = _dist_hints(cls, get_args(dist)[0], hints)
         data = {f.name: _encode(getattr(value, f.name), hints[f.name], Asset) for f in fields(value)}
+        if isinstance(value, JointOverride) and value.fixed is None:
+            del data["fixed"]
         if isinstance(value, SceneSpec) and value.contact_pairs is None:
             del data["contact_pairs"]
         if isinstance(value, ContactPairsSpec) and value.union_forces:

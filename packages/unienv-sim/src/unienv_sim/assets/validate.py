@@ -47,6 +47,12 @@ def validate_ir(ir: AssetIR, *, source: Optional[Path] = None) -> tuple[Diagnost
             return False
         return True
 
+    if ir.frozen_joints:
+        fixed = {j.name for j in ir.joints if j.type == 'fixed'}
+        for name, q in ir.frozen_joints.items():
+            if name not in fixed or not isfinite(q):
+                error("JOINT_FREEZE_INVALID", "a frozen coordinate must be finite and refer to a fixed joint",
+                      f"frozen_joints[{name!r}]", "Use JointOverride(fixed=True) to bake a scalar joint.")
     children = defaultdict(list)
     parents = Counter()
     for j in ir.joints:

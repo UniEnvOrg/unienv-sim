@@ -56,11 +56,12 @@ class NativeEntry(NamedTuple):
     bodies: dict[str, str]
     empty_frames: frozenset[str]
     pinned_base: bool = False
+    frozen_fixed_base: bool = False
 
 
 class Binding:
     def __init__(self, world, entry: NativeEntry, native, *, overrides=()):
-        _, authored, fixed, pose, joints, bodies, self.empty_frames, self.pinned_base = entry
+        _, authored, fixed, pose, joints, bodies, self.empty_frames, self.pinned_base, frozen_fixed_base = entry
         ir = authored.with_pinned_scene_base() if self.pinned_base else authored
         self.world, self.ir, self.native, self.fixed = world, ir, native, fixed
         self.pose = world._array(pose).clone()
@@ -94,8 +95,8 @@ class Binding:
         self.dofs = world._ids_tensor(dofs)
         self.dof_read = slice(0, len(dofs)) if dofs == tuple(range(len(dofs))) else self.dofs
         body_names = tuple(b.name for b in ir.links)
-        self.welded_static = not names and fixed and len(bodies) > 1
-        order = tuple(native.body_names) if self.joints else (bodies[self.root],)
+        self.welded_static = not names and fixed and len(bodies) > 1 and not frozen_fixed_base
+        order = tuple(native.body_names) if self.joints or frozen_fixed_base else (bodies[self.root],)
         ids = tuple(-1 if name in self.anchored else order.index(bodies[name]) for name in body_names)
         self.index = EntityIndex(names, body_names, tuple(self.joints[n][0] if n in self.joints else -1 for n in names), ids)
         # One device gather per articulation; not one launch per link. A

@@ -1207,6 +1207,8 @@ class AssetHandle:
 
         if self._key is not None:
             realization, reason = "supplied", f"selected composed source {self._key!r}"
+        elif self._asset.ir.frozen_joints:
+            realization, reason = "generated", "composition overrides freeze joints"
         elif not attaches_converted and group_override(self.overrides):
             realization, reason = "generated", "composition overrides change the shared collider groups"
         elif (reason := next((why for name, part in parts.items() if (why := non_verbatim(name, part))), None)) is not None:
@@ -1354,6 +1356,8 @@ class AssetHandle:
         return self._quality_probes[key]
 
     def _is_native(self, path, target, proxy):
+        if self._asset.ir.frozen_joints:
+            return False  # The original native file still contains the movable joints.
         accepted = self._targets()
         convert = self._material_forces_conversion or (
             self._resolve_authored_materials and target not in self._preserve_native_material_formats)

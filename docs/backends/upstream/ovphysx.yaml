@@ -191,3 +191,14 @@
   checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', ovphysx: '0.6.4.72118723'}
   recheck_when: RTX changes image-plane distance to signed Z, offers independent FTheta scales or handles wide-angle OpenCV rays.
   probe: test_fisheye.py::test_fisheye_alignment
+- feature: physics.isaac.zero_dof_articulation.unsupported
+  rung: refused
+  fallback: Keep at least one joint live in each fixed-base RobotSpec or use Newton or MuJoCo.
+  reason: >-
+    After freezing every joint, isaaclab_ov/assets/articulation/articulation_data.py::_pin_proxy_arrays
+    adds an integer byte offset to the None pointer of an empty joint buffer at simulation reset.
+    Lab 3.1.0 (OVRTX 0.7.0) source has null-pointer guards at these sites; that version was inspected
+    only, not runtime-tested. No dummy DOF or kinematic free root is substituted.
+  checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
+  recheck_when: Lab changes zero-width articulation buffers or the OvPhysX manager.
+  probe: test_frozen_cabinet.py::test_frozen_cabinet

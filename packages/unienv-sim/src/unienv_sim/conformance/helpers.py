@@ -19,7 +19,7 @@ from unienv_sim.nodes import ForceTorqueNode, IMUNode, JointTorqueNode, RangeNod
 from .scenes import asset
 
 __all__ = ("ARM", "CASES", "G", "MASS", "ReachTask", "lighting_camera", "mechanism", "projection_scene", "sensor_case",
-           "check_target_schedule", "physics_for_render", "renderer_for_pairing", "solid_texture",
+           "cabinet_scene", "check_cabinet", "check_target_schedule", "physics_for_render", "renderer_for_pairing", "solid_texture",
            "gaussian_ply_header", "write_gaussian_ply")
 
 
@@ -195,3 +195,55 @@ def check_target_schedule(world):
     world.set_actuator_targets('arm', 'position', old)
     world.step()
     assert_close(world.state()['arm'][f.JOINT_VEL], expected, atol=1e-6)
+
+
+def cabinet_scene(frozen):
+    """A hinged cabinet with a sliding tray and a free payload just above it."""
+    from unienv_sim.assets import AssetOverrides, JointOverride, VisualGeom
+
+    block = Box((.1, .1, .1))
+    links = tuple(Link(name, Inertial(1., inertia=(.01, .01, .01, 0., 0., 0.)),
+                       visuals=(VisualGeom('panel', block, Pose((.01, -.02, .03))),),
+                       collisions=(CollisionGeom('block', block),)) for name in ('base', 'door', 'drawer'))
+    joints = (Joint('hinge', 'revolute', 'base', 'door', Pose((0., 0., .2))),
+              Joint('slide', 'prismatic', 'door', 'drawer', Pose((0., 0., .2)), axis=(1., 0., 0.)))
+    q = {'hinge': .32, 'slide': .024}
+    overrides = AssetOverrides(joints={name: JointOverride(fixed=True, default_position=q.pop(name)) for name in frozen})
+    fixture = RobotSpec('fixture', Asset(AssetIR('cabinet', 'base', links, joints)), fixed_base=True,
+                        initial_joint_positions=q, overrides=overrides)
+    payload = ObjectSpec('payload', Asset(AssetIR('cube', 'base', links[:1])), pose=Pose((.023, .008, .51)))
+    return SceneSpec(.002, robots=[fixture], objects=[payload])
+
+
+def check_cabinet(world, frozen):
+    """Compare native links and mounted visuals at reset against the live cabinet FK."""
+    from unienv_sim.assets.importers.primitives import compose_pose
+    from unienv_sim.state.kinematics import link_pose_map
+    from .scenes import host
+
+    live = cabinet_scene(()).robots[0]
+    expected = link_pose_map(live.asset.ir, live.initial_joint_positions)
+    state = world.state()['fixture']
+    assert 'root_pose' in state
+    for key in ('joint_pos', 'joint_vel'):
+        if len(frozen) == 2:
+            assert key not in state
+        else:
+            assert state[key].shape == (1, 2 - len(frozen))
+
+    def check(a, b):
+        # Native MJCF serializes authored fixed transforms to six significant digits.
+        # Compare at 1 µm / 1 µrad, also allowing float32 pose reads on GPU.
+        assert np.linalg.norm(np.subtract(a.position, b.position)) < 1e-6
+        qa, qb = np.asarray(a.quat), np.asarray(b.quat)
+        assert 2 * min(np.linalg.norm(qa - qb), np.linalg.norm(qa + qb)) < 1e-6
+
+    poses = host(world.body_poses('fixture'))[0]
+    for row, link, original in zip(poses, world.asset_ir('fixture').links, live.asset.ir.links, strict=True):
+        actual = Pose(tuple(row[:3]), tuple(row[3:]))
+        check(actual, expected[original.name])
+        for g, other in zip(link.visuals, original.visuals, strict=True):
+            check(compose_pose(actual, g.origin), compose_pose(expected[original.name], other.origin))
+    for _ in range(100):
+        world.step()
+    assert abs(host(world.state()['payload']['root_pose'])[0, 2] - .5) < .002

@@ -815,10 +815,15 @@ def _require_articulation_dofs(prims, handle):
 
 
 def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False,
-                  replicate_rigids=False, overrides=(), consumer="isaaclab", resolved=None, disable_gravity=False):
+                  replicate_rigids=False, overrides=(), consumer="isaaclab", resolved=None, disable_gravity=False,
+                  frozen_fixed_base=False):
     ir = handle.ir
     scene_base = ir.scene_base_joint
-    articulated = any(j is not scene_base for j in ir.movable_joints)
+    if frozen_fixed_base and consumer == "ovphysx":
+        refuse(consumer, "physics.isaac.zero_dof_articulation.unsupported", base,
+               f"ovphysx: fully frozen articulation {ir.name!r} triggers empty joint-buffer pinning in "
+               "isaaclab_ov articulation_data._pin_proxy_arrays; keep at least one joint live or use Newton/MuJoCo")
+    articulated = frozen_fixed_base or any(j is not scene_base for j in ir.movable_joints)
     fixed_rigid = fixed and scene_base is None
     if not articulated and not fixed_rigid and len(ir.mobile_links) != 1:
         if scene_base is None:
@@ -849,6 +854,10 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
     roots = [p for p in prims if p.HasAPI(UsdPhysics.ArticulationRootAPI)]
     pinned_base = fixed and ir.standalone_scene_base is not None
     if articulated:
+        if frozen_fixed_base:
+            # A fully welded USD export has fixed edges but no rigid-body APIs.
+            for name in ir.mobile_links:
+                UsdPhysics.RigidBodyAPI.Apply(links[name])
         if consumer == "ovphysx":
             _require_articulation_dofs(prims, handle)
         if handle.native and handle.composition is None:

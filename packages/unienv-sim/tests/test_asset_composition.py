@@ -639,3 +639,19 @@ def test_l0_composition_replays_across_collision_variants(tmp_path, physics, cap
         record["content_hash"] = "0" * 64
         with pytest.raises(ValueError, match="recorded content hash"):
             EpisodeRenderer(episode, "mujoco.gl", outputs=outputs)
+
+
+def test_frozen_composition_regenerates_native_sources(tmp_path):
+    pytest.importorskip('unienv_sim_mujoco')
+    from contextlib import closing
+    from unienv_sim import RobotSpec, make_world
+    from unienv_sim.assets import AssetOverrides, JointOverride
+    from unienv_sim.conformance.scenes import initialize
+
+    patch = AssetOverrides(joints={'raise': JointOverride(fixed=True)})
+    asset = Asset.compose(_recipe(tmp_path), name='composed', overrides=patch)
+    scene = SceneSpec(.02, robots=[RobotSpec('fixture', asset, fixed_base=True)])
+    with closing(make_world(scene, physics='mujoco', render=False)) as world:
+        initialize(world)
+        assert world.asset_ir('fixture').frozen_joints == {'raise': .2}
+        assert world.native[0].nv == 2

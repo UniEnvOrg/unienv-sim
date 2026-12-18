@@ -22,7 +22,8 @@ from ..scene.dist import Dist, Value
 from ..scene.spec import Pose, Vec3
 from ._resources import replace_ir
 from .convert import Diagnostic
-from .ir import Actuator, AssetIR, CollisionFilter, Frame, Geometry, Inertial, JointLimits, PBRMaterial
+from .ir import (SCALAR_JOINT_TYPES, Actuator, AssetIR, CollisionFilter, Frame, Geometry, Inertial, Joint,
+                 JointLimits, PBRMaterial)
 
 
 @dataclass
@@ -81,6 +82,12 @@ class JointOverride:
     friction: Optional[Value[float]] = None
     armature: Optional[Value[float]] = None
     default_position: Optional[Value[float]] = None
+    #: Bake the scalar joint pose into its parent transform, removing its state columns.
+    fixed: Optional[bool] = None
+
+    def __post_init__(self):
+        if self.fixed is not None and not isinstance(self.fixed, bool):
+            raise ValueError("JointOverride.fixed must be a static boolean")
 
 
 @dataclass
@@ -322,10 +329,23 @@ def apply_overrides(ir: AssetIR, overrides: AssetOverrides, *, material_resolver
         links.append(replace(link, inertial=old, visuals=tuple(visuals), collisions=tuple(collisions),
                              fixed_massless=link.fixed_massless and old is None))
     joints = []
+    frozen = {}
     for joint in ir.joints:
         props = {}
         for patch in joint_rules[joint.name]:
             props.update(_static(patch))
+        fixed = props.pop("fixed", False)
+        if fixed and joint.type != "fixed":
+            if joint.type not in SCALAR_JOINT_TYPES:
+                raise ValueError(f"Cannot freeze {joint.type} joint {joint.name!r}: expected a scalar joint")
+            key = ir.keyframes.get(ir.default_keyframe or "home", {})
+            q = next((p.default_position for p in reversed(joint_rules[joint.name]) if p.default_position is not None),
+                     key.get(joint.name, joint.default_position))
+            if isinstance(q, Dist) or not isfinite(q):
+                raise ValueError(f"Frozen joint {joint.name!r} requires a finite, static default_position")
+            frozen[joint.name] = float(q)
+            joints.append(joint)
+            continue
         limits = props.get("limits")
         if joint.type == "continuous" and limits and isfinite(limits.lower) and isfinite(limits.upper):
             props["type"] = "revolute"
@@ -369,8 +389,65 @@ def apply_overrides(ir: AssetIR, overrides: AssetOverrides, *, material_resolver
         filt = CollisionFilter(groups, _pairs(filt.group_exclusions, patch.group_exclusions),
                                _pairs(filt.exclude_pairs, patch.exclude_pairs),
                                filt.parent_child_collisions or patch.parent_child_collisions)
-    return replace_ir(ir, links=tuple(links), joints=tuple(joints), actuators=tuple(drives),
-                      frames=(*ir.frames, *overrides.add_frames), collision_filter=filt), tuple(diagnostics)
+    result = replace_ir(ir, links=tuple(links), joints=tuple(joints), actuators=tuple(drives),
+                        frames=(*ir.frames, *overrides.add_frames), collision_filter=filt)
+    if frozen:
+        result = _freeze_joints(result, frozen)
+        diagnostics.extend(Diagnostic("info", "JOINT_FROZEN", f"joint {name} frozen at {q}", path, element=name)
+                           for name, q in frozen.items())
+    return result, tuple(diagnostics)
+
+
+def _freeze_joints(ir, frozen):
+    from ..state.kinematics import joint_motion_pose
+    from .importers.primitives import compose_pose
+
+    for drive in ir.actuators:
+        if drive.joint in frozen:
+            raise ValueError(f"Cannot freeze actuated joint {drive.joint!r} ({drive.name})")
+    for drive in ir.fixed_sum_drives:
+        for name, _ in drive.terms:
+            if name in frozen:
+                raise ValueError(f"Cannot freeze actuated joint {name!r} ({drive.name})")
+    for tendon in ir.tendons:
+        for name, _ in tendon.joints:
+            if name in frozen:
+                raise ValueError(f"Cannot freeze joint {name!r} in tendon {tendon.name!r}")
+    for coupling in ir.couplings:
+        a, b = coupling.follower, coupling.leader
+        if b is None and a in frozen:
+            raise ValueError(f"Cannot freeze joint {a!r} constrained by a constant equality")
+        if (a in frozen) != (b in frozen):
+            raise ValueError(f"Cannot freeze only one endpoint of joint coupling {a!r}, {b!r}")
+
+    # A loop contains precisely the tree path between its endpoints, not
+    # the common ancestors which transport the entire loop together.
+    parents = {j.child: j for j in ir.joints}
+
+    def path(link):
+        names = set()
+        while link in parents:
+            joint = parents[link]
+            if joint.name in names:
+                raise ValueError(f"Cycle at joint {joint.name!r} while checking loop closures")
+            names.add(joint.name)
+            link = joint.parent
+        return names
+
+    for loop in ir.loop_closures:
+        for name in (path(loop.link_a) ^ path(loop.link_b)) & frozen.keys():
+            raise ValueError(f"Cannot freeze joint {name!r} in loop closure {loop.name!r}")
+
+    def bake(j):
+        if j.name not in frozen:
+            return j
+        pose = compose_pose(j.origin, joint_motion_pose(j, frozen[j.name]))
+        return Joint(j.name, "fixed", j.parent, j.child, pose, source=j.source)
+
+    keys = {k: {name: q for name, q in values.items() if name not in frozen} for k, values in ir.keyframes.items()}
+    return replace_ir(ir, joints=tuple(map(bake, ir.joints)), keyframes=keys,
+                      frozen_joints={**ir.frozen_joints, **frozen},
+                      couplings=tuple(c for c in ir.couplings if c.follower not in frozen))
 
 
 def _pairs(before, after):

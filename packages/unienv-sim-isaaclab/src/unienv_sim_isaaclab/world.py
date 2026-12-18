@@ -427,12 +427,15 @@ class IsaacWorld(SimWorld, Renderer):
                     pin = sha256(root.ExportToString().encode()).hexdigest()
                 self._composed_usd[key] = resolved, pin
             resolved, _ = self._composed_usd[key]  # Own the anonymous layer for the lifetime of its references.
+        # Preserve the world weld and each link, even after the last DOF is removed.
+        frozen_fixed_base = (fixed and isinstance(spec, RobotSpec) and bool(ir.frozen_joints)
+                             and all(j is ir.standalone_scene_base for j in ir.movable_joints))
         links, joints, mapped_restitution, mapped_groups, empty_frames, collider_paths, sdf_paths, limit_count = spawn_physics(
             self._sim.stage, path, handle, poses[0], fixed, newton=self.uses_newton,
             isolate_clones=(self.batch_size > 1 and self.uses_ovphysx) or (batched_kit and bool(self.scene.deformables)),
             replicate_rigids=batched_kit and not self.scene.deformables, consumer=self.backend_name,
             overrides=self.physics_plan.override_bindings.get(name, ()), resolved=resolved,
-            disable_gravity=spec.disable_gravity)
+            disable_gravity=spec.disable_gravity, frozen_fixed_base=frozen_fixed_base)
         self._limit_count += limit_count
         self._collider_paths[name] = collider_paths
         if sdf_paths:
@@ -440,7 +443,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._restitution[name] = mapped_restitution, "restitution" in values
         if mapped_groups:
             self._replicated_groups[name] = mapped_groups
-        articulated = bool(joints)
+        articulated = bool(joints) or frozen_fixed_base
         if visual is not None and self._cameras.configs:
             destinations = links
             if (self.uses_kit and fixed and articulated and isinstance(spec, RobotSpec)
@@ -505,7 +508,7 @@ class IsaacWorld(SimWorld, Renderer):
         if base is not None and pinned_base is None:
             regex = str(links[native_root].GetPath()).replace(_ENV0, _REGEX, 1)
         groups = {}
-        if articulated:
+        if joints:
             from re import escape
 
             pid_joints = {joints[a.joint] for a in ir.actuators if a.kind == 'pid'} if self.uses_newton else set()
@@ -524,13 +527,16 @@ class IsaacWorld(SimWorld, Renderer):
                 groups['native_pid'] = IdealPDActuatorCfg(joint_names_expr=[escape(j) for j in sorted(pid_joints)],
                                                           stiffness=0., damping=0.)
         cfg = (ArticulationCfg(prim_path=regex, spawn=None,
-                               init_state=ArticulationCfg.InitialStateCfg(joint_pos=defaults or {".*": 0.}), actuators=groups)
+                               init_state=(ArticulationCfg.InitialStateCfg(joint_pos={}, joint_vel={}) if frozen_fixed_base
+                                           else ArticulationCfg.InitialStateCfg(joint_pos=defaults or {".*": 0.})),
+                               actuators=groups)
                if articulated else
                RigidObjectCfg(prim_path=regex, spawn=None))
         bodies = {key: (p if articulated else links[native_root]).GetName() for key, p in links.items()}
         if pinned_base is not None:
             self.record_built_asset_ir(name, ir.with_pinned_scene_base())
-        self._entries[name] = NativeEntry(cfg, ir, fixed, poses, joints, bodies, empty_frames, pinned_base is not None)
+        self._entries[name] = NativeEntry(cfg, ir, fixed, poses, joints, bodies, empty_frames,
+                                          pinned_base is not None, frozen_fixed_base)
         sensor_links = (links if articulated or base is not None else {ir.root: links[ir.root]})
         self._sensor_paths[name] = {key: str(p.GetPath()).replace(_ENV0, _REGEX, 1) for key, p in sensor_links.items()}
 
