@@ -292,6 +292,25 @@ notices = ["NOTICE"]
     assert all(f"{key}: {json.dumps(info[key])}" in card for key in ("licenses", "attribution", "non_commercial"))
 
 
+@pytest.mark.parametrize("policy, expected", [
+    ("discontinuous", [0, 2, 3]), ("always", [0, 1, 2, 3, 4]), ("never", []),
+])
+def test_episode_render_history(demo, monkeypatch, policy, expected):
+    with EpisodeRenderer(demo, "reference-camera", outputs={"front": {"rgb": None}},
+                         reset_history=policy, local=True) as replay:
+        calls = []
+        renderer = replay.world.render_pipeline.renderers["reference-camera"]
+        monkeypatch.setattr(renderer, "reset_render_history", lambda: calls.append(step))
+        for step, index in enumerate((None, 0, 0, None, 0)):
+            replay.seek(index)
+        assert calls == expected
+
+
+def test_episode_render_history_invalid(demo):
+    with pytest.raises(ValueError, match="reset_history"):
+        EpisodeRenderer(demo, "reference-camera", reset_history="invalid")
+
+
 def test_state_preflight_and_render_only(demo, monkeypatch):
     env, _ = task_env(demo.scene(), num_envs=2)
     try:

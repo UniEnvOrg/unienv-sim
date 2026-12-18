@@ -84,6 +84,9 @@ class Renderer(RenderInputs, ABC):
         self.sync(state, mask=mask)
         return self.render(requests, mask=mask)
 
+    def reset_render_history(self) -> None:
+        """Discard temporal accumulation before a discontinuous playback frame."""
+
     def output_metadata(self, camera: str, output: str, renderer: str) -> Mapping[str, Any]:
         """Optional per-output provenance, e.g. the actual graphics device."""
         return {}

@@ -138,12 +138,19 @@ class EpisodeRenderer:
     ``frame_packet(source, index)`` may provide canonical L0 packets from a
     different replay source; the initial packet has ``index=None``. ``local``
     bypasses configured remote hosts for tools that need renderer-native data.
+    ``reset_history`` controls temporal render history on ``seek``: reset on
+    the first or discontinuous frame (default), ``"always"``, or ``"never"``.
     """
 
     def __init__(self, episode, renderer, *, outputs=None, render_host=None, render_options=None, device=None,
-                 native_replay=None, batch=None, frame_packet=None, fallback_camera=None, local=False):
+                 native_replay=None, batch=None, frame_packet=None, fallback_camera=None, local=False,
+                 reset_history="discontinuous"):
         from contextlib import ExitStack
 
+        if reset_history not in ("discontinuous", "always", "never"):
+            raise ValueError("reset_history must be 'discontinuous', 'always' or 'never'")
+        self._reset_history = reset_history
+        self._next_frame = None
         with ExitStack() as readers:
             def opened(source):
                 if not isinstance(source, EpisodeRef):
@@ -254,7 +261,14 @@ class EpisodeRenderer:
     def seek(self, index):
         """Render frame ``index`` (``None``: the pre-action state)."""
         self.prepare(index)
-        return self.world.render_pipeline.render(self.cameras)
+        jump = index is None or index != self._next_frame
+        if self._reset_history == "always" or (self._reset_history == "discontinuous" and jump):
+            for renderer, _ in self.world.render_pipeline._split_renderers():
+                renderer.reset_render_history()
+        self._next_frame = None
+        frames = self.world.render_pipeline.render(self.cameras)
+        self._next_frame = 0 if index is None else index + 1
+        return frames
 
     def close(self):
         try:

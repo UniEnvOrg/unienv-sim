@@ -30,7 +30,7 @@ from .nodes import HostNodes
 from .sensors import HostSensors
 
 # Simulator protocol: the explicitly allowed operations and reply framing are in _OPS.
-WIRE_VERSION = 22
+WIRE_VERSION = 23
 
 
 class MainThread:
@@ -424,6 +424,7 @@ _OPS = {
     "render": _Op(Endpoint._render, "render"),
     "render_synced": _Op(Endpoint._render_synced, "render_only", True),
     "sync": _Op(partial(_forward, "sync"), "render"),
+    "reset_render_history": _Op(partial(_forward, "reset_render_history"), "render_only"),
     "draw_debug": _Op(Endpoint._draw_debug, "render"),
     "output_metadata": _Op(partial(_forward, "output_metadata"), "render"),
     "render_parity": _Op(partial(_with_sample, "render_adapter_decisions"), "render", True),

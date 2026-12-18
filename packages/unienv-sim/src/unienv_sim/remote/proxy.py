@@ -215,6 +215,9 @@ class RemoteRenderer(_Remote, Renderer):
                     for name, data in state.items()}
         return state
 
+    def reset_render_history(self):
+        self._call("reset_render_history")
+
     def sync(self, state, mask=None):
         self._call("sync", self._sync_state(state), mask=mask)
 

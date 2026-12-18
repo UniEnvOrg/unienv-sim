@@ -841,15 +841,15 @@ def test_websocket_reply_planes_do_not_pin_each_other(tmp_path):
     assert proc.returncode == 0
 
 
-@pytest.mark.parametrize('peer', [14, 15, 16, 17, 18, 19, 20, 21, 23])
+@pytest.mark.parametrize('peer', [14, 15, 16, 17, 18, 19, 20, 21, 22, 24])
 def test_render_host_rejects_other_wire_versions(peer):
     from unienv_sim import __version__
     from unienv_sim.plugins import get_backend
     from unienv_sim.remote.endpoint import WIRE_VERSION, Endpoint, MainThread
 
     endpoint = Endpoint(get_backend('reference-camera'), MainThread())
-    assert WIRE_VERSION == 22
-    with pytest.raises(RuntimeError, match=rf'Incompatible unienv-sim client .*wire {peer}.*wire 22'):
+    assert WIRE_VERSION == 23
+    with pytest.raises(RuntimeError, match=rf'Incompatible unienv-sim client .*wire {peer}.*wire 23'):
         endpoint.dispatch('open', (peer, __version__, ['render'], {}, 1, None, None, {}), {})
     assert endpoint.lease is endpoint.obj is None
 
@@ -957,6 +957,25 @@ def test_hosted_invalid_deferred_target_raises_before_rpc(monkeypatch):
         assert calls == ["control_interval"]
     finally:
         env.close()
+
+
+def test_render_history_reset_reaches_hosted_renderer():
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    from unienv_sim.plugins import get_backend
+    from unienv_sim.remote.endpoint import Endpoint, MainThread
+    from unienv_sim.remote.proxy import RemoteRenderer
+
+    endpoint = Endpoint(get_backend("reference-camera"), MainThread())
+    endpoint.roles = {"render"}
+    endpoint.lease = "lease"
+    endpoint.obj = SimpleNamespace(reset_render_history=Mock(return_value=None))
+    proxy = RemoteRenderer.__new__(RemoteRenderer)
+    proxy._session = SimpleNamespace(call=lambda op, *args, **kw: endpoint.transform(None, (op, args, kw)))
+    proxy._lease = endpoint.lease
+    proxy.reset_render_history()
+    endpoint.obj.reset_render_history.assert_called_once_with()
 
 
 @pytest.mark.parametrize('operation', ['update_scene', 'update_render_lighting'])
