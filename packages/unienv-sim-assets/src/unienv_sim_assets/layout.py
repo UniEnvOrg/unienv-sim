@@ -471,6 +471,8 @@ class Workstation:
     blocked_articulations: dict[str, tuple[str, ...]]
     clip: WallClip | None = None
     floor_z: float = 0.
+    surface_compliance: dict | None = None
+    surface_support_fraction: float | None = None
 
 
 @dataclass(frozen=True)
@@ -487,7 +489,7 @@ def _rows(value, field, count=None, minimum=1):
 def _station(row, fixed, names):
     _fields(row, 'workstation', required=('mode', 'surface', 'top', 'base', 'footprint', 'swept',
                                          'approach', 'spec_sha256'),
-            optional=('supports', 'blocked_articulations', 'clip'))
+            optional=('supports', 'blocked_articulations', 'clip', 'surface_compliance', 'surface_support_fraction'))
 
     def pose(value):
         xyz = _vec(value, 7, 'workstation pose')
@@ -543,9 +545,27 @@ def _station(row, fixed, names):
         if _label(c['wall'], 'clip.wall') not in WALLS or not supports:
             raise ValueError('Expected a wall behind the supporting furniture')
         clip = WallClip(c['wall'], _positive(c['depth_from_edge'], 'clip depth'))
+    fraction = None
+    if 'surface_support_fraction' in row:
+        fraction = _number(row['surface_support_fraction'], 'surface_support_fraction')
+        if not supports or not 0 <= fraction <= 1:
+            raise ValueError('Invalid surface support fraction')
+    compliance = None
+    if 'surface_compliance' in row:
+        from unienv_sim.physics.materials import material_class
+        c = _fields(row['surface_compliance'], 'surface compliance',
+                    required=('modelled', 'material_class'), optional=('solref', 'solimp'))
+        if not supports or type(c['modelled']) is not bool:
+            raise ValueError('Invalid surface compliance')
+        material_class(_label(c['material_class'], 'material_class'))
+        for key, length in (('solref', 2), ('solimp', 5)):
+            if key in c:
+                _vec(c[key], length, key)
+        compliance = dict(c)
     return Workstation(mode, surface, top, station_base, points(row['footprint']),
                        tuple(map(volume, _rows(row['swept'], 'swept'))), volume(row['approach']),
-                       digest, supports, blocked, clip)
+                       digest, supports, blocked, clip, surface_compliance=compliance,
+                       surface_support_fraction=fraction)
 
 
 def decode_layout(data, *, pinned=False):

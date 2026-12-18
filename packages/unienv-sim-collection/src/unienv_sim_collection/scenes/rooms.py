@@ -169,7 +169,7 @@ def _transform_station(ws, offset):
 
 
 def workstation_stand(world, ws: "Workstation", *, name: str, column_radius=.076, foot_radius=.2,
-                      mount_offset=.015, height_range=(.9, 1.3)):
+                      mount_offset=.015, height_range=(.55, 1.3)):
     """Install a fixed pedestal. Mount the robot separately at ``ws.base.pose``.
 
     Defaults replace Marvin's packaged stand, ending 15 mm below the robot

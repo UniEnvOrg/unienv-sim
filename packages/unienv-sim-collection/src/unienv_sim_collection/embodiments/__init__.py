@@ -396,8 +396,11 @@ def _load_marvin_package(selector, *, nc=False):
         return _load(f"local://{selector}")
 
 
-def marvin_ccs_696_workstation():
+def marvin_ccs_696_workstation(*, surface_kinds=("counter", "desk", "dining_table")):
     """Opt into a right-sized stand and reserved worktop (requires unienv-sim-procgen).
+
+    Pass surface kinds in preference order. Opt into measured mattress
+    tops with "bed", or low living-room tables with "coffee_table".
 
     Swept volumes: UCMA swept_volume.json (240 episodes), SHA-256
     a6c5cae2b00c6cd152da3114f28560d824b9052a0d5e7ed5f64702d75e1b08ea.
@@ -410,6 +413,15 @@ def marvin_ccs_696_workstation():
 
     from ..scenes import TableRecipe
 
+    kinds = tuple(surface_kinds)
+    heights = (.65, 1.02)
+    bases = (.915, 1.315)  # Preserve the original calibration and spec hash.
+    low = {"coffee_table": (.30, .55), "bed": (.40, .70)}
+    if any(kind in low for kind in kinds):
+        ranges = [low.get(kind, heights) for kind in kinds]
+        heights = (min(r[0] for r in ranges), max(r[1] for r in ranges))
+        bases = (heights[0] + .286573 - .02, heights[1] + .286573 + .02)
+
     return WorkstationSpec(
         footprint=tuple((.2*cos(i*pi/32), .2*sin(i*pi/32)) for i in range(64)),
         setback=.244, lateral=0.,
@@ -420,8 +432,8 @@ def marvin_ccs_696_workstation():
             WorkVolume((-0.084, 0.540), (-0.577, 0.577), (("base", 0.250000000), ("base", 0.534000000))),
         ),
         approach=WorkVolume((-1., -.2), (-.6, .6), (("floor", 0.), ("base", -.015))),
-        surface_kinds=("counter", "desk", "dining_table"), surface_height=(.65, 1.02), min_free=(.95, .55),
-        calibrated_surface_height=.968, calibrated_base_z=1.254573, base_z_range=(.915, 1.315),
+        surface_kinds=kinds, surface_height=heights, min_free=(.95, .55),
+        calibrated_surface_height=.968, calibrated_base_z=1.254573, base_z_range=bases,
         fallback_table=TableRecipe(size=(1.20, .75, .968)),
     )
 

@@ -1,7 +1,9 @@
 """Optional robot work cells. All dimensions are in metres, robot forward is +X."""
 
 from dataclasses import asdict, dataclass
+from functools import lru_cache
 from hashlib import sha256
+from tempfile import TemporaryDirectory
 from math import atan2, isfinite, pi
 
 import numpy as np
@@ -74,7 +76,7 @@ class WorkstationSpec:
                     self.calibrated_base_z,
                 )
             )
-            or set(self.surface_kinds) - {'counter', 'desk', 'dining_table'}
+            or set(self.surface_kinds) - {'counter', 'desk', 'dining_table', 'bed', 'coffee_table'}
         ):
             raise ValueError('Invalid workstation specification')
         if self.fallback_table and (
@@ -121,10 +123,18 @@ def _front(piece):
 
 def _surfaces(kind, placed):
     if kind != 'counter':
+        tag = 'coffee_tables' if kind == 'coffee_table' else kind
         for p in placed:
-            if kind not in p.item.tags:
+            if tag not in p.item.tags:
                 continue
-            directions = [_front(p)] if kind == 'desk' else ([1, 0], [-1, 0], [0, 1], [0, -1])
+            if kind == 'bed':
+                foot = _front(p)
+                side = np.array([-foot[1], foot[0]])
+                directions = (foot, side, -side)
+            elif kind == 'desk':
+                directions = (_front(p),)
+            else:
+                directions = ([1, 0], [-1, 0], [0, 1], [0, -1])
             for front in directions:
                 yield [p], np.array(front)
         return
@@ -171,20 +181,96 @@ def _tables(recipe, scene, rng):
                 yield box, front, surface
 
 
-def _candidate(spec, scene, blocked, placed, box, front, support, table=None, shift=0.0):
-    h = box[1, 2]
-    z = spec.calibrated_base_z + (h - spec.calibrated_surface_height)
+@lru_cache(maxsize=8)
+def _bed_collision(ref):
+    """A private collision-only model in the pinned asset's local coordinates."""
+    import mujoco
+    from unienv_sim_assets import load
+
+    asset = load(ref, offline=True)
+    with TemporaryDirectory() as directory:
+        path = asset.export('mjcf', directory, role='physics').path
+        model = mujoco.MjModel.from_xml_path(str(path))
+    # mj_ray ignores transparent geoms. The exporter hides all collision shapes.
+    model.geom_rgba[:, 3] = 1
+    data = mujoco.MjData(model)
+    mujoco.mj_forward(model, data)
+    # Only report authored solver settings, not automatic restitution mapping.
+    authored = {
+        g.name: g.contact.backends.get('mujoco', {}) for link in asset.ir.links for g in link.collisions
+    }
+    return model, data, authored
+
+
+@lru_cache(maxsize=512)
+def _bed_top(ref, rect):
+    import mujoco
+
+    model, data, authored = _bed_collision(ref)
+    (x0, y0), (x1, y1) = rect
+    start = model.stat.center[2] + model.stat.extent + 1.0
+    down = np.array([0.0, 0.0, -1.0])
+    hit = np.empty(1, np.int32)
+    heights = []
+    names = []
+
+    def centres(a, b):
+        n = max(1, int(np.ceil((b - a) / 0.05 - 1e-9)))
+        return np.linspace(a + 0.025, b - 0.025, n) if n > 1 else [(a + b) / 2]
+
+    for x in centres(x0, x1):
+        for y in centres(y0, y1):
+            distance = mujoco.mj_ray(model, data, np.array([x, y, start]), down, None, True, -1, hit)
+            if distance < 0:
+                return None
+            heights.append(start - distance)
+            names.append(model.geom(hit[0]).name.split('_', 2)[-1])
+    # Ignore narrow drops at the rails, but not isolated raised posts.
+    low, h = np.percentile(heights, [10, 90])
+    if h - low > 0.04 or max(heights) - h > 0.08:
+        return None
+    delta = np.abs(heights - h)
+    fraction = float(np.mean(delta <= 0.02))
+    contact = authored.get(names[np.argmin(delta)], {})
+    defaults = {'solref': (0.02, 1.0), 'solimp': (0.9, 0.95, 0.001, 0.5, 2.0)}
+    softness = {
+        key: list(contact[key])
+        for key, default in defaults.items()
+        if key in contact and not np.allclose(contact[key], default)
+    }
+    return float(h), softness, fraction
+
+
+def _candidate(spec, scene, blocked, placed, box, front, support, table=None, shift=0.0, bed=None):
     side = np.array([-front[1], front[0]])
     width, depth = spec.min_free
     span = np.ptp(box[:, :2], axis=0)
-    if (
-        not spec.surface_height[0] <= h <= spec.surface_height[1]
-        or not spec.base_z_range[0] <= z <= spec.base_z_range[1]
-        or span @ abs(side) < width
-        or span @ abs(front) < depth
-    ):
+    if span @ abs(side) < width or span @ abs(front) < depth:
         return None
     edge = box.mean(0)[:2] + front * (span @ abs(front)) / 2 + side * shift
+    edge_points = [edge + side * width / 2, edge - side * width / 2]
+
+    def rectangle(depth):
+        return np.array([*edge_points, *(p - front * depth for p in reversed(edge_points))])
+
+    h = box[1, 2]
+    if bed is not None:
+        # The headboard sets the AABB height. Measure the actual free patch.
+        local = (rectangle(depth) - bed.position[:2]) @ rotation(bed.quat)[:2, :2]
+        rect = tuple(map(tuple, np.round([local.min(0), local.max(0)], 9)))
+        measured = _bed_top(bed.item.ref, rect)
+        if measured is None:
+            return None
+        height, softness, fraction = measured
+        h = height + bed.position[2]
+    z = spec.calibrated_base_z + (h - spec.calibrated_surface_height)
+    # Only furniture uses the requested height unions. The fallback table
+    # and its base are calibrated together by construction.
+    if not table and not (
+        spec.surface_height[0] <= h <= spec.surface_height[1]
+        and spec.base_z_range[0] <= z <= spec.base_z_range[1]
+    ):
+        return None
     origin = edge + spec.setback * front - spec.lateral * side
     axes = np.array([-front, -side])
     footprint = np.asarray(spec.footprint) @ axes + origin
@@ -227,8 +313,7 @@ def _candidate(spec, scene, blocked, placed, box, front, support, table=None, sh
         clipped.append(c)
     if clip:
         depth = min(span @ abs(front), clip['depth_from_edge'])
-    edge_points = [edge + side * width / 2, edge - side * width / 2]
-    free = np.array([*edge_points, *(p - front * depth for p in reversed(edge_points))])
+    free = rectangle(depth)
     clear = np.array([[*free.min(0), h], [*free.max(0), scene['size'][2]]])
     if len(support) > 1:
         # Do not exempt all cabinets on a long run. Only those directly
@@ -256,7 +341,9 @@ def _candidate(spec, scene, blocked, placed, box, front, support, table=None, sh
     for p in placed:
         if p.name in support or all(separated(p.clearance, b, 0.0) for b in blocks):
             continue
-        if set(p.item.tags) & {'wall_60', 'dining_chair', 'chair'}:
+        if set(p.item.tags) & {'wall_60', 'dining_chair', 'chair'} or (
+            'rug' in p.item.tags and any(not separated(p.clearance, b, 0.0) for b in (foot, approach, *swept))
+        ):
             removed.append(p.name)
         else:
             return None
@@ -271,6 +358,13 @@ def _candidate(spec, scene, blocked, placed, box, front, support, table=None, sh
         'approach': approach.tolist(),
         'spec_sha256': sha256(canonical(asdict(spec)).encode()).hexdigest(),
     }
+    if bed is not None:
+        row['surface_support_fraction'] = fraction
+        row['surface_compliance'] = {
+            'modelled': bool(softness),
+            'material_class': bed.item.material,
+            **softness,
+        }
     if clip:
         row['clip'] = clip
     return Reservation(row, blocks, removed)
@@ -286,7 +380,15 @@ def reserve(spec, scene, blocked, placed, rng):
             slack = (np.ptp(box[:, :2], axis=0) @ abs(front[::-1]) - spec.min_free[0]) / 2
             for shift in (0.0, slack, -slack) if slack > 0 else (0.0,):
                 result = _candidate(
-                    spec, scene, blocked, placed, box, front, [p.name for p in pieces], shift=shift
+                    spec,
+                    scene,
+                    blocked,
+                    placed,
+                    box,
+                    front,
+                    [p.name for p in pieces],
+                    shift=shift,
+                    bed=pieces[0] if kind == 'bed' else None,
                 )
                 if result:
                     return result

@@ -1303,3 +1303,53 @@ def test_contiguous_worktop_omits_wall_units_but_never_sink(catalog):
     modules[1].item = replace(modules[1].item, tags=['sink_80'])
     with pytest.raises(NoFit):
         reserve(spec, scene, [], modules, Random(0))
+
+
+def test_low_surfaces_and_calibrated_fallback(catalog):
+    from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
+    from unienv_sim_procgen.placement import floor_piece
+    from unienv_sim_procgen.workstation import reserve
+
+    spec = marvin_ccs_696_workstation(surface_kinds=('coffee_table',))
+    assert spec.surface_height == (0.30, 0.55)
+    assert spec.base_z_range == pytest.approx((0.566573, 0.856573))
+    scene = {'size': [5., 5., 3.]}
+    row = reserve(spec, scene, [], [], Random(0)).row
+    assert row['mode'] == 'table' and row['base']['z'] == 1.254573
+    coffee = furnishing(catalog, 'coffee_tables', (1.2, 0.6, 0.40))
+    piece = floor_piece('coffee_tables_0', coffee, 0, np.zeros(2))
+    row = reserve(spec, scene, [], [piece], Random(1)).row
+    assert row['surface'] == piece.name and row['base']['z'] == pytest.approx(0.686573)
+    assert 'surface_compliance' not in row and 'surface_support_fraction' not in row
+    mixed = marvin_ccs_696_workstation(surface_kinds=('bed', 'coffee_table', 'desk'))
+    assert mixed.surface_height == (0.30, 1.02)
+    with pytest.raises(ValueError):
+        marvin_ccs_696_workstation(surface_kinds=('coffee_tables',))
+
+
+def test_bed_rays_and_rug_removal(catalog, monkeypatch):
+    pytest.importorskip('mujoco')
+    from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
+    from unienv_sim_procgen.placement import floor_piece
+    from unienv_sim_procgen.workstation import _bed_top, _surfaces, reserve
+
+    def box(name, x, width, height):
+        return CollisionGeom(name, Box((width, 1.2, height)), Pose((x, 0., height / 2)))
+
+    asset = Asset(AssetIR('bed', 'base', (Link('base', collisions=(
+        box('mattress', 0., 1.92, 0.42), box('head', -0.98, 0.04, 0.7), box('rail', 0.98, 0.04, 0.3),
+    )),)))
+    monkeypatch.setattr('unienv_sim_assets.load', lambda ref, offline: asset)
+    spec = marvin_ccs_696_workstation(surface_kinds=('bed',))
+    bed = replace(furnishing(catalog, 'bed', (2., 1.2, 0.7), pid='synthetic_bed'), front='+x')
+    piece = floor_piece('bed_0', bed, np.pi / 2, np.zeros(2))
+    rug = floor_piece('rug_0', furnishing(catalog, 'rug', (1., 0.6, 0.01)), 0, np.array([0., 1.4]))
+    assert [tuple(f) for _, f in _surfaces('bed', [piece])] == [(0, 1), (-1, 0), (1, 0)]
+    reservation = reserve(spec, {'size': [6., 6., 3.]}, [], [piece, rug], Random(42))
+    assert reservation.removed == ['rug_0']
+    assert reservation.row['top']['z'] == pytest.approx(0.42)
+    assert reservation.row['surface_support_fraction'] == pytest.approx(10 / 11)
+    assert reservation.row['surface_compliance'] == {'modelled': False, 'material_class': bed.material}
+    assert reservation.blocks[-1][0, 2] == pytest.approx(0.42)
+    assert _bed_top(bed.ref, ((-1., -0.475), (-0.45, 0.475))) is None  # headboard
+    assert _bed_top(bed.ref, ((0., 0.), (0.55, 0.7))) is None  # misses

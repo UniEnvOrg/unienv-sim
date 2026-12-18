@@ -470,6 +470,11 @@ def furniture(program, scene, catalog, rng, *, shape='L', station=None):
             _fill(program, scene, catalog, rng, {'countertop': quotas.pop('countertop')}, placed, blocked)
         if quotas.get('desk'):
             _fill(program, scene, catalog, rng, {'desk': quotas.pop('desk')}, placed, blocked)
+        for kind, tags in (('bed', ('bed', 'nightstand', 'rug')), ('coffee_table', ('sofa', 'coffee_tables'))):
+            if kind in program.workstation.surface_kinds:
+                group = {tag: quotas.pop(tag) for tag in tags if quotas.get(tag)}
+                if group:
+                    _fill(program, scene, catalog, rng, group, placed, blocked)
         reservation = reserve(program.workstation, scene, blocked, placed, rng)
         if reservation:
             quotas.pop('dining_chair', None)
