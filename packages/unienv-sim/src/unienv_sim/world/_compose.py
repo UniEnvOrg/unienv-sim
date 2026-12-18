@@ -430,7 +430,8 @@ def _construct(scene, *, spec, render, hosts, options, assets, native, instances
                                 override_bindings=override_plans, native=NativePlan(native_plan, native_report),
                                 recorded_options=options.runtime_overrides, physics_sections=options.physics_sections,
                                 render_sections=options.render_sections,
-                                eef_solver_ir=spec.physics.eef_solver_ir), check_timestep=True)
+                                eef_solver_ir=spec.physics.eef_solver_ir,
+                                root_attachments=assets.root_attachments), check_timestep=True)
         for name, r in render_specs.items():
             host = _render_host(name, physics, hosts)
             groups = render_groups.get(name, (group_variants[name, 0],))

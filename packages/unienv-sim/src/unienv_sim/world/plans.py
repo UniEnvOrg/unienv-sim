@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING, Any, Literal
 from ..assets.asset import Assets
 
 if TYPE_CHECKING:
+    from ..assets.ir import Joint
     from ..assets.overrides import AssetOverrides
     from ..assets.runtime_overrides import OverrideBinding
     from ..scene.spec import SlotMode
@@ -48,6 +49,7 @@ class PhysicsPlan:
     physics_sections: Mapping = field(default_factory=dict)
     render_sections: Mapping = field(default_factory=dict)
     eef_solver_ir: str | None = None
+    root_attachments: Mapping[str, Joint] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

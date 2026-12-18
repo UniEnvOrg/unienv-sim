@@ -46,13 +46,14 @@ def test_static_adapter_grafted_between_articulated_parts(newton, tmp_path, monk
         assert j.GetBody1Rel().GetTargets() == [names[endpoints[1]].GetPath()]
 
 
+@pytest.mark.parametrize("backend", ["isaaclab", "isaaclab-newton", "ovphysx"])
 @pytest.mark.parametrize(("fixed", "authored_free_root"), [(False, False), (True, False), (False, True)])
-def test_kit_welded_rigid_admission(fixed, authored_free_root, tmp_path, monkeypatch):
+def test_welded_rigid_admission(backend, fixed, authored_free_root, tmp_path, monkeypatch):
     usd = pytest.importorskip("pxr.Usd")
     physics = pytest.importorskip("pxr.UsdPhysics")
     pytest.importorskip("mujoco")
-    from unienv_sim import Asset, Pose
-    from unienv_sim.errors import UnsupportedError
+    from unienv_sim import Asset, ObjectSpec, Pose, SceneSpec
+    from unienv_sim.world._asset_plan import _sources
     from unienv_sim_isaaclab._usd import spawn_physics
 
     monkeypatch.setenv("UNIENV_SIM_CACHE", str(tmp_path / "cache"))
@@ -62,23 +63,18 @@ def test_kit_welded_rigid_admission(fixed, authored_free_root, tmp_path, monkeyp
                     '<geom type="box" size=".1 .1 .1"/></body></worldbody></mujoco>')
     asset = Asset.load(path)
     assert len(asset.ir.links) == (1 if authored_free_root else 2)
-    handle = asset.handle("isaaclab", "physics")
+    # Resolve the same ObjectSpec placement that all adapters consume, without launching Kit.
+    scene = SceneSpec(.01, objects=[ObjectSpec("box", asset, fixed=fixed)])
+    handle = _sources(scene, physics=backend)["box"].handle(backend, "physics")
     stage = usd.Stage.CreateInMemory()
-    base = "/Box"
     pose = Pose()
-    args = (stage, base, handle, (*pose.position, *pose.quat), fixed)
-    if not fixed and not authored_free_root:
-        with pytest.raises(UnsupportedError, match="<freejoint/>") as exc:
-            spawn_physics(*args)
-        item, = exc.value.items
-        assert item.rule_id == "physics.isaac.dynamic_weld.unsupported"
-        assert item.consumer == "isaaclab:physics"
-        assert "ObjectSpec(fixed=True)" in str(exc.value)
-        assert not stage.GetPrimAtPath(base)
-    else:
-        links, joints, *_ = spawn_physics(*args)
-        rigid = physics.RigidBodyAPI(links[asset.ir.root])
-        assert not joints and rigid and rigid.GetKinematicEnabledAttr().Get() == fixed
+    links, joints, *_ = spawn_physics(stage, "/Box", handle, (*pose.position, *pose.quat), fixed,
+                                     consumer=backend, newton=backend == "isaaclab-newton")
+    rigid = physics.RigidBodyAPI(links[handle.ir.root])
+    assert not joints and rigid and rigid.GetKinematicEnabledAttr().Get() == fixed
+    if not fixed:
+        assert set(links) == {"box"}
+        assert not any(p.IsA(physics.FixedJoint) for p in stage.Traverse())
 
 
 @pytest.mark.parametrize("backend", ["isaaclab", "isaaclab-newton", "ovphysx"])
@@ -234,3 +230,21 @@ def test_newton_friction_hold_authors_only_active_dofs(newton, hold, friction):
         assert prim.GetAttribute('newton:friction').Get() == pytest.approx(friction)
     else:
         assert not imp
+
+
+def test_internal_weld_is_not_a_world_attachment():
+    usd = pytest.importorskip("pxr.Usd")
+    from unienv_sim import Asset, ObjectSpec, SceneSpec
+    from unienv_sim.assets import AssetIR, Joint, Link
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim.world._asset_plan import _sources
+    from unienv_sim_isaaclab._usd import spawn_physics
+
+    asset = Asset(AssetIR("pair", "world", (Link("world"), Link("base"), Link("plate")), (
+        Joint("attach", "fixed", "world", "base"), Joint("internal", "fixed", "base", "plate"))))
+    scene = SceneSpec(.01, objects=[ObjectSpec("pair", asset)])
+    handle = _sources(scene, physics="isaaclab")["pair"].handle("isaaclab", "physics")
+    assert [joint.name for joint in handle.ir.joints] == ["internal"]
+    with pytest.raises(UnsupportedError, match="multiple welded links") as exc:
+        spawn_physics(usd.Stage.CreateInMemory(), "/Pair", handle, (0., 0., 0., 1., 0., 0., 0.), False)
+    assert exc.value.items[0].rule_id == "physics.isaac.dynamic_weld.unsupported"

@@ -6,11 +6,12 @@ from pathlib import Path
 
 from .._quality import quality_kwargs, scene_quality
 from ..assets._resources import replace_ir
+from ..assets.ir import Joint
 from ..assets.loss_policy import ASSET_RULES, attaches_converted_parts
 from ..assets.source_selection import consumer_keys
 from ..assets.asset import Asset, Assets, _prepare_usd_import
 from ..assets.convert import AssetError
-from ..assets.overrides import AssetOverrides
+from ..assets.overrides import AssetOverrides, _patterns
 from ..assets.runtime_overrides import (
     OverrideBinding,
     bind_overrides,
@@ -68,23 +69,61 @@ def _reframed(link, offset, ir):
                             for c in ir.loop_closures))
 
 
-def _free_object(asset):
-    # USD may express a single actor's placement as a floating joint below
-    # an empty world. ObjectSpec already supplies that free placement. Export
-    # the physical subtree, not a native file that would add it a second time.
+def _world_attachment(asset, entity, physics):
+    """Find a removable attachment, never an internal joint of a physical base."""
     ir = asset._canonical_ir
-    base = ir.standalone_scene_base
+    if ir.root != "world" or ir.scene_base is not None:
+        return None
+
+    def refuse(reason):
+        message = (f"Dynamic object {entity!r}: {reason}; expected an empty world link with one fixed or floating "
+                   "joint to the object. Use ObjectSpec(fixed=True) to retain the world attachment.")
+        item = ASSET_RULES.decide("asset.joint_type.unsupported", f"entity/{entity}", subject=entity,
+                                  detail=message, consumer=f"{physics}:physics" if physics else None, role="physics")
+        raise UnsupportedError(message, items=(item,))
+
+    root = next(link for link in ir.links if link.name == ir.root)
+    if (root.inertial or root.visuals or root.collisions or any(f.link == ir.root for f in ir.frames)
+            or any(ir.root in (loop.link_a, loop.link_b) for loop in ir.loop_closures)):
+        refuse("cannot drop a non-empty or constrained world link")
+    edges = [joint for joint in ir.joints if joint.parent == ir.root]
+    if len(edges) != 1:
+        refuse(f"world link has {len(edges)} branches")
+    edge, = edges
+    if edge.type not in ("fixed", "floating"):
+        refuse(f"non-fixed {edge.type} joint {edge.name!r} attaches {edge.child!r} directly to world")
+    patch = asset.overrides
+    world_rules = _patterns(patch.links, (ir.root,), "links", lambda *_: None)[ir.root]
+    if (ir.root in patch.links or edge.name in patch.joints or edge.name in patch.actuators
+            or any(rule.com is not None or rule.inertia is not None for rule in world_rules)
+            or any(f.link == ir.root for f in patch.add_frames)):
+        refuse("an override references the world frame or its attachment")
+    for filt in (ir.collision_filter, patch.collision_filter):
+        if filt and (any(ir.root in group for group in filt.groups.values())
+                     or any(ir.root in pair for pair in filt.exclude_pairs)):
+            refuse("a collision constraint references the world link")
+    # Use the origin after static whole-asset scaling, before per-instance draws.
+    return next(j for j in asset.ir.joints if j.name == edge.name)
+
+
+def _free_object(asset, entity, physics):
+    """Return the physical subtree and any world edge folded into its initial pose."""
+    # A standalone USD placement or a world weld is superseded by ObjectSpec.
+    # Export the physical subtree, never a native file that reintroduces it.
+    ir = asset._canonical_ir
+    attachment = _world_attachment(asset, entity, physics)
+    base = attachment or ir.standalone_scene_base
     if base is None or any(f.link == ir.root for f in ir.frames):
-        return asset  # True scene wrappers still go through the typed refusal.
+        return asset, None  # True scene wrappers still go through the typed refusal.
     joints, frames, loops = ir.joints, ir.frames, ir.loop_closures
     links = tuple(link for link in ir.links if link.name != ir.root)
-    if base.origin != Pose():
+    if attachment is None and base.origin != Pose():
         # The wrapper places the physical link at an offset from the package
         # frame (e.g. a Y-up source below a Z-up origin). Fold that offset into
         # the link so its frame is the package frame: ObjectSpec.pose and
         # root_pose then mean the same placement as for a fixed instance.
         if _frame_sensitive(asset.overrides):
-            return asset  # Those patches name poses in the unfolded link frame.
+            return asset, None  # Those patches name poses in the unfolded link frame.
         moved = _reframed(next(link for link in links if link.name == base.child), base.origin, ir)
         links = tuple(moved['link'] if link.name == base.child else link for link in links)
         joints, frames, loops = moved['joints'], moved['frames'], moved['loop_closures']
@@ -94,10 +133,10 @@ def _free_object(asset):
     if asset._alias_manifest:
         result._alias_manifest = asset._alias_manifest
         result._manifest = asset.manifest
-    return result
+    return result, attachment
 
 
-def _sources(scene, *, physics=None):
+def _sources(scene, *, physics=None, root_attachments=None):
     from ..assets.deformables import prepare_deformable_asset, validate_deformable
 
     entities = (*scene.robots, *scene.objects)
@@ -137,8 +176,11 @@ def _sources(scene, *, physics=None):
             # Finalize the same canonical IR for simulation and render-only
             # playback, before backend selection or recording fingerprints.
             authored = authored._with_programmatic_inertia()
-            prepared[key] = _free_object(authored) if free_object else authored
-        assets[name] = asset = prepared[key]
+            prepared[key] = _free_object(authored, name, physics) if free_object else (authored, None)
+        asset, attachment = prepared[key]
+        assets[name] = asset
+        if root_attachments is not None and attachment is not None:
+            root_attachments[name] = attachment
         if not getattr(entity, "fixed", getattr(entity, "fixed_base", False)):
             loose = asset.ir.provenance.mesh if asset.ir.provenance is not None else None
             if loose is not None and (loose.collision == "mesh" or any(link.inertial is None for link in asset.ir.links)):
@@ -265,6 +307,7 @@ class _AssetPlan:
     variants: dict[str, dict[str, Assets]]
     groups: dict[str, tuple[tuple[str, ...], ...]]
     alias_scales: dict[str, dict]
+    root_attachments: dict[str, Joint]
 
 
 def _source_handles(scene, spec, render, hosts, device, ledger, *, simulate):
@@ -287,14 +330,15 @@ def _source_handles(scene, spec, render, hosts, device, ledger, *, simulate):
 
     # Discover manifests and recipes without starting a runtime. Prepare before
     # the first USD import, including one nested in a part or a resolver result.
+    attachments = {}
     if preparation:
         token = _prepare_usd_import.set(prepare_usd)
         try:
-            assets = _sources(scene, physics=physics)
+            assets = _sources(scene, physics=physics, root_attachments=attachments)
         finally:
             _prepare_usd_import.reset(token)
     else:
-        assets = _sources(scene, physics=physics)
+        assets = _sources(scene, physics=physics, root_attachments=attachments)
     scene, factors = _alias_scales(scene, assets, physics)
     ranked = any(asset.needs_variant_resolution for asset in assets.values())
     composed = any(asset.composition is not None for asset in assets.values())
@@ -332,7 +376,7 @@ def _source_handles(scene, spec, render, hosts, device, ledger, *, simulate):
             except SelectionError as exc:
                 items = tuple(replace(item, subject_id=f"entity/{entity}/{item.subject_id}") for item in exc.items)
                 raise SelectionError(f"Asset for {entity!r}: {exc}", items=items) from exc
-    return scene, assets, handles, factors
+    return scene, assets, handles, factors, attachments
 
 
 def _plan_backdrops(scene, render):
@@ -429,7 +473,7 @@ def _check_physics_assets(spec, handles, scene, *, simulate=True):
 def _plan_assets(scene, spec, render, hosts, device, ledger, *, simulate):
     physics = spec.name
     capabilities, plans = render.capabilities, render.lighting
-    scene, assets, handles, factors = _source_handles(scene, spec, render, hosts, device, ledger, simulate=simulate)
+    scene, assets, handles, factors, attachments = _source_handles(scene, spec, render, hosts, device, ledger, simulate=simulate)
     backdrop_plans = _plan_backdrops(scene, render)
     render_asset_variants, render_groups = {}, {}
     if (backdrop_plans or any(asset.needs_variant_resolution for asset in assets.values())
@@ -451,4 +495,4 @@ def _plan_assets(scene, spec, render, hosts, device, ledger, *, simulate):
              *(slot_entity(slot.name, obj.name) for slot in scene.slots if slot.name in split for obj in slot.choices)],
             "scene/state entity")
     return scene, _AssetPlan(handles, {entity: asset.overrides for entity, asset in assets.items()},
-                             override_plans, split, backdrop_plans, render_asset_variants, render_groups, factors)
+                             override_plans, split, backdrop_plans, render_asset_variants, render_groups, factors, attachments)

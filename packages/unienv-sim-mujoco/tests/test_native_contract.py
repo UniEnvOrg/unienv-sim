@@ -368,8 +368,9 @@ def test_explicit_pair_with_two_parked_endpoints_is_masked_per_world(tmp_path):
     from unienv_sim import NativeElement
 
     ball = tmp_path / 'ball.xml'
-    ball.write_text('<mujoco><worldbody><geom name="collider" size=".1" '
-                    'contype="0" conaffinity="0" mass="1"/></worldbody></mujoco>')
+    ball.write_text('<mujoco><worldbody><body name="ball"><freejoint/>'
+                    '<geom name="collider" size=".1" contype="0" conaffinity="0" mass="1"/>'
+                    '</body></worldbody></mujoco>')
 
     def pair(ctx, _):
         return ctx.builder.add_pair(name='authored', geomname1='__entity0:collider',

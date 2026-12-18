@@ -125,6 +125,18 @@ two_link_arm ['world', 'base', 'upper', 'lower'] ['bend', 'raise']
 
 Note the MJCF import's first link, `world`: the compiled world body is the root.
 
+When placing a dynamic `ObjectSpec` (the default), the scene removes a single
+fixed joint from an empty `world` link to the physical base. This covers both
+a loose MJCF body without `<freejoint/>` and a URDF with an explicit world
+weld. A sole URDF floating joint to an empty `world` also supplies the free
+placement rather than adding six more degrees of freedom. The base floats
+and internal joints stay intact. The initial `root_pose` is the sampled
+object pose composed with the joint's local origin.
+The build report records the removed weld and any offset. An occupied world
+link, multiple branches, a hinge or slide to world, or an override in the
+removed frame cannot be detached this way. Use `fixed=True` to preserve
+the attachment, or author the moving subtree as a separate asset.
+
 ## Diagnostics through `Asset`
 
 `Asset.load` raises the same `AssetError` when an import fails, and keeps the diagnostics of a successful one in `asset.diagnostics`, together with override diagnostics and the consistency findings of supplied per-backend files. `asset.export(...)` results carry them too.
