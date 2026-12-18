@@ -113,11 +113,14 @@ class _SimWorldEnv(WorldEnv):
         return result
 
     def reload(self, **kwargs):
+        from ..nodes._link_poses import share_link_fk
+
         if not self._initializing_spaces and not self._inside_reset:
             for recorder in self._recorders:
                 recorder.before_reset(kwargs.get("mask"))
         try:
             result = super().reload(**kwargs)
+            self._link_fk = share_link_fk(self.node)
         except Exception as exc:
             concrete = self.world._composed_world if isinstance(self.world, _ComposedWorld) else self.world
             if concrete is not None and concrete._parity.status != "failed":
@@ -156,9 +159,15 @@ class _SimWorldEnv(WorldEnv):
             if self._finish_task is not None:
                 self.node._updates_left = self._n_update_substeps
                 self.node._finish_task = self._finish_task
+            # Only share fallback FK within this step. Standalone observations
+            # may receive mutable, user-constructed snapshots.
+            for fk in self._link_fk:
+                fk.cache = ()
             try:
                 result = super().step(action)
             finally:
+                for fk in self._link_fk:
+                    fk.cache = None
                 if self._finish_task is not None:
                     self.node._finish_task = None
                 for latency in self._latencies:

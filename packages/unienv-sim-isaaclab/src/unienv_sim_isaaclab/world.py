@@ -716,8 +716,9 @@ class IsaacWorld(SimWorld, Renderer):
         if "physics" not in self.roles:
             return
         spaces, self._index = {}, {}
-        def schema(ir):
-            return entity_state_space(ir, self.batch_size, backend=self.backend, device=self.device, dtype=torch.float32)
+        def schema(ir, *, body_pose):
+            return entity_state_space(ir, self.batch_size, backend=self.backend, device=self.device,
+                                      dtype=torch.float32, body_pose=body_pose)
 
         contact_floor_results = {}
         for name, entry in self._entries.items():
@@ -776,7 +777,7 @@ class IsaacWorld(SimWorld, Renderer):
                         joint_friction_coeff=friction, joint_dynamic_friction_coeff=friction,
                         joint_ids=self._ids_tensor(indices))
             if name not in self._slot_sources:
-                self._index[name], spaces[name] = bind.index, schema(bind.ir)
+                self._index[name], spaces[name] = bind.index, schema(bind.ir, body_pose=bind.has_link_poses)
         if not self.uses_newton:
             _native_options.publish_contact_coverage(self, contact_floor_results)
         if self._speed_clamp is not None:
@@ -787,7 +788,10 @@ class IsaacWorld(SimWorld, Renderer):
             self._pair_reader.bind(self)
         for slot in self.scene.slots:
             split = slot.name in self.split_slots
-            space = spaces[slot.name] = schema(None if split else self.asset_ir(slot.name))
+            # A shared alias must be readable for every resident variant.
+            variants = (self._rigids.get(slot_asset_key(slot.name, obj.name)) for obj in slot.choices)
+            poses = not split and all(b.has_link_poses for b in variants if b is not None)
+            space = spaces[slot.name] = schema(None if split else self.asset_ir(slot.name), body_pose=poses)
             space[f.SLOT_CHOICE] = slot_choice_space((obj.name for obj in slot.choices), self.batch_size,
                                                      backend=self.backend, device=self.device, dtype=torch.int32,
                                                      semantic=False, allow_empty=slot.allow_empty)
@@ -798,7 +802,8 @@ class IsaacWorld(SimWorld, Renderer):
                 bind = self._rigids.get(key)
                 if split:
                     name = slot_entity(slot.name, obj.name)
-                    spaces[name] = variant_space = schema(self.asset_ir(key))
+                    spaces[name] = variant_space = schema(self.asset_ir(key),
+                                                          body_pose=bind is not None and bind.has_link_poses)
                     if bind is None:
                         self._unloaded[key] = {field: self._zeros(*variant_space[field].shape) for field in variant_space.keys()}
                         ir = self.asset_ir(key)

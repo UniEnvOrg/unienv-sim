@@ -70,7 +70,6 @@ class Binding:
         self.root = placement.child if placement else ir.root
         self.anchored = authored.anchored_links if placement else frozenset()
         self.scene_origin = world._array((*placement.origin.position, *placement.origin.quat)) if placement else None
-        self.scene_poses = link_pose_map(ir) if placement else None
         names = tuple(j.name for j in ir.movable_joints)
         self.slices = joint_slices(ir)
         if base:
@@ -99,6 +98,18 @@ class Binding:
         order = tuple(native.body_names) if self.joints else (bodies[self.root],)
         ids = tuple(-1 if name in self.anchored else order.index(bodies[name]) for name in body_names)
         self.index = EntityIndex(names, body_names, tuple(self.joints[n][0] if n in self.joints else -1 for n in names), ids)
+        # One device gather per articulation; not one launch per link. A
+        # collapsed weld has no separate native poses for its children.
+        physical = [i for i in ids if i >= 0]
+        self.has_link_poses = len(set(physical)) == len(physical)
+        if self.has_link_poses and len(ids) > 1:
+            self._body_ids = world._ids_tensor(tuple(max(0, i) for i in ids))
+            if self.anchored:
+                scene_poses = link_pose_map(ir)
+                columns = tuple(i for i, j in enumerate(ids) if j < 0)
+                self._anchor_ids = world._ids_tensor(columns)
+                self._anchor_local = world._array([(*p.position, *p.quat)
+                                                   for p in (scene_poses[body_names[i]] for i in columns)])
         self.restitution_groups = None
         if world.uses_newton and not self.welded_static:
             groups = native.root_view.body_shapes
@@ -231,18 +242,18 @@ class Binding:
         return torch.cat((rotate(inverse(ref), twist[:, :3], self.world.backend),
                           rotate(inverse(body), twist[:, 3:], self.world.backend)), dim=-1)
 
-    def link_poses(self):
-        raw = self.native.data.body_link_pose_w.torch
-        poses = []
-        for name, index in zip(self.index.body_names, self.index.native_body_ids, strict=True):
-            if index < 0:
-                pose = self.scene_poses[name]
-                local = self.world._array((*pose.position, *pose.quat))
-                poses.append(compose_pose(self.pose, local, self.world.backend))
-            else:
-                p = raw[:, index]
-                poses.append(torch.cat((p[:, :3] - self.world._origins, wxyz(p[:, 3:])), dim=-1))
-        return torch.stack(poses, dim=1)
+    def link_poses(self, selected, root):
+        """Owned canonical (world-local, wxyz) poses for the same rows as read()."""
+        if len(self.index.body_names) == 1:
+            return root[:, None, :].clone()
+        # The public view resolves pending FK even immediately after state writes.
+        raw = self.native.data.body_link_pose_w.torch[selected].index_select(1, self._body_ids)
+        positions = raw[..., :3] - self.world._origins[selected, None, :]
+        poses = torch.cat((positions, wxyz(raw[..., 3:])), dim=-1)
+        if self.anchored:
+            fixed = compose_pose(root[:, None, :], self._anchor_local, self.world.backend)
+            poses.index_copy_(1, self._anchor_ids, fixed)
+        return poses
 
     def freeze(self, rows, pose):
         if not len(rows):
@@ -287,6 +298,8 @@ class Binding:
             v = out.get(f.JOINT_VEL, self.world._zeros(len(rows), 0))
             out[f.JOINT_POS] = torch.cat((q[:, :qi], self._base_position(selected), q[:, qi:]), dim=1)
             out[f.JOINT_VEL] = torch.cat((v[:, :vi], self._base_velocity(selected), v[:, vi:]), dim=1)
+        if self.has_link_poses:
+            out[f.BODY_POSE] = self.link_poses(selected, pose)
         if self.parked is not None:
             parked = self.parked[rows]
             for field, value in out.items():

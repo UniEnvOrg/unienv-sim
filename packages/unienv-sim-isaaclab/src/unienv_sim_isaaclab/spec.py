@@ -81,7 +81,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
             deformable_attachments=kinds,
             deformable_one_way=frozenset() if rtx else frozenset({"volume", "cloth", "rod"}),
             deformable_fixed_attachment_motion=frozenset() if rtx else frozenset({"cloth", "volume"}),
-            seeding="none", body_properties_per_env=True, slot_modes=frozenset({"park", "reload"}),
+            seeding="none", body_pose_in_state=True, body_properties_per_env=True, slot_modes=frozenset({"park", "reload"}),
             worlds_per_process=1, native_checkpoint=world == "NewtonWorld", tendon_kinds=None, loop_closure_kinds=None,
             actuator_kinds=frozenset({"position", "velocity", "effort"} | ({"pid"} if world == "NewtonWorld" else set())),
             fixed_tendon_features=frozenset({"spring", "damping", "rest_point", "limits", "rest_interval"}),

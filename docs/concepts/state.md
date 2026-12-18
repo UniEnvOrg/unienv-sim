@@ -212,6 +212,22 @@ True
 
 The elbow of this arm starts at 0.15 rad, the MJCF joint's reference position. MuJoCo fills `body_pose` (its `body_pose_in_state` capability); the reference backend does not, and the rule ignores the optional field in both directions. [Recording and Replay](../guides/recording.md) uses the same rule to replay a MuJoCo recording on another backend.
 
+MuJoCo (CPU), MJWarp, MJX, and the Isaac Lab adapters (Newton, Kit and OvPhysX)
+include `body_pose` for ordinary rigid bodies and articulations. Isaac copies
+Lab's public link poses into the snapshot in canonical link order, relative to
+the environment origin, with wxyz quaternions. A saved snapshot does not follow
+later writes. As with other derived fields, `write_state` ignores supplied poses
+for individual links; edit `root_pose` and `joint_pos` instead.
+
+Native float32 poses need not be bit-identical to portable forward kinematics
+(FK). For example, on a dual Marvin + Shadow rig, the maximum measured Newton
+component differences were about 0.7 µm in position and 8.4 × 10⁻⁷ in quaternion
+coordinates. These are measurements, not error bounds. When `body_pose` is
+absent (e.g. an Isaac weld collapsed into a single body), `LinkPoseNode` uses
+only the requested FK paths. Generic nodes for one entity share that computation
+for the same snapshot within an environment step. `world.body_poses(entity, state)`
+still returns the full table for the supplied snapshot.
+
 Deformable mesh state uses world-space `vertex_pos` and `vertex_vel` of shape `(N, V, 3)`.
 Particle systems use `pos` and `vel` of shape `(N, P, 3)` and an `active` mask of shape `(N, P)`.
 `P` is the fixed capacity; inactive entries must not be compacted. State compatibility checks the canonical

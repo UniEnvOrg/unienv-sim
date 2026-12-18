@@ -31,6 +31,7 @@ from ..world.camera_outputs import camera_output_space
 from ..world.segmentation import SEG_OUTPUTS
 from ..world.sim_world import ActuatorTargetKind, SimWorld
 
+from ._link_poses import LinkPoseFK
 from ._named_actuation import NamedActionBinding, build_named, issue
 from ._target_rate import bind_max_joint_speed
 from .latency import issue_targets
@@ -239,6 +240,7 @@ class LinkPoseNode(GenericNode):
         self._ids = self._array(ids, self.backend.default_index_dtype)
         self._local = self._array(local, body.dtype)
         self._mount_layout = LinkPoseBinding(tuple(ids), tuple(local), self.frame)
+        self._fk, self._fk_slice = LinkPoseFK(tuple(ids)), slice(None)
         common = dict(frame=self.frame, body_names=[link.name if isinstance(link, Frame) else link for link in self.links])
         self.observation_space = self._dict({
             "position": self._box((len(ids), 3), dtype=body.dtype, meta=proprio_metadata(units="m", **common)),
@@ -251,14 +253,20 @@ class LinkPoseNode(GenericNode):
 
     def observe_link_poses(self, body_poses, read_base_pose):
         """Observe bound mounts from a packed body table and a lazy base-pose reader."""
-        pose = compose_pose(body_poses[:, self._ids], self._local, self.backend)
+        return self._observe_selected(body_poses[:, self._ids], read_base_pose)
+
+    def _observe_selected(self, poses, read_base_pose):
+        pose = compose_pose(poses, self._local, self.backend)
         if self.frame == "base":
             pose = relative_pose(read_base_pose()[:, None, :], pose, self.backend)
         return {"position": pose[..., :3], "orientation": pose[..., 3:]}
 
     def _observation_from_state(self, state):
-        return self.observe_link_poses(self.world.body_poses(self.entity, state),
-                                       lambda: state[self.entity][f.ROOT_POSE])
+        fields = state[self.entity]
+        if f.BODY_POSE in fields or self.entity in self.world.split_slots:
+            return self.observe_link_poses(self.world.body_poses(self.entity, state), lambda: fields[f.ROOT_POSE])
+        poses = self._fk.read(self.world, self.entity, fields)
+        return self._observe_selected(poses[:, self._fk_slice], lambda: fields[f.ROOT_POSE])
 
 
 class RootPoseNode(GenericNode):

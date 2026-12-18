@@ -153,3 +153,28 @@ def test_failed_actuator_reload_cannot_publish_a_partial_binding(previous_load):
                 action.binding()
     finally:
         world.close()
+
+
+def test_link_nodes_share_selected_fk_for_one_observation():
+    import cProfile
+
+    world = make_world(arm_scene(), physics='reference', num_envs=2)
+    upper = LinkPoseNode(world, 'upper', 'arm', 'upper')
+    tip = LinkPoseNode(world, 'tip', 'arm', ['tcp', 'lower'], frame='base')
+    with make_env(world, [upper, tip], direct_return=False) as env:
+        env.reset()
+        for angle in (.15, -.42):
+            world.write_state({'arm': {f.JOINT_POS: [[angle, .2], [-.1, angle]]}})
+            profile = cProfile.Profile()
+            obs, *_ = profile.runcall(env.step, None)
+            state = world.state()
+            assert f.BODY_POSE not in state['arm']
+            assert upper._fk is tip._fk
+            read, = tip._fk.readers
+            assert sum(s.callcount for s in profile.getstats() if s.code is read.__code__) == 1
+            assert tip._fk.cache is None
+            poses = world.body_poses('arm', state)
+            for node in (upper, tip):
+                expected = node.observe_link_poses(poses, lambda: state['arm'][f.ROOT_POSE])
+                for field, value in expected.items():
+                    assert obs[node.name][field].tobytes() == value.tobytes()
