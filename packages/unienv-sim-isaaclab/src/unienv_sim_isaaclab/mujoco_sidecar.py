@@ -11,6 +11,7 @@ import warp as wp
 from unienv_sim.world.index import _native_binding_row
 
 from ._identity import Identity, _entity, geom_identity, mjwarp_solver
+from ._sidecar_bvh import BodyBvh
 from ._visual_mirror import ENV0
 
 
@@ -22,7 +23,24 @@ class Difference:
     affects_preview: bool = True
 
 
+def _dynamic_inertia(solver, model):
+    """Normalize CPU convergence by the template's moving DOFs only."""
+    from newton import BodyFlags
+
+    template = solver.mj_model
+    bodies = solver.mjc_body_to_newton.numpy()[:, template.dof_bodyid]
+    flags = model.body_flags.numpy()
+    result = {}
+    for row, ids in enumerate(bodies):
+        locked = (ids >= 0) & ((flags[ids] & int(BodyFlags.KINEMATIC)) != 0)
+        if locked.any() and not locked.all():
+            result[row] = float(template.dof_M0[~locked].mean())
+    return result
+
+
 def _differences(world, solver):
+    yield Difference('islands', 'MJWarp solves the whole world, not separate contact islands',
+                     'CPU mjDSBL_ISLAND avoids premature convergence on kinematic supports', False)
     for name, bind in world._rigids.items():
         for _, drive, *_ in bind.explicit:
             yield Difference('explicit_actuator', f'{name}/{drive.name} is evaluated by the adapter',
@@ -43,6 +61,11 @@ def _differences(world, solver):
     if mj.mjtGeom.mjGEOM_MESH in solver.mj_model.geom_type:
         yield Difference('mesh_narrow_phase', 'CPU MuJoCo and MJWarp can disagree on mesh contact inclusion',
                          'Single-frame contact distances can differ by tenths of a mm; use contact_pairs() for solved pairs')
+        yield Difference('mesh_size', 'Newton writes shape scale to geom_size on meshes',
+                         'Use geom_aabb or mesh vertices for bounds, not geom_size', False)
+    if np.any(solver.mjw_model.geom_gap.numpy() > 0):
+        yield Difference('inactive_contacts', 'Positive gap extends detection beyond the force margin',
+                         'Filter d.contact on efc_address >= 0 for active contacts', False)
     if any(link.visuals for entry in world._entries.values() for link in entry.ir.links):
         yield Difference('visual_geoms', 'SolverMuJoCo omits visual-only geometry',
                          'Ray queries cover physics geometry, not visual occlusion', False)
@@ -116,6 +139,7 @@ class MujocoSidecar:
         data = solver.mjw_data
         if data.nworld != world.batch_size or solver.enable_sleeping or solver.update_data_interval != 1:
             raise RuntimeError('Sidecar requires one MJWarp world per row, no sleeping and update_data_interval=1')
+        self._bvh = BodyBvh(solver.mj_model)
         self._envs = {}
         self._readbacks = {}
         identity = geom_identity(world)
@@ -124,6 +148,14 @@ class MujocoSidecar:
         self._bodies = tuple(_names(world, model.body_label, solver.mjc_body_to_newton, 'bodies'))
         self._joints = tuple(_names(world, model.joint_label, solver.mjc_jnt_to_newton_jnt, 'joints'))
         self.differences = list(_differences(world, solver))
+        self._inertia = _dynamic_inertia(solver, model)
+        if self._inertia:
+            live = solver.mjw_model.stat.meaninertia.numpy()
+            values = {(mean, float(live[i % len(live)])) for i, mean in self._inertia.items()}
+            for mean, original in sorted(values):
+                self.differences.append(Difference('meaninertia', 'Kinematic locking armature excluded',
+                                                   f'CPU {mean:g} vs live {original:g} at build; solver scaling '
+                                                   'uses dynamic template DOFs only'))
         for item in identity.unresolved:
             self.differences.append(Difference('unresolved_identity', str(item), 'No canonical geom name', False))
         self._transfers = []
@@ -179,6 +211,14 @@ class MujocoSidecar:
     def joint_ids(self, entity, joint):
         return _ids(self._joints, (entity, joint))
 
+    def _solver_options(self, i, model):
+        # CPU island normalization includes Newton's locking armature and
+        # can stop at zero iterations. Even the global live mean includes
+        # the physical inertia of kinematic supports (e.g. a massive floor).
+        model.opt.disableflags |= mj.mjtDisableBit.mjDSBL_ISLAND
+        if i in self._inertia:
+            model.stat.meaninertia = self._inertia[i]
+
     def env(self, i: int) -> tuple[mj.MjModel, mj.MjData]:
         """Return row i's independent, mutable CPU pair. Does not synchronize."""
         if self._world._sidecar is not self:
@@ -191,6 +231,7 @@ class MujocoSidecar:
             # Use explicit transforms, never the template's frame shortcuts.
             for flags in (model.body_sameframe, model.geom_sameframe, model.site_sameframe):
                 flags.fill(mj.mjtSameFrame.mjSAMEFRAME_NONE)
+            self._solver_options(i, model)
             self._envs[i] = model, mj.MjData(model)
         return self._envs[i]
 
@@ -214,6 +255,8 @@ class MujocoSidecar:
         blocks = {'': m, 'data': d, 'opt': m.opt, 'stat': m.stat}
         for transfer in self._transfers:
             transfer.apply(blocks[transfer.block])
+        self._solver_options(i, m)
+        self._bvh.refit(m)
         if not self._world._valid_contacts[i] or self._world._checkpoint_contact_rows[i]:
             from ._sidecar_state import written_state
 

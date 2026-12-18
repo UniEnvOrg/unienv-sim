@@ -367,8 +367,10 @@ sidecar.sync(0)  # discard the hypothetical state
   overrides, e.g. friction, inertia, armature and gains. `opt.impratio_invsqrt`
   is converted to MuJoCo's `opt.impratio`. The copies disable compiled
   `sameframe` shortcuts: a per-row inertia frame may no longer coincide with
-  a geom's frame. Edits to **other** model fields stay local and persist; undo
-  them yourself. Never change model sizes, topology or array layouts.
+  a geom's frame. Every sync also refits the body collision trees in those
+  inertia frames, even with `forward=None`. The solver overrides below are
+  reapplied at sync. Edits to **other** model fields stay local and persist;
+  undo them yourself. Never change model sizes, topology or array layouts.
 * Sync copies solver positions, velocities, mocap poses, equality flags,
   activation and control state, applied forces, time, history, user data and acceleration
   warm start. Before the first step after reset or a state write, it converts
@@ -378,12 +380,34 @@ sidecar.sync(0)  # discard the hypothetical state
   pending Lab commands. Model changes queued in Lab are visible once the
   solver receives them.
 
+**CPU solver overrides:** Newton can lock a free joint with `1e10` armature.
+CPU MuJoCo 3.12 normalizes the convergence tests for an island by the sum
+of its mass-matrix diagonal. A locked table can therefore make the test
+pass at **zero iterations** on impact, leaving a light object in free fall
+or launching it on the next step ([`engine_solver.c` lines 2380–2420](https://github.com/google-deepmind/mujoco/blob/3.12.0/src/engine/engine_solver.c#L2380-L2420)).
+For the supported non-sleeping worlds, MJWarp solves the whole world and,
+with positive iterations, starts an iteration before testing convergence
+(`mujoco_warp/_src/solver.py` lines 3689–3735 in 3.12). The sidecar sets
+`mjDSBL_ISLAND`. Even the live global `stat.meaninertia` can include a
+massive kinematic floor's physical inertia. On rows with both kinematic
+and dynamic DOFs the sidecar substitutes the mean of the template's
+`dof_M0` over dynamic DOFs only. This scales convergence, not the masses,
+armatures or inertia tensors. The statistic is fixed at build, even if
+per-row mass edits are made later. Newton's own solver is unchanged.
+
 **Contact timing:** `sync(i)` describes the current state, i.e. *after*
 integration if just stepped. A contact readback after `world.step()` describes
 contacts at the **start of its last solver substep**, like `d.contact` after
 CPU `mj_step`. For one substep, sync first, step Newton once, then compare
 that snapshot with the CPU contacts without syncing again. For multiple
 substeps the last substep's input is generally not the initial state.
+
+**Active contacts:** raw `d.contact` can include predictions at positive
+separation. In MuJoCo 3.12, detection extends to `margin + gap`, but the
+force threshold is `margin`. For example, a pair separated by 9.13 mm
+may appear with `efc_address == -1` and no force. After position or full
+forward, use `[c for c in d.contact if c.efc_address >= 0]` for contacts
+included in the solve, as in `world.contact_pairs()`.
 
 **Which contacts to trust:** the sidecar runs CPU MuJoCo's narrow phase.
 Use `world.contact_pairs()` with `ContactPairsSpec` for what Newton actually
@@ -404,6 +428,10 @@ once if a limitation affects previews.
 | `explicit_actuator`, `lab_actuator` | Adapter efforts and Lab actuator models, including actuator nets, are not reevaluated. |
 | `scheduled_targets`, `speed_clamp`, `parked_slots` | No command scheduling/latency, DeviceClamp callback or re-pinning of inactive choices. |
 | `newton_contacts` | CPU queries use MuJoCo collisions, not Newton-injected contacts. |
+| `islands` | CPU constraint islands are disabled to match MJWarp's whole-world solve. |
+| `meaninertia` | Kinematic DOFs are omitted from the CPU convergence scale; the record gives the CPU and live values at build. |
+| `inactive_contacts` | Positive gap can add inactive predictions to `d.contact`. Filter by `efc_address >= 0`. |
+| `mesh_size` | For meshes, Newton's `geom_size` is the scale (often `(1, 1, 1)`), not the extents in a standalone CPU compile. Use `geom_aabb` or mesh vertices for bounds. |
 | `mesh_narrow_phase` | CPU and MJWarp may disagree on mesh contact inclusion and response, even at the same pose. |
 | `model_field` | A field with no compatible CPU layout retains the template value. |
 | `unresolved_identity` | Collision name unresolved; the fallback includes the original shape label. |
