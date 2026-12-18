@@ -231,11 +231,11 @@ def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, opti
         types.append("albedo")
         if "normals" not in outputs:
             types.append("normals")
-    if fisheye and {"normals", "rgb", "depth"} & set(outputs) and "range" not in outputs:
+    # Segmentation-only cameras need the same clip mask as depth and range.
+    if fisheye and "range" not in outputs:
         types.append(_OUTPUTS["range"])
     # OVRTX's distance-to-camera AOV alone can report finite background.
-    if ((not fisheye and {"normals", "rgb"} & set(outputs)) or
-            (variant == "ovrtx" and _OUTPUTS["range"] in types)) and "depth" not in outputs:
+    if (not fisheye or variant == "ovrtx") and "depth" not in outputs:
         types.append(_OUTPUTS["depth"])
     return CameraCfg(prim_path=path, width=w, height=h, data_types=types, renderer_cfg=renderer,
                           background_color=background_color,
@@ -545,22 +545,20 @@ class CameraPass:
             splat_id = next(int(i) for i, tags in labels.items()
                             if isinstance(tags, dict) and tags.get("unienv_splat") == "gaussian")
             gaussian_hit = data.output[_SEG].torch[select, ..., 0] == splat_id
-        valid = depth = distance = None
         fisheye = spec.distortion.model == "equidistant"
-        if "range" in outputs or (fisheye and {"depth", "normals", "rgb"}.intersection(outputs)):
+        if not fisheye or self.variant == "ovrtx":
+            depth = data.output[_OUTPUTS["depth"]].torch[select, :, :, 0]
+        if fisheye or "range" in outputs:
             distance = data.output[_OUTPUTS["range"]].torch[select, :, :, 0]
             # RTX measures from the near point on each ray, even off axis.
             if self.is_rtx:
                 distance = distance + spec.near
-            hit = torch.isfinite(distance) & (distance >= spec.near) & (distance <= spec.far)
-            if self.variant == "ovrtx":
-                z = data.output[_OUTPUTS["depth"]].torch[select, :, :, 0]
-                hit = hit & torch.isfinite(z) & (z > 0)
-            distance = torch.where(hit, distance, torch.inf)
-            valid = hit
-        if not fisheye and {"rgb", "depth", "normals"}.intersection(outputs):
-            depth = data.output[_OUTPUTS["depth"]].torch[select, :, :, 0]
-            valid = torch.isfinite(depth) & (depth >= spec.near) & (depth <= spec.far)
+        # Match core unprojection: pinhole planes clip optical Z, fisheye
+        # clips ray distance. RTX semantics alone can include sub-near hits.
+        clip = distance if fisheye else depth
+        valid = torch.isfinite(clip) & (clip >= spec.near) & (clip < spec.far)
+        if fisheye and self.variant == "ovrtx":
+            valid = valid & torch.isfinite(depth) & (depth > 0)
         for key in outputs:
             native = _OUTPUTS[key]
             if key == "rgb":
@@ -572,12 +570,13 @@ class CameraPass:
                 image = data.output[native].torch[rows]
             if key.startswith("seg_"):
                 image = self._seg(name, key[4:], image, data.info[native] or {})
+                image = torch.where(valid, image, 0)
             if key == "normals" and not self.is_rtx:
                 inverse = rotation.clone()
                 inverse[:, 1:] *= -1
                 image = rotate(inverse[:, None, None], image, w.backend)
             if key == "range":
-                image = distance
+                image = torch.where(valid, distance, torch.inf)
             elif key == "depth":
                 if name in self._fitted:
                     # Fitted rays differ slightly from the calibrated KB4 rays.

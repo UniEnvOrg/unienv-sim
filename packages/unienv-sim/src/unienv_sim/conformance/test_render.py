@@ -20,6 +20,41 @@ from .pytest_plugin import probed_variants, requested_backends
 from .scenes import asset, grey_card, host, initialize
 
 
+def test_pinhole_miss_sentinels(sim_backend, graphics_path, tmp_path):
+    """A sub-near off-axis surface is a miss, not an unrendered pixel."""
+    if graphics_path is None or sim_backend not in ('mujoco', 'isaaclab-newton'):
+        pytest.skip('MuJoCo and Newton pinhole clipping')
+    variant, api, device, forced = graphics_path
+    route = f'{sim_backend}.{variant}'
+    camera = CameraSpec('camera', (256, 128), Intrinsics(128, 128, 128, 64), near=1., far=4.,
+                        outputs={'depth': route, 'seg_link': route})
+    card = grey_card(tmp_path / 'card.urdf')
+    # At u=32, range exceeds one metre but optical Z is below the near plane.
+    scene = SceneSpec(.01, cameras=[camera], objects=[
+        replace(card, name='clipped', pose=Pose((-.675, 0., .9))),
+        replace(card, name='visible', pose=Pose((.9, 0., 1.2))),
+    ])
+    try:
+        world = make_world(scene, physics=sim_backend, render=sim_backend,
+                           render_options={sim_backend: {'graphics': api, 'device': device}})
+        try:
+            initialize(world)
+            pipeline = world.render_pipeline
+            assert pipeline.output_metadata('camera', 'seg_link')['renderer'] == route
+            images = pipeline.render(['camera'])['camera']
+            seg = host(images['seg_link'])[0, 64]
+            depth = host(images['depth'])[0, 64]
+            assert seg[224] > 0 and np.isfinite(depth[224])
+            for u in (32, 128):  # clipped and empty respectively
+                assert seg[u] == 0 and np.isposinf(depth[u])
+        finally:
+            world.close()
+    except GraphicsUnavailable as exc:
+        if not forced:
+            pytest.skip(str(exc))
+        raise
+
+
 def test_projection_metric_depth_and_labels(sim_backend, render_role, graphics_path, record_property):
     if graphics_path is None:
         pytest.skip("backend has no drawing paths")
