@@ -1,0 +1,31 @@
+<mujoco model="flat_washer_m20">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <texture name="zinc" type="2d" file="zinc.png" colorspace="auto" />
+    <material name="zinc" roughness="0.445" metallic="0.68" specular="0.5056" shininess="0.5385" texture="zinc" rgba="1 1 1 1" />
+    <mesh name="zinc" file="zinc.obj" />
+  </asset>
+  <worldbody>
+    <body name="base">
+      <freejoint />
+      <inertial mass="0.017103733333" pos="-9.946465558e-20 -1.147919959e-18 0.001499844701" fullinertia="1.945120311e-06 1.945120311e-06 3.864700362e-06 -1.918098865e-23 -4.290181116e-24 -8.504894875e-24" />
+      <geom name="band_0" type="box" pos="0.01432226384 0 0.0015" size="0.003822263844 0.003609170957 0.0015" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" />
+      <geom name="band_1" type="box" pos="0.01323204642 0.005480893087 0.0015" size="0.003822263844 0.003609170957 0.0015" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 0.3926990817" />
+      <geom name="band_2" type="box" pos="0.01012736989 0.01012736989 0.0015" size="0.003822263844 0.003609170957 0.0015" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 0.7853981634" />
+      <geom name="band_3" type="box" pos="0.005480893087 0.01323204642 0.0015" size="0.003822263844 0.003609170957 0.0015" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 1.178097245" />
+      <geom name="band_4" type="box" pos="8.769857286e-19 0.01432226384 0.0015" size="0.003822263844 0.003609170957 0.0015" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 1.570796327" />
+      <geom name="band_5" type="box" pos="-0.005480893087 0.01323204642 0.0015" size="0.003822263844 0.003609170957 0.0015" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 1.963495408" />
+      <geom name="band_6" type="box" pos="-0.01012736989 0.01012736989 0.0015" size="0.003822263844 0.003609170957 0.0015" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 2.35619449" />
+      <geom name="band_7" type="box" pos="-0.01323204642 0.005480893087 0.0015" size="0.003822263844 0.003609170957 0.0015" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 2.748893572" />
+      <geom name="band_8" type="box" pos="-0.01432226384 1.753971457e-18 0.0015" size="0.003822263844 0.003609170957 0.0015" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 3.141592654" />
+      <geom name="band_9" type="box" pos="-0.01323204642 -0.005480893087 0.0015" size="0.003822263844 0.003609170957 0.0015" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 3.534291735" />
+      <geom name="band_10" type="box" pos="-0.01012736989 -0.01012736989 0.0015" size="0.003822263844 0.003609170957 0.0015" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 3.926990817" />
+      <geom name="band_11" type="box" pos="-0.005480893087 -0.01323204642 0.0015" size="0.003822263844 0.003609170957 0.0015" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 4.319689899" />
+      <geom name="band_12" type="box" pos="-2.630957186e-18 -0.01432226384 0.0015" size="0.003822263844 0.003609170957 0.0015" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 4.71238898" />
+      <geom name="band_13" type="box" pos="0.005480893087 -0.01323204642 0.0015" size="0.003822263844 0.003609170957 0.0015" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 5.105088062" />
+      <geom name="band_14" type="box" pos="0.01012736989 -0.01012736989 0.0015" size="0.003822263844 0.003609170957 0.0015" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 5.497787144" />
+      <geom name="band_15" type="box" pos="0.01323204642 -0.005480893087 0.0015" size="0.003822263844 0.003609170957 0.0015" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" euler="0 0 5.890486225" />
+      <geom name="zinc_visual" type="mesh" mesh="zinc" group="1" contype="0" conaffinity="0" material="zinc" />
+    </body>
+  </worldbody>
+</mujoco>

@@ -1,0 +1,16 @@
+<mujoco model="round_cracker">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <texture name="baked" type="2d" file="baked.png" colorspace="auto" />
+    <material name="baked" roughness="0.76" metallic="0.0" specular="0.22" shininess="0.31800000000000006" texture="baked" rgba="1 1 1 1" />
+    <mesh name="baked" file="baked.obj" />
+  </asset>
+  <worldbody>
+    <body name="base">
+      <freejoint />
+      <inertial mass="0.0021068836592" pos="-3.043327817e-19 6.086655634e-19 0.00229939133" fullinertia="1.671862177e-07 1.671862177e-07 3.270497287e-07 -4.559600105e-25 -9.035148232e-25 2.948710766e-24" />
+      <geom name="biscuit" type="cylinder" pos="0 0 0.0023" size="0.0177 0.0023" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" />
+      <geom name="baked_visual" type="mesh" mesh="baked" group="1" contype="0" conaffinity="0" material="baked" />
+    </body>
+  </worldbody>
+</mujoco>

@@ -1,0 +1,24 @@
+<mujoco model="pen_cap">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <material name="barrel" roughness="0.27" metallic="0.0" specular="0.22" shininess="0.661" rgba="0.008 0.16 0.175 1" />
+    <mesh name="barrel" file="barrel.obj" />
+    <material name="blade" roughness="0.33" metallic="0.0" specular="0.22" shininess="0.619" rgba="0.085 0.46 0.43 1" />
+    <mesh name="blade" file="blade.obj" />
+  </asset>
+  <worldbody>
+    <body name="base">
+      <freejoint />
+      <inertial mass="0.0014413960241" pos="0.001117220235 -1.817141533e-19 0.005063766605" fullinertia="3.481028139e-08 2.095151903e-07 2.08837193e-07 -1.066846199e-24 -3.009814338e-10 -4.292064962e-24" />
+      <geom name="side_0" type="box" pos="-0.00075 -0.005 0.00625" size="0.01925 0.0005 0.0028" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" />
+      <geom name="flat_0" type="box" pos="-0.00075 0 0.00255" size="0.01925 0.00385 0.00055" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" />
+      <geom name="side_2" type="box" pos="-0.00075 0.005 0.00625" size="0.01925 0.0005 0.0028" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" />
+      <geom name="flat_2" type="box" pos="-0.00075 0 0.00995" size="0.01925 0.00385 0.00055" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" />
+      <geom name="back" type="box" pos="0.01925 0 0.00625" size="0.00075 0.0045 0.0035" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" />
+      <geom name="clip" type="box" pos="0 0 0.0006" size="0.0155 0.0042 0.0006" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" />
+      <geom name="heel" type="box" pos="0.013 0 0.0016" size="0.0025 0.0038 0.0004" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" />
+      <geom name="barrel_visual" type="mesh" mesh="barrel" group="1" contype="0" conaffinity="0" material="barrel" />
+      <geom name="blade_visual" type="mesh" mesh="blade" group="1" contype="0" conaffinity="0" material="blade" />
+    </body>
+  </worldbody>
+</mujoco>

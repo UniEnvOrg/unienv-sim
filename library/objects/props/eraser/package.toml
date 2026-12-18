@@ -1,0 +1,42 @@
+id = "objects/props/eraser"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+"*" = "model.xml"
+
+[files]
+"gum.obj" = "repo:gum.obj"
+"gum.png" = "repo:gum.png"
+"model.xml" = "repo:model.xml"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Original procedural geometry and finishes by UniEnv, dedicated to the public domain under CC0 1.0."
+author = "UniEnv"
+generator = "scripts/generate_sweep_props.py"
+colliders = "Box just inside the rounded ends; the millimetre fillet is cosmetic."
+friction = "0.7: Hard rubber. UF EML2322L, friction coefficient summary, dry wood: https://web.mae.ufl.edu/designlab/Class%20Projects/Background%20Information/Friction%20coefficients.htm"
+mass_model = "Closed material volumes, including hollows. Aggregate centroid and parallel-axis inertia. Coatings treated as negligible."
+
+[attribution.solids.rubber]
+density_kg_m3 = 930
+volume_mm3 = 4520.009961
+source = "Natural rubber, specific gravity 0.93; https://www.britannica.com/science/rubber-chemical-compound"
+
+[metadata]
+name = "Pink pencil eraser"
+noun = "eraser"
+category = "stationery"
+language_annotations = ["the eraser", "pink pencil eraser", "a rubber eraser", "the pink rectangle"]
+
+[metadata.language_provenance]
+source = "authored"
+basis = "Shape, size, material and colour of the procedural model."

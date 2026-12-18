@@ -1,0 +1,31 @@
+<mujoco model="brick_2x2">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <material name="resin" roughness="0.285" metallic="0.0" specular="0.22" shininess="0.6505" rgba="0.76 0.027 0.017 1" />
+    <mesh name="resin" file="resin.obj" />
+  </asset>
+  <worldbody>
+    <body name="base">
+      <freejoint />
+      <inertial mass="0.0013071819434" pos="-1.978588804e-19 3.043982776e-20 0.006056169981" fullinertia="4.774998112e-08 4.776585849e-08 6.874199591e-08 -5.09317033e-25 1.998866229e-24 2.278245517e-24" />
+      <geom name="roof" type="box" pos="0 0 0.00895" size="0.0079 0.0079 0.00065" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" />
+      <geom name="end_0" type="box" pos="-0.0072 0 0.00415" size="0.0007 0.0079 0.00415" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" />
+      <geom name="side_0" type="box" pos="0 -0.0072 0.00415" size="0.0065 0.0007 0.00415" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" />
+      <geom name="end_2" type="box" pos="0.0072 0 0.00415" size="0.0007 0.0079 0.00415" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" />
+      <geom name="side_2" type="box" pos="0 0.0072 0.00415" size="0.0065 0.0007 0.00415" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" />
+      <geom name="stud_0_0" type="cylinder" pos="-0.004 -0.004 0.0105" size="0.0024 0.0009" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" />
+      <geom name="stud_0_1" type="cylinder" pos="-0.004 0.004 0.0105" size="0.0024 0.0009" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" />
+      <geom name="clutch_0_0" type="box" pos="0.00270130424 0 0.00415" size="0.0003013042403 0.001243721155 0.00415" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" />
+      <geom name="clutch_0_1" type="box" pos="0.001910110546 0.001910110546 0.00415" size="0.0003013042403 0.001243721155 0.00415" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 0.7853981634" />
+      <geom name="clutch_0_2" type="box" pos="1.654071796e-19 0.00270130424 0.00415" size="0.0003013042403 0.001243721155 0.00415" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 1.570796327" />
+      <geom name="clutch_0_3" type="box" pos="-0.001910110546 0.001910110546 0.00415" size="0.0003013042403 0.001243721155 0.00415" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 2.35619449" />
+      <geom name="clutch_0_4" type="box" pos="-0.00270130424 3.308143591e-19 0.00415" size="0.0003013042403 0.001243721155 0.00415" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 3.141592654" />
+      <geom name="clutch_0_5" type="box" pos="-0.001910110546 -0.001910110546 0.00415" size="0.0003013042403 0.001243721155 0.00415" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 3.926990817" />
+      <geom name="clutch_0_6" type="box" pos="-4.962215387e-19 -0.00270130424 0.00415" size="0.0003013042403 0.001243721155 0.00415" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 4.71238898" />
+      <geom name="clutch_0_7" type="box" pos="0.001910110546 -0.001910110546 0.00415" size="0.0003013042403 0.001243721155 0.00415" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 5.497787144" />
+      <geom name="stud_1_0" type="cylinder" pos="0.004 -0.004 0.0105" size="0.0024 0.0009" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" />
+      <geom name="stud_1_1" type="cylinder" pos="0.004 0.004 0.0105" size="0.0024 0.0009" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" />
+      <geom name="resin_visual" type="mesh" mesh="resin" group="1" contype="0" conaffinity="0" material="resin" />
+    </body>
+  </worldbody>
+</mujoco>

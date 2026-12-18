@@ -1,0 +1,31 @@
+<mujoco model="screw_cap_38mm">
+  <compiler angle="radian" inertiafromgeom="false" />
+  <asset>
+    <material name="polymer" roughness="0.4" metallic="0.0" specular="0.22" shininess="0.5700000000000001" rgba="0.02 0.33 0.145 1" />
+    <mesh name="polymer" file="polymer.obj" />
+  </asset>
+  <worldbody>
+    <body name="base">
+      <freejoint />
+      <inertial mass="0.0026818715021" pos="-8.184261918e-19 -6.138196438e-19 0.008532141248" fullinertia="4.041804674e-07 4.041804674e-07 7.18320602e-07 2.809489767e-23 -4.57735494e-24 1.053754902e-23" />
+      <geom name="wall_0" type="box" pos="0.01802746016 0 0.00586" size="0.0006074601638 0.003706716118 0.00586" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" />
+      <geom name="wall_1" type="box" pos="0.01665520147 0.006898810332 0.00586" size="0.0006074601638 0.003706716118 0.00586" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 0.3926990817" />
+      <geom name="wall_2" type="box" pos="0.01274733933 0.01274733933 0.00586" size="0.0006074601638 0.003706716118 0.00586" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 0.7853981634" />
+      <geom name="wall_3" type="box" pos="0.006898810332 0.01665520147 0.00586" size="0.0006074601638 0.003706716118 0.00586" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 1.178097245" />
+      <geom name="wall_4" type="box" pos="1.103863569e-18 0.01802746016 0.00586" size="0.0006074601638 0.003706716118 0.00586" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 1.570796327" />
+      <geom name="wall_5" type="box" pos="-0.006898810332 0.01665520147 0.00586" size="0.0006074601638 0.003706716118 0.00586" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 1.963495408" />
+      <geom name="wall_6" type="box" pos="-0.01274733933 0.01274733933 0.00586" size="0.0006074601638 0.003706716118 0.00586" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 2.35619449" />
+      <geom name="wall_7" type="box" pos="-0.01665520147 0.006898810332 0.00586" size="0.0006074601638 0.003706716118 0.00586" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 2.748893572" />
+      <geom name="wall_8" type="box" pos="-0.01802746016 2.207727139e-18 0.00586" size="0.0006074601638 0.003706716118 0.00586" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 3.141592654" />
+      <geom name="wall_9" type="box" pos="-0.01665520147 -0.006898810332 0.00586" size="0.0006074601638 0.003706716118 0.00586" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 3.534291735" />
+      <geom name="wall_10" type="box" pos="-0.01274733933 -0.01274733933 0.00586" size="0.0006074601638 0.003706716118 0.00586" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 3.926990817" />
+      <geom name="wall_11" type="box" pos="-0.006898810332 -0.01665520147 0.00586" size="0.0006074601638 0.003706716118 0.00586" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 4.319689899" />
+      <geom name="wall_12" type="box" pos="-3.311590708e-18 -0.01802746016 0.00586" size="0.0006074601638 0.003706716118 0.00586" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 4.71238898" />
+      <geom name="wall_13" type="box" pos="0.006898810332 -0.01665520147 0.00586" size="0.0006074601638 0.003706716118 0.00586" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 5.105088062" />
+      <geom name="wall_14" type="box" pos="0.01274733933 -0.01274733933 0.00586" size="0.0006074601638 0.003706716118 0.00586" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 5.497787144" />
+      <geom name="wall_15" type="box" pos="0.01665520147 -0.006898810332 0.00586" size="0.0006074601638 0.003706716118 0.00586" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" euler="0 0 5.890486225" />
+      <geom name="lid" type="cylinder" pos="0 0 0.01236" size="0.0187 0.00064" group="3" rgba="0 0 0 0" friction="0.4 0.00005 0.00001" />
+      <geom name="polymer_visual" type="mesh" mesh="polymer" group="1" contype="0" conaffinity="0" material="polymer" />
+    </body>
+  </worldbody>
+</mujoco>

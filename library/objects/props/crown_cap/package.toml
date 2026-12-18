@@ -1,0 +1,47 @@
+id = "objects/props/crown_cap"
+version = "0.1.0"
+kind = "object"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+"*" = "model.xml"
+
+[files]
+"enamel.obj" = "repo:enamel.obj"
+"model.xml" = "repo:model.xml"
+"seal.obj" = "repo:seal.obj"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Original procedural geometry and finishes by UniEnv, dedicated to the public domain under CC0 1.0."
+author = "UniEnv"
+generator = "scripts/generate_sweep_props.py"
+colliders = "Top disk and two rows of 16 slender skirt segments; the 21 flutes and tiny rolled edge are averaged. Open beneath."
+friction = "0.3: Dry wood on metal 0.20–0.60; lower range for smooth finishes. https://www.engineersedge.com/coeffients_of_friction.htm"
+mass_model = "Closed material volumes, including hollows. Aggregate centroid and parallel-axis inertia. Coatings treated as negligible."
+
+[attribution.solids.steel]
+density_kg_m3 = 7850
+volume_mm3 = 259.416257
+source = "Engineering ToolBox, Metals - Densities, https://www.engineeringtoolbox.com/metal-alloys-densities-d_50.html"
+
+[attribution.solids.PP]
+density_kg_m3 = 905
+volume_mm3 = 293.794747
+source = "Plastics International material data sheets, nominal specific gravity; https://www.plasticsintl.com/technical-resources/material-data-sheets"
+
+[metadata]
+name = "Red crown cap"
+noun = "bottle cap"
+category = "closure"
+language_annotations = ["the bottle cap", "red crown cap", "the crimped metal cap", "a steel bottle top"]
+
+[metadata.language_provenance]
+source = "authored"
+basis = "Shape, size, material and colour of the procedural model."
