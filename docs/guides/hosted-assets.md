@@ -121,13 +121,21 @@ modes = [{ name = "hd720", resolution = [1280, 720], fps = 30, fx_fy_cx_cy = [60
 
 Resolution is per sensor in pixels. Intrinsics use zero-based pixel centres;
 `none` means an idealized undistorted image, not a claim about the raw lenses.
-Other supported distortion models are `brown_conrady` (`k1,k2,p1,p2,k3`),
+Other models allowed in package metadata are `brown_conrady` (`k1,k2,p1,p2,k3`),
 `inverse_brown_conrady` (same coefficient order), `rational_polynomial`
 (`k1,k2,p1,p2,k3,k4,k5,k6`), and `equidistant` (`k1,k2,k3,k4`). Cite the
 source and distinguish nominal estimates from factory calibration. Optional
 `[metadata.camera.stereo]` names the `left` and `right` sensors and records
 `baseline_m` and `source`; the two optical frame poses define the extrinsics.
 Two streams, such as colour and depth, may share one optical frame.
+
+A mode can set `max_angle` and `mask` inside `distortion`, independently:
+
+```toml
+distortion = { model = "equidistant", coefficients = [0.0, 0.0, 0.0, 0.0], max_angle = 95.0, mask = "masks/left_hd720.png" }
+```
+
+`max_angle` is a finite off-axis angle in degrees, in (0, 180] and within the lens's monotonic domain. `mask` is a package-relative path to a 1-bit or 8-bit grayscale PNG at the mode's resolution. Nonzero pixels are valid within the angle limit. Only `none` and `equidistant` are implemented in simulation. A renderer may further restrict the valid area.
 
 A camera may be standalone without a mechanical frame. To graft it, declare
 `mount` and attach it as a leaf to a bracket's `camera_mount` (or `child`) frame
@@ -139,3 +147,22 @@ camera `package`, and `sensor`; this is descriptive, while an assembly's
 prefixed frame name in this metadata. G13 checks the calibration shape, optical
 frame references, and declared baseline against the authored geometry; it
 does not certify a camera's calibration or mechanical fit.
+
+### Fisheye cameras and calibration import
+
+Use a camera package already placed in the scene. `entity` is the scene entity name, not the package ID. The sensor selects its default mode unless you pass `mode`. The example below assumes a local package with a raw `left` stream and a [fisheye-capable renderer](../backends/isaac-lab.md#fisheye-cameras).
+
+```python
+from unienv_sim import CameraSpec
+from unienv_sim.cameras import read_calibration
+
+left = CameraSpec.from_sensor("./camera", "left", entity="rig",
+                              outputs={"rgb": None, "range": None})
+# Alternatively, read an individual unit's KB4 calibration.
+cal = read_calibration("left.yaml", source="factory calibration, serial 123")
+unit = cal.camera("rig_left", mount=left.mount, pose=left.pose, outputs=left.outputs)
+```
+
+`from_sensor` uses the optical frame's link and origin, names the camera `rig_left` by default and accepts camera field overrides. For a grafted camera, pass `frame=...` with the assembly's prefixed `Frame`. Select a different named optical frame from the part by passing its name instead.
+
+`read_calibration` accepts OpenCV fisheye YAML/JSON (`camera_matrix`, `distortion_coefficients`), Kalibr (`distortion_model: equidistant`, `sensor="cam0"` by default), and ROS CameraInfo with the same distortion model. Install `unienv-sim[calibration]` for YAML. For untagged OpenCV files, check that the producer used `cv2.fisheye`: four coefficients alone cannot distinguish a pinhole fit from KB4. Other explicit models such as Brown–Conrady are rejected. Preserve `cal.source` in the package mode and distinguish factory values from nominal estimates.

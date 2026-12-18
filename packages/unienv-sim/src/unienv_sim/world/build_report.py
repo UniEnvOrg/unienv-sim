@@ -442,6 +442,7 @@ def build_report(self):
         slots={name: {"mode": mode, "fallbacks": ledger.records(
                    role="physics", subject_id=f"slot/{name}", fallbacks_only=True)}
                for name, mode in self.slot_modes.items()},
+        **({"lens_limits": pipeline.lens_limits} if pipeline is not None and pipeline.lens_limits else {}),
         render_fallbacks=pipeline.render_fallback_report() if pipeline is not None else {},
         lighting={consumer: {k: v for k, v in selected.to_metadata().items() if k != "fallbacks"}
                   for consumer, selected in pipeline.lighting_report().items()}

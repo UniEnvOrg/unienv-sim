@@ -16,11 +16,12 @@ from unienv_sim.world.lighting import candela, diffuse_gain, direction, radiance
 from unienv_sim.world.segmentation import GEOMETRIC_LEVELS
 
 from ._binding import xyzw
+from ._lens import ftheta_coefficients
 from ._lighting import dome_strategy
 from ._usd import set_pose
 
 _SEG = "semantic_segmentation"
-_OUTPUTS = {"rgb": "rgb", "depth": "distance_to_image_plane", "normals": "normals"}
+_OUTPUTS = {"rgb": "rgb", "depth": "distance_to_image_plane", "range": "distance_to_camera", "normals": "normals"}
 _OUTPUTS.update({f"seg_{level}": _SEG for level in GEOMETRIC_LEVELS})
 
 
@@ -198,8 +199,22 @@ def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, opti
     k = spec.intrinsics
     # The ordinary USD pinhole path forces centred square pixels. Use the native
     # OpenCV lens model with zero distortion for arbitrary calibrated intrinsics.
-    lens = OpenCvPinholeDistortionCfg(fx=k.fx, fy=k.fy, cx=k.cx, cy=k.cy, image_size=(w, h),
-                                     apply_lens_distortion=False)
+    fisheye = spec.distortion.model == "equidistant"
+    if fisheye and ftheta_coefficients(spec, variant)[0] is not None:
+        lens = None  # Author the USD schema on the spawned prototype before cloning.
+    elif fisheye:
+        from isaaclab.sim import OpenCvFisheyeDistortionCfg
+        from unienv_sim.cameras.lens import angular_limit
+
+        # Native rays sample at pixel + 0.5. Author all four coefficients:
+        # RTX's USD schema otherwise has a nonzero k1 default.
+        k1, k2, k3, k4 = spec.distortion.coefficients
+        lens = OpenCvFisheyeDistortionCfg(fx=k.fx, fy=k.fy, cx=k.cx + .5, cy=k.cy + .5, image_size=(w, h),
+                                         k1=k1, k2=k2, k3=k3, k4=k4, apply_lens_distortion=True,
+                                         max_fov=2 * angular_limit(spec.distortion))
+    else:
+        lens = OpenCvPinholeDistortionCfg(fx=k.fx, fy=k.fy, cx=k.cx, cy=k.cy, image_size=(w, h),
+                                         apply_lens_distortion=False)
     types = [_OUTPUTS[key] for key in outputs]
     if denoise_rgb and "rgb" not in outputs:
         # Lab 3.0.0 otherwise disables colour for *all* render products when
@@ -216,12 +231,32 @@ def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, opti
         types.append("albedo")
         if "normals" not in outputs:
             types.append("normals")
-    if {"normals", "rgb"} & set(outputs) and "depth" not in outputs:
+    if fisheye and {"normals", "rgb", "depth"} & set(outputs) and "range" not in outputs:
+        types.append(_OUTPUTS["range"])
+    # OVRTX's distance-to-camera AOV alone can report finite background.
+    if ((not fisheye and {"normals", "rgb"} & set(outputs)) or
+            (variant == "ovrtx" and _OUTPUTS["range"] in types)) and "depth" not in outputs:
         types.append(_OUTPUTS["depth"])
     return CameraCfg(prim_path=path, width=w, height=h, data_types=types, renderer_cfg=renderer,
                           background_color=background_color,
                           update_period=0, spawn=PinholeCameraCfg(clipping_range=(spec.near, spec.far),
                                                                   distortion=lens))
+
+
+def _author_ftheta(prim, spec, coefficients):
+    """RTX's public USD f-theta model maps image radius in pixels to radians."""
+    from unienv_sim.cameras.lens import angular_limit
+
+    k = spec.intrinsics
+    w, h = spec.resolution
+    prim.AddAppliedSchema("OmniLensDistortionFthetaAPI")
+    prim.CreateAttribute("omni:lensdistortion:model", Sdf.ValueTypeNames.Token).Set("ftheta")
+    prefix = "omni:lensdistortion:ftheta:"
+    prim.CreateAttribute(prefix + "opticalCenter", Sdf.ValueTypeNames.Float2).Set(Gf.Vec2f(k.cx + .5, k.cy + .5))
+    values = {"nominalWidth": w, "nominalHeight": h, "maxFov": 2 * math.degrees(angular_limit(spec.distortion))}
+    values.update({f"k{i}": value for i, value in enumerate(coefficients)})
+    for key, value in values.items():
+        prim.CreateAttribute(prefix + key, Sdf.ValueTypeNames.Float).Set(float(value))
 
 
 def _packed(image):
@@ -237,6 +272,7 @@ class CameraPass:
         self.ovrtx_async = bool(owner.render_plan.requested_options.get("ovrtx", {}).get("ovrtx", {}).get("async_rendering", False))
         self.world = owner
         self.cameras = {}
+        self._fitted = set()
         self.configs = []
         self.poses = {}
         self._dirty_poses = set()
@@ -261,7 +297,10 @@ class CameraPass:
             self._dome_texture = prepare_rtx_dome_texture(self._rig.dome)
         self.splats = bool(variant == "warp" and scene.splats and has_rgb)
         # Lab applies one RTX configuration to all tiled cameras in a process.
-        denoise_rgb = variant == "rtx" and has_rgb
+        # DLAA shifts subpixel crossings. Disable it for fisheye-only captures;
+        # do not change the shared pinhole settings for a mixed rig.
+        denoise_rgb = variant == "rtx" and has_rgb and any(
+            c.distortion.model == "none" and "rgb" in routes.get(c.name, ()) for c in scene.cameras)
         dome_mode = dome_strategy(owner.render_options) if variant == "rtx" else 0
         self.levels = {key[4:] for outputs in routes.values() for key in outputs if key.startswith("seg_")}
         # Isaac Sim 6.2's tiled semantic filter is process-global. Use one
@@ -368,7 +407,15 @@ class CameraPass:
     def instantiate(self):
         from isaaclab.utils import instantiate
 
-        self.cameras = {spec.name: instantiate(cfg) for spec, cfg in self.configs}
+        for spec, cfg in self.configs:
+            self.cameras[spec.name] = instantiate(cfg)
+            if spec.distortion.model == "equidistant":
+                coeff, error = ftheta_coefficients(spec, self.variant)
+                if coeff is not None:
+                    if error is not None:
+                        self._fitted.add(spec.name)
+                    path = self.world.numbered_path(cfg.prim_path, 0)
+                    _author_ftheta(self.world._sim.stage.GetPrimAtPath(path), spec, coeff)
 
     def update(self, sample, rows):
         self.invalidate()
@@ -498,8 +545,20 @@ class CameraPass:
             splat_id = next(int(i) for i, tags in labels.items()
                             if isinstance(tags, dict) and tags.get("unienv_splat") == "gaussian")
             gaussian_hit = data.output[_SEG].torch[select, ..., 0] == splat_id
-        valid = depth = None
-        if {"rgb", "depth", "normals"}.intersection(outputs):
+        valid = depth = distance = None
+        fisheye = spec.distortion.model == "equidistant"
+        if "range" in outputs or (fisheye and {"depth", "normals", "rgb"}.intersection(outputs)):
+            distance = data.output[_OUTPUTS["range"]].torch[select, :, :, 0]
+            # RTX measures from the near point on each ray, even off axis.
+            if self.is_rtx:
+                distance = distance + spec.near
+            hit = torch.isfinite(distance) & (distance >= spec.near) & (distance <= spec.far)
+            if self.variant == "ovrtx":
+                z = data.output[_OUTPUTS["depth"]].torch[select, :, :, 0]
+                hit = hit & torch.isfinite(z) & (z > 0)
+            distance = torch.where(hit, distance, torch.inf)
+            valid = hit
+        if not fisheye and {"rgb", "depth", "normals"}.intersection(outputs):
             depth = data.output[_OUTPUTS["depth"]].torch[select, :, :, 0]
             valid = torch.isfinite(depth) & (depth >= spec.near) & (depth <= spec.far)
         for key in outputs:
@@ -517,8 +576,20 @@ class CameraPass:
                 inverse = rotation.clone()
                 inverse[:, 1:] *= -1
                 image = rotate(inverse[:, None, None], image, w.backend)
-            if key in {"depth", "normals"}:
-                image = torch.where(valid, depth, torch.inf) if key == "depth" else torch.where(valid[..., None], image, torch.nan)
+            if key == "range":
+                image = distance
+            elif key == "depth":
+                if name in self._fitted:
+                    # Fitted rays differ slightly from the calibrated KB4 rays.
+                    # Keep Z consistent with range and the published pixel rays.
+                    from unienv_sim.cameras.lens import rays
+
+                    dirs, _ = rays(spec.resolution, spec.intrinsics, spec.distortion, torch, device=distance.device)
+                    image = torch.where(valid, distance * dirs[..., 2], torch.inf)
+                else:
+                    image = torch.where(valid, image[..., 0] if fisheye else depth, torch.inf)
+            elif key == "normals":
+                image = torch.where(valid[..., None], image, torch.nan)
             cam[key] = image
         return cam
 

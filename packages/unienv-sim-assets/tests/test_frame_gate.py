@@ -329,3 +329,33 @@ def test_camera_g13_checks_modes_and_stereo_baseline():
     stereo["baseline_m"] = .018
     mode["distortion"]["coefficients"] = [1.]
     assert inspect()["outcome"] == "failed"
+
+
+def test_camera_mode_angle_and_mask(tmp_path):
+    from types import SimpleNamespace
+
+    from PIL import Image
+
+    from unienv_sim_assets.publish.camera import calibration
+
+    asset = object_asset(Box((.03, .02, .015)), Pose())
+    asset._interface = PartInterface('camera', {'eye': Frame('eye', 'base')})
+    asset._manifest = SimpleNamespace(path=tmp_path / 'manifest.json')
+    lens = {'model': 'equidistant', 'coefficients': [0.] * 4, 'max_angle': 95., 'mask': 'mask.png'}
+    mode = {'name': 'raw', 'resolution': [8, 6], 'fps': 30, 'fx_fy_cx_cy': [4., 4., 3.5, 2.5],
+            'distortion': lens, 'source': 'Synthetic test'}
+    data = {'optical_axes': 'right_down_forward',
+            'sensors': {'left': {'frame': 'eye', 'default_mode': 'raw', 'modes': [mode]}}}
+    with pytest.raises(ValueError, match='mask'):
+        calibration(asset, {}, data)
+    for fmt, size in [('L', (6, 8)), ('RGB', (8, 6))]:
+        Image.new(fmt, size).save(tmp_path / 'mask.png')
+        with pytest.raises(ValueError, match='PNG'):
+            calibration(asset, {}, data)
+    for fmt in ('L', '1'):
+        Image.new(fmt, (8, 6)).save(tmp_path / 'mask.png')
+        calibration(asset, {}, data)
+    for angle in (False, 0, 181, float('nan'), float('inf')):
+        lens['max_angle'] = angle
+        with pytest.raises(ValueError, match='max_angle'):
+            calibration(asset, {}, data)

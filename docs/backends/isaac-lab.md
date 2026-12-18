@@ -251,6 +251,22 @@ pass. This check does not verify cooked PhysX collision geometry or filters.
 
 <!-- generated sharp bits -->
 
+## Fisheye cameras
+
+Use `CameraSpec(..., distortion=Distortion("equidistant", (k1, k2, k3, k4)))` with explicit `Intrinsics`. All five variants render RGB, optical depth, range and labels natively. The adapter shifts both principal-point coordinates by +0.5 for native pixel sampling and authors all coefficients, including zeros. See [camera conventions](../concepts/worlds-and-renderers.md#camera-conventions) and [calibration import](../guides/hosted-assets.md#fisheye-cameras-and-calibration-import).
+
+| Variant | Equidistant coverage | Native rule |
+| --- | --- | --- |
+| `isaaclab-newton.warp`, `isaaclab-newton.optix` | Full | OpenCV fisheye |
+| `isaaclab-newton.ovrtx`, `ovphysx.ovrtx` | Full for square-pixel ideal lenses and accepted KB4 fits; partial otherwise | FTheta when eligible; OpenCV fallback requires θ < 90° |
+| `isaaclab.rtx` (Kit) | Full for square-pixel ideal lenses and accepted KB4 fits; partial otherwise | FTheta when eligible; OpenCV fallback requires `θ_d <= width / (2 * fx)` and θ ≤ 100° |
+
+On the RTX routes, square pixels (`abs(fx - fy) <= 1e-9 * fx`) allow the public USD FTheta model. The ideal inverse is exact: `θ = radius_px / fx`. For nonzero KB4 coefficients, the adapter fits the inverse quartic over the radius interval covered by valid pixels and accepts it only if the maximum radial error is ≤ 0.3 px. An excessive error triggers a warning and selects OpenCV fisheye, as do unequal focal scales. With `fx = fy = 400` at 1280×720, the ideal lens reaches 105.08° at a corner. For `k1=0.05, k2=-0.01` the fit error is 0.1182 px. With `fx=502.3`, `fy=332.7`, the ideal lens reaches 95.68° but Kit OpenCV stops at 73.00°.
+
+The pipeline intersects native limits with the authored mask and warns with the lost pixel count and fraction. Check `world.build_report()["lens_limits"][camera_name][renderer]` or the output's metadata: `backend_lens_path`, `backend_lens_fit_error_px` for fitted or rejected lenses, and `backend_lens_rule` and `backend_max_angle_deg` for partial coverage. Use that output's `valid` mask, since routes may differ.
+
+Kit and OVRTX measure ray distance starting at the near point. The adapter adds the near distance to report range from the optical centre. Raw FTheta Z is absolute even for rear hits: the portable `depth` is NaN for those hits. For fitted rays forward Z uses corrected range times the authored KB4 ray's Z component. Use `range` for the full valid image. Kit disables DLAA for fisheye-only RGB to avoid shifting subpixel edges. Mixed rigs keep the shared pinhole antialiasing setting.
+
 ## Choose a Newton renderer
 
 ```python

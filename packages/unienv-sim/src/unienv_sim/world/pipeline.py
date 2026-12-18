@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import replace
 from typing import Any, Mapping, Optional, Sequence
 
@@ -20,7 +21,7 @@ from ._image_cache import _owns_render_buffer as _owns_render_buffer
 from ._output_metadata import OutputMetadata
 from .plans import _configure_render, _lighting_decisions, _renderer_lighting, _renderer_native_report
 from ._render_control import RuntimeRenderControl
-from ._routes import plan_routes
+from ._routes import geometry_source, plan_routes
 from .camera_outputs import camera_output_space
 from .graphics import device_kind
 from .renderer import Renderer, RenderOutputs
@@ -57,6 +58,9 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         self._pending = {}
         self._images = _DenseImageCache()
         self.check()
+        self._limited_cameras = {}
+        self.lens_limits = {}
+        self._configure_lenses()
         self._segmentation = (SegmentationTable(world.scene, world.physics_assets,
                                                 (assets for variants in self._asset_variants.values()
                                                  for assets in variants.values()),
@@ -159,6 +163,32 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
                                fused=fused, split_count=len(self.world.env_ids(self.render_mask)), fused_device=output_device)
         self._seg_sources = self._plan_segmentation()
 
+    def _configure_lenses(self):
+        from ..plugins.registry import load_symbol
+
+        for name, routes in self._routes.items():
+            spec = self._cameras[name]
+            if spec.distortion.model != "equidistant":
+                continue
+            for backend, variant in sorted(set(routes.values())):
+                profile = self.capabilities[backend].for_variant(variant).lens_profile
+                if profile is None:
+                    continue
+                effective, metadata = load_symbol(profile)(spec, variant)
+                self._limited_cameras[name, (backend, variant)] = effective
+                consumer = f"{backend}.{variant}"
+                self.lens_limits.setdefault(name, {})[consumer] = metadata
+                if warning := metadata.get("backend_lens_warning"):
+                    warnings.warn(f"{consumer}: camera {name!r}, {warning}", stacklevel=3)
+                if metadata["clipped_pixels"]:
+                    warnings.warn(f"{consumer}: camera {name!r}, {metadata['backend_lens_rule']} removes "
+                                  f"{metadata['clipped_pixels']} authored-valid pixels "
+                                  f"({metadata['clipped_fraction']:.3%})", stacklevel=3)
+
+    def output_camera(self, camera, output):
+        """Camera calibration with this route's lens domain applied."""
+        return self._limited_cameras.get((camera, self._routes[camera][output]), self._cameras[camera])
+
     def _depth_normals(self, camera, output):
         if output != "normals":
             return False
@@ -166,8 +196,10 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         return self.capabilities[backend].for_variant(variant).depth_normals
 
     def _native_output(self, camera, output):
-        if output == "position" or self._depth_normals(camera, output):
-            return "depth"
+        if output in ("position", "range", "normals"):
+            backend, variant = self._routes[camera][output]
+            caps = self.capabilities[backend].for_variant(variant)
+            return geometry_source(self._cameras[camera], output, caps)
         return self._seg_sources[camera].get(output, output)
 
     def _plan_segmentation(self):
@@ -247,7 +279,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
                                                    **args), outputs=(subject,))
                 if (route is not None and self.world.scene.splats
                         and not self.capabilities[route[0]].for_variant(route[1]).draws_splats(
-                            "depth" if output == "position" else output)):
+                            self._native_output(camera, output) if output in ("position", "range") else output)):
                     for splat in self.world.scene.splats:
                         item = OUTPUT_RULES.decide("output.splats.rigid_only", f"splat/{splat.name}",
                                                    subject=splat.name, **args)
@@ -447,21 +479,29 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
             for output in keys:
                 source = self._native_output(camera, output)
                 frame = frames[camera, source, keys[output]]
-                shape, _ = camera_output_space(self._cameras[camera], output, world.backend)
-                if self._depth_normals(camera, output):
+                spec = self.output_camera(camera, output)
+                shape, _ = camera_output_space(spec, output, world.backend)
+                if output == "range" and source == "depth":
+                    from .image_passes import range_from_depth
+
+                    frame = range_from_depth(frame, spec)
+                elif self._depth_normals(camera, output):
                     from .image_passes import normals_from_depth
 
-                    frame = normals_from_depth(frame, self._cameras[camera])
+                    frame = normals_from_depth(frame, spec)
                 elif output == "position":
                     from .image_passes import position_from_depth
 
-                    spec = self._cameras[camera]
                     frame = position_from_depth(frame, spec, self.camera_world_poses(spec, rows))
                 if frame.shape != (len(rows), *shape):
                     raise ValueError(f"{backend}.{keys[output]} returned shape {frame.shape} for "
                                      f"{camera}.{output}; expected {(len(rows), *shape)}")
                 if source != output and output in SEG_OUTPUTS:
                     frame = self._derive_segmentation(source, output, frame)
+                if not spec.distortion.is_default:
+                    from .image_passes import mask_lens
+
+                    frame = mask_lens(frame, spec, output)
                 result[camera][output] = frame
                 selected[camera, output] = rows
 
@@ -476,6 +516,10 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
             depth = frames["depth"] if len(rows) == len(depth_ids) else frames["depth"][depth_rows]
             poses = self.camera_world_poses(self._cameras[name], rows) if primitives and len(rows) else ()
             frames["rgb_debug"] = composite(self._cameras[name], poses, rgb, depth, primitives, rows)
+            if not self._cameras[name].distortion.is_default:
+                from .image_passes import mask_lens
+
+                frames["rgb_debug"] = mask_lens(frames["rgb_debug"], self._cameras[name], "rgb_debug")
             selected[name, "rgb_debug"] = rows
             for key in {"rgb", "depth"}.difference(outputs[name]):
                 del frames[key]

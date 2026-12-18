@@ -210,6 +210,8 @@ def composite(camera, poses, rgb, depth, primitives, env_ids, *, device=None):
     The nearest debug surface alone blends over the original RGB using its alpha
     per 2x2 coverage sample. Samples share the original scene pixel's depth.
     """
+    if camera.distortion.model != "none":
+        raise ValueError("Debug overlay requires a pinhole camera")
     xp = get_backend_from_tensor(rgb)
     if not primitives or not len(env_ids):
         return xp.asarray(rgb, copy=True)

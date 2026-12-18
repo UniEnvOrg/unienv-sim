@@ -64,6 +64,16 @@ def calibration(asset, poses, data):
             model = _string(distortion.get("model"), f"{label}.distortion.model")
             if model not in DISTORTION or not _vector(distortion.get("coefficients"), DISTORTION[model]):
                 raise ValueError(f"{label}.distortion has an unknown model or wrong coefficient count")
+            if "max_angle" in distortion:
+                angle = distortion["max_angle"]
+                if not _number(angle) or not 0 < angle <= 180:
+                    raise ValueError(f"{label}.distortion.max_angle must be in (0, 180] degrees")
+            if "mask" in distortion:
+                from unienv_sim.cameras.calibration import package_mask
+
+                if asset.manifest is None:
+                    raise ValueError(f"{label}.distortion.mask needs a camera package")
+                package_mask(asset.manifest.path.parent, distortion["mask"], size)
             _string(mode.get("source"), f"{label}.source")
         if default not in seen:
             raise ValueError(f"{field}.default_mode must name an authored mode")

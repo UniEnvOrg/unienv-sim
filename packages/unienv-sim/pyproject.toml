@@ -20,6 +20,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+calibration = ["PyYAML>=6"]  # OpenCV, Kalibr and ROS YAML
 usd = ["usd-core"]                # USD import / export
 hdr = ["OpenEXR>=3.3"]            # HDR environment/baked textures
 mesh = ["trimesh>=4.6", "pygltflib", "pycollada", "scipy", "networkx", "pillow", "shapely>=2"]   # glTF / GLB visuals, mesh processing

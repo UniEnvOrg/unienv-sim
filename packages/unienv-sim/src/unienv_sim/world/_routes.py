@@ -1,6 +1,7 @@
 """Route camera outputs from scene and capabilities without importing simulators."""
 import numpy as np
 
+from ..cameras.lens import rays
 from ..errors import UnsupportedError
 from .build_report import OUTPUT_RULES, output_id
 from .segmentation import SEG_OUTPUTS, segmentation_sources
@@ -11,6 +12,16 @@ def _alternative(capabilities, backend, variant, method, *args, **kwargs):
     choices = [f"{backend}.{v}" for v in caps.renderers
                if v != variant and getattr(caps.for_variant(v), method)(*args, **kwargs)]
     return f"; select {' or '.join(choices)}" if choices else ""
+
+
+def geometry_source(camera, output, caps):
+    """Which distance image supplies this pass, if it isn't native?"""
+    fisheye = camera.distortion.model == "equidistant"
+    if output == "position" or (output == "normals" and caps.depth_normals):
+        return "range" if fisheye else "depth"
+    if output == "range" and not fisheye and output not in caps.outputs:
+        return "depth"
+    return output
 
 
 def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_count=None, fused_device=None):
@@ -24,10 +35,11 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
 
     for camera in scene.cameras:
         routes[camera.name] = selected = {}
+        if not camera.distortion.is_default:
+            rays(camera.resolution, camera.intrinsics, camera.distortion)
         for output, selector in camera.outputs.items():
-            source = "depth" if output == "position" else output
             if output == "position" and selector is None:
-                selector = camera.outputs.get("depth")
+                selector = camera.outputs.get("range" if camera.distortion.model == "equidistant" else "depth")
             if output == "rgb_debug" and selector is None:
                 rgb_selector = camera.outputs.get("rgb") or default
                 if rgb_selector in capabilities:
@@ -60,6 +72,11 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
                 refuse("output.instance.unsupported", camera, output, selector,
                        f"Backend {backend!r} does not provide renderer {variant!r} for {camera.name!r}")
             caps = caps.for_variant(variant)
+            if camera.distortion.model not in caps.lens_models:
+                refuse("output.unsupported", camera, output, f"{backend}.{variant}",
+                       f"Renderer {backend}.{variant} does not support {camera.distortion.model!r} "
+                       f"lenses for camera {camera.name!r}; offers {sorted(caps.lens_models)}")
+            source = geometry_source(camera, output, caps) if output in ("position", "range") else output
             is_fused = backend == fused and not caps.render_only
             if is_fused and fused_device is not None and fused_device not in caps.output_devices:
                 refuse("output.device.unsupported", camera, output, f"{backend}.{variant}",
@@ -106,14 +123,17 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
             rgb_route = selected.get("rgb")
             rgb_has_splats = rgb_route is not None and capabilities[rgb_route[0]].for_variant(rgb_route[1]).draws_splats("rgb")
             for output, route in selected.items():
-                source = "depth" if output == "position" else output
-                if route is None or capabilities[route[0]].for_variant(route[1]).draws_splats(source):
+                if route is None:
+                    continue
+                caps = capabilities[route[0]].for_variant(route[1])
+                source = geometry_source(camera, output, caps) if output in ("position", "range") else output
+                if caps.draws_splats(source):
                     continue
                 # An explicit geometry route can exclude splats even if that
                 # variant could render RGB splats (e.g. Blender). Do not silently
                 # use undefined geometry passes from the selected splat RGB route.
                 backend, variant = route
-                if rgb_has_splats and source in ({"depth", "normals"} | SEG_OUTPUTS):
+                if rgb_has_splats and source in ({"depth", "range", "normals"} | SEG_OUTPUTS):
                     if route != rgb_route:
                         continue
                     refuse("output.splats.unsupported", camera, output, f"{backend}.{variant}",
@@ -123,6 +143,9 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
                        f"Renderer {backend}.{variant}: splats needed by {scene.splats[0].name!r}"
                        + _alternative(capabilities, backend, variant, "draws_splats", source))
         if "rgb_debug" in selected and selected["rgb_debug"] is None:
+            if camera.distortion.model != "none":
+                refuse("output.overlay.unsupported", camera, "rgb_debug", "overlay",
+                       f"Camera {camera.name!r}: rgb_debug overlay requires a pinhole camera")
             if not {"rgb", "depth"} <= selected.keys():
                 refuse("output.overlay.unsupported", camera, "rgb_debug", "overlay",
                        f"Camera {camera.name!r}: rgb_debug overlay requires both rgb and depth outputs")

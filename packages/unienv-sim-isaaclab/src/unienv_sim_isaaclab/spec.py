@@ -65,7 +65,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
     family = "nvidia:rtx" if rtx else "nvidia:cuda"
     channels = RTX_CHANNELS if rtx else BASE_COLOR_CHANNELS
     kinds = frozenset({"volume", "cloth"} if rtx else {"volume", "cloth", "rod"})
-    surface_passes = {"rgb", "depth"}
+    surface_passes = {"rgb", "depth", "range"}
     seg = {"seg_entity", "seg_link", "seg_visual", "seg_class"}
     if not rtx:
         surface_passes.add("normals")
@@ -114,7 +114,9 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
                           splat_outputs=frozenset({"rgb"}) if not rtx else frozenset(),
                           depth_normals=rtx, material_alpha_test=rtx,
                           output_devices=("cuda",), graphics=(Graphics(renderer, (family,), (family,)),),
-                          outputs=frozenset({"rgb", "depth", "normals", "seg_entity", "seg_link", "seg_visual", "seg_class"}),
+                          lens_models=frozenset({"none", "equidistant"}),
+                          lens_profile="unienv_sim_isaaclab._lens:lens_profile",
+                          outputs=frozenset({"rgb", "depth", "range", "normals", "seg_entity", "seg_link", "seg_visual", "seg_class"}),
                           seg_levels=frozenset({"entity", "link", "visual"})), rtx),
                           ("usd",), graphics_setup="unienv_sim_isaaclab._graphics:setup",
                           native_asset_features=frozenset({"mdl_material"} if rtx else ()),
