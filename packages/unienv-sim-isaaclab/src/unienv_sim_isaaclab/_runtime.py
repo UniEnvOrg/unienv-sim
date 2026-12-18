@@ -8,6 +8,7 @@ from unienv_sim.errors import UnienvSimError
 from unienv_sim.plugins._metadata import installed_version
 from unienv_sim.plugins.upstream import satisfies
 
+from . import prepare_newton_assets
 from .spec import NEWTON_MUJOCO, PYTHON_VERSION
 
 _stack = ExitStack()
@@ -70,12 +71,6 @@ def require_newton_mujoco():
             f"found {'mujoco-core' if core else 'mujoco'} {mujoco} and mujoco-warp {mjwarp}. "
             "Install the matching pair in a separate Newton environment."
         )
-
-
-def prepare_newton_assets(*, device=None):
-    # The first USD stage can initialize the schema registry. Register the
-    # Newton schemas before eager ranked conversion opens that stage.
-    import newton_usd_schemas  # noqa: F401
 
 
 def prepare_ovphysx_assets(*, device=None):

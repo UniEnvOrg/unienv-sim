@@ -7,6 +7,7 @@ from pathlib import Path
 import numpy as np
 from pxr import Sdf, Tf, Usd, UsdGeom, UsdPhysics, UsdShade, UsdUtils
 
+from ._usd_preimport import prepare_usd_import
 from .ir import TriangleMesh, file_hash
 from .render_realization import IMPLEMENTATION, METHOD
 
@@ -260,6 +261,7 @@ def _source_mesh(source, link, ir):
 
 
 def _inspect(candidate):
+    prepare_usd_import()
     path, manifest, ir = candidate
     deps = {}
     relative = _pin(path, manifest, deps)

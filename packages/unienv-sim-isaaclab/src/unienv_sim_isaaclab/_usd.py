@@ -237,7 +237,10 @@ def _couplings(ir, prims, consumer, *, newton):
         follower.AddAppliedSchema("NewtonMimicAPI")
         if "NewtonMimicAPI" not in follower.GetAppliedSchemas():
             refuse(consumer, "physics.isaac.coupling.unsupported", str(follower.GetPath()),
-                   f"{consumer}: cannot preserve {c.follower!r} coupling; NewtonMimicAPI is unavailable")
+                   f"{consumer}: cannot preserve {c.follower!r} coupling; NewtonMimicAPI is unavailable. "
+                   "Opening a USD stage before registering the Newton schemas freezes OpenUSD's schema registry. "
+                   "In a fresh Kit-less process, call unienv_sim_isaaclab.prepare_newton_assets() before "
+                   "loading USD assets, or create the Isaac Lab Newton world first.")
         follower.CreateRelationship("newton:mimicJoint").SetTargets([leader.GetPath()])
         offset = math.degrees(c.offset) if axis.startswith("rot") else c.offset
         follower.CreateAttribute("newton:mimicCoef0", Sdf.ValueTypeNames.Float).Set(offset)

@@ -29,6 +29,7 @@ except ImportError as exc:
 
 from ._kinematics import matrix
 from ._resources import resolve
+from ._usd_preimport import prepare_usd_import
 from .asset import Asset
 from .exporters._mesh import collision_mesh
 from .ir import AssetIR, Mesh, Pose, TriangleMesh, Vec3
@@ -207,6 +208,7 @@ def _faces(points):
 
 
 def _layer(path, mapping):
+    prepare_usd_import()
     from pxr import Sdf, Usd, UsdGeom, UsdPhysics
 
     layer = Sdf.Layer.CreateAnonymous('collision.usda')

@@ -9,7 +9,8 @@ from ..assets._resources import replace_ir
 from ..assets.ir import Joint
 from ..assets.loss_policy import ASSET_RULES, attaches_converted_parts
 from ..assets.source_selection import consumer_keys
-from ..assets.asset import Asset, Assets, _prepare_usd_import
+from ..assets.asset import Asset, Assets
+from ..assets._usd_preimport import world_preparation
 from ..assets.convert import AssetError
 from ..assets.overrides import AssetOverrides, _patterns
 from ..assets.runtime_overrides import (
@@ -332,11 +333,11 @@ def _source_handles(scene, spec, render, hosts, device, ledger, *, simulate):
     # the first USD import, including one nested in a part or a resolver result.
     attachments = {}
     if preparation:
-        token = _prepare_usd_import.set(prepare_usd)
+        token = world_preparation.set(prepare_usd)
         try:
             assets = _sources(scene, physics=physics, root_attachments=attachments)
         finally:
-            _prepare_usd_import.reset(token)
+            world_preparation.reset(token)
     else:
         assets = _sources(scene, physics=physics, root_attachments=attachments)
     scene, factors = _alias_scales(scene, assets, physics)

@@ -14,6 +14,7 @@ import numpy as np
 
 from ...scene.spec import Pose
 from .._usd_joint_dynamics import physx_armature
+from .._usd_preimport import prepare_usd_import
 from ..convert import AssetError, NativeDiagnostic, native_exception
 from ..ir import (Actuator, AssetIR, Box, Capsule, CollisionFilter, CollisionGeom, ContactParams,
                   Cylinder, Ellipsoid, Frame, Inertial, Joint, JointLimits, Link, LoopClosure, Provenance,
@@ -120,6 +121,8 @@ def read_stage(stage, *, root=None, subtree=None, articulation=False, joint_coll
 
 
 def _read_stage(f, stage=None, *, root=None, subtree=None, articulation=False, joint_collision=None):
+    if stage is None:
+        prepare_usd_import()
     try:
         from pxr import Gf, Tf, Usd, UsdGeom, UsdPhysics, UsdShade
     except ImportError as exc:

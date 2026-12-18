@@ -293,10 +293,11 @@ def _mjcf(scene, out, entities, sampler):
 
 
 def _usd(scene, out, entities, sampler):
-    from pxr import Gf, Sdf, UsdGeom, UsdLux, UsdPhysics
     from .exporters import usd
 
     stage = usd.new_stage(out, "scene.usda")
+    from pxr import Gf, Sdf, UsdGeom, UsdLux, UsdPhysics
+
     physics = UsdPhysics.Scene.Define(stage, "/World/Physics")
     g = np.array(scene.physics.gravity)
     norm = float(np.linalg.norm(g))

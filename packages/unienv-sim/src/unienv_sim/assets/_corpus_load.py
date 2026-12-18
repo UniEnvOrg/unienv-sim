@@ -2,6 +2,7 @@
 
 from time import monotonic
 
+from ._usd_preimport import prepare_usd_import
 from .convert import Diagnostic, native_exception
 
 
@@ -51,6 +52,7 @@ def _genesis(path):
 
 
 def _usd(path):
+    prepare_usd_import()
     from pxr import Usd, UsdGeom, UsdPhysics
 
     stage = Usd.Stage.Open(str(path))

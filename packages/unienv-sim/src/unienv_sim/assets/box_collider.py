@@ -29,6 +29,7 @@ except ImportError as exc:
     raise ImportError("Box collider fitting requires unienv-sim[mesh]") from exc
 
 from ._kinematics import compose, matrix, quaternion
+from ._usd_preimport import prepare_usd_import
 from .asset import Asset
 from .exporters._mesh import collision_mesh
 from .importers.primitives import read_xml, vec
@@ -133,6 +134,7 @@ def fit_colliders(ir: AssetIR) -> dict[str, BoxFit | Hold]:
 
 
 def _usd(data, mapping):
+    prepare_usd_import()
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics
 
     layer = Sdf.Layer.CreateAnonymous('collision.usda')

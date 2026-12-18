@@ -1,5 +1,7 @@
 """Check source USD joint ownership independently of the portable importer."""
 
+from ._usd_preimport import prepare_usd_import
+
 
 def compare_source_joint_owners(audit, asset):
     path = asset._canonical_path
@@ -7,6 +9,7 @@ def compare_source_joint_owners(audit, asset):
     if (path is None or ir.provenance is None or ir.provenance.source_format != 'usd'
             or asset.composition is not None):
         return
+    prepare_usd_import()
     from pxr import Usd, UsdPhysics as P
 
     stage = Usd.Stage.Open(str(path))

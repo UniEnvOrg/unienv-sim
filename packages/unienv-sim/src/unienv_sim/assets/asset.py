@@ -11,7 +11,6 @@ from __future__ import annotations
 
 from contextlib import nullcontext
 from dataclasses import asdict, dataclass, replace
-from contextvars import ContextVar
 from functools import cached_property
 from pathlib import Path
 from types import MappingProxyType
@@ -22,6 +21,7 @@ from ..errors import AssetIntegrityError
 from ..scene.alternatives import Alternative, Alternatives, OptionRef, Selection, SelectionError, check_override_keys, choose
 from ..scene.spec import AssetSourceValue
 from . import export_cache
+from ._usd_preimport import prepare_usd_import
 from ._consistency import compare_cached, compare_features
 from .loss_policy import ASSET_RULES, attaches_converted_parts, transport_rules, verbatim_asset, verbatim_composition
 from .._quality import Quality, quality_kwargs, simplifier
@@ -38,9 +38,6 @@ from .overrides import AssetOverrides, apply_overrides, disables_colliders, merg
 
 if TYPE_CHECKING:
     from .composition import Composition, CompositionHandle, PartInterface
-
-# Scene source discovery may recurse through packages before a handle exists.
-_prepare_usd_import = ContextVar("prepare_usd_import", default=None)
 
 _BUILTIN_BACKENDS = ("mujoco", "mjx", "mjwarp", "genesis", "isaaclab", "blender")
 _BUILTIN_FAMILIES = {"mujoco": ("mujoco", "mjx", "mjwarp")}
@@ -82,8 +79,8 @@ def _format(path):
 
 
 def _read(path, *, cached=False, mesh=None, manifest=None):
-    if _format(path) == "usd" and (prepare := _prepare_usd_import.get()) is not None:
-        prepare()
+    if _format(path) == "usd":
+        prepare_usd_import()
     if _format(path) == "ir-json":
         from .exporters.ir_json import read
 

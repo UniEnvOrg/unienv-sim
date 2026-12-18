@@ -144,7 +144,13 @@ maps for a different naming convention. `Asset.load` checks source agreement
 before dispatching to the plugin. The core USD importer can add a synthetic
 world root, which means some raw stages will not pass strict comparison with
 an equivalent URDF or MJCF. Review those diagnostics rather than treating
-arbitrary USD stages as portable robot or object assets. For local Kit, start
+arbitrary USD stages as portable robot or object assets.
+
+For Kit-less Newton, core USD loads and conversions register the Newton
+schemas automatically. If you use `pxr` directly or updated an editable
+checkout, see [USD initialization and plugin metadata](../../docs/backends/isaac-lab.md#newton-usd-assets-before-world-creation).
+
+For local Kit, start
 `unienv_sim_isaaclab._runtime.prepare_kit_assets()` **before** any caller-owned
 `Asset.load` on a USD file, so Kit's USD libraries load first. The composer
 does this automatically before resolving ranked sources for a local Kit role.
