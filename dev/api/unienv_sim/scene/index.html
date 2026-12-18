@@ -7767,6 +7767,8 @@
       
         
       
+        
+      
     
     
     
@@ -8114,6 +8116,34 @@
     
   
     spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="stains/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    stains
   
 
     
@@ -10992,6 +11022,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;replace
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.scene.SceneContributions.require_union_forces" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;require_union_forces
       
     </span>
   </a>
@@ -14683,6 +14724,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.scene.SceneSpec.stains" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;stains
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.scene.SceneSpec.entity_names" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -15134,6 +15186,14 @@
             <td>
               <div class="doc-md-description">
                 <p>The simulator-independent scene description.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="unienv_sim.scene.stains" href="stains/#unienv_sim.scene.stains">stains</a></code></td>
+            <td>
+              <div class="doc-md-description">
+                <p>Original procedural stain textures (CC0) and independent render-cell topology.</p>
               </div>
             </td>
           </tr>
@@ -18497,6 +18557,14 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
               </td>
             </tr>
             <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            require_union_forces (unienv_sim.scene.SceneContributions.require_union_forces)" href="#unienv_sim.scene.SceneContributions.require_union_forces">require_union_forces</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Register a control-step consumer of contact pair normal forces.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="            set_lighting (unienv_sim.scene.SceneContributions.set_lighting)" href="#unienv_sim.scene.SceneContributions.set_lighting">set_lighting</a></code></td>
               <td>
                 <div class="doc-md-description">
@@ -18787,6 +18855,26 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 </code></pre></div>
 
     <div class="doc doc-contents ">
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="unienv_sim.scene.SceneContributions.require_union_forces" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">require_union_forces</span>
+
+
+<a href="#unienv_sim.scene.SceneContributions.require_union_forces" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">require_union_forces</span><span class="p">(</span><span class="o">*</span><span class="p">,</span> <span class="n">owner</span><span class="o">=</span><span class="s1">'base'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Register a control-step consumer of contact pair normal forces.</p>
 
 
     </div>
@@ -33117,7 +33205,13 @@ Unknown options for the matched backend are errors. The shared period is <code>S
   
       dataclass
    (unienv_sim.scene.spec.ContactPairsSpec)" href="spec/#unienv_sim.scene.spec.ContactPairsSpec">ContactPairsSpec</a></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a><span class="p">)</span>
+<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>    <span class="n">stains</span><span class="p">:</span> <span class="n"><span title="typing.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="            StainSpec
+
+
+  
+      dataclass
+   (unienv_sim.scene.spec.StainSpec)" href="spec/#unienv_sim.scene.spec.StainSpec">StainSpec</a></span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
+<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -33564,6 +33658,28 @@ Unknown options for the matched backend are errors. The shared period is <code>S
   
       dataclass
    (unienv_sim.scene.spec.ContactPairsSpec)" href="spec/#unienv_sim.scene.spec.ContactPairsSpec">ContactPairsSpec</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            stains
+
+
+  
+      class-attribute
+      instance-attribute
+   (unienv_sim.scene.SceneSpec.stains)" href="#unienv_sim.scene.SceneSpec.stains">stains</a></code></td>
+            <td>
+                  <code><span title="typing.Sequence">Sequence</span>[<a class="autorefs autorefs-internal" title="            StainSpec
+
+
+  
+      dataclass
+   (unienv_sim.scene.spec.StainSpec)" href="spec/#unienv_sim.scene.spec.StainSpec">StainSpec</a>]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -34082,6 +34198,34 @@ Unknown options for the matched backend are errors. The shared period is <code>S
   
       dataclass
    (unienv_sim.scene.spec.ContactPairsSpec)" href="spec/#unienv_sim.scene.spec.ContactPairsSpec">ContactPairsSpec</a></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.scene.SceneSpec.stains" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">stains</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.scene.SceneSpec.stains" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">stains</span><span class="p">:</span> <span class="n"><span title="typing.Sequence">Sequence</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="            StainSpec
+
+
+  
+      dataclass
+   (unienv_sim.scene.spec.StainSpec)" href="spec/#unienv_sim.scene.spec.StainSpec">StainSpec</a></span><span class="p">]</span> <span class="o">=</span> <span class="p">()</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
