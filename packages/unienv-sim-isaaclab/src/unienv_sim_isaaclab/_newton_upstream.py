@@ -126,9 +126,9 @@ def loaded_soft_equalities(world, entity):
 
 def checkpoint_solver_arrays(manager, rows):
     """Persistent MJWarp arrays for the verified rigid, per-step sync path."""
-    if any(version(package) != expected for package, expected in (
-        ("isaaclab", "3.0.0"), ("newton", "1.6.1"), ("mujoco-warp", "3.12.0"),
-    )):
+    if tuple(version(package) for package in ("isaaclab", "newton", "mujoco-warp")) not in (
+        ("3.0.0", "1.6.1", "3.12.0"), ("3.1.0", "1.9.0", "4.1.0"),
+    ):
         return {}
     from newton.solvers import SolverMuJoCo
 

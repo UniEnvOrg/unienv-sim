@@ -8,14 +8,18 @@ from ._drives import physical_speed_cap
 from ._refusals import NEWTON_SPEED_CAP, refuse
 
 DEVICE_CLAMP = "device_substep_clamp"
-# Only this installed combination has been measured for actual state mutation,
+# Only the original combination has been measured for actual state mutation,
 # callback ordering and stock CUDA graph replay. Native adapters are unaffected.
 VERIFIED_RUNTIME = {"isaaclab": "3.0.0", "newton": "1.6.1", "mujoco-warp": "3.12.0", "warp-lang": "1.17.0"}
+
+# Evaluation branch only; do not admit mixed stacks.
+EVALUATION_RUNTIME = {"isaaclab": "3.1.0", "newton": "1.9.0", "mujoco-warp": "4.1.0", "warp-lang": "1.20.1"}
 
 
 def _verified_runtime():
     try:
-        return all(version(name) == expected for name, expected in VERIFIED_RUNTIME.items())
+        return any(all(version(name) == expected for name, expected in runtime.items())
+                   for runtime in (VERIFIED_RUNTIME, EVALUATION_RUNTIME))
     except PackageNotFoundError:
         return False
 

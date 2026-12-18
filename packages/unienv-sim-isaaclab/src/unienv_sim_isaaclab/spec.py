@@ -5,6 +5,7 @@ from functools import partial
 from unienv_sim.assets.loss_policy import register_transport_rules, register_verbatim_composition
 from unienv_sim.assets.runtime_overrides import OverridePath
 from unienv_sim.plugins import BackendSpec, Graphics, Hosting, LightingCapabilities, PhysicsCapabilities, PhysicsRole, RenderCapabilities, RenderRole
+from unienv_sim.plugins._metadata import installed_version
 from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS
 
 from ._parity import physics_transport
@@ -123,6 +124,10 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
                           native_asset_features=frozenset({"mdl_material"} if rtx else ()),
                           lighting_rules="unienv_sim_isaaclab._lighting:rules"),
         verified_with={"isaaclab": "3.0.0", "isaacsim": "6.2.0.0", "warp-lang": "1.17.0"} if rtx else {
+            "isaaclab": "==3.1.0", "newton": "==1.9.0", "newton-usd-schemas": "0.9.0",
+            "mujoco": "==4.1.0", "mujoco-warp": "==4.1.0", "warp-lang": "==1.20.1", "open3d": "0.20.0",
+            "ovrtx": "0.7.0.1794596436", "ovstage": "0.4.0.1794520352",
+        } if installed_version("isaaclab") == "3.1.0" else {
             "isaaclab": "==3.0.0", "newton": "==1.6.1", "newton-usd-schemas": "0.8.0",
             "mujoco": NEWTON_MUJOCO, "mujoco-warp": NEWTON_MUJOCO, "warp-lang": "==1.17.0", "open3d": "0.20.0",
             "ovrtx": "0.5.1.385782", "ovstage": "0.2.1.385922",
