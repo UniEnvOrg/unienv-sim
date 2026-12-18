@@ -1,6 +1,6 @@
 """Independent textured visual quads on classic GL. No body or collision shape."""
 import numpy as np
-from unienv_sim.scene.stains import StainGrid, texture
+from unienv_sim.scene.stains import StainGrid, atlas
 
 from .model import mj
 
@@ -10,7 +10,7 @@ class GLStain:
         self.grid = grid = StainGrid(spec)
         self.masks = np.full((count, *spec.shape), 255, dtype=np.uint8)
         self.name = name = f"__unienv_stain_{index}"
-        rgba = texture(spec)
+        rgba = atlas(spec)
         scene.add_texture(name=name, type=mj.mjtTexture.mjTEXTURE_2D, nchannel=4,
                           height=len(rgba), width=rgba.shape[1], data=rgba.ravel())
         material = scene.add_material(name=name, rgba=(1., 1., 1., .99),

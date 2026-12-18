@@ -3,7 +3,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
-from unienv_sim.scene.stains import StainGrid, texture, water_maps
+from unienv_sim.scene.stains import StainGrid, atlas, water_maps
 from unienv_sim.state.kinematics import rotate
 from unienv_sim.world.light_texture import linear_to_srgb
 
@@ -36,6 +36,7 @@ def _surface(stage, path, png, spec):
     shader.CreateInput("opacity", types.Float).ConnectToSource(tex.ConnectableAPI(), "a")
     roughness = shader.CreateInput("roughness", types.Float)
     if spec.kind == "water_spill":
+        shader.CreateInput("ior", types.Float).Set(1.33)
         normal, rough = water_maps(spec)
         normal_path = png.with_name("normal.png")
         rough_path = png.with_name("rough.png")
@@ -64,7 +65,7 @@ class StainMirror:
         self.masks = np.full((world.batch_size, *spec.shape), 255, dtype=np.uint8)
         self.directory = TemporaryDirectory(prefix="unienv-stain-")
         png = Path(self.directory.name) / "rgba.png"
-        rgba = texture(spec)[::-1].copy()
+        rgba = atlas(spec)[::-1].copy()
         rgba[..., :3] = np.rint(255 * linear_to_srgb(rgba[..., :3] / 255.))
         Image.fromarray(rgba).save(png)
         stage = world.native.stage

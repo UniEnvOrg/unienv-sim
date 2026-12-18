@@ -10,7 +10,7 @@ from unienv_sim.assets.ir import AssetIR, Box, CollisionGeom, Link, VisualGeom
 from unienv_sim.conformance.scenes import host, initialize
 from unienv_sim.nodes import RecordingNode
 from unienv_sim.recording import Episode, EpisodeRenderer
-from unienv_sim.scene.stains import StainGrid, texture, water_maps
+from unienv_sim.scene.stains import StainGrid, atlas, texture, water_maps
 from unienv_sim_collection.scenes import StainRecipe, Wiper, sample_stain_recipe, stain, table
 
 
@@ -59,10 +59,10 @@ def test_recipe_and_visual_mask_determinism():
     mask[:, :spec.shape[1] // 2] = 0
     changed = grid.removed(mask)
     np.testing.assert_array_equal(changed, StainGrid(spec).removed(mask))
-    # A seeded, correlated edge can deviate in either direction without
-    # disturbing the logical mask, or reaching into the next full cell.
+    # A seeded edge can deviate about a centimetre in both directions
+    # without disturbing a single logical cell.
     x = np.nonzero(grid.active)[1] - 2 * (spec.shape[1] // 2)
-    assert -2 <= x[~changed].min() < 0 <= x[changed].max() < 2
+    assert -6 <= x[~changed].min() <= -3 and 2 <= x[changed].max() < 6
     np.testing.assert_array_equal(mask[:, :spec.shape[1] // 2], 0)
     np.testing.assert_array_equal(mask[:, spec.shape[1] // 2:], 255)
     vertices = grid.vertices.copy()
@@ -71,8 +71,8 @@ def test_recipe_and_visual_mask_determinism():
     StainGrid(spec).collapse(another, mask)
     np.testing.assert_array_equal(vertices, another)
     # Even a perfectly straight logical edge is feathered on surviving quads.
-    quads = vertices.reshape(-1, 4, 3)
-    assert np.any(quads[~changed] != grid.vertices.reshape(-1, 4, 3)[~changed])
+    quads = vertices[:grid.body_size].reshape(-1, 4, 3)
+    assert np.any(quads[~changed] != grid.vertices[:grid.body_size].reshape(-1, 4, 3)[~changed])
     assert np.all(quads[changed] == quads[changed, :1])
     with pytest.raises(ValueError, match="size"):
         StainRecipe(size=(.405, .22))
@@ -82,19 +82,51 @@ def test_water_absorbs_without_tint_and_exterior_does_not_bleed():
     spec = StainRecipe("water_spill", strength=.8).spec("water", Pose())
     rgba = texture(spec)
     assert not rgba[..., :3].any()
-    assert 0 < rgba[..., 3].max() < 30
+    assert 21 <= np.median(rgba[..., 3][rgba[..., 3] > 0]) <= 30
+    rgba = atlas(spec)
     normal, roughness = water_maps(spec)
     assert normal.shape == rgba[..., :3].shape and roughness.shape == rgba.shape[:2]
-    assert 10 <= roughness.min() < 20 < roughness.max() <= 31
+    assert 5 <= roughness.min() < 10 < roughness.max() <= 16
     assert normal[..., :2].std() > 1 and normal[..., 2].min() >= 250
     for a, b in zip((normal, roughness), water_maps(spec)):
         np.testing.assert_array_equal(a, b)
     grid = StainGrid(spec)
     # The intact rim follows the sub-cell alpha contour, not the square lattice.
-    lattice = grid.uv * np.array(spec.shape[::-1]) * 2
+    lattice = grid.uv[:grid.body_size] * np.array(rgba.shape[1::-1]) / 6
     assert np.max(np.abs(lattice - np.rint(lattice))) > .1
     assert grid.removed((~grid.footprint).astype(np.uint8) * 255).all()
     assert not grid.removed(grid.footprint.astype(np.uint8) * 255).any()
+
+
+@pytest.mark.parametrize("kind", ["coffee_ring", "sauce_smear", "water_spill"])
+def test_residue_is_local_and_disappears_with_the_stain(kind):
+    spec = StainRecipe(kind, (.4, .4), seed=3).spec("spot", Pose())
+    grid = StainGrid(spec)
+    rgba = atlas(spec)
+    assert max(rgba.shape[:2]) <= 1024
+    strip = rgba[texture(spec).shape[0]:, :, 3]
+    assert 0 < strip.max() < 128
+    if kind != "water_spill":
+        assert strip[:, 0].max() > strip[:, -1].max()
+    mask = np.full(spec.shape, 255, dtype=np.uint8)
+    for state in ("intact", "partial", "clean"):
+        if state == "partial":
+            mask[:, :spec.shape[1] // 2] = 0
+        elif state == "clean":
+            mask[grid.footprint] = 0  # exterior cells do not count
+        vertices = grid.vertices.copy()
+        grid.collapse(vertices, mask)
+        marks = vertices[grid.body_size:].reshape(-1, 4, 3)
+        live = marks[np.any(marks != marks[:, :1], axis=(1, 2))]
+        if state == "partial":
+            assert len(live) and np.max(np.abs(live[..., 0])) < .04
+            lengths = np.linalg.norm(live[:, 0] - live[:, 1], axis=1)
+            assert lengths.max() < (.005 if kind == "water_spill" else .025)
+        else:
+            assert not len(live)
+        if state == "clean":
+            cells = vertices.reshape(-1, 4, 3)
+            assert (cells == cells[:, :1]).all()
 
 
 def test_gl_per_row_coverage_and_segmentation():
@@ -113,6 +145,21 @@ def test_gl_per_row_coverage_and_segmentation():
             a, b = frames["seg_link"]
             assert a[96, 96] == ids["spot/surface"]
             np.testing.assert_array_equal(b, ids["table/base"])
+
+        # Project centres of the drag marks through the top-down camera:
+        # a translucent stroke has the stain label, a fully wiped lane does not.
+        spot.clear(w, np.indices(spot.stain_cells.shape)[1] < 12)
+        grid = StainGrid(StainRecipe().spec("spot", Pose()))
+        vertices = grid.vertices.copy()
+        grid.collapse(vertices, spot.mask(w)[0])
+        marks = vertices[grid.body_size:].reshape(-1, 4, 3)
+        live = marks[np.any(marks != marks[:, :1], axis=(1, 2))]
+        assert len(live)
+        centres = live.mean(axis=1)[:, :2]
+        u, v = np.rint(95.5 + centres * [320, -320] / (1.15 - .7506)).astype(int).T
+        a, b = pipe.render(["cam"])["cam"]["seg_link"]
+        np.testing.assert_array_equal(a[v, u], ids["spot/surface"])
+        np.testing.assert_array_equal(b[v, u], ids["table/base"])
 
 
 def test_stain_renderer_refusal():

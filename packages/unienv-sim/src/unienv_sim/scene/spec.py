@@ -617,7 +617,7 @@ class StainSpec:
 
     @property
     def roughness(self):
-        return {"coffee_ring": .51, "sauce_smear": .21, "water_spill": .05}[self.kind]
+        return {"coffee_ring": .51, "sauce_smear": .155, "water_spill": .04}[self.kind]
 
 
 @dataclass
