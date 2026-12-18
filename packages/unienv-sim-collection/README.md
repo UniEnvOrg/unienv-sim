@@ -237,6 +237,61 @@ and packed ORM maps from the parameters recorded in each recipe (512², or
 1024² for brushed steel at 0.215 mm per texel).
 No product photographs or logos are included.
 
+### Sweep goals: dustpan and tray
+
+```python
+import numpy as np
+from unienv_sim import Pose
+from unienv_sim_collection.scenes import (
+    TrayRecipe, dustpan, sample_dustpan_recipe, table, tray,
+)
+
+support = table(world, 'support')
+h = support.top.pose.position[2]
+pan = dustpan(world, 'pan', sample_dustpan_recipe(np.random.default_rng(42)),
+              Pose((-.20, 0., h)))
+dish = tray(world, 'dish', TrayRecipe(finish='stainless'), Pose((.20, 0., h)))
+# A conservative goal region for the centre of a 20 mm cube:
+goal = pan.floor.inset(.01)
+```
+
+Each builder adds one rigid object with one `base` link. The upright pose is
+at the centre of the underside, excluding the dustpan handle. Place it **at**
+table height, not half a thickness above. Sweep along local +Y, from the -Y
+lip toward the +Y handle. Both default to fixed goals; pass `fixed=False` to
+let a pusher move the receptacle too. `ReceptacleHandle.entity` is its state
+key. `floor` is an inset `Region` at the physical floor height in the **initial**
+world pose, not a live pose for a moving goal. It excludes the mouth, ribs,
+rounded corners and rear fillet. The normal scene `owner` keyword is supported.
+
+Choose `DustpanRecipe(size=(.25, .18), height=.047, mass=.22, color='teal')`
+or `TrayRecipe(size=(.30, .21), rim=.020, mass=.28, finish='wood')`. Size is
+outside width and depth in metres; mass is kg. `sample_dustpan_recipe(rng)`
+and `sample_tray_recipe(rng)` use a caller-owned NumPy generator. Tray finishes:
+`wood` (oak), `plastic` and `stainless`. Plastic shells use teal, cobalt, coral
+or ivory tints over the public CC0 melamine maps, with a satin finish to suggest
+moulded plastic. Supply `material=PBRMaterial(...)` to bypass the optional
+`assets` extra and package lookups. Finishes do not set contact friction.
+
+**Dustpan: eight box colliders.** The lower leading corner of `lip` touches the
+table. Its upper face starts **0.4 mm** up and ramps over 32 mm to meet the
+2.4 mm plate (`floor`) without a second step. This is one thin inclined box,
+not a solid wedge. The 12 mm rubber edge is visual, not flexible. Each 3.5 mm
+side uses a lower front box (`left_front`, `right_front`) over 35% of its
+length at 40% of rear height, then a full-height box (`left`, `right`). The
+3.5 mm `back` closes the full width. `handle` is one 32 × 116 × 16 mm box
+inclined 0.28 rad upward. The hanger hole, thumb grip, brush teeth, ribs and
+rear fillet are visual only. Inertia comes from the boxes scaled to the requested
+mass; the hollow handle has a third the sheet's effective density. The fixed
+pan was tested with a 20 mm cube, a kinematic blade moving at 0.14 m/s and a
+2 ms physics step; faster sweeps or much smaller debris may need smaller steps.
+
+**Tray: five box colliders.** A full `floor` carries full-width `front` and
+`back` rails and two side rails (`left`, `right`) fitted between them. Floor
+and rail thicknesses in mm: wood 5/7, plastic 3/4, stainless 2/3. Rails extend
+15–25 mm above the floor. Contact corners are square; the rounded profile and
+rolled rim are visual only. Inertia uses uniform box density scaled to `mass`.
+
 ### Fixed table choices at reset
 
 ```python
