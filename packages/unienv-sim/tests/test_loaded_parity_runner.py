@@ -817,6 +817,84 @@ def test_g7_measures_sealed_native_pair_and_geometry_readback(tmp_path, monkeypa
         assert item['actual']['changed'][0]['fields'] == ['size' if fault == 'geom_size' else 'mesh_vert']
 
 
+@pytest.mark.parametrize('fault', [None, 'parameters', 'drop_duplicate', 'cross_part', 'geometry', 'mask',
+                                   'filterparent', 'exclude', 'drift', 'non_strict'])
+def test_g7_sealed_explicit_pairs_on_verbatim_graft(tmp_path, monkeypatch, fault):
+    mj = pytest.importorskip('mujoco')
+    from unienv_sim import Asset
+    from unienv_sim.assets._native_collision_probe import GEOM_CHECK, PAIR_CHECK
+    from unienv_sim.assets.composition import Composition, Mount
+    from unienv_sim.assets.ir import file_hash
+    from unienv_sim.assets.loaded_parity import run_loaded
+    from unienv_sim_mujoco.world import MujocoWorld
+
+    def part(role, name, frames, xml):
+        root = tmp_path / name
+        root.mkdir()
+        path = root / 'model.xml'
+        path.write_text(f'<mujoco model="{name}">{xml}</mujoco>')
+        interface = {'role': role, 'frames': {f: {'link': name, 'pose': [0, 0, 0, 1, 0, 0, 0]} for f in frames}}
+        (root / 'manifest.json').write_text(json.dumps({'interface': interface, 'sources': {'*': path.name},
+                                                        'hashes': {path.name: file_hash(path)}}))
+        return Asset.load(root)
+
+    arm = part('arm', 'wrist', ['flange'], '''<worldbody><body name="wrist"><joint name="raise" type="slide"/>
+        <geom name="base" size=".01"/></body></worldbody>''')
+    hand = part('eef', 'palm', ['mount', 'tcp'], '''<worldbody><body name="palm">
+        <geom name="ga" size=".01" contype="0" conaffinity="0"/>
+        <body name="finger" pos="0 .2 0"><joint name="jaw" type="slide"/>
+        <geom name="gb" size=".01" contype="0" conaffinity="0"/></body></body></worldbody>
+        <contact><pair geom1="ga" geom2="gb" friction=".25 .5 .001 .002 .003"/>
+                 <pair geom1="ga" geom2="gb" friction=".5 .25 .001 .002 .003"/></contact>
+        <actuator><motor name="drive" joint="jaw"/></actuator>''')
+    recipe = Composition('arm', {'arm': arm, 'hand': hand}, (Mount('hand', 'arm', 'flange', prefix='g_'),),
+                         strict=fault != 'non_strict')
+    asset = Asset.compose(recipe, name='assembly')
+    compile_world, compile_physics = MujocoWorld.compile, MujocoWorld._compile_physics
+
+    def alter_spec(self):
+        if fault == 'drop_duplicate':
+            self._spec.delete(self._spec.pairs[1])
+        elif fault == 'exclude':
+            self._spec.delete(self._spec.excludes[0])
+        elif fault == 'cross_part':
+            self._spec.add_pair(geomname1='__entity0:base', geomname2='__entity0:g_gb')
+        return compile_world(self)
+
+    def alter_model(self, m):
+        if fault == 'parameters':
+            m.pair_friction[0, 0] += .125
+        elif fault == 'geometry':
+            m.geom('__entity0:base').size[0] *= .5  # Even a part without explicit pairs must be checked.
+        elif fault == 'mask':
+            m.geom('__entity0:g_ga').contype[0] = 1
+        elif fault == 'filterparent':
+            m.opt.disableflags ^= int(mj.mjtDisableBit.mjDSBL_FILTERPARENT)
+        elif fault == 'drift':
+            with (tmp_path / 'palm/model.xml').open('a') as out:
+                out.write(' ')
+        return compile_physics(self, m)
+
+    monkeypatch.setattr(MujocoWorld, 'compile', alter_spec)
+    monkeypatch.setattr(MujocoWorld, '_compile_physics', alter_model)
+    result = run_loaded(asset, 'mujoco', samples=1, device='cpu')
+    checks = result['checks']
+    if fault is None:
+        assert result['status'] == 'passed', result['items']
+        assert checks[PAIR_CHECK] == checks[GEOM_CHECK] == checks['actuator_response'] == {'passed': 1}
+        evidence = result['evidence']['native_collision_reference']
+        assert evidence['pair_rows'] == 2 and evidence['distinct_pair_endpoints'] == 1
+        assert evidence['collider_count'] == 3
+        assert result['evidence']['actuator_probe_sampling']['collision_source'] == 'canonical_mjcf_graft'
+    elif fault == 'non_strict':
+        assert result['status'] == 'incomplete' and 'native_collision_reference' not in result['evidence']
+        assert any('collision transport is inexact' in i['detail'] for i in result['items'])
+    else:
+        assert result['status'] == 'failed', result['items']
+        check = GEOM_CHECK if fault in ('geometry', 'mask', 'exclude', 'filterparent') else PAIR_CHECK
+        assert checks[check] == {'failed': 1}, result['items']
+
+
 def test_mjx_loaded_point_loop_uses_the_matched_pinned_reference(tmp_path, monkeypatch, parallel_slides):
     from unienv_sim import Asset
     from unienv_sim.assets.loaded_parity import run_loaded

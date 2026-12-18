@@ -173,7 +173,7 @@ def _blocking_source_losses(asset):
 
 
 class CanonicalContacts:
-    def __init__(self, asset, ir, *, floors=(), reference_ir=None):
+    def __init__(self, asset, ir, *, floors=(), reference_ir=None, graft=None):
         import mujoco as mj
 
         self.mj = mj
@@ -181,9 +181,12 @@ class CanonicalContacts:
         native = (asset._canonical_path is not None and provenance is not None
                   and provenance.source_format == 'mjcf' and asset.composition is None
                   and asset.overrides == AssetOverrides())
-        if reference_ir is not None and native:
+        if reference_ir is not None and (native or graft is not None):
             raise ProbeUnavailable('a diagnostic collision reference must not reuse a native file')
-        if native:
+        if graft is not None:
+            # The native collision oracle verified this independent model, not the adapter model.
+            self.model = graft
+        elif native:
             self.model = mj.MjModel.from_xml_path(str(asset._canonical_path))
         else:
             from ._resources import replace_ir
@@ -206,7 +209,8 @@ class CanonicalContacts:
                     raise ProbeUnavailable(f'canonical collision export refused ({loss.feature}, {loss.item}): {loss.detail}')
                 self.model = mj.MjModel.from_xml_path(str(result.path))
         self.data = mj.MjData(self.model)
-        self.source = 'canonical_mjcf' if native else 'canonical_ir_to_mjcf'
+        self.source = ('canonical_mjcf_graft' if graft is not None else
+                       'canonical_mjcf' if native else 'canonical_ir_to_mjcf')
         joints = self._names('joint', self.model.njnt)
         self.qadr = [int(self.model.jnt_qposadr[joints[j.name]]) for j in ir.movable_joints]
 

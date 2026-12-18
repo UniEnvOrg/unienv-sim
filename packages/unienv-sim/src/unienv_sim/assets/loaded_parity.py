@@ -50,6 +50,7 @@ class Audit:
     def __init__(self, backend, ir, tolerances):
         self.backend, self.ir, self.tol = backend, ir, tolerances
         self.items, self.counts, self.evidence = [], Counter(), {}
+        self.graft_contacts = None
         self.source = {x.name: asdict(x.source) for x in (*ir.links, *ir.joints, *ir.frames, *ir.actuators)
                        if x.source is not None}
 
@@ -880,6 +881,7 @@ def _collisions(a, model, seed, *, losses=(), asset=None, sdf=None, native_expli
                 _compare_pair_ids(a, 'collision_filter.explicit_pairs', want, got,
                                   'exact native explicit geom pair identities, independent of collision masks')
     if (native_explicit_pairs is not None and any(loss.feature == 'explicit_contact_pair' for loss in losses)
+            and (asset.composition is None or all(e.feature == 'explicit_contact_pair' for e in losses))
             and native_explicit_pairs()):
         losses = tuple(loss for loss in losses if loss.feature != 'explicit_contact_pair')
         if not losses:
@@ -1729,7 +1731,8 @@ def _actuator_probe(a, asset, world, initial, *, host, seed, contact_sensor=Fals
     def configuration(projection, command, hard_tree):
         evidence = a.evidence['actuator_probe_sampling'] = {}
         try:
-            canonical = CanonicalContacts(asset, a.ir, floors=floors, reference_ir=reference_ir)
+            canonical = CanonicalContacts(asset, a.ir, floors=floors, reference_ir=reference_ir,
+                                          graft=a.graft_contacts)
         except Exception as exc:
             a.item('actuator_response', entity, 'unavailable', cause='coverage',
                    detail=f'canonical collision probe unavailable: {type(exc).__name__}: {exc}')
