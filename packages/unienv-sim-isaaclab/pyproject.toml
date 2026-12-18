@@ -23,6 +23,9 @@ isaaclab = "unienv_sim_isaaclab.spec:KIT"
 isaaclab-newton = "unienv_sim_isaaclab.spec:NEWTON"
 ovphysx = "unienv_sim_isaaclab.spec:OVPHYSX"
 
+[project.entry-points."unienv_sim.usd_preimport"]
+isaaclab-newton = "unienv_sim_isaaclab:_prepare_usd_schemas"
+
 [project.entry-points."unienv_sim.native_elements"]
 "isaaclab.sensor" = "unienv_sim_isaaclab.native_elements:sensor"
 "isaaclab-newton.sensor" = "unienv_sim_isaaclab.native_elements:sensor"

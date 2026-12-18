@@ -22,6 +22,23 @@ pairing RTX with a physics runtime that cannot share the Kit process.
 The package's [validation guide](https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/VALIDATION.md)
 shows how to reproduce the checks with a separate CPU MuJoCo drift anchor.
 
+## Newton: USD assets before world creation
+
+In a Kit-less process, UniEnv Sim registers Newton's USD schemas before its
+first USD load or conversion. If you updated an editable checkout, refresh
+its plugin entry points from the repository root using the dedicated Newton
+environment, then restart Python:
+
+```sh
+python -m pip install --no-deps -e ./packages/unienv-sim-isaaclab
+```
+
+Without this refresh, registration still occurs during Newton world setup.
+If you open a stage directly with `pxr` or another USD loader, call
+`unienv_sim_isaaclab.prepare_newton_assets()` **before** opening it, or
+initialize the Newton world first. Once OpenUSD has initialized its schema
+registry without `NewtonMimicAPI`, a later registration cannot restore
+joint couplings in that process. Restart Python and register first.
 
 ## PhysX: contact distance for loose convex props
 

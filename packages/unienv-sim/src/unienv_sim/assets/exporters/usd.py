@@ -10,6 +10,7 @@ from ...scene.spec import Pose
 from .._export_quality import quality_export
 from ...state.kinematics import joint_motion_pose, link_pose_map
 from .._kinematics import compose, inverse, quaternion, tensor
+from .._usd_preimport import prepare_usd_import
 from ..convert import AssetError, Diagnostic
 from ..ir import Box, Capsule, Cylinder, MINIMAL_LINK_INERTIAL, Plane, Sphere
 from .primitives import Output, collision_groups_exclude, groups_for, usd_identifier
@@ -79,6 +80,7 @@ class USDExporter:
 
 
 def new_stage(out, filename):
+    prepare_usd_import()
     from pxr import Usd, UsdGeom
 
     out.path(filename)
@@ -93,6 +95,7 @@ def new_stage(out, filename):
 
 
 def finish(stage, out, filename="asset.usda"):
+    prepare_usd_import()
     from pxr import Sdf, Usd, UsdPhysics
 
     path = out.path(filename)

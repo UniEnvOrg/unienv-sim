@@ -14,6 +14,7 @@ from time import time_ns
 from urllib.parse import unquote, urlsplit
 
 from ._stat_cache import snapshot
+from ._usd_preimport import prepare_usd_import
 from .ir import Mesh
 
 
@@ -101,6 +102,7 @@ def dependencies(path):
     elif suffix in {".mjcf", ".xml"}:
         yield from _mjcf_files(path)
     elif suffix in {".usd", ".usda", ".usdc"}:
+        prepare_usd_import()
         from pxr import Ar, Tf, UsdUtils
 
         # Read this layer only, without composing or resolving remote arcs.
