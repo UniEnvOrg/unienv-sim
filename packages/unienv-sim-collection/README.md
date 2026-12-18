@@ -347,6 +347,57 @@ verified files to run offline. Where files match a public pinned Git blob,
 `external` records mark the unchanged meshes as references rather than files
 to include in a release. The latest visual stage needs a fresh output path.
 
+## Screw-top jars
+
+Use `JarLid` with local CPU MuJoCo or standalone MJWarp. The node checks for
+release after physics, once per control interval, before recording. For manual
+stepping call `lid.update()` yourself at the end of each interval instead.
+
+```python
+import numpy as np
+from unienv_sim import SceneSpec, make_env, make_world
+from unienv_sim_collection.scenes import JarLid, sample_jar_recipe, screw_top_jar
+
+recipe = sample_jar_recipe(np.random.default_rng(17))
+jar = screw_top_jar("jar", fixed=True, **recipe)
+world = make_world(SceneSpec(.02, objects=[jar]), physics="mujoco", render=False,
+                   num_envs=2, options={"timestep": .001})
+lid = JarLid(world, "jar")
+env = make_env(world, [lid])
+try:
+    env.reset()
+    env.step(None)  # no external torque in this example
+    removed = lid.lid_removed()  # (2,) bool: unthreaded, not necessarily raised
+finally:
+    env.close()
+```
+
+The recipe samples radius 30–60 mm, height 80–180 mm, lid height 14–24 mm,
+pitch 3–5 mm/revolution and 1–1.5 turns to release. Dimensions passed to
+`screw_top_jar` are in **metres**, with the base at local z=0 and the rim at
+`height`. By default the jar can move: place it on a support and hold it while
+turning the lid. `fixed=True` anchors the jar but not its lid.
+
+* Three links: `jar` → `lid_carrier` → `lid`. The carrier takes 1 g of the
+  lid mass, has positive inertia but no geometry, and separates the two joints.
+  The `lid_turn` hinge has 0.28 N·m friction loss, 0.012 N·m·s/rad damping and
+  limits `[0, 2π × turns + 0.04]` radians. The stop and coupling have solver
+  compliance. While engaged, an affine joint equality constrains the `lid_lift`
+  slide to `pitch × lid_turn / (2π)`.
+* Reaching `2π × turns` at the control boundary disables the coupling for that
+  lane. Reversing the turn does not re-engage it. The lid can then move freely
+  **along the axis** from 0 to 150 mm; it is not a detached six-DOF object.
+  The latch is the canonical `coupling_active` flag, so resetting selected lanes
+  re-engages those lanes, and restoring state also restores the latch.
+* The jar is hollow: a 4 mm cylinder floor and three rings of 20 overlapping
+  boxes for wall, shoulder and neck. The cap uses a full-height cylinder. Jar
+  and cap exclude each other from collision; threads, lip, lid ribs, safety
+  button and optional plain paper `label` are visual only.
+* Finishes: `glass`, `pet` or `amber` (amber glass), with `metal` or `plastic`
+  `lid_finish`. The meshes carry optical transmission and IOR. MuJoCo GL and
+  OVRTX via USD PreviewSurface use the exporters' tinted-alpha approximation,
+  not real refraction. The thicker foot, lip and helical ridge have stronger tint.
+
 ## Object catalogue
 
 `unienv-sim-collection[assets]` reads a collection's staged package metadata
