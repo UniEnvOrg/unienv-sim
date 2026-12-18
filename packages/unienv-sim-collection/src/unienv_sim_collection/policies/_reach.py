@@ -109,23 +109,30 @@ class ReachScorer:
 
     def error(self, xp, target, *, base_pose=None, joint_pos=None):
         """Return metres + radians of the best iterate for each [N, K] target."""
+        return self.solve(xp, target, base_pose=base_pose, joint_pos=joint_pos)[0]
+
+    def solve(self, xp, target, *, base_pose=None, joint_pos=None):
+        """Return the best residual and its joint coordinates, e.g. for limit-margin costs."""
         n, k = target.shape[:2]
         root = self.base if base_pose is None else base_pose[:, None, :]
         root = xp.broadcast_to(root, (n, k, 7))
         q = self.home if joint_pos is None else xp.take(joint_pos, self.seeds, axis=-1)[:, None, :]
         q = xp.clip(xp.broadcast_to(q, (n, k, self.nj)), self.lo, self.hi)
         best = xp.full_like(target[..., 0], float("inf"))
+        best_q = q
         for _ in range(self.iterations):
             tcp, jac = self._forward(xp, root, q, joint_pos)
             pos = target[..., :3] - tcp[..., :3]
             rot = rotation_vector(xp, rotation_delta(xp, tcp[..., 3:], target[..., 3:]))
-            best = xp.minimum(best, norm(xp, pos) + norm(xp, rot))
+            residual = norm(xp, pos) + norm(xp, rot)
+            best_q = xp.where((residual < best)[..., None], q, best_q)
+            best = xp.minimum(best, residual)
             err = xp.concat((pos, self.rotation_weight * rot), axis=-1)
             jt = xp.matrix_transpose(jac)
             correction = xp.linalg.solve(jac @ jt + self.regularization, err[..., None])
             delta = (jt @ correction)[..., 0]
             q = xp.clip(q + xp.clip(delta, -.25, .25), self.lo, self.hi)
-        return best
+        return best, best_q
 
 
 @dataclass(frozen=True)

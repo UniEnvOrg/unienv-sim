@@ -40,3 +40,32 @@ def test_example_replay(collection_backend, example, tmp_path, monkeypatch, reco
     record_property('mask_isolation', True)
     for key, value in result.items():
         record_property(key, value)
+
+
+def test_tool_profile_uses_mount_declaration_in_exported_tcp(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    import numpy as np
+    from unienv_sim import Pose
+    from unienv_sim.assets import AssetIR, Frame, Link
+    from unienv_sim_collection.embodiments import EEFS
+
+    pytest.importorskip('unienv_sim_assets')
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1] / 'examples'))
+    from _robot import tool_profile
+
+    # Rotate the exported TCP about mount X. Neither signed axis below
+    # matches the built-in Robotiq profile; the mount prefix is arbitrary.
+    (tmp_path / 'package.json').write_text('{"frame":{"approach":"+z","open":"-y"}}')
+    hand = SimpleNamespace(manifest=SimpleNamespace(path=tmp_path / 'manifest.json'),
+                           interface=SimpleNamespace(role='eef'))
+    mount = SimpleNamespace(child='hand', prefix='tool_')
+    assembly = SimpleNamespace(parts={'hand': hand}, mounts=(mount,))
+    tcp = Pose(quat=(2**-.5, 2**-.5, 0., 0.))
+    ir = AssetIR('test', 'base', (Link('base'),), keyframes={'home': {}},
+                 frames=(Frame('tool_mount', 'base'), Frame('tip', 'base', tcp)))
+    emb = SimpleNamespace(asset=SimpleNamespace(ir=ir, composition=assembly),
+                          frames={'arm': 'tip'}, eefs={'arm': EEFS['robotiq_2f85']})
+    profile = tool_profile(emb)
+    np.testing.assert_allclose(profile.approach_axis, (0., 1., 0.), atol=1e-7)
+    np.testing.assert_allclose(profile.open_axis, (0., 0., 1.), atol=1e-7)
