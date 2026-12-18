@@ -49,6 +49,10 @@ ANNOTATIONS = {
     'objects/abo/b07b83kvgk': ('floor_furniture', 'chair', 'hardwood'),
     'objects/abo/b07hk3hj6p': ('decor', 'lamp', 'steel'),
     'objects/abo/b07177355j': ('floor_furniture', 'end_tables', 'hardwood'),
+    # Flat collision tops spanning at least 0.95 x 0.55 m on the 0.1.1 releases.
+    'objects/abo/b07dbffg9z': ('floor_furniture', 'coffee_tables', 'wood'),
+    'objects/abo/b072zn4nds': ('floor_furniture', 'coffee_tables', 'wood'),
+    'objects/abo/b07qc861l7': ('floor_furniture', 'coffee_tables', 'wood'),
     'objects/abo/b07hsh278q': ('floor_furniture', 'end_tables', 'hardwood'),
     'fixtures/simready/fixture_cabinet_pantry_a01': ('floor_furniture', 'pantry', 'laminate'),
     'fixtures/simready/fixture_cabinet_undersink_a01': ('floor_furniture', 'sink_base', 'laminate'),
@@ -253,7 +257,7 @@ def inspect(ref, path, sidecar):
     if annotated:
         category, tag, material = ANNOTATIONS[pid]
         tags, fixed = [tag], not articulated and tag not in {'mug', 'plate', 'bowl', 'book', 'kettle'}
-        if tag in ('pantry', 'sink_base', 'end_tables', 'nightstand', 'dresser', 'dining_table'):
+        if tag in ('pantry', 'sink_base', 'end_tables', 'coffee_tables', 'nightstand', 'dresser', 'dining_table'):
             tags.append('table')
     if pid.startswith('objects/abo/'):
         if category == 'rug':
