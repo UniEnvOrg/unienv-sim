@@ -267,6 +267,32 @@ def test_ovphysx_ovrtx_binds_only_the_loaded_renderer_and_physics_pair(tmp_path)
         ovrtx.check(envelope, sidecar, {**inputs, ovrtx.METADATA: record(tampered)}, None)
 
 
+@pytest.mark.parametrize("stamp", ({"options": "custom"}, {"physics_options_sha256": "a" * 64},
+                                   {"physics_options": {}}))
+def test_g7_refuses_custom_parity_even_if_all_measurements_pass(project, stamp):
+    project.author()
+    project.stage()
+    project.rows[0].update(stamp)
+    report, = project.verify()
+    assert report["gates"]["G7"]["status"] == "failed"
+    assert "custom physics options" in report["gates"]["G7"]["detail"]
+    with pytest.raises(ValueError, match="gates must pass"):
+        project.publish(dry_run=True)
+
+
+def test_g7_rejects_stamped_envelopes_and_never_reuses_stamped_rows(project):
+    path = project.base / "receipt.json"
+    write(path, {"reports": project.rows, "options": "custom"})
+    with pytest.raises(ValueError, match="custom physics options"):
+        parity._collect(path, 0)
+    parent = {"parity": {b: {"status": "passed", "admissible": True} for b in parity.BACKENDS}}
+    catalog = SimpleNamespace(locate=lambda *args, **kwargs: (None, parent))
+    args = ({"previous": "published", "descriptive_only": True}, catalog, project.base, parity.BACKENDS)
+    assert verify._reusable_parent(*args) is parent
+    parent["parity"]["mujoco"]["options"] = "custom"
+    assert verify._reusable_parent(*args) is None
+
+
 def test_deferred_g7_cannot_publish(project, monkeypatch):
     project.author()
     envelope, = project.stage()

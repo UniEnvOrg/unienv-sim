@@ -1868,6 +1868,17 @@ def _rigid_probe_options(backend, ir):
     return {'option': {'noslip_iterations': 3}}
 
 
+def _probe_options(options, clock, overrides):
+    if clock.timestep_s is not None:
+        options['timestep'] = clock.timestep_s
+    # Preserve harness fields (e.g. noslip) unless overridden individually.
+    for key, value in (overrides or {}).items():
+        if key in options and isinstance(value, dict):
+            value = {**options[key], **value}
+        options[key] = value
+    return options
+
+
 def _probe_sensors(backend, ir, enabled):
     from .. import NativeElement
 
@@ -1932,7 +1943,7 @@ def _pinned_actuator_probe(a, asset, backend, original, *, device, host, seed, c
                              options=options)
     try:
         initialize(audit_world, seed=seed)
-        clock.observe(audit_world, a.evidence['actuator_probe_pin'], host=host)
+        clock.observe(audit_world, a.evidence['actuator_probe_pin'], host=host, options=a.evidence.get('physics_options'))
         if _pin_identity(audit_world) != original:
             a.item('actuator_response', 'asset', 'unavailable', cause='coverage',
                    detail='isolated base pin did not retain the selected native physics source and dependencies')
@@ -1942,12 +1953,12 @@ def _pinned_actuator_probe(a, asset, backend, original, *, device, host, seed, c
         a.evidence['actuator_probe_pin']['source_match'] = True
         _actuator_probe(a, asset, audit_world, _host_state(audit_world, 'asset'), host=host, seed=seed,
                         isolated_root_pin=True)
-        clock.observe(audit_world, a.evidence['actuator_probe_pin'], host=host)
+        clock.observe(audit_world, a.evidence['actuator_probe_pin'], host=host, options=a.evidence.get('physics_options'))
     finally:
         audit_world.close()
 
 
-def run_actuator_surrogate(asset, backend, *, device=None, host=None, seed=0, tolerances=None):
+def run_actuator_surrogate(asset, backend, *, device=None, host=None, seed=0, tolerances=None, physics_options=None):
     """Diagnostic only: this alternate model contributes no loaded parity checks."""
     from .. import Asset, PhysicsSpec, SceneSpec, make_world
     from ..conformance.scenes import initialize
@@ -1977,21 +1988,22 @@ def run_actuator_surrogate(asset, backend, *, device=None, host=None, seed=0, to
     sensors = _probe_sensors(backend, ir, True)
     audit_world = None
     try:
-        clock = ProbeClock.source(asset)  # Never infer timing from the diagnostic replacement.
+        # Never infer timing from the diagnostic replacement.
+        clock = ProbeClock.source(asset, backend=backend, options=physics_options)
         probe.evidence['timestep'] = asdict(clock)
         scene = SceneSpec(clock.control_dt_s, **_pinned_entities(pinned),
                           physics=PhysicsSpec(gravity=(0., 0., 0.)), native_elements=sensors,
                           visual_quality='lossless', collision_quality='lossless')
-        options = _rigid_probe_options(backend, ir)
-        if clock.timestep_s is not None:
-            options['timestep'] = clock.timestep_s
+        options = _probe_options(_rigid_probe_options(backend, ir), clock, physics_options)
+        if physics_options is not None:
+            probe.evidence.update(native_probe_options=options, physics_options=physics_options)
         audit_world = make_world(scene, physics=backend, render=False, device=device, physics_host=host, options=options)
         initialize(audit_world, seed=seed)
-        clock.observe(audit_world, probe.evidence['timestep'], host=host)
+        clock.observe(audit_world, probe.evidence['timestep'], host=host, options=physics_options)
         _actuator_probe(probe, pinned, audit_world, _host_state(audit_world, 'asset'), host=host, seed=seed,
                            contact_sensor=bool(sensors), floors=floors,
                            reference_ir=reference if asset.ir.scene_base is not None else None)
-        clock.observe(audit_world, probe.evidence.setdefault('timestep_after_probe', {}), host=host)
+        clock.observe(audit_world, probe.evidence.setdefault('timestep_after_probe', {}), host=host, options=physics_options)
     except HostCallUncertain:
         raise
     except ProbeUnavailable as exc:
@@ -2132,7 +2144,7 @@ def _ovphysx_rest(a, world, state, model, placement, observe, *, joint_poses=Non
 
 
 def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, visual=False, tolerances=None,
-               disposable=False, defer_surrogate=False, ovphysx_smoke=False, _progress=None):
+               disposable=False, defer_surrogate=False, ovphysx_smoke=False, physics_options=None, _progress=None):
     """Return JSON-safe evidence for one asset × backend; unavailable is never a pass."""
     from .. import ObjectSpec, PhysicsSpec, Pose, RobotSpec, SceneSpec, make_world
     from ..plugins import get_backend
@@ -2179,16 +2191,18 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     loaded = False
     try:
         note('probe.prepare.begin')
-        clock = ProbeClock.source(asset)
+        clock = ProbeClock.source(asset, backend=backend, options=physics_options)
         a.evidence['timestep'] = asdict(clock)
         scene = SceneSpec(clock.control_dt_s, cameras=cams, physics=PhysicsSpec(gravity=(0., 0., 0.)),
                           native_elements=sensors, visual_quality='lossless', collision_quality='lossless', **kwargs)
         probe_options = _rigid_probe_options(backend, asset.ir)
+        if physics_options is not None:
+            a.evidence['physics_options'] = physics_options
         if backend == 'mjx' and not movable_joints and not free_base and str(device).split(':', 1)[0] in {'cuda', 'gpu'}:
             # MJX-JAX cannot scan a zero-DoF model; native MJX-Warp can on CUDA.
-            probe_options = {'adapter': {'impl': 'warp'}}
-        if clock.timestep_s is not None:
-            probe_options['timestep'] = clock.timestep_s
+            if 'impl' not in (physics_options or {}):
+                probe_options['adapter'] = {'impl': 'warp'}
+        probe_options = _probe_options(probe_options, clock, physics_options)
         note('world.create.begin')
         world = make_world(scene, physics=backend, render=None if cams else False, device=device,
                            physics_host=host, render_host=host if cams else None, options=probe_options)
@@ -2197,7 +2211,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         note('world.initialize.begin')
         initialize(world, seed=seed)
         note('world.initialize.end')
-        clock.observe(world, a.evidence['timestep'], host=host)
+        clock.observe(world, a.evidence['timestep'], host=host, options=physics_options)
         loaded = True
         a.item('native_build',asset.name,'passed')
         note('model.readback.begin')
@@ -2307,7 +2321,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         if not ovphysx_smoke and not pin and a.ir.actuators and scalar:
             # Also inspect after integration, when e.g. SolverMuJoCo has set
             # its effective native model timestep from NewtonManager's clock.
-            clock.observe(world, a.evidence.setdefault('timestep_after_probe', {}), host=host)
+            clock.observe(world, a.evidence.setdefault('timestep_after_probe', {}), host=host, options=physics_options)
         if visual:
             from ._loaded_visual import SilhouetteUnsupported, collect
 
@@ -2384,7 +2398,8 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
 
             note('fixed_root_drop.begin')
             try:
-                finding = fixed_root_drop(asset, backend, device=device, host=host, seed=seed)
+                finding = fixed_root_drop(asset, backend, device=device, host=host, seed=seed,
+                                          options=physics_options, control_dt=clock.control_dt_s if clock.mode == 'custom' else .02)
             except HostCallUncertain:
                 raise
             except Exception as exc:
@@ -2398,7 +2413,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                detail='no verified native pin of the selected model; a diagnostic surrogate cannot establish parity')
         if not defer_surrogate and backend != 'isaaclab':
             a.evidence['actuator_surrogate'] = {'evidence_only': True, **run_actuator_surrogate(
-                asset, backend, device=device, host=host, seed=seed, tolerances=a.tol)}
+                asset, backend, device=device, host=host, seed=seed, tolerances=a.tol, physics_options=physics_options)}
     from ._soft_equality_probe import finish_referenced_equality
 
     finish_referenced_equality(a)

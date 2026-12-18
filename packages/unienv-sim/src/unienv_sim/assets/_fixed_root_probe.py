@@ -7,7 +7,7 @@ from .. import ObjectSpec, Pose, RobotSpec, SceneSpec, make_world
 from ..conformance.scenes import host as to_host, initialize
 
 
-def fixed_root_drop(asset, backend, *, device=None, host=None, seed=0, duration=.25):
+def fixed_root_drop(asset, backend, *, device=None, host=None, seed=0, duration=.25, options=None, control_dt=.02):
     """Measure physical root readback during a fixed-base build under gravity.
 
     Sample the physical link, not the scene anchor's root state. Do not add a
@@ -21,9 +21,9 @@ def fixed_root_drop(asset, backend, *, device=None, host=None, seed=0, duration=
         return {'status': 'skipped', 'detail': 'anchored scene containing a separate floating actor'}
     actor = base.child if base else ir.root
     pose = Pose((.1, -.2, .8))
-    scene = (SceneSpec(.02, robots=[RobotSpec('fixture', asset, base_pose=pose, fixed_base=True)])
-             if asset.intrinsic_scale == 1 and asset.intrinsic_mass is None else SceneSpec(.02, objects=[ObjectSpec('fixture', asset, pose=pose, fixed=True)]))
-    world = make_world(scene, physics=backend, render=False, device=device, physics_host=host, seed=seed)
+    scene = (SceneSpec(control_dt, robots=[RobotSpec('fixture', asset, base_pose=pose, fixed_base=True)])
+             if asset.intrinsic_scale == 1 and asset.intrinsic_mass is None else SceneSpec(control_dt, objects=[ObjectSpec('fixture', asset, pose=pose, fixed=True)]))
+    world = make_world(scene, physics=backend, render=False, device=device, physics_host=host, seed=seed, options=options)
     try:
         initialize(world, seed=seed)
         # A client-side asset_ir can still describe the authored free base.

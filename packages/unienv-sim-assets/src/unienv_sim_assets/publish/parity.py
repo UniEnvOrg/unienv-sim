@@ -49,11 +49,24 @@ def _command(tree, output, *, interpreter=sys.executable, backends=(), host_env=
     return command
 
 
+def custom_options(row):
+    # A partial stamp must not turn a diagnostic receipt into release evidence.
+    return (any(key in row for key in ("options", "physics_options", "physics_options_sha256"))
+            or "physics_options" in (row.get("evidence") or {}))
+
+
+def require_defaults(payload):
+    if custom_options(payload) or any(custom_options(row) for row in payload.get("reports", ())):
+        raise ValueError("Release G7 refuses custom physics options; rerun parity without --physics-options")
+
+
 def _collect(output, returncode):
     # Nonzero is allowed: G7 assesses the individual rows.
     if not output.is_file():
         raise ValueError(f"Core parity emitted no report (exit {returncode})")
-    return read_json(output)
+    payload = read_json(output)
+    require_defaults(payload)  # Before supervised collection discards the envelope.
+    return payload
 
 
 def run(tree, output, *, backends=(), host_env=(), ovphysx_smoke=False):
@@ -351,6 +364,8 @@ def validate_disposition_matrix(payload, selected):
 
 
 def has_release_pass(rows):
+    if any(custom_options(row) for row in rows.values()):
+        return False
     return any((row := rows.get(b, {})).get("admissible") and row.get("status") in PASS
                and (row["status"] != "passed_with_approximation" or bool(row.get("evidence")))
                for b in RELEASE_BACKENDS)
@@ -1104,6 +1119,7 @@ def _kit_sdf_evidence(backend, asset, evidence, checks):
 
 def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, locked=None, resolve_part=None):
     """Normalize measured and explicitly bound administrative rows."""
+    require_defaults(payload)  # Also applies when publish reopens bound raw evidence.
     variants, errors = _variant_findings(spec.variants, asset, locked or {})
     package = {"id": spec.id, "version": str(spec.version), "digest": digest}
     reports = {}

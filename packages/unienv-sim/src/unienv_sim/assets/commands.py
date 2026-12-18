@@ -96,6 +96,8 @@ def warm(args):
 
 
 def parity(args):
+    if getattr(args, "physics_options", None) is not None and not args.backends:
+        raise ValueError("--physics-options requires loaded parity (--backends)")
     if getattr(args, "progress_dir", None) is not None and not args.backends:
         raise ValueError("--progress-dir requires loaded parity (--backends)")
     if args.backends:
@@ -166,6 +168,8 @@ def install_parser(commands):
     p.add_argument("--host-python", action="append", default=[], metavar="BACKEND=/ABS/PYTHON",
                    help="start a fresh remote simulator host using this interpreter (instead of --host-env)")
     p.add_argument("--device", help="default device for loaded checks")
+    p.add_argument("--physics-options", metavar="PATH_OR_JSON",
+                   help="diagnostic only: JSON object of make_world options keyed by physics backend")
     p.add_argument("--backend-device", action="append", default=[], metavar="BACKEND=DEVICE")
     p.add_argument("--samples", type=int, default=4, help="loaded FK configurations, including the reference configuration")
     p.add_argument("--seed", type=int, default=0)

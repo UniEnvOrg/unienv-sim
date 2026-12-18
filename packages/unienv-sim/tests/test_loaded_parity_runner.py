@@ -394,6 +394,73 @@ def parallel_slides(tmp_path):
     return model
 
 
+@pytest.mark.parametrize('value', ['[]', '{"nowhere": {}}', '{"mujoco": null}', '{"mujoco": {"timestep": 0}}',
+                                   '{"mujoco": {"option": {"timestep": 0.1}}}', '{"mujoco": {"bogus": 1}}',
+                                   '{"mujoco": {"option": {"bad": 5}}}', '{"mujoco": {}, "mujoco": {}}'])
+def test_invalid_parity_physics_options(value):
+    pytest.importorskip('unienv_sim_mujoco.spec')
+    with pytest.raises(ValueError):
+        runner._physics_options(value, ('mujoco',))
+
+
+@pytest.mark.parametrize('hosted', [False, True])
+def test_custom_parity_cli_clock_reference_and_receipt(tmp_path, parallel_slides, hosted):
+    from hashlib import sha256
+    import sys
+
+    pytest.importorskip('mujoco')
+    pytest.importorskip('unienv_sim_mujoco.spec')
+    out = tmp_path / 'receipt.json'
+    options = {'mujoco': {'adapter': {'timestep': .004}, 'option': {'cone': 'elliptic', 'impratio': 7,
+                           'iterations': 90, 'ls_iterations': 45, 'disableflags': ['multiccd']}}}
+    text = json.dumps(options)
+    path = tmp_path / 'profile.json'
+    path.write_text(text)
+    command = [sys.executable, '-m', 'unienv_sim', 'assets', 'parity', '--source', str(parallel_slides),
+               '--out', str(out), '--backends', 'mujoco', '--device', 'cpu',
+               '--physics-options', str(path) if hosted else text]
+    if hosted:
+        command.extend(['--host-python', f'mujoco={sys.executable}'])
+    subprocess.run(command, check=True)
+    payload = json.loads(out.read_text())
+    row, = payload['reports']
+    for receipt, expected in ((payload, options), (row, options['mujoco'])):
+        assert receipt['options'] == 'custom' and receipt['physics_options'] == expected
+        canonical = json.dumps(expected, sort_keys=True, separators=(',', ':')).encode()
+        assert receipt['physics_options_sha256'] == sha256(canonical).hexdigest()
+    evidence = row['evidence']
+    clock = evidence['timestep']
+    assert clock['mode'] == 'custom' and clock['control_dt_s'] == .012
+    readback = evidence['timestep_after_probe']['solver_readback']
+    assert readback == evidence['transient_oracle']['reference_solver'] == clock['solver_readback']
+    assert readback == {'timestep': .004, 'cone': 'elliptic', 'impratio': 7, 'iterations': 90,
+                        'ls_iterations': 45, 'tolerance': 1e-8, 'enable_multiccd': False}
+
+
+def test_custom_parity_does_not_substitute_a_one_step_oracle(parallel_slides):
+    pytest.importorskip('mujoco')
+    pytest.importorskip('unienv_sim_mujoco.spec')
+    from unienv_sim import Asset
+    from unienv_sim.assets.loaded_parity import run_loaded
+
+    report = run_loaded(Asset.load(parallel_slides), 'mujoco', device='cpu', physics_options={'substeps': 2})
+    assert report['status'] == 'incomplete'
+    assert report['checks']['equality_parameters'] == {'unavailable': 1}
+    assert 'multiple native substeps' in report['evidence']['transient_oracle']['reason']
+
+
+def test_newton_custom_oracle_floor_and_unrepresentable_options():
+    mj = pytest.importorskip('mujoco')
+    from unienv_sim.assets._soft_equality_probe import _reference_options, ProbeUnavailable
+
+    request = {'solver': {'cone': 'elliptic', 'enable_multiccd': True, 'tolerance': 1e-8}}
+    opt = _reference_options(mj, None, 'isaaclab-newton', .00202, request)
+    assert opt.tolerance == 1e-6 and request['solver']['tolerance'] == 1e-8
+    assert opt.cone == mj.mjtCone.mjCONE_ELLIPTIC and not opt.disableflags & mj.mjtDisableBit.mjDSBL_MULTICCD
+    with pytest.raises(ProbeUnavailable, match='solver.njmax'):
+        _reference_options(mj, None, 'isaaclab-newton', .00202, {'solver': {'njmax': 500}})
+
+
 def test_loaded_point_loop_projects_response_and_detects_a_missing_native_constraint(tmp_path, monkeypatch, parallel_slides):
     from unienv_sim import Asset, HostConfig
     from unienv_sim.assets.loaded_parity import run_loaded

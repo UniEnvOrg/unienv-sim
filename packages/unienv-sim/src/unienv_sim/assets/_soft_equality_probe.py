@@ -602,8 +602,7 @@ def referenced_signature_matches(expected, actual, *, point_atol):
 
 
 def _newton_scene_options(opt, observed):
-    # SolverMuJoCo's documented G7 defaults: its native contact solver, no
-    # multiccd; neither options nor equalities for the solve come from runtime.
+    # Neither options nor equalities for the solve come from runtime.
     couplings = {'impratio_invsqrt': opt.impratio ** -.5, 'run_collision_detection': True,
                  'graph_conditional': True, 'broadphase': 0, 'broadphase_filter': 11,
                  'contact_sensor_maxmatch': 64, 'warn_overflow': True}
@@ -677,7 +676,43 @@ def _control(mj, model, drive, aid, jid):
     return gear * bias / gain
 
 
-def _reference_options(mj, asset, backend, step):
+def _apply_requested(mj, opt, backend, requested):
+    """Translate only representable constructor settings to the independent CPU solve."""
+    values = dict(requested)
+    values.pop('timestep', None)  # Already scheduled by the probe clock.
+    if backend == 'isaaclab-newton':
+        solver = dict(values.pop('solver', {}))
+        for field, enum, prefix in (('integrator', mj.mjtIntegrator, 'mjINT_'),
+                                    ('solver', mj.mjtSolver, 'mjSOL_'), ('cone', mj.mjtCone, 'mjCONE_')):
+            if field in solver:
+                setattr(opt, field, getattr(enum, prefix + solver.pop(field).upper()))
+        for field in ('iterations', 'ls_iterations', 'ccd_iterations', 'impratio'):
+            if field in solver:
+                setattr(opt, field, solver.pop(field))
+        if solver.pop('enable_multiccd', False):
+            opt.disableflags &= ~int(mj.mjtDisableBit.mjDSBL_MULTICCD)
+        if 'tolerance' in solver:
+            # mujoco_warp/_src/io.py:put_model clamps the float32 solver tolerance.
+            opt.tolerance = max(1e-6, solver.pop('tolerance'))
+        values.update({f'solver.{key}': value for key, value in solver.items()})
+    else:
+        from unienv_sim_mujoco.options import apply
+
+        if values.get('substeps') == 1:
+            values.pop('substeps')
+        native = values.pop('option', {})
+        # Native groups override legacy top-level adapter fields at construction.
+        adapter = {k: values.pop(k) for k in ('integrator', 'solver', 'cone', 'impratio',
+                                               'iterations', 'ls_iterations') if k in values}
+        try:
+            apply(mj, opt, {**adapter, **native}, backend)
+        except (TypeError, ValueError, AttributeError) as exc:
+            raise ProbeUnavailable(f'cannot apply requested options to the CPU reference: {exc}') from exc
+    if values:
+        raise ProbeUnavailable(f'no CPU MuJoCo reference equivalent for {backend} options: {sorted(values)}')
+
+
+def _reference_options(mj, asset, backend, step, requested=None):
     # Independently declare the G7 scene. Never use runtime settings as the oracle.
     opt = mj.MjSpec().option
     opt.timestep, opt.gravity = step, (0., 0., 0.)
@@ -690,15 +725,20 @@ def _reference_options(mj, asset, backend, step):
         opt.disableflags |= int(mj.mjtDisableBit.mjDSBL_FILTERPARENT)
         if backend != 'mjx' and any(j.friction > 0. for j in asset.ir.movable_joints):
             opt.noslip_iterations = 3
+    if requested:
+        _apply_requested(mj, opt, backend, requested)
     return opt
 
 
-def _isolated_options(mj, asset, initial, observed, backend, step):
+def _isolated_options(mj, asset, initial, observed, backend, step, requested=None):
     if not np.allclose(initial[ROOT_POSE][0], [0., 0., 0., 1., 0., 0., 0.], rtol=0., atol=1e-12):
         raise ProbeUnavailable('soft equality reference needs an isolated, unplaced asset')
-    opt = _reference_options(mj, asset, backend, step)
+    opt = _reference_options(mj, asset, backend, step, requested)
     if backend == 'isaaclab-newton':
-        want_options = _newton_scene_options(opt, observed['scene_options'])
+        runtime = observed['scene_options']
+        if requested and 'initial_solver_dt' in observed:
+            runtime = {**runtime, 'timestep': observed['initial_solver_dt']}
+        want_options = _newton_scene_options(opt, runtime)
     else:
         want_options = _options(opt, observed['scene_options'])
         if observed['scene_options'] != want_options:
@@ -747,13 +787,13 @@ def checked_referenced_usd(handle, report):
                         for p in recipe.parts.values()))
 
 
-def pinned_referenced_signature(asset, *, step):
+def pinned_referenced_signature(asset, *, step, requested=None):
     """Independently compile pinned MJCF equality data, without constructing a transient oracle."""
     import mujoco as mj
 
     if asset.composition is None or not _declares_tuning(asset):
         raise ProbeUnavailable('signature-only comparison requires an assembled recipe with authored tuning')
-    opt = _reference_options(mj, asset, 'isaaclab-newton', step)
+    opt = _reference_options(mj, asset, 'isaaclab-newton', step, requested)
     sources, checks = [], []
     _pin(asset, None, (), sources, checks, signature_only=True)
     model, _ = _compile_isolated(mj, asset, opt, {}, checks, newton=True)
@@ -767,8 +807,9 @@ def pinned_referenced_signature(asset, *, step):
 def _referenced_signature(a, asset, entity, initial, observed, step):
     import mujoco as mj
 
-    _isolated_options(mj, asset, initial, observed, 'isaaclab-newton', step)
-    expected, sources = pinned_referenced_signature(asset, step=step)
+    requested = a.evidence.get('physics_options')
+    _isolated_options(mj, asset, initial, observed, 'isaaclab-newton', step, requested)
+    expected, sources = pinned_referenced_signature(asset, step=step, requested=requested)
     actual = _newton_equalities(expected, observed['equalities'])
     a.evidence[REFERENCED_SIGNATURE] = {'canonical_sources': sources, 'expected': expected, 'actual': actual}
     match = referenced_signature_matches(expected, actual, point_atol=a.tol.position_m)
@@ -792,11 +833,12 @@ def finish_referenced_equality(a):
 
 
 class SoftEqualityReference:
-    def __init__(self, asset, world, entity, initial, observed, *, backend, step, tolerance, isolated_root_pin=False):
+    def __init__(self, asset, world, entity, initial, observed, *, backend, step, tolerance, isolated_root_pin=False,
+                 requested=None):
         import mujoco as mj
 
         self.mj = mj
-        opt, want_options = _isolated_options(mj, asset, initial, observed, backend, step)
+        opt, want_options = _isolated_options(mj, asset, initial, observed, backend, step, requested)
         newton = backend == 'isaaclab-newton'
         inputs, checks = [], []
         handle = world.physics_assets[entity]
@@ -836,6 +878,10 @@ class SoftEqualityReference:
                          'timestep_s': opt.timestep, 'integrator': mj.mjtIntegrator(int(opt.integrator)).name,
                          'scene_options': want_options, 'canonical_sources': inputs, 'joint_order': joint_order,
                          'canonical_equalities': self.expected_constraints}
+        if requested is not None:
+            from ._probe_clock import solver_settings
+
+            self.evidence['reference_solver'] = solver_settings(model.opt, model.opt.timestep)
         if pin is not None:
             self.evidence['root_pin'] = pin
         if newton:
@@ -861,6 +907,13 @@ def reference(a, asset, world, adapter, entity, initial, *, host, isolated_root_
     if not (asset.ir.loop_closures or asset.ir.couplings):
         return None
     backend = adapter.backend_name
+    requested = a.evidence.get('physics_options')
+    if (requested and requested.get('substeps', 1) != 1 and backend in {'mujoco', 'mjwarp', 'mjx'}
+            and _declares_tuning(asset)):
+        reason = 'the single-step CPU equality reference cannot represent multiple native substeps'
+        record['reason'] = reason
+        a.item('equality_parameters', entity, 'unavailable', cause='coverage', detail=reason)
+        raise ProbeUnavailable(reason)
     step = a.evidence.get('timestep', {}).get('timestep_s', .002)
     if backend not in {'mujoco', 'mjwarp', 'mjx', 'isaaclab-newton'} or step is None or not np.isclose(
             world.world_timestep, step, rtol=1e-7, atol=0.):
@@ -887,7 +940,8 @@ def reference(a, asset, world, adapter, entity, initial, *, host, isolated_root_
                     a.item('equality_parameters', entity, 'unavailable', detail=REFERENCED_GAP_DETAIL)
                 return None
         oracle = SoftEqualityReference(asset, world, entity, initial, observed, backend=backend,
-                                       step=step, tolerance=a.tol, isolated_root_pin=isolated_root_pin)
+                                       step=step, tolerance=a.tol, isolated_root_pin=isolated_root_pin,
+                                       requested=requested)
     except DifferentSource as exc:
         record['reason'] = str(exc)
         if require_soft:
@@ -898,9 +952,9 @@ def reference(a, asset, world, adapter, entity, initial, *, host, isolated_root_
         record['reason'] = str(exc)
         a.item('equality_parameters', entity, 'failed' if isinstance(exc, SourceChanged) else 'unavailable',
                detail=str(exc))
-        if require_soft:
-            # Do not silently fall back to a hard equality after failing to
-            # prove the exact source pin requested by this audit.
+        if require_soft or requested:
+            # Never substitute a hard equality for an unproven source pin
+            # or a custom solver setting the reference cannot reproduce.
             raise ProbeUnavailable(str(exc)) from exc
         return None
     a.evidence['transient_oracle'] = oracle.evidence

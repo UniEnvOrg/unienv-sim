@@ -132,7 +132,8 @@ def _reusable_parent(evidence, catalog, work, backends):
         return None
     _, parent = catalog.locate(previous, work, published=True)
     rows = parent.get("parity")
-    if not isinstance(rows, dict) or set(rows) != set(parity.BACKENDS) or parity.needs_raw_evidence(rows):
+    if (parity.custom_options(parent) or not isinstance(rows, dict) or set(rows) != set(parity.BACKENDS)
+            or parity.needs_raw_evidence(rows)):
         return None
     verified = {b for b, row in rows.items() if row != parity.not_verified()}
     if verified != set(backends) or not parity.has_release_pass(rows):
@@ -513,8 +514,9 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                             environments = tuple(rule for rule in host_env if rule.split('=', 1)[0] in measured)
                             smoke = 'ovphysx' in measured and set(backends) != set(parity.BACKENDS)
                             options = {'ovphysx_smoke': True} if smoke else {}
-                            raw = run(scratch, loaded, backends=measured, host_env=environments, **options)['reports']
-                            raw = [*raw, *dispositions.values()]
+                            result = run(scratch, loaded, backends=measured, host_env=environments, **options)
+                            parity.require_defaults(result)
+                            raw = [*result['reports'], *dispositions.values()]
                             rank = {backend: i for i, backend in enumerate(backends)}
                             payload = {'schema': 1, 'reports': sorted(raw, key=lambda r: rank.get(r['backend'], len(rank))),
                                        'failed': sum(r['status'] == 'failed' for r in raw),

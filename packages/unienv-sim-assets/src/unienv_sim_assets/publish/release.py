@@ -123,6 +123,8 @@ def _verified(envelope, tier):
         if evidence.get("outcome") != "passed" or not inputs.get(FRAME_SHEET) or sheet != {"path": FRAME_SHEET, **inputs[FRAME_SHEET]}:
             raise ValueError("G13 requires a frame sheet bound to the verified release inputs")
     if sidecar["kind"] not in NO_PHYSICS:
+        if any(parity.custom_options(receipt) for receipt in (report, report["gates"]["G7"], sidecar)):
+            raise ValueError("Release G7 refuses custom physics options")
         selected = set(report["backends"])
         rows = sidecar["parity"]
         if (not set(parity.RELEASE_BACKENDS) <= selected <= set(parity.BACKENDS) or set(rows) != set(parity.BACKENDS)

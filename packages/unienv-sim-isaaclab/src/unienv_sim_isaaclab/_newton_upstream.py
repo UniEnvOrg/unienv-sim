@@ -107,6 +107,10 @@ def loaded_soft_equalities(world, entity):
     packet = {'solver': family, 'mujoco_version': mj.__version__, 'scene_options': options,
               'fixed': bind.fixed, 'scale': world.built_asset_scales.get(entity, 1.), 'equalities': equalities,
               'realization': realization, 'checked_referenced_usd': checked_referenced_usd(handle, realization)}
+    if not sim.get_physics_step_count():
+        # SolverMuJoCo.step fills mjw_model.opt.timestep from this public
+        # manager clock only on integration, after the equality probe starts.
+        packet['initial_solver_dt'] = sim.physics_manager.get_solver_dt()
     if handle.composition and not handle.supplied and needs_graft_proof(handle._asset):
         packet['graft_usd'] = _graft_usd(handle, world._composed_usd.get(id(handle)))
     return packet

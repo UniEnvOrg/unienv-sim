@@ -268,6 +268,8 @@ class Endpoint(LeasedEndpoint):
         from ..assets._probe_clock import loaded_clock
         from ..assets._soft_equality_probe import loaded_equalities
 
+        if view == "solver_clock":
+            return loaded_clock(self.obj, entity, read_solver=True)
         observations = {"model": snapshot, "poses": link_poses, "contacts": contact_evidence, "effort": native_effort,
                         "equalities": loaded_equalities, "clock": loaded_clock,
                         "neutral_drives": neutralize_unprobed_drives, "stepped_contacts": stepped_contact_evidence}

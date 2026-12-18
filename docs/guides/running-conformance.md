@@ -137,6 +137,57 @@ only with passing sustained evidence and no other blocking results. Weld
 closures, non-scalar joints, and point loops without a feasible pose or usable
 tangent are still coverage gaps.
 
+## Loaded parity with custom physics options
+
+For a diagnostic run with the same solver settings as an application, pass
+`--physics-options PATH_OR_JSON` alongside `--backends`. Each value uses that
+backend's `make_world(options=...)` schema. For example, save this as `physics.json`:
+
+```json
+{
+  "mujoco": {
+    "timestep": 0.00202,
+    "option": {"cone": "elliptic", "impratio": 10, "iterations": 100,
+               "ls_iterations": 50, "tolerance": 1e-8, "disableflags": ["filterparent"]}
+  },
+  "isaaclab-newton": {
+    "timestep": 0.00202,
+    "solver": {"cone": "elliptic", "impratio": 10, "iterations": 100,
+               "ls_iterations": 50, "tolerance": 1e-8, "enable_multiccd": true}
+  }
+}
+```
+
+```bash
+python -m unienv_sim assets parity TREE --backends mujoco --device cpu \
+  --physics-options physics.json --out measured.json
+python -m unienv_sim assets parity TREE --backends mujoco --device cpu \
+  --physics-options '{"mujoco":{"timestep":0.00098}}' --out retimed.json
+```
+
+Only selected backends run. The CLI validates all profile entries, including
+backend names and native option groups. Omitted fields keep their parity
+settings. For example, MuJoCo's `disableflags` replaces the entire flag set;
+keeping `filterparent` and omitting `multiccd` enables multiCCD. `timestep` is
+in seconds and overrides the source clock. The harness schedules an integral
+number of world ticks without rounding the physics step. Thresholds do not change.
+
+The report records the requested `physics_options` by selected backend. Each
+row also records its own request. `physics_options_sha256` hashes the adjacent
+object serialized with `json.dumps(..., sort_keys=True, separators=(',', ':'))`
+encoded as UTF-8. Inspect `evidence.native_probe_options` for the merged world
+options and `evidence.timestep_after_probe.solver_readback` (or
+`evidence.timestep.solver_readback` before stepping) for MuJoCo and Newton's
+actual solver settings. Newton's MJWarp solver floors tolerance at `1e-6`.
+Where the independent soft-equality solve runs, compare
+`evidence.transient_oracle.reference_solver`; it uses the requested settings,
+not a copy of the readback. An option that the reference cannot represent
+leaves the check incomplete.
+
+**Release G7 only accepts defaults.** Supplying the flag, even with `{}`, marks
+the report and rows `options: "custom"`. Verification and publishing reject
+these receipts. Omit the flag to retain the standard unstamped report format.
+
 ## Refreshing the reports on this site
 
 Use the GPU verification entry point on the verification host. It needs no

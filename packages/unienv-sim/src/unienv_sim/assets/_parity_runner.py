@@ -1,5 +1,6 @@
 """Process isolation and report collection for the loaded asset parity CLI."""
 import argparse
+from hashlib import sha256
 import json
 from math import isfinite
 import os
@@ -51,7 +52,45 @@ def _files(args):
     return sorted(set(items))
 
 
-def _publish(out, reports):
+def _physics_options(value, backends):
+    """Validate even inactive entries in a shared profile; only dispatch active ones."""
+    from ..plugins import get_backend
+    from ..world.native_options import physics_options
+
+    def unique(pairs):
+        result = dict(pairs)
+        if len(result) != len(pairs):
+            raise ValueError('duplicate key in --physics-options')
+        return result
+
+    try:
+        text = value if value.lstrip().startswith(('{', '[')) else Path(value).expanduser().read_text(encoding='utf-8')
+        requested = json.loads(text, object_pairs_hook=unique)
+    except (OSError, ValueError) as exc:
+        raise ValueError(f'Invalid --physics-options: {exc}') from exc
+    if not isinstance(requested, dict):
+        raise ValueError('--physics-options must be a JSON object keyed by backend')
+    json.dumps(requested, allow_nan=False)
+    resolved = {}
+    for name, options in requested.items():
+        spec = get_backend(name)
+        if spec.physics is None or not isinstance(options, dict):
+            raise ValueError(f'{name}: expected a physics backend with an options object')
+        # Version requirements belong to the runtime (potentially a separate host).
+        resolved[name], _, _ = physics_options(spec, {}, options, check_requirements=False)
+        if 'timestep' in resolved[name]:
+            step = resolved[name]['timestep']
+            if type(step) not in (int, float) or not isfinite(step) or step <= 0:
+                raise ValueError(f'{name}: timestep must be positive and finite')
+    return {b: requested.get(b, {}) for b in backends}, {b: resolved.get(b, {}) for b in backends}
+
+
+def _stamp(options):
+    canonical = json.dumps(options, sort_keys=True, separators=(',', ':'), allow_nan=False).encode()
+    return {'options': 'custom', 'physics_options': options, 'physics_options_sha256': sha256(canonical).hexdigest()}
+
+
+def _publish(out, reports, *, requested=None):
     # Atomically preserve a usable snapshot on interruptions and deadlines.
     from collections import Counter
 
@@ -76,6 +115,12 @@ def _publish(out, reports):
                'excluded': totals['excluded'], 'exclusion_causes': dict(exclusions),
                'failure_causes': dict(causes), 'approximation_causes': dict(approximations),
                'incomplete_causes': dict(incomplete_causes), 'documented_unavailable': dict(limitations)}
+    if requested is not None:
+        payload.update(_stamp(requested))
+        # Rows may be detached from the envelope by a collector. Stamp even
+        # import failures, worker timeouts and partial snapshots.
+        stamps = {backend: _stamp(options) for backend, options in requested.items()}
+        payload['reports'] = [{**row, **stamps[row['backend']]} for row in reports]
     with NamedTemporaryFile('w', dir=out.parent, delete=False, encoding='utf-8') as f:
         stage = Path(f.name)
         try:
@@ -127,6 +172,9 @@ def _run(args):
 
     for backend in backends:
         get_backend(backend)
+    requested, resolved = None, {}
+    if getattr(args, 'physics_options', None) is not None:
+        requested, resolved = _physics_options(args.physics_options, backends)
     host_envs, host_pythons, devices = {}, {}, {}
     for keys, store in ((args.host_env, host_envs), (getattr(args, 'host_python', ()), host_pythons),
                         (args.backend_device, devices)):
@@ -144,6 +192,8 @@ def _run(args):
         host_pythons[backend] = str(path)  # Keep the interpreter's environment symlink.
     args.out.parent.mkdir(parents=True, exist_ok=True)
     reports = list(getattr(args, 'completed', ()))
+    if reports and (requested is not None or any('physics_options_sha256' in row for row in reports)):
+        raise ValueError('Cannot resume a custom physics options run')
     planned = {(backend, path) for backend in backends for path in paths}
     done = {(row['backend'], row['source']) for row in reports}
     if len(done) != len(reports) or not done <= planned:
@@ -160,12 +210,14 @@ def _run(args):
                     detail = 'PhysX host not started: set OMNI_KIT_ACCEPT_EULA=YES only if you accept NVIDIA’s EULA'
                     reports.extend(_error(path, backend, detail, cause='environment') for path in paths
                                    if (backend, path) not in done)
-                    _publish(args.out, reports)
+                    _publish(args.out, reports, requested=requested)
                     continue
                 config = {'backend': backend, 'device': devices.get(backend, args.device),
                           'timeout': args.timeout, 'visual': args.visuals,
                           'samples': args.samples, 'seed': args.seed,
                           'ovphysx_smoke': getattr(args, 'ovphysx_smoke', False) and backend == 'ovphysx'}
+                if requested is not None:
+                    config['physics_options'] = resolved[backend]
                 if backend in host_pythons:
                     config['host_python'] = host_pythons[backend]
                 for path in paths:
@@ -183,12 +235,12 @@ def _run(args):
                     # the aggregate on every pair. No simulator heap is shared.
                     now = monotonic()
                     if getattr(args, 'snapshot_each_pair', False) or now - last_report >= 15:
-                        _publish(args.out, reports)
+                        _publish(args.out, reports, requested=requested)
                         last_report = now
-                _publish(args.out, reports)
+                _publish(args.out, reports, requested=requested)
     finally:
         # Preserve each completed pair on a supervisor's SIGTERM.
-        failed, incomplete = _publish(args.out, reports)
+        failed, incomplete = _publish(args.out, reports, requested=requested)
     excluded = sum(r['status'] == 'excluded' for r in reports)
     print(f'Loaded parity: {len(reports)} inputs ({failed} failed, {incomplete} incomplete, {excluded} excluded) '
           f'→ {args.out}', flush=True)
@@ -327,14 +379,16 @@ def _worker(config, result):
         from .loaded_parity import run_loaded, run_actuator_surrogate
 
         host = HostConfig(address=address, startup_timeout=timeout, call_timeout=timeout) if address else None
+        overrides = {'physics_options': config['physics_options']} if 'physics_options' in config else {}
         try:
             if config.get('surrogate_only'):
-                report = run_actuator_surrogate(asset, backend, device=config['device'], host=host, seed=config['seed'])
+                report = run_actuator_surrogate(asset, backend, device=config['device'], host=host,
+                                                seed=config['seed'], **overrides)
             else:
                 report = run_loaded(asset, backend, device=config['device'], host=host, samples=config['samples'],
                                     seed=config['seed'], visual=config['visual'], disposable=config['disposable'],
                                     defer_surrogate=config.get('defer_surrogate', False),
-                                    ovphysx_smoke=config.get('ovphysx_smoke', False),
+                                    ovphysx_smoke=config.get('ovphysx_smoke', False), **overrides,
                                     **({'_progress': note} if note is not None else {}))
             report['source'] = path
         except HostCallUncertain as exc:
