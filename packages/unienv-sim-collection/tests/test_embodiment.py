@@ -109,26 +109,46 @@ def test_gripper_axes_follow_reexported_tcp(part):
     np.testing.assert_allclose(grip.open_axis, (0., 0., 1.), atol=1e-7)
 
 
-@pytest.mark.parametrize("name", [name for name, eef in EEFS.items() if eef.gripper])
-def test_published_fr3_gripper_axes_match_tcp_defaults(name, monkeypatch):
+def _published_rig(monkeypatch, assembly, *, nc=False):
     pytest.importorskip("unienv_sim_assets")
-    from unienv_sim_assets.errors import PackageNotFound
+    from unienv_sim_assets.errors import GatedAccessRequired, PackageNotFound
+    from unienv_sim_assets.licenses import LicensePolicyError
 
     monkeypatch.setenv("HF_HUB_OFFLINE", "1")
-    root = Path(__file__).resolve().parents[3] / "library/robots/assembled" / f"fr3__{name}"
+    root = Path(__file__).resolve().parents[3] / "library/robots/assembled" / assembly
     spec = tomllib.loads((root / "package.toml").read_text())
     digest = json.loads((root / "package.lock.json").read_text())["digest"]
-    ref = f"hf://UniEnvOrg/unienv-sim-assets/{spec['id']}@{spec['version']}#{digest}"
+    repo = "unienv-sim-assets-nc" if nc else "unienv-sim-assets"
+    ref = f"hf://UniEnvOrg/{repo}/{spec['id']}@{spec['version']}#{digest}"
+    try:
+        return Embodiment.from_assembled(ref)
+    except PackageNotFound as exc:
+        pytest.skip(f"Stage {assembly} and its parts for offline testing: {exc}")
+    except (GatedAccessRequired, LicensePolicyError) as exc:
+        if not nc:
+            raise
+        pytest.skip(f"NC assembly unavailable: {exc}")
+
+
+@pytest.mark.parametrize("name", [name for name, eef in EEFS.items() if eef.gripper])
+def test_published_fr3_gripper_axes_match_tcp_defaults(name, monkeypatch):
     # Make falling back to the registry observable even when its axes agree.
     default = EEFS[name].gripper
     other = replace(default, approach_axis=(1., 0., 0.), open_axis=(0., 0., -1.))
     monkeypatch.setitem(EEFS, name, replace(EEFS[name], gripper=other))
-    try:
-        grip = Embodiment.from_assembled(ref).eefs["arm"].gripper
-    except PackageNotFound as exc:
-        pytest.skip(f"Stage the public FR3 assembly and parts for offline testing: {exc}")
+    grip = _published_rig(monkeypatch, f"fr3__{name}").eefs["arm"].gripper
     np.testing.assert_allclose(grip.approach_axis, default.approach_axis, atol=1e-7)
     np.testing.assert_allclose(grip.open_axis, default.open_axis, atol=1e-7)
+
+
+def test_published_marvin_franka_hand_tcp_axes(monkeypatch):
+    rig = _published_rig(monkeypatch, "marvin_ccs_696_dual__franka_hand", nc=True)
+    # Marvin 0.2.0 exports both legacy UCMA TCPs rotated 179.798° about hand Z.
+    # The signed opening axis intentionally differs from the registry's +Y.
+    for side in ("left", "right"):
+        grip = rig.eefs[side].gripper
+        np.testing.assert_allclose(grip.approach_axis, (0., 0., 1.), rtol=0., atol=1e-9)
+        np.testing.assert_allclose(grip.open_axis, (.00353001606309, -.99999376947389, 0.), rtol=0., atol=1e-9)
 
 
 _GEN3_ADAPTER = "robots/parts/mounts/kinova_gen3_a50_adapter@^0.1"
