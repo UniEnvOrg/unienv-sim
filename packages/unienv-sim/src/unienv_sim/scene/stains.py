@@ -64,7 +64,9 @@ def texture(spec: StainSpec):
         # and reserve most of the contrast for a low-roughness reflection.
         a = .061 + .006 * coarse + .025 * np.exp(-((r - .716) / .022)**2)
         a *= np.clip((.74 - r) * 75, 0, 1)
-        color = (.022, .027, .033)
+        # Black source-over is multiplicative absorption, not a grey tint:
+        # dst' = (1 - alpha) * dst. Only the glossy lobe adds light.
+        color = (0., 0., 0.)
     # Satellite droplets and capillary fringes. Keep a clean border at UV seams.
     for _ in range(19):
         cx, cy = rng.uniform(-.91, .91, 2)
@@ -78,17 +80,25 @@ def texture(spec: StainSpec):
     return pixels
 
 
-def footprint(spec, scale=1):
+def _subcells(spec):
     h, w = spec.shape
-    alpha = texture(spec)[..., 3].reshape(h * scale, 12 // scale, w * scale, 12 // scale)
+    alpha = texture(spec)[..., 3].reshape(h * 2, 6, w * 2, 6)
     return alpha.mean(axis=(1, 3)) > min(6, 6 * spec.strength)
+
+
+def footprint(spec):
+    """A logical cell counts iff at least one of its visual quads has ink."""
+    h, w = spec.shape
+    return _subcells(spec).reshape(h, 2, w, 2).any(axis=(1, 3))
 
 
 class StainGrid:
     """Two triangles per visual sub-cell, with no shared vertices between cells."""
     def __init__(self, spec):
         self.spec = spec
-        active = footprint(spec, scale=2)
+        active = _subcells(spec)
+        self.footprint = footprint(spec)
+        self.weights = np.maximum(self._smooth(self.footprint), 1.e-8)
         h, w = active.shape
         self.active = active
         xy = np.argwhere(active)[:, ::-1]
@@ -102,14 +112,21 @@ class StainGrid:
         rng = np.random.default_rng(spec.seed)
         self.threshold = (.5 + .18 * _noise(rng, (h, w), h, w)).astype(np.float32)
 
-    def _field(self, mask):
+    @staticmethod
+    def _smooth(mask):
         # Bilinear at sub-cell centres = 2x replication and separable [1,2,1].
         # One more pass spreads the transition over a few millimetres.
-        v = np.repeat(np.repeat(mask, 2, axis=0), 2, axis=1).astype(np.float32) / 255
+        v = np.repeat(np.repeat(mask, 2, axis=0), 2, axis=1).astype(np.float32)
         for _ in range(2):
             p = np.pad(v, 1, mode="edge")
             t = p[:-2] + 2 * p[1:-1] + p[2:]
             v = (t[:, :-2] + 2 * t[:, 1:-1] + t[:, 2:]) / 16
+        return v
+
+    def _field(self, mask):
+        # Only ink-bearing neighbours influence the transition. Wiping all
+        # stain_cells must leave no halo, even if every exterior byte is 255.
+        v = self._smooth(mask * self.footprint) / (255 * self.weights)
         return v - self.threshold
 
     def removed(self, mask):

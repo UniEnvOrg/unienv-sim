@@ -10,7 +10,7 @@ from unienv_sim.assets.ir import AssetIR, Box, CollisionGeom, Link, VisualGeom
 from unienv_sim.conformance.scenes import host, initialize
 from unienv_sim.nodes import RecordingNode
 from unienv_sim.recording import Episode, EpisodeRenderer
-from unienv_sim.scene.stains import StainGrid
+from unienv_sim.scene.stains import StainGrid, texture
 from unienv_sim_collection.scenes import StainRecipe, Wiper, sample_stain_recipe, stain, table
 
 
@@ -70,6 +70,16 @@ def test_recipe_and_visual_mask_determinism():
     assert np.all(quads[changed] == quads[changed, :1])
     with pytest.raises(ValueError, match="size"):
         StainRecipe(size=(.405, .22))
+
+
+def test_water_absorbs_without_tint_and_exterior_does_not_bleed():
+    spec = StainRecipe("water_spill", strength=.8).spec("water", Pose())
+    rgba = texture(spec)
+    assert not rgba[..., :3].any()
+    assert 0 < rgba[..., 3].max() < 30
+    grid = StainGrid(spec)
+    assert grid.removed((~grid.footprint).astype(np.uint8) * 255).all()
+    assert not grid.removed(grid.footprint.astype(np.uint8) * 255).any()
 
 
 def test_gl_per_row_coverage_and_segmentation():
