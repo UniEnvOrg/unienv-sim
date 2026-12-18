@@ -1,4 +1,4 @@
-"""Split rendering: mirror canonical link poses into the cloned visual stage."""
+"""Split rendering: mirror canonical link poses and OVRTX cloth vertices."""
 from functools import partial
 
 import torch
@@ -23,10 +23,13 @@ class VisualMirror:
     def reset(self):
         self.configs, self.visuals, self.paths, self.irs, self.fixed_paths = {}, {}, {}, {}, {}
         self.fixture_paths = {}
+        self.cloths = {}
         self.state = self.rows = None
         self.choices = {}
 
     def close_writer(self):
+        for cloth in self.cloths.values():
+            cloth.close()
         if self.writer is not None:
             self.writer.close()
             self.writer = None
@@ -63,8 +66,15 @@ class VisualMirror:
 
         world = self.world
         world.configure_slot_layouts(frozenset())
+        if scene.deformables and world._cameras and "ovrtx" in world._cameras.passes:
+            from unienv_sim.assets import rest_geometry
+            from ._ovrtx_cloth import ClothMirror
+
+            for spec in scene.deformables:
+                rest = rest_geometry(assets[spec.name].ir, spec.representation)
+                self.cloths[spec.name] = ClothMirror(world, spec, rest)
         for i, (name, asset) in enumerate(assets.items()):
-            if name in world._soft_visuals:
+            if name in world._soft_visuals or name in self.cloths:
                 continue
             handle = world._scale_asset(asset, world._scales.get(name, 1.), name)
             self.irs[name] = handle.ir
@@ -84,6 +94,10 @@ class VisualMirror:
         world = self.world
         if not len(rows):
             return
+        if self.cloths:
+            for cloth in self.cloths.values():
+                cloth.write(world, state, rows)
+            world._cameras.invalidate()
         previous_rows = self.rows
         previous_state = self.state
         previous_choices = self.choices

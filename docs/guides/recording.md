@@ -155,6 +155,14 @@ State replay compares per-env spaces with `check_compatible()` before writes, in
 
 `EpisodeRenderer` composes only the selected renderer roles. It takes batched L0 poses, uses canonical FK when necessary, restores camera/light values and builds the same render pipeline as split rendering. The source physics simulator is never constructed or stepped; renderers may still use their own internal dependencies. `outputs={"front": {"rgb": None, "depth": None}}` requests passes beyond RGB. Capabilities and fallback policies still apply, and native physics or fused-only compositor contributions are not replayed. Use a `HostConfig` for Blender's Python environment as for any split renderer.
 
+For rigid or [cloth](../backends/isaac-lab.md#split-ovrtx-cloth) replay on
+`ovphysx.ovrtx` or `isaaclab-newton.ovrtx`, `EpisodeRenderer` defaults to
+`reset_history="discontinuous"`. The first `seek`, jumps, repeated frames and
+returns to `None` clear OVRTX's temporal history. Sequential playback (including
+`None` → `0`) keeps it for denoising. Use `"always"` for independent frames or
+`"never"` to suppress seek resets at the risk of ghosting. This also works on a
+renderer host. Camera and lighting changes may still reset native history.
+
 If the renderer requires an opt-in to rebuild lighting resources, replay checks the recorded lighting when it opens. A static field equal to the built scene needs no update. A differing or randomized field requires enabled runtime control on that renderer; otherwise opening fails before the first seek.
 
 To bake editable animation instead of rendering frames, see [Edit a recording in Blender](blender-recording-export.md).

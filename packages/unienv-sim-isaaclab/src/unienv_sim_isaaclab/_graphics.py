@@ -7,6 +7,15 @@ from ._lighting import DOME_STRATEGY, dome_strategy
 from ._parity import RENDER_RULES
 
 
+def check_split_cloth_shading(backend, options):
+    if options.get("deformable_shading") == "flat":
+        message = (f"{backend}.ovrtx: split cloth requires smooth vertex normals; "
+                   "omit deformable_shading or select 'smooth'")
+        item = RENDER_RULES.decide("output.isaac.deformable_ovrtx_flat", "deformable.surface",
+                                   consumer=f"{backend}.ovrtx", role="render", detail=message)
+        raise UnsupportedError(message, items=(item,))
+
+
 def setup(backend, variants, options):
     shading = options.get("deformable_shading", "flat")
     if shading not in ("flat", "smooth"):

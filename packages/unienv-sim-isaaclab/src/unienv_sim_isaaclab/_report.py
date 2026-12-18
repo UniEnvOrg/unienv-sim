@@ -241,6 +241,9 @@ def render_decisions(world, rows, variants, sample):
         if soft_outputs:
             names, rule = ((world._soft_visuals, "deformable_mirror") if variant == "rtx"
                            else (world._soft_cfgs, f"deformable_{variant}"))
+            split_cloth = variant == "ovrtx" and bool(world._mirror.cloths)
+            if split_cloth:
+                names, rule = world._mirror.cloths, "deformable_mirror"
             deformables = {spec.name: spec for spec in world.scene.deformables}
             for name in names:
                 spec = deformables[name]
@@ -251,6 +254,11 @@ def render_decisions(world, rows, variants, sample):
                                               subject=name, detail=detail)
                     rows.append({**item.to_metadata(), scope: outputs})
 
+                if split_cloth:
+                    record(rule, soft_outputs, "opposite-winding canonical meshes with live vertex normals")
+                    if rgb_outputs:
+                        record("deformable_ovrtx_color", rgb_outputs)
+                    continue
                 if variant == "ovrtx" and spec.representation in {"cloth", "volume"}:
                     detail = ("Curved cloth: 20,915 vs 56,223 depth hits with Warp; "
                               "volume: up to 0.197 m depth difference on shared hits. "

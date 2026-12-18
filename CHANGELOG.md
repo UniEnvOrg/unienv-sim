@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **OVRTX replay:** Render recorded cloth, including MJWarp vertex packets, on both Kit-less Isaac routes. `EpisodeRenderer` clears temporal history on discontinuous seeks by default. Hosted clients and renderers must both use wire version 23.
 - **Robot finishes:** Visual-only patch releases: Kinova Gen3 7-DoF and its A50 adapter `0.1.2`, UR5e `0.3.2`, KUKA iiwa 14 `0.2.2`, UFACTORY xArm7 `0.1.2` and Unitree R1-A7-D `0.1.2` update shell, joint and metal finishes. The R1 + Dex3 assembly `0.1.2` pins the new body and keeps the existing hands. Collision geometry, dynamics and frames are unchanged. Procgen stations pin the new arm versions.
 - **Robot catalogue:** Shorter names and descriptions for 11 arm, mount, camera and assembly packages. The robot guides now cover control cycles, tooling, collider changes and camera datums. Patch releases update the package pins without changing geometry or physics.
 - **Asset packages:** Objects and fixtures can reference a published design by exact version and digest. Aliases reuse its model and stills, optionally resize it uniformly, and can specify a listing mass for movable objects.

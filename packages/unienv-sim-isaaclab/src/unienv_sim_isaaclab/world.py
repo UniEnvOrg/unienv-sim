@@ -292,6 +292,10 @@ class IsaacWorld(SimWorld, Renderer):
                 raise optix_unavailable("Newton OptiX cannot share a model with Gaussian splats")
             require_optix(self.device)
         ovrtx_outputs = {key for outputs in routes.values() for key, variant in outputs if variant == "ovrtx"}
+        if ovrtx_outputs and "physics" not in roles and scene.deformables:
+            from ._graphics import check_split_cloth_shading
+
+            check_split_cloth_shading(self.backend_name, self.render_options)
         if "rgb" in ovrtx_outputs:
             from ._ovrtx import require_rgb
 
@@ -596,6 +600,10 @@ class IsaacWorld(SimWorld, Renderer):
         cfgs = [replace(e.cfg, prim_path=e.cfg.prim_path.split('/Asset/', 1)[0])
                 if e.ir.scene_base and self.uses_newton else e.cfg for e in self._entries.values()]
         cfgs += list(self._mirror.configs.values()) + list(self._splats.values())
+        if "physics" not in self.roles and not cfgs and self._mirror.cloths:
+            from ._ovrtx_cloth import clone_anchor
+
+            cfgs.append(clone_anchor(self))
         if self.uses_newton:
             from ._cable import author_cable_attachments
 
@@ -720,6 +728,8 @@ class IsaacWorld(SimWorld, Renderer):
 
             capture = self._cameras.passes["ovrtx"]
             capture.ovrtx_renderer = tune_products(self._sim, capture.configs, self.backend_name)
+            for cloth in self._mirror.cloths.values():
+                cloth.bind(capture.ovrtx_renderer)
             if self._native_visual_plans:
                 from unienv_sim.assets._native_visual import read_attachment
 
@@ -1107,6 +1117,11 @@ class IsaacWorld(SimWorld, Renderer):
             if schedule.tick == schedule.ticks and schedule.events:
                 schedule.apply(self, schedule.tick)
         return self._dt
+
+    def reset_render_history(self):
+        if self._cameras and "ovrtx" in self._cameras.passes:
+            self._cameras.passes["ovrtx"].ovrtx_renderer.reset()
+            self._cameras.reset()
 
     def sync(self, state, mask=None):
         if "physics" not in self.roles:

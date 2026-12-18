@@ -76,6 +76,8 @@ RENDER_RULES = ParityRules("output", (
     ParityRule("output.isaac.deformable_warp_smooth", "deformable.shading", "refused", "Warp soft hits expose only face normals; capsules use native analytic normals"),
     ParityRule("output.isaac.deformable_rtx_smooth_unavailable", "deformable.shading", "refused", "require the RTX per-prim refinement override"),
     ParityRule("output.isaac.deformable_rtx_smooth", "deformable.shading", "mapped", "use native RTX smooth normals at zero subdivision refinement"),
+    ParityRule("output.isaac.deformable_ovrtx_flat", "deformable.shading", "refused",
+               "split OVRTX cloth uses area-weighted vertex normals"),
     ParityRule("output.isaac.deformable_ovrtx_color", "deformable.color", "mapped", "bind the authored RGB colour as a USD Preview Surface"),
     ParityRule("output.isaac.deformable_ovrtx", "deformable.surface", "approximated",
                "draw updated USD meshes with incomplete coverage on curved surfaces"),

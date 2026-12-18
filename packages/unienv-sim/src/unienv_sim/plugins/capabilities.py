@@ -206,6 +206,8 @@ class RenderCapabilities:
     deformable_outputs: Mapping[str, FrozenSet[str]] = field(default_factory=dict, kw_only=True)
     #: False when surface updates must come from the renderer's own physics world.
     split_deformable_surfaces: bool = field(default=True, kw_only=True)
+    #: Restrict split mirrors without narrowing fused surface rendering.
+    split_deformable_kinds: Optional[FrozenSet[str]] = field(default=None, kw_only=True)
     particle_surfaces: bool = False
     #: Can draw debug primitives into a separate pass that never reaches "rgb".
     debug_draw_separate_pass: bool = False
@@ -251,6 +253,7 @@ class RenderCapabilities:
 
     def draws_deformable(self, representation: str, output: str, *, split: bool = False) -> bool:
         return (self.deformable_surfaces and (not split or self.split_deformable_surfaces)
+                and (not split or self.split_deformable_kinds is None or representation in self.split_deformable_kinds)
                 and output in (self.deformable_outputs.get(representation, frozenset())
                                if self.deformable_outputs else self.outputs))
 

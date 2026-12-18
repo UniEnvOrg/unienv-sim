@@ -173,6 +173,10 @@ def test_deformable_render_capabilities_are_per_representation_and_route():
     assert not renderer.draws_deformable("cloth", "seg_visual")
     assert not renderer.draws_deformable("rod", "rgb", split=True)
     assert not renderer.draws_deformable("volume", "rgb")
+    split = replace(renderer, split_deformable_surfaces=True, split_deformable_kinds=frozenset({"cloth"}))
+    assert split.draws_deformable("cloth", "normals", split=True)
+    assert split.draws_deformable("rod", "rgb")
+    assert not split.draws_deformable("rod", "rgb", split=True)
 
 
 def test_contact_thickness_is_cloth_only_and_does_not_resample():

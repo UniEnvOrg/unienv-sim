@@ -152,6 +152,8 @@ def render_cell(caps, key, consumer, graphics_evidence):
         if not caps.deformable_surfaces:
             return "—"
         suffix = " (fused only)" if not caps.split_deformable_surfaces else ""
+        if caps.split_deformable_surfaces and caps.split_deformable_kinds is not None:
+            suffix = f" (split: {cell(caps.split_deformable_kinds)} only)"
         return ("; ".join(f"{kind}: {cell(outputs)}" for kind, outputs in sorted(caps.deformable_outputs.items()))
                 if caps.deformable_outputs else "All declared outputs") + suffix
     if key != "graphics":

@@ -1,5 +1,6 @@
-"""Control-rate rigid playback from MJWarp on a Kit-less Isaac renderer."""
+"""Control-rate rigid and cloth playback from MJWarp on a Kit-less Isaac renderer."""
 
+from contextlib import ExitStack
 import os
 from pathlib import Path
 import subprocess
@@ -7,6 +8,39 @@ import sys
 
 import numpy as np
 import pytest
+
+
+@pytest.mark.parametrize("backend", ["isaaclab-newton", "ovphysx"])
+def test_split_ovrtx_accepts_only_cloth(backend):
+    from unienv_sim import CameraSpec, DeformableSpec, Intrinsics, SceneSpec, UnsupportedError, VolumeGrid
+    from unienv_sim.plugins import get_backend
+    from unienv_sim.world._routes import plan_routes
+    from unienv_sim_isaaclab._graphics import check_split_cloth_shading
+
+    caps = get_backend(backend).render.capabilities
+    variant = caps.for_variant("ovrtx")
+    assert variant.draws_deformable("cloth", "seg_link", split=True)
+    assert variant.draws_deformable("volume", "depth")
+    assert not variant.draws_deformable("rod", "depth", split=True)
+    camera = CameraSpec("cam", (64, 60), Intrinsics(60, 60, 32, 30), outputs={"depth": backend + ".ovrtx"})
+    soft = DeformableSpec("soft", "volume", VolumeGrid((.3, .2, .5), (4, 3, 4)))
+    scene = SceneSpec(.01, deformables=[soft], cameras=[camera])
+    with pytest.raises(UnsupportedError, match="volume surface") as exc:
+        plan_routes(scene, {backend: caps}, backend, 1)
+    assert exc.value.items[0].rule_id == "output.deformables.unsupported"
+    with pytest.raises(UnsupportedError, match="smooth vertex normals") as exc:
+        check_split_cloth_shading(backend, {"deformable_shading": "flat"})
+    assert exc.value.items[0].rule_id == "output.isaac.deformable_ovrtx_flat"
+
+
+def test_split_ovrtx_vertex_normals_are_area_weighted():
+    torch = pytest.importorskip("torch")
+    from unienv_sim_isaaclab._ovrtx_cloth import _vertex_normals
+
+    points = torch.tensor([[[0., 0., 0.], [1., 0., 0.], [0., 3., 0.], [0., 0., 4.]]])
+    triangles = torch.tensor([[0, 1, 2], [1, 0, 3]]).T
+    expected = torch.tensor([[[0., .8, .6], [0., .8, .6], [0., 0., 1.], [0., 1., 0.]]])
+    torch.testing.assert_close(_vertex_normals(points, triangles), expected)
 
 
 def _record(directory):
@@ -32,32 +66,73 @@ def _record(directory):
     return recorder.episodes[0]
 
 
+def _record_cloth(directory):
+    from unienv_sim import CameraSpec, ClothGrid, DeformableSpec, Intrinsics, Pose, SceneSpec, make_env, make_world
+    from unienv_sim.conformance.scenes import host
+    from unienv_sim.nodes import RecordingNode
+
+    camera = CameraSpec("cam", (640, 480), Intrinsics(600, 600, 319.5, 239.5),
+                        pose=Pose((0., 0., 1.3), (0., 1., 0., 0.)), outputs={})
+    sheet = DeformableSpec("soft", "cloth", ClothGrid((.56, .56), (49, 49)),
+                           pose=Pose((0., 0., .4)), color=(.1, .7, .27, 1.))
+    # The large grid exceeds the 3080's shared-memory budget for Newton's Cholesky tiles.
+    world = make_world(SceneSpec(.001, cameras=[camera], deformables=[sheet]), physics="mjwarp",
+                       seed=1, render=False, options={"option": {"solver": "cg"}})
+    recorder = RecordingNode(world, directory=directory, level="L0", include_render=False)
+    env = make_env(world, [recorder])
+    try:
+        env.reset()
+        rest = host(world.state()["soft"]["vertex_pos"]).copy()
+        triangles = world.host_model.flex_elem.reshape(-1, 3)
+        np.testing.assert_array_equal(triangles, world.rest_geometry("soft").faces)
+        np.save(directory / "triangles.npy", triangles)
+        x, y = rest[0, :, :2].T
+        for i in range(12):
+            # Translate past the rest bounds; frame 3 shows the back face.
+            a = i * np.pi / 6
+            points = rest.copy()
+            points[..., 0] += .105 * np.sin(a)
+            points[..., 2] += .055 * np.sin(x*23 + a) * np.cos(y*13 - a) + .035 * np.cos(a)
+            if i == 3:
+                points[..., 0] *= -1
+            world.write_state({"soft": {"vertex_pos": points, "vertex_vel": np.zeros_like(points)}})
+            env.step(None)
+    finally:
+        env.close()
+    return recorder.episodes[0]
+
+
+def _source(isaac_backend, tmp_path, kind):
+    from importlib.util import find_spec
+
+    torch = pytest.importorskip("torch")
+    runtime = "ovphysx" if isaac_backend == "ovphysx" else "newton"
+    required = (runtime, "isaaclab", "isaaclab_ov", "ovrtx", "ovstage")
+    if not torch.cuda.is_available() or any(find_spec(k) is None for k in required):
+        pytest.skip("requires OVRTX and CUDA")
+    if python := os.getenv("UNIENV_TEST_MJWARP_PYTHON"):
+        subprocess.run([python, __file__, str(tmp_path), kind], check=True)
+        return tmp_path / "episode"
+    pytest.importorskip("unienv_sim_mjwarp")
+    pytest.importorskip("mujoco_warp", minversion="4.1")
+    return (_record_cloth if kind == "cloth" else _record)(tmp_path)
+
+
 @pytest.mark.gpu
 @pytest.mark.ovrtx
 def test_mjwarp_rigid_playback(tmp_path, isaac_backend):
     """Set UNIENV_TEST_MJWARP_PYTHON when Isaac pins an older MuJoCo Warp."""
-    from importlib.util import find_spec
     from unienv_sim.conformance.scenes import host
     from unienv_sim.recording import Episode, EpisodeRenderer
     from unienv_sim.state.kinematics import body_poses_from_joints
 
-    torch = pytest.importorskip("torch")
-    runtime = "ovphysx" if isaac_backend == "ovphysx" else "newton"
-    if not torch.cuda.is_available() or any(find_spec(k) is None for k in (runtime, "ovrtx", "ovstage")):
-        pytest.skip("requires OVRTX and CUDA")
-    if python := os.getenv("UNIENV_TEST_MJWARP_PYTHON"):
-        subprocess.run([python, __file__, str(tmp_path)], check=True)
-        source = tmp_path / "episode"
-    else:
-        pytest.importorskip("unienv_sim_mjwarp")
-        pytest.importorskip("mujoco_warp", minversion="4.1")
-        source = _record(tmp_path)
-
+    source = _source(isaac_backend, tmp_path, "rigid")
     outputs = {"cam": {"rgb": None, "depth": None, "seg_link": None}}
     with Episode(source) as ep, EpisodeRenderer(ep, f"{isaac_backend}.ovrtx", outputs=outputs, local=True) as replay:
         assert len(ep) == 12
         pipe = replay.world.render_pipeline
         mirror = pipe.renderer_for_route((isaac_backend, "ovrtx"))._mirror
+        assert not mirror.world.native.stage.GetPrimAtPath("/World/envs/env_0/_unienv_clone_anchor")
         labels = pipe.segmentation_labels("cam", "link")
         assert [link.name for link in mirror.irs["arm"].links] == ["world", "base", "upper", "lower"]
         assert [j.name for j in mirror.irs["arm"].joints] == ["__mj_fixed_base", "shoulder", "elbow"]
@@ -91,8 +166,137 @@ def test_mjwarp_rigid_playback(tmp_path, isaac_backend):
         assert box_y[0] < box_y[5] < box_y[11]  # rendered free fall, including after a backward seek
 
 
+def _check_meshes(world, triangles, count):
+    from pxr import UsdGeom
+
+    stage = world.native.stage
+    paths = world._mirror.cloths["soft"].paths
+    assert len(set(paths)) == 2 * count
+    for row in range(count):
+        anchor = stage.GetPrimAtPath(f"/World/envs/env_{row}/_unienv_clone_anchor")
+        assert anchor and not anchor.GetChildren()
+        for side, expected in enumerate((triangles, triangles[:, ::-1])):
+            path = paths[2 * row + side]
+            assert path.startswith(f"/World/unienv_cloth/env_{row}/")
+            mesh = UsdGeom.Mesh.Get(stage, path)
+            assert not mesh.GetDoubleSidedAttr().Get()
+            assert not any("Physics" in api for api in mesh.GetPrim().GetAppliedSchemas())
+            np.testing.assert_array_equal(mesh.GetFaceVertexIndicesAttr().Get(), expected.ravel())
+
+
+def _projection(vertices, triangles):
+    """Independently project triangle centers and the silhouette of the MJWarp mesh."""
+    from PIL import Image, ImageDraw
+
+    xy = (319.5, 239.5) + vertices[:, :2] * (600., -600.) / (1.3 - vertices[:, 2:])
+    centers = np.rint(xy[triangles].mean(axis=1)).astype(int)
+    mask = Image.new("L", (640, 480))
+    draw = ImageDraw.Draw(mask)
+    for triangle in np.rint(xy).astype(int)[triangles]:
+        draw.polygon(triangle.ravel().tolist(), fill=1)
+    return np.asarray(mask, dtype=bool), centers
+
+
+def _seek(replay, index):
+    from unienv_sim.conformance.scenes import host
+
+    return {key: host(value).copy() for key, value in replay.seek(index)["cam"].items()}
+
+
+def _mae(a, b):
+    return np.abs(a.astype(float) - b).mean()
+
+
+@pytest.mark.gpu
+@pytest.mark.ovrtx
+@pytest.mark.parametrize("count", [1, 4])
+def test_mjwarp_cloth_playback(tmp_path, isaac_backend, count, monkeypatch):
+    from unienv_sim.recording import Episode, EpisodeRenderer
+
+    source = _source(isaac_backend, tmp_path, "cloth")
+    from unienv_sim_isaaclab import _ovrtx_cloth
+
+    triangles = np.load(tmp_path / "triangles.npy")
+    outputs = {"cam": dict.fromkeys(("rgb", "depth", "seg_link"))}
+    with ExitStack() as stack:
+        episodes = [stack.enter_context(Episode(source)) for _ in range(count)]
+
+        def packet(ep, i):
+            if i is None:
+                return ep.initial
+            # Offset each row in time: shared geometry and stale clone bounds
+            # would otherwise produce convincing but incorrect tiles.
+            frame = ep.frame((i - 2 * episodes.index(ep)) % len(ep))["state"]
+            if i == 5:  # move the cloth out of sight to reveal any anchor geometry
+                points = frame["physics"]["soft"]["vertex_pos"].copy()
+                points[:, 0] += 1.5
+                return {**frame, "physics": {"soft": {"vertex_pos": points}}}
+            if i == 6:
+                return {**frame, "physics": {"soft": {}}}
+            return frame
+
+        def renderer(**kwargs):
+            return EpisodeRenderer(episodes[0], isaac_backend + ".ovrtx", outputs=outputs, local=True,
+                                   batch=episodes if count > 1 else None, frame_packet=packet, **kwargs)
+
+        with renderer() as replay:
+            pipe = replay.world.render_pipeline
+            labels = pipe.segmentation_labels("cam", "link")
+            assert labels == {0: "background", 1: "soft/surface"}
+            world = pipe.renderer_for_route((isaac_backend, "ovrtx"))
+            _check_meshes(world, triangles, count)
+            first = None
+            for i in (0, 8, 3, 11, 0):
+                im = _seek(replay, i)
+                for row, ep in enumerate(episodes):
+                    points = packet(ep, i)["physics"]["soft"]["vertex_pos"]
+                    expected, centers = _projection(points, triangles)
+                    mask = im["seg_link"][row] == 1
+                    assert mask[centers[:, 1], centers[:, 0]].mean() >= .99, (i, row)
+                    assert mask[expected].mean() >= .99, (i, row)
+                    assert expected[mask].mean() >= .99, (i, row)
+                    np.testing.assert_array_equal(np.isfinite(im["depth"][row]), mask)
+                if i == 8:
+                    jump = im
+                if i == 0:
+                    if first is None:
+                        first = im
+                    else:
+                        np.testing.assert_array_equal(im["seg_link"], first["seg_link"])
+                        np.testing.assert_allclose(im["depth"], first["depth"], atol=1e-6)
+                        assert _mae(im["rgb"], first["rgb"]) < .5
+
+            if count == 1:
+                # Same points/winding, but deliberately incorrect normals.
+                def tilt(points, triangles):
+                    return points.new_tensor((.92, 0., .39)).expand_as(points)
+
+                with monkeypatch.context() as patch:
+                    patch.setattr(_ovrtx_cloth, "_vertex_normals", tilt)
+                    tilted = _seek(replay, 0)
+                np.testing.assert_array_equal(tilted["depth"], first["depth"])
+                inside = first["seg_link"] == 1
+                assert _mae(tilted["rgb"][inside], first["rgb"][inside]) > 5
+            empty = _seek(replay, 5)
+            assert not empty["seg_link"].any() and np.isinf(empty["depth"]).all()
+            assert np.ptp(empty["rgb"]) == 0
+            with pytest.raises(ValueError, match="soft.*vertex_pos"):
+                replay.seek(6)
+
+        if count == 1:
+            with renderer() as replay:
+                fresh = _seek(replay, 8)
+            with renderer(reset_history="never") as replay:
+                replay.seek(0)
+                stale = _seek(replay, 8)
+            outside = fresh["seg_link"] == 0
+            assert _mae(jump["rgb"][outside], fresh["rgb"][outside]) < .02
+            assert _mae(stale["rgb"][outside], fresh["rgb"][outside]) > .02
+
+
 if __name__ == "__main__":
     from unienv_sim.recording import export_episode
 
     directory = Path(sys.argv[1])
-    export_episode(_record(directory), directory / "episode")
+    record = _record_cloth if sys.argv[2] == "cloth" else _record
+    export_episode(record(directory), directory / "episode")

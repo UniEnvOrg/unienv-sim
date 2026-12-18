@@ -881,10 +881,9 @@ dynamics across solvers.
   capsules carry RGB colour and segmentation through their authored label prims.
   Cloth and volume hits have a
   single synthetic triangle ID, so they cannot expose per-object segmentation.
-  Split Newton deformable rendering remains refused for both variants: this adapter
-  has no independent split mirror for canonical vertex packets. This is not an
-  NVIDIA renderer limitation.
-  On Isaac Lab 3.0.0 with OVRTX 0.5.1, sharply curved cloth can lose triangles in
+  Split Newton Warp rendering does not support deformables. Split OVRTX supports
+  [cloth only](#split-ovrtx-cloth).
+  On Isaac Lab 3.0.0 with fused OVRTX 0.5.1, sharply curved cloth can lose triangles in
   RGB, depth and IDs even with USD `doubleSided` set. The same
   probe saw 20,915 OVRTX hits and 56,223 Warp hits. The closed volume sometimes
   returned a deeper face. This is independent of flat versus smooth shading;
@@ -892,7 +891,7 @@ dynamics across solvers.
   build report marks cloth and volume visibility approximated for RGB, depth,
   IDs and derived normals.
 
-  Kit RTX and OVRTX default to native smooth shading on cloth and volume. The render
+  Kit RTX and fused OVRTX default to native smooth shading on cloth and volume. The render
   mesh uses the USD Catmull–Clark scheme with an explicit refinement level of
   zero: RTX interpolates shading normals, but does not subdivide the triangles.
   No adapter-computed normals are uploaded. To see the individual facets, set
@@ -902,6 +901,22 @@ dynamics across solvers.
   the default explicitly.
   Newton Warp accepts `"flat"` and refuses `"smooth"`: its soft-triangle ray path
   has no live vertex-normal input. Rod capsules retain their analytic normals.
+
+### Split OVRTX cloth
+
+`ovphysx.ovrtx` and `isaaclab-newton.ovrtx` can render canonical cloth packets
+without stepping a solver, including [recorded MJWarp episodes](../guides/recording.md).
+Each cloth has two single-sided meshes of opposite winding per environment,
+sharing the entity colour and segmentation ID. Each update uploads world-space
+vertices and area-weighted vertex normals synchronously. The meshes are outside
+Lab's cloned scene to keep different deformations from sharing a clipping bound.
+A cloth-only mirror uses an empty `_unienv_clone_anchor` for Lab's camera clone
+transforms. It has no geometry or label.
+
+Every frame must supply `vertex_pos` in canonical order. This route refuses
+`deformable_shading="flat"` (`output.isaac.deformable_ovrtx_flat`); leave it
+unset or use `"smooth"`. Split volume and rod surfaces still raise
+`output.deformables.unsupported`.
 
 ### Upstream checks at Isaac Lab 3.0.0
 
