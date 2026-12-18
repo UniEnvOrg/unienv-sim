@@ -2649,6 +2649,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#split-ovrtx-cloth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Split OVRTX cloth
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#upstream-checks-at-isaac-lab-300" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11421,6 +11432,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#split-ovrtx-cloth" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Split OVRTX cloth
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#upstream-checks-at-isaac-lab-300" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -12841,10 +12863,9 @@ dynamics across solvers.</p>
   capsules carry RGB colour and segmentation through their authored label prims.
   Cloth and volume hits have a
   single synthetic triangle ID, so they cannot expose per-object segmentation.
-  Split Newton deformable rendering remains refused for both variants: this adapter
-  has no independent split mirror for canonical vertex packets. This is not an
-  NVIDIA renderer limitation.
-  On Isaac Lab 3.0.0 with OVRTX 0.5.1, sharply curved cloth can lose triangles in
+  Split Newton Warp rendering does not support deformables. Split OVRTX supports
+  <a href="#split-ovrtx-cloth">cloth only</a>.
+  On Isaac Lab 3.0.0 with fused OVRTX 0.5.1, sharply curved cloth can lose triangles in
   RGB, depth and IDs even with USD <code>doubleSided</code> set. The same
   probe saw 20,915 OVRTX hits and 56,223 Warp hits. The closed volume sometimes
   returned a deeper face. This is independent of flat versus smooth shading;
@@ -12852,7 +12873,7 @@ dynamics across solvers.</p>
   build report marks cloth and volume visibility approximated for RGB, depth,
   IDs and derived normals.</li>
 </ul>
-<p>Kit RTX and OVRTX default to native smooth shading on cloth and volume. The render
+<p>Kit RTX and fused OVRTX default to native smooth shading on cloth and volume. The render
   mesh uses the USD Catmull–Clark scheme with an explicit refinement level of
   zero: RTX interpolates shading normals, but does not subdivide the triangles.
   No adapter-computed normals are uploaded. To see the individual facets, set
@@ -12862,6 +12883,19 @@ dynamics across solvers.</p>
   the default explicitly.
   Newton Warp accepts <code>"flat"</code> and refuses <code>"smooth"</code>: its soft-triangle ray path
   has no live vertex-normal input. Rod capsules retain their analytic normals.</p>
+<h3 id="split-ovrtx-cloth">Split OVRTX cloth<a class="headerlink" href="#split-ovrtx-cloth" title="Permanent link">&para;</a></h3>
+<p><code>ovphysx.ovrtx</code> and <code>isaaclab-newton.ovrtx</code> can render canonical cloth packets
+without stepping a solver, including <a href="../../guides/recording/">recorded MJWarp episodes</a>.
+Each cloth has two single-sided meshes of opposite winding per environment,
+sharing the entity colour and segmentation ID. Each update uploads world-space
+vertices and area-weighted vertex normals synchronously. The meshes are outside
+Lab's cloned scene to keep different deformations from sharing a clipping bound.
+A cloth-only mirror uses an empty <code>_unienv_clone_anchor</code> for Lab's camera clone
+transforms. It has no geometry or label.</p>
+<p>Every frame must supply <code>vertex_pos</code> in canonical order. This route refuses
+<code>deformable_shading="flat"</code> (<code>output.isaac.deformable_ovrtx_flat</code>); leave it
+unset or use <code>"smooth"</code>. Split volume and rod surfaces still raise
+<code>output.deformables.unsupported</code>.</p>
 <h3 id="upstream-checks-at-isaac-lab-300">Upstream checks at Isaac Lab 3.0.0<a class="headerlink" href="#upstream-checks-at-isaac-lab-300" title="Permanent link">&para;</a></h3>
 <p>The <a href="https://github.com/isaac-sim/IsaacLab/releases/tag/v3.0.0">3.0.0 release notes</a>
 list VBD, rigid/deformable coupling, Warp cameras and cable examples. The versioned

@@ -11911,7 +11911,8 @@
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n">frame_packet</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">fallback_camera</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n">local</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="p">)</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">reset_history</span><span class="o">=</span><span class="s2">"discontinuous"</span><span class="p">,</span>
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -11926,7 +11927,9 @@ elements are not re-instantiated in the render-only role.</p>
 <p><code>batch</code> optionally supplies aligned episode rows from the same scene.
 <code>frame_packet(source, index)</code> may provide canonical L0 packets from a
 different replay source; the initial packet has <code>index=None</code>. <code>local</code>
-bypasses configured remote hosts for tools that need renderer-native data.</p>
+bypasses configured remote hosts for tools that need renderer-native data.
+<code>reset_history</code> controls temporal render history on <code>seek</code>: reset on
+the first or discontinuous frame (default), <code>"always"</code>, or <code>"never"</code>.</p>
 
 
 
