@@ -10874,6 +10874,31 @@ before choosing a physics backend or renderer.</p>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>Both sheets sag: True
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>Only env 1 reset: True
 </code></pre></div>
+<p>On <code>ClothGrid</code>, <code>visual_material</code> replaces <code>color</code> without changing physics. Use a
+static opaque <code>PBRMaterial</code> and specify <code>uv_tile_m</code> (positive metres per square tile),
+or read both from a fabric package:</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">ClothGrid</span><span class="p">,</span> <span class="n">DeformableSpec</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim_collection.scenes</span><span class="w"> </span><span class="kn">import</span> <span class="n">cloth_visual</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">fabric</span><span class="p">,</span> <span class="n">tile</span> <span class="o">=</span> <span class="n">cloth_visual</span><span class="p">(</span><span class="s2">"material/woven_linen@0.1.0"</span><span class="p">)</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="n">towel</span> <span class="o">=</span> <span class="n">DeformableSpec</span><span class="p">(</span><span class="s2">"towel"</span><span class="p">,</span> <span class="s2">"cloth"</span><span class="p">,</span> <span class="n">ClothGrid</span><span class="p">((</span><span class="mf">.40</span><span class="p">,</span> <span class="mf">.30</span><span class="p">),</span> <span class="p">(</span><span class="mi">30</span><span class="p">,</span> <span class="mi">20</span><span class="p">)),</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>                       <span class="n">visual_material</span><span class="o">=</span><span class="n">fabric</span><span class="p">,</span> <span class="n">uv_tile_m</span><span class="o">=</span><span class="n">tile</span><span class="p">,</span> <span class="n">uv_offset</span><span class="o">=</span><span class="p">(</span><span class="mf">.25</span><span class="p">,</span> <span class="mf">0.</span><span class="p">))</span>
+</code></pre></div>
+<p>UVs start at the minimum local rest X,Y, increase by one per tile and add
+<code>uv_offset</code> in tiles. They repeat outside [0,1] and stay with the vertices as the
+sheet folds. Both sides use the same material. Texture files are referenced by
+path; keep them accessible to the renderer during replay. A missing tile size is
+a <code>ValueError</code>. Other geometry, transparency, imported sampler descriptors and
+unsupported render routes raise <code>output.cloth_material.unsupported</code> rather than
+silently reverting to <code>color</code>.</p>
+<ul>
+<li><code>mujoco.gl</code> (fused or split) uses a native flex texture. The build report
+  records classic shading approximations, including baked occlusion, scalar
+  metallic/roughness and dropped normal maps.</li>
+<li>Split <code>ovphysx.ovrtx</code> and <code>isaaclab-newton.ovrtx</code> use the same USD Preview
+  Surface graph as rigid meshes, including normal and packed ORM maps.
+  Recording a physics-only MJWarp episode needs no renderer.</li>
+</ul>
 <p>For a towel, <code>DeformableMaterial(thickness=.002, contact_thickness=.008)</code>
 uses 2 mm for areal mass and elasticity but asks for 8 mm between contacting
 cloth layers (4 mm to a rigid surface). <code>contact_thickness</code> is optional,
@@ -10891,12 +10916,12 @@ independent. A fixed room mesh can occlude foreground geometry and contributes
 rendered depth; it has no collisions, physics state, or mount frames. Its entity,
 link, visual and class segmentation labels use the reserved <code>_backdrop</code> namespace,
 separate from empty sky (0). An HDRI replaces the visible sky, not illumination.</p>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">backdrop</span> <span class="o">=</span> <span class="n">Alternatives</span><span class="p">(</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>    <span class="n">Alternative</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="n">SplatBackdrop</span><span class="p">(</span><span class="n">SplatSpec</span><span class="p">(</span><span class="s2">"room"</span><span class="p">,</span> <span class="s2">"room.ply"</span><span class="p">)),</span> <span class="s2">"splat"</span><span class="p">),</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>    <span class="n">Alternative</span><span class="p">(</span><span class="mi">50</span><span class="p">,</span> <span class="n">MeshBackdrop</span><span class="p">(</span><span class="s2">"room.usd"</span><span class="p">),</span> <span class="s2">"mesh"</span><span class="p">),</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">Alternative</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">HDRIBackdrop</span><span class="p">(</span><span class="n">Background</span><span class="p">(</span><span class="n">texture</span><span class="o">=</span><span class="s2">"studio.exr"</span><span class="p">,</span> <span class="n">intensity</span><span class="o">=</span><span class="mf">500.</span><span class="p">)),</span> <span class="s2">"sky"</span><span class="p">),</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">overrides</span><span class="o">=</span><span class="p">{</span><span class="s2">"mujoco.gl"</span><span class="p">:</span> <span class="s2">"mesh"</span><span class="p">},</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">backdrop</span> <span class="o">=</span> <span class="n">Alternatives</span><span class="p">(</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a>    <span class="n">Alternative</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="n">SplatBackdrop</span><span class="p">(</span><span class="n">SplatSpec</span><span class="p">(</span><span class="s2">"room"</span><span class="p">,</span> <span class="s2">"room.ply"</span><span class="p">)),</span> <span class="s2">"splat"</span><span class="p">),</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a>    <span class="n">Alternative</span><span class="p">(</span><span class="mi">50</span><span class="p">,</span> <span class="n">MeshBackdrop</span><span class="p">(</span><span class="s2">"room.usd"</span><span class="p">),</span> <span class="s2">"mesh"</span><span class="p">),</span>
+<a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a>    <span class="n">Alternative</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">HDRIBackdrop</span><span class="p">(</span><span class="n">Background</span><span class="p">(</span><span class="n">texture</span><span class="o">=</span><span class="s2">"studio.exr"</span><span class="p">,</span> <span class="n">intensity</span><span class="o">=</span><span class="mf">500.</span><span class="p">)),</span> <span class="s2">"sky"</span><span class="p">),</span>
+<a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a>    <span class="n">overrides</span><span class="o">=</span><span class="p">{</span><span class="s2">"mujoco.gl"</span><span class="p">:</span> <span class="s2">"mesh"</span><span class="p">},</span>
+<a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="p">)</span>
 </code></pre></div>
 <p>MuJoCo GL/Filament, MJWarp and Blender accept mesh backdrops; MJWarp also
 accepts 3DGS PLY backdrops on routes without segmentation. Unsupported kinds,

@@ -10930,6 +10930,8 @@ implementations support the new behavior. Standalone Warp 4.1.0 does not.</p>
 </code></pre></div>
 <h3 id="deformable-display-normals">Deformable display normals<a class="headerlink" href="#deformable-display-normals" title="Permanent link">&para;</a></h3>
 <p>Classic GL uses MuJoCo's native smooth flex skin for cloth and volume.
+<a href="../../concepts/scene-description/#deformables">Textured ClothGrid</a> uses a native
+flex material with repeating metric UVs. Filament refuses this material.
 For cloth with an explicit material <code>thickness</code>, GL builds the draw scene
 with half that thickness on each side, independently of the flex collision
 radius. For example, a 2 mm towel with 8 mm <code>contact_thickness</code> is drawn
