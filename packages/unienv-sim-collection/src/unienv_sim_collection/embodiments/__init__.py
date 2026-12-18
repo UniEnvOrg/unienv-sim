@@ -27,7 +27,8 @@ from ._profiles import ARMS, EEFS, ArmControl, EefControl, GripperProfile, HandP
 
 __all__ = ["ARMS", "EEFS", "ArmControl", "DigitLinks", "EefControl", "Embodiment", "EmbodimentHandle",
            "GripperActionNode", "GripperProfile", "HandLinks", "HandProfile", "assemble", "fr3", "hand_links",
-           "marvin_ccs_696", "marvin_ccs_696_command_latency", "marvin_ccs_696_workstation"]
+           "marvin_ccs_696", "marvin_ccs_696_command_latency", "marvin_ccs_696_workstation",
+           "UR5E_STAND", "XARM7_STAND", "ur5e_workstation", "xarm7_workstation"]
 
 
 def _load(ref):
@@ -423,6 +424,64 @@ def marvin_ccs_696_workstation():
         calibrated_surface_height=.968, calibrated_base_z=1.254573, base_z_range=(.915, 1.315),
         fallback_table=TableRecipe(size=(1.20, .75, .968)),
     )
+
+
+# The mounting plane of each bare arm is its base datum (no Marvin plate).
+UR5E_STAND = dict(column_radius=.076, mount_offset=0., height_range=(.65, 1.02))
+XARM7_STAND = dict(column_radius=.095, mount_offset=0., height_range=(.65, 1.02))
+
+
+def _arm_workstation(setback, *, work, arms, upper, zmax):
+    """Bare arm mounted level with the worktop. Sweep bounds in base coordinates.
+
+    First valid IK solution per 25 mm cell at surface +100 mm, flange within
+    60 degrees of downward and 10 mm of target. Include home and five joint
+    interpolation samples per solution. Bounds use link origins and collision
+    AABBs, symmetrized in Y and padded 50 mm except at floor. Not a path
+    guarantee: no self-collision test and no tool attached.
+    """
+    from math import cos, pi, sin
+    from unienv_sim_procgen import WorkstationSpec, WorkVolume
+    from ..scenes import TableRecipe
+
+    def layer(bounds, z, *, clip=False):
+        xmin, xmax, y = bounds
+        return WorkVolume((xmin, xmax), (-y, y), z, clip_wall=clip)
+
+    return WorkstationSpec(
+        footprint=tuple((.2*cos(i*pi/32), .2*sin(i*pi/32)) for i in range(64)),
+        setback=setback, lateral=0.,
+        swept=(
+            layer((-.250, .250, .250), (("floor", 0.), ("base", 0.))),
+            layer(work, (("surface", -.100), ("base", .090)), clip=True),
+            layer(arms, (("base", -.010), ("base", .350)), clip=True),
+            layer(upper, (("base", .250), ("base", zmax))),
+        ),
+        approach=WorkVolume((-1., -.2), (-.6, .6), (("floor", 0.), ("base", 0.))),
+        surface_kinds=("counter", "desk", "dining_table"), surface_height=(.65, 1.02), min_free=(.95, .55),
+        calibrated_surface_height=.75, calibrated_base_z=.75, base_z_range=(.65, 1.02),
+        fallback_table=TableRecipe(size=(1.20, .75, .75)),
+    )
+
+
+def ur5e_workstation():
+    """UR5e bare arm, 836/836 cells in the flange IK sweep.
+
+    Use ``workstation_stand(world, ws, name="stand", **UR5E_STAND)`` and mount
+    the robot separately at ``ws.base.pose``.
+    """
+    return _arm_workstation(.320, work=(-.135, .919, .543), arms=(-.251, .977, .637),
+                            upper=(-.221, .977, .627), zmax=.709)
+
+
+def xarm7_workstation():
+    """xArm7 bare arm, 749/836 cells (89.6% IK coverage), far corners uncovered.
+
+    Use ``workstation_stand(world, ws, name="stand", **XARM7_STAND)`` and mount
+    the robot separately at ``ws.base.pose``.
+    """
+    return _arm_workstation(.220, work=(-.148, .667, .458), arms=(-.210, .843, .791),
+                            upper=(-.525, .839, .791), zmax=.942)
 
 
 def marvin_ccs_696_command_latency(world: SimWorld, handle: EmbodimentHandle, *, delay_s: float = .011,

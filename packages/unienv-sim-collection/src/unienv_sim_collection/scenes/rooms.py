@@ -1,6 +1,6 @@
 """Build fixed room shells and articulated fixtures from pinned layout packages."""
 from dataclasses import dataclass, field, replace
-from math import cos, sin
+from math import cos, isfinite, sin
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Mapping
 
@@ -168,21 +168,25 @@ def _transform_station(ws, offset):
                    surface=place(ws.surface) if ws.mode == 'table' else ws.surface)
 
 
-def workstation_stand(world, ws: "Workstation", *, name: str):
-    """Install a fixed Marvin pedestal, replacing (not extending) the packaged stand.
+def workstation_stand(world, ws: "Workstation", *, name: str, column_radius=.076, foot_radius=.2,
+                      mount_offset=.015, height_range=(.9, 1.3)):
+    """Install a fixed pedestal. Mount the robot separately at ``ws.base.pose``.
 
-    Mount the dual separately at ``ws.base.pose``. Its mounting plane is
-    15 mm below the robot datum. Only the column length varies with the room.
+    Defaults replace Marvin's packaged stand, ending 15 mm below the robot
+    datum. Bare arms use their own stand kwargs with zero mounting offset.
     """
     from unienv_sim import Asset
     from unienv_sim.assets.ir import AssetIR, CollisionGeom, Cylinder, Link, PBRMaterial, VisualGeom
 
-    height = ws.base.z - ws.floor_z - .015
-    if not .9 - 1e-9 <= height <= 1.3 + 1e-9:
-        raise ValueError('Outside the Marvin column height range')
+    height = ws.base.z - ws.floor_z - mount_offset
     foot = .025
-    pieces = (('foot', Cylinder(.2, foot), Pose((0., 0., foot / 2))),
-              ('column', Cylinder(.076, height - foot), Pose((0., 0., (height + foot) / 2))))
+    if not all(isfinite(r) and r > 0 for r in (foot_radius, column_radius)):
+        raise ValueError('Stand radii must be finite and positive')
+    low, high = height_range
+    if height <= foot or not low - 1e-9 <= height <= high + 1e-9:
+        raise ValueError('Outside the stand column height range')
+    pieces = (('foot', Cylinder(foot_radius, foot), Pose((0., 0., foot / 2))),
+              ('column', Cylinder(column_radius, height - foot), Pose((0., 0., (height + foot) / 2))))
     finish = PBRMaterial(name='stand', base_color=(.24, .25, .27, 1.), metallic=.72, roughness=.44)
     link = Link('base', visuals=tuple(VisualGeom(k, c, p, finish) for k, c, p in pieces),
                 collisions=tuple(CollisionGeom(k, c, p) for k, c, p in pieces))

@@ -22,6 +22,7 @@ from unienv_sim.assets import (
     PBRMaterial,
 )
 from unienv_sim_assets.layout import WALLS, decode_layout, pin_layout
+from unienv_sim_collection.embodiments import UR5E_STAND, XARM7_STAND, ur5e_workstation, xarm7_workstation
 from unienv_sim_collection.scenes import build_room
 from unienv_sim_collection.scenes.shell import shell_boxes, tiled_box
 from unienv_sim_procgen import PROGRAMS, RoomCatalog, room
@@ -1096,15 +1097,10 @@ def test_sole_case_review_does_not_extend_to_other_articulated_props(carton, tmp
     assert reviewed('food_processed_eggcontainer_a01', '0.2.0') is None
 
 
-def test_workstation_round_trip_and_table(catalog, tmp_path, monkeypatch):
+@pytest.fixture
+def station_catalog(catalog, tmp_path, monkeypatch):
     pytest.importorskip('mujoco')
     import importlib
-    from dataclasses import asdict
-
-    from unienv_sim.conformance.scenes import initialize
-    from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
-    from unienv_sim_collection.scenes import workstation_stand
-    from unienv_sim_procgen import WorkstationSpec
 
     (tmp_path / 'package.json').write_text(
         json.dumps({'kind': 'material', 'metadata': {'physical_class': 'ceramic_tile'}})
@@ -1116,10 +1112,55 @@ def test_workstation_round_trip_and_table(catalog, tmp_path, monkeypatch):
     )
     monkeypatch.setattr('unienv_sim_collection.scenes.shell.lighting', lambda *args: None)
     monkeypatch.setattr('unienv_sim_collection.scenes.shell.surface', lambda *args: (PBRMaterial(), 1.0))
+    return catalog
+
+
+@pytest.mark.parametrize('kind', ['kitchen', 'office'])
+@pytest.mark.parametrize(
+    'factory,stand,setback,radius',
+    [(ur5e_workstation, UR5E_STAND, 0.320, 0.076), (xarm7_workstation, XARM7_STAND, 0.220, 0.095)],
+)
+def test_bare_arm_station(station_catalog, kind, factory, stand, setback, radius):
+    from dataclasses import asdict
+
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim_collection.scenes import workstation_stand
+    from unienv_sim_procgen import WorkstationSpec
+
+    spec = factory()
+    assert WorkstationSpec.from_dict(json.loads(canonical(asdict(spec)))) == spec
+    assert spec.setback == setback and spec.base_z_range == spec.surface_height == stand['height_range']
+    assert spec.min_free == (0.95, 0.55) and len(spec.footprint) == 64
+    np.testing.assert_allclose(np.linalg.norm(spec.footprint, axis=1), 0.2)
+    assert [v.clip_wall for v in spec.swept] == [False, True, True, False]
+    assert spec.approach.z[1] == ('base', 0.0)
+    program = replace(PROGRAMS[kind], furniture=(), scatter=(), floors=('interior_tiles',), workstation=spec)
+    data = room(program, station_catalog, 0)
+    (ws,) = decode_layout(data, pinned=True).workstations
+    assert ws.top.z == ws.base.z == 0.75
+    assert len(ws.swept) == 4
+    with closing(make_world(SceneSpec(0.01), physics='mujoco', render=False)) as world:
+        with pytest.raises(ValueError, match='height range'):
+            workstation_stand(world, ws, name='too_short', height_range=(0.9, 1.3))
+        workstation_stand(world, ws, name='pedestal', **stand)
+        initialize(world)
+        foot, column = world.asset_ir('pedestal').links[0].collisions
+        assert foot.geometry.radius == 0.2 and column.geometry.radius == radius
+        assert foot.geometry.length + column.geometry.length == pytest.approx(ws.base.z - ws.floor_z)
+
+
+def test_workstation_round_trip_and_table(station_catalog):
+    from dataclasses import asdict
+
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
+    from unienv_sim_collection.scenes import workstation_stand
+    from unienv_sim_procgen import WorkstationSpec
+
     spec = marvin_ccs_696_workstation()
     assert WorkstationSpec.from_dict(json.loads(canonical(asdict(spec)))) == spec
     program = replace(PROGRAMS['kitchen'], furniture=(), scatter=(), workstation=spec)
-    data = room(program, catalog, 0)
+    data = room(program, station_catalog, 0)
     assert data['version'] == 3
     recipe = decode_layout(data, pinned=True)
     (ws,) = recipe.workstations
