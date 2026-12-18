@@ -14,7 +14,7 @@ kind = "material"
 "**" = "CC0-1.0"
 
 [attribution]
-text = "Procedural grey terry by UniEnv. Original diffuse, OpenGL normal and ORM maps dedicated to the public domain under CC0 1.0. Physical class is an approximation."
+text = "Procedural grey terry by UniEnv. Original diffuse, OpenGL normal and ORM maps dedicated to the public domain under CC0 1.0. 1.2–1.8 mm loop crowns, with subtle cavity shading baked for classic renderers."
 author = "UniEnv"
 generator = "scripts/generate_hand_finishes.py"
 parameters = {finish = "grey_terry", seed = 214, pixels = 1024, color = [151, 153, 156], roughness = 0.9}

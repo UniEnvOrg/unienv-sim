@@ -14,7 +14,7 @@ kind = "material"
 "**" = "CC0-1.0"
 
 [attribution]
-text = "Procedural sage waffle weave by UniEnv. Original diffuse, OpenGL normal and ORM maps dedicated to the public domain under CC0 1.0. 6 mm waffle cells. Visual relief only; no displacement."
+text = "Procedural sage waffle weave by UniEnv. Original diffuse, OpenGL normal and ORM maps dedicated to the public domain under CC0 1.0. 6 mm waffle cells, with subtle cavity shading baked for classic renderers."
 author = "UniEnv"
 generator = "scripts/generate_hand_finishes.py"
 parameters = {finish = "sage_waffle_weave", seed = 651, pixels = 1024, color = [148, 162, 144], roughness = 0.85}

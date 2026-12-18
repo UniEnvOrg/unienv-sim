@@ -24,10 +24,13 @@ FINISHES = {
     'sage_waffle_weave': ('Sage Waffle Weave', 'fabric', 72, 1024, (148, 162, 144), .85, 0, 651),
 }
 
+TERRY_NOTE = '1.2–1.8 mm loop crowns, with subtle cavity shading baked for classic renderers.'
 NOTES = {
+    'white_terry': TERRY_NOTE,
+    'grey_terry': TERRY_NOTE,
     'carbon_fibre_twill': '2.5 mm tows under gloss resin. Physical class laminate is a proxy, not measured CFRP.',
     'brushed_aluminium': 'Grain follows +U. Directional normal and roughness variation approximate brushing.',
-    'sage_waffle_weave': '6 mm waffle cells. Visual relief only; no displacement.',
+    'sage_waffle_weave': '6 mm waffle cells, with subtle cavity shading baked for classic renderers.',
 }
 
 
@@ -35,9 +38,10 @@ def _pile(rng, pixels, tile):
     """Overlap jittered loops of cotton yarn, wrapping their footprints at tile edges."""
     step = tile / pixels
     height = np.zeros((pixels, pixels))
-    # About two loops per square millimetre; lay neighbouring rows in opposite directions.
-    rows, cols = 80, 96
-    grid = np.arange(-20, 21) * step
+    # About one 1.2–1.8 mm loop per square millimetre. Stagger the pile.
+    rows, cols = 60, 72
+    offsets = np.arange(-32, 33)
+    grid = offsets * step
     for row in range(rows):
         # Rasterise a row of randomly tilted, elliptical crowns together.
         def sample(low, high):
@@ -50,13 +54,15 @@ def _pile(rng, pixels, tile):
         angle = sample(-1.1, 1.1) + (-1)**row * .48
         u = dx * np.cos(angle) - dy * np.sin(angle)
         v = dx * np.sin(angle) + dy * np.cos(angle)
-        radius = np.hypot(u / sample(.26, .36), v / sample(.49, .76))
+        radius = np.hypot(u / sample(.32, .48), v / sample(.60, .90))
         yarn = np.exp(-((radius - 1) / .48)**2) * sample(.20, .37)
-        offsets = np.arange(-20, 21)
         iy = (y.astype(int) + offsets[:, None]) % pixels
         ix = (x.astype(int) + offsets) % pixels
         np.maximum.at(height, (iy, ix), yarn)
-    return height
+    # Loose fibres round the sharp overlaps and soften the shading of each crown.
+    freq = np.fft.fftfreq(pixels, d=step)
+    kernel = np.exp(-2 * (np.pi * .085)**2 * (freq**2 + freq[:, None]**2))
+    return np.fft.ifft2(np.fft.fft2(height) * kernel).real
 
 
 def maps(name, tile, pixels, color, roughness, metal, seed):
@@ -72,6 +78,7 @@ def maps(name, tile, pixels, color, roughness, metal, seed):
 
     fine, speckle, clouds = noise(.023), noise(.083), noise(.84)
     ao = np.ones_like(x)
+    recess = None
     if name == 'black_rubber':
         pores = np.maximum(0, speckle - 1.55)
         relief = .006 * fine + .009 * speckle - .023 * pores
@@ -105,22 +112,26 @@ def maps(name, tile, pixels, color, roughness, metal, seed):
         gloss = .016 * strands + .012 * (1 - crown)
     elif name.endswith('_terry'):
         pile = _pile(rng, pixels, tile)
-        loft = (pile - pile.mean()) / pile.std()
-        relief = .52 * pile + .013 * fine
-        variation = 14 * loft + 8 * fine + 4 * clouds
-        gloss = .03 * fine - .024 * loft
-        ao = .92 + .065 * loft
+        recess = np.clip(1 - pile / .28, 0, 1)
+        relief = .5 * pile + .003 * speckle
+        gloss = .014 * speckle + .025 * (recess - .5)
+        ao = 1 - .13 * recess
     elif name == 'sage_waffle_weave':
-        u = x + .048 * noise(.5, 1.6)
-        v = y + .048 * noise(1.6, .5)
-        # A recessed honeycomb grid of raised ribs over twelve yarns per cell.
-        well = (np.sin(np.pi * u / 6)**2 * np.sin(np.pi * v / 6)**2)**.36
+        u = x + .055 * noise(.5, 1.6)
+        v = y + .055 * noise(1.6, .5)
+
+        # A smooth transition from raised rib to recessed cell floor.
+        def hollow(coord):
+            distance = np.abs((coord + 3) % 6 - 3)
+            t = np.clip((distance - .16) / 1.45, 0, 1)
+            return t**2 * (3 - 2 * t)
+
+        recess = hollow(u) * hollow(v)
         warp, weft = np.cos(np.pi * u / .5), np.cos(np.pi * v / .5)
         crest = np.where(warp * weft > 0, warp, weft)**2
-        relief = -.5 * well + .065 * crest + .011 * fine
-        variation = 28 * (.48 - well) + 16 * (crest - .5) + 6 * fine + 3 * clouds
-        gloss = -.04 * crest + .038 * well + .025 * fine
-        ao = 1 - .16 * well
+        relief = -.86 * recess + .033 * crest + .004 * speckle
+        gloss = -.034 * crest + .033 * recess + .014 * speckle
+        ao = 1 - .19 * recess
     else:
         raise ValueError(name)
 
@@ -130,7 +141,15 @@ def maps(name, tile, pixels, color, roughness, metal, seed):
 
     normal = np.stack((slope(1), -slope(0), np.ones_like(x)), axis=-1)
     normal /= np.linalg.norm(normal, axis=-1, keepdims=True)
-    yield 'color', color + variation[..., None]
+    if recess is not None:
+        # Uniform dye with only broad tonal variation. Bake 10% linear-light
+        # cavity shading for GL, which cannot sample the separate AO channel.
+        tone = 1 + .018 * np.tanh(.75 * noise(4) + .32 * noise(1.7))
+        linear = ((np.asarray(color) / 255 + .055) / 1.055)**2.4
+        dye = linear * (tone * (1 - .1 * recess))[..., None]
+        yield 'color', (1.055 * dye**(1 / 2.4) - .055) * 255
+    else:
+        yield 'color', color + variation[..., None]
     yield 'normal', (normal + 1) * 127.5
     yield 'orm', np.stack((ao, roughness + gloss, np.full_like(x, metal)), axis=-1) * 255
 
