@@ -437,6 +437,12 @@ class WorkstationBase:
 
 
 @dataclass(frozen=True)
+class WorkstationMount:
+    name: str
+    pose: Pose
+
+
+@dataclass(frozen=True)
 class ReservedBox:
     pose: Pose
     size: tuple[float, float, float]
@@ -474,6 +480,7 @@ class Workstation:
     surface_compliance: dict | None = None
     surface_support_fraction: float | None = None
     random_table: bool = False
+    mounts: tuple[WorkstationMount, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -491,7 +498,7 @@ def _station(row, fixed, names):
     _fields(row, 'workstation', required=('mode', 'surface', 'top', 'base', 'footprint', 'swept',
                                          'approach', 'spec_sha256'),
             optional=('supports', 'blocked_articulations', 'clip', 'surface_compliance', 'surface_support_fraction',
-                      'random_table'))
+                      'random_table', 'mounts'))
 
     def pose(value):
         xyz = _vec(value, 7, 'workstation pose')
@@ -516,6 +523,16 @@ def _station(row, fixed, names):
     base = _fields(row['base'], 'workstation.base', required=('pose', 'z'))
     if (station_base := WorkstationBase(pose(base['pose']))).z != _positive(base['z'], 'base height'):
         raise ValueError('Workstation base.z and pose disagree')
+    mounts = []
+    if 'mounts' in row:
+        for m in _rows(row['mounts'], 'workstation.mounts'):
+            _fields(m, 'workstation mount', required=('name', 'pose'))
+            mount = WorkstationMount(_string(m['name'], 'mount name'), pose(m['pose']))
+            if mount.pose.position[2] != station_base.z:
+                raise ValueError('Expected workstation mount at base height')
+            mounts.append(mount)
+        if len({m.name for m in mounts}) != len(mounts):
+            raise ValueError('Workstation mount names must be unique')
     surface = row['surface']
     mode = row['mode']
     default = [surface] if mode == 'furniture' else []
@@ -570,7 +587,7 @@ def _station(row, fixed, names):
     return Workstation(mode, surface, top, station_base, points(row['footprint']),
                        tuple(map(volume, _rows(row['swept'], 'swept'))), volume(row['approach']),
                        digest, supports, blocked, clip, surface_compliance=compliance,
-                       surface_support_fraction=fraction, random_table=random_table)
+                       surface_support_fraction=fraction, random_table=random_table, mounts=tuple(mounts))
 
 
 def decode_layout(data, *, pinned=False):

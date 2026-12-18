@@ -4,7 +4,7 @@ from math import cos, isfinite, sin
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Mapping
 
-from unienv_sim.assets.importers.primitives import compose_pose, quat_product
+from unienv_sim.assets.importers.primitives import compose_pose, inverse, quat_product
 from unienv_sim.assets.manifest import read_local_package
 from unienv_sim.scene import ObjectSpec, Pose, RobotSpec
 from unienv_sim.state.kinematics import compose_pose as batched_compose_pose
@@ -164,13 +164,15 @@ def _transform_station(ws, offset):
 
     top = replace(ws.top, z=ws.top.z + offset.position[2], edge=points(ws.top.edge), free=points(ws.top.free))
     return replace(ws, base=place(ws.base), top=top, floor_z=offset.position[2], footprint=points(ws.footprint),
+                   mounts=tuple(map(place, ws.mounts)),
                    approach=place(ws.approach), swept=tuple(map(place, ws.swept)),
                    surface=place(ws.surface) if ws.mode == 'table' else ws.surface)
 
 
 def workstation_stand(world, ws: "Workstation", *, name: str, column_radius=.076, foot_radius=.2,
                       mount_offset=.015, height_range=(.55, 1.3)):
-    """Install a fixed pedestal. Mount the robot separately at ``ws.base.pose``.
+    """Install one fixed stand. Mount each robot separately at ``mount.pose``
+    for ``mount in ws.mounts``, or at ``ws.base.pose`` when there are no mounts.
 
     Defaults replace Marvin's packaged stand, ending 15 mm below the robot
     datum. Bare arms use their own stand kwargs with zero mounting offset.
@@ -185,8 +187,16 @@ def workstation_stand(world, ws: "Workstation", *, name: str, column_radius=.076
     low, high = height_range
     if height <= foot or not low - 1e-9 <= height <= high + 1e-9:
         raise ValueError('Outside the stand column height range')
-    pieces = (('foot', Cylinder(foot_radius, foot), Pose((0., 0., foot / 2))),
-              ('column', Cylinder(column_radius, height - foot), Pose((0., 0., (height + foot) / 2))))
+    # Keep the single stand's origin and geom names. For a pair, express
+    # both columns in the common base frame, including any room offset.
+    sites = [('', (0., 0.))]
+    if ws.mounts:
+        local = inverse(ws.base.pose)
+        sites = [('_' + m.name, compose_pose(local, m.pose).position[:2]) for m in ws.mounts]
+    pieces = []
+    for suffix, xy in sites:
+        pieces.append(('foot' + suffix, Cylinder(foot_radius, foot), Pose((*xy, foot / 2))))
+        pieces.append(('column' + suffix, Cylinder(column_radius, height - foot), Pose((*xy, (height + foot) / 2))))
     finish = PBRMaterial(name='stand', base_color=(.24, .25, .27, 1.), metallic=.72, roughness=.44)
     link = Link('base', visuals=tuple(VisualGeom(k, c, p, finish) for k, c, p in pieces),
                 collisions=tuple(CollisionGeom(k, c, p) for k, c, p in pieces))

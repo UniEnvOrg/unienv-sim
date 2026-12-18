@@ -1115,6 +1115,24 @@ def station_catalog(catalog, tmp_path, monkeypatch):
     return catalog
 
 
+def test_single_station_hash_compatibility():
+    from dataclasses import asdict
+
+    from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
+    from unienv_sim_procgen import WorkstationSpec
+
+    for factory, digest in (
+        (marvin_ccs_696_workstation, '24346fe58fe778e15f6e70780ba39e730236d485a2b26d299716cbc26d47feb4'),
+        (ur5e_workstation, '37512096f8526bc3edbd8be4478900c2882e06aaaa31a23bbabd81ce1219ed9d'),
+        (xarm7_workstation, 'df165cb16c9d4fca6c1dc30ee11cc747391ed27d168bd1b77baa3652710db386'),
+    ):
+        spec = factory(table_probability=0)
+        legacy = asdict(spec)
+        assert legacy.pop('mounts') == ()
+        assert WorkstationSpec.from_dict(legacy) == spec
+        assert spec._digest() == digest
+
+
 @pytest.mark.parametrize('kind', ['kitchen', 'office'])
 @pytest.mark.parametrize(
     'factory,stand,setback,radius',
@@ -1137,6 +1155,7 @@ def test_bare_arm_station(station_catalog, kind, factory, stand, setback, radius
     program = replace(PROGRAMS[kind], furniture=(), scatter=(), floors=('interior_tiles',), workstation=spec)
     data = room(program, station_catalog, 0)
     (ws,) = decode_layout(data, pinned=True).workstations
+    assert not ws.mounts and 'mounts' not in data['workstations'][0]
     assert ws.top.z == ws.base.z == 0.75
     assert len(ws.swept) == 4
     with closing(make_world(SceneSpec(0.01), physics='mujoco', render=False)) as world:
@@ -1147,6 +1166,79 @@ def test_bare_arm_station(station_catalog, kind, factory, stand, setback, radius
         foot, column = world.asset_ir('pedestal').links[0].collisions
         assert foot.geometry.radius == 0.2 and column.geometry.radius == radius
         assert foot.geometry.length + column.geometry.length == pytest.approx(ws.base.z - ws.floor_z)
+
+
+@pytest.mark.parametrize('kind', ['kitchen', 'office'])
+@pytest.mark.parametrize('factory,stand', [(ur5e_workstation, UR5E_STAND), (xarm7_workstation, XARM7_STAND)])
+def test_dual_arm_station(station_catalog, kind, factory, stand):
+    from dataclasses import asdict
+
+    from unienv_sim.assets.importers.primitives import compose_pose, inverse
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim_collection.scenes import workstation_stand
+    from unienv_sim_procgen import WorkstationSpec
+    from unienv_sim_procgen.placement import yaw
+
+    spec = factory(dual=True)
+    assert WorkstationSpec.from_dict(json.loads(canonical(asdict(spec)))) == spec
+    left, right = spec.mounts
+    assert (left.name, right.name) == ('left', 'right')
+    half = left.xy[1]
+    assert half >= 0.2 and left.xy == (0, half) and right.xy == (0, -half)
+    assert left.yaw == -right.yaw <= 0
+    assert len(spec.footprint) >= 64
+    x, y = np.asarray(spec.footprint).T
+    np.testing.assert_allclose(np.hypot(x, abs(y) - half), 0.2)
+    assert spec.swept[0].y == (-half - 0.25, half + 0.25)
+    assert spec.approach.y == (-half - 0.6, half + 0.6)
+    program = replace(PROGRAMS[kind], furniture=(), scatter=(), floors=('interior_tiles',), workstation=spec)
+    data = room(program, station_catalog, 0)
+    assert data['version'] == 3
+    (ws,) = decode_layout(data, pinned=True).workstations
+    assert len(ws.mounts) == 2
+    offset = Pose((1.0, 2.0, 0.5), yaw(0.7))
+    with closing(make_world(SceneSpec(0.01), physics='mujoco', render=False)) as world:
+        (shifted,) = build_room(world, data, offset=offset).workstations
+        assert workstation_stand(world, shifted, name='pedestal', **stand) == 'pedestal'
+        initialize(world)
+        geoms = {g.name: g for g in world.asset_ir('pedestal').links[0].collisions}
+        assert set(geoms) == {'foot_left', 'foot_right', 'column_left', 'column_right'}
+        for local, mount, moved in zip(spec.mounts, ws.mounts, shifted.mounts, strict=True):
+            assert local.name == mount.name == moved.name
+            expected = compose_pose(ws.base.pose, Pose((*local.xy, 0.0), yaw(local.yaw)))
+            restored = compose_pose(inverse(offset), moved.pose)
+            for pose in (mount.pose, restored):
+                np.testing.assert_allclose(pose.position, expected.position, atol=1e-12)
+                np.testing.assert_allclose(pose.quat, expected.quat, atol=1e-12)
+            foot, column = (geoms[f'{part}_{local.name}'] for part in ('foot', 'column'))
+            for geom in (foot, column):
+                np.testing.assert_allclose(geom.origin.position[:2], local.xy, atol=1e-12)
+            assert foot.geometry.length + column.geometry.length == pytest.approx(ws.base.z)
+
+
+def test_mount_validation_and_yaw(station_catalog):
+    from unienv_sim.assets.importers.primitives import compose_pose
+    from unienv_sim_procgen.placement import yaw
+
+    spec = ur5e_workstation(dual=True)
+    left, right = spec.mounts
+    with pytest.raises(ValueError, match='mount'):
+        replace(left, name='')
+    with pytest.raises(ValueError, match='unique'):
+        replace(spec, mounts=(left, left))
+    turned = replace(spec, mounts=(replace(left, yaw=-0.2), replace(right, yaw=0.2)))
+    program = replace(PROGRAMS['kitchen'], furniture=(), scatter=(), workstation=turned)
+    data = room(program, station_catalog, 0)
+    (ws,) = decode_layout(data).workstations
+    assert ws.spec_sha256 != spec._digest()
+    for local, mount in zip(turned.mounts, ws.mounts, strict=True):
+        expected = compose_pose(ws.base.pose, Pose(quat=yaw(local.yaw)))
+        np.testing.assert_allclose(mount.pose.quat, expected.quat, atol=1e-12)
+    row = data['workstations'][0]
+    m = row['mounts'][0]
+    for bad in ([], [m, m], [{**m, 'name': ''}], [{**m, 'pose': [0, 0, 0, 1, 0, 0, 0]}]):
+        with pytest.raises(ValueError):
+            decode_layout({**data, 'workstations': [{**row, 'mounts': bad}]})
 
 
 def test_workstation_round_trip_and_table(station_catalog):
