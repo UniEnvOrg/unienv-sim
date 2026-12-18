@@ -5,6 +5,8 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal, Mapping
 
+from packaging.version import Version
+
 from unienv_sim import Asset, Pose, RobotSpec
 from unienv_sim.assets import Frame, JointLimits
 from unienv_sim.assets.composition import Composition, Mount, PartInterface
@@ -25,7 +27,7 @@ from ._body import BodyTargetNode
 from ._gripper import GripperActionNode
 from ._hand_links import DigitLinks, HandLinks, hand_links
 from ._profiles import (
-    A50_ADAPTERS, A50_EXTRA_EXCLUDES, ARMS, ARM_EEF_SEATS, BODY_GROUPS, EEF_SEATS, EEFS, R1D_ID, R1D_SLOTS,
+    A50_ADAPTERS, ARMS, ARM_EEF_SEATS, BODY_GROUPS, EEF_SEATS, EEFS, R1D_ID, R1D_SLOTS,
     ArmControl, BodyGroup, EefControl, GripperProfile, HandProfile, arm_profiles,
 )
 
@@ -429,7 +431,12 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
             if seat := ARM_EEF_SEATS.get((arm_id, eef), EEF_SEATS.get(eef)):
                 pose = seat.pose
                 drives.update({prefix + j: replace(row) for j, row in seat.overrides.items()})
-                links += seat.exclude + A50_EXTRA_EXCLUDES.get((arm_id, eef), ())
+                links += seat.exclude
+                if (arm_id, eef) == ("kuka_iiwa_14", "dex3_right"):
+                    # The pre-0.2 link7 sphere protrudes 16 mm; retire this when 0.1.x pins are gone.
+                    version = (body.manifest.package or {}).get("version") if body.manifest else None
+                    if not version or Version(version) < Version("0.2.0"):
+                        links += ("thumb_base",)
             # Composition already excludes the IR root against the flange.
             exclude = tuple((flange, prefix + link) for link in dict.fromkeys(links) if link != hand.ir.root)
         if arm and arm.flange_excludes:

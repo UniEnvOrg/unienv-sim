@@ -1,9 +1,9 @@
 id = "robots/parts/arms/kuka_iiwa_14"
-version = "0.1.0"
+version = "0.2.0"
 kind = "arm"
 
 [metadata]
-description = "KUKA LBR iiwa 14 R820 seven-axis arm. Rated payload 14 kg, reach 820 mm. Sunrise FRI send cycle 1-10 ms, client command period is the cycle times the receive multiplier (not latency). Basic flange DIN ISO 9409-1-A50 with seven M6 holes and a 6 mm locating hole."
+description = "KUKA LBR iiwa 14 R820 seven-axis arm. Rated payload 14 kg, reach 820 mm. Sunrise FRI send cycle 1-10 ms, client command period is the cycle times the receive multiplier (not latency). Basic flange DIN ISO 9409-1-A50 with seven M6 holes and a 6 mm locating hole. Replaced the link7 collision sphere (60 mm radius, centre at local Z = 1 mm) with the convex hull of the link_7 visual mesh. Axial overshoot beyond the flange visual: 16 mm before, 0 mm after."
 
 [frame]
 up = "+z"

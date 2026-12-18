@@ -80,12 +80,15 @@ def test_assembly_gripper_targets_use_author_prefix(tmp_path):
 
 @pytest.fixture
 def part(tmp_path):
-    def part(name, role, model, frames):
+    def part(name, role, model, frames, version=None):
+        package = {"id": f"robots/parts/{role}s/{name}"}
+        if version:
+            package["version"] = version
         path = tmp_path / name
         path.mkdir()
         (path / "model.xml").write_text(model)
         (path / "manifest.json").write_text(json.dumps({
-            "package": {"id": f"robots/parts/{role}s/{name}"}, "sources": {"*": "model.xml"},
+            "package": package, "sources": {"*": "model.xml"},
             "interface": {"role": role, "frames": frames},
         }))
         return Asset.load(path)
@@ -197,9 +200,10 @@ def test_ur5e_flange_excludes_unseated_box(part, monkeypatch, pose):
     assert ("g_world", "wrist_2_link") in asset.ir.collision_filter.exclude_pairs
 
 
-def test_dex3_seat_overrides_and_proxy_exclusion_are_side_local(part):
+@pytest.mark.parametrize("version,legacy", [(None, True), ("0.1.0", True), ("0.2.0", False)])
+def test_dex3_seat_overrides_and_proxy_exclusion_are_side_local(part, version, legacy):
     body = part("kuka_iiwa_14", "arm", '<mujoco><worldbody><body name="a"/><body name="b"/></worldbody></mujoco>',
-                {"flange_left": {"link": "a"}, "flange_right": {"link": "b"}})
+                {"flange_left": {"link": "a"}, "flange_right": {"link": "b"}}, version)
     fingers = ""
     for finger, segments in (("thumb", ("base", "middle", "distal")), ("index", ("base", "distal")),
                              ("middle", ("base", "distal"))):
@@ -213,7 +217,8 @@ def test_dex3_seat_overrides_and_proxy_exclusion_are_side_local(part):
     asset = assemble(body, {"left": hand, "right": hand}, eef_poses={"left": Pose()}).asset
     left, right = asset.composition.mounts
     assert not left.exclude and left.pose == Pose()
-    assert right.exclude == (("b", "right_g_housing"), ("b", "right_g_thumb_base"))
+    thumb = (("b", "right_g_thumb_base"),) if legacy else ()
+    assert right.exclude == (("b", "right_g_housing"), *thumb)
     assert set(asset.overrides.actuators) == {"right_g_" + j for j in EEF_SEATS["dex3_right"].overrides}
     # No corresponding recipe for the left hand: keep identity, not a mirrored guess.
     unseated = assemble(body, {"left": part("dex3_left", "eef", model, frames)}).asset

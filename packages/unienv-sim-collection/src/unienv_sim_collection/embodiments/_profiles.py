@@ -178,11 +178,6 @@ EEF_SEATS: Mapping[str, EefSeat] = {
     "wuji2_right": _WUJI_SEAT,  # fr3__wuji2_right
 }
 
-A50_EXTRA_EXCLUDES: Mapping[tuple[str, str], tuple[str, ...]] = {
-    # link7 sphere extends 16 mm past the face; visual clearance ≥10.58 mm throughout thumb_0 travel.
-    ("kuka_iiwa_14", "dex3_right"): ("thumb_base",),
-}
-
 A50_ADAPTERS: Mapping[str, str] = {
     "allegro_right": "allegro_fr3_adapter",
     "aloha_gripper": "aloha_fr3_adapter",
