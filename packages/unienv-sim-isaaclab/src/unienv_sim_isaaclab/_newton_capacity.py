@@ -22,9 +22,10 @@ def _probe(solver, nconmax, njmax):
                 wp.copy(dst, getattr(live, name), count=dst.size)
         mjw.fwd_position(solver.mjw_model, scratch, factorize=False)
         contacts = int(scratch.nacon.numpy()[0])
+        collisions = int(scratch.ncollision.numpy()[0])
         constraints = int(scratch.nefc.numpy()[0])
-        overflow = bool(scratch.overflow.numpy()[0]) or contacts >= nconmax or constraints >= njmax
-        return contacts, constraints, overflow
+        overflow = bool(scratch.overflow.numpy()[0]) or max(contacts, collisions) >= nconmax or constraints >= njmax
+        return contacts, collisions, constraints, overflow
 
 
 def _target(current, peak):
@@ -48,13 +49,14 @@ def size_initial_contacts(world):
     njmax = solver.mjw_data.njmax
     start = perf_counter()
     for factor in (16, 32):
-        contacts, constraints, overflow = _probe(solver, factor * max(nconmax, 1), factor * max(njmax, 1))
+        contacts, collisions, constraints, overflow = _probe(
+            solver, factor * max(nconmax, 1), factor * max(njmax, 1))
         if not overflow:
             break
     probe_time = perf_counter() - start
     del solver  # do not keep the old allocation alive beyond initialize_solver()
 
-    target = _target(nconmax, contacts)
+    target = _target(nconmax, max(contacts, collisions))
     rows = njmax if options.get('njmax') is not None else _target(njmax, constraints)
     rebuild = target > nconmax or rows > njmax
     if overflow:
@@ -76,5 +78,6 @@ def size_initial_contacts(world):
         physics = {**physics, 'newton_contact_capacity_source': 'auto_s0', NEWTON_CAPACITY: target,
                    'solver': {**physics['solver'], 'nconmax': target, 'njmax': cfg.njmax}}
     publish(world, 'physics', {**physics, 'newton_contact_s0_peak': contacts,
+                               'newton_collision_s0_peak': collisions,
                                'newton_constraint_s0_peak': constraints, 'newton_contact_probe_seconds': probe_time,
                                'newton_contact_rebuilt': rebuild, 'newton_contact_rebuild_seconds': rebuild_time})

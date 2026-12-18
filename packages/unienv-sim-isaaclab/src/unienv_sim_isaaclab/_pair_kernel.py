@@ -95,7 +95,8 @@ def compact_solved(nacon: wp.array[int], worldid: wp.array[int], address: wp.arr
 
 
 @wp.kernel
-def reduce_pairs(nacon: wp.array[int], overflow: wp.array[int], nefc: wp.array[int], njmax: int,
+def reduce_pairs(nacon: wp.array[int], ncollision: wp.array[int], overflow: wp.array[int],
+                 nefc: wp.array[int], njmax: int,
                  solver_mask: int, capacity_mask: int, links: wp.array[int], geom: wp.array[wp.vec2i],
                  dist: wp.array[float], frame: wp.array[wp.mat33],
                  force: wp.array[wp.spatial_vector], indices: wp.array[int], width: int,
@@ -110,9 +111,10 @@ def reduce_pairs(nacon: wp.array[int], overflow: wp.array[int], nefc: wp.array[i
         raised = flags & (flags ^ snapshot.previous_flags[row])
     snapshot.previous_flags[row] = flags
     snapshot.solver_bits[row] = snapshot.solver_bits[row] | (raised & solver_mask)
-    # The contact pool is shared; the constraint budget is per world. Check
-    # both directly even when the corresponding overflow bit is still latched.
-    native = int((raised & capacity_mask) != 0 or nacon[0] >= geom.shape[0] or nefc[row] >= njmax)
+    # Candidates and contacts have the same batch-wide limit, constraints
+    # a per-world limit. Check all three even if the bit is still latched.
+    native = int((raised & capacity_mask) != 0 or nacon[0] >= geom.shape[0]
+                 or ncollision[0] >= geom.shape[0] or nefc[row] >= njmax)
     snapshot.size[row] = 0
     snapshot.skipped[row] = 0
     snapshot.native[row] = native

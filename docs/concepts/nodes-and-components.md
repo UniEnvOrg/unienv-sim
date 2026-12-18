@@ -174,10 +174,16 @@ without modifying them. A bit still set at reset cannot be detected again until
 MJWarp clears it and a new rising edge is observed.
 
 All other bits, including unknown ones, signal native overflow on a rising
-edge. In addition, `nacon >= naconmax` (shared contact pool, all rows) and
-`nefc >= njmax` (constraint rows, per world) signal overflow every time the
-limit is reached. Other limits, such as broadphase and CCD, have only the
-edge check. Without `OverflowType`, every nonzero flag signals overflow.
+edge. Without `OverflowType`, every nonzero flag signals overflow. The
+following direct checks also signal overflow **every time** a limit is
+reached, even while the corresponding bit stays set:
+
+| MJWarp limit | Direct check | Affected rows |
+| --- | --- | --- |
+| Broadphase candidates | `ncollision >= naconmax` | All (shared pool) |
+| Narrowphase contacts | `nacon >= naconmax` | All (shared pool) |
+| Constraint rows | `nefc >= njmax` | Per world |
+| Other limits, including CCD | None (flag only) | As flagged |
 
 Check overflow on both tables. An explicit read warns once per world per kind
 of overflow and may synchronize the device. Increase `ContactPairsSpec.capacity`

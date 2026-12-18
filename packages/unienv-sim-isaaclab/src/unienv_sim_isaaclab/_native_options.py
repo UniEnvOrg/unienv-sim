@@ -157,11 +157,13 @@ def _newton_report(world, solver, num_substeps):
             NEWTON_CAPACITY: solver.nconmax,
             "newton_contact_capacity_source": "explicit" if explicit else source,
             "newton_contact_s0_peak": None,
+            "newton_collision_s0_peak": None,
             "newton_constraint_s0_peak": None,
             "newton_contact_probe_seconds": 0.,
             "newton_contact_rebuilt": False,
             "newton_contact_rebuild_seconds": 0.,
             "newton_contact_first_step_peak": None,
+            "newton_collision_first_step_peak": None,
             "newton_constraint_first_step_peak": None}
 
 
@@ -184,27 +186,32 @@ def first_step_peaks(data):
     import torch
     import warp as wp
 
-    count = int(wp.to_torch(data.nacon).item())
+    count, total = torch.cat((wp.to_torch(data.nacon), wp.to_torch(data.ncollision))).tolist()
+    # Only the batch-wide candidate count is exposed. Use MJWarp's ceil
+    # conversion to the per-world capacity knob for the shared pool.
+    collisions = (total + data.nworld - 1) // data.nworld
     constraints = wp.to_torch(data.nefc).max()
     if not count:
-        return 0, int(constraints.item())
+        return 0, collisions, int(constraints.item())
     # The native counter can exceed the buffer on overflow; slice only
     # the stored prefix and never count stale IDs from earlier substeps.
     rows = wp.to_torch(data.contact.worldid)[:count]
     contacts = torch.bincount(rows, minlength=data.nworld).max()
-    return torch.stack((contacts, constraints)).tolist()
+    contacts, constraints = torch.stack((contacts, constraints)).tolist()
+    return contacts, collisions, constraints
 
 
 def publish_newton_peaks(world, data):
     from unienv_sim.world.native_options import effective_native_options
 
-    contacts, constraints = first_step_peaks(data)
+    contacts, collisions, constraints = first_step_peaks(data)
     physics = effective_native_options(world)["physics"]
     publish(world, "physics", {**physics, "newton_contact_first_step_peak": contacts,
+                               "newton_collision_first_step_peak": collisions,
                                "newton_constraint_first_step_peak": constraints})
     advice = []
     factor = 4 if physics["newton_contact_capacity_source"] == "explicit" else 2
-    for knob, peak, capacity in ((NEWTON_CAPACITY, contacts, physics[NEWTON_CAPACITY]),
+    for knob, peak, capacity in ((NEWTON_CAPACITY, max(contacts, collisions), physics[NEWTON_CAPACITY]),
                                  ("solver.njmax", constraints, data.njmax)):
         if factor * peak > capacity:
             suggested = 1 << (4 * peak - 1).bit_length()

@@ -135,7 +135,7 @@ class NewtonPairs(PairReader):
         # Each contact belongs to just one row. Separate blocks avoid serializing
         # every row's ordered insertions in the same divergent warp at small N.
         wp.launch(reduce_pairs, dim=self.n, block_dim=1, device=self.device,
-                  inputs=[d.nacon, d.overflow, d.nefc, d.njmax, self.solver_mask, self.capacity_mask,
+                  inputs=[d.nacon, d.ncollision, d.overflow, d.nefc, d.njmax, self.solver_mask, self.capacity_mask,
                           self.links, c.geom, c.dist, c.frame, force,
                           self.indices, self.width, snapshot, self.history, accumulate, steps, valid])
 

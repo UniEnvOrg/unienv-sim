@@ -1,5 +1,6 @@
 """Small graph-replay checks. Full CPU/adapter matrix: scripts/contact_pairs_parity.py."""
 from dataclasses import replace
+from itertools import product
 
 import numpy as np
 import pytest
@@ -180,7 +181,7 @@ def test_native_flags(isaac_backend, isaac_world, caplog):
     it = int(mjw.OverflowType.ITERATIONS)
     narrow = int(mjw.OverflowType.NARROWPHASE)
 
-    def inject(flags, nacon=0, nefc=(0, 0)):
+    def inject(flags, nacon=0, ncollision=0, nefc=(0, 0)):
         # Synthetic kernel inputs; leave live solver data untouched.
         def ints(values):
             return wp.array(values, dtype=int, device=r.device)
@@ -189,7 +190,7 @@ def test_native_flags(isaac_backend, isaac_world, caplog):
         empty = [wp.zeros(4, dtype=t, device=r.device) for t in
                  (wp.vec2i, float, wp.mat33, wp.spatial_vector)]
         wp.launch(reduce_pairs, dim=2, block_dim=1, device=r.device,
-                  inputs=[ints([nacon]), bits, ints(nefc), 10, r.solver_mask, r.capacity_mask,
+                  inputs=[ints([nacon]), ints([ncollision]), bits, ints(nefc), 10, r.solver_mask, r.capacity_mask,
                           wp.zeros(6, dtype=int, device=r.device), *empty, r.indices, r.width,
                           r.snapshot, r.history, True, r.steps, r.device_valid])
         assert bits.numpy().tolist() == flags
@@ -220,6 +221,8 @@ def test_native_flags(isaac_backend, isaac_world, caplog):
     for _ in range(2):
         inject(flags, nefc=(10, 1))
         assert host(w.contact_pairs().native_overflow).tolist() == [True, False]
+        inject(flags, ncollision=4)
+        assert host(w.contact_pairs().native_overflow).all()
         inject(flags, nacon=4)
         assert host(w.contact_pairs().native_overflow).all()
 
@@ -237,6 +240,7 @@ def test_first_step_capacity(isaac_backend, isaac_world, caplog, adapter):
         return w.build_report()['native_options']['physics']['effective']
 
     assert report()['newton_contact_first_step_peak'] is None
+    assert report()['newton_collision_first_step_peak'] is None
     assert report()['newton_constraint_first_step_peak'] is None
     w.step()
     first = report()
@@ -245,6 +249,8 @@ def test_first_step_capacity(isaac_backend, isaac_world, caplog, adapter):
     assert first['newton_contact_probe_seconds'] == first['newton_contact_rebuild_seconds'] == 0
     assert first['newton_contact_capacity'] == 12
     assert first['newton_contact_first_step_peak'] == 4
+    assert first['newton_collision_s0_peak'] is None
+    assert first['newton_collision_first_step_peak'] == 1
     assert first['newton_constraint_first_step_peak'] == 16
     w.reset()
     w.step()
@@ -284,3 +290,32 @@ def test_s0_rebuild_and_push(isaac_backend, isaac_world, explicit_rows):
     assert not host(r.union.overflow).any()
     sensor = w.native_element('touch')['box']
     assert (host(sensor.data.net_forces_w.torch)[:, 0, 2] > 1.).all()
+
+
+@pytest.mark.parametrize('explicit', [False, True])
+def test_broadphase_capacity(isaac_backend, isaac_world, caplog, explicit):
+    from unienv_sim import Asset
+    from unienv_sim.assets import AssetIR, CollisionGeom, Inertial, Link, Sphere
+
+    # The sphere bounds overlap the box at each vertical edge, but the
+    # surfaces are sqrt(2)*.11 - .12 m apart, beyond the .02 m pair gap.
+    positions = product((-.15, .15), (-.18, .18), (-.03, -.01, .01, .03))
+    dots = tuple(CollisionGeom(f'dot{i}', Sphere(.12), origin=Pose(pos)) for i, pos in enumerate(positions))
+    link = Link('base', Inertial(1., inertia=(.01, .01, .01, 0., 0., 0.)), collisions=dots)
+    frame = ObjectSpec('frame', Asset(AssetIR('frame', 'base', (link,))), fixed=True)
+    scene = replace(contact_scene(), objects=[frame, ObjectSpec('box', asset('box.urdf'))])
+    options = {'newton_contact_capacity': 48} if explicit else {}
+    w = initialize(isaac_world(scene, physics=isaac_backend, render=False, num_envs=2, options=options))
+    w.step()
+    report = w.build_report()['native_options']['physics']['effective']
+    assert report['newton_contact_first_step_peak'] == 0
+    assert report['newton_collision_first_step_peak'] == 16
+    warnings = [m for m in caplog.messages if 'first step used' in m]
+    if explicit:
+        assert report['newton_contact_capacity'] == 48
+        assert len(warnings) == 1 and '16/48 used; consider newton_contact_capacity=64' in warnings[0]
+    else:
+        assert report['newton_contact_s0_peak'] == 0
+        assert report['newton_collision_s0_peak'] == 16
+        assert report['newton_contact_rebuilt'] and report['newton_contact_capacity'] == 64
+        assert not warnings
