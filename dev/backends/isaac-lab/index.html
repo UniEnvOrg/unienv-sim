@@ -11849,10 +11849,11 @@ Setting only low-level <code>solver.use_mujoco_contacts=False</code> retains nat
 and <code>solver.nconmax</code> unset enables <strong>initial-state sizing</strong>. After Lab initializes
 its solver, the adapter runs a position-only pass for world 0 at the authored
 initial state (S0), before any episode-specific state writes. This uses scratch
-MJWarp data for one world and never steps the live simulation. If four times
-its contact count exceeds the allocated per-world budget, the adapter grows
-the budget to the next power of two covering that target. The same rule
-applies independently to constraint rows unless <code>solver.njmax</code> was supplied.
+MJWarp data for one world and never steps the live simulation. Broadphase
+candidates (<code>ncollision</code>) and narrowphase contacts (<code>nacon</code>) are each limited
+by <code>naconmax</code>. If <code>4 × max(ncollision, nacon)</code> exceeds the allocated per-world
+budget, the adapter grows it to the next power of two covering that target.
+The same rule applies to constraint rows unless <code>solver.njmax</code> was supplied.
 The solver is rebuilt at most once, only when a budget grows, before binding
 readers and capturing the CUDA graph. Neither budget shrinks. Setting either
 contact capacity knob skips the probe and rebuild. The <code>"newton"</code> collision
@@ -11864,18 +11865,25 @@ pipeline retains the sizing described above and does not run the S0 probe.</p>
   <code>newton_contact_capacity_source</code> is <code>upstream</code> for Lab's defaults, <code>static</code>
   for an adapter default, <code>auto_s0</code> after S0 growth, or <code>explicit</code> for a user
   contact budget. The nested <code>solver</code> reflects the final Lab configuration.</li>
-<li><code>newton_contact_s0_peak</code> and <code>newton_constraint_s0_peak</code> are the world-0
-  counts, or <code>None</code> when skipped. <code>newton_contact_probe_seconds</code>,
-  <code>newton_contact_rebuilt</code> and <code>newton_contact_rebuild_seconds</code> report the
-  work done at build; skipped work takes zero seconds.</li>
-<li><code>newton_contact_first_step_peak</code> and <code>newton_constraint_first_step_peak</code>
-  are <code>None</code> until the first <code>world.step()</code> after build. A one-time device
-  read then records the maximum stored contacts and constraint rows across
-  worlds at that step's last substep. These are native counts, not distinct
-  geom pairs. The check runs even without contact-pair readback and logs one
-  warning if either peak exceeds a quarter of its budget in explicit mode,
-  or half otherwise. A reset does not repeat it. Outside the verified rigid
-  MJWarp path these peaks stay <code>None</code>.</li>
+<li><code>newton_contact_s0_peak</code>, <code>newton_collision_s0_peak</code> and
+  <code>newton_constraint_s0_peak</code> count contacts, broadphase candidates and
+  constraint rows in world 0, or are <code>None</code> when skipped.
+  <code>newton_contact_probe_seconds</code>, <code>newton_contact_rebuilt</code> and
+  <code>newton_contact_rebuild_seconds</code> report the work done at build; skipped
+  work takes zero seconds.</li>
+<li>At the last substep of the first <code>world.step()</code> after build, a one-time
+  device read records <code>newton_contact_first_step_peak</code> and
+  <code>newton_constraint_first_step_peak</code>: the maximum stored contacts and
+  constraint rows across worlds. <code>newton_collision_first_step_peak</code> records
+  <code>ceil(ncollision / nworld)</code> because MJWarp exposes only a batch total for
+  broadphase candidates. This is shared-pool usage in per-world units, not
+  the busiest world's candidate count. These fields are <code>None</code> before that
+  step and outside the verified rigid MJWarp path.</li>
+<li>The check uses the larger of the contact and candidate counts for the
+  contact budget and the constraint count for <code>solver.njmax</code>. It logs one
+  warning if either exceeds a quarter of its budget in explicit mode, or
+  half otherwise. It runs even without contact-pair readback and does not
+  repeat on reset.</li>
 </ul>
 <p>Neither S0 nor the first step bounds later peaks or other sampled layouts.
 Treat an “exceeded MJWarp limit” message as a failed run even if stepping

@@ -10635,10 +10635,40 @@ reset clears the selected rows' history and baselines the engine's sticky flags
 without modifying them. A bit still set at reset cannot be detected again until
 MJWarp clears it and a new rising edge is observed.</p>
 <p>All other bits, including unknown ones, signal native overflow on a rising
-edge. In addition, <code>nacon &gt;= naconmax</code> (shared contact pool, all rows) and
-<code>nefc &gt;= njmax</code> (constraint rows, per world) signal overflow every time the
-limit is reached. Other limits, such as broadphase and CCD, have only the
-edge check. Without <code>OverflowType</code>, every nonzero flag signals overflow.</p>
+edge. Without <code>OverflowType</code>, every nonzero flag signals overflow. The
+following direct checks also signal overflow <strong>every time</strong> a limit is
+reached, even while the corresponding bit stays set:</p>
+<table>
+<thead>
+<tr>
+<th>MJWarp limit</th>
+<th>Direct check</th>
+<th>Affected rows</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Broadphase candidates</td>
+<td><code>ncollision &gt;= naconmax</code></td>
+<td>All (shared pool)</td>
+</tr>
+<tr>
+<td>Narrowphase contacts</td>
+<td><code>nacon &gt;= naconmax</code></td>
+<td>All (shared pool)</td>
+</tr>
+<tr>
+<td>Constraint rows</td>
+<td><code>nefc &gt;= njmax</code></td>
+<td>Per world</td>
+</tr>
+<tr>
+<td>Other limits, including CCD</td>
+<td>None (flag only)</td>
+<td>As flagged</td>
+</tr>
+</tbody>
+</table>
 <p>Check overflow on both tables. An explicit read warns once per world per kind
 of overflow and may synchronize the device. Increase <code>ContactPairsSpec.capacity</code>
 for canonical overflow (the first C sorted pairs were retained), or the Newton
