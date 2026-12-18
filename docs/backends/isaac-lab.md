@@ -368,6 +368,14 @@ CPU `mj_step`. For one substep, sync first, step Newton once, then compare
 that snapshot with the CPU contacts without syncing again. For multiple
 substeps the last substep's input is generally not the initial state.
 
+**Which contacts to trust:** the sidecar runs CPU MuJoCo's narrow phase.
+Use `world.contact_pairs()` with `ContactPairsSpec` for what Newton actually
+solved. Even at matching poses, mesh hull contact distances can disagree by
+several tenths of a millimetre on individual frames. For example, on a settled
+tabletop hull, CPU `mj_geomDistance` and the lowest transformed vertex both
+gave −0.261 mm. MJWarp 3.12 reported +0.014 mm and excluded the contact
+from the solve. The sidecar does not change either solver's contacts.
+
 ### Preview limitations
 
 `sidecar.differences` lists records with `what`, `why`, `effect` and
@@ -379,6 +387,7 @@ once if a limitation affects previews.
 | `explicit_actuator`, `lab_actuator` | Adapter efforts and Lab actuator models, including actuator nets, are not reevaluated. |
 | `scheduled_targets`, `speed_clamp`, `parked_slots` | No command scheduling/latency, DeviceClamp callback or re-pinning of inactive choices. |
 | `newton_contacts` | CPU queries use MuJoCo collisions, not Newton-injected contacts. |
+| `mesh_narrow_phase` | CPU and MJWarp may disagree on mesh contact inclusion and response, even at the same pose. |
 | `model_field` | A field with no compatible CPU layout retains the template value. |
 | `unresolved_identity` | Collision name unresolved; the fallback includes the original shape label. |
 | `visual_geoms` | Rays only see physics geometry. No visual occlusion mode: the solver retains no editable `MjSpec`, and physics-only clones do not load visual-only shapes. |

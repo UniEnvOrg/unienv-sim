@@ -55,16 +55,20 @@ def _pair(sidecar, ids):
     return tuple(sorted(map(sidecar.identity, ids)))
 
 
-def _native_pairs(sidecar, data):
+def _native_pairs(sidecar, data, *, inactive=None):
     result = [{} for _ in range(data.nworld)]
     n = int(data.nacon.numpy()[0])
     assert n <= data.naconmax and not data.overflow.numpy().any()
     contact = data.contact
-    for i, ids, address, dist in zip(*[a.numpy()[:n] for a in (contact.worldid, contact.geom,
-                                                             contact.efc_address, contact.dist)], strict=True):
-        if address[0] >= 0 and min(ids) >= 0:
-            pair = _pair(sidecar, ids)
+    arrays = contact.worldid, contact.geom, contact.efc_address, contact.dist, contact.includemargin
+    for i, ids, address, dist, margin in zip(*(a.numpy()[:n] for a in arrays), strict=True):
+        if min(ids) < 0:
+            continue
+        pair = _pair(sidecar, ids)
+        if address[0] >= 0:
             result[i][pair] = min(result[i].get(pair, np.inf), float(dist))
+        elif inactive is not None and 0 <= dist - margin <= 5e-5:
+            inactive.add((i, pair))
     return result
 
 
@@ -139,7 +143,9 @@ def _preview(world):
     import mujoco as mj
 
     sidecar = world.mujoco_sidecar()
-    assert not any(item.affects_preview for item in sidecar.differences)
+    # Still require trajectory parity on the finger close even if a mesh
+    # could encounter the documented CPU/MJWarp narrow-phase discrepancy.
+    assert not any(item.affects_preview and item.what != 'mesh_narrow_phase' for item in sidecar.differences)
     m, d = sidecar.sync(0)
     errors = []
     for _ in range(50):
@@ -175,6 +181,7 @@ def _audit(world, *, steps=1):
     rows = _native_pairs(sidecar, solver.mjw_data)
     dist = _compare(sidecar, rows)
     snapshot = _snapshot(world)
+    assert snapshot == rows
     snapshot_dist = _compare(sidecar, snapshot)
     for i in range(world.batch_size):
         sidecar.sync(i)
@@ -355,6 +362,7 @@ def test_sidecar_contact_snapshot(isaac_backend, isaac_world):
     sidecar.sync(0)
     w.step()
     rows = _snapshot(w)
+    assert rows == _native_pairs(sidecar, mjwarp_solver(w).mjw_data)
     assert len(rows[0]) == 1
     assert _compare(sidecar, rows) < 1.e-4
 
@@ -423,6 +431,49 @@ def test_sidecar_preview_limits(isaac_backend, isaac_world):
         assert {'newton_contacts', 'scheduled_targets'} <= {d.what for d in sidecar.differences if d.affects_preview}
 
 
+def _settled_slot_frame(sidecar, data, slots, *, world=None):
+    """Only the tabletop fixture allows a witnessed MJWarp mesh near-miss."""
+    import mujoco as mj
+
+    inactive = set()
+    rows = _native_pairs(sidecar, data, inactive=inactive)
+    if world is not None:
+        assert _snapshot(world) == rows  # no tolerance for the readback itself
+    matched, missed = set(), set()
+    for i, expected in enumerate(rows):
+        m, d = sidecar.env(i)
+        actual = {}
+        for contact in d.contact:
+            if contact.efc_address >= 0:
+                pair = _pair(sidecar, contact.geom)
+                actual[pair] = min(actual.get(pair, np.inf), contact.dist)
+        # Every active hull must be touching the tabletop; parked choices
+        # never count. A missing CPU pair or an extra native pair is a failure.
+        assert len(actual) == len(slots)
+        assert {(a[0], b[0]) for a, b in actual} == {(slot.name, 'top') for slot in slots}
+        assert expected.keys() <= actual.keys(), (i, expected, actual)
+        for pair, dist in actual.items():
+            hull, = sidecar.geom_ids(*pair[0])
+            top, = sidecar.geom_ids(*pair[1])
+            cpu = mj.mj_geomDistance(m, d, hull, top, 1., None)
+            if pair in expected:
+                assert abs(cpu - expected[pair]) < 1e-4
+                matched.add((i, pair))
+                continue
+            # MJWarp 3.12 sometimes reports a positive few microns when the
+            # mesh actually penetrates. Require its inactive witness (<=50 μm
+            # from inclusion) and independently verify the CPU penetration.
+            assert (i, pair) in inactive, (i, pair, cpu)
+            mesh = m.geom_dataid[hull]
+            start = m.mesh_vertadr[mesh]
+            vertices = m.mesh_vert[start:start + m.mesh_vertnum[mesh]]
+            bottom = d.geom_xpos[hull, 2] + np.min(vertices @ d.geom_xmat[hull].reshape(3, 3)[2])
+            depth = bottom - (d.geom_xpos[top, 2] + m.geom_size[top, 2])
+            assert -5e-4 < cpu < 0 and abs(depth - cpu) < 1e-6 and abs(dist - cpu) < 1e-4
+            missed.add((i, pair))
+    return matched, missed
+
+
 def test_sidecar_settled_slots(isaac_backend, isaac_world):
     n = 8
     room, start = _room(_case('room'), n)
@@ -436,8 +487,31 @@ def test_sidecar_settled_slots(isaac_backend, isaac_world):
         patch[slot.name] = {'root_pose': pose}
     w = _world(_with_readback(replace(room, slots=slots)), isaac_backend, isaac_world, n)
     w.write_state(patch)
-    rows = _audit(w, steps=250)
-    assert all(len(pairs) == len(slots) for pairs in rows)
+    sidecar = w.mujoco_sidecar()
+    assert any(d.what == 'mesh_narrow_phase' for d in sidecar.differences)
+    solver = mjwarp_solver(w)
+    _first_step(w, sidecar, range(n))
+    for _ in range(249):  # settle after dropping the hulls from 2 cm
+        w.step()
+    frames = 250
+    previous, pending, misses = set(), set(), 0
+    for step in range(frames):
+        pos, angle = _poses(w, sidecar)
+        assert pos < 1e-5 and angle < 1e-4
+        if step == frames - 1:
+            # Independent forward at the current post-integration state.
+            _, scratch_misses = _settled_slot_frame(sidecar, _scratch_forward(solver), slots)
+        w.step()
+        matched, missed = _settled_slot_frame(sidecar, solver.mjw_data, slots, world=w)
+        # Every miss must match exactly in the preceding or following frame.
+        assert pending <= matched
+        pending = missed - previous
+        previous = matched
+        misses += len(missed)
+    assert not pending and scratch_misses == missed
+    total = frames * n * len(slots)
+    print('settled_slot_misses', misses, 'of', total)
+    assert misses <= .01 * total
 
 
 def test_sidecar_shadow_grip(isaac_backend, isaac_world):
