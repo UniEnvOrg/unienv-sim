@@ -157,6 +157,47 @@ def _preview(world):
     assert max(errors) < 1e-3
 
 
+def _check_contact_fields(sidecar, solver):
+    import mujoco as mj
+
+    model = solver.mjw_model
+    copies = [sidecar.env(i)[0] for i in range(solver.mjw_data.nworld)]
+    for m in copies:
+        assert m.opt.enableflags == model.opt.enableflags
+        assert m.opt.disableflags == (model.opt.disableflags | mj.mjtDisableBit.mjDSBL_ISLAND)
+    for name in ('geom_margin', 'geom_gap', 'geom_solref', 'geom_solimp', 'geom_solmix', 'geom_friction',
+                 'geom_condim', 'geom_priority', 'geom_contype', 'geom_conaffinity', 'geom_size',
+                 'geom_rbound', 'geom_aabb', 'geom_pos', 'geom_quat', 'geom_dataid', 'body_ipos',
+                 'body_iquat', 'body_rootid', 'body_weldid', 'mesh_vert'):
+        source = getattr(model, name).numpy()
+        for i, m in enumerate(copies):
+            if name in sidecar.copied_model_fields:
+                expected = source[i % len(source)]
+            else:
+                expected = source
+            actual = getattr(m, name)
+            np.testing.assert_array_equal(actual, expected.reshape(actual.shape), err_msg=name)
+
+
+def _check_midphase(m, d):
+    """All contact points (even inactive gap predictions) must survive BVH culling."""
+    import mujoco as mj
+
+    def contacts():
+        return sorted((tuple(sorted(c.geom)), c.dist, c.efc_address >= 0) for c in d.contact)
+
+    original = m.opt.disableflags
+    assert not original & mj.mjtDisableBit.mjDSBL_MIDPHASE
+    with_midphase = contacts()
+    try:
+        m.opt.disableflags |= mj.mjtDisableBit.mjDSBL_MIDPHASE
+        mj.mj_fwdPosition(m, d)
+        assert contacts() == with_midphase
+    finally:
+        m.opt.disableflags = original
+        mj.mj_fwdPosition(m, d)
+
+
 def _audit(world, *, steps=1):
     solver = mjwarp_solver(world)
     sidecar = world.mujoco_sidecar()
@@ -167,6 +208,9 @@ def _audit(world, *, steps=1):
     for _ in range(steps - 1):
         world.step()
     pos, angle = _poses(world, sidecar)
+    _check_contact_fields(sidecar, solver)
+    for i in range(world.batch_size):
+        _check_midphase(*sidecar.env(i))
 
     def timed(forward):
         start = perf_counter()
@@ -175,6 +219,14 @@ def _audit(world, *, steps=1):
                 sidecar.sync(i, forward=forward)
         return (perf_counter() - start) * 100 / world.batch_size
 
+    from unienv_sim_isaaclab._sidecar_bvh import BodyBvh
+    trees = BodyBvh(solver.mj_model)
+    models = [sidecar.env(i)[0] for i in range(world.batch_size)]
+    start = perf_counter()
+    for _ in range(10):
+        for model in models:
+            trees.refit(model)
+    refit_ms = (perf_counter() - start) * 100 / world.batch_size
     copy_ms, ms = timed(None), timed('position')
     # qpos after step k-1 is the configuration used by step k's solve.
     world.step()
@@ -189,7 +241,7 @@ def _audit(world, *, steps=1):
     post = _compare(sidecar, scratch)
     print('sidecar_audit', dict(geoms=solver.mj_model.ngeom, fields=len(sidecar.copied_model_fields),
                                pos=float(pos), rad=float(angle), copy_ms=copy_ms, ms=ms, pairs=sum(map(len, rows)),
-                               dist=dist, snapshot_dist=snapshot_dist, post=post,
+                               refit_ms=refit_ms, dist=dist, snapshot_dist=snapshot_dist, post=post,
                                differences=sorted({d.what for d in sidecar.differences})))
     assert pos < 1e-5 and angle < 1e-4
     assert ms < 5
@@ -538,3 +590,117 @@ def test_sidecar_shadow_grip(isaac_backend, isaac_world):
     pairs, = _audit(w, steps=250)
     assert sum(a[0] == 'handle' for a, b in pairs) >= 6
     assert any(a[0] == b[0] == 'rig' for a, b in pairs)
+
+
+def test_body_bvh_rotated_inertia():
+    """Only body_iquat changes; stale inertia-frame boxes lose the contact."""
+    import mujoco as mj
+    from unienv_sim_isaaclab._sidecar_bvh import BodyBvh
+
+    m = mj.MjModel.from_xml_string('''<mujoco><worldbody>
+      <body><inertial pos=".01 0 0" quat="1 0 0 0" mass="10" diaginertia="1 1 1"/>
+        <geom type="box" pos=".5 0 0" size=".2 .15 .02"/>
+        <geom type="box" pos=".5 0 -.3" size=".02 .02 .25"/>
+      </body>
+      <body pos=".5 0 .057"><freejoint/><geom size=".04"/><geom size=".01" pos="0 0 .05"/></body>
+    </worldbody></mujoco>''')
+    d = mj.MjData(m)
+    m.body_sameframe.fill(mj.mjtSameFrame.mjSAMEFRAME_NONE)
+    tree = BodyBvh(m)
+    mj.mj_fwdPosition(m, d)
+    assert d.ncon == 1
+    m.body_iquat[1] = [0., 0., 0., 1.]
+    mj.mj_fwdPosition(m, d)
+    assert d.ncon == 0
+    tree.refit(m)
+    mj.mj_fwdPosition(m, d)
+    assert d.ncon == 1 and d.contact[0].efc_address >= 0
+    _check_midphase(m, d)
+    mj.mj_step(m, d, nstep=100)
+    assert d.qpos[2] == pytest.approx(.06, abs=.002)
+
+
+def test_sidecar_workstation_hold(isaac_backend, isaac_world):
+    """A lowered object must hit the offset table top, not fall through a stale BVH."""
+    import mujoco as mj
+    from unienv_sim.assets import AssetIR, Box, CollisionGeom, Inertial, Link
+
+    table = Link('base', Inertial(45., (0., 0., .849), (4., 7., 9., 0., 0., 0.)), collisions=(
+        CollisionGeom('top', Box((1.2, .75, .04)), Pose((0., 0., .948))),
+        CollisionGeom('stand', Box((.1, .1, .90)), Pose((0., 0., .45))),
+    ))
+    support = ObjectSpec('table', Asset(AssetIR('table', 'base', (table,))), fixed=True)
+    box = replace(contact_scene().objects[1], pose=Pose((.4, .2, 1.06)))
+    scene = _with_readback(SceneSpec(_DT, objects=[support, box]))
+    w = _world(scene, isaac_backend, isaac_world)
+    sidecar = w.mujoco_sidecar()
+    # 5 mm write: from 2 mm clearance to 3 mm penetration.
+    w.write_state({'box': {'root_pose': [[.4, .2, 1.055, 1., 0., 0., 0.]]}})
+    m, d = sidecar.sync(0, forward=None)
+    mj.mj_fwdPosition(m, d)
+    _check_midphase(m, d)
+    top, = sidecar.geom_ids('table', 'base', 'top')
+    contacts = [c for c in d.contact if c.efc_address >= 0 and top in c.geom]
+    assert contacts and min(c.dist for c in contacts) == pytest.approx(-.003, abs=1e-6)
+    w.step()
+    assert _compare(sidecar, _snapshot(w)) < 1.e-4
+    # Restore the unpenetrated pose for the hold, avoiding a corrective impulse.
+    w.write_state({'box': {'root_pose': [[.4, .2, 1.06, 1., 0., 0., 0.]], 'root_twist': [[0.] * 6]}})
+    m, d = sidecar.sync(0)
+    mj.mj_step(m, d, nstep=100)
+    bid, = sidecar.body_ids('box', 'box')
+    assert d.xpos[bid, 2] == pytest.approx(1.058, abs=.005)
+
+
+def test_sidecar_kinematic_drop(isaac_backend, isaac_world):
+    """Light target vs a kinematic free table and massive floor, at 1020 Hz."""
+    import mujoco as mj
+    from newton import BodyFlags
+    from unienv_sim.assets import AssetIR, Box, CollisionGeom, Inertial, Link, Sphere
+
+    def obj(name, mass, inertia, geom, z, fixed=True):
+        props = Inertial(mass, inertia=(*inertia, 0., 0., 0.))
+        body = Link('base', props, collisions=(CollisionGeom(name, geom),))
+        return ObjectSpec(name, Asset(AssetIR(name, 'base', (body,))), fixed=fixed, pose=Pose((0., 0., z)))
+
+    dt = 1 / 1020
+    mass = .04469
+    scene = SceneSpec(dt, objects=[
+        obj('floor', 14400., (345600., 172812., 172812.), Box((12., 12., .1)), -1.),
+        obj('table', 26., (7., 6., 4.), Box((1., .8, .04)), -.02),
+        obj('target', mass, (7.15e-6,) * 3, Sphere(.02), .022, fixed=False),
+    ])
+    w = initialize(isaac_world(scene, physics=isaac_backend, render=False, options=dict(_OPTIONS, timestep=dt)))
+    sidecar = w.mujoco_sidecar()
+    solver = mjwarp_solver(w)
+    table, = sidecar.body_ids('table', 'base')
+    target, = sidecar.body_ids('target', 'base')
+    flags = w.native.physics_manager.get_model().body_flags.numpy()
+    assert flags[solver.mjc_body_to_newton.numpy()[0, table]] & int(BodyFlags.KINEMATIC)
+    m, d = sidecar.sync(0)
+    assert m.body_dofnum[table] == 6
+    assert m.opt.disableflags & mj.mjtDisableBit.mjDSBL_ISLAND
+    assert {'meaninertia', 'islands'} <= {diff.what for diff in sidecar.differences}
+    assert m.stat.meaninertia == pytest.approx(solver.mj_model.dof_M0[m.dof_bodyid == target].mean())
+    assert m.opt.timestep == pytest.approx(dt)
+    z = m.jnt_qposadr[m.body_jntadr[target]] + 2
+    v = m.body_dofadr[target] + 2
+    data = solver.mjw_data
+    forces, errors = [], []
+    for step in range(1, 205):
+        mj.mj_step(m, d)
+        w.step()
+        if step == 1:
+            assert solver.mjw_model.opt.timestep.numpy()[0] == pytest.approx(dt)
+        errors.append(abs(d.qpos[z] - data.qpos.numpy()[0, z]))
+        if d.qfrc_constraint[v] > 0 or data.qfrc_constraint.numpy()[0, v] > 0:
+            forces.append((d.qfrc_constraint[v], data.qfrc_constraint.numpy()[0, v]))
+    print('kinematic_drop', 'impact', forces[0], 'settled', forces[-1], '66.7ms', errors[67], 'max', max(errors))
+    assert forces[0][0] == pytest.approx(forces[0][1], rel=.05)
+    np.testing.assert_allclose(forces[-1], mass * 9.81, rtol=.05)
+    assert errors[67] < 5e-6 and max(errors) < 1e-5
+    m.stat.meaninertia = 1e10
+    m.opt.disableflags &= ~int(mj.mjtDisableBit.mjDSBL_ISLAND)
+    sidecar.sync(0)
+    assert m.opt.disableflags & mj.mjtDisableBit.mjDSBL_ISLAND
+    assert m.stat.meaninertia == pytest.approx(solver.mj_model.dof_M0[m.dof_bodyid == target].mean())
