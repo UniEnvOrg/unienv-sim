@@ -1,0 +1,93 @@
+id = "robots/parts/arms/kuka_iiwa_14"
+version = "0.1.0"
+kind = "arm"
+
+[metadata]
+description = "KUKA LBR iiwa 14 R820 seven-axis arm. Rated payload 14 kg, reach 820 mm. Sunrise FRI send cycle 1-10 ms, client command period is the cycle times the receive multiplier (not latency). Basic flange DIN ISO 9409-1-A50 with seven M6 holes and a 6 mm locating hole."
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+"*" = "iiwa14.xml"
+
+[controllers.arm]
+links = "flange"
+joints = ["joint1", "joint2", "joint3", "joint4", "joint5", "joint6", "joint7"]
+max_joint_speed = { joint1 = 1.4835298641951802, joint2 = 1.4835298641951802, joint3 = 1.7453292519943295, joint4 = 1.3089969389957472, joint5 = 2.2689280275926285, joint6 = 2.356194490192345, joint7 = 2.356194490192345 }
+
+[interface]
+role = "arm"
+frames = { flange = { link = "link7", origin = { position = [0.0, 0.0, 0.045], quat = [0.38268343236508984, 0.0, 0.0, 0.9238795325112867] } } }
+
+[[external]]
+name = "menagerie"
+url = "github:google-deepmind/mujoco_menagerie"
+rev = "c78175e250ba36b0c131b8886bdce64eb77bb22a"
+path = "kuka_iiwa_14"
+mount = "."
+include = ["LICENSE", "assets/band.obj", "assets/kuka.obj", "assets/link_0.obj", "assets/link_1.obj", "assets/link_2_grey.obj", "assets/link_2_orange.obj", "assets/link_3.obj", "assets/link_4_grey.obj", "assets/link_4_orange.obj", "assets/link_5.obj", "assets/link_6_grey.obj", "assets/link_6_orange.obj", "assets/link_7.obj"]
+
+[[external]]
+name = "drake_notices"
+url = "github:RobotLocomotion/models"
+rev = "da07bdf71c42d8b37055de871fe83811c4d9a42d"
+path = "iiwa_description"
+mount = "."
+include = ["LICENSE.TXT", "iiwa_stack.LICENSE.txt"]
+
+[files]
+"iiwa14.xml" = "intake:robots/parts/arms/kuka_iiwa_14/iiwa14.xml"
+
+[licenses]
+"iiwa_stack.LICENSE.txt" = "BSD-2-Clause"
+"**" = "BSD-3-Clause"
+
+[attribution]
+text = """
+KUKA LBR iiwa 14 R820 from MuJoCo Menagerie, derived from Drake's iiwa14_spheres_dense_collision URDF (Robot Locomotion Group, BSD-3-Clause, see LICENSE).
+https://github.com/google-deepmind/mujoco_menagerie/tree/c78175e250ba36b0c131b8886bdce64eb77bb22a/kuka_iiwa_14
+Drake notes the earlier iiwa_stack lineage in LICENSE.TXT. The accompanying iiwa_stack.LICENSE.txt carries both Krug and Stoyanov's BSD-2-Clause and Virga and Esposito's BSD-3-Clause notices, retained in full.
+https://github.com/RobotLocomotion/models/tree/da07bdf71c42d8b37055de871fe83811c4d9a42d/iiwa_description
+UniEnv made mesh paths package-relative and removed duplicate keyframe ctrl so core restores targets from the unchanged home qpos. Retained all seven contact exclusions including base and link1. The link7 sphere proxy extends 16 mm past the tool face. The four static base spheres extend 90 mm below the mounting plane, 24 mm behind the visual base and 82.5 mm above its visual top. The portion below the plane fits inside the 151 mm stand column (static-static contact filtered), while the rear spheres above can reach 9 mm beyond the column. Forward extent 120 mm stays clear of a worktop at 245 mm setback. The visual base sits at z=0; the advisory collision-based origin check reports -90 mm.
+KUKA technical data, LBR iiwa 14 R820 column: https://www.croris.hr/oprema/oprema/file/4782/download
+Set joint and control ranges to the published +/-170, 120, 170, 120, 170, 120, 175 degrees rather than rounded radians. Maximum speeds 85, 85, 100, 75, 130, 135, 135 degrees/s. Added maximum actuator torques 320, 320, 176, 176, 110, 40, 40 Nm (absent from Menagerie MJCF despite README). Kept kp/kv 2000/200 and zero passive damping and friction loss; model values, not measurements. No joint couplings added.
+Menagerie had zero armature; with the 40 Nm cap J7 oscillated on a 5 degree step at 2 ms. Gains unchanged. Set armature from Drake model parameters (not vendor measurements), rotor inertia times gear ratio squared: J1-4 0.0001321 x 160^2 = 3.38176, J5 0.0001321 x 100^2 = 1.321, J6-7 0.0000454 x 160^2 = 1.16224 kg m^2. See lines 633-634, 646-647, 659-660, 672-673, 685-686, 698-699 and 711-712:
+https://github.com/RobotLocomotion/models/blob/da07bdf71c42d8b37055de871fe83811c4d9a42d/iiwa_description/urdf/iiwa14_spheres_dense_collision.urdf#L630-L712
+FRI send and command periods: https://github.com/kroshu/kuka_drivers/blob/3cd2793ffc4c6c6cd29584e1a7dadf4a3f5cb0dc/doc/wiki/3_Sunrise_FRI.md#L33-L34
+Basic flange: link_7.obj face at +45 mm on link7 Z, matching attachment_site and KUKA's 1306 mm straight-arm height (1180 + 81 + 45). Not the longer +71 mm tool0 in the ROS macro:
+https://github.com/kroshu/kuka_robot_descriptions/blob/d2fa4377b77b7370cdcf6e52b430fc514a0eef19/kuka_lbr_iiwa_support/urdf/lbr_iiwa14_r820_macro.xacro#L162-L188
+Mesh shows the 50-7-M6 pattern: 6 mm locating hole at (-25, 0) mm and seven tap holes at the remaining 45 degree intervals on the 50 mm circle. Yaw the interface +135 degrees about local +Z (outward) so the pin is at +45 degrees, four M6 holes are cardinal and the extra three M6 are at 135, 225 and 315 degrees. MJCF site unchanged.
+Kept upstream RGBA and KUKA lettering. Estimated finish per material from the manufacturer brochure:
+https://www.kuka.com/-/media/kuka-downloads/files/87f2706ce77c4318877932fb36f6002d/kuka_lbr_iiwa_brochure_en.pdf
+"""
+notices = ["LICENSE", "LICENSE.TXT", "iiwa_stack.LICENSE.txt"]
+modified = ["iiwa14.xml"]
+source_sha256 = "14f76300c04ebb55765f47819a68b1243c0122903727b3de6de2317c2f62b517"
+
+[attribution.materials]
+gray = { metallic = 0.35, roughness = 0.43, rationale = "Silver-grey housings and tool face." }
+light_gray = { metallic = 0.3, roughness = 0.4, rationale = "Light band behind the lettering." }
+black = { metallic = 0, roughness = 0.5, rationale = "Printed KUKA lettering." }
+orange = { metallic = 0, roughness = 0.3, rationale = "Glossy orange joint covers." }
+
+[attribution.input_sha256]
+"LICENSE" = "c0ddafa1e3b5f0edcb02b6ef477a9792e3e423b8fcd20abbd7654f4005e21ef8"
+"LICENSE.TXT" = "7428cdeae77bc2713e56fff8b195f0c611f9f325a2fe95707a3cd530acd9252e"
+"assets/band.obj" = "02cf16a93140489da3b05ce6bb30c5498bedaa5e5a77e56850ddbedb8d1ed23e"
+"assets/kuka.obj" = "204a82d597d450f2a207731f8e3c17089f2de5a54c0d61feac454e96e325b834"
+"assets/link_0.obj" = "6b607f6b5a601874863897ebfbb9821eb0c831c3115bca8350bf7856db6aaeee"
+"assets/link_1.obj" = "47a82247b647639c3e1f384ce5b980d374323ca737d6ebc87447667a71981798"
+"assets/link_2_grey.obj" = "842b8c3a9148b2fdf9c57ddfd80b595f8251792f94b71276dc9ce9a16674ba1a"
+"assets/link_2_orange.obj" = "0d2d8829d89aa888ee04b0d97bed5f215fa0d9fd03d0d4cee2b2e0c8dd3c0124"
+"assets/link_3.obj" = "b02d157e8090d82bfb78e7fd4dcd351033e0a5d7bb1937da01e66e7ff91a03a8"
+"assets/link_4_grey.obj" = "e4555ea6954fffa40174baee25e6dd1b9efcc3eaf830b6e91d13e2ddc10b414a"
+"assets/link_4_orange.obj" = "ef4cf2102e9df98636ff03b82d49d914a6e730b299b0a982d64947f038136cb7"
+"assets/link_5.obj" = "f0eef60cddf06e46bd943abcc49ada87510f095f2840bc9c117ed7a2b1a6a787"
+"assets/link_6_grey.obj" = "5b5f9883d4fc181c7aa06cb2037debfa4ca857fa0c3a5d55f8fd3e34d38c3100"
+"assets/link_6_orange.obj" = "54aa0141e7f48497302f45daf074fd5c69320c620618c12fa76e8841c2a8a9fc"
+"assets/link_7.obj" = "7307d0c852715ea234e575a0617ea2d8faf053469e7b823ac0c7c6c4dff36dad"
+"iiwa14.xml" = "14f76300c04ebb55765f47819a68b1243c0122903727b3de6de2317c2f62b517"
+"iiwa_stack.LICENSE.txt" = "c9ba722812a7dad9ae0da276a320b87b96fbb39e9a123835e14c9a67df2ba0cd"

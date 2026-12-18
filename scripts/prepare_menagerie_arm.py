@@ -4,6 +4,9 @@ Example (from the repo root, upstream contains universal_robots_ur5e/):
     python scripts/prepare_menagerie_arm.py universal_robots_ur5e --upstream /path/to/mujoco_menagerie --intake intake
     unienv-sim-assets stage robots/parts/arms/universal_robots_ur5e --intake intake --out staging --repo public
 
+For kuka_iiwa_14, also place RobotLocomotion/models' iiwa_description/
+next to kuka_iiwa_14/ under --upstream (see package.toml for both pins).
+
 No network access. Each package.toml pins every input, including edited meshes.
 Only [files] are packaged; untouched upstream files are fetched by stage.
 """
@@ -20,6 +23,7 @@ from unienv_sim_assets.spec import read_spec
 
 LIBRARY = Path(__file__).resolve().parents[1] / "library" / "robots/parts/arms"
 REV = "c78175e250ba36b0c131b8886bdce64eb77bb22a"
+DRAKE_MODELS_REV = "da07bdf71c42d8b37055de871fe83811c4d9a42d"
 
 
 @dataclass(frozen=True)
@@ -27,6 +31,7 @@ class Recipe:
     limits_deg: tuple[tuple[float, float], ...]
     home_pan: float | None = None
     max_torque: tuple[float, ...] | None = None
+    armature: tuple[float, ...] | None = None
     base_z: float | None = None
     visual_material: str | None = None
     exclude_pair: tuple[str, str] | None = None
@@ -46,6 +51,12 @@ RECIPES = {
         max_torque=(54, 54, 54, 54, 34, 34, 34),
         visual_material="silver",
         exclude_pair=("base_link", "shoulder_link"),
+    ),
+    "kuka_iiwa_14": Recipe(
+        ((-170, 170), (-120, 120), (-170, 170), (-120, 120), (-170, 170), (-120, 120), (-175, 175)),
+        max_torque=(320, 320, 176, 176, 110, 40, 40),
+        # Drake rotor inertia reflected through the reduction (see attribution).
+        armature=(3.38176, 3.38176, 3.38176, 3.38176, 1.321, 1.16224, 1.16224),
     ),
 }
 
@@ -99,11 +110,14 @@ def derive_xml(data, recipe, spec):
             key.set("qpos", " ".join(qpos))
 
     names = spec.controllers["arm"]["joints"]
-    for name, limits, drive in zip(names, recipe.limits_deg, doc.find("actuator"), strict=True):
+    armatures = recipe.armature if recipe.armature is not None else (None,) * len(names)
+    for name, limits, drive, armature in zip(names, recipe.limits_deg, doc.find("actuator"), armatures, strict=True):
         joint, = doc.findall(f"./worldbody//joint[@name='{name}']")
         if drive.get("joint") != name:
             raise ValueError(f"Unexpected actuator order at {name}")
         interval = " ".join(str(radians(v)) for v in limits)
+        if armature is not None:
+            joint.set("armature", str(armature))
         joint.set("range", interval)
         drive.set("ctrlrange", interval)
 
@@ -134,14 +148,24 @@ def derive_xml(data, recipe, spec):
 
 def prepare(arm, upstream, intake):
     spec = read_spec(LIBRARY / arm / "package.toml")
-    source, = spec.external
+    source, *additional = spec.external
+    notice = None
     if source.rev != REV or source.url != "github:google-deepmind/mujoco_menagerie":
         raise ValueError("Wrong Menagerie pin")
     xml = spec.sources["*"]
     hashes = spec.attribution["input_sha256"]
-    if set(hashes) != set(spec.files) | set(source.include) or hashes[xml] != spec.attribution["source_sha256"]:
+    paths = {name: upstream / source.path / name for name in (*spec.files, *source.include)}
+    if arm == "kuka_iiwa_14":
+        notice, = additional
+        if notice.rev != DRAKE_MODELS_REV or notice.url != "github:RobotLocomotion/models":
+            raise ValueError("Wrong Drake models pin")
+        for name in notice.include:
+            paths[name] = upstream / notice.path / name
+    elif additional:
+        raise ValueError("Unexpected additional external source")
+    if hashes.keys() != paths.keys() or hashes[xml] != spec.attribution["source_sha256"]:
         raise ValueError("Expected one input pin per file")
-    inputs = {name: checked(upstream / source.path / name, pin) for name, pin in hashes.items()}
+    inputs = {name: checked(paths[name], pin) for name, pin in hashes.items()}
     outputs = {xml: derive_xml(inputs[xml], RECIPES[arm], spec)}
     for name in spec.files:
         if name.endswith(".obj"):
@@ -158,6 +182,9 @@ def prepare(arm, upstream, intake):
     record = {"id": spec.id, "version": str(spec.version), "revision": REV, "upstream": source.path,
               "inputs": hashes, "edits": spec.attribution["text"],
               "outputs": {name: digest(data) for name, data in outputs.items()}}
+    if notice is not None:
+        record["notices"] = {"url": notice.url, "revision": notice.rev, "upstream": notice.path,
+                             "files": notice.include}
     (root / "provenance.json").write_text(json.dumps(record, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return root
 
