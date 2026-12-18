@@ -159,7 +159,7 @@ or read both from a fabric package:
 from unienv_sim import ClothGrid, DeformableSpec
 from unienv_sim_collection.scenes import cloth_visual
 
-fabric, tile = cloth_visual("material/white_terry")
+fabric, tile = cloth_visual("material/woven_linen@0.1.0")
 towel = DeformableSpec("towel", "cloth", ClothGrid((.40, .30), (30, 20)),
                        visual_material=fabric, uv_tile_m=tile, uv_offset=(.25, 0.))
 ```

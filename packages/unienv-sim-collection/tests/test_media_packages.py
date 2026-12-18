@@ -23,9 +23,11 @@ def media(tmp_path, monkeypatch):
 def package(root, kind, slug, filename, **metadata):
     folder = root / kind / slug
     folder.mkdir(parents=True)
-    (folder / filename).write_bytes(b"image content; this test does not decode it")
-    (folder / "manifest.json").write_text(json.dumps({"sources": {"*": filename},
-        "hashes": {filename: sha256((folder / filename).read_bytes()).hexdigest()}}))
+    hashes = {}
+    for name in {filename, *metadata.get("maps", {}).values()}:
+        (folder / name).write_bytes(name.encode())  # the loader verifies paths, not pixels
+        hashes[name] = sha256((folder / name).read_bytes()).hexdigest()
+    (folder / "manifest.json").write_text(json.dumps({"sources": {"*": filename}, "hashes": hashes}))
     (folder / "package.json").write_text(json.dumps(dict(id=f"{kind}/{slug}", kind=kind, version="0.1.0",
         licenses={"**": "CC0-1.0"}, metadata=metadata)))
     return f"local://{kind}/{slug}@0.1.0", folder / filename
@@ -61,11 +63,14 @@ def test_tabletop_texture_changes_only_material(media):
 def test_cloth_visual_uses_pinned_fabric_tile(media):
     from unienv_sim_collection.scenes import cloth_visual
 
-    maps = dict.fromkeys(("base_color", "normal", "orm"), "tile.jpg")
-    ref, path = package(media, "material", "terry", "tile.jpg", maps=maps, physical_class="fabric", tile_size_m=.064)
+    # Mirror material/woven_linen@0.1.0 locally without downloading the texture payloads.
+    maps = {"base_color": "color.jpg", "normal": "normal.jpg", "orm": "orm.jpg"}
+    ref, path = package(media, "material", "woven_linen", "color.jpg", maps=maps, physical_class="fabric", tile_size_m=.256)
     mat, tile = cloth_visual(ref)
-    assert tile == .064
-    assert mat.base_color_texture == mat.normal_texture == mat.metallic_roughness_texture == mat.occlusion_texture == str(path)
-    other, _ = package(media, "material", "stone", "tile.jpg", maps=maps, physical_class="stone", tile_size_m=.5)
+    assert tile == .256
+    assert mat.base_color_texture == str(path)
+    assert mat.normal_texture == str(path.parent / "normal.jpg")
+    assert mat.metallic_roughness_texture == mat.occlusion_texture == str(path.parent / "orm.jpg")
+    other, _ = package(media, "material", "stone", "color.jpg", maps=maps, physical_class="stone", tile_size_m=.5)
     with pytest.raises(ValueError, match="physical class"):
         cloth_visual(other)
