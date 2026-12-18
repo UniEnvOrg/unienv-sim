@@ -18,7 +18,9 @@ from unienv_sim.plugins import BackendSpec, registry
 from unienv_sim.scene import PhysicsSpec
 from unienv_sim.state import fields
 from unienv_sim_collection.embodiments import (
+    EEFS,
     ArmControl,
+    EefControl,
     Embodiment,
     EmbodimentHandle,
     assemble,
@@ -127,7 +129,24 @@ def test_default_seat_and_explicit_identity(part, name):
         links = ("b_tool", "b_wrist_2_link") if name == "universal_robots_ur5e" else ("b_tool",)
         assert seated.exclude == tuple((link, g) for link in links for g in ("g_base_mount", "g_base"))
     explicit = assemble(body, jaw, eef_poses={"arm": Pose()}).asset.composition.mounts[0]
-    assert explicit.pose == Pose() and not explicit.exclude
+    assert explicit.pose == Pose()
+    assert explicit.exclude == ((("wrist_2_link", "g_base_mount"),) if name == "universal_robots_ur5e" else ())
+
+
+@pytest.mark.parametrize("pose", [None, Pose((0, 0, .01))])
+def test_ur5e_flange_excludes_unseated_box(part, monkeypatch, pose):
+    arm = part("universal_robots_ur5e", "arm", '<mujoco><worldbody><body name="wrist_2_link">'
+               '<body name="wrist_3_link"><joint/><geom size=".01"/></body></body></worldbody></mujoco>',
+               {"flange": {"link": "wrist_3_link"}})
+    monkeypatch.setitem(EEFS, "box", EefControl())
+    box = part("box", "eef", '<mujoco><worldbody><geom type="box" size=".02 .02 .02"/></worldbody></mujoco>',
+               {"mount": {"link": "world"}, "tcp": {"link": "world"}})
+    assert box.ir.root == "world" and len(box.ir.links) == 1
+    asset = assemble(arm, box, eef_poses=None if pose is None else {"arm": pose}).asset
+    mount, = asset.composition.mounts
+    assert mount.pose == (pose or Pose())
+    assert mount.exclude == (("wrist_2_link", "g_world"),)
+    assert ("g_world", "wrist_2_link") in asset.ir.collision_filter.exclude_pairs
 
 
 def test_dex3_seat_overrides_and_proxy_exclusion_are_side_local(part):

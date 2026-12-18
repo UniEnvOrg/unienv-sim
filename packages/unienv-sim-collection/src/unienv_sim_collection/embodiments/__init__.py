@@ -333,8 +333,10 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
     their packaged FR3 recipes rather than assuming an identity transform.
     This includes the seat's exclusions and actuator overrides, but not
     recipe keyframes. An explicit ``eef_poses`` entry bypasses all seat
-    defaults for its side. Adapter EEFs require a recipe or explicit placement
-    on these arms. Other pairings still default to identity.
+    defaults for its side. Arm-level flange exclusions still apply to the
+    EEF mount link, even for explicit or unseated placements. Adapter EEFs
+    require a recipe or explicit placement on these arms. Other pairings
+    still default to identity.
     """
     body = _load(body)
     interface = body.interface
@@ -378,6 +380,7 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
         parts[key] = hand
         pose = placements.get(side, Pose())
         exclude = ()
+        seat = None
         if side not in placements and arm and arm.flange == "iso9409_a50":
             eef = _identity(hand)
             if adapter := A50_ADAPTERS.get(eef):
@@ -390,9 +393,11 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
                 extra = A50_EXTRA_EXCLUDES.get((arm_id, eef), ())
                 flange = body_prefix + interface.frames[at].link
                 exclude = tuple((flange, prefix + link) for link in (*seat.exclude, *extra) if link != hand.ir.root)
-                seated = dict.fromkeys((hand.interface.frames["mount"].link, *seat.exclude))
-                exclude += tuple((body_prefix + parent, prefix + link)
-                                 for parent in arm.flange_excludes for link in seated)
+        if arm and arm.flange_excludes:
+            links = seat.exclude if seat else ()
+            mounted = dict.fromkeys((hand.interface.frames["mount"].link, *links))
+            exclude += tuple((body_prefix + parent, prefix + link)
+                             for parent in arm.flange_excludes for link in mounted)
         mounts.append(Mount(key, "body", at, pose, prefix, exclude=exclude))
         tcp = hand.interface.frames["tcp"]
         alias = "tcp" if side == "arm" else f"{side}_tcp"
