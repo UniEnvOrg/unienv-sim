@@ -9,7 +9,7 @@ from time import perf_counter
 import numpy as np
 import pytest
 
-from unienv_sim import Asset, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec
+from unienv_sim import Asset, ContactPairsSpec, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec
 from unienv_sim.conformance.scenes import arm_scene, contact_scene, initialize
 from unienv_sim.errors import UnsupportedError
 from unienv_sim_isaaclab._identity import mjwarp_solver
@@ -174,19 +174,20 @@ def _audit(world, *, steps=1):
     world.step()
     rows = _native_pairs(sidecar, solver.mjw_data)
     dist = _compare(sidecar, rows)
-    if getattr(world.scene, 'contact_pairs', None) is not None:
-        dist = max(dist, _compare(sidecar, _snapshot(world)))
+    snapshot = _snapshot(world)
+    snapshot_dist = _compare(sidecar, snapshot)
     for i in range(world.batch_size):
         sidecar.sync(i)
     scratch = _native_pairs(sidecar, _scratch_forward(solver))
     post = _compare(sidecar, scratch)
     print('sidecar_audit', dict(geoms=solver.mj_model.ngeom, fields=len(sidecar.copied_model_fields),
                                pos=float(pos), rad=float(angle), copy_ms=copy_ms, ms=ms, pairs=sum(map(len, rows)),
-                               dist=dist, post=post, differences=sorted({d.what for d in sidecar.differences})))
+                               dist=dist, snapshot_dist=snapshot_dist, post=post,
+                               differences=sorted({d.what for d in sidecar.differences})))
     assert pos < 1e-5 and angle < 1e-4
     assert ms < 5
-    assert max(dist, post) < 1.e-4
-    return rows
+    assert max(dist, snapshot_dist, post) < 1.e-4
+    return snapshot
 
 
 def _room(path, n):
@@ -226,11 +227,7 @@ def _case(key):
 
 
 def _with_readback(scene):
-    import unienv_sim as sim
-
-    if hasattr(sim, 'ContactPairsSpec'):
-        return replace(scene, contact_pairs=sim.ContactPairsSpec())
-    return scene
+    return replace(scene, contact_pairs=ContactPairsSpec())
 
 
 @pytest.mark.parametrize('n', [1, 8])
@@ -350,11 +347,8 @@ def test_sidecar_contacts(isaac_backend, isaac_world):
 
 
 def test_sidecar_contact_snapshot(isaac_backend, isaac_world):
-    import unienv_sim as sim
-
-    if not hasattr(sim, 'ContactPairsSpec'):
-        pytest.skip('requires §1 ContactPairsSpec and world.contact_pairs(); direct MJWarp test remains active')
-    scene = replace(contact_scene(), contact_pairs=sim.ContactPairsSpec())
+    # Include the first solve after a write, before ordinary stepped-row sync.
+    scene = _with_readback(contact_scene())
     w = _world(scene, isaac_backend, isaac_world)
     w.write_state({'box': {'root_pose': [[0., 0., .0895, 1., 0., 0., 0.]]}})
     sidecar = w.mujoco_sidecar()
