@@ -1,6 +1,6 @@
 """Exclude contacts between separately imported Newton fixed welds."""
 from collections import defaultdict
-from itertools import combinations, product
+from itertools import chain, combinations, product
 
 
 def _welds(builder):
@@ -33,19 +33,25 @@ def filter_immovable(builder):
     for i, body in enumerate(builder.shape_body):
         if body in welds and builder.shape_flags[i] & ShapeFlags.COLLIDE_SHAPES:
             worlds[builder.shape_world[i]][body].append(i)
-    body_pairs = shape_pairs = 0
+    body_pairs, shape_pairs = set(), 0
+    shared = worlds.get(-1, {})
     for world, bodies in worlds.items():
-        for a, b in combinations(bodies, 2):
+        # Pair global shapes with each clone, but global/global only once.
+        pairs = combinations(bodies.items(), 2)
+        if world != -1 and shared:
+            pairs = chain(pairs, product(bodies.items(), shared.items()))
+        for (a, left), (b, right) in pairs:
             if welds[a] == welds[b]:
                 continue
             # SolverMuJoCo emits a body exclude only when every collidable
             # shape combination is filtered. Newton's pipeline uses these too.
-            for i, j in product(bodies[a], bodies[b]):
+            for i, j in product(left, right):
                 builder.add_shape_collision_filter_pair(i, j)
-            if world == 0:
-                body_pairs += 1
-                shape_pairs += len(bodies[a]) * len(bodies[b])
-    return body_pairs, shape_pairs
+            if world in (-1, 0):
+                # Both shared and clone-local static shapes can have body -1.
+                body_pairs.add((min(a, b), max(a, b)))
+                shape_pairs += len(left) * len(right)
+    return len(body_pairs), shape_pairs
 
 
 def reset_with_filters(world):

@@ -133,7 +133,9 @@ apply to both collision pipelines and the sidecar. In `build_report()`
 under `native_options.physics.effective`, `newton_immovable_pair_count`
 counts filtered body pairs and `newton_immovable_shape_pair_count` counts
 the corresponding shape pairs, both per template, not multiplied by the
-number of clones. Pairs already welded together are not counted.
+number of clones. The template includes global shapes as well as local
+ones, so a shared ground plane is filtered against each clone's locked
+props. Pairs already welded together are not counted.
 
 ### Convex support and collider parameters
 

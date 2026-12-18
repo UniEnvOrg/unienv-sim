@@ -71,7 +71,9 @@ def test_world_weld_and_kinematic_groups():
     from unienv_sim_isaaclab._newton_immovable import filter_immovable
 
     builder = ModelBuilder()
-    expected = set()
+    ground = builder.add_shape_plane()
+    shared = builder.add_shape_box(builder.add_body(is_kinematic=True))
+    expected = {(ground, shared)}
     for _ in range(2):
         builder.begin_world()
         base = builder.add_link()
@@ -84,7 +86,51 @@ def test_world_weld_and_kinematic_groups():
         support = [builder.add_shape_box(locked) for _ in range(2)]
         builder.add_shape_box(movable)
         builder.end_world()
-        expected.update((a, b) for a in static for b in support)
-    before = set(builder.shape_collision_filter_pairs)
-    assert filter_immovable(builder) == (3, 6)
-    assert set(builder.shape_collision_filter_pairs) - before == expected
+        expected.update((a, b) for a in [ground, *static] for b in support)
+        expected.update((shared, b) for b in [*static, *support])
+    start = len(builder.shape_collision_filter_pairs)
+    # Local and global static ground share body -1, not a shape index.
+    assert filter_immovable(builder) == (7, 14)
+    assert sorted(builder.shape_collision_filter_pairs[start:]) == sorted(expected)
+
+
+def test_global_ground(isaac_backend, isaac_world):
+    """A global plane must support only the moving box in each clone."""
+    import mujoco as mj
+    from isaaclab.physics import PhysicsEvent
+    from isaaclab_newton.physics import NewtonBuilderCfg
+
+    boxes = [ObjectSpec(name, asset('box.urdf'), fixed=fixed, pose=Pose((x, 0., .0899)))
+             for name, x, fixed in [('locked', 0., True), ('moving', .3, False)]]
+    scene = replace(contact_scene(), objects=boxes, contact_pairs=ContactPairsSpec())
+    w = isaac_world(scene, physics=isaac_backend, render=False, num_envs=2)
+    w.reload()
+    w.reload_stage2()
+
+    def ground(_):
+        builder = w.native.get_or_create_backend(NewtonBuilderCfg(physics_cfg=w.native.cfg.physics))
+        plane = builder.add_shape_plane(label='global_ground')
+        assert builder.shape_world[plane] == -1
+
+    handle = w.native.physics_manager.register_callback(ground, PhysicsEvent.MODEL_INIT, order=-1)
+    try:
+        w.after_reload()
+    finally:
+        handle.deregister()
+    sc = w.mujoco_sidecar()
+    for row in range(w.batch_size):
+        m, d = sc.sync(row)
+        plane, = (i for i in range(m.ngeom) if m.geom_type[i] == mj.mjtGeom.mjGEOM_PLANE)
+        moving, = (i for i in range(m.ngeom) if sc.identity(i)[0] == 'moving')
+        locked, = (i for i in range(m.ngeom) if sc.identity(i)[0] == 'locked')
+        assert mj.mj_geomDistance(m, d, locked, plane, .1, None) < 0
+        assert {frozenset(c.geom) for c in d.contact if c.efc_address >= 0} == {frozenset((moving, plane))}
+    w.step()
+    reading = w.contact_pairs()
+    names = w.contact_pair_names
+    assert host(reading.valid).all() and not host(reading.overflow).any()
+    assert (host(reading.count) == 1).all()
+    for a, b in zip(host(reading.a)[:, 0], host(reading.b)[:, 0], strict=True):
+        assert {names[a], names[b]} == {sc.identity(plane), sc.identity(moving)}
+    opts = w.build_report()['native_options']['physics']['effective']
+    assert opts['newton_immovable_pair_count'] == opts['newton_immovable_shape_pair_count'] == 1
