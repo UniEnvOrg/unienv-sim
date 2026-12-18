@@ -144,6 +144,11 @@ class _ComposedWorld:
         if self._composed_world is not None:
             return self._composed_world.close()
 
+    def mujoco_sidecar(self):
+        if self._composed_world is None:
+            return SimWorld.mujoco_sidecar(self)
+        return self._composed_world.mujoco_sidecar()
+
     def native_binding(self, entity: str, env_id: int = 0) -> NativeBinding:
         world = self._composed_world
         if world is None:

@@ -113,6 +113,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._did_step = False
         self._native_checkpoint = None
         self._native_checkpoint_refusal = None
+        self._sidecar = None
         self._kit_env_cloner = None
 
     @property
@@ -171,6 +172,7 @@ class IsaacWorld(SimWorld, Renderer):
 
     def _drop(self):
         self._pair_reader = None
+        self._sidecar = None
         self._native_visual_plans = {}
         self._native_visual_proofs = {}
         self._built_visual_assets = {}
@@ -1127,6 +1129,22 @@ class NewtonWorld(IsaacWorld):
             except (AttributeError, ValueError) as error:
                 self._native_checkpoint_refusal = f"unsupported public Newton checkpoint layout: {error}"
         return super()._finish_build(full=full)
+
+    def mujoco_sidecar(self):
+        if not self._compiled or self.native is None or "physics" not in self.roles:
+            return super().mujoco_sidecar()
+        if self.scene.deformables:
+            from unienv_sim.errors import unsupported
+            from unienv_sim.world.build_report import WORLD_RULES
+
+            raise unsupported(WORLD_RULES, "world.mujoco_sidecar", "physics/mujoco_sidecar",
+                              "Newton deformables, VBD, proxy cloth and flex are not in the rigid MuJoCo model",
+                              consumer=self.backend_name, role="physics")
+        if self._sidecar is None:
+            from .mujoco_sidecar import MujocoSidecar
+
+            self._sidecar = MujocoSidecar(self)
+        return self._sidecar
 
     def _checkpoint(self):
         self._require_native_state(self._native_checkpoint_refusal)

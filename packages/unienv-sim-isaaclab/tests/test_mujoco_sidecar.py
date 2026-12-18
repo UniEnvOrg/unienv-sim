@@ -1,0 +1,470 @@
+"""Newton rigid query copies, including opt-in pinned UCMA assets."""
+from dataclasses import replace
+from itertools import product
+import json
+import os
+from pathlib import Path
+from time import perf_counter
+
+import numpy as np
+import pytest
+
+from unienv_sim import Asset, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec
+from unienv_sim.conformance.scenes import arm_scene, contact_scene, initialize
+from unienv_sim.errors import UnsupportedError
+from unienv_sim_isaaclab._identity import mjwarp_solver
+
+pytestmark = [pytest.mark.gpu, pytest.mark.newton]
+_DT = .00202
+_OPTIONS = dict(timestep=_DT, solver=dict(enable_multiccd=True, cone='elliptic', impratio=10.,
+                                         iterations=100, ls_iterations=50, tolerance=1.e-8))
+
+
+def _poses(world, sidecar):
+    """Compare to current Newton State, *not* MJWarp's pre-integration geom_xpos."""
+    import mujoco as mj
+    from scipy.spatial.transform import Rotation
+
+    manager = world.native.physics_manager
+    mapping = mjwarp_solver(world).mjc_geom_to_newton_shape.numpy()
+    model = manager.get_model()
+    bodies = manager.get_state_0().body_q.numpy().astype(float)
+    owners = model.shape_body.numpy()
+    local = model.shape_transform.numpy().astype(float)
+    errors = []
+    for row, shapes in enumerate(mapping):
+        m, d = sidecar.sync(row)
+        assert np.all(shapes >= 0) and len(shapes) == m.ngeom
+        parents = owners[shapes]
+        roots = np.vstack((bodies, [0., 0., 0., 0., 0., 0., 1.]))[parents]
+        base = Rotation.from_quat(roots[:, 3:])
+        xyz = roots[:, :3] + base.apply(local[shapes, :3])
+        rot = base * Rotation.from_quat(local[shapes, 3:])
+        # MuJoCo recentres mesh vertices and aligns their principal axes.
+        mesh = m.geom_type == mj.mjtGeom.mjGEOM_MESH
+        if np.any(mesh):
+            ids = m.geom_dataid[mesh]
+            xyz[mesh] += rot[mesh].apply(m.mesh_pos[ids])
+            rot[mesh] = rot[mesh] * Rotation.from_quat(np.roll(m.mesh_quat[ids], -1, axis=1))
+        actual = Rotation.from_matrix(d.geom_xmat.reshape(-1, 3, 3))
+        errors.append((np.max(np.linalg.norm(xyz - d.geom_xpos, axis=1)), np.max((actual.inv() * rot).magnitude())))
+    return np.max(errors, axis=0)
+
+
+def _pair(sidecar, ids):
+    return tuple(sorted(map(sidecar.identity, ids)))
+
+
+def _native_pairs(sidecar, data):
+    result = [{} for _ in range(data.nworld)]
+    n = int(data.nacon.numpy()[0])
+    assert n <= data.naconmax and not data.overflow.numpy().any()
+    contact = data.contact
+    for i, ids, address, dist in zip(*[a.numpy()[:n] for a in (contact.worldid, contact.geom,
+                                                             contact.efc_address, contact.dist)], strict=True):
+        if address[0] >= 0 and min(ids) >= 0:
+            pair = _pair(sidecar, ids)
+            result[i][pair] = min(result[i].get(pair, np.inf), float(dist))
+    return result
+
+
+def _compare(sidecar, rows):
+    import mujoco as mj
+
+    errors = []
+    for i, expected in enumerate(rows):
+        m, d = sidecar.env(i)
+        actual = {_pair(sidecar, c.geom) for c in d.contact if c.efc_address >= 0 and min(c.geom) >= 0}
+        assert actual == set(expected), (i, actual, expected)
+        for (a, b), distance in expected.items():
+            pairs = product(sidecar.geom_ids(*a), sidecar.geom_ids(*b))
+            cpu = min(mj.mj_geomDistance(m, d, x, y, 1., None) for x, y in pairs if x != y)
+            errors.append(abs(cpu - distance))
+    return max(errors, default=0.)
+
+
+def _scratch_forward(solver):
+    import mujoco_warp as mjw
+    import warp as wp
+
+    src = solver.mjw_data
+    with wp.ScopedDevice(src.qpos.device):
+        scratch = mjw.make_data(solver.mj_model, nworld=src.nworld, naconmax=src.naconmax, njmax=src.njmax)
+        for field in ('time', 'qpos', 'qvel', 'act', 'ctrl', 'mocap_pos', 'mocap_quat', 'eq_active',
+                      'qacc_warmstart', 'qfrc_applied', 'xfrc_applied', 'history', 'userdata'):
+            wp.copy(getattr(scratch, field), getattr(src, field))
+        mjw.forward(solver.mjw_model, scratch)
+    return scratch
+
+
+def _snapshot(world):
+    from unienv_sim.conformance.scenes import host
+
+    reading = world.contact_pairs()
+    assert host(reading.valid).all()
+    assert not host(reading.native_overflow).any() and not host(reading.overflow).any()
+    names = world.contact_pair_names
+    a, b, dist = map(host, (reading.a, reading.b, reading.dist))
+    return [{(names[a[i, k]], names[b[i, k]]): float(dist[i, k]) for k in range(count)}
+            for i, count in enumerate(host(reading.count))]
+
+
+def _first_step(world, sidecar, rows):
+    """Check the reset/write conversion against the first native solve, without mutating Newton."""
+    import mujoco as mj
+
+    for row in rows:
+        m, d = sidecar.sync(row)
+        assert not d.qacc_warmstart.any()
+        mj.mj_fwdVelocity(m, d)
+    world.step()
+    data = mjwarp_solver(world).mjw_data
+    # xpos and cvel are pre-integration. Recover the expected *post*-step
+    # qpos independently using the solved velocity (implicitfast).
+    xyz, cv = data.xpos.numpy(), data.cvel.numpy()
+    q, v = data.qpos.numpy(), data.qvel.numpy()
+    for row in rows:
+        m, d = sidecar.env(row)
+        np.testing.assert_allclose(d.xpos, xyz[row], atol=1e-5, rtol=0)
+        np.testing.assert_allclose(d.cvel, cv[row], atol=1e-5, rtol=0)
+        np.testing.assert_allclose(d.mocap_pos, data.mocap_pos.numpy()[row], atol=1e-5, rtol=0)
+        np.testing.assert_allclose(d.mocap_quat, data.mocap_quat.numpy()[row], atol=1e-5, rtol=0)
+        integrated = d.qpos.copy()
+        mj.mj_integratePos(m, integrated, v[row].astype(float), m.opt.timestep)
+        # Include parked objects at million-metre coordinates: round once to the device precision.
+        np.testing.assert_allclose(integrated.astype(np.float32), q[row], atol=1e-5, rtol=0)
+
+
+def _preview(world):
+    import mujoco as mj
+
+    sidecar = world.mujoco_sidecar()
+    assert not any(item.affects_preview for item in sidecar.differences)
+    m, d = sidecar.sync(0)
+    errors = []
+    for _ in range(50):
+        mj.mj_step(m, d)
+        world.step()
+        qpos = mjwarp_solver(world).mjw_data.qpos.numpy()[0]
+        errors.append(np.max(np.abs(d.qpos - qpos)))
+    print('sidecar_preview_max', max(errors))
+    assert max(errors) < 1e-3
+
+
+def _audit(world, *, steps=1):
+    solver = mjwarp_solver(world)
+    sidecar = world.mujoco_sidecar()
+    assert sidecar is world.mujoco_sidecar()
+    assert not any(d.what in ('unresolved_identity', 'model_field') for d in sidecar.differences)
+    assert world.native.cfg.physics.num_substeps == 1
+    _first_step(world, sidecar, range(world.batch_size))
+    for _ in range(steps - 1):
+        world.step()
+    pos, angle = _poses(world, sidecar)
+
+    def timed(forward):
+        start = perf_counter()
+        for _ in range(10):
+            for i in range(world.batch_size):
+                sidecar.sync(i, forward=forward)
+        return (perf_counter() - start) * 100 / world.batch_size
+
+    copy_ms, ms = timed(None), timed('position')
+    # qpos after step k-1 is the configuration used by step k's solve.
+    world.step()
+    rows = _native_pairs(sidecar, solver.mjw_data)
+    dist = _compare(sidecar, rows)
+    if getattr(world.scene, 'contact_pairs', None) is not None:
+        dist = max(dist, _compare(sidecar, _snapshot(world)))
+    for i in range(world.batch_size):
+        sidecar.sync(i)
+    scratch = _native_pairs(sidecar, _scratch_forward(solver))
+    post = _compare(sidecar, scratch)
+    print('sidecar_audit', dict(geoms=solver.mj_model.ngeom, fields=len(sidecar.copied_model_fields),
+                               pos=float(pos), rad=float(angle), copy_ms=copy_ms, ms=ms, pairs=sum(map(len, rows)),
+                               dist=dist, post=post, differences=sorted({d.what for d in sidecar.differences})))
+    assert pos < 1e-5 and angle < 1e-4
+    assert ms < 5
+    assert max(dist, post) < 1.e-4
+    return rows
+
+
+def _room(path, n):
+    """UCMA tabletop with two parked alternatives of the same convex hull."""
+    import xml.etree.ElementTree as ET
+    from scipy.spatial import ConvexHull
+    from unienv_sim.assets import AssetIR, Box, CollisionGeom, Inertial, Link, TriangleMesh
+
+    xml = ET.parse(path / 'pair.xml')
+    box = xml.find('worldbody/geom')
+    points = np.fromstring(xml.find('asset/mesh').get('vertex'), sep=' ').reshape(-1, 3)
+    hull = ConvexHull(points)
+    faces = hull.simplices.copy()
+    a, b, c = points[faces].transpose(1, 0, 2)
+    swap = np.sum(np.cross(b-a, c-a) * hull.equations[:, :3], axis=1) < 0
+    faces[swap] = faces[swap, ::-1]
+    mesh = TriangleMesh(tuple(map(tuple, points)), tuple(map(tuple, faces.tolist())))
+    poses = np.loadtxt(path / 'poses.csv', delimiter=',')[:n]
+
+    def obj(name, geom, pose, fixed):
+        col = CollisionGeom(name, geom, mesh_approximation=None if fixed else 'convex_hull')
+        link = Link('root', Inertial(1., inertia=(.002, .002, .003, 0., 0., 0.)), collisions=(col,))
+        return ObjectSpec(name, Asset(AssetIR(name, 'root', (link,))), fixed=fixed,
+                          pose=Pose(tuple(pose[:3]), tuple(pose[3:])))
+
+    top = obj('top', Box(tuple(np.fromstring(box.get('size'), sep=' ') * 2)),
+              np.fromstring(box.get('pos') + ' ' + box.get('quat'), sep=' '), True)
+    slot = ObjectSlot('hull', [obj(name, mesh, poses[0], False) for name in ('first', 'other')],
+                      mode='park', p=[.5, .5])
+    return SceneSpec(_DT, objects=[top], slots=[slot]), {'hull': {'root_pose': poses.astype(np.float32)}}
+
+
+def _case(key):
+    if not (manifest := os.environ.get('UNIENV_SIDECAR_CASES')):
+        pytest.skip('set UNIENV_SIDECAR_CASES to JSON mapping rig names to local trees and room to the slot directory')
+    return Path(json.loads(Path(manifest).read_text())[key])
+
+
+def _with_readback(scene):
+    import unienv_sim as sim
+
+    if hasattr(sim, 'ContactPairsSpec'):
+        return replace(scene, contact_pairs=sim.ContactPairsSpec())
+    return scene
+
+
+@pytest.mark.parametrize('n', [1, 8])
+@pytest.mark.parametrize('case', ['room', 'franka_hand', 'shadow_hand', 'dex3', 'wuji2', 'sharpa_wave',
+                                  'gen3', 'iiwa14', 'ur5e', 'xarm7'])
+def test_sidecar_ucma(isaac_backend, isaac_world, n, case):
+    path = _case(case)
+    if case == 'room':
+        scene, patch = _room(path, n)
+    else:
+        scene, patch = SceneSpec(_DT, robots=[RobotSpec('rig', Asset.load(path))]), None
+    scene = _with_readback(scene)
+    w = initialize(isaac_world(scene, physics=isaac_backend, num_envs=n, seed=123, render=False, options=_OPTIONS))
+    if patch:
+        w.write_state(patch)
+    _audit(w)
+    if case == 'room':
+        assert any(d.what == 'parked_slots' and d.affects_preview for d in w.mujoco_sidecar().differences)
+    if case == 'ur5e':
+        import mujoco as mj
+
+        # wrist_2_link mesh: template's geom orientation matches its compiled
+        # inertia, but not the per-world principal axes recomputed by Newton.
+        template = mjwarp_solver(w).mj_model
+        assert mj.mjtSameFrame.mjSAMEFRAME_INERTIAROT in template.geom_sameframe
+        m, _ = w.mujoco_sidecar().env(0)
+        assert not (m.body_sameframe.any() or m.geom_sameframe.any() or m.site_sameframe.any())
+    if case == 'franka_hand':
+        # Both finger pairs close while the arms hold their original targets.
+        ids = [i for i, a in enumerate(w.asset_ir('rig').actuators) if 'finger' in a.joint]
+        assert len(ids) == 4
+        w.set_actuator_targets('rig', 'position', np.full((n, 4), .005), actuator_ids=ids)
+        w.step()
+        _preview(w)
+
+
+def _world(scene, backend, create, n=1):
+    return initialize(create(replace(scene, control_dt=_DT), physics=backend, num_envs=n,
+                             seed=123, render=False, options=_OPTIONS))
+
+
+def test_sidecar_row_isolation_and_write(isaac_backend, isaac_world):
+    from unienv_sim_isaaclab.components import BodyProperties
+
+    w = _world(contact_scene(), isaac_backend, isaac_world, 2)
+    assert w.capabilities.mujoco_sidecar
+    sidecar = w.mujoco_sidecar()
+    with pytest.raises(ValueError):
+        sidecar.sync(-1)
+    props = BodyProperties(w)
+    props.set('box', 'friction', [[.35], [.72]])
+    props.set('box', 'mass', [[.5], [1.25]])
+    w.step()
+    w.write_state({'box': {'root_pose': [[.1, .25, .5, .5, .5, .5, .5]],
+                           'root_twist': [[.3, .1, .5, .4, .25, .75]]}}, mask=[False, True])
+    _first_step(w, sidecar, [1])
+    assert {'opt.impratio_invsqrt', 'opt.timestep', 'geom_friction', 'body_mass'} <= set(sidecar.copied_model_fields)
+    m, d = sidecar.sync(0)
+    other, other_data = sidecar.sync(1)
+    assert m is not other and d is not other_data and sidecar.env(0)[0] is m
+    gid, = (i for i in range(m.ngeom) if sidecar.identity(i)[0] == 'box')
+    bid, = sidecar.body_ids('box', 'box')
+    assert sidecar.body_identity(bid) == ('box', 'box')
+    assert gid in sidecar.geom_ids(*sidecar.identity(gid))
+    assert m.body_mass[bid] == pytest.approx(.5) and other.body_mass[bid] == pytest.approx(1.25)
+    assert m.geom_friction[gid, 0] == pytest.approx(.35) and other.geom_friction[gid, 0] == pytest.approx(.72)
+    solver = mjwarp_solver(w)
+    original = solver.mj_model.body_mass.copy()
+    m.body_mass[bid] = 100.
+    d.qpos.fill(0.)
+    assert other.body_mass[bid] == pytest.approx(1.25)
+    np.testing.assert_array_equal(original, solver.mj_model.body_mass)
+    with pytest.raises(ValueError, match='forward'):
+        sidecar.sync(0, forward='unknown')
+    d.geom_xpos.fill(np.nan)
+    sidecar.sync(0, forward=None)
+    assert np.isnan(d.geom_xpos).all()
+    assert m.body_mass[bid] == pytest.approx(.5)
+    np.testing.assert_array_equal(d.qpos, solver.mjw_data.qpos.numpy()[0])
+    props.set('box', 'mass', [[.8], [2.]])
+    w.step()
+    sidecar.sync(0)
+    assert m.body_mass[bid] == pytest.approx(.8) and other.body_mass[bid] == pytest.approx(1.25)
+    assert np.isfinite(d.geom_xpos).all()
+    w.reset(mask=[True, False])
+    _first_step(w, sidecar, [0])
+    w.close()
+    with pytest.raises(RuntimeError, match='invalidated'):
+        sidecar.sync(0)
+
+
+def test_sidecar_arm_preview(isaac_backend, isaac_world):
+    w = _world(arm_scene(), isaac_backend, isaac_world)
+    w.write_state({'arm': {'joint_pos': [[.2, .4]], 'joint_vel': [[-.2, .3]]}})
+    sidecar = w.mujoco_sidecar()
+    _first_step(w, sidecar, [0])
+    m, d = sidecar.sync(0)
+    joint, = sidecar.joint_ids('arm', 'elbow')
+    assert sidecar.joint_identity(joint) == ('arm', 'elbow')
+    for link in ('upper', 'lower'):
+        gid, = sidecar.geom_ids('arm', link, link + '_bar')
+        assert sidecar.body_identity(m.geom_bodyid[gid]) == ('arm', link)
+    assert m.opt.impratio == pytest.approx(10.)
+    assert m.opt.timestep == pytest.approx(_DT)
+    assert m.opt.tolerance == pytest.approx(1e-6)
+    assert 'actuator_gainprm' in sidecar.copied_model_fields
+    np.testing.assert_array_equal(d.ctrl, mjwarp_solver(w).mjw_data.ctrl.numpy()[0])
+    _preview(w)
+
+
+def test_sidecar_contacts(isaac_backend, isaac_world):
+    w = _world(_with_readback(contact_scene()), isaac_backend, isaac_world)
+    w.write_state({'box': {'root_pose': [[0., 0., .0895, 1., 0., 0., 0.]]}})
+    rows = _audit(w)
+    assert len(rows[0]) == 1
+    assert sum(c.efc_address >= 0 for c in w.mujoco_sidecar().env(0)[1].contact) >= 4
+
+
+def test_sidecar_contact_snapshot(isaac_backend, isaac_world):
+    import unienv_sim as sim
+
+    if not hasattr(sim, 'ContactPairsSpec'):
+        pytest.skip('requires §1 ContactPairsSpec and world.contact_pairs(); direct MJWarp test remains active')
+    scene = replace(contact_scene(), contact_pairs=sim.ContactPairsSpec())
+    w = _world(scene, isaac_backend, isaac_world)
+    w.write_state({'box': {'root_pose': [[0., 0., .0895, 1., 0., 0., 0.]]}})
+    sidecar = w.mujoco_sidecar()
+    sidecar.sync(0)
+    w.step()
+    rows = _snapshot(w)
+    assert len(rows[0]) == 1
+    assert _compare(sidecar, rows) < 1.e-4
+
+
+def test_sidecar_refuses_deformables(isaac_backend, isaac_world):
+    from unienv_sim import ClothGrid, DeformableSpec
+
+    cloth = DeformableSpec('cloth', 'cloth', ClothGrid((.2, .2), (3, 3)))
+    w = initialize(isaac_world(SceneSpec(.01, deformables=[cloth]), physics=isaac_backend, render=False))
+    with pytest.raises(UnsupportedError, match='deformables'):
+        w.mujoco_sidecar()
+
+
+def test_sidecar_resting_normal_force(isaac_backend, isaac_world):
+    """The kinematic support's per-world armature isn't in the raw CPU template."""
+    import mujoco as mj
+    import mujoco_warp as mjw
+    import warp as wp
+
+    w = initialize(isaac_world(contact_scene(), physics=isaac_backend, render=False, num_envs=2,
+                               options={'timestep': .002}))
+    w.write_state({'box': {'root_pose': np.tile([0., 0., .0899, 1., 0., 0., 0.], (2, 1))}})
+    solver = mjwarp_solver(w)
+    sidecar = w.mujoco_sidecar()
+    forces = []
+    for row in range(w.batch_size):
+        m, d = sidecar.sync(row, forward='full')
+        assert 'dof_armature' in sidecar.copied_model_fields
+        np.testing.assert_array_equal(m.dof_armature, solver.mjw_model.dof_armature.numpy()[row])
+        assert sum(c.efc_address >= 0 for c in d.contact) >= 4
+        out = np.empty(6)
+        total = 0.
+        for i, contact in enumerate(d.contact):
+            if contact.efc_address >= 0:
+                mj.mj_contactForce(m, d, i, out)
+                total += out[0]
+        forces.append(total)
+    w.step()
+    data = solver.mjw_data
+    n = int(data.nacon.numpy()[0])
+    with wp.ScopedDevice(data.qpos.device):
+        ids = wp.array(np.arange(n, dtype=np.int32))
+        output = wp.empty(n, dtype=wp.spatial_vector)
+        mjw.contact_force(solver.mjw_model, data, ids, False, output)
+    native = np.bincount(data.contact.worldid.numpy()[:n], weights=output.numpy()[:, 0], minlength=w.batch_size)
+    print('sidecar_force', forces, 'mjwarp', native)
+    np.testing.assert_allclose(forces, native, rtol=.05)
+    np.testing.assert_allclose(forces, 2 * 9.81, rtol=.05)
+
+
+def test_sidecar_preview_limits(isaac_backend, isaac_world):
+    from unienv_sim import make_env
+    from unienv_sim.nodes import ActuatorTargetNode, CommandLatency
+
+    scene = arm_scene()
+    w = isaac_world(scene, physics=isaac_backend, render=False,
+                    options={'timestep': .002, 'newton_contact_pipeline': 'newton'})
+    nodes = [ActuatorTargetNode(w, 'drive', 'arm'), CommandLatency(w, 'arm', {'bend': .003, 'raise': 0.})]
+    with make_env(w, nodes) as env:
+        env.reset()
+        with pytest.warns(RuntimeWarning, match='sidecar.differences') as warnings:
+            sidecar = w.mujoco_sidecar()
+            sidecar.sync(0)
+            sidecar.sync(0)
+        assert len(warnings) == 1
+        assert {'newton_contacts', 'scheduled_targets'} <= {d.what for d in sidecar.differences if d.affects_preview}
+
+
+def test_sidecar_settled_slots(isaac_backend, isaac_world):
+    n = 8
+    room, start = _room(_case('room'), n)
+    slots, patch = [], {}
+    # Six distinct active hulls and six parked alternatives per row.
+    for i, (x, y) in enumerate(product((-.09, .09), (-.18, 0., .18))):
+        slot = replace(room.slots[0], name=f'hull_{i}')
+        slots.append(slot)
+        pose = start['hull']['root_pose'].copy()
+        pose[:, :3] += [x, y, .02]
+        patch[slot.name] = {'root_pose': pose}
+    w = _world(_with_readback(replace(room, slots=slots)), isaac_backend, isaac_world, n)
+    w.write_state(patch)
+    rows = _audit(w, steps=250)
+    assert all(len(pairs) == len(slots) for pairs in rows)
+
+
+def test_sidecar_shadow_grip(isaac_backend, isaac_world):
+    from scipy.spatial.transform import Rotation
+    from unienv_sim.assets import AssetIR, Capsule, CollisionGeom, Inertial, Link
+
+    # A fixed handle across the right palm, parallel to the finger flexion axes.
+    bar = Link('bar', Inertial(.2, inertia=(.001, .001, .001, 0., 0., 0.)),
+               collisions=(CollisionGeom('handle', Capsule(.023, .096)),))
+    rot, _ = Rotation.align_vectors([[-.28955, .90995, -.2969]], [[0., 0., 1.]])
+    handle = ObjectSpec('handle', Asset(AssetIR('handle', 'bar', (bar,))), fixed=True,
+                        pose=Pose((.737, -.270, -.050), tuple(rot.as_quat(scalar_first=True))))
+    rig = RobotSpec('rig', Asset.load(_case('shadow_hand')))
+    w = _world(_with_readback(SceneSpec(_DT, robots=[rig], objects=[handle])), isaac_backend, isaac_world)
+    close = {}
+    for finger in ('ff', 'mf', 'rf', 'lf'):
+        close[f'right_g_{finger}_j2'] = close[f'right_g_{finger}_j3'] = 1.4
+        close[f'right_g_{finger}_j4'] = .3 if finger in ('ff', 'lf') else 0.
+    ids, targets = zip(*[(i, close[a.joint]) for i, a in enumerate(w.asset_ir('rig').actuators)
+                         if a.joint in close], strict=True)
+    w.set_actuator_targets('rig', 'position', np.array([targets]), actuator_ids=list(ids))
+    pairs, = _audit(w, steps=250)
+    assert sum(a[0] == 'handle' for a, b in pairs) >= 6
+    assert any(a[0] == b[0] == 'rig' for a, b in pairs)
