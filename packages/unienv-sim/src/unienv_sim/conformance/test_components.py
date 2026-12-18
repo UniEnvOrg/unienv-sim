@@ -172,3 +172,38 @@ def test_contact_pairs(create_world, physics, union):
     if union:
         assert host(partial.union_steps).tolist() == [0, 2]
         assert not host(w.contact_pairs().union_steps).any()
+
+
+def test_cloth_grasp_contact_pairs(create_world, sim_backend, tmp_path):
+    """Two opposed sliding pads squeeze a 10 mm thick cloth into a 9.8 mm gap."""
+    from unienv_sim import ClothGrid, ContactPairsSpec, DeformableSpec, SceneSpec
+
+    if sim_backend not in {'mujoco', 'mjwarp'}:
+        pytest.skip('requires native MuJoCo flex pairs')
+    path = tmp_path / 'gripper.xml'
+    path.write_text('''<mujoco><worldbody><body name="hand">
+      <body name="top" pos="0 0 .0149"><joint name="grip_top" type="slide" axis="0 0 1"/>
+        <geom type="box" size=".02 .06 .01" name="upper"/></body>
+      <body name="bottom" pos="0 0 -.0149"><joint name="grip_bottom" type="slide" axis="0 0 1"/>
+        <geom type="box" size=".02 .06 .01" name="lower"/></body>
+    </body></worldbody></mujoco>''')
+    scene = SceneSpec(.001, objects=[ObjectSpec('hand', str(path), fixed=True)],
+                      deformables=[DeformableSpec('towel', 'cloth', ClothGrid((.06, .09), (4, 4)))],
+                      contact_pairs=ContactPairsSpec(8))
+    w = initialize(create_world(scene, num_envs=1, render=False, options={'option': {'solver': 'cg'}}))
+    assert w.contact_pair_names == (('hand', 'bottom', 'lower'), ('hand', 'top', 'upper'), ('towel', 'surface', 'surface'))
+    fresh = w.contact_pairs(refresh='collision')
+    assert host(fresh.count)[0] == 2 and np.isnan(host(fresh.normal_force)[0, :2]).all()
+    snapshots = []
+    for _ in range(5):
+        w.step()
+        r = w.contact_pairs(clear_union=False)
+        assert host(r.count)[0] == 2 and not host(r.skipped_flex)[0]
+        np.testing.assert_equal(host(r.a)[0, :2], [0, 1])
+        np.testing.assert_equal(host(r.b)[0, :2], [2, 2])
+        snapshots.append(host(r.normal_force)[0, :2])
+    assert np.min(snapshots) > 0 and np.all(snapshots[0] > snapshots[-1])
+    peak = w.contact_pairs()
+    assert host(peak.union_steps)[0] == len(snapshots)
+    np.testing.assert_allclose(host(peak.union.normal_force)[0, :2], np.max(snapshots, axis=0))
+    assert not host(w.contact_pairs().union.count).any()

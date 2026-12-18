@@ -138,7 +138,7 @@ def reduce_pairs(nacon: wp.array[int], ncollision: wp.array[int], overflow: wp.a
                  dist: wp.array[float], frame: wp.array[wp.mat33],
                  force: wp.array[wp.spatial_vector], indices: wp.array[int], width: int,
                  snapshot: Table, history: Table, accumulate: bool, steps: wp.array[int], valid: wp.array[wp.bool],
-                 deferred: bool):
+                 deferred: bool, flex: wp.array[wp.vec2i], ngeom: int):
     row = wp.tid()
     if not deferred:
         _status(row, nacon, ncollision, overflow, nefc, njmax, geom.shape[0], solver_mask,
@@ -154,13 +154,30 @@ def reduce_pairs(nacon: wp.array[int], ncollision: wp.array[int], overflow: wp.a
         rank = links[slot]
         links[slot] = 0
         g = geom[i]
-        if g[0] < 0 or g[1] < 0:
-            snapshot.skipped[row] += 1
-            continue
+        is_flex = g[0] < 0 or g[1] < 0
+        if is_flex:
+            # Native flex IDs follow native geom IDs in the standalone lookup.
+            # Newton's rigid-only model has no flex bindings.
+            if ngeom < 0:
+                snapshot.skipped[row] += 1
+                continue
+            f = flex[i]
+            if g[0] < 0 and f[0] >= 0:
+                g[0] = ngeom + f[0]
+            if g[1] < 0 and f[1] >= 0:
+                g[1] = ngeom + f[1]
+            if g[0] < 0 or g[1] < 0:
+                snapshot.skipped[row] += 1
+                continue
         a = indices[g[0]]
         b = indices[g[1]]
-        # Never encode a non-collision visual (-1) into the overflow bitset.
-        if a == b or a < 0 or b < 0:
+        if a < 0 or b < 0:
+            if is_flex:
+                snapshot.skipped[row] += 1
+            continue
+        # Ignore contacts internal to a decomposed rigid collider, but
+        # never drop a real flex self contact (a == b).
+        if a == b and not is_flex:
             continue
         normal = frame[i][0]
         if a > b:
@@ -209,7 +226,7 @@ def _table(n, capacity, width, device):
     t.force = zeros(shape, float)
     t.size, t.skipped, t.native = zeros(n), zeros(n), zeros(n)
     t.previous_flags, t.solver_bits = zeros(n), zeros(n)
-    words = (width * width + 31) // 32 if width * (width - 1) // 2 > capacity else 1
+    words = (width * width + 31) // 32 if width * (width + 1) // 2 > capacity else 1
     t.seen = zeros((n, words))
     return t
 
@@ -259,7 +276,7 @@ class WarpPairReader(PairReader):
         self.device_valid = wp.from_torch(self.valid)
 
     def _launch(self, nacon, ncollision, overflow, nefc, njmax, worldid, address, geom, dist, frame,
-                force, snapshot, accumulate, steps, valid, *, deferred=False):
+                force, snapshot, accumulate, steps, valid, *, deferred=False, flex=None, ngeom=-1):
         wp.launch(compact_solved, dim=worldid.shape[0], device=self.device,
                   inputs=[nacon, worldid, address, self.links])
         # Each contact belongs to just one row. Separate blocks avoid serializing
@@ -267,7 +284,7 @@ class WarpPairReader(PairReader):
         wp.launch(reduce_pairs, dim=self.n, block_dim=1, device=self.device,
                   inputs=[nacon, ncollision, overflow, nefc, njmax, self.solver_mask, self.capacity_mask,
                           self.links, geom, dist, frame, force,
-                          self.indices, self.width, snapshot, self.history, accumulate, steps, valid, deferred])
+                          self.indices, self.width, snapshot, self.history, accumulate, steps, valid, deferred, flex, ngeom])
 
     def _reset(self, rows, flags):
         self.invalidate(rows)

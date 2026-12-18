@@ -168,3 +168,37 @@ def test_solver_warning_edges_and_unknown_capacity_bits():
         inject([int(mjw.OverflowType.NARROWPHASE), 1 << 20])
         with pytest.warns(RuntimeWarning, match='native_overflow'):
             assert host(w.contact_pairs().native_overflow).all()
+
+
+@pytest.mark.parametrize('union', [False, True])
+def test_settled_cloth_force_matches_native_and_cpu(union):
+    import mujoco_warp as mjw
+    import warp as wp
+    from unienv_sim import ClothGrid, DeformableSpec, SceneSpec
+
+    towel = DeformableSpec('towel', 'cloth', ClothGrid((.06, .09), (4, 4)), pose=Pose((0., 0., .0949)))
+    scene = SceneSpec(.001, objects=[ObjectSpec('table', asset('box.urdf'), fixed=True)],
+                      deformables=[towel], contact_pairs=ContactPairsSpec(8, union))
+    options = {'option': {'solver': 'cg', 'tolerance': 1e-6}}
+    forces = []
+    for backend in ('mujoco', 'mjwarp'):
+        with closing(initialize(make_world(scene, physics=backend, render=False, options=options))) as w:
+            for _ in range(120):
+                w.step()
+            r = w.contact_pairs()
+            assert host(r.count)[0] == 1 and not host(r.skipped_flex)[0]
+            assert w.contact_pair_names[host(r.a)[0, 0]][:2] == ('table', 'box')
+            assert w.contact_pair_names[host(r.b)[0, 0]] == ('towel', 'surface', 'surface')
+            forces.append(host(r.normal_force)[0, 0])
+            if backend == 'mjwarp':
+                m, d = w.native
+                indices = np.flatnonzero(d.contact.efc_address.numpy()[:d.nacon.numpy()[0], 0] >= 0)
+                assert host(r.points)[0, 0] == len(indices) > 0
+                ids = wp.array(indices, dtype=int, device=d.qpos.device)
+                native = wp.zeros(len(indices), dtype=wp.spatial_vector, device=d.qpos.device)
+                mjw.contact_force(m, d, ids, False, native)
+                np.testing.assert_allclose(forces[-1], np.abs(native.numpy()[:, 0]).sum(), rtol=2e-6)
+    # CPU emits multiple points per triangle; Warp reduces contacts per vertex.
+    # The equilibrium load, not the number of contact points, should agree.
+    assert forces[0] > 0
+    np.testing.assert_allclose(*forces, rtol=.005)

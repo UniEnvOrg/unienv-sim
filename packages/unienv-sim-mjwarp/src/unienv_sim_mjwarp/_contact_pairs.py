@@ -4,7 +4,7 @@ import logging
 import torch
 import warp as wp
 from unienv_sim.world._mjwarp_pairs import WarpPairReader, _table, track_status
-from unienv_sim_mujoco._identity import geom_identity
+from unienv_sim_mujoco._identity import contact_identity
 
 from ._upstream import mjw
 
@@ -13,7 +13,7 @@ class MjwarpPairs(WarpPairReader):
     def __init__(self, world):
         self.host = world.host_model
         self.model, self.data = world._model, world._data
-        table = geom_identity(self.host, world._parts)
+        table = contact_identity(self.host, world._parts, world._flexes)
         super().__init__(world.scene.contact_pairs, tuple(sorted(set(table) - {None})))
         self._allocate(world, table, self.data.naconmax, mjw, logging.getLogger(__name__))
         ncon, nj = self.data.naconmax // self.n, self.data.njmax
@@ -28,7 +28,8 @@ class MjwarpPairs(WarpPairReader):
     def _reduce(self, d, force, snapshot, accumulate, steps, valid, *, deferred=False):
         c = d.contact
         self._launch(d.nacon, d.ncollision, d.overflow, d.nefc, d.njmax, c.worldid, c.efc_address,
-                     c.geom, c.dist, c.frame, force, snapshot, accumulate, steps, valid, deferred=deferred)
+                     c.geom, c.dist, c.frame, force, snapshot, accumulate, steps, valid, deferred=deferred,
+                     flex=c.flex, ngeom=self.host.ngeom)
 
     def collect(self, *, last):
         d = self.data

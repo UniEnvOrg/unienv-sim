@@ -191,7 +191,7 @@ def test_native_flags(isaac_backend, isaac_world, caplog):
         wp.launch(reduce_pairs, dim=2, block_dim=1, device=r.device,
                   inputs=[ints([nacon]), ints([ncollision]), bits, ints(nefc), 10, r.solver_mask, r.capacity_mask,
                           wp.zeros(6, dtype=int, device=r.device), *empty, r.indices, r.width,
-                          r.snapshot, r.history, True, r.steps, r.device_valid, False])
+                          r.snapshot, r.history, True, r.steps, r.device_valid, False, None, -1])
         assert bits.numpy().tolist() == flags
 
     with warnings.catch_warnings(), caplog.at_level(logging.DEBUG, logger='unienv_sim_isaaclab._contact_pairs'):

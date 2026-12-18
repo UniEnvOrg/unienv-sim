@@ -5,7 +5,7 @@ import mujoco as mj
 import numpy as np
 from unienv_sim.world.contact_pairs import ContactPairs, ContactPairsReading, PairReader
 
-from ._identity import geom_identity
+from ._identity import contact_identity
 
 
 _CHUNK = 128
@@ -26,7 +26,8 @@ def _normal_force(efc_force, address, dim):
 
 class _Lookup:
     """Signed canonical keys: sign orients normals, magnitude orders pairs."""
-    def __init__(self, indices, width):
+    def __init__(self, indices, width, *, ngeom=None):
+        self.ngeom = len(indices) if ngeom is None else ngeom
         self.width = max(width, 1)
         self.indices = np.asarray(indices, dtype=np.int64)
         self.dense = None
@@ -36,7 +37,7 @@ class _Lookup:
             b = self.indices.astype(np.int32)
             for i in range(0, len(b), 128):
                 a = b[i:i+128, None]
-                self.dense[i:i+128] = np.where(a < b, a * self.width + b, -(b * self.width + a))
+                self.dense[i:i+128] = np.where(a <= b, a * self.width + b, -(b * self.width + a))
 
     def keys(self, geom):
         x, y = geom.T
@@ -45,7 +46,7 @@ class _Lookup:
         else:
             # Sparse path: form only observed keys; _reduce searches their sorted set.
             a, b = self.indices[x], self.indices[y]
-            keys = np.where(a < b, a * self.width + b, -(b * self.width + a))
+            keys = np.where(a <= b, a * self.width + b, -(b * self.width + a))
         if np.any((self.indices[x] < 0) | (self.indices[y] < 0)):
             raise RuntimeError('Unexpected solved contact on a visual-only geom')
         return keys
@@ -62,7 +63,8 @@ class _Pairs:
 
 class _Chunk:
     """Owned point storage for one row. The last slice survives a flush until the next capture."""
-    def __init__(self, pyramid, union, union_forces):
+    def __init__(self, pyramid, union, union_forces, flex_ids=None):
+        self.flex_ids = flex_ids
         self.union = union
         self.keep_forces = union and union_forces
         self.geom = np.empty((0, 2), np.int32)
@@ -108,6 +110,10 @@ class _Chunk:
         c = data.contact
         s = slice(self.last, self.end)
         self.geom[s] = c.geom
+        if self.flex_ids is not None:
+            # Fold native flex IDs into the combined collider namespace before
+            # MjData is reused. The last entry maps the native -1 sentinel.
+            np.copyto(self.geom[s], self.flex_ids[c.flex], where=self.geom[s] < 0)
         self.dist[s] = c.dist
         self.normal[s] = c.frame[:, :3]
         self.address[s] = c.efc_address
@@ -142,14 +148,16 @@ def _reduce(lookup, chunk, *, latest, forces):
     geom = chunk.geom[start:chunk.end]
     address = chunk.address[start:chunk.end]
     valid = address >= 0
-    flex = (geom[:, 0] < 0) | (geom[:, 1] < 0)
-    skipped = np.count_nonzero(valid & flex)
-    active = np.flatnonzero(valid & ~flex)
+    unbound = (geom[:, 0] < 0) | (geom[:, 1] < 0)
+    skipped = np.count_nonzero(valid & unbound)
+    active = np.flatnonzero(valid & ~unbound)
     if not active.size:
         return None, skipped
     signed = lookup.keys(geom[active])
     code = np.abs(signed)
-    keep = code % (lookup.width + 1) != 0  # diagonal: internal to a single IR collider
+    # Drop internal contacts between pieces of an IR geom, but retain actual
+    # flex self contacts (a == b, normal in native point order).
+    keep = (code % (lookup.width + 1) != 0) | (geom[active, 0] >= lookup.ngeom)
     active, signed, code = active[keep], signed[keep], code[keep]
     if not active.size:
         return None, skipped
@@ -216,13 +224,19 @@ def _pack(rows, skipped, capacity, width):
 
 class CpuPairs(PairReader):
     def __init__(self, world):
-        table = geom_identity(world._host, world._parts)
+        model = world._host
+        table = contact_identity(model, world._parts, world._flexes)
+        self.flex_ids = None
+        if model.nflex:
+            self.flex_ids = np.full(model.nflex + 1, -1, np.int32)
+            for flex in world._flexes.values():
+                self.flex_ids[flex.id] = model.ngeom + flex.id
         super().__init__(world.scene.contact_pairs, tuple(sorted(set(table) - {None})))
         indices = {key: i for i, key in enumerate(self.names)}
-        self.lookup = _Lookup([indices.get(key, -1) for key in table], len(indices))
+        self.lookup = _Lookup([indices.get(key, -1) for key in table], len(indices), ngeom=model.ngeom)
         self.pyramid = world._host.opt.cone == _PYRAMID
         n = world.batch_size
-        self.pending = [_Chunk(self.pyramid, self.spec.union, self.spec.union_forces) for _ in range(n)]
+        self.pending = [_Chunk(self.pyramid, self.spec.union, self.spec.union_forces, self.flex_ids) for _ in range(n)]
         self.union = [None] * n
         self.steps = [0] * n
         self.total_skipped = np.zeros(n, np.int32)
@@ -277,7 +291,7 @@ class CpuPairs(PairReader):
         for row in range(world.batch_size):
             model, data = world.native_snapshot(row)
             mj.mj_fwdPosition(model, data)
-            chunk = _Chunk(False, False, False)
+            chunk = _Chunk(False, False, False, self.flex_ids)
             chunk.capture(data, solved=False)
             snapshots.append(chunk)
         return self._reading(snapshots, False, False)

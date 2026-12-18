@@ -33,3 +33,11 @@ def geom_identity(model, parts):
         warnings.warn(f'MuJoCo: {len(unresolved)} unresolved collision geom(s); first: {unresolved[0]}',
                       RuntimeWarning, stacklevel=2)
     return tuple(result)
+
+
+def contact_identity(model, parts, flexes):
+    """Native geom IDs followed by native flex IDs, one collider per surface."""
+    surfaces = [None] * model.nflex
+    for entity, flex in flexes.items():
+        surfaces[flex.id] = (entity, 'surface', 'surface')
+    return geom_identity(model, parts) + tuple(surfaces)

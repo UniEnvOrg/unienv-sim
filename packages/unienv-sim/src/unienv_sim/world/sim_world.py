@@ -727,7 +727,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
 
     @property
     def contact_pair_names(self) -> tuple[tuple[str, str, str], ...]:
-        """Canonical (entity, link, collision geom) names for this compiled world."""
+        """Canonical (entity, link, collision geom) names; a scene flex uses (entity, "surface", "surface")."""
         return self._require_contact_pairs().names
 
     def contact_pairs(self, *, clear_union: bool = True,

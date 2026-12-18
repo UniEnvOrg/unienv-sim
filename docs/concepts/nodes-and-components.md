@@ -127,6 +127,11 @@ conversion pipeline can silently clamp results, so it is not supported. No
 or names raises `RuntimeError`.
 
 `contact_pair_names` is a stable tuple of canonical `(entity, link, geom)` names.
+On CPU MuJoCo and standalone MJWarp, each scene flex contributes one
+`(entity, "surface", "surface")` entry. All solved points on a towel against the
+same finger collider or tabletop contribute to one pair force. A flex contacting
+itself yields `a == b` with the deepest point's native normal. The two engines can
+emit different numbers of points for the same cloth; compare force, not count.
 Convex decomposition pieces share their parent collision geom. An unresolved
 collider gets `(entity_or_"?", "?", native_label)` and a build warning.
 `world.contact_pairs(*, clear_union=True, refresh=None)` returns a `ContactPairsReading` with
@@ -141,10 +146,10 @@ and capacity C, per row:
 |---|---|---|
 | `valid` | N | False after build, reset or state write until stepped; affected rows have empty snapshot and union |
 | `count`, `overflow` | N | Number of stored pairs and number of additional distinct pairs that did not fit |
-| `a`, `b` | N × C | int32 indices into names, `a < b`, sorted by `(a, b)`; unused: −1 |
+| `a`, `b` | N × C | int32 indices into names, `a <= b`, sorted by `(a, b)`; unused: −1 |
 | `dist`, `normal` | N × C, N × C × 3 | Minimum signed distance in m (negative penetration); deepest point's world normal from a to b; unused: NaN |
 | `normal_force`, `points` | N × C | Sum of normal force magnitudes in N and number of contact points; unused: zero |
-| `skipped_flex` | N | Solved points omitted because a flex endpoint had no geom |
+| `skipped_flex` | N | Solved points omitted because a flex endpoint had no scene binding |
 | `native_overflow` | N | Native capacity reached or exceeded; even stored pairs may be incomplete |
 | `solver_warnings`, `solver_warnings_cumulative` | N | int32 solver warning flags, new since last solved read and cumulative since row reset (both zero on CPU) |
 

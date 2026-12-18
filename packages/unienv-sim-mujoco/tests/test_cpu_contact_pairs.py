@@ -201,3 +201,39 @@ def test_invalidation_drops_only_selected_pending_rows(write):
         after = w.contact_pairs()
         assert after.union_steps.tolist() == [1, 3]
         assert after.union.count.tolist() == [int(not write), 1]
+
+
+def test_cloth_on_box_native_force():
+    from unienv_sim import ClothGrid, DeformableSpec, SceneSpec
+
+    towel = DeformableSpec('towel', 'cloth', ClothGrid((.06, .09), (4, 4)), pose=Pose((0., 0., .0949)))
+    scene = SceneSpec(.001, objects=[ObjectSpec('table', asset('box.urdf'), fixed=True)],
+                      deformables=[towel], contact_pairs=ContactPairsSpec(8))
+    with closing(initialize(make_world(scene, physics='mujoco', render=False))) as w:
+        for _ in range(120):
+            w.step()
+        r = w.contact_pairs()
+        assert r.count[0] == 1 and not r.skipped_flex[0]
+        assert w.contact_pair_names[r.a[0, 0]][:2] == ('table', 'box')
+        assert w.contact_pair_names[r.b[0, 0]] == ('towel', 'surface', 'surface')
+        m, d = w.native_snapshot(0)
+        force = np.zeros((d.ncon, 6))
+        for i, contact in enumerate(d.contact):
+            assert 0 in contact.flex
+            mj.mj_contactForce(m, d, i, force[i])
+        assert r.points[0, 0] == np.count_nonzero(d.contact.efc_address >= 0)
+        assert r.normal_force[0, 0] > 0
+        np.testing.assert_allclose(r.normal_force[0, 0], np.abs(force[:, 0]).sum(), rtol=1e-12)
+
+
+def test_flex_self_and_unbound_endpoints():
+    from types import SimpleNamespace
+
+    # Flex 1 has no scene owner. Preserve native normal orientation on the diagonal.
+    c = SimpleNamespace(geom=np.full((2, 2), -1), flex=np.array([[0, 0], [1, 0]]),
+                        frame=np.eye(2, 9), dist=[-.001, -.002], efc_address=[0, 1])
+    chunk = _Chunk(False, True, True, np.array([1, -1, -1], np.int32))
+    chunk.capture(SimpleNamespace(ncon=2, contact=c, efc_force=np.array([1., 2.])))
+    result, skipped = _reduce(_Lookup([0, 1, -1], 2, ngeom=1), chunk, latest=True, forces=True)
+    assert skipped == 1 and result.keys.tolist() == [3] and result.force.tolist() == [1.]
+    np.testing.assert_equal(result.normal[0], [1., 0., 0.])

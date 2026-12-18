@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **Contact pairs:** CPU MuJoCo and standalone MJWarp include solved flex contacts and peak union forces, including self contacts. Each flex is a single `(entity, "surface", "surface")` collider.
 - **OVRTX replay:** Render recorded cloth, including MJWarp vertex packets, on both Kit-less Isaac routes. `EpisodeRenderer` clears temporal history on discontinuous seeks by default. Hosted clients and renderers must both use wire version 23.
 - **Procedural tables:** Seven optional `TableRecipe` archetypes add metric-UV finishes, edge profiles, support styles and decorative layers. Sample dimensions and finishes with `sample_table_recipe`, or choose a detailed workstation table at `build_room(..., table_recipes=...)` without changing its support box. The 13 pinned CC0 material packages are available at `0.1.0` in the public asset release `release/2026-12-18.15`. The default recipe still builds the original box table.
 - **Robot finishes:** Visual-only patch releases: Kinova Gen3 7-DoF and its A50 adapter `0.1.2`, UR5e `0.3.2`, KUKA iiwa 14 `0.2.2`, UFACTORY xArm7 `0.1.2` and Unitree R1-A7-D `0.1.2` update shell, joint and metal finishes. The R1 + Dex3 assembly `0.1.2` pins the new body and keeps the existing hands. Collision geometry, dynamics and frames are unchanged. Procgen stations pin the new arm versions.
