@@ -1,0 +1,156 @@
+# Unitree R1-A7-D
+
+Use `r1d()` for a stationary robot with two swappable hands. The chassis is
+welded to the floor. **The recipe is the free-lift robot; `r1d()` locks the
+lift and wheels by default.** A lock sets the initial position as well as
+holding it; you don't have to send a lift action every step.
+
+```python
+from unienv_sim_collection.embodiments import r1d
+
+robot = r1d(lift_height=.375)             # Dex3-1 on both sides
+bare = r1d(None, None, lift_height=.375)  # both TCPs at the flanges
+one = r1d(left=None, right="dex3_right", lock_lift=False)
+```
+
+`left` and `right` also accept EEF package selectors, paths or `Asset`s. The
+part `robots/parts/arms/unitree_r1_a7_d@0.1.0` and the recipe
+`robots/assembled/unitree_r1_a7_d__dex3@0.1.0` both start at lift zero, with
+full lift travel and continuous wheel and caster joints. Neither models a
+free chassis. `lock_wheels=False` is unsupported in the factory.
+
+## Placement and reach
+
+`base` is at the floor, +X forward, +Z up. The MJCF root `world`, `base` and
+the added massless `base_footprint` coincide. The OEM `base_link` is 155 mm
+above them. Its shell starts about 35 mm above the floor; the *wheels* meet
+the floor. Don't lower the chassis to make the fixed-base origin check pass.
+The pelvis is at `(0.05922, 0, 0.315 + lift_height)` m in base coordinates.
+
+Use `r1d_workstation()` as the room program's workstation, **without a
+stand**. The station base XY is the chassis datum, but base **Z** gives the
+pelvis height. For an automatically chosen lift, given a generated station
+`ws` and an unbuilt `world`:
+
+```python
+from unienv_sim import Pose
+from unienv_sim_collection.embodiments import r1d, r1d_workstation
+
+lift = ws.base.z - ws.floor_z - .315
+robot = r1d(lift_height=lift)
+base = Pose((*ws.base.pose.position[:2], ws.floor_z), ws.base.pose.quat)
+handle = robot.attach(world, base_pose=base)
+nodes = handle.nodes(action="joint")
+```
+
+Auto mode covers surfaces 0.65–1.02 m high (lift 0.275–0.645 m).
+With `r1d_workstation(lift=h)` **pass the same `h` to `r1d(lift_height=h)`**.
+It accepts furniture within 1 cm of `0.375 + h` m subject to base travel;
+dedicated and fallback tables use that height exactly, overriding
+`table_height_range` even outside the usual furniture range. The chassis
+footprint spans X −302.6 to +227.3 mm and Y ±242.1 mm. The 250 mm setback
+leaves 22.7 mm to the edge.
+
+The reserved 0.95 × 0.55 m work area is **not** all reachable. With waist
+zero, bare flanges reached 409 of 836 cells, up to about 0.30 m past the
+edge (left 277, right 275, overlap 143). This was a 25 mm grid 100 mm above
+the worktop, within 10 mm and 60° of straight down, with tabletop clearance
+but no self-collision filtering. Allowing waist yaw raised the union to 496
+cells; the reservation uses waist zero. For one-arm tasks park the idle arm
+at `R1D_PARK["left"]` or `R1D_PARK["right"]` in controller order, in radians.
+Check paths with the actual hands attached: straight joint interpolation can
+hit the table or the other arm. In particular, symmetric reaches can bring
+the two Dex3 thumbs into contact.
+
+## Frames and tools
+
+`flange_left` and `flange_right` are on the corresponding
+`{side}_wrist_yaw_link`. The origin is **the OEM Dex1 attachment point**:
+`(48.5, −3, 20)` mm left, `(48.5, +3, 20)` mm right. Flange +Z points out
+along wrist +X, +X along wrist +Z, +Y along wrist −Y. Both rotations are
+`(0, 1/√2, 0, 1/√2)` in wxyz. The clocking is a UniEnv convention, not a
+vendor datum. `a50_assumed` applies the FR3 seat and adapter rules in
+`assemble()`; it does **not** assert an ISO bolt pattern or physical fit.
+An explicit `eef_poses` entry bypasses the default seat for that side.
+
+The R1-specific Dex3-1 seat takes precedence over the FR3 rule. The housing
+origin sits on the flange origin and the housing axes match the wrist axes:
+zero seat translation and the inverse flange rotation (the same quaternion
+up to sign). This pose is **derived from mating-face geometry and G1/R1
+precedent; not a published Unitree transform; to be checked against the
+delivered robot**. Copying the G1 translation would intersect the wrist.
+The terminal vertices within 0.5 mm of maximum X span 47.69–48.07 mm. Their
+centroids `(47.883, −2.737, 20.090)` and `(47.883, +2.746, 20.147)` mm would
+put the palm about 0.19 mm into the dome. The OEM datum gives a 0.43 mm
+axial gap and no triangle-edge crossings on either side.
+
+`head_camera_left` and `head_camera_right` are provisional frames only, not
+sensors. They use the left OpenCV orientation and X/Z of the RobotSkills
+[model_estimate](https://github.com/unitreerobotics/unitree_robotskills/blob/f0f3f2eaa9eca4c6fd1eb5389512f521babda6fe/skills/r1d-chess/config/head_camera_calibration.json)
+(Apache-2.0) and assumed Y ±30 mm. No fisheye, camera randomization, Dex1
+wrist cameras or A5 variant are included.
+
+## Commands and hardware coordinates
+
+With the default entity name, the arm actions are `robot_left_arm` and
+`robot_right_arm`. Each controls seven joints or its TCP via IK. The two
+Dex3 hands use `robot_left_hand` and `robot_right_hand` separately. Confirm
+per-side firmware finger order on hardware. The shared waist is **not**
+part of either IK solve. `robot_torso` (waist yaw) and `robot_head` (pitch,
+yaw) are absolute joint position groups, initially holding home.
+
+`lift_height` is total extension in metres above the mechanical stop,
+0–0.840. With `lock_lift=False`, `robot_lift` takes **one stage position**
+0–0.420 m, not total extension: to target 0.60 m send 0.30. A coupled body
+group broadcasts this scalar to both drives at up to 0.04 m/s per stage.
+The stage2 = stage1 equality remains as a consistency constraint. If using
+the packaged actuators directly, command the same position to both.
+
+SDK slot 12 uses `height_mm = q × 0.003820 × 1000`. Hardware zero is 5 mm
+above the mechanical stop: `lift_height = height_mm / 1000 + 0.005`.
+Check against the simulation range before commanding: the last 5 mm of the
+hardware software range (0–840 mm) exceed the simulation limit.
+
+`R1D_SLOTS` is the sparse [R1-A-D joint guide](https://doc-cdn.unitree.com/37/1708/en/37_1708_en)
+map, not an index into simulation state. Slots 2–11 and 14 are unused;
+31–34 are for Dex1/Dex2-5, not Dex3. Angles below are radians, velocities
+rad/s, efforts N·m (slides: m, m/s, N). Speeds are controller metadata,
+not physical clamps. The arm reference speed for `rate_cap=True` is 0.4 rad/s.
+
+| SDK slot L / R | Joint | Sim position range | Speed | Effort cap |
+|---|---|---|---:|---:|
+| 0 / 1 | wheel | continuous | 27.9 | 31.7 |
+| 12 | lift, each stage | 0 to 0.420 | 0.04 | 3000 |
+| 13 | waist yaw | ±0.6109 | 18.8 | 60 |
+| 15 / 22 | shoulder pitch | −3.1416 to 2.0944 | 18.8 | 60 |
+| 16 / 23 | shoulder roll | L −0.22689 to 2.4784; R −2.47849 to 0.2268 | 18.8 | 60 |
+| 17 / 24 | shoulder yaw | ±1.9199 | 33.4 | 33 |
+| 18 / 25 | elbow | −0.97564 to 2.1852 | 33.4 | 33 |
+| 19 / 26 | wrist roll | ±1.9199 | 33.4 | 33 |
+| 20 / 27 | wrist pitch | ±0.5236 | 37.7 | 10 |
+| 21 / 28 | wrist yaw | ±1.5708 | 37.7 | 10 |
+| 29 | head pitch | ±0.62832 | 33.4 | 33 |
+| 30 | head yaw | ±2.0071 | 11 | 0.86 |
+
+The stricter source wins: the URDF waist permits ±2.618, the SDK wrist roll
+and pitch permit ±2.0944 and ±0.7854, wrist yaw agrees. We treat the URDF
+right pitch upper 0.5326 as a typo for 0.5236. URDF slides allow 0.425 m.
+
+## Simulation model
+
+`scripts/prepare_r1d.py` converts the pinned BSD-3-Clause
+[Unitree URDF](https://github.com/unitreerobotics/unitree_ros/blob/31d9427f0958d30d824a3a2b79603bf1c0b80fd0/robots/r1d_description/r1d.urdf)
+to MJCF, removing both Dex1 subtrees (0.570772 kg each). Bare mass is
+39.780 kg. The original inertias and meshes remain. The package lists 13
+convex-hull exclusions at wheel wells, the nested lift and the wrist forks.
+Home elbows are −0.8 rad to clear the worktop; other body joints start at
+zero except for the chosen lift. Gains, damping and home are simulation
+choices, not firmware settings.
+
+The matched stage drives (kp/kv 1200000/12000 each, equality solref 0.02 1)
+kept peak inter-stage error below 0.051 mm during a 3 s MuJoCo slew at
+0.04 m/s per stage, sampled at 100 Hz with a 2 ms physics step. Locks use
+narrow limits (target ±0.0001 m or rad) and position holds for stages and
+wheels; the locked second stage uses kp/kv 500000/4000. All eight passive
+caster joints have stops and damping only. These are approximate mechanical
+locks, not hard welds; the chassis itself is fixed.
