@@ -1297,6 +1297,8 @@ def test_detailed_station_preserves_support(station_catalog):
     ws, = decode_layout(data, pinned=True).workstations
     t = ws.surface
     recipe = TableRecipe(t.size, t.top, archetype='workbench')
+    with pytest.raises(ValueError, match='table_recipes'):
+        replace(program.workstation, fallback_table=recipe)
     with closing(make_world(SceneSpec(.01), physics='mujoco', render=False)) as world:
         with pytest.raises(ValueError, match='Unknown workstation'):
             build_room(world, data, table_recipes={'typo': recipe})

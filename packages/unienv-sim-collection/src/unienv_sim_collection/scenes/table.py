@@ -143,6 +143,7 @@ class TableRecipe:
             if getattr(self, key) is None:
                 object.__setattr__(self, key, value)
 
+        object.__setattr__(self, 'uv_offset', tuple(self.uv_offset))
         if self.archetype is None:
             if self.uv_offset != (0., 0.) or any(v is not None for v in (
                     self.finish, self.top_material, self.frame_material, self.edge_material, self.layer,
