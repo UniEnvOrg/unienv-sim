@@ -105,6 +105,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._restitution = {}
         self._limit_count = 0
         self._collider_paths = {}
+        self._geom_identity = None
         self._sdf_paths = {}
         self._replicated_groups = {}
         self._index, self._space = {}, None
@@ -366,6 +367,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._restitution = {}
         self._limit_count = 0
         self._collider_paths = {}
+        self._geom_identity = None
         self._sdf_paths = {}
         self._replicated_groups = {}
         self._splats = {}
