@@ -9,13 +9,16 @@ from packaging.version import Version
 
 from unienv_sim import Asset, Pose, RobotSpec
 from unienv_sim.assets import Frame, JointLimits
+from unienv_sim.assets._kinematics import rotation
 from unienv_sim.assets.composition import Composition, Mount, PartInterface
+from unienv_sim.assets.manifest import read_local_package
 from unienv_sim.assets.overrides import ActuatorOverride, AssetOverrides, JointOverride, merge_overrides
 from unienv_sim.controllers import EEFPoseController
 from unienv_sim.controllers.ik_model import link_paths
 from unienv_sim.nodes import ActuatorTargetNode, CommandLatency, JointStateNode, LinkPoseNode
 from unienv_sim.plugins import resolve_component
 from unienv_sim.scene import Value
+from unienv_sim.state.kinematics import link_pose_map
 
 if TYPE_CHECKING:
     from unienv_sim.world.sim_world import SimWorld
@@ -142,6 +145,34 @@ def _side(frame):
     return frame.partition("_")[2] or "arm"
 
 
+def _gripper_axes(gripper, part, prefix, tcp, home):
+    """Express the EEF's mount-frame declaration in its final exported TCP."""
+    # Resolved manifests can contain just identity and provenance. Local
+    # fixtures without a package use the registry's TCP-relative defaults.
+    metadata = _package(part)
+    if "frame" not in metadata and part.manifest is not None:
+        try:
+            _, metadata = read_local_package(part.manifest.path.parent)
+        except FileNotFoundError:
+            return gripper
+    frame = metadata.get("frame", {})
+    if "approach" not in frame and "open" not in frame:
+        return gripper
+    mount = part.interface.frames["mount"]
+    mount_rotation = rotation(home[prefix + mount.link].quat) @ rotation(mount.origin.quat)
+    tcp_rotation = rotation(home[tcp.link].quat) @ rotation(tcp.origin.quat)
+    to_tcp = tcp_rotation.T @ mount_rotation
+
+    def axis(key):
+        value = frame.get(key)
+        if value not in ("+x", "-x", "+y", "-y", "+z", "-z"):
+            raise ValueError(f"{part.name}: frame.{key} must be a signed axis")
+        sign = 1 if value[0] == "+" else -1
+        return tuple(map(float, sign * to_tcp[:, "xyz".index(value[1])]))
+
+    return replace(gripper, approach_axis=axis("approach"), open_axis=axis("open"))
+
+
 def _gripper_defaults(gripper, row):
     """Use the effective targets without changing the geometric/contact profile."""
     joints = tuple(row.get("joints", gripper.joints))
@@ -182,6 +213,9 @@ class Embodiment:
             raise ValueError(f"Embodiment {asset.name!r} needs a composition with part interfaces")
         ir = asset.ir
         canonical_frames = _frames(asset)
+        tcps = _tcps(asset)
+        tcp_by_part = {owner: canonical_frames[tcp] for owner, tcp, _, _ in tcps}
+        home = None
         arm_parts, mounts, eef_parts = [], [], {}
         groups = {}
         for part, path, prefix in _parts(asset):
@@ -215,6 +249,9 @@ class Embodiment:
                     gripper = replace(gripper, joints=tuple(map(rename, gripper.joints)),
                                       pads=tuple(map(rename, gripper.pads)))
                     gripper = _gripper_defaults(gripper, ir.controllers.get(rename("gripper"), {}))
+                    if home is None:
+                        home = link_pose_map(ir, ir.keyframes.get("home"))
+                    gripper = _gripper_axes(gripper, part, prefix, tcp_by_part[path], home)
                 if hand:
                     joints = ir.controllers.get(rename("hand"), {}).get("joints", tuple(map(rename, hand.joints)))
                     hand = replace(hand, joints=tuple(joints), pads={k: rename(v) for k, v in hand.pads.items()},
@@ -226,7 +263,7 @@ class Embodiment:
         arms, eefs, hands, frames, flange_frames = {}, {}, {}, {}, {}
         parents = {j.child: j.parent for j in ir.joints}
         flanges = _flanges(asset)
-        targets = [(tcp, *eef_parts[owner], side) for owner, tcp, _, side in _tcps(asset)]
+        targets = [(tcp, *eef_parts[owner], side) for owner, tcp, _, side in tcps]
         # Process actual EEFs first, then expose the remaining bare arms.
         targets.extend((flange, None, None, _side(source)) for flange, source in flanges.items())
         for tcp, eef, links, side in targets:

@@ -95,6 +95,42 @@ def part(tmp_path):
     return part
 
 
+def test_gripper_axes_follow_reexported_tcp(part):
+    model = '<mujoco><worldbody><body name="link"/></worldbody></mujoco>'
+    arm = part("fr3", "arm", model, {"flange": {"link": "link"}})
+    jaw = part("franka_hand", "eef", model, {"mount": {"link": "link"}, "tcp": {"link": "link"}})
+    (jaw.manifest.path.parent / "package.json").write_text(json.dumps({"frame": {"approach": "+z", "open": "-y"}}))
+    # The control TCP, unlike the hand's own TCP, is rotated about mount X.
+    tcp = Frame("tcp", "tool_link", Pose(quat=(2**-.5, 2**-.5, 0., 0.)))
+    mount = Mount("jaw", "arm", "flange", prefix="tool_")
+    asset = Asset.compose(Composition("arm", {"arm": arm, "jaw": jaw}, (mount,), (tcp,)), name="rotated")
+    grip = Embodiment.from_assembled(asset).eefs["arm"].gripper
+    np.testing.assert_allclose(grip.approach_axis, (0., 1., 0.), atol=1e-7)
+    np.testing.assert_allclose(grip.open_axis, (0., 0., 1.), atol=1e-7)
+
+
+@pytest.mark.parametrize("name", [name for name, eef in EEFS.items() if eef.gripper])
+def test_published_fr3_gripper_axes_match_tcp_defaults(name, monkeypatch):
+    pytest.importorskip("unienv_sim_assets")
+    from unienv_sim_assets.errors import PackageNotFound
+
+    monkeypatch.setenv("HF_HUB_OFFLINE", "1")
+    root = Path(__file__).resolve().parents[3] / "library/robots/assembled" / f"fr3__{name}"
+    spec = tomllib.loads((root / "package.toml").read_text())
+    digest = json.loads((root / "package.lock.json").read_text())["digest"]
+    ref = f"hf://UniEnvOrg/unienv-sim-assets/{spec['id']}@{spec['version']}#{digest}"
+    # Make falling back to the registry observable even when its axes agree.
+    default = EEFS[name].gripper
+    other = replace(default, approach_axis=(1., 0., 0.), open_axis=(0., 0., -1.))
+    monkeypatch.setitem(EEFS, name, replace(EEFS[name], gripper=other))
+    try:
+        grip = Embodiment.from_assembled(ref).eefs["arm"].gripper
+    except PackageNotFound as exc:
+        pytest.skip(f"Stage the public FR3 assembly and parts for offline testing: {exc}")
+    np.testing.assert_allclose(grip.approach_axis, default.approach_axis, atol=1e-7)
+    np.testing.assert_allclose(grip.open_axis, default.open_axis, atol=1e-7)
+
+
 _GEN3_ADAPTER = "robots/parts/mounts/kinova_gen3_a50_adapter@^0.1"
 
 

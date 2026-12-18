@@ -1,6 +1,5 @@
 """Scene helpers shared by the three public FR3 × Robotiq demonstrations."""
 
-from dataclasses import replace
 from pathlib import Path
 
 from _rollout import Demo, recorder
@@ -13,11 +12,8 @@ from unienv_sim import (
     make_env,
     make_world,
 )
-from unienv_sim.assets._kinematics import matrix
-from unienv_sim.assets.manifest import read_local_package
 from unienv_sim.scene import PhysicsSpec
 from unienv_sim.state.arrays import to_numpy
-from unienv_sim.state.kinematics import link_pose_map
 from unienv_sim_assets import load
 from unienv_sim_assets.licenses import LicensePolicy
 from unienv_sim_collection.embodiments import Embodiment
@@ -54,33 +50,8 @@ def world(backend, seed, num_envs, preview):
                       render_options={'mujoco': {'device': 'cpu'}} if preview and backend in {'mujoco', 'mjx'} else None)
 
 
-def home_frames(embodiment):
-    ir = embodiment.asset.ir
-    links = link_pose_map(ir, ir.keyframes['home'])
-    return {f.name: matrix(links[f.link]) @ matrix(f.origin) for f in ir.frames}
-
-
-def tool_profile(embodiment):
-    """GraspCache needs axes in the exported TCP, not the vendor mount frame."""
-    assembly = embodiment.asset.composition
-    mount, = (m for m in assembly.mounts if assembly.parts[m.child].interface.role == 'eef')
-    hand = assembly.parts[mount.child]
-    _, metadata = read_local_package(hand.manifest.path.parent)
-    frames = home_frames(embodiment)
-    tcp = frames[embodiment.frames['arm']]
-    to_tcp = tcp[:3, :3].T @ frames[mount.prefix + 'mount'][:3, :3]
-
-    def axis(key):
-        sign, direction = metadata['frame'][key]
-        return tuple(to_tcp[:, 'xyz'.index(direction)] * {'+': 1, '-': -1}[sign])
-
-    return replace(embodiment.eefs['arm'].gripper, approach_axis=axis('approach'), open_axis=axis('open'))
-
-
 def mounted(world, ref):
     embodiment = Embodiment.from_assembled(load(ref, policy=PUBLIC))
-    eef = replace(embodiment.eefs['arm'], gripper=tool_profile(embodiment))
-    embodiment = replace(embodiment, eefs={'arm': eef})
     return embodiment.attach(world, disable_gravity=True)
 
 
