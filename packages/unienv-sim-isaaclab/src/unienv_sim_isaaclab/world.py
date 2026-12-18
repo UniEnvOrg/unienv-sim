@@ -1126,7 +1126,11 @@ class IsaacWorld(SimWorld, Renderer):
         """
         if self._cameras and "ovrtx" in self._cameras.passes:
             self._cameras.reset()
-            self._cameras.passes["ovrtx"].ovrtx_renderer.reset()
+            # Before the first capture there's no history. Resetting OVRTX
+            # here drops pending cloned visuals in multi-env products.
+            draw = self._cameras.passes["ovrtx"]
+            if draw._has_capture:
+                draw.ovrtx_renderer.reset()
 
     def sync(self, state, mask=None):
         if "physics" not in self.roles:
