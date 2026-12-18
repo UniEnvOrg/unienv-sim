@@ -21,6 +21,12 @@ class USDExporter:
     target = "usd"
     version = "18"  # author sampler addressing on all UsdUVTexture nodes
 
+    def cache_tags(self, ir, role):
+        # Only physics exports with native contact data changed from v18.
+        if role != "render" and any(g.contact.backends.get("mujoco") for link in ir.links for g in link.collisions):
+            return ("mjc-contact-v1",)
+        return ()
+
     @quality_export
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
         return self._export(ir, out_dir, role=role, proxy_visuals=proxy_visuals, filename="asset.usda")
@@ -423,7 +429,7 @@ def mesh_prim(stage, path, data, *, textured=False):
 
 
 def collision_geometry(stage, out, path, geom, *, analytic_plane=False):
-    from pxr import UsdGeom, UsdPhysics, UsdShade
+    from pxr import UsdGeom, UsdPhysics
 
     shape = geom.geometry
     scale = None
@@ -457,23 +463,50 @@ def collision_geometry(stage, out, path, geom, *, analytic_plane=False):
     prim = geo.GetPrim()
     prim.SetDisplayName(geom.name)
     UsdPhysics.CollisionAPI.Apply(prim)
+    _contact_properties(stage, out, prim, geom)
+    return geo
+
+
+def _contact_properties(stage, out, prim, geom):
+    from pxr import Sdf, UsdPhysics, UsdShade, Vt
+
     params = geom.contact
-    static_friction = params.backends.get("usd", {}).get("static_friction", params.friction)
-    if static_friction is not None or params.friction is not None or params.restitution is not None:
-        mat = UsdShade.Material.Define(stage, path + "/PhysicsMaterial")
+    native = params.backends.get("mujoco", {})
+    friction = native.get("friction")
+    dynamic = params.friction
+    if dynamic is None and friction is not None:
+        dynamic = friction[0]
+    static = params.backends.get("usd", {}).get("static_friction", params.friction)
+    if static is not None or dynamic is not None or params.restitution is not None:
+        mat = UsdShade.Material.Define(stage, prim.GetPath().AppendChild("PhysicsMaterial"))
         api = UsdPhysics.MaterialAPI.Apply(mat.GetPrim())
-        if static_friction is not None:
-            api.CreateStaticFrictionAttr(static_friction)
-        if params.friction is not None:
-            api.CreateDynamicFrictionAttr(params.friction)
+        if static is not None:
+            api.CreateStaticFrictionAttr(static)
+        if dynamic is not None:
+            api.CreateDynamicFrictionAttr(dynamic)
         if params.restitution is not None:
             api.CreateRestitutionAttr(params.restitution)
+        # Newton reads the two additional coefficients on the bound material,
+        # not on the collider. The portable scalar overrides sliding only.
+        if friction is not None:
+            _, torsional, rolling = friction
+            for key, value in (("torsionalfriction", torsional), ("rollingfriction", rolling)):
+                mat.GetPrim().CreateAttribute(f"mjc:{key}", Sdf.ValueTypeNames.Double, custom=False).Set(value)
         UsdShade.MaterialBindingAPI.Apply(prim).Bind(mat, materialPurpose="physics")
+
+    # An authored mjc:solref selects RAW mode in SolverMuJoCo. Do not fill
+    # defaults: e.g. absent gap uses the solver's gap, unlike explicit zero.
+    types = Sdf.ValueTypeNames
+    collider = {"solref": types.DoubleArray, "solimp": types.DoubleArray, "priority": types.Int,
+                "condim": types.Int, "gap": types.Double, "margin": types.Double, "solmix": types.Double}
     for backend, values in params.backends.items():
-        for key in values:
-            if (backend, key) != ("usd", "static_friction"):
+        for key, value in values.items():
+            if backend == "mujoco" and key in collider:
+                if key in ("solref", "solimp"):
+                    value = Vt.DoubleArray(value)
+                prim.CreateAttribute(f"mjc:{key}", collider[key], custom=False).Set(value)
+            elif (backend, key) not in (("usd", "static_friction"), ("mujoco", "friction")):
                 out.loss("contact_parameter", geom.name, f"{backend}.{key} is not a UsdPhysics property")
-    return geo
 
 
 def collisions(stage, base, ir, links, shapes):

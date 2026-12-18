@@ -82,11 +82,17 @@ The default pipeline (`newton_contact_pipeline="mujoco"`) uses MuJoCo Warp
 for contact generation. For two or more rigid assets with at least 128
 collision shapes in total, the adapter requests `solver.enable_multiccd=true`,
 `nconmax=256` and `njmax=1024` per environment. This is headroom, not a
-worst-case bound.
-Specifying **any** of these three keys selects manual sizing instead. The
-heuristic does not apply to slots, deformables or non-MuJoCo contacts. Check
-`build_report()["native_options"]["physics"]["effective"]["solver"]` for
-the actual settings. Additional contact rows cost GPU memory.
+worst-case bound. Specifying **any** of the three keys opts out of this
+dense-scene heuristic.
+
+The heuristic does **not** apply to slots, deformables or Newton-generated
+contacts. For rigid slots, opt in to multiCCD explicitly and set `nconmax`
+and `njmax` for the largest active contact set. Park and reload build
+different sets of choices, so catalogue size is not a reliable guide.
+Mixed rigid/VBD scenes can opt in on the rigid solver. Pure deformable
+scenes have no MJWarp entry and reject `solver` overrides. Inspect
+`build_report()["native_options"]["physics"]["effective"]["solver"]` when a
+rigid solver is present. Additional contact rows cost GPU memory.
 
 On the 2026-12-12.32 `dining_0` layout, the native 300-row default overflowed
 103 times in 500 steps at N=16. A 12 cm plate drop at N=1 produced a non-finite
@@ -94,6 +100,62 @@ pose. With the new defaults neither batch overflowed and the dropped plate
 settled within 0.1 mm of its original height. Increasing the budget alone
 is not a cure for single-point contact drift: multiple-contact convex collision
 also helps stabilize planar supports.
+
+### Convex support and collider parameters
+
+Single-hull objects can sink about **9 mm** on flat supports without
+multiCCD. With multiCCD, use a solver step of **2.5 ms or less**: at 2.5 ms
+median penetration fell to about **0.3 mm** in the park-slot study below.
+At 5 ms the median also improved, but fewer objects settled. The pose with
+the largest late root-z excursion reached about 5 mm penetration; the maximum
+across all poses and steps was 6.20 mm. The adapter warns once per world if
+multiCCD is enabled with `timestep / num_substeps` above 2.5 ms. For example:
+
+```python
+world = make_world(scene, physics="isaaclab-newton",
+                   options={"timestep": 0.0025, "solver": {"enable_multiccd": True}})
+```
+
+The study used the 48-vertex `kitchen_0` kettle bottom (1 kg), two identical
+park choices, a fixed box, and 200 starting poses for 2.5 s on Newton 1.6.1.
+Seed 123 holds the active choices fixed; the two unseeded runs sampled them
+independently. Penetration is the median final depth of the lowest vertex.
+RMS and peak are deviations of each object's root z from its own final
+0.5 s mean, shown as median / maximum across poses. Settled means staying
+within ±0.1 mm of that mean through the end for at least 0.1 s. Time is the
+median start of that interval **among settled poses only**. A deeply sunk
+object can still count as settled.
+
+| Step | Seed | multiCCD | Penetration (mm) | RMS (mm) | Peak (mm) | Settled / 200 | Time (s) |
+|---|---|---|---:|---:|---:|---:|---:|
+| 5 ms | 123 | off | 9.016 | 0.073 / 0.224 | 0.134 / 0.500 | 46 | 0.245 |
+| 5 ms | 123 | on | 0.376 | 0.192 / 1.054 | 0.566 / 3.484 | 20 | 2.218 |
+| 5 ms | random | off | 9.016 | 0.073 / 0.224 | 0.134 / 0.500 | 46 | 0.245 |
+| 5 ms | random | on | 0.283 | 0.201 / 1.052 | 0.566 / 3.009 | 30 | 2.320 |
+| 2.5 ms | 123 | off | 10.142 | 0.074 / 0.165 | 0.156 / 0.601 | 80 | 2.289 |
+| 2.5 ms | 123 | on | 0.265 | 0.070 / 0.172 | 0.186 / 0.525 | 100 | 2.081 |
+
+Without slots at 5 ms, the same hull went from 9.01 to 0.33 mm on Newton,
+versus 8.87 to 0.22 mm on CPU MuJoCo 3.12 with matched settings. This is
+not the distance-sign error discussed below. Study traces on the lab server:
+`/mnt/datadrive/usd-contact/` (`jitter2.log`, `worst.png`, `*-slot-3.0.0.npz`).
+
+For rigid colliders the USD exporter carries `ContactParams.backends["mujoco"]`
+values `solref`, `solimp`, `priority`, `condim`, `gap`, `margin` and `solmix`
+on the collision prim. An omitted value keeps the backend default; zero is
+explicit. The bound physics material carries sliding, torsional and rolling
+friction. `ContactParams.friction` overrides only the sliding component of a
+MuJoCo triplet. An explicit `solref` takes precedence over the adapter's
+20 ms restitution approximation. With MuJoCo's default reference safety
+limit, use a physics step no greater than half the positive time constant
+(e.g. ≤2 ms for `solref=[0.004, 1]`). This does not tune cloth or flex contacts.
+
+Newton 1.6.1 can zero all margins for native contact generation when the model
+contains a box, or a mesh with multiCCD enabled (Newton #2106). Newton 1.9
+retains these margins, but unlike 1.6.1 ignores per-geom `solmix` with
+MuJoCo 4.1. See the [upstream limitations](upstream/isaaclab-newton.yaml).
+These extensions are for export to Newton; the USD-to-IR importer reads
+standard material fields only.
 
 ### Newton timestep limitation for small props
 

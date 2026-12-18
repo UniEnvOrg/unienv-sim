@@ -161,6 +161,70 @@ def test_kit_clone_pair_capacity_preserves_user_override(isaac_backend, isaac_wo
     assert report["deformable_clone_resources"]["pair_capacity_source"] == "user"
 
 
+def test_newton_multiccd_warning_uses_solver_step_once_per_world(caplog):
+    from types import SimpleNamespace
+
+    from unienv_sim_isaaclab._native_options import _newton_report
+
+    solver = SimpleNamespace(enable_multiccd=False, use_mujoco_contacts=True, nconmax=None)
+    for _ in range(2):
+        world = SimpleNamespace(world_timestep=.005, _warned_multiccd_step=False, _entries={}, _limit_count=0)
+        solver.enable_multiccd = False
+        _newton_report(world, solver, 1)
+        solver.enable_multiccd = True
+        _newton_report(world, solver, 2)
+        _newton_report(world, solver, 4)
+        assert not caplog.records
+        _newton_report(world, solver, 1)
+        _newton_report(world, solver, 1)
+        message, = caplog.messages
+        assert "multiCCD" in message and "6 mm in a 200-pose park-slot study at 5 ms" in message
+        assert "2.5 ms or less" in message
+        caplog.clear()
+
+
+@pytest.mark.gpu
+@pytest.mark.newton
+def test_newton_mjwarp_geom_contact_parameters(isaac_backend, isaac_world):
+    import numpy as np
+    from unienv_sim import Asset, ObjectSpec, Pose, SceneSpec
+    from unienv_sim.assets import (
+        AssetIR,
+        CollisionGeom,
+        ContactParams,
+        Inertial,
+        Link,
+        Sphere,
+    )
+
+    # Include an untouched shape and an explicit reference alongside restitution.
+    bead = {"solref": [.004, 1.], "priority": 1}
+    tuned = dict(bead, priority=2, solimp=(.8, .9, .002, .5, 2.), condim=6,
+                 friction=(.61, .009, .002), gap=0., margin=.0003, solmix=.45)
+    contacts = [ContactParams(), ContactParams(backends={"mujoco": bead}), ContactParams(.72, .1, {"mujoco": tuned})]
+    objects = []
+    for i, contact in enumerate(contacts):
+        name = f"ball{i}"
+        geom = CollisionGeom(name, Sphere(.01), contact=contact)
+        link = Link("root", Inertial(.01, inertia=(4e-7, 4e-7, 4e-7, 0., 0., 0.)), collisions=(geom,))
+        objects.append(ObjectSpec(name, Asset(AssetIR(name, "root", (link,))), pose=Pose((i * .1, 0., .5))))
+    world = initialize(isaac_world(SceneSpec(.001, objects=objects), physics=isaac_backend, render=False))
+    world.step()
+    # Read the solver's device arrays, not the USD stage or the Newton shape model.
+    model = world.native.physics_manager._solver.mjw_model
+    priority = model.geom_priority.numpy()
+    order = np.argsort(priority)
+    np.testing.assert_array_equal(priority[order], [0, 1, 2])
+    np.testing.assert_allclose(model.geom_solref.numpy()[0, order], [[.02, 1.], [.004, 1.], [.004, 1.]])
+    index = order[2]
+    assert model.geom_condim.numpy()[index] == 6
+    np.testing.assert_allclose(model.geom_solimp.numpy()[0, index], tuned["solimp"])
+    np.testing.assert_allclose(model.geom_friction.numpy()[0, index], [.72, .009, .002])
+    assert model.geom_gap.numpy()[0, index] == 0.
+    assert model.geom_margin.numpy()[0, index] == pytest.approx(.0003)
+    assert model.geom_solmix.numpy()[0, index] == pytest.approx(.45)
+
+
 def test_newton_large_rigid_contact_defaults_do_not_override_explicit_budgets():
     from types import SimpleNamespace
     from unienv_sim_isaaclab._native_options import rigid_contact_options
@@ -172,6 +236,10 @@ def test_newton_large_rigid_contact_defaults_do_not_override_explicit_budgets():
     options = {"solver": {"iterations": 30}}
     assert rigid_contact_options(options, {"robot": asset(20), "table": asset(1)}) is options
     assets = {"fixture": asset(100), "plate": asset(40), "mug": asset(25)}
+    # Slots and deformables keep multiCCD opt-in even above the dense threshold.
+    assert rigid_contact_options(options, assets, dense_defaults=False) is options
+    explicit = {"solver": {"enable_multiccd": True}}
+    assert rigid_contact_options(explicit, assets, dense_defaults=False) is explicit
     settings = rigid_contact_options(options, assets)["solver"]
     assert settings["enable_multiccd"] and settings["njmax"] >= 4 * settings["nconmax"] > 300
     assert settings["iterations"] == 30 and options == {"solver": {"iterations": 30}}

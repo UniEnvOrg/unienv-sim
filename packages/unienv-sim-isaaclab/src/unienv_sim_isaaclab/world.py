@@ -80,6 +80,7 @@ class IsaacWorld(SimWorld, Renderer):
         if not math.isfinite(self._spacing) or self._spacing <= 0:
             raise ValueError("env_spacing must be positive and finite")
         self.world_timestep = self._dt
+        self._warned_multiccd_step = False
         self._native_sensors = []
         self._soft_cfgs, self._deformables, self._soft_visuals = {}, {}, {}
         self._attachment_mounts = {}

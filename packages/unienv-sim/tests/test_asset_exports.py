@@ -300,6 +300,56 @@ def test_usd_joints_and_collision(arm, tmp_path):
     assert not any(p.HasAPI(UsdPhysics.CollisionAPI) or p.HasAPI(UsdPhysics.MassAPI) for p in stage.Traverse())
 
 
+@pytest.mark.parametrize("key,value,usd_type", [
+    ("solref", (.004, 1.), "double[]"), ("solimp", [.7, .88, .003, .4, 1.5], "double[]"),
+    ("priority", 1, "int"), ("condim", 6, "int"), ("gap", 0., "double"), ("margin", 0., "double"),
+    ("gap", .002, "double"), ("margin", .001, "double"), ("solmix", 0., "double"),
+])
+def test_usd_native_collider_contact(arm, tmp_path, key, value, usd_type):
+    pytest.importorskip("pxr")
+    from pxr import Usd, UsdPhysics
+
+    link = arm.links[1]
+    geom = replace(link.collisions[0], contact=ContactParams(backends={"mujoco": {key: value}}))
+    ir = replace(arm, links=(arm.links[0], replace(link, collisions=(geom,)), arm.links[2]))
+    exporter = get_exporter("usd")
+    assert exporter.cache_tags(ir, "physics") and not exporter.cache_tags(ir, "render")
+    assert not exporter.cache_tags(arm, "physics")
+    result = export_cached(ir, exporter, "physics", False, tmp_path)
+    assert "contact_parameter" not in result.loss.features()
+    stage = Usd.Stage.Open(str(result.path))
+    solid, untouched = [p for p in stage.Traverse() if p.HasAPI(UsdPhysics.CollisionAPI)]
+    assert not untouched.GetAuthoredPropertiesInNamespace("mjc")
+    attr, = solid.GetAuthoredPropertiesInNamespace("mjc")
+    assert attr.GetName() == f"mjc:{key}" and str(attr.GetTypeName()) == usd_type
+    assert (list(attr.Get()) if usd_type == "double[]" else attr.Get()) == pytest.approx(value)
+
+
+@pytest.mark.parametrize("portable", [None, 0., .32])
+def test_usd_native_contact_material_and_losses(tmp_path, portable):
+    pytest.importorskip("pxr")
+    from pxr import Usd, UsdPhysics, UsdShade
+
+    native = {"friction": (.6, .012, .003), "solref": [.004, 1.], "solreffriction": [.01, 1.]}
+    contact = ContactParams(portable, .3, {"mujoco": native, "usd": {"static_friction": .9}, "other": {"x": 0}})
+    geom = CollisionGeom("solid", Box((.1, .2, .3)), contact=contact)
+    ir = AssetIR("test", "base", (Link("base", collisions=(geom,)),))
+    result = Asset(ir).export("usd", tmp_path)
+    losses = [e for e in result.loss.entries if e.feature == "contact_parameter"]
+    assert {e.detail.split()[0] for e in losses} == {"mujoco.solreffriction", "other.x"}
+    assert all(e.action == "dropped" for e in losses)
+    stage = Usd.Stage.Open(str(result.path))
+    prim, = [p for p in stage.Traverse() if p.HasAPI(UsdPhysics.CollisionAPI)]
+    assert list(prim.GetAttribute("mjc:solref").Get()) == native["solref"]
+    material, _ = UsdShade.MaterialBindingAPI(prim).ComputeBoundMaterial("physics")
+    api = UsdPhysics.MaterialAPI(material.GetPrim())
+    assert api.GetDynamicFrictionAttr().Get() == pytest.approx(.6 if portable is None else portable)
+    assert api.GetStaticFrictionAttr().Get() == pytest.approx(.9)
+    assert api.GetRestitutionAttr().Get() == pytest.approx(.3)
+    assert material.GetPrim().GetAttribute("mjc:torsionalfriction").Get() == .012
+    assert material.GetPrim().GetAttribute("mjc:rollingfriction").Get() == .003
+
+
 def test_urdf_losses_and_mimic(arm, tmp_path):
     result = Asset(arm).export("urdf", tmp_path)
     root = ET.parse(result.path)

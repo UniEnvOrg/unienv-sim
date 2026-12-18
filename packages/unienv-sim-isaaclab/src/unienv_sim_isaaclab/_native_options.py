@@ -1,4 +1,5 @@
 """Construct the exact Isaac Lab config classes used by the adapter."""
+import logging
 from dataclasses import fields
 
 from unienv_sim.assets._mujoco_friction import friction_hold_options
@@ -139,7 +140,14 @@ def validate_newton_sensors(options, native_plan):
                              f"{element.data['type']} element {element.name!r}")
 
 
-def _newton_report(world, solver):
+def _newton_report(world, solver, num_substeps):
+    step = world.world_timestep / num_substeps
+    if solver.enable_multiccd and step > .0025 and not world._warned_multiccd_step:
+        logging.getLogger(__name__).warning(
+            "isaaclab-newton: multiCCD is enabled at a %g ms solver step. We observed transient penetration up to "
+            "about 6 mm in a 200-pose park-slot study at 5 ms. Use a solver step of "
+            "2.5 ms or less (timestep / num_substeps).", 1000 * step)
+        world._warned_multiccd_step = True
     assets = ((key, entry.ir) for key, entry in world._entries.items())
     return {**friction_hold_options(assets),
             NEWTON_PIPELINE: "mujoco" if solver.use_mujoco_contacts else "newton",
@@ -162,7 +170,7 @@ def observe(world, cfg, *, kit_clone_resources=None):
             _, groups = schema_fields(get_backend(name), "physics")
             rigid = entries[0].solver_cfg
             settings["solver"] = {k: getattr(rigid, k) for k in groups[group] if hasattr(rigid, k)}
-            settings.update(_newton_report(world, rigid))
+            settings.update(_newton_report(world, rigid, cfg.num_substeps))
             if cfg.solver_cfg.proxies:
                 settings["proxy"] = {"mode": cfg.solver_cfg.proxies[0].mode,
                                      "feedback": cfg.solver_cfg.proxies[0].proxy_relaxation}
@@ -174,7 +182,7 @@ def observe(world, cfg, *, kit_clone_resources=None):
     _, groups = schema_fields(get_backend(name), "physics")
     effective = {group: {k: getattr(target, k) for k in groups[group] if hasattr(target, k)}}
     if world.uses_newton:
-        effective.update(_newton_report(world, target))
+        effective.update(_newton_report(world, target, cfg.num_substeps))
     else:
         effective["fixed_tendon_limit_stiffness"] = world._tendon_limit_stiffness
         effective[PHYSX_CONTACT_FLOOR] = world._convex_contact_floor
