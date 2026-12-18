@@ -117,20 +117,91 @@ def _apply_gain_patches(mj, spec, patches):
             drive.biasprm[2] = -gains['kd'] / gear**2
 
 
-def _pin(asset, realized, prefix, inputs, checks, *, newton=False, supplied=None, signature_only=False):
+def needs_graft_proof(asset):
+    """Direct unpatched part references keep the separate signature-only check."""
+    recipe = asset.composition
+    return recipe is not None and (bool(asset.overrides.actuators) or
+                                   any(part.composition is not None for part in recipe.parts.values()))
+
+
+def _check_graft_recipe(asset, raw):
+    """Bind the in-memory mounts, gain edits and part identities to the checked document."""
+    from ..scene._codec import decode
+    from .composition import Mount
+
+    doc = json.loads(raw)
+    form, recipe = doc.get('composition', doc), asset.composition
+    if (recipe.root != form['root'] or recipe.parts.keys() != form['parts'].keys()
+            or recipe.mounts != decode(form['mounts'], tuple[Mount, ...])
+            or asset.overrides != AssetOverrides.from_dict(doc.get('overrides', {}))):
+        raise ProbeUnavailable('Newton graft needs the original recipe mounts and position gains')
+    for slot, part in recipe.parts.items():
+        ref, manifest = form['parts'][slot], part.manifest
+        # Catalog.recipe_tree rewrites verified refs to absolute manifest paths
+        # and re-pins each scratch composition. _pin verifies those hashes too.
+        if manifest is not None and ref == str(manifest.path):
+            continue
+        if not isinstance(ref, str) or '#sha256:' not in ref or manifest is None or not manifest.resolved_digest:
+            raise ProbeUnavailable(f'Newton graft needs a digest-pinned recipe part: {slot}')
+        if ref.rsplit('#', 1)[1] != manifest.resolved_digest:
+            raise SourceChanged(f'Newton graft recipe part digest differs: {slot}')
+
+
+def _pin_newton_graft(handle, observed, inputs, checks):
+    """Recheck the actual self-contained USD exports used by the strict realization."""
+    proof, recipe = observed.get('graft_usd'), handle.composition
+    if (not proof or recipe is None or observed.get('realization') !=
+            {'status': 'passed', 'differences': [], 'native_differences': []}):
+        raise ProbeUnavailable('Newton graft needs strict realization and loaded USD closure evidence')
+    referenced = recipe.realization == 'verbatim'
+    exports = recipe.parts if referenced else {'': handle}
+    if (referenced != handle.native or not isinstance(proof.get('files'), dict)
+            or proof['files'].keys() != exports.keys() or referenced != bool(proof.get('anonymous_root_sha256'))):
+        raise ProbeUnavailable('Newton graft USD realization does not match the loaded layers')
+    for slot, part in exports.items():
+        selection = part.provenance
+        if part.native or not selection or selection.target != 'usd' or selection.resolved_path is None:
+            raise ProbeUnavailable('Newton graft needs generated physics USDs from the canonical parts')
+
+        def verify(path=selection.resolved_path, digest=proof['files'][slot]):
+            try:
+                files = native_source_hashes(path)
+            except FileNotFoundError as exc:
+                raise SourceChanged('loaded Newton graft USD is missing') from exc
+            if files.get(path.name) != digest:
+                raise SourceChanged('loaded Newton graft USD changed after realization')
+            if len(files) != 1:
+                raise ProbeUnavailable('Newton graft needs self-contained USD exports')
+
+        verify()
+        checks.append(verify)
+    inputs.append({'part': [], 'graft_usd': proof})
+
+
+def _pin(asset, realized, prefix, inputs, checks, *, newton=False, supplied=None, signature_only=False, graft=False):
     """Bind the original recipe and all native leaf files, not a selected derivative."""
     gains = _gain_patches(asset)
     if gains:
-        if newton or signature_only:
+        if (newton and not graft) or signature_only:
             raise ProbeUnavailable('referenced USD equality probe does not apply actuator overrides')
         inputs.append({'part': list(prefix), 'actuator_gain_overrides': gains})
     manifest = asset.manifest
+    if graft:
+        if (manifest is None or not manifest.hashes or asset.has_alternatives or asset._alias_manifest
+                or realized._asset is not asset or realized.body_map or realized.joint_map or realized.ir != asset.ir):
+            raise ProbeUnavailable('Newton graft needs unaliased canonical manifest-pinned parts')
+        if asset.composition is not None:
+            route = realized.composition
+            if (not manifest.composition or not route or not route.strict or route.replaying
+                    or route.realization not in ('generated', 'verbatim') or realized.supplied
+                    or route.parts.keys() != asset.composition.parts.keys()):
+                raise ProbeUnavailable('Newton graft needs strict unreplayed recipes without supplied variants')
     if signature_only and (realized is not None or manifest is None or not manifest.hashes or
                            (asset.composition is not None and manifest.composition is None)):
         raise ProbeUnavailable('signature-only comparison needs a manifest-pinned recipe and MJCF leaves')
     if (recipe := asset.composition) is not None:
         if newton:
-            if not prefix:
+            if not prefix and not graft:
                 realized = _pin_newton_usd(asset, realized, supplied, inputs, checks)
         elif not signature_only and (realized.composition is None or realized.composition.realization != 'verbatim'):
             raise DifferentSource('loaded composition does not use the canonical native part tree')
@@ -145,6 +216,8 @@ def _pin(asset, realized, prefix, inputs, checks, *, newton=False, supplied=None
                 want = manifest.hashes.get(name, '').lower()
                 if sha256(raw).hexdigest() != want:
                     raise SourceChanged(f'canonical recipe does not match the release manifest: {name}')
+                if graft:
+                    _check_graft_recipe(asset, raw)
                 if not signature_only:
                     return {name: want}
                 # Catalog materializes the same pinned recipe under different
@@ -158,7 +231,7 @@ def _pin(asset, realized, prefix, inputs, checks, *, newton=False, supplied=None
             checks.append(verify_recipe)
         for name, part in recipe.parts.items():
             _pin(part, realized.composition.parts[name] if realized is not None else None, (*prefix, name),
-                 inputs, checks, newton=newton, signature_only=signature_only)
+                 inputs, checks, newton=newton, signature_only=signature_only, graft=graft)
         return
     path = asset._canonical_path
     if path is None or asset.ir.provenance is None or asset.ir.provenance.source_format != 'mjcf':
@@ -726,8 +799,11 @@ class SoftEqualityReference:
         opt, want_options = _isolated_options(mj, asset, initial, observed, backend, step)
         newton = backend == 'isaaclab-newton'
         inputs, checks = [], []
-        _pin(asset, world.physics_assets[entity], (), inputs, checks, newton=newton,
-             supplied=observed.get('realization'))
+        handle = world.physics_assets[entity]
+        graft = newton and needs_graft_proof(asset) and not handle.supplied
+        if graft:
+            _pin_newton_graft(handle, observed, inputs, checks)
+        _pin(asset, handle, (), inputs, checks, newton=newton, supplied=observed.get('realization'), graft=graft)
         model, pin = _compile_isolated(mj, asset, opt, observed, checks, newton=newton, isolated_root_pin=isolated_root_pin)
         self.model, self.data = model, mj.MjData(model)
         joint_order = [j.name for j in asset.ir.movable_joints]
@@ -742,6 +818,13 @@ class SoftEqualityReference:
             raise ProbeUnavailable('canonical MJCF does not match the named probe actuators')
         self.scales = [_control(mj, model, drive, aid, jids[joint_order.index(drive.joint)])
                        for drive, aid in zip(drives, self.aids)]
+        if graft:
+            for drive, aid in zip(drives, self.aids):
+                if drive.kind == 'position':
+                    gains = -model.actuator_biasprm[aid, 1:3] * model.actuator_gear[aid, 0] ** 2
+                    if drive.kp is None or drive.kd is None or not np.allclose(
+                            gains, [drive.kp, drive.kd], rtol=1e-12, atol=0.):
+                        raise ProbeUnavailable(f'canonical graft position gains differ for {drive.name}')
         expected = {field: getattr(model, field) for field in _FIELDS}
         expected['eq_active'] = self.data.eq_active
         self.expected_constraints = _signature(model, expected, mj)
@@ -785,6 +868,7 @@ def reference(a, asset, world, adapter, entity, initial, *, host, isolated_root_
         return None
     if not _declares_tuning(asset):
         return None
+    require_soft = isolated_root_pin or (backend == 'isaaclab-newton' and needs_graft_proof(asset))
     try:
         observed = (adapter._loaded_parity(entity, 'equalities') if host is not None
                     else loaded_equalities(adapter, entity))
@@ -792,8 +876,10 @@ def reference(a, asset, world, adapter, entity, initial, *, host, isolated_root_
             record['solver'] = observed['solver']
             if observed['solver'] != 'SolverMuJoCo':
                 record['reason'] = 'native canonical reference requires Newton SolverMuJoCo'
+                if require_soft:
+                    raise ProbeUnavailable(record['reason'])
                 return None
-            if not isolated_root_pin and asset.composition is not None and observed.get('checked_referenced_usd') is True:
+            if not require_soft and asset.composition is not None and observed.get('checked_referenced_usd') is True:
                 record['reason'] = REFERENCED_GAP_DETAIL
                 if _referenced_signature(a, asset, entity, initial, observed, step):
                     # The drive probes run next. Do not label this as documented
@@ -804,7 +890,7 @@ def reference(a, asset, world, adapter, entity, initial, *, host, isolated_root_
                                        step=step, tolerance=a.tol, isolated_root_pin=isolated_root_pin)
     except DifferentSource as exc:
         record['reason'] = str(exc)
-        if isolated_root_pin:
+        if require_soft:
             a.item('equality_parameters', entity, 'unavailable', cause='coverage', detail=str(exc))
             raise ProbeUnavailable(str(exc)) from exc
         return None
@@ -812,7 +898,7 @@ def reference(a, asset, world, adapter, entity, initial, *, host, isolated_root_
         record['reason'] = str(exc)
         a.item('equality_parameters', entity, 'failed' if isinstance(exc, SourceChanged) else 'unavailable',
                detail=str(exc))
-        if isolated_root_pin:
+        if require_soft:
             # Do not silently fall back to a hard equality after failing to
             # prove the exact source pin requested by this audit.
             raise ProbeUnavailable(str(exc)) from exc
