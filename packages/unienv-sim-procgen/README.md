@@ -143,13 +143,33 @@ and approach boxes on the handle have a world `pose` and full `size`.
 `(reference, offset_m)` relative to `floor`, `surface` or `base`. The Marvin
 preset uses observed volumes with 50 mm padding, not a reach guarantee.
 The datum sits 0.244 m back from the front edge and 0.286573 m above the
-worktop. For the 0.968 m fallback table that puts it at 1.254573 m above
+worktop. For the calibrated 0.968 m table that puts it at 1.254573 m above
 the floor; the 76 mm-radius stand ends 15 mm below the datum.
 `clip_wall` lets only the wall behind a supporting worktop curtail forward
 reach, recorded in `clip`; the full boxes still exclude all other fixtures.
 
-The generator looks for a contiguous, clear counter, desk or dining table,
-then tries a procedural table if enabled. `ws.surface` names the supporting
+By default the Marvin, UR5e and xArm7 factories try a dedicated table first
+with probability 0.25 per placement attempt. If it cannot fit, the generator
+still tries furniture. If furniture is tried first and cannot fit, the generator
+tries a table. Thus the realised table fraction depends on the room program.
+Both paths sample `table_size_range=((1.00, 1.80), (0.60, 0.90))` for width and
+depth, and `table_height_range=(0.65, 1.02)` for height, uniformly in metres,
+rounded to the nearest mm. Pass `None` for a range to keep that dimension
+calibrated. Dedicated tables must fit the stand, not the furniture height
+range. `ws.random_table` marks a table-first choice or sampled dimensions.
+For the original furniture-first search, fixed fallback and unchanged RNG
+stream, pass `table_probability=0` (the default for a raw `WorkstationSpec`).
+
+Furniture candidates default to a clear counter, desk or dining table. Marvin
+also accepts e.g. `surface_kinds=('bed', 'coffee_table', 'desk')` in preference
+order. A bed may be approached from the foot or either long side. On its free
+patch, collision rays sample the surface at ≤5 cm pitch: height is p90;
+misses, p90−p10 >4 cm or peaks >8 cm above p90 reject the patch. On bed rows,
+`ws.surface_support_fraction` gives the share within 2 cm of that height;
+`ws.surface_compliance` reports the contact model (catalogue mattresses can
+be rigid). Intruding rugs can be removed, but not nightstands.
+
+`ws.surface` names the supporting
 piece or contains the table parameters; `ws.supports` lists all modules
 under a shared worktop. Treat `ws.blocked_articulations` on these modules
 as unavailable, not as locked physics joints. Leave the stand approach and

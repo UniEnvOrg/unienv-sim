@@ -1127,7 +1127,7 @@ def test_bare_arm_station(station_catalog, kind, factory, stand, setback, radius
     from unienv_sim_collection.scenes import workstation_stand
     from unienv_sim_procgen import WorkstationSpec
 
-    spec = factory()
+    spec = factory(table_probability=0)
     assert WorkstationSpec.from_dict(json.loads(canonical(asdict(spec)))) == spec
     assert spec.setback == setback and spec.base_z_range == spec.surface_height == stand['height_range']
     assert spec.min_free == (0.95, 0.55) and len(spec.footprint) == 64
@@ -1157,7 +1157,7 @@ def test_workstation_round_trip_and_table(station_catalog):
     from unienv_sim_collection.scenes import workstation_stand
     from unienv_sim_procgen import WorkstationSpec
 
-    spec = marvin_ccs_696_workstation()
+    spec = marvin_ccs_696_workstation(table_probability=0)
     assert WorkstationSpec.from_dict(json.loads(canonical(asdict(spec)))) == spec
     program = replace(PROGRAMS['kitchen'], furniture=(), scatter=(), workstation=spec)
     data = room(program, station_catalog, 0)
@@ -1199,7 +1199,7 @@ def test_wall_clipping_only_shortens_forward_reach(catalog):
     from unienv_sim_procgen.placement import NoFit, floor_piece
     from unienv_sim_procgen.workstation import reserve
 
-    spec = replace(marvin_ccs_696_workstation(), fallback_table=None)
+    spec = replace(marvin_ccs_696_workstation(table_probability=0), fallback_table=None)
     desk = furnishing(catalog, 'desk', (0.58, 1.40, 0.8))
     piece = floor_piece('desk_0', desk, 0, np.array([-2 + 0.024 + 0.29, 0.0]))
     scene = {'size': [4.0, 4.0, 3.0]}
@@ -1232,7 +1232,7 @@ def test_workstation_reserves_before_scatter_and_removes_only_overlapping_chairs
         PROGRAMS['dining'],
         furniture=(('dining_table', 1), ('dining_chair', 6)),
         scatter=(('plate', 6),),
-        workstation=marvin_ccs_696_workstation(),
+        workstation=marvin_ccs_696_workstation(table_probability=0),
     )
     for seed in range(10):
         scene, fixed, objects, _, stations, shortfall, _ = _plan(program, catalog, Random(seed), seed)
@@ -1256,7 +1256,7 @@ def test_optional_workstation_and_bounded_resampling(catalog, monkeypatch):
     from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
     from unienv_sim_procgen.room import _plan
 
-    spec = replace(marvin_ccs_696_workstation(), fallback_table=None)
+    spec = replace(marvin_ccs_696_workstation(table_probability=0), fallback_table=None)
     p = replace(PROGRAMS['bedroom'], furniture=(), scatter=(), workstation=spec)
     with pytest.raises(ValueError, match='No clear workstation'):
         plan(p, catalog, Random(1), 1)
@@ -1268,7 +1268,7 @@ def test_optional_workstation_and_bounded_resampling(catalog, monkeypatch):
     )
     p = replace(
         p,
-        workstation=marvin_ccs_696_workstation(),
+        workstation=marvin_ccs_696_workstation(table_probability=0),
         width=(1.0, 1.0),
         depth=(1.0, 1.0),
         door=False,
@@ -1282,7 +1282,7 @@ def test_contiguous_worktop_omits_wall_units_but_never_sink(catalog):
     from unienv_sim_procgen.placement import NoFit, floor_piece
     from unienv_sim_procgen.workstation import reserve
 
-    spec = replace(marvin_ccs_696_workstation(), fallback_table=None)
+    spec = replace(marvin_ccs_696_workstation(table_probability=0), fallback_table=None)
     scene = {'size': [4., 4., 3.]}
     base = furnishing(catalog, 'base_60', (.6, .6, .9), travel=.45)
     cabinet = furnishing(catalog, 'wall_60', (.3, .6, .7))
@@ -1310,7 +1310,7 @@ def test_low_surfaces_and_calibrated_fallback(catalog):
     from unienv_sim_procgen.placement import floor_piece
     from unienv_sim_procgen.workstation import reserve
 
-    spec = marvin_ccs_696_workstation(surface_kinds=('coffee_table',))
+    spec = marvin_ccs_696_workstation(table_probability=0, surface_kinds=('coffee_table',))
     assert spec.surface_height == (0.30, 0.55)
     assert spec.base_z_range == pytest.approx((0.566573, 0.856573))
     scene = {'size': [5., 5., 3.]}
@@ -1321,10 +1321,10 @@ def test_low_surfaces_and_calibrated_fallback(catalog):
     row = reserve(spec, scene, [], [piece], Random(1)).row
     assert row['surface'] == piece.name and row['base']['z'] == pytest.approx(0.686573)
     assert 'surface_compliance' not in row and 'surface_support_fraction' not in row
-    mixed = marvin_ccs_696_workstation(surface_kinds=('bed', 'coffee_table', 'desk'))
+    mixed = marvin_ccs_696_workstation(table_probability=0, surface_kinds=('bed', 'coffee_table', 'desk'))
     assert mixed.surface_height == (0.30, 1.02)
     with pytest.raises(ValueError):
-        marvin_ccs_696_workstation(surface_kinds=('coffee_tables',))
+        marvin_ccs_696_workstation(table_probability=0, surface_kinds=('coffee_tables',))
 
 
 def test_bed_rays_and_rug_removal(catalog, monkeypatch):
@@ -1340,7 +1340,7 @@ def test_bed_rays_and_rug_removal(catalog, monkeypatch):
         box('mattress', 0., 1.92, 0.42), box('head', -0.98, 0.04, 0.7), box('rail', 0.98, 0.04, 0.3),
     )),)))
     monkeypatch.setattr('unienv_sim_assets.load', lambda ref, offline: asset)
-    spec = marvin_ccs_696_workstation(surface_kinds=('bed',))
+    spec = marvin_ccs_696_workstation(table_probability=0, surface_kinds=('bed',))
     bed = replace(furnishing(catalog, 'bed', (2., 1.2, 0.7), pid='synthetic_bed'), front='+x')
     piece = floor_piece('bed_0', bed, np.pi / 2, np.zeros(2))
     rug = floor_piece('rug_0', furnishing(catalog, 'rug', (1., 0.6, 0.01)), 0, np.array([0., 1.4]))
@@ -1353,3 +1353,73 @@ def test_bed_rays_and_rug_removal(catalog, monkeypatch):
     assert reservation.blocks[-1][0, 2] == pytest.approx(0.42)
     assert _bed_top(bed.ref, ((-1., -0.475), (-0.45, 0.475))) is None  # headboard
     assert _bed_top(bed.ref, ((0., 0.), (0.55, 0.7))) is None  # misses
+
+
+def test_random_station_and_legacy_hash(station_catalog):
+    from dataclasses import asdict
+
+    from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
+    from unienv_sim_procgen import WorkstationSpec
+
+    legacy = marvin_ccs_696_workstation(table_probability=0)
+    assert legacy._digest() == '24346fe58fe778e15f6e70780ba39e730236d485a2b26d299716cbc26d47feb4'
+    assert legacy.table_size_range is legacy.table_height_range is None
+    old = asdict(legacy)
+    for key in ('table_probability', 'table_size_range', 'table_height_range'):
+        del old[key]
+    assert WorkstationSpec.from_dict(old) == legacy
+    for factory in (marvin_ccs_696_workstation, ur5e_workstation, xarm7_workstation):
+        spec = factory()
+        assert spec.table_probability == 0.25
+        assert spec.table_size_range == ((1.0, 1.8), (0.6, 0.9))
+        assert spec.table_height_range == (0.65, 1.02)
+        assert spec._digest() != factory(table_probability=0)._digest()
+        assert WorkstationSpec.from_dict(json.loads(canonical(asdict(spec)))) == spec
+        with pytest.raises(ValueError, match='stand travel'):
+            factory(table_height_range=(0.65, 1.03))
+    for kwargs in (
+        {'table_probability': 1.01}, {'table_probability': float('nan')},
+        {'table_size_range': ((0.99, 1.2), (0.6, 0.8))},
+        {'table_size_range': ((1., 1.2), (0.59, 0.8))},
+        {'table_height_range': (0.98, 0.8)},
+    ):
+        with pytest.raises(ValueError):
+            marvin_ccs_696_workstation(**kwargs)
+    spec = marvin_ccs_696_workstation(surface_kinds=('coffee_table',))
+    program = replace(PROGRAMS['kitchen'], furniture=(), scatter=(), workstation=spec)
+    layout = room(program, station_catalog, 0)
+    ws, = decode_layout(layout, pinned=True).workstations
+    assert ws.random_table and ws.mode == 'table'
+    assert 0.65 <= ws.top.z <= 1.02 and ws.base.z == pytest.approx(ws.top.z + 0.286573)
+    assert ws.surface.size[2] == ws.top.z
+    assert ws.top.z > spec.surface_height[1] and ws.base.z > spec.base_z_range[1]
+    layout['workstations'][0]['random_table'] = 1
+    with pytest.raises(ValueError, match='random_table'):
+        decode_layout(layout)
+
+
+def test_random_table_and_furniture_order(catalog):
+    from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
+    from unienv_sim_procgen.placement import floor_piece
+    from unienv_sim_procgen.workstation import reserve
+
+    desk = furnishing(catalog, 'desk', (0.8, 1.4, 0.8))
+    piece = floor_piece('desk_0', desk, 0, np.zeros(2))
+    scene = {'size': [10., 10., 3.]}
+    spec = marvin_ccs_696_workstation()
+    # First draws for seeds 1 and 0 fall below and above p respectively.
+    first = reserve(spec, scene, [], [piece], Random(1)).row
+    assert first['random_table'] and first['mode'] == 'table'
+    assert reserve(spec, scene, [], [piece], Random(0)).row['surface'] == 'desk_0'
+    assert first == reserve(spec, scene, [], [piece], Random(1)).row
+    fallback = reserve(spec, scene, [], [], Random(0)).row
+    assert fallback['random_table'] and fallback['surface']['size'] != first['surface']['size']
+    for row in (first, fallback):
+        for x, (lo, hi) in zip(row['surface']['size'], (*spec.table_size_range, spec.table_height_range)):
+            assert lo <= x <= hi and round(x, 3) == x
+    # A rejected sample must not displace the desk or abort the attempt.
+    too_big = replace(spec, table_probability=1, table_size_range=((11., 12.), (0.6, 0.8)))
+    assert reserve(too_big, scene, [], [piece], Random(1)).row['surface'] == 'desk_0'
+    fixed = replace(spec, table_size_range=None, table_height_range=None)
+    assert reserve(fixed, scene, [], [], Random(1)).row['random_table']
+    assert 'random_table' not in reserve(fixed, scene, [], [], Random(0)).row

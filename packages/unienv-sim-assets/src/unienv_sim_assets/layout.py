@@ -473,6 +473,7 @@ class Workstation:
     floor_z: float = 0.
     surface_compliance: dict | None = None
     surface_support_fraction: float | None = None
+    random_table: bool = False
 
 
 @dataclass(frozen=True)
@@ -489,7 +490,8 @@ def _rows(value, field, count=None, minimum=1):
 def _station(row, fixed, names):
     _fields(row, 'workstation', required=('mode', 'surface', 'top', 'base', 'footprint', 'swept',
                                          'approach', 'spec_sha256'),
-            optional=('supports', 'blocked_articulations', 'clip', 'surface_compliance', 'surface_support_fraction'))
+            optional=('supports', 'blocked_articulations', 'clip', 'surface_compliance', 'surface_support_fraction',
+                      'random_table'))
 
     def pose(value):
         xyz = _vec(value, 7, 'workstation pose')
@@ -545,6 +547,9 @@ def _station(row, fixed, names):
         if _label(c['wall'], 'clip.wall') not in WALLS or not supports:
             raise ValueError('Expected a wall behind the supporting furniture')
         clip = WallClip(c['wall'], _positive(c['depth_from_edge'], 'clip depth'))
+    random_table = row.get('random_table', False)
+    if 'random_table' in row and (mode != 'table' or random_table is not True):
+        raise ValueError('Only a sampled dedicated table may have random_table=true')
     fraction = None
     if 'surface_support_fraction' in row:
         fraction = _number(row['surface_support_fraction'], 'surface_support_fraction')
@@ -565,7 +570,7 @@ def _station(row, fixed, names):
     return Workstation(mode, surface, top, station_base, points(row['footprint']),
                        tuple(map(volume, _rows(row['swept'], 'swept'))), volume(row['approach']),
                        digest, supports, blocked, clip, surface_compliance=compliance,
-                       surface_support_fraction=fraction)
+                       surface_support_fraction=fraction, random_table=random_table)
 
 
 def decode_layout(data, *, pinned=False):

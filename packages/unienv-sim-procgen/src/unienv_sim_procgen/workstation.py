@@ -1,10 +1,10 @@
 """Optional robot work cells. All dimensions are in metres, robot forward is +X."""
 
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from functools import lru_cache
 from hashlib import sha256
-from tempfile import TemporaryDirectory
 from math import atan2, isfinite, pi
+from tempfile import TemporaryDirectory
 
 import numpy as np
 from unienv_sim.assets.importers.primitives import rotation
@@ -54,6 +54,9 @@ class WorkstationSpec:
     base_z_range: tuple[float, float]
     fallback_table: TableRecipe | None = None
     required: bool = True
+    table_probability: float = 0.0
+    table_size_range: tuple[tuple[float, float], tuple[float, float]] | None = None
+    table_height_range: tuple[float, float] | None = None
 
     def __post_init__(self):
         for p in self.footprint:
@@ -85,9 +88,31 @@ class WorkstationSpec:
         ):
             raise ValueError('Fallback requires a calibrated, default-material TableRecipe')
 
+        if not isinstance(self.table_probability, (float, int)) or not 0 <= self.table_probability <= 1:
+            raise ValueError('Table probability must be in [0, 1]')
+        if self.table_size_range is not None:
+            for interval, minimum in zip(self.table_size_range, self.min_free, strict=True):
+                _pair(interval, ordered=True)
+                if interval[0] < minimum + .05 - 1e-9:
+                    raise ValueError('Table must exceed the free rectangle by at least 5 cm on each axis')
+        if self.table_height_range is not None:
+            _pair(self.table_height_range, ordered=True)
+            if self.table_height_range[0] <= 0:
+                raise ValueError('Table heights must be positive')
+
+    def _digest(self):
+        data = asdict(self)
+        # Omit optional extensions at their defaults to retain historical hashes.
+        for name in ('table_probability', 'table_size_range', 'table_height_range'):
+            if data[name] == self.__dataclass_fields__[name].default:
+                del data[name]
+        return sha256(canonical(data).encode()).hexdigest()
+
     @classmethod
     def from_dict(cls, data):
         table = data.get('fallback_table')
+        sizes = data.get('table_size_range')
+        heights = data.get('table_height_range')
 
         def volume(v):
             return WorkVolume(**{**v, 'x': tuple(v['x']), 'y': tuple(v['y']), 'z': tuple(map(tuple, v['z']))})
@@ -96,6 +121,8 @@ class WorkstationSpec:
             **{
                 **data,
                 'footprint': tuple(map(tuple, data['footprint'])),
+                'table_size_range': None if sizes is None else tuple(map(tuple, sizes)),
+                'table_height_range': None if heights is None else tuple(heights),
                 **{
                     k: tuple(data[k]) for k in ('surface_kinds', 'min_free', 'surface_height', 'base_z_range')
                 },
@@ -264,8 +291,8 @@ def _candidate(spec, scene, blocked, placed, box, front, support, table=None, sh
         height, softness, fraction = measured
         h = height + bed.position[2]
     z = spec.calibrated_base_z + (h - spec.calibrated_surface_height)
-    # Only furniture uses the requested height unions. The fallback table
-    # and its base are calibrated together by construction.
+    # Only furniture uses the requested height unions. Dedicated tables
+    # use the calibrated offset; factories check their stand travel.
     if not table and not (
         spec.surface_height[0] <= h <= spec.surface_height[1]
         and spec.base_z_range[0] <= z <= spec.base_z_range[1]
@@ -356,7 +383,7 @@ def _candidate(spec, scene, blocked, placed, box, front, support, table=None, sh
         'footprint': footprint.tolist(),
         'swept': [b.tolist() for b in clipped],
         'approach': approach.tolist(),
-        'spec_sha256': sha256(canonical(asdict(spec)).encode()).hexdigest(),
+        'spec_sha256': spec._digest(),
     }
     if bed is not None:
         row['surface_support_fraction'] = fraction
@@ -370,7 +397,34 @@ def _candidate(spec, scene, blocked, placed, box, front, support, table=None, sh
     return Reservation(row, blocks, removed)
 
 
+def _dedicated(spec, scene, blocked, placed, rng, *, first):
+    recipe = spec.fallback_table
+    width, depth, height = recipe.size
+    sampled = False
+    if spec.table_probability and spec.table_size_range is not None:
+        width, depth = (round(rng.uniform(*r), 3) for r in spec.table_size_range)
+        sampled = True
+    if spec.table_probability and spec.table_height_range is not None:
+        height = round(rng.uniform(*spec.table_height_range), 3)
+        sampled = True
+    if sampled:
+        recipe = replace(recipe, size=(width, depth, height))
+    for box, front, table in _tables(recipe, scene, rng):
+        result = _candidate(spec, scene, blocked, placed, box, front, [], table)
+        if result:
+            if first or sampled:
+                result.row['random_table'] = True
+            return result
+    return None
+
+
 def reserve(spec, scene, blocked, placed, rng):
+    # One table draw per attempt. At p=0 keep the exact legacy RNG stream.
+    first = bool(spec.fallback_table and spec.table_probability and rng.random() < spec.table_probability)
+    if first:
+        result = _dedicated(spec, scene, blocked, placed, rng, first=True)
+        if result:
+            return result
     for kind in spec.surface_kinds:
         for pieces, front in _surfaces(kind, placed):
             all_bounds = np.concatenate([p.bounds for p in pieces])
@@ -392,11 +446,10 @@ def reserve(spec, scene, blocked, placed, rng):
                 )
                 if result:
                     return result
-    if spec.fallback_table:
-        for box, front, table in _tables(spec.fallback_table, scene, rng):
-            result = _candidate(spec, scene, blocked, placed, box, front, [], table)
-            if result:
-                return result
+    if spec.fallback_table and not first:
+        result = _dedicated(spec, scene, blocked, placed, rng, first=False)
+        if result:
+            return result
     if spec.required:
         raise NoFit('No clear workstation')
     return None

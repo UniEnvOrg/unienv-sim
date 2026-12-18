@@ -396,11 +396,29 @@ def _load_marvin_package(selector, *, nc=False):
         return _load(f"local://{selector}")
 
 
-def marvin_ccs_696_workstation(*, surface_kinds=("counter", "desk", "dining_table")):
+_TABLE_SIZE_RANGE = ((1., 1.8), (.6, .9))
+_TABLE_HEIGHT_RANGE = (.65, 1.02)
+
+
+def _table_options(probability, sizes, heights, stand_range, column_offset):
+    if probability == 0:
+        return {}  # Do not include the factory ranges in the legacy spec hash.
+    low, high = stand_range
+    if heights is not None and not all(low - 1e-9 <= h + column_offset <= high + 1e-9 for h in heights):
+        raise ValueError("Table height range exceeds stand travel")
+    return dict(table_probability=probability, table_size_range=sizes, table_height_range=heights)
+
+
+def marvin_ccs_696_workstation(*, surface_kinds=("counter", "desk", "dining_table"),
+                               table_probability=.25, table_size_range=_TABLE_SIZE_RANGE,
+                               table_height_range=_TABLE_HEIGHT_RANGE):
     """Opt into a right-sized stand and reserved worktop (requires unienv-sim-procgen).
 
     Pass surface kinds in preference order. Opt into measured mattress
     tops with "bed", or low living-room tables with "coffee_table".
+    A dedicated table is tried first with probability 0.25. Size and height
+    ranges apply also to fallback tables. Pass table_probability=0 for the
+    original furniture-first order and fixed calibrated fallback.
 
     Swept volumes: UCMA swept_volume.json (240 episodes), SHA-256
     a6c5cae2b00c6cd152da3114f28560d824b9052a0d5e7ed5f64702d75e1b08ea.
@@ -435,6 +453,7 @@ def marvin_ccs_696_workstation(*, surface_kinds=("counter", "desk", "dining_tabl
         surface_kinds=kinds, surface_height=heights, min_free=(.95, .55),
         calibrated_surface_height=.968, calibrated_base_z=1.254573, base_z_range=bases,
         fallback_table=TableRecipe(size=(1.20, .75, .968)),
+        **_table_options(table_probability, table_size_range, table_height_range, (.55, 1.3), .286573 - .015),
     )
 
 
@@ -443,7 +462,7 @@ UR5E_STAND = dict(column_radius=.076, mount_offset=0., height_range=(.65, 1.02))
 XARM7_STAND = dict(column_radius=.095, mount_offset=0., height_range=(.65, 1.02))
 
 
-def _arm_workstation(setback, *, work, arms, upper, zmax):
+def _arm_workstation(setback, *, work, arms, upper, zmax, table_options):
     """Bare arm mounted level with the worktop. Sweep bounds in base coordinates.
 
     First valid IK solution per 25 mm cell at surface +100 mm, flange within
@@ -473,27 +492,36 @@ def _arm_workstation(setback, *, work, arms, upper, zmax):
         surface_kinds=("counter", "desk", "dining_table"), surface_height=(.65, 1.02), min_free=(.95, .55),
         calibrated_surface_height=.75, calibrated_base_z=.75, base_z_range=(.65, 1.02),
         fallback_table=TableRecipe(size=(1.20, .75, .75)),
+        **table_options,
     )
 
 
-def ur5e_workstation():
+def ur5e_workstation(*, table_probability=.25, table_size_range=_TABLE_SIZE_RANGE,
+                       table_height_range=_TABLE_HEIGHT_RANGE):
     """UR5e bare arm, 836/836 cells in the flange IK sweep.
 
     Use ``workstation_stand(world, ws, name="stand", **UR5E_STAND)`` and mount
-    the robot separately at ``ws.base.pose``.
+    the robot separately at ``ws.base.pose``. Pass table_probability=0 for
+    furniture first and a fixed fallback instead of sampled tables.
     """
     return _arm_workstation(.320, work=(-.135, .919, .543), arms=(-.251, .977, .637),
-                            upper=(-.221, .977, .627), zmax=.709)
+                            upper=(-.221, .977, .627), zmax=.709,
+                            table_options=_table_options(table_probability, table_size_range, table_height_range,
+                                                         UR5E_STAND["height_range"], 0.))
 
 
-def xarm7_workstation():
+def xarm7_workstation(*, table_probability=.25, table_size_range=_TABLE_SIZE_RANGE,
+                       table_height_range=_TABLE_HEIGHT_RANGE):
     """xArm7 bare arm, 749/836 cells (89.6% IK coverage), far corners uncovered.
 
     Use ``workstation_stand(world, ws, name="stand", **XARM7_STAND)`` and mount
-    the robot separately at ``ws.base.pose``.
+    the robot separately at ``ws.base.pose``. Pass table_probability=0 for
+    furniture first and a fixed fallback instead of sampled tables.
     """
     return _arm_workstation(.220, work=(-.148, .667, .458), arms=(-.210, .843, .791),
-                            upper=(-.525, .839, .791), zmax=.942)
+                            upper=(-.525, .839, .791), zmax=.942,
+                            table_options=_table_options(table_probability, table_size_range, table_height_range,
+                                                         XARM7_STAND["height_range"], 0.))
 
 
 def marvin_ccs_696_command_latency(world: SimWorld, handle: EmbodimentHandle, *, delay_s: float = .011,
