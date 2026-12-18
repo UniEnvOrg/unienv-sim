@@ -441,11 +441,13 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                     gate("G8", lambda: _bump(sidecar, spec, catalog, snapshot, asset, work, tree))
                     flange = gate("G14", lambda: frame.flange_colliders(asset))
                     if flange:
-                        worst = max(flange["colliders"], key=lambda row: row["overshoot_m"], default=None)
-                        if worst and worst["overshoot_m"] > flange["tolerance_m"] + 1e-12:
+                        violations = (row for row in flange["colliders"] if row["status"] == "failed")
+                        worst = max(violations, key=lambda row: row["overshoot_m"], default=None)
+                        if worst:
                             gates["G14"].update(status="failed", detail=(
                                 f"{worst['link']}/{worst['geom']} extends {worst['overshoot_m'] * 1000:.4f} mm "
-                                f"past the {worst['frame']} visual (limit {flange['tolerance_m'] * 1000:g} mm)"))
+                                f"past the {worst['frame']} {worst['component']} visual "
+                                f"(limit {flange['tolerance_m'] * 1000:g} mm)"))
                     if spec.kind in frame.NO_FRAME:
                         gates["G13"] = {"status": "skipped", "detail": "No physical asset frame"}
                     else:

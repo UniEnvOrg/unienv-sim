@@ -285,10 +285,22 @@ must not exceed the maximum visual +Z by more than **0.1 mm**. Some arms
 place the flange frame at a wrist datum rather than on the physical face,
 so the reference is the visual geometry, not the frame origin. The verifier
 measures the flange link and all links connected to it through fixed joints
-in either direction. Moving neighbours are excluded: only this rigid group
-has a constant pose relative to the flange. A group with colliders needs
-visual geometry to establish the bound. `verify-report.json` records each
-collider's maximum, the group's visual maximum and the overshoot in metres.
+in either direction. A group with colliders needs visual geometry to
+establish the bound.
+
+The verifier also checks the fixed group on the parent side of a **coaxial
+terminal hinge**, against that group's own visual maximum. Rotation about
+the flange axis preserves Z, so the verifier measures at joint zero. An
+axis must be parallel or antiparallel (absolute cosine ≥ 1 − 1e−9) and pass
+within 1 μm of the flange origin; otherwise the report says `not coaxial`.
+For this pre-flange group only, overshoot above the same 0.1 mm tolerance
+blocks release when the collider reaches **Z > −5 mm**. Seats and adapters
+start at Z = 0, so the band protects the interface while more distant
+overshoots are `reported` without blocking release. The flange's own fixed
+group has no such exemption.
+
+`verify-report.json` records each collider's maximum, the group's visual
+maximum and the overshoot in metres.
 G14 blocks release even before 1.0. It does not test radial clearance or
 replace contact checks with moving fingers.
 
