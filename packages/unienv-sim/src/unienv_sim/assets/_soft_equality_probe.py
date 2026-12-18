@@ -117,11 +117,48 @@ def _apply_gain_patches(mj, spec, patches):
             drive.biasprm[2] = -gains['kd'] / gear**2
 
 
+def _in_memory_recipe(asset):
+    return asset.composition is not None and (asset.manifest is None or asset.manifest.composition is None)
+
+
 def needs_graft_proof(asset):
-    """Direct unpatched part references keep the separate signature-only check."""
+    """Published direct unpatched part references keep the separate signature-only check."""
     recipe = asset.composition
-    return recipe is not None and (bool(asset.overrides.actuators) or
+    return recipe is not None and (_in_memory_recipe(asset) or bool(asset.overrides.actuators) or
                                    any(part.composition is not None for part in recipe.parts.values()))
+
+
+def _pin_memory_recipe(asset, inputs, checks):
+    """Pin only the runtime graft root. The recursive pins still verify all part files."""
+    from .composition import _document
+
+    parts = dict(asset.composition.parts)
+    digests = {}
+    for slot, part in parts.items():
+        if part.manifest is None or not part.manifest.resolved_digest:
+            raise ProbeUnavailable(f'Newton graft needs a digest-pinned recipe part: {slot}')
+        digests[slot] = part.manifest.resolved_digest
+
+    def fingerprint():
+        # Bind slots by package digest rather than serialized local paths.
+        form = _document(asset.composition)
+        form['parts'] = digests
+        doc = {'composition': form, 'overrides': asset.overrides.to_dict()}
+        return sha256(json.dumps(doc, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+    digest = fingerprint()
+
+    def verify():
+        # Recursive checks refer to the original assets even if a slot is replaced.
+        if (asset.composition is None or asset.composition.parts != parts or fingerprint() != digest):
+            raise SourceChanged('in-memory composition changed after pinning')
+        for slot, part in parts.items():
+            if part.manifest is None or part.manifest.resolved_digest != digests[slot]:
+                raise SourceChanged(f'Newton graft recipe part digest differs: {slot}')
+
+    inputs.append({'part': [], 'recipe': {'<in-memory>': digest}, 'recipe_source': 'in_memory',
+                   'part_digests': digests})
+    checks.append(verify)
 
 
 def _check_graft_recipe(asset, raw):
@@ -186,13 +223,15 @@ def _pin(asset, realized, prefix, inputs, checks, *, newton=False, supplied=None
             raise ProbeUnavailable('referenced USD equality probe does not apply actuator overrides')
         inputs.append({'part': list(prefix), 'actuator_gain_overrides': gains})
     manifest = asset.manifest
+    memory_recipe = graft and not prefix and _in_memory_recipe(asset)
     if graft:
-        if (manifest is None or not manifest.hashes or asset.has_alternatives or asset._alias_manifest
+        if ((not memory_recipe and (manifest is None or not manifest.hashes))
+                or asset.has_alternatives or asset._alias_manifest
                 or realized._asset is not asset or realized.body_map or realized.joint_map or realized.ir != asset.ir):
             raise ProbeUnavailable('Newton graft needs unaliased canonical manifest-pinned parts')
         if asset.composition is not None:
             route = realized.composition
-            if (not manifest.composition or not route or not route.strict or route.replaying
+            if ((not memory_recipe and not manifest.composition) or not route or not route.strict or route.replaying
                     or route.realization not in ('generated', 'verbatim') or realized.supplied
                     or route.parts.keys() != asset.composition.parts.keys()):
                 raise ProbeUnavailable('Newton graft needs strict unreplayed recipes without supplied variants')
@@ -205,7 +244,9 @@ def _pin(asset, realized, prefix, inputs, checks, *, newton=False, supplied=None
                 realized = _pin_newton_usd(asset, realized, supplied, inputs, checks)
         elif not signature_only and (realized.composition is None or realized.composition.realization != 'verbatim'):
             raise DifferentSource('loaded composition does not use the canonical native part tree')
-        if manifest is not None and manifest.composition is not None and manifest.hashes:
+        if memory_recipe:
+            _pin_memory_recipe(asset, inputs, checks)
+        elif manifest is not None and manifest.composition is not None and manifest.hashes:
             path = manifest.composition
             name = path.relative_to(manifest.path.parent).as_posix()
             def verify_recipe(name=name):

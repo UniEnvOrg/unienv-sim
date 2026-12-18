@@ -126,3 +126,54 @@ def test_newton_nested_soft_reference(tmp_path, monkeypatch, generated):
         root.comment = 'changed'
         with pytest.raises(SourceChanged, match='anonymous USD opinions'):
             _graft_usd(handle, retained)
+
+
+@pytest.mark.parametrize('generated', [False, True], ids=['referenced-parts', 'whole-graft'])
+def test_newton_runtime_recipe_pin(tmp_path, monkeypatch, generated):
+    pytest.importorskip('mujoco')
+    pytest.importorskip('pxr.Usd')
+    from unienv_sim import Asset
+    from unienv_sim.assets._probe_configurations import ProbeUnavailable
+    from unienv_sim.assets._soft_equality_probe import SourceChanged, _pin, needs_graft_proof
+    from unienv_sim_isaaclab._composition import composed_stage
+
+    body = _package(tmp_path, monkeypatch, False).composition.parts['body']
+    recipe = body.composition
+    hand = recipe.parts['hand']
+    asset = Asset.compose(recipe, name='runtime', overrides=body.overrides if generated else None)
+    assert needs_graft_proof(asset)
+    handle = asset.handle('isaaclab-newton', 'physics', visual_quality='lossless', collision_quality='lossless')
+    handle.prepare()
+    composed_stage(handle, consumer='isaaclab-newton', newton=True)
+    assert handle.composition.realization == ('generated' if generated else 'verbatim')
+    sources, checks = [], []
+    _pin(asset, handle, (), sources, checks, newton=True, graft=True)
+    pin, = (row for row in sources if 'recipe' in row)
+    assert pin['recipe_source'] == 'in_memory' and len(pin['recipe']['<in-memory>']) == 64
+    assert pin['part_digests'] == {'hand': hand.manifest.resolved_digest}
+    assert sources[-1] == {'part': ['hand'], 'files': dict(hand.manifest.hashes)}
+    for check in checks:
+        check()
+    with pytest.raises(ProbeUnavailable, match='actuator overrides' if generated else 'strict pinned supplied USD'):
+        _pin(asset, handle, (), [], [], newton=True)
+    # Replacing the same slot must invalidate its recursive pin, even for an
+    # equivalent asset. Also check edits that only affect the serialized form.
+    with monkeypatch.context() as patch:
+        patch.setitem(recipe.parts, 'hand', hand.with_overrides(hand.overrides))
+        with pytest.raises(SourceChanged, match='in-memory composition'):
+            checks[0]()
+    with monkeypatch.context() as patch:
+        if generated:
+            patch.setattr(asset.overrides.actuators['drive'], 'kp', 751.)
+        else:
+            patch.setitem(recipe.keyframes, 'added', {'drive': 0.})
+        with pytest.raises(SourceChanged, match='in-memory composition'):
+            checks[0]()
+    # A local manifest with file hashes but no resolved package digest is not enough.
+    recipe.parts['hand'] = Asset.load(tmp_path / 'hand')
+    with pytest.raises(ProbeUnavailable, match='digest-pinned recipe part: hand'):
+        _pin(asset, handle, (), [], [], newton=True, graft=True)
+    with (tmp_path / 'hand/model.xml').open('a') as stream:
+        stream.write('<!-- changed -->')
+    with pytest.raises(SourceChanged, match='MJCF dependency changed'):
+        checks[-1]()

@@ -1116,6 +1116,7 @@ def test_newton_referenced_assembly_measures_equality_without_transient_oracle(t
         REFERENCED_EQ,
         REFERENCED_SIGNATURE,
         finish_referenced_equality,
+        needs_graft_proof,
         reference,
     )
     from unienv_sim.assets.ir import file_hash
@@ -1142,6 +1143,8 @@ def test_newton_referenced_assembly_measures_equality_without_transient_oracle(t
                                   'mounts': [{'child': 'hand', 'parent': 'arm', 'at': 'flange', 'prefix': 'g_'}]}))
     (tmp_path / 'manifest.json').write_text(json.dumps({'composition': recipe.name, 'hashes': {recipe.name: file_hash(recipe)}}))
     asset = Asset.load(tmp_path)
+    assert not needs_graft_proof(asset)  # Published direct part references stay signature-only.
+    assert needs_graft_proof(Asset.compose(asset.composition, name='runtime'))
     native = {'eq_type': int(mj.mjtEq.mjEQ_JOINT), 'eq_objtype': int(mj.mjtObj.mjOBJ_UNKNOWN),
               'eq_active0': True, 'eq_active': True, 'eq_data': [0., 1.] + [0.] * 8 + [1.],
               'eq_solref': np.asarray([.005, 1.], np.float32).tolist(),

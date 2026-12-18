@@ -55,9 +55,16 @@ def custom_options(row):
             or "physics_options" in (row.get("evidence") or {}))
 
 
+def _in_memory_recipe(row):
+    oracle = (row.get("evidence") or {}).get("transient_oracle") or {}
+    return any(source.get("recipe_source") == "in_memory" for source in oracle.get("canonical_sources", ()))
+
+
 def require_defaults(payload):
     if custom_options(payload) or any(custom_options(row) for row in payload.get("reports", ())):
         raise ValueError("Release G7 refuses custom physics options; rerun parity without --physics-options")
+    if any(_in_memory_recipe(row) for row in payload.get("reports", ())):
+        raise ValueError("Release G7 refuses in-memory recipe pins; rerun parity on the staged package")
 
 
 def _collect(output, returncode):
@@ -364,7 +371,7 @@ def validate_disposition_matrix(payload, selected):
 
 
 def has_release_pass(rows):
-    if any(custom_options(row) for row in rows.values()):
+    if any(custom_options(row) or _in_memory_recipe(row) for row in rows.values()):
         return False
     return any((row := rows.get(b, {})).get("admissible") and row.get("status") in PASS
                and (row["status"] != "passed_with_approximation" or bool(row.get("evidence")))
