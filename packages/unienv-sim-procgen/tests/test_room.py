@@ -1071,3 +1071,171 @@ def test_sole_case_review_does_not_extend_to_other_articulated_props(carton, tmp
         assert case.articulated and not case.fixed and 'sliding_case' in case.tags
     assert reviewed('instrument_storage_a01', '0.3.0') is None
     assert reviewed('food_processed_eggcontainer_a01', '0.2.0') is None
+
+
+def test_workstation_round_trip_and_table(catalog, tmp_path, monkeypatch):
+    pytest.importorskip('mujoco')
+    import importlib
+    from dataclasses import asdict
+
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
+    from unienv_sim_collection.scenes import workstation_stand
+    from unienv_sim_procgen import WorkstationSpec
+
+    (tmp_path / 'package.json').write_text(
+        json.dumps({'kind': 'material', 'metadata': {'physical_class': 'ceramic_tile'}})
+    )
+    monkeypatch.setattr(
+        importlib.import_module('unienv_sim_procgen.room'),
+        'resolve',
+        lambda ref, offline: SimpleNamespace(path=tmp_path),
+    )
+    monkeypatch.setattr('unienv_sim_collection.scenes.shell.lighting', lambda *args: None)
+    monkeypatch.setattr('unienv_sim_collection.scenes.shell.surface', lambda *args: (PBRMaterial(), 1.0))
+    spec = marvin_ccs_696_workstation()
+    assert WorkstationSpec.from_dict(json.loads(canonical(asdict(spec)))) == spec
+    program = replace(PROGRAMS['kitchen'], furniture=(), scatter=(), workstation=spec)
+    data = room(program, catalog, 0)
+    assert data['version'] == 3
+    recipe = decode_layout(data, pinned=True)
+    (ws,) = recipe.workstations
+    assert ws.mode == 'table' and ws.base.z == pytest.approx(1.254573)
+    assert ws.top.z == 0.968 and len(ws.swept) == 4
+    assert ws.swept[0].pose.position[2] == pytest.approx(0.484)
+    assert sorted(ws.swept[1].size) == pytest.approx((0.476573, 1.033, 1.406))
+    assert decode_layout(pin_layout(data, recipe.parts), pinned=True) == recipe
+    with pytest.raises(ValueError):
+        decode_layout({**data, 'version': 2})
+    for patch in (
+        {'spec_sha256': 'abc'},
+        {'footprint': []},
+        {'swept': [[[1] * 3, [0] * 3]]},
+        {'mode': 'furniture', 'surface': 'missing'},
+        {'blocked_articulations': {'desk': ['arm']}},
+    ):
+        with pytest.raises(ValueError):
+            decode_layout({**data, 'workstations': [{**data['workstations'][0], **patch}]})
+    with closing(make_world(SceneSpec(0.01), physics='mujoco', render=False)) as world:
+        handle = build_room(world, data, offset=Pose((1.0, 2.0, 0.5), (0.0, 0.0, 0.0, 1.0)))
+        (shifted,) = handle.workstations
+        assert shifted.base.z == pytest.approx(ws.base.z + 0.5)
+        np.testing.assert_allclose(shifted.top.free, [1.0, 2.0] - np.array(ws.top.free))
+        assert shifted.approach.pose.position[2] == pytest.approx(ws.approach.pose.position[2] + 0.5)
+        workstation_stand(world, shifted, name='pedestal')
+        initialize(world)
+        assert len(world.asset_ir(ws.surface.name).links[0].collisions) == 5
+        foot, column = world.asset_ir('pedestal').links[0].collisions
+        assert foot.geometry.radius == 0.2 and column.geometry.radius == 0.076
+        assert foot.geometry.length + column.geometry.length == pytest.approx(shifted.base.z - 0.5 - 0.015)
+
+
+def test_wall_clipping_only_shortens_forward_reach(catalog):
+    from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
+    from unienv_sim_procgen.placement import NoFit, floor_piece
+    from unienv_sim_procgen.workstation import reserve
+
+    spec = replace(marvin_ccs_696_workstation(), fallback_table=None)
+    desk = furnishing(catalog, 'desk', (0.58, 1.40, 0.8))
+    piece = floor_piece('desk_0', desk, 0, np.array([-2 + 0.024 + 0.29, 0.0]))
+    scene = {'size': [4.0, 4.0, 3.0]}
+    row = reserve(spec, scene, [], [piece], Random(1)).row
+    assert row['clip']['wall'] == 'west'
+    assert row['clip']['depth_from_edge'] == pytest.approx(0.604)
+    assert row['swept'][1][0][0] == pytest.approx(-2.0)
+    assert np.ptp(row['top']['free'], axis=0) == pytest.approx([0.58, 0.95])
+    no_clip = replace(spec, swept=tuple(replace(v, clip_wall=False) for v in spec.swept))
+    with pytest.raises(NoFit):
+        reserve(no_clip, scene, [], [piece], Random(1))
+    # A fixture whose articulated sweep enters the volume still rejects it.
+    obstruct = furnishing(catalog, 'cabinet', (0.25, 0.25, 0.95), travel=0.7)
+    other = floor_piece('cabinet_0', obstruct, -np.pi / 2, np.array([-1.65, 1.0]))
+    with pytest.raises(NoFit):
+        reserve(spec, scene, [], [piece, other], Random(1))
+    with pytest.raises(NoFit):
+        reserve(replace(spec, min_free=(0.95, 0.61)), scene, [], [piece], Random(1))
+
+
+def test_workstation_reserves_before_scatter_and_removes_only_overlapping_chairs(catalog):
+    from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
+    from unienv_sim_procgen.room import _plan
+
+    table = furnishing(catalog, 'dining_table', (1, 1.47, 0.75), pid='dining_table_203_1', table=True)
+    chair = furnishing(catalog, 'dining_chair', (0.46, 0.4, 1.03), pid='chair_203_1')
+    plate = replace(catalog.items[0], tags=['plate'])
+    catalog = replace(catalog, items=(table, chair, plate))
+    program = replace(
+        PROGRAMS['dining'],
+        furniture=(('dining_table', 1), ('dining_chair', 6)),
+        scatter=(('plate', 6),),
+        workstation=marvin_ccs_696_workstation(),
+    )
+    for seed in range(10):
+        scene, fixed, objects, _, stations, shortfall, _ = _plan(program, catalog, Random(seed), seed)
+        (cell,) = stations
+        assert cell.row['surface'] == 'dining_table_0' and cell.removed
+        assert len(fixed) + len(cell.removed) == 7
+        assert len(objects) + shortfall['plate'] == 6
+        for p in fixed[1:] + objects:
+            assert all(separated(p.clearance, b, 0.0) for b in cell.blocks)
+        stock = furniture(replace(program, workstation=None), scene, catalog, Random(seed))
+        assert all(
+            any(not separated(p.clearance, b, 0.0) for b in cell.blocks)
+            for p in stock
+            if p.name in cell.removed and np.allclose(stock[0].bounds, fixed[0].bounds)
+        )
+
+
+def test_optional_workstation_and_bounded_resampling(catalog, monkeypatch):
+    import importlib
+
+    from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
+    from unienv_sim_procgen.room import _plan
+
+    spec = replace(marvin_ccs_696_workstation(), fallback_table=None)
+    p = replace(PROGRAMS['bedroom'], furniture=(), scatter=(), workstation=spec)
+    with pytest.raises(ValueError, match='No clear workstation'):
+        plan(p, catalog, Random(1), 1)
+    optional = replace(p, workstation=replace(spec, required=False))
+    assert not _plan(optional, catalog, Random(1), 1)[4]
+    sizes = iter(([1.0, 1.0, 3.0], [5.0, 5.0, 3.0]))
+    monkeypatch.setattr(
+        importlib.import_module('unienv_sim_procgen.room'), 'dimensions', lambda *a: next(sizes)
+    )
+    p = replace(
+        p,
+        workstation=marvin_ccs_696_workstation(),
+        width=(1.0, 1.0),
+        depth=(1.0, 1.0),
+        door=False,
+        window=False,
+    )
+    assert _plan(p, catalog, Random(1), 1)[-1] == 1
+
+
+def test_contiguous_worktop_omits_wall_units_but_never_sink(catalog):
+    from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
+    from unienv_sim_procgen.placement import NoFit, floor_piece
+    from unienv_sim_procgen.workstation import reserve
+
+    spec = replace(marvin_ccs_696_workstation(), fallback_table=None)
+    scene = {'size': [4., 4., 3.]}
+    base = furnishing(catalog, 'base_60', (.6, .6, .9), travel=.45)
+    cabinet = furnishing(catalog, 'wall_60', (.3, .6, .7))
+    modules = [floor_piece(f'base_60_{i}', base, 0., np.array([-1.676, y]))
+               for i, y in enumerate((.602, 0., -.602))]
+    overhead = floor_piece('wall_60_0', cabinet, 0., np.array([-1.826, 0.]))
+    overhead.clearance[:, 2] += 1.45
+    overhead.bounds[:, 2] += 1.45
+    cell = reserve(spec, scene, [], [*modules, overhead], Random(0))
+    assert cell.row['surface'] == 'base_60_1'
+    assert set(cell.row['supports']) == {p.name for p in modules}
+    assert cell.removed == ['wall_60_0']
+    # Only the cabinets under top.free are exempt, not the entire run.
+    ends = [floor_piece(f'base_60_{i}', base, 0., np.array([-1.676, y]))
+            for i, y in enumerate((1.204, -1.204), 3)]
+    long_run = reserve(spec, scene, [], [*modules, *ends], Random(0))
+    assert set(long_run.row['supports']) == {p.name for p in modules}
+    modules[1].item = replace(modules[1].item, tags=['sink_80'])
+    with pytest.raises(NoFit):
+        reserve(spec, scene, [], modules, Random(0))

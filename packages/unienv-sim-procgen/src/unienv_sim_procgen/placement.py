@@ -428,9 +428,7 @@ def opening_space(scene, key):
     return box
 
 
-def furniture(program, scene, catalog, rng, *, shape='L'):
-    w, d, h = scene['size']
-    limit = np.array([w / 2, d / 2]) - WALL_GAP
+def furniture(program, scene, catalog, rng, *, shape='L', station=None):
     blocked = []
     door = entry_door(program, scene, catalog, rng)
     if door:
@@ -439,6 +437,8 @@ def furniture(program, scene, catalog, rng, *, shape='L'):
         blocked.append(opening_space(scene, 'door'))
     if 'window' in scene:
         blocked.append(opening_space(scene, 'window'))
+    if station is None:
+        station = []
     quotas = dict(program.furniture)
     if quotas.get('corner_120'):
         placed = fitted_run(shape, scene, catalog, rng, blocked)
@@ -453,11 +453,33 @@ def furniture(program, scene, catalog, rng, *, shape='L'):
         placed.extend(dining_group(program, scene, catalog, rng, blocked))
     if door:
         placed.append(door)
+    if program.workstation:
+        from .workstation import reserve
+
+        # Complete the normal surface placement before the remaining quotas.
+        # Do not let the quota loop put removed chairs back.
+        if quotas.get('countertop'):
+            _fill(program, scene, catalog, rng, {'countertop': quotas.pop('countertop')}, placed, blocked)
+        if quotas.get('desk'):
+            _fill(program, scene, catalog, rng, {'desk': quotas.pop('desk')}, placed, blocked)
+        reservation = reserve(program.workstation, scene, blocked, placed, rng)
+        if reservation:
+            quotas.pop('dining_chair', None)
+            placed[:] = [p for p in placed if p.name not in reservation.removed]
+            blocked.extend(reservation.blocks)
+            station.append(reservation)
     # Reserve wall art and furniture first. Missing or crowded sconces do
     # not cause a retry, nor do absent lights change the sampling stream.
     lights = min(2, quotas.pop('wall_light', 2))
     if lights and any('wall_light' in i.tags for i in catalog.items):
         quotas['wall_light'] = lights
+    _fill(program, scene, catalog, rng, quotas, placed, blocked, station)
+    return placed
+
+
+def _fill(program, scene, catalog, rng, quotas, placed, blocked, station=None):
+    w, d, h = scene['size']
+    limit = np.array([w / 2, d / 2]) - WALL_GAP
     for tag, count in quotas.items():
         optional = tag in ('shelving_unit', 'tv_stand', 'wall_light')
         pool = [
@@ -498,6 +520,7 @@ def furniture(program, scene, catalog, rng, *, shape='L'):
                     # No fallback to an unrelated wall or arbitrary grid point.
                     options = [(facing, 'paired', None)]
             pair_gap = {'nightstand': 0.05, 'rug': 0.05, 'chair': 0.10}.get(tag, program.walkway)
+            blocked_chair = False
             for angle, wall, frac in options:
                 for item in pool:
                     front = FRONT[item.front] if item.front != 'none' else pi / 2
@@ -523,6 +546,11 @@ def furniture(program, scene, catalog, rng, *, shape='L'):
                         z = 1.75 - item.mount[2]
                     pos = np.array([*xy, z])
                     space = sweep + pos
+                    if tag == 'chair' and station and any(
+                        not separated(space, b, 0.) for b in station[0].blocks
+                    ):
+                        blocked_chair = True
+                        continue
                     if (
                         (xy < lo - 0.001).any()
                         or (xy > hi + 0.001).any()
@@ -541,19 +569,22 @@ def furniture(program, scene, catalog, rng, *, shape='L'):
                     continue
                 break
             else:
+                if blocked_chair:
+                    station[0].removed.append(f'{tag}_{n}')
+                    continue
                 if optional and (not pool or tag != 'tv_stand'):
                     continue
                 raise NoFit(f'{program.name}: cannot fit {tag} #{n + 1} with {program.walkway}m walkway')
-    return placed
 
 
-def ceiling_items(program, scene, placed, pool, rng):
+def ceiling_items(program, scene, placed, pool, rng, *, reserved=()):
     """Optional, one per anchor. Reject the light, never resample the room."""
     if not pool or not program.max_ceiling_items:
         return []
     width, depth, height = scene['size']
     limit = np.array([width, depth]) / 2 - WALL_GAP
     blocked = [p.clearance for p in placed]
+    blocked.extend(reserved)
     for key in ('door', 'window'):
         if key in scene:
             blocked.append(opening_space(scene, key))
@@ -666,7 +697,7 @@ def mug_margin(center, size, owner, placed):
     return margins
 
 
-def scatter(program, scene, placed, catalog, rng):
+def scatter(program, scene, placed, catalog, rng, *, reserved=(), shortfall=None):
     surfaces = supports(placed, scene)
     window = opening_space(scene, 'window') if scene.get('window') else None
     quotas = dict(program.furniture)
@@ -780,6 +811,7 @@ def scatter(program, scene, placed, catalog, rng):
                         space = pos + sweep
                         if (
                             space[1, 2] >= scene['size'][2]
+                            or any(not separated(space, b, 0.025) for b in reserved)
                             or (window is not None and not separated(space, window, 0.002))
                             or (abs(space[:, :2]) >= np.array(scene['size'][:2]) / 2 - 0.02).any()
                             or any(
@@ -807,5 +839,8 @@ def scatter(program, scene, placed, catalog, rng):
                     continue
                 break
             else:
+                if reserved and pool and shortfall is not None:
+                    shortfall[tag] = shortfall.get(tag, 0) + 1
+                    continue
                 raise NoFit(f'{program.name}: cannot fit supported {tag} #{n + 1}')
     return result, receptacles

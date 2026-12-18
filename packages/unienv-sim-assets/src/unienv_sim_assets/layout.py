@@ -1,4 +1,4 @@
-"""Validated, simulator-independent room recipe interchange (versions 1 and 2)."""
+"""Validated, simulator-independent room recipe interchange (versions 1–3)."""
 from dataclasses import dataclass, field
 import json
 from math import isfinite
@@ -353,9 +353,19 @@ def _procedural(row):
 def _bake(data, names, pinned, procedural):
     from unienv_sim.physics.materials import material_class
 
+    stats = ('footprint_resamples', 'scatter_shortfall', 'removed_furniture') if data['version'] == 3 else ()
     g = _fields(data['generator'], 'generator', required=('name','version','seed','catalog_snapshot'),
-                optional=('mujoco_version',))
-    for key in g.keys() - {'seed'}:
+                optional=('mujoco_version', *stats))
+    for tag, count in _mapping(g.get('scatter_shortfall', {}), 'scatter shortfall').items():
+        _label(tag, 'scatter tag')
+        if type(count) is not int or count < 1:
+            raise ValueError('Invalid scatter shortfall')
+    for name in _rows(g.get('removed_furniture', []), 'removed furniture', minimum=0):
+        _label(name, 'removed furniture')
+    n = g.get('footprint_resamples', 0)
+    if type(n) is not int or n < 0:
+        raise ValueError('Invalid footprint resample count')
+    for key in g.keys() - {'seed', *stats}:
         _string(g[key], 'generator.'+key)
     if type(g['seed']) is not int or not re.fullmatch(r'sha256:[0-9a-f]{64}', g['catalog_snapshot']):
         raise ValueError('Expected integer seed and catalog_snapshot digest')
@@ -410,12 +420,141 @@ def _bake(data, names, pinned, procedural):
     return g, materials, lights, physics
 
 
+@dataclass(frozen=True)
+class WorkstationTop:
+    z: float
+    edge: tuple[tuple[float, float], ...]
+    free: tuple[tuple[float, float], ...]
+
+
+@dataclass(frozen=True)
+class WorkstationBase:
+    pose: Pose
+
+    @property
+    def z(self):
+        return self.pose.position[2]
+
+
+@dataclass(frozen=True)
+class ReservedBox:
+    pose: Pose
+    size: tuple[float, float, float]
+
+
+@dataclass(frozen=True)
+class WorkstationTable:
+    name: str
+    pose: Pose
+    size: tuple[float, float, float]
+    top: float
+    leg: float
+
+
+@dataclass(frozen=True)
+class WallClip:
+    wall: str
+    depth_from_edge: float
+
+
+@dataclass(frozen=True)
+class Workstation:
+    mode: str
+    surface: str | WorkstationTable
+    top: WorkstationTop
+    base: WorkstationBase
+    footprint: tuple[tuple[float, float], ...]
+    swept: tuple[ReservedBox, ...]
+    approach: ReservedBox
+    spec_sha256: str
+    supports: tuple[str, ...]
+    blocked_articulations: dict[str, tuple[str, ...]]
+    clip: WallClip | None = None
+    floor_z: float = 0.
+
+
+@dataclass(frozen=True)
+class RoomLayoutV3(RoomLayoutV2):
+    workstations: tuple[Workstation, ...]
+
+
+def _rows(value, field, count=None, minimum=1):
+    if not isinstance(value, list) or len(value) < minimum or (count is not None and len(value) != count):
+        raise ValueError(f'{field}: invalid list or length')
+    return value
+
+
+def _station(row, fixed, names):
+    _fields(row, 'workstation', required=('mode', 'surface', 'top', 'base', 'footprint', 'swept',
+                                         'approach', 'spec_sha256'),
+            optional=('supports', 'blocked_articulations', 'clip'))
+
+    def pose(value):
+        xyz = _vec(value, 7, 'workstation pose')
+        p = _pose({'position': list(xyz[:3]), 'quat': list(xyz[3:])}, 'workstation pose')
+        if p.quat[1] or p.quat[2]:
+            raise ValueError('Expected an upright workstation')
+        return p
+
+    def points(value, n=None):
+        return tuple(_vec(p, 2, 'point') for p in _rows(value, 'workstation polygon', n, n or 3))
+
+    def volume(value):
+        lo, hi = (_vec(p, 3, 'box corner') for p in _rows(value, 'workstation bounds', 2))
+        size = tuple(_positive(b-a, 'box size') for a, b in zip(lo, hi))
+        return ReservedBox(Pose(tuple(a+d/2 for a, d in zip(lo, size))), size)
+
+    digest = _string(row['spec_sha256'], 'spec_sha256')
+    if not re.fullmatch('[0-9a-f]{64}', digest):
+        raise ValueError('Expected workstation spec_sha256')
+    t = _fields(row['top'], 'workstation.top', required=('z', 'edge', 'free'))
+    top = WorkstationTop(_positive(t['z'], 'top height'), points(t['edge'], 2), points(t['free'], 4))
+    base = _fields(row['base'], 'workstation.base', required=('pose', 'z'))
+    if (station_base := WorkstationBase(pose(base['pose']))).z != _positive(base['z'], 'base height'):
+        raise ValueError('Workstation base.z and pose disagree')
+    surface = row['surface']
+    mode = row['mode']
+    default = [surface] if mode == 'furniture' else []
+    supports = tuple(_label(s, 'workstation support') for s in _rows(
+        row.get('supports', default), 'supports', minimum=0))
+    if len(set(supports)) != len(supports) or not set(supports) <= fixed:
+        raise ValueError('Expected distinct fixed workstation supports')
+    if mode == 'table':
+        _fields(surface, 'workstation table', required=('name', 'pose', 'size', 'top', 'leg'))
+        name = _label(surface['name'], 'table name')
+        w, d, h = _vec(surface['size'], 3, 'table size')
+        thickness = _positive(surface['top'], 'table thickness')
+        leg = _positive(surface['leg'], 'table leg')
+        surface = WorkstationTable(name, pose(surface['pose']), (w, d, h), thickness, leg)
+        if (name in names or supports or h != top.z or surface.pose.position[2] != 0
+                or thickness >= h or 2*leg >= min(w, d)):
+            raise ValueError('Invalid workstation table')
+        names.add(name)
+    elif mode != 'furniture' or surface not in supports:
+        raise ValueError('Expected a workstation table or fixed work surface')
+    blocked = {}
+    for name, joints in _mapping(row.get('blocked_articulations', {}), 'blocked_articulations').items():
+        if name not in supports:
+            raise ValueError('Only workstation supports can have blocked joints')
+        blocked[name] = tuple(_string(j, 'joint') for j in _rows(joints, 'blocked joints'))
+    clip = None
+    if 'clip' in row:
+        c = _fields(row['clip'], 'workstation clip', required=('wall', 'depth_from_edge'))
+        if _label(c['wall'], 'clip.wall') not in WALLS or not supports:
+            raise ValueError('Expected a wall behind the supporting furniture')
+        clip = WallClip(c['wall'], _positive(c['depth_from_edge'], 'clip depth'))
+    return Workstation(mode, surface, top, station_base, points(row['footprint']),
+                       tuple(map(volume, _rows(row['swept'], 'swept'))), volume(row['approach']),
+                       digest, supports, blocked, clip)
+
+
 def decode_layout(data, *, pinned=False):
-    v2 = _mapping(data, 'layout').get('version') == 2
+    v2 = _mapping(data, 'layout').get('version') in (2, 3)
+    v3 = data.get('version') == 3
     extra = ('generator', 'objects', 'materials', 'lighting', 'physics') if v2 else ()
-    _fields(data, 'layout', required=('version', 'shell', 'fixtures', *extra), optional=('receptacles',))
-    if type(data['version']) is not int or data['version'] not in (1, 2):
-        raise ValueError('Expected layout version 1 or 2')
+    _fields(data, 'layout', required=('version', 'shell', 'fixtures', *extra), optional=('receptacles', 'workstations') if v3 else ('receptacles',))
+    if type(data['version']) is not int or data['version'] not in (1, 2, 3):
+        raise ValueError('Expected layout version 1, 2 or 3')
 
     def placement(name, row, *, shell=False, obj=False):
         optional = ('pose', 'yaw') if shell else ('pose', 'yaw', 'initial_open')
@@ -464,6 +603,12 @@ def decode_layout(data, *, pinned=False):
         generator, materials, lighting, physics = _bake(data, names, pinned, procedural)
         if any(o.dynamic for o in objects) and 'mujoco_version' not in generator:
             raise ValueError('Dynamic objects require a recorded MuJoCo version')
+        if v3:
+            fixed = {p.name for p in (*fixtures, *objects) if not p.dynamic}
+            taken = names | {'shell', 'dome'}
+            rows = _rows(data.get('workstations', []), 'workstations', minimum=0)
+            return RoomLayoutV3(shell, fixtures, receptacles, generator, objects, materials, lighting, physics,
+                                tuple(_station(row, fixed, taken) for row in rows))
         return RoomLayoutV2(shell, fixtures, receptacles, generator, objects, materials, lighting, physics)
     return RoomLayout(shell, fixtures, receptacles)
 
@@ -491,7 +636,7 @@ def pin_layout(data, pins):
     for section in ('fixtures', 'objects'):
         if section in data:
             result[section] = {name: {**row, 'ref': pins[name]} for name, row in data[section].items()}
-    if data['version'] == 2:
+    if data['version'] in (2, 3):
         result['materials'] = {slot: pins[f'material.{slot}'] for slot in data['materials']}
         result['lighting'] = {**data['lighting'], 'dome': pins['dome']}
     return result

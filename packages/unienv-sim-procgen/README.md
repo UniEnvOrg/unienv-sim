@@ -114,3 +114,47 @@ panel and exposure. No asset cache or Hub connection is needed.
 UNIENV_TEST_OVRTX_PYTHON=/path/to/newton/bin/python \
   python -m pytest -qs tests/test_room_photometry.py
 ```
+
+## Opt-in robot workstation (layout v3)
+
+```python
+from dataclasses import asdict, replace
+from unienv_sim_procgen import PROGRAMS, room
+from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
+from unienv_sim_collection.scenes import build_room, workstation_stand
+
+spec = marvin_ccs_696_workstation()
+program = replace(PROGRAMS['office'], workstation=spec)
+recipe = room(program, catalog, seed=7)
+handle = build_room(world, recipe)
+ws, = handle.workstations
+workstation_stand(world, ws, name='pedestal')  # replaces the published stand
+rig.attach(world, base_pose=ws.base.pose)     # before freeze; don't add another stand
+```
+
+`--workstation spec.json` accepts the JSON serialization of `asdict(spec)`.
+Without a spec the same programs still produce v2; v1 and v2 replay with
+`handle.workstations == ()`. Loading a baked v3 room does not require procgen.
+
+The robot faces +X towards the worktop. `ws.top.edge` and `ws.top.free` are
+world XY points at `ws.top.z`; `ws.base.pose` includes the room offset. Swept
+and approach boxes on the handle have a world `pose` and full `size`.
+`WorkVolume.x` and `.y` specify intervals along base axes. Each Z bound is
+`(reference, offset_m)` relative to `floor`, `surface` or `base`. The Marvin
+preset uses observed volumes with 50 mm padding, not a reach guarantee.
+The datum sits 0.244 m back from the front edge and 0.286573 m above the
+worktop. For the 0.968 m fallback table that puts it at 1.254573 m above
+the floor; the 76 mm-radius stand ends 15 mm below the datum.
+`clip_wall` lets only the wall behind a supporting worktop curtail forward
+reach, recorded in `clip`; the full boxes still exclude all other fixtures.
+
+The generator looks for a contiguous, clear counter, desk or dining table,
+then tries a procedural table if enabled. `ws.surface` names the supporting
+piece or contains the table parameters; `ws.supports` lists all modules
+under a shared worktop. Treat `ws.blocked_articulations` on these modules
+as unavailable, not as locked physics joints. Leave the stand approach and
+free top for the caller. The `generator` block records `removed_furniture`,
+`scatter_shortfall` by tag and `footprint_resamples`: after 96 tries per size
+a required station may resample the room size up to eight times. This can
+bias sizes upward. An optional station may be absent; a required one fails
+explicitly if the retry budget runs out.
