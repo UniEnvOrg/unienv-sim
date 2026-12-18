@@ -182,8 +182,10 @@ edge check. Without `OverflowType`, every nonzero flag signals overflow.
 Check overflow on both tables. An explicit read warns once per world per kind
 of overflow and may synchronize the device. Increase `ContactPairsSpec.capacity`
 for canonical overflow (the first C sorted pairs were retained), or the Newton
-option `newton_contact_capacity` for native overflow. Stepping does not copy the
-contacts back to the host.
+option `newton_contact_capacity` for native overflow (`solver.njmax` for
+constraint rows). The native warning gives the current budgets and suggests
+doubling them. The first step after build checks native usage once; stepping
+does not copy the contact tables back to the host.
 
 ## Native nodes
 

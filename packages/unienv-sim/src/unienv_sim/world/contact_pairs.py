@@ -34,6 +34,8 @@ class ContactPairsReading(ContactPairs):
 
 
 class PairReader:
+    native_budget = "newton_contact_capacity"
+
     def __init__(self, spec, names):
         self.spec = spec
         self.names = names
@@ -50,7 +52,7 @@ class PairReader:
 
     def checked(self, reading):
         # Synchronizing a device flag is permitted here, never on the stepping path.
-        for field, knob in (('overflow', 'contact_pairs.capacity'), ('native_overflow', 'newton_contact_capacity')):
+        for field, knob in (('overflow', 'contact_pairs.capacity'), ('native_overflow', self.native_budget)):
             if field not in self._warned and any(getattr(group, field).any() for group in
                                                  (reading, reading.union) if group is not None):
                 self._warned.add(field)

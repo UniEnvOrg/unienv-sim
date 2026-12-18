@@ -19,15 +19,19 @@ class GeomIdentity:
     unresolved: tuple[Identity, ...]
 
 
-def mjwarp_solver(world):
+def mjwarp_solver(world, *, required=True):
     from ._speed import _verified_runtime
 
     if not _verified_runtime():
+        if not required:
+            return None
         raise RuntimeError('Newton geom identity requires the verified Lab 3.0 / Newton 1.6.1 / MJWarp 3.12 runtime')
     from newton.solvers import SolverMuJoCo
 
     solver = getattr(world.native.physics_manager, '_solver', None)
     if not isinstance(solver, SolverMuJoCo) or solver.use_mujoco_cpu:
+        if not required:
+            return None
         raise RuntimeError('Newton geom identity requires SolverMuJoCo with MJWarp')
     return solver
 

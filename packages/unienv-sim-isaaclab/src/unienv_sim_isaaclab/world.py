@@ -171,6 +171,7 @@ class IsaacWorld(SimWorld, Renderer):
         return mask.nonzero().flatten()
 
     def _drop(self):
+        self._first_step_data = None
         self._pair_reader = None
         self._sidecar = None
         self._native_visual_plans = {}
@@ -775,6 +776,8 @@ class IsaacWorld(SimWorld, Renderer):
             _native_options.publish_contact_coverage(self, contact_floor_results)
         if self._speed_clamp is not None:
             self._speed_clamp.bind(self, self._rigids)
+        if self.uses_newton and "physics" in self.roles and not self.scene.deformables:
+            self._first_step_data = _native_options.bind_newton_capacity(self)
         if self._pair_reader is not None:
             self._pair_reader.bind(self)
         for slot in self.scene.slots:
@@ -1023,6 +1026,9 @@ class IsaacWorld(SimWorld, Renderer):
         for bind in self._rigids.values():
             bind.step()
         self._sim.step(render=False)
+        if self._first_step_data is not None:
+            _native_options.publish_newton_peaks(self, self._first_step_data)
+            self._first_step_data = None
         self._did_step = True
         self._valid_contacts.fill_(True)
         self._checkpoint_contact_rows.zero_()

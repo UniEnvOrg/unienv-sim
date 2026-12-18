@@ -149,10 +149,62 @@ def _newton_report(world, solver, num_substeps):
             "2.5 ms or less (timestep / num_substeps).", 1000 * step)
         world._warned_multiccd_step = True
     assets = ((key, entry.ir) for key, entry in world._entries.items())
+    explicit = world.options.get("solver", {}).get("nconmax") is not None
     return {**friction_hold_options(assets),
             NEWTON_PIPELINE: "mujoco" if solver.use_mujoco_contacts else "newton",
             "newton_mjcf_limit_count": world._limit_count,
-            NEWTON_CAPACITY: solver.nconmax}
+            NEWTON_CAPACITY: solver.nconmax,
+            "newton_contact_capacity_source": "explicit" if explicit else "static",
+            "newton_contact_first_step_peak": None,
+            "newton_constraint_first_step_peak": None}
+
+
+def bind_newton_capacity(world):
+    """Record actual per-world allocation, including upstream sizing and minimums."""
+    from unienv_sim.world.native_options import effective_native_options
+    from ._identity import mjwarp_solver
+
+    solver = mjwarp_solver(world, required=False)
+    if solver is None:
+        return None
+    data = solver.mjw_data
+    physics = effective_native_options(world)["physics"]
+    publish(world, "physics", {**physics, NEWTON_CAPACITY: data.naconmax // data.nworld})
+    return data
+
+
+def first_step_peaks(data):
+    """Read the last substep once. MJWarp's contact pool is shared across rows."""
+    import torch
+    import warp as wp
+
+    count = int(wp.to_torch(data.nacon).item())
+    constraints = wp.to_torch(data.nefc).max()
+    if not count:
+        return 0, int(constraints.item())
+    # The native counter can exceed the buffer on overflow; slice only
+    # the stored prefix and never count stale IDs from earlier substeps.
+    rows = wp.to_torch(data.contact.worldid)[:count]
+    contacts = torch.bincount(rows, minlength=data.nworld).max()
+    return torch.stack((contacts, constraints)).tolist()
+
+
+def publish_newton_peaks(world, data):
+    from unienv_sim.world.native_options import effective_native_options
+
+    contacts, constraints = first_step_peaks(data)
+    physics = effective_native_options(world)["physics"]
+    publish(world, "physics", {**physics, "newton_contact_first_step_peak": contacts,
+                               "newton_constraint_first_step_peak": constraints})
+    advice = []
+    for knob, peak, capacity in ((NEWTON_CAPACITY, contacts, physics[NEWTON_CAPACITY]),
+                                 ("solver.njmax", constraints, data.njmax)):
+        if 2 * peak > capacity:
+            suggested = 1 << (4 * peak - 1).bit_length()
+            advice.append(f"{knob}: {peak}/{capacity} used; consider {knob}={suggested}")
+    if advice:
+        logging.getLogger(__name__).warning("isaaclab-newton: first step used over 50%% of capacity: %s",
+                                            "; ".join(advice))
 
 
 def observe(world, cfg, *, kit_clone_resources=None):

@@ -6,7 +6,7 @@ from unienv_sim.conformance.scenes import arm_scene, initialize
 
 
 @pytest.mark.gpu
-def test_native_solver_values(isaac_backend, isaac_world):
+def test_native_solver_values(isaac_backend, isaac_world, caplog):
     backend = isaac_backend
     scene = arm_scene()
     group, values = {
@@ -38,7 +38,11 @@ def test_native_solver_values(isaac_backend, isaac_world):
     assert {key: report[group][key] for key in expected} == expected
     if backend == "isaaclab-newton":
         assert report["newton_contact_pipeline"] == "mujoco"
-        assert report["newton_contact_capacity"] == native.solver_cfg.nconmax
+        assert report["newton_contact_capacity"] > 0
+        assert report["newton_contact_capacity_source"] == "static"
+        assert report["newton_contact_first_step_peak"] == 0
+        assert report["newton_constraint_first_step_peak"] >= 0
+        assert not any("first step used" in m for m in caplog.messages)
 
 
 @pytest.mark.parametrize("interval", [0, 2])
@@ -168,7 +172,7 @@ def test_newton_multiccd_warning_uses_solver_step_once_per_world(caplog):
 
     solver = SimpleNamespace(enable_multiccd=False, use_mujoco_contacts=True, nconmax=None)
     for _ in range(2):
-        world = SimpleNamespace(world_timestep=.005, _warned_multiccd_step=False, _entries={}, _limit_count=0)
+        world = SimpleNamespace(options={}, world_timestep=.005, _warned_multiccd_step=False, _entries={}, _limit_count=0)
         solver.enable_multiccd = False
         _newton_report(world, solver, 1)
         solver.enable_multiccd = True

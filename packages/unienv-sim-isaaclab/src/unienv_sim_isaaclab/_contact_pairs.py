@@ -95,6 +95,10 @@ class NewtonPairs(PairReader):
         self.n, self.device = world.batch_size, world.device
         self.indices = wp.array([indices[key] for key in table.geom_identity], dtype=int, device=self.device)
         capacity = self.solver.mjw_data.naconmax
+        per_world = capacity // self.n
+        njmax = self.solver.mjw_data.njmax
+        self.native_budget = (f'newton_contact_capacity from {per_world} to {2 * per_world} '
+                              f'or solver.njmax from {njmax} to {2 * njmax} for constraint overflow')
         self.ids = wp.from_torch(torch.arange(capacity, dtype=torch.int32, device=self.device))
         self.force = wp.zeros(capacity, dtype=wp.spatial_vector, device=self.device)
         self.links = wp.zeros(self.n + capacity, dtype=int, device=self.device)
