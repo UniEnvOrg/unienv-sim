@@ -10702,6 +10702,11 @@ conversion pipeline can silently clamp results, so it is not supported. No
 <code>Contact</code> sensor is required. Asking a world built without this option for pairs
 or names raises <code>RuntimeError</code>.</p>
 <p><code>contact_pair_names</code> is a stable tuple of canonical <code>(entity, link, geom)</code> names.
+On CPU MuJoCo and standalone MJWarp, each scene flex contributes one
+<code>(entity, "surface", "surface")</code> entry. All solved points on a towel against the
+same finger collider or tabletop contribute to one pair force. A flex contacting
+itself yields <code>a == b</code> with the deepest point's native normal. The two engines can
+emit different numbers of points for the same cloth; compare force, not count.
 Convex decomposition pieces share their parent collision geom. An unresolved
 collider gets <code>(entity_or_"?", "?", native_label)</code> and a build warning.
 <code>world.contact_pairs(*, clear_union=True, refresh=None)</code> returns a <code>ContactPairsReading</code> with
@@ -10733,7 +10738,7 @@ and capacity C, per row:</p>
 <tr>
 <td><code>a</code>, <code>b</code></td>
 <td>N × C</td>
-<td>int32 indices into names, <code>a &lt; b</code>, sorted by <code>(a, b)</code>; unused: −1</td>
+<td>int32 indices into names, <code>a &lt;= b</code>, sorted by <code>(a, b)</code>; unused: −1</td>
 </tr>
 <tr>
 <td><code>dist</code>, <code>normal</code></td>
@@ -10748,7 +10753,7 @@ and capacity C, per row:</p>
 <tr>
 <td><code>skipped_flex</code></td>
 <td>N</td>
-<td>Solved points omitted because a flex endpoint had no geom</td>
+<td>Solved points omitted because a flex endpoint had no scene binding</td>
 </tr>
 <tr>
 <td><code>native_overflow</code></td>
