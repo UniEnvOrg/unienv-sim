@@ -21,12 +21,13 @@ class StainRecipe:
     size: tuple[float, float] = (.12, .12)
     seed: int = 0
     tint: tuple[float, float, float] = (1., 1., 1.)
+    strength: float = 1.
 
     def __post_init__(self):
         self.spec("stain", Pose())
 
     def spec(self, name, pose):
-        return StainSpec(name, pose, self.kind, tuple(self.size), self.seed, tuple(self.tint))
+        return StainSpec(name, pose, self.kind, tuple(self.size), self.seed, tuple(self.tint), self.strength)
 
 
 def sample_stain_recipe(rng, kind=None):

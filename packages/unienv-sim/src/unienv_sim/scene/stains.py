@@ -23,7 +23,7 @@ def _noise(rng, shape, ny, nx):
 def texture(spec: StainSpec):
     """RGBA8 (linear RGB); 12 pixels per logical cell, at most 960 × 960."""
     rng = np.random.default_rng(spec.seed)
-    shape = tuple(max(12, n * 12) for n in spec.shape)
+    shape = tuple(n * 12 for n in spec.shape)
     y, x = np.ogrid[:shape[0], :shape[1]]
     y, x = (y + .5) * (2 / shape[0]) - 1, (x + .5) * (2 / shape[1]) - 1
     coarse = _noise(rng, shape, 6, 7)
@@ -42,7 +42,15 @@ def texture(spec: StainSpec):
     elif spec.kind == "sauce_smear":
         v = y - .12 * np.sin(3.5 * x) + .05 * coarse
         # A pooled head, dark meniscus and a ragged tail where the sauce ran out.
-        streak = _noise(rng, shape, 67, 5) + .7 * _noise(rng, shape, 18, 4)
+        # Taper and break individual drag marks along the stroke. A common
+        # curved centreline keeps the streaks together, but not parallel.
+        streak = .65 * _noise(rng, shape, 14, 6) + .28 * _noise(rng, shape, 61, 4)
+        for _ in range(23):
+            cy, width = rng.uniform(-.5, .5), rng.uniform(.005, .043)
+            end = rng.uniform(.37, 1.1)
+            delta = v - cy * (1 - .41*x) + rng.uniform(-.085, .085) * x
+            strand = np.exp(-(delta / width)**2)
+            streak += strand * rng.uniform(-1.45, 1.45) * np.clip((end - x) * 8, 0, 1)
         r = np.hypot(x * 1.19, v * (1.82 + .44 * x)) + .10 * coarse + .022 * fine
         tail = np.clip(.29 + .9 * x + .16 * coarse, 0, 1)
         r -= (.014 + .103 * tail) * streak
@@ -52,9 +60,11 @@ def texture(spec: StainSpec):
         color = np.array([.32, .061, .026]) * (1 - .52 * edge[..., None])
     else:
         r = np.hypot(x, y * 1.2) + .26 * coarse + .044 * fine
-        a = .073 + .008 * coarse
-        a *= np.clip((.74 - r) * 105, 0, 1)
-        color = (.025, .034, .044)
+        # A thin, nearly colourless layer. Leave the base texture visible
+        # and reserve most of the contrast for a low-roughness reflection.
+        a = .061 + .006 * coarse + .025 * np.exp(-((r - .716) / .022)**2)
+        a *= np.clip((.74 - r) * 75, 0, 1)
+        color = (.022, .027, .033)
     # Satellite droplets and capillary fringes. Keep a clean border at UV seams.
     for _ in range(19):
         cx, cy = rng.uniform(-.91, .91, 2)
@@ -63,7 +73,7 @@ def texture(spec: StainSpec):
         a = np.maximum(a, drop * rng.uniform(.52, 1.) * (.084 if spec.kind == 'water_spill' else 1))
     a *= np.clip((.99 - np.maximum(abs(x), abs(y))) * 20, 0, 1)
     rgb = (np.asarray(color) * spec.tint) * (1 + .24 * fine + .22 * coarse + .09 * grain)[..., None]
-    pixels = np.rint(np.clip(np.dstack((rgb, a)), 0, 1) * 255).astype(np.uint8)
+    pixels = np.rint(np.clip(np.dstack((rgb, a * spec.strength)), 0, 1) * 255).astype(np.uint8)
     pixels.flags.writeable = False
     return pixels
 
@@ -71,7 +81,7 @@ def texture(spec: StainSpec):
 def footprint(spec, scale=1):
     h, w = spec.shape
     alpha = texture(spec)[..., 3].reshape(h * scale, 12 // scale, w * scale, 12 // scale)
-    return alpha.mean(axis=(1, 3)) > 6
+    return alpha.mean(axis=(1, 3)) > min(6, 6 * spec.strength)
 
 
 class StainGrid:
@@ -83,25 +93,48 @@ class StainGrid:
         self.active = active
         xy = np.argwhere(active)[:, ::-1]
         xy = (xy[:, None, :] + [[0, 0], [1, 0], [1, 1], [0, 1]]).reshape(-1, 2)
+        self.corners = xy[:, 1], xy[:, 0]
         self.uv = (xy / (w, h)).astype(np.float32)
         self.vertices = np.zeros((len(xy), 3), dtype=np.float32)
         self.vertices[:, :2] = (xy - np.array([w, h]) / 2) * (STAIN_CELL_SIZE / 2)
         indices = np.arange(0, len(xy), 4, dtype=np.int32)
         self.faces = (indices[:, None] + [0, 1, 2, 0, 2, 3]).reshape(-1, 3)
         rng = np.random.default_rng(spec.seed)
-        self.threshold = .5 + .49 * _noise(rng, (h, w), h, w)[active]
+        self.threshold = (.5 + .18 * _noise(rng, (h, w), h, w)).astype(np.float32)
+
+    def _field(self, mask):
+        # Bilinear at sub-cell centres = 2x replication and separable [1,2,1].
+        # One more pass spreads the transition over a few millimetres.
+        v = np.repeat(np.repeat(mask, 2, axis=0), 2, axis=1).astype(np.float32) / 255
+        for _ in range(2):
+            p = np.pad(v, 1, mode="edge")
+            t = p[:-2] + 2 * p[1:-1] + p[2:]
+            v = (t[:, :-2] + 2 * t[:, 1:-1] + t[:, 2:]) / 16
+        return v - self.threshold
 
     def removed(self, mask):
-        # Separable 3x3 binomial blur, replicated border (all clean/dirty stay exact).
-        v = np.repeat(np.repeat(mask, 2, axis=0), 2, axis=1).astype(np.float32)
-        p = np.pad(v, 1, mode="edge")
-        t = p[:-2] + 2 * p[1:-1] + p[2:]
-        smooth = (t[:, :-2] + 2 * t[:, 1:-1] + t[:, 2:]) / (16 * 255)
-        return smooth[self.active] < self.threshold
+        return self._field(mask)[self.active] < 0
 
     def collapse(self, vertices, mask):
+        field = self._field(mask)
         cells = vertices.reshape(-1, 4, 3)
-        removed = self.removed(mask)
+        removed = field[self.active] < 0
+        if removed.any() and not removed.all():
+            # Project edge corners toward the zero crossing of the interpolated
+            # field. Adjacent quads receive exactly the same offset at shared
+            # corners; the basis also works after GL mesh inertia alignment.
+            p = np.pad(field, 1, mode="edge")
+            a, b, c, d = p[:-1, :-1], p[:-1, 1:], p[1:, :-1], p[1:, 1:]
+            edge = (np.minimum.reduce([a, b, c, d]) < 0) & (np.maximum.reduce([a, b, c, d]) >= 0)
+            gx, gy = .5 * (b + d - a - c), .5 * (c + d - a - b)
+            slope = np.maximum(gx**2 + gy**2, 1.e-8)
+            amount = -.25 * (a + b + c + d) / slope
+            limit = .46 / np.sqrt(slope)
+            u, v = cells[0, 1] - cells[0, 0], cells[0, 3] - cells[0, 0]
+            selected = edge[self.corners]
+            y, x = (axis[selected] for axis in self.corners)
+            step = np.clip(amount[y, x], -limit[y, x], limit[y, x])
+            vertices[selected] += step[:, None] * (gx[y, x, None] * u + gy[y, x, None] * v)
         cells[removed] = cells[removed, :1]
 
 

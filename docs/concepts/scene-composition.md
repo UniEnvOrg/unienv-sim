@@ -41,7 +41,8 @@ wiper = Wiper(world, spot, "sponge", (.08, .05), "bench", min_force=.5)
 ```
 
 `sample_stain_recipe(rng, kind=None)` samples a `coffee_ring`, `sauce_smear`
-or `water_spill`. Sizes are in metres, rounded up to 5 mm cells (max 40 cm per
+or `water_spill`. Use recipe `strength` to scale opacity (0.25–2; try 1.8 for
+water on wood, 0.8 on quartz). Sizes round up to 5 mm cells (max 40 cm per
 axis). `xy` is the centre in the support frame; `yaw` is in radians. The decal
 has no collision shapes. On MuJoCo and standalone MJWarp, `Wiper` registers
 union contact forces and clears the projected convex hull of the pad's previous

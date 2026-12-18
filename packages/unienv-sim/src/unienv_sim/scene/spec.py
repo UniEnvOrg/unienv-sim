@@ -594,8 +594,11 @@ class StainSpec:
     size: tuple[float, float]
     seed: int
     tint: Vec3
+    strength: float = 1.
 
     def __post_init__(self):
+        if not .25 <= self.strength <= 2:
+            raise ValueError("Stain strength must be in [0.25, 2]")
         if self.name in ("cameras", "options", "_lighting") or not self.name:
             raise ValueError("Stain name must not shadow render state groups")
         if self.kind not in ("coffee_ring", "sauce_smear", "water_spill"):
@@ -614,7 +617,7 @@ class StainSpec:
 
     @property
     def roughness(self):
-        return {"coffee_ring": .51, "sauce_smear": .21, "water_spill": .05}[self.kind]
+        return {"coffee_ring": .51, "sauce_smear": .21, "water_spill": .07}[self.kind]
 
 
 @dataclass

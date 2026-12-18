@@ -59,7 +59,15 @@ def test_recipe_and_visual_mask_determinism():
     mask[:, :spec.shape[1] // 2] = 0
     changed = grid.removed(mask)
     np.testing.assert_array_equal(changed, StainGrid(spec).removed(mask))
-    assert np.any(changed != (np.repeat(np.repeat(mask, 2, axis=0), 2, axis=1)[grid.active] == 0))
+    vertices = grid.vertices.copy()
+    grid.collapse(vertices, mask)
+    another = grid.vertices.copy()
+    StainGrid(spec).collapse(another, mask)
+    np.testing.assert_array_equal(vertices, another)
+    # Even a perfectly straight logical edge is feathered on surviving quads.
+    quads = vertices.reshape(-1, 4, 3)
+    assert np.any(quads[~changed] != grid.vertices.reshape(-1, 4, 3)[~changed])
+    assert np.all(quads[changed] == quads[changed, :1])
     with pytest.raises(ValueError, match="size"):
         StainRecipe(size=(.405, .22))
 
