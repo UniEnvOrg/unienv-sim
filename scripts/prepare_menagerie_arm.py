@@ -154,15 +154,7 @@ def derive_xml(data, recipe, spec):
         ET.SubElement(doc.find("asset"), "material", name=recipe.visual_material, rgba=visual.attrib.pop("rgba"))
         visual.set("material", recipe.visual_material)
 
-    for name, row in spec.attribution["materials"].items():
-        material, = doc.findall(f"./asset/material[@name='{name}']")
-        for field in ("metallic", "roughness"):
-            material.set(field, str(row[field]))
-        for field in ("rgba", "specular", "shininess"):
-            if field in row:
-                material.set(field, str(row[field]))
-    ET.indent(doc, space="  ")
-    return ET.tostring(doc, encoding="utf-8") + b"\n"
+    return doc
 
 
 def prepare(arm, upstream, intake):
@@ -173,7 +165,9 @@ def prepare(arm, upstream, intake):
         raise ValueError("Wrong Menagerie pin")
     xml = spec.sources["*"]
     hashes = spec.attribution["input_sha256"]
-    paths = {name: upstream / source.path / name for name in (*spec.files, *source.include)}
+    # visual/ holds generated files, not additional upstream dependencies.
+    local_inputs = [name for name in spec.files if not name.startswith("visual/")]
+    paths = {name: upstream / source.path / name for name in (*local_inputs, *source.include)}
     if arm == "kuka_iiwa_14":
         notice, = additional
         if notice.rev != DRAKE_MODELS_REV or notice.url != "github:RobotLocomotion/models":
@@ -185,8 +179,18 @@ def prepare(arm, upstream, intake):
     if hashes.keys() != paths.keys() or hashes[xml] != spec.attribution["source_sha256"]:
         raise ValueError("Expected one input pin per file")
     inputs = {name: checked(paths[name], pin) for name, pin in hashes.items()}
-    outputs = {xml: derive_xml(inputs[xml], RECIPES[arm], spec)}
-    for name in spec.files:
+    doc = derive_xml(inputs[xml], RECIPES[arm], spec)
+    outputs = {}
+    for name, row in spec.attribution["materials"].items():
+        material, = doc.findall(f"./asset/material[@name='{name}']")
+        for field in ("metallic", "roughness"):
+            material.set(field, str(row[field]))
+        for field in ("rgba", "specular", "shininess"):
+            if field in row:
+                material.set(field, str(row[field]))
+    ET.indent(doc, space="  ")
+    outputs[xml] = ET.tostring(doc, encoding="utf-8") + b"\n"
+    for name in local_inputs:
         if name.endswith(".obj"):
             outputs[name] = clean_obj(inputs[name])
     if set(outputs) != set(spec.files) or set(outputs) != set(spec.attribution["modified"]):
