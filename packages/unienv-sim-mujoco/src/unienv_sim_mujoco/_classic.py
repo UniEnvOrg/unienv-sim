@@ -11,6 +11,7 @@ class ClassicRenderer:
         self.surface = surface
         self._owns_surface = owns_surface
         self.sky_pixels = None
+        self.stain_masks = {}
         self.scene = mj.MjvScene(model, maxgeom=max_geom)
         self.geoms = self.scene.geoms
         self._camera = mj.MjvCamera()

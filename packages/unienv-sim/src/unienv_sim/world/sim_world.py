@@ -218,6 +218,8 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         return self.env_ids(mask)
 
     def _sample(self, phase, seed, ids, *, previous=None):
+        from ._stains import reset_masks
+
         if seed is not None and len(ids):
             self.sampler._reseed(seed, ids)
         mask = np.zeros(self.batch_size, dtype=bool)
@@ -245,6 +247,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
                     full[key][ids] = value
 
         merge(self._scene_values, sample.values)
+        reset_masks(self, None if phase == "build" else ids)
         return sample
 
     def _seed_simulator(self, ids, *, mask, fresh_build=False, explicit_seed=False):

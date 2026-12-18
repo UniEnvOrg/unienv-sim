@@ -15,10 +15,12 @@ from .spec import (
     RenderSpec,
     RobotSpec,
     SplatSpec,
+    StainSpec,
+    ContactPairsSpec,
 )
 
 _GROUPS = {"robots": RobotSpec, "objects": ObjectSpec, "slots": ObjectSlot, "deformables": DeformableSpec,
-           "cameras": CameraSpec, "splats": SplatSpec, "native_elements": NativeElement}
+           "cameras": CameraSpec, "splats": SplatSpec, "stains": StainSpec, "native_elements": NativeElement}
 
 
 class SceneOpenError(UnienvSimError, RuntimeError):
@@ -152,6 +154,12 @@ class SceneContributions:
             setattr(self._spec, old, tuple(e for e in getattr(self._spec, old) if e.name != name))
             setattr(self._spec, new, (*getattr(self._spec, new), element))
         self._owners[name], self._locations[name] = owner, new
+
+    def require_union_forces(self, *, owner="base"):
+        """Register a control-step consumer of contact pair normal forces."""
+        self._check("_contact_pairs", owner)
+        spec = self._spec.contact_pairs
+        self._spec.contact_pairs = ContactPairsSpec(spec.capacity) if spec else ContactPairsSpec()
 
     def set_lighting(self, lighting, *, owner="base"):
         owner = self._check("_lighting", owner)

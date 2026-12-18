@@ -582,6 +582,41 @@ class ContactPairsSpec:
             raise ValueError('contact_pairs.union_forces must be a boolean')
 
 
+STAIN_CELL_SIZE = .005
+
+
+@dataclass(frozen=True)
+class StainSpec:
+    """Static visual-only surface; generated from portable parameters, never a physics asset."""
+    name: str
+    pose: Pose
+    kind: Literal["coffee_ring", "sauce_smear", "water_spill"]
+    size: tuple[float, float]
+    seed: int
+    tint: Vec3
+
+    def __post_init__(self):
+        if self.name in ("cameras", "options", "_lighting") or not self.name:
+            raise ValueError("Stain name must not shadow render state groups")
+        if self.kind not in ("coffee_ring", "sauce_smear", "water_spill"):
+            raise ValueError(f"Unknown stain kind {self.kind!r}")
+        if len(self.size) != 2 or not all(0 < x <= .4 for x in self.size):
+            raise ValueError("Stain size must be positive and at most 0.4 × 0.4 m")
+        if len(self.tint) != 3 or not all(0 <= x <= 1 for x in self.tint):
+            raise ValueError("Stain tint must be an RGB multiplier in [0, 1]")
+        if not isinstance(self.seed, int) or self.seed < 0:
+            raise ValueError("Stain seed must be a nonnegative integer")
+
+    @property
+    def shape(self):
+        from math import ceil
+        return tuple(ceil(x / STAIN_CELL_SIZE) for x in reversed(self.size))
+
+    @property
+    def roughness(self):
+        return {"coffee_ring": .51, "sauce_smear": .21, "water_spill": .05}[self.kind]
+
+
 @dataclass
 class SceneSpec:
     """Everything in the world, independent of the simulator."""
@@ -607,6 +642,7 @@ class SceneSpec:
     visual_quality: Quality = "lossless"
     collision_quality: Quality = "lossless"
     contact_pairs: Optional[ContactPairsSpec] = None
+    stains: Sequence[StainSpec] = ()
 
     def __post_init__(self):
         from .fallbacks import normalize_fallback_policy

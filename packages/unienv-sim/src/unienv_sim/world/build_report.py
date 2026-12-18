@@ -62,6 +62,7 @@ WORLD_RULES = ParityRules("world", (
     ParityRule("world.adapter.unsupported", "physics.adapter", "refused", "reject unavailable physics adapter"),
     ParityRule("world.timestep.unsupported", "physics.timestep", "refused", "reject incompatible timestep"),
     ParityRule("world.component.local_only", "component.placement", "refused", "require a hosted component provider"),
+    ParityRule("world.stains.unsupported", "render.stains", "refused", "reject unsupported wipeable decals"),
     ParityRule("world.contact_pairs.unsupported", "physics.contact_pairs", "refused", "reject unsupported contact pairs"),
     ParityRule("world.batch.unsupported", "physics.batch", "refused", "reject unsupported physics batch"),
     ParityRule("world.device.unsupported", "physics.device", "refused", "reject unsupported physics device"),

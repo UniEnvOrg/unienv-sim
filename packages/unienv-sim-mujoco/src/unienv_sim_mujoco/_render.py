@@ -97,8 +97,13 @@ class ClassicGL:
         self._rigs, self._light_names = {}, {}
         self._skybox_size = 256
         self._render_sample = dict(sample.values)
+        self._gl_stains = {}
         if "render" not in self.roles:
             return
+        if scene.stains:
+            from ._stains import GLStain
+
+            self._gl_stains = {s.name: GLStain(self._spec, i, s, self.batch_size) for i, s in enumerate(scene.stains)}
         for i, c in enumerate(self._cameras.values()):
             add_camera(self._spec, i, c, "mujoco")
         if self._cameras:
@@ -162,6 +167,8 @@ class ClassicGL:
                 mj.mjtTexture.mjTEXTURE_CUBE)
         self._geom_labels = palettes(self, m.ngeom)
         bind_backdrop_ids(self, m, self._geom_labels)
+        for stain in self._gl_stains.values():
+            stain.bind(m, self.segmentation, self._geom_labels)
         self._normal_geom_ids = np.arange(1, m.ngeom + m.nflex + 1, dtype=np.int32)
         self._material_colors = {}
         self._visual_only, self._material_geoms = bind_part_geoms(
@@ -179,6 +186,9 @@ class ClassicGL:
 
     def update_scene(self, sample: SceneSample, mask: np.ndarray | None = None) -> None:
         sample = self.render_sample(sample)
+        for name, stain in self._gl_stains.items():
+            if name in sample.values:
+                stain.masks[sample.env_ids] = sample.values[name]["mask"]
         for name in self._cameras:
             if name in sample.values:
                 self._render_sample[name]["pose"][sample.env_ids] = sample.values[name]["pose"]
@@ -433,6 +443,8 @@ class ClassicGL:
     def _render_row_gl(self, d, c, cid, row, classic, frames, i, renderer, row_edits, gl_color_ids, original_rgba):
         m = self._host
         rig = self._activate_lights(d, "gl", row)
+        for stain in self._gl_stains.values():
+            stain.draw(renderer, m, row)
         if row_edits:
             m.geom_rgba[list(row_edits)] = list(row_edits.values())
         # mjv_updateScene extrudes both sides of a flex by flex_radius.

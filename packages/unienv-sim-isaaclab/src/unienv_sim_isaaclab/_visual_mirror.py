@@ -24,12 +24,13 @@ class VisualMirror:
         self.configs, self.visuals, self.paths, self.irs, self.fixed_paths = {}, {}, {}, {}, {}
         self.fixture_paths = {}
         self.cloths = {}
+        self.stains = {}
         self.state = self.rows = None
         self.choices = {}
 
     def close_writer(self):
-        for cloth in self.cloths.values():
-            cloth.close()
+        for mirror in (*self.cloths.values(), *self.stains.values()):
+            mirror.close()
         if self.writer is not None:
             self.writer.close()
             self.writer = None

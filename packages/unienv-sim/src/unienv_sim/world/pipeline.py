@@ -355,7 +355,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
                 # the full retained sample, not just the reloaded rows.
                 renderer.build(self.world.scene, retained, physics, visual, frozenset({"render"}))
                 self.world.native_inputs.report.update(_renderer_native_report(renderer))
-                self._runtime_dirty.pop(renderer, None)
+                self._runtime_dirty[renderer] = set(self.world._stain_masks)
             else:
                 renderer.update_scene(sample, mask=mask)
 
@@ -366,7 +366,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
             if candidate is renderer and hasattr(renderer, "restart_from_sample"):
                 renderer.restart_from_sample(self.world.scene, self.world.sampled_scene(), physics, visual)
                 self.world.native_inputs.report.update(_renderer_native_report(renderer))
-                self._runtime_dirty.pop(renderer, None)
+                self._runtime_dirty[renderer] = set(self.world._stain_masks)
                 self._images.clear()
                 return
         raise ValueError(f"{backend!r}: restart_renderer requires an owned split renderer host")

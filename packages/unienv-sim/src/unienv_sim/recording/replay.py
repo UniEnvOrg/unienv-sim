@@ -99,9 +99,10 @@ class StateReplay:
     def _check_render(self):
         snapshot = self.episode.initial
         if self.restore_render and "render" in snapshot:
-            if self.world.render_pipeline is None:
-                raise ValueError("A recording with render state needs a render pipeline, or restore_render=False")
             packet = _array_tree(snapshot["render"], NP, None, batch=True)
+            if self.world.render_pipeline is None:
+                self.world._record_masks(packet, self.mask)
+                return
             self.world.render_pipeline.validate_render_state(packet, mask=self.mask)
 
     def seek(self, index):

@@ -236,6 +236,15 @@ def _resolve_renderers(scene, spec, discovered, default, num_envs, device, rende
         rows = render_mask
     routes = plan_routes(scene, capabilities, default, num_envs, fused=physics, split_count=len(mask_ids(rows, num_envs)),
                      fused_device=device_kind(device) if device is not None else None)
+    if scene.stains:
+        for route in {r for outputs in routes.values() for r in outputs.values() if r is not None}:
+            name, variant = route
+            if route == ("mujoco", "gl") or (name != physics and variant == "ovrtx"
+                                              and name in ("ovphysx", "isaaclab-newton")):
+                continue
+            _refuse(WORLD_RULES, "world.stains.unsupported", "world/stains",
+                    "Wipeable stains require mujoco.gl or split ovphysx.ovrtx / isaaclab-newton.ovrtx",
+                    consumer=f"{name}.{variant}", role="render")
     return render_specs, capabilities, routes
 
 

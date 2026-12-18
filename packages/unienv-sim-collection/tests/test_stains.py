@@ -1,0 +1,151 @@
+"""Control-rate wiping, compact render state, hosted replay and per-lane rendering."""
+from contextlib import closing
+from importlib.util import find_spec
+
+import numpy as np
+import pytest
+from unienv_sim import (Asset, CameraSpec, HostConfig, Intrinsics, ObjectSpec, Pose, SceneSpec,
+                         UnsupportedError, make_env, make_world)
+from unienv_sim.assets.ir import AssetIR, Box, CollisionGeom, Link, VisualGeom
+from unienv_sim.conformance.scenes import host, initialize
+from unienv_sim.nodes import RecordingNode
+from unienv_sim.recording import Episode, EpisodeRenderer
+from unienv_sim.scene.stains import StainGrid
+from unienv_sim_collection.scenes import StainRecipe, Wiper, sample_stain_recipe, stain, table
+
+
+def _camera(route):
+    return CameraSpec("cam", (192, 192), Intrinsics(320, 320, 95.5, 95.5),
+                      pose=Pose((0., 0., 1.15), (0., 1., 0., 0.)),
+                      outputs=dict.fromkeys(("rgb", "seg_link"), route) if route else {})
+
+
+def _add(world, recipe=StainRecipe(), **kwargs):
+    return stain(world, "spot", table(world, "table").top, recipe, **kwargs)
+
+
+def test_mask_snapshot_geometry_and_masked_reset():
+    with closing(make_world(SceneSpec(.01), physics="mujoco", render=False, num_envs=3)) as w:
+        spot = _add(w, StainRecipe(size=(.101, .06)), xy=(.1, .2), yaw=np.pi / 2)
+        initialize(w)
+        assert "spot" not in w.state()
+        assert spot.stain_cells.shape == (12, 21)
+        assert spot.stain_cells.dtype == bool and 0 < spot.stain_cells.sum() < 12 * 21
+        np.testing.assert_allclose(spot.origin, (.13, .1475))
+        packet = w.record_state()
+        assert packet["render"]["spot"]["mask"].dtype == np.uint8
+        assert w.record_state_space()["render"]["spot"]["mask"].dtype == np.uint8
+        xy = np.array([[.1, .18], [.12, .18], [.12, .22], [.1, .22]])
+        spot.wipe(w, np.stack((xy, xy - [.02, 0])), lanes=[0, 2])
+        expected = np.full((3, 12, 21), 255, np.uint8)
+        expected[0, 2:6, 6:15] = expected[2, 6:10, 6:15] = 0
+        np.testing.assert_array_equal(spot.mask(w), expected)
+        np.testing.assert_allclose(spot.removed_fraction(w), (expected[:, spot.stain_cells] == 0).mean(1))
+        w.reset(mask=np.array([True, False, False]))
+        expected[0] = 255
+        np.testing.assert_array_equal(spot.mask(w), expected)
+        w.write_record_state(packet)
+        np.testing.assert_array_equal(spot.mask(w), 255)
+        with pytest.raises(ValueError, match="uint8"):
+            w.render_pipeline.write_render_state({"spot": {"mask": expected / 255}})
+
+
+def test_recipe_and_visual_mask_determinism():
+    recipe = sample_stain_recipe(np.random.default_rng(2), "sauce_smear")
+    spec = recipe.spec("stain", Pose())
+    grid = StainGrid(spec)
+    mask = np.full(spec.shape, 255, dtype=np.uint8)
+    assert not grid.removed(mask).any() and grid.removed(mask * 0).all()
+    mask[:, :spec.shape[1] // 2] = 0
+    changed = grid.removed(mask)
+    np.testing.assert_array_equal(changed, StainGrid(spec).removed(mask))
+    assert np.any(changed != (np.repeat(np.repeat(mask, 2, axis=0), 2, axis=1)[grid.active] == 0))
+    with pytest.raises(ValueError, match="size"):
+        StainRecipe(size=(.405, .22))
+
+
+def test_gl_per_row_coverage_and_segmentation():
+    with closing(make_world(SceneSpec(.01, cameras=[_camera("mujoco.gl")]), physics="mujoco", num_envs=2)) as w:
+        spot = _add(w)
+        initialize(w)
+        pipe = w.render_pipeline
+        spot.clear(w, np.ones_like(spot.stain_cells), lanes=[False, True])
+        for _ in range(2):  # alternate display lists even without a new edit
+            frames = pipe.render(["cam"])["cam"]
+            stained, clean = frames["rgb"]
+            changed = (stained != clean).any(-1)
+            assert changed[48:144, 48:144].sum() > 1000
+            assert not (changed[:46].any() or changed[146:].any() or changed[:, :46].any() or changed[:, 146:].any())
+            ids = {v: k for k, v in pipe.segmentation_labels("cam", "link").items()}
+            a, b = frames["seg_link"]
+            assert a[96, 96] == ids["spot/surface"]
+            np.testing.assert_array_equal(b, ids["table/base"])
+
+
+def test_stain_renderer_refusal():
+    with closing(make_world(SceneSpec(.01, cameras=[_camera("mujoco.filament")]), physics="mujoco")) as w:
+        _add(w)
+        with pytest.raises(UnsupportedError, match="Wipeable stains") as caught:
+            initialize(w)
+        assert caught.value.items[0].rule_id == "world.stains.unsupported"
+
+
+@pytest.mark.parametrize("hosted", [False, True])
+def test_record_uint8_and_seek(tmp_path, hosted):
+    world = make_world(SceneSpec(.01), physics="mujoco", render=False, seed=1)
+    spot = _add(world)
+    recorder = RecordingNode(world, directory=tmp_path)
+    with make_env(world, [recorder]) as env:
+        env.reset()
+        half = np.indices(spot.stain_cells.shape)[1] < 12
+        spot.clear(world, half)
+        env.step(None)
+        spot.clear(world, ~half)
+        env.step(None)
+    opts = {"render_host": HostConfig()} if hosted else {"local": True}
+    with Episode(recorder.episodes[0]) as ep, EpisodeRenderer(
+            ep, "mujoco.gl", fallback_camera=_camera("mujoco.gl"),
+            outputs={"cam": {"rgb": None, "seg_link": None}}, **opts) as replay:
+        assert ep.initial["render"]["spot"]["mask"].dtype == np.uint8
+        mask = ep.frame(0)["state"]["render"]["spot"]["mask"]
+        assert mask.dtype == np.uint8
+        np.testing.assert_array_equal(mask == 0, half)
+        labels = replay.world.render_pipeline.segmentation_labels("cam", "link")
+        for index, expected in [(1, (False, False)), (0, (False, True)), (None, (True, True)), (1, (False, False))]:
+            seg = replay.seek(index)["cam"]["seg_link"][0]
+            assert tuple(labels[seg[96, x]] == "spot/surface" for x in (76, 116)) == expected
+
+
+def _path(backend):
+    box = Box((.04, .04, .04))
+    link = Link("base", collisions=(CollisionGeom("pad", box),), visuals=(VisualGeom("pad", box),))
+    obj = ObjectSpec("sponge", Asset(AssetIR("sponge", "base", (link,))), pose=Pose((-.03, 0, .85)), mass=.3)
+    world = make_world(SceneSpec(.01, objects=[obj]), physics=backend, render=False, num_envs=2)
+    spot = _add(world)
+    node = Wiper(world, spot, "sponge", (.04, .04), "table")
+    with make_env(world, [node]) as env:
+        env.reset()
+        env.step(None)
+        np.testing.assert_array_equal(host(spot.mask(world)), 255)
+        history = []
+        for x in (.01, .03):
+            poses = [[x, 0., z, 1., 0., 0., 0.] for z in (.7699, .85)]
+            xp = world.backend
+            world.write_state({"sponge": {"root_pose": xp.asarray(poses, device=world.device),
+                                          "root_twist": xp.zeros((2, 6), device=world.device)}})
+            env.step(None)
+            history.append(host(spot.mask(world)).copy())
+        return np.stack(history)
+
+
+def test_swept_rectangle_force_gate():
+    history = _path("mujoco")
+    expected = np.full_like(history, 255)
+    expected[0, 0, 8:16, 2:18] = expected[1, 0, 8:16, 2:22] = 0
+    np.testing.assert_array_equal(history, expected)
+
+
+def test_swept_rectangle_mjwarp_parity():
+    if not pytest.importorskip("torch").cuda.is_available() or find_spec("mujoco_warp") is None:
+        pytest.skip("requires MJWarp and CUDA")
+    np.testing.assert_array_equal(_path("mjwarp"), _path("mujoco"))

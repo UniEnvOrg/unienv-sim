@@ -4,6 +4,8 @@ from collections.abc import Mapping
 import numpy as np
 from unienv_interface.space import BoxSpace, DictSpace
 
+from . import _stains
+
 
 class RecordingState:
     def recorded_scene(self, *, build_report=None):
@@ -51,12 +53,16 @@ class RecordingState:
     def _record_render_state(self, mask, include_render):
         pipe = self.render_pipeline
         if pipe is None or not (pipe.has_runtime_render_state if include_render is None else include_render):
+            if self.scene.stains and include_render is not False:
+                return _stains.snapshot(self, self.env_ids(mask))
             return None
 
         def convert(tree):
-            return {k: convert(v) if isinstance(v, Mapping) else
-                    self.backend.asarray(v, dtype=self.backend.float64, device=self.device)
-                    for k, v in tree.items() if not isinstance(v, Mapping) or v}
+            if isinstance(tree, Mapping):
+                return {k: convert(v) for k, v in tree.items() if not isinstance(v, Mapping) or v}
+            # Camera and light values use float64; preserve compact integral render leaves.
+            integral = tree.dtype.kind in "iu" if isinstance(tree, np.ndarray) else self.backend.isdtype(tree.dtype, "integral")
+            return self.backend.asarray(tree, dtype=None if integral else self.backend.float64, device=self.device)
 
         return convert(pipe.render_state(mask))
 
@@ -67,9 +73,11 @@ class RecordingState:
         xp, device = self.backend, self.device
 
         def spaces(tree):
-            return DictSpace(xp, {k: spaces(v) if isinstance(v, Mapping) else BoxSpace(
-                xp, low=-np.inf, high=np.inf, shape=v.shape, dtype=v.dtype, device=device)
-                for k, v in tree.items()}, device=device)
+            if isinstance(tree, Mapping):
+                return DictSpace(xp, {k: spaces(v) for k, v in tree.items()}, device=device)
+            info = xp.iinfo(tree.dtype) if xp.isdtype(tree.dtype, "integral") else None
+            return BoxSpace(xp, low=info.min if info else -np.inf, high=info.max if info else np.inf,
+                            shape=tree.shape, dtype=tree.dtype, device=device)
 
         # A backend's schema defines the canonical fields. No native read or
         # full-batch transfer is necessary just to allocate recording storage.
@@ -89,15 +97,24 @@ class RecordingState:
             out["render"] = spaces(render)
         return DictSpace(xp, out, device=device)
 
+    def _record_masks(self, packet, mask):
+        if not self.scene.stains:
+            raise ValueError("Recording carries render state but this world has no render pipeline")
+        return _stains.prepare_masks(self, packet, self.env_ids(mask))
+
     def write_record_state(self, snapshot, mask=None):
         """Restore a recorded physics/render packet for state replay."""
         if "render" in snapshot:
             if self.render_pipeline is None:
-                raise ValueError("Recording carries render state but this world has no render pipeline")
-            self.render_pipeline.validate_render_state(snapshot["render"], mask=mask)
+                updates = self._record_masks(snapshot["render"], mask)
+            else:
+                self.render_pipeline.validate_render_state(snapshot["render"], mask=mask)
         if "native" in snapshot:
             self.write_native_state(snapshot["native"], mask=mask)
         else:
             self.write_state(snapshot["physics"], mask=mask)
         if "render" in snapshot:
-            self.render_pipeline.write_render_state(snapshot["render"], mask=mask)
+            if self.render_pipeline is None:
+                _stains.restore_masks(self, updates, self.env_ids(mask))
+            else:
+                self.render_pipeline.write_render_state(snapshot["render"], mask=mask)

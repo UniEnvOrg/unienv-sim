@@ -24,3 +24,40 @@ A frozen world can't accept structural edits, including across reloads. To chang
 ## Recorded provenance
 
 `world.scene.to_dict()` serializes the completed `SceneSpec`, including its `owners` mapping. The entries `_lighting` and `_physics` identify the settings' owners. `slot/choice` entries inherit the containing slot's owner. This is the scene to record; the base `SceneSpec` does not have the nodes' contributions. Save the build report with it when recording [native elements](native-elements.md) or [sensor nodes](sensors.md).
+
+## Wipeable stains
+
+Add a stain to an upright, fixed support before `make_env`. This example assumes
+`world` already contains a movable object named `sponge` centred on its pad.
+
+```python
+from unienv_sim_collection.scenes import StainRecipe, Wiper, stain, table
+
+bench = table(world, "bench")
+spot = stain(world, "spot", bench.top, StainRecipe("coffee_ring", (.12, .12), seed=7),
+             xy=(.12, 0.), yaw=.35)
+wiper = Wiper(world, spot, "sponge", (.08, .05), "bench", min_force=.5)
+# Include wiper in the node list passed to make_env.
+```
+
+`sample_stain_recipe(rng, kind=None)` samples a `coffee_ring`, `sauce_smear`
+or `water_spill`. Sizes are in metres, rounded up to 5 mm cells (max 40 cm per
+axis). `xy` is the centre in the support frame; `yaw` is in radians. The decal
+has no collision shapes. On MuJoCo and standalone MJWarp, `Wiper` registers
+union contact forces and clears the projected convex hull of the pad's previous
+and current rectangles only when contact with the bench meets `min_force` (N).
+
+For manual edits, `spot.wipe(world, polygon, lanes=...)` accepts convex vertices
+in support coordinates, shared or per selected lane. `spot.clear(world, cells)`
+takes a boolean grid. `spot.mask(world)` returns `(N, H, W)` uint8 on the world
+device (255 present, 0 cleared). Cell `(i, j)` is at `spot.origin` plus
+`((j + .5), (i + .5)) * spot.cell_size` rotated by `spot.yaw`. The origin is
+the low-X, low-Y grid corner. `spot.removed_fraction(world)` counts only
+`spot.stain_cells`, the static alpha footprint. Reset restores selected lanes.
+
+Recordings include `render["spot"]["mask"]` by default even without a camera.
+MuJoCo classic GL and split `ovphysx.ovrtx` and `isaaclab-newton.ovrtx` render
+these masks; other renderers refuse stains. Wipe edges use deterministic noisy
+2.5 mm subcells, not extra recorded state. Water is faint on GL, which lacks the
+wet specular response of RTX. Export the original CC0 textures for inspection
+with `python -m unienv_sim.scene.stains DIRECTORY` (an existing directory).

@@ -16,6 +16,7 @@ from ..scene.sample import (
     pose_components,
 )
 from ..state.arrays import to_numpy
+from . import _stains
 from ._runtime_writes import RuntimeWriteWarning
 from .build_report import WORLD_RULES
 from .lighting import _varying_fields, adapt_light, light_kind, resolve_backdrop_source
@@ -274,11 +275,12 @@ class RuntimeRenderControl:
                              for index in indices for field, value in values.items()}, self.world.env_ids(mask))
 
     def render_state(self, mask=None):
-        """Snapshot of camera offsets and writable source lighting fields; each leaf is (N, ...)."""
+        """Snapshot of stain masks, camera offsets and lighting; each leaf is (N, ...)."""
         self._require_runtime_sample()
         ids = self.world.env_ids(mask)
         source = self.world._scene_values["_lighting"]["options"]
-        return {"cameras": {name: self.world._scene_values[name]["pose"][ids].copy() for name in self._cameras},
+        return {**_stains.snapshot(self.world, ids),
+                "cameras": {name: self.world._scene_values[name]["pose"][ids].copy() for name in self._cameras},
                 "options": {index: {"lights": {name: {k: v[ids].copy() for k, v in fields.items() if k in LIGHT_FIELDS
                                                         and (index, "lights", name, k) not in self._lighting_refusals}
                                                for name, fields in option["lights"].items()},
@@ -296,8 +298,8 @@ class RuntimeRenderControl:
 
     def _restore_render_state(self, snapshot, mask, *, validate_only=False):
         self._require_runtime_sample()
-        if snapshot.keys() - {"cameras", "options"}:
-            raise ValueError("Render state keys are cameras and options")
+        ids = self.world.env_ids(mask)
+        masks = _stains.prepare_masks(self.world, {k: snapshot[k] for k in snapshot.keys() - {"cameras", "options"}}, ids)
         paths = {(name, "pose"): pose for name, pose in snapshot.get("cameras", {}).items()}
 
         def flatten(tree, path):
@@ -309,12 +311,14 @@ class RuntimeRenderControl:
                     paths[current] = value
 
         flatten(snapshot.get("options", {}), ("_lighting", "options"))
-        self._write_runtime(paths, self.world.env_ids(mask), snapshot=True, validate_only=validate_only)
+        self._write_runtime(paths, ids, snapshot=True, validate_only=validate_only)
+        if not validate_only:
+            _stains.restore_masks(self.world, masks, ids)
 
     @property
     def has_runtime_render_state(self):
         """Whether state recording should include render state, even before the first edit."""
-        return (self._runtime_used or any(c.runtime_control for c in self._cameras.values())
+        return (bool(self.world.scene.stains) or self._runtime_used or any(c.runtime_control for c in self._cameras.values())
                 or any((rig.dome is not None and rig.dome.runtime_control) or any(light.runtime_control for light in rig.lights)
                        for rig in self._authored_options.values()))
 
@@ -460,7 +464,12 @@ class RuntimeRenderControl:
         dirty = self._runtime_dirty.get(renderer, ())
         lighting = self._lighting_sample() if "_lighting" in dirty else None
         cameras = {name: {"pose": self.world._scene_values[name]["pose"].copy()}
-                   for name in dirty if name != "_lighting"}
+                   for name in dirty if name in self._cameras}
+        # Use the existing scene-edit packet: split and hosted render_synced
+        # stage it once before sync, including when images are chunked.
+        for name in dirty:
+            if name in self.world._stain_masks:
+                cameras[name] = {"mask": to_numpy(self.world._stain_masks[name]).copy()}
         return lighting, (SceneSample("reset", np.arange(self.world.batch_size), cameras) if cameras else None)
 
     def _flush_runtime(self, renderer):

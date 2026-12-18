@@ -600,7 +600,7 @@ class IsaacWorld(SimWorld, Renderer):
         cfgs = [replace(e.cfg, prim_path=e.cfg.prim_path.split('/Asset/', 1)[0])
                 if e.ir.scene_base and self.uses_newton else e.cfg for e in self._entries.values()]
         cfgs += list(self._mirror.configs.values()) + list(self._splats.values())
-        if "physics" not in self.roles and not cfgs and self._mirror.cloths:
+        if "physics" not in self.roles and not cfgs and (self._mirror.cloths or self.scene.stains):
             from ._ovrtx_cloth import clone_anchor
 
             cfgs.append(clone_anchor(self))
@@ -617,6 +617,11 @@ class IsaacWorld(SimWorld, Renderer):
         positions[:, 0] = np.arange(self.batch_size) % width * self._spacing
         positions[:, 1] = np.arange(self.batch_size) // width * self._spacing
         self._origins = self._array(positions)
+        if "physics" not in self.roles and self.scene.stains and self._cameras and "ovrtx" in self._cameras.passes:
+            from ._ovrtx_stains import StainMirror
+
+            for spec in self.scene.stains:
+                self._mirror.stains[spec.name] = StainMirror(self, spec, positions)
         plan = clone_plan_from_env_0(CloneCfg(clone_template=_ENV), cfgs, self.batch_size, self._spacing, positions=positions)
         self._raw_assets = False
         self._native_assets = {k: instantiate(e.cfg) for k, e in self._entries.items()}
@@ -728,8 +733,8 @@ class IsaacWorld(SimWorld, Renderer):
 
             capture = self._cameras.passes["ovrtx"]
             capture.ovrtx_renderer = tune_products(self._sim, capture.configs, self.backend_name)
-            for cloth in self._mirror.cloths.values():
-                cloth.bind(capture.ovrtx_renderer)
+            for mirror in (*self._mirror.cloths.values(), *self._mirror.stains.values()):
+                mirror.bind(capture.ovrtx_renderer)
             if self._native_visual_plans:
                 from unienv_sim.assets._native_visual import read_attachment
 
@@ -1156,6 +1161,16 @@ class IsaacWorld(SimWorld, Renderer):
 
     def update_scene(self, sample, mask=None):
         if self._cameras:
+            if self._mirror.stains:
+                changed = False
+                for name in self._mirror.stains.keys() & sample.values.keys():
+                    changed |= self._mirror.stains[name].write(sample)
+                if changed:
+                    # Reprojecting a translucent decal leaves a ghost even after
+                    # all its triangles are gone. Reset once per edited packet.
+                    self.reset_render_history()
+                if not sample.values.keys() - self._mirror.stains.keys():
+                    return
             rows = self._rows(mask)
             self._update_splats(sample, rows)
             self._cameras.update(sample, rows)

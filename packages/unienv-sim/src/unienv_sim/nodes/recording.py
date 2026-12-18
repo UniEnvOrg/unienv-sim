@@ -212,7 +212,9 @@ class RecordingNode(WorldNode):
         w = self.world
         # Save sampled camera/light values even when static during a rollout:
         # per-row reset draws cannot be recovered from the world seed alone.
-        include = w.render_pipeline is not None and bool(w.scene.cameras) if self.include_render is None else self.include_render
+        include = self.include_render
+        if include is None:
+            include = bool(w.scene.stains or (w.render_pipeline is not None and w.scene.cameras))
         schema = w.record_state_space(level=self.level, canonical=self.canonical, include_render=include)
         native_metadata = schema["native"].metadata.to_dict() if self.level == "L2" else None
         if native_metadata and native_metadata.get("whole_batch") and w.batch_size != 1:

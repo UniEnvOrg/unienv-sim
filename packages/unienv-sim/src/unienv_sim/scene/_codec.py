@@ -115,6 +115,8 @@ def _encode(value, annotation, Asset):
         data = {f.name: _encode(getattr(value, f.name), hints[f.name], Asset) for f in fields(value)}
         if isinstance(value, JointOverride) and value.fixed is None:
             del data["fixed"]
+        if isinstance(value, SceneSpec) and not value.stains:
+            del data["stains"]
         if isinstance(value, SceneSpec) and value.contact_pairs is None:
             del data["contact_pairs"]
         if isinstance(value, ContactPairsSpec) and value.union_forces:

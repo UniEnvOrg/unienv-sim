@@ -225,6 +225,9 @@ class EpisodeRenderer:
                 restore_effective_asset_irs(world)
             world.render_pipeline._bind_replay_lighting(
                 lambda address, built: _check_render_column(self.episodes, frame_packet, address, built))
+            from ..world._stains import reset_masks
+
+            reset_masks(world)
             world.render_pipeline._build(world.sampled_scene())
             world._compiled = True  # render resources only
         except BaseException:

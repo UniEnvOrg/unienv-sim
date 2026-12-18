@@ -72,6 +72,14 @@ class SegmentationTable:
                     for visual_name in visual_names:
                         self.visuals[key, link.name, visual_name] = add("visual", f"{link_label}/{visual_name}")
                         visual_links.append(link_id)
+        for stain in scene.stains:
+            key = stain.name
+            self.entities[key] = add("entity", key)
+            self.links[key, "surface"] = add("link", f"{key}/surface")
+            self.visuals[key, "surface", "surface"] = add("visual", f"{key}/surface/surface")
+            link_entities.append(self.entities[key])
+            link_classes.append("stain")
+            visual_links.append(self.links[key, "surface"])
         if backdrops:
             entity_id = self.entities[BACKDROP] = add("entity", BACKDROP)
             links = {}

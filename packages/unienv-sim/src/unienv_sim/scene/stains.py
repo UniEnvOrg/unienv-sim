@@ -1,0 +1,115 @@
+"""Original procedural stain textures (CC0) and independent render-cell topology.
+
+Run ``python -m unienv_sim.scene.stains DIRECTORY`` to export sample PNGs.
+Texture arrays start at the low-Y edge, just like the recorded mask.
+"""
+from functools import lru_cache
+
+import numpy as np
+
+from .spec import STAIN_CELL_SIZE, Pose, StainSpec
+
+
+def _noise(rng, shape, ny, nx):
+    """Bilinearly interpolated value noise."""
+    v = rng.uniform(-1, 1, (ny + 1, nx + 1))
+    y, x = [np.linspace(0, n, k, endpoint=False) for n, k in zip((ny, nx), shape)]
+    i, j = y.astype(int), x.astype(int)
+    a = v[:, j] + (x - j) * np.diff(v, axis=1)[:, j]
+    return a[i] + (y - i)[:, None] * np.diff(a, axis=0)[i]
+
+
+@lru_cache(maxsize=12)
+def texture(spec: StainSpec):
+    """RGBA8 (linear RGB); 12 pixels per logical cell, at most 960 × 960."""
+    rng = np.random.default_rng(spec.seed)
+    shape = tuple(max(12, n * 12) for n in spec.shape)
+    y, x = np.ogrid[:shape[0], :shape[1]]
+    y, x = (y + .5) * (2 / shape[0]) - 1, (x + .5) * (2 / shape[1]) - 1
+    coarse = _noise(rng, shape, 6, 7)
+    fine = _noise(rng, shape, 38, 44)
+    grain = rng.normal(size=shape)
+    if spec.kind == "coffee_ring":
+        # Separate outer meniscus, dried tide mark, and lighter pooled centre.
+        r = np.hypot(x, y) + .030 * coarse + .008 * fine + .002 * grain
+        radius = .77 + .009 * np.sin(np.arctan2(y, x) * 5)
+        width = .041 + .025 * coarse
+        rim = np.exp(-((r - radius) / width)**2)
+        tide = np.exp(-((r - radius + .087) / .012)**2)
+        a = .22 + .11 * coarse + .04 * fine + .67 * rim + .13 * tide
+        a *= np.clip((radius + width - r) * 120, 0, 1)
+        color = (.111, .034, .006)
+    elif spec.kind == "sauce_smear":
+        v = y - .12 * np.sin(3.5 * x) + .05 * coarse
+        # A pooled head, dark meniscus and a ragged tail where the sauce ran out.
+        streak = _noise(rng, shape, 67, 5) + .7 * _noise(rng, shape, 18, 4)
+        r = np.hypot(x * 1.19, v * (1.82 + .44 * x)) + .10 * coarse + .022 * fine
+        tail = np.clip(.29 + .9 * x + .16 * coarse, 0, 1)
+        r -= (.014 + .103 * tail) * streak
+        edge = np.exp(-((r - .93) / .065)**2)
+        a = .99 + .19 * edge - tail * (.63 - .37 * streak) + .045 * fine
+        a *= np.clip((1 - r) * 40, 0, 1)
+        color = np.array([.32, .061, .026]) * (1 - .52 * edge[..., None])
+    else:
+        r = np.hypot(x, y * 1.2) + .26 * coarse + .044 * fine
+        a = .073 + .008 * coarse
+        a *= np.clip((.74 - r) * 105, 0, 1)
+        color = (.025, .034, .044)
+    # Satellite droplets and capillary fringes. Keep a clean border at UV seams.
+    for _ in range(19):
+        cx, cy = rng.uniform(-.91, .91, 2)
+        rad = rng.uniform(.008, .057 if spec.kind != "sauce_smear" else .035)
+        drop = np.clip((rad - np.hypot(x - cx, y - cy)) * 240, 0, 1)
+        a = np.maximum(a, drop * rng.uniform(.52, 1.) * (.084 if spec.kind == 'water_spill' else 1))
+    a *= np.clip((.99 - np.maximum(abs(x), abs(y))) * 20, 0, 1)
+    rgb = (np.asarray(color) * spec.tint) * (1 + .24 * fine + .22 * coarse + .09 * grain)[..., None]
+    pixels = np.rint(np.clip(np.dstack((rgb, a)), 0, 1) * 255).astype(np.uint8)
+    pixels.flags.writeable = False
+    return pixels
+
+
+def footprint(spec, scale=1):
+    h, w = spec.shape
+    alpha = texture(spec)[..., 3].reshape(h * scale, 12 // scale, w * scale, 12 // scale)
+    return alpha.mean(axis=(1, 3)) > 6
+
+
+class StainGrid:
+    """Two triangles per visual sub-cell, with no shared vertices between cells."""
+    def __init__(self, spec):
+        self.spec = spec
+        active = footprint(spec, scale=2)
+        h, w = active.shape
+        self.active = active
+        xy = np.argwhere(active)[:, ::-1]
+        xy = (xy[:, None, :] + [[0, 0], [1, 0], [1, 1], [0, 1]]).reshape(-1, 2)
+        self.uv = (xy / (w, h)).astype(np.float32)
+        self.vertices = np.zeros((len(xy), 3), dtype=np.float32)
+        self.vertices[:, :2] = (xy - np.array([w, h]) / 2) * (STAIN_CELL_SIZE / 2)
+        indices = np.arange(0, len(xy), 4, dtype=np.int32)
+        self.faces = (indices[:, None] + [0, 1, 2, 0, 2, 3]).reshape(-1, 3)
+        rng = np.random.default_rng(spec.seed)
+        self.threshold = .5 + .49 * _noise(rng, (h, w), h, w)[active]
+
+    def removed(self, mask):
+        # Separable 3x3 binomial blur, replicated border (all clean/dirty stay exact).
+        v = np.repeat(np.repeat(mask, 2, axis=0), 2, axis=1).astype(np.float32)
+        p = np.pad(v, 1, mode="edge")
+        t = p[:-2] + 2 * p[1:-1] + p[2:]
+        smooth = (t[:, :-2] + 2 * t[:, 1:-1] + t[:, 2:]) / (16 * 255)
+        return smooth[self.active] < self.threshold
+
+    def collapse(self, vertices, mask):
+        cells = vertices.reshape(-1, 4, 3)
+        removed = self.removed(mask)
+        cells[removed] = cells[removed, :1]
+
+
+if __name__ == "__main__":
+    from pathlib import Path
+    import sys
+    from PIL import Image
+
+    for kind in ("coffee_ring", "sauce_smear", "water_spill"):
+        s = StainSpec(kind, Pose(), kind, (.24, .24), 0, (1., 1., 1.))
+        Image.fromarray(texture(s)[::-1]).save(Path(sys.argv[1]) / f"{kind}.png")
