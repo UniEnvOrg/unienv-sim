@@ -63,6 +63,7 @@ PHYSICS_ROWS = {
     "tick_scheduled_targets": "Tick-scheduled actuator targets",
     "native_checkpoint": "Native masked checkpoint",
     "native_batch_checkpoint": "Native whole-batch checkpoint",
+    "mujoco_sidecar": "CPU MuJoCo query sidecar",
     "fixed_tendon_features": "Fixed tendon features",
     "unsupported_internal_joints": "Unsupported internal joints",
     "deformables": "Deformables",

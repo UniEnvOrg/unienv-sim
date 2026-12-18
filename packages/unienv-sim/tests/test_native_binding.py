@@ -45,3 +45,21 @@ def test_native_binding_never_exposes_a_host_model():
             assert unavailable.value.items[0].rule_id == 'world.native.binding'
     finally:
         world.close()
+
+
+@pytest.mark.parametrize('backend', ['reference', 'mujoco'])
+def test_mujoco_sidecar_requires_newton(backend):
+    if backend == "mujoco":
+        pytest.importorskip("unienv_sim_mujoco")
+    pytest.importorskip('mujoco', reason='arm_scene uses an MJCF fixture')
+    world = make_world(arm_scene(), physics=backend, render=False)
+    try:
+        assert not world.capabilities.mujoco_sidecar
+        with pytest.raises(UnsupportedError, match='compiled local Newton'):
+            world.mujoco_sidecar()
+        initialize(world)
+        with pytest.raises(UnsupportedError, match='compiled local Newton') as unavailable:
+            world.mujoco_sidecar()
+        assert unavailable.value.items[0].rule_id == 'world.mujoco_sidecar'
+    finally:
+        world.close()

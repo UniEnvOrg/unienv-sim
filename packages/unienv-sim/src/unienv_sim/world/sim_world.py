@@ -737,6 +737,12 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         """Compiled native model for a local row. Override for row-specific handles."""
         return self.native
 
+    def mujoco_sidecar(self):
+        """Local, per-environment CPU MuJoCo query copies (Newton only)."""
+        raise unsupported(WORLD_RULES, "world.mujoco_sidecar", "physics/mujoco_sidecar",
+                          f"{self.backend_name}: requires a compiled local Newton rigid world",
+                          consumer=self.backend_name, role="physics")
+
     def native_binding(self, entity: str, env_id: int = 0) -> NativeBinding:
         """Return the compiled local model and canonical index for an entity.
 

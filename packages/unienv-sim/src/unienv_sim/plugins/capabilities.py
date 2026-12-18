@@ -41,6 +41,8 @@ class PhysicsCapabilities:
     masked_reload: bool = False
     #: Opt-in state(include_native=True) can branch a live compiled world, including on a mask.
     native_checkpoint: bool = False
+    #: Query local CPU MuJoCo copies of a compiled Newton world.
+    mujoco_sidecar: bool = field(default=False, kw_only=True)
     #: Matching compiled model and complete batch; does not imply masked L2 restore.
     native_batch_checkpoint: bool = False
     #: Whether state() fills the optional body_pose field (otherwise the core uses forward kinematics).

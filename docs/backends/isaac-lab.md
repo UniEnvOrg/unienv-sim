@@ -301,6 +301,94 @@ keys in `world.build_report()["native_options"]["physics"]["effective"]`
 (`None` means upstream sizing). Treat an “exceeded MJWarp limit” message
 as a failed run even if stepping continues; increase the capacity and retry.
 
+## Newton: CPU MuJoCo queries and previews
+
+On a compiled local `isaaclab-newton` rigid world, `world.mujoco_sidecar()`
+returns a `MujocoSidecar` backed by the CPU model Newton compiled for MJWarp.
+It does **not** translate the scene again or change the running simulation.
+Check `world.capabilities.mujoco_sidecar` for backend support. This requires
+Lab 3.0.0, Newton 1.6.1, MJWarp 3.12.0 and Warp 1.17.0, one solver world
+per row, no sleeping and `update_data_interval=1`. Other backends, hosted
+physics and deformable scenes (including VBD, proxy cloth and flex) are not
+supported. Reacquire the sidecar after rebuilding the world.
+
+```python
+import mujoco as mj
+
+# Compiled world with the conformance two-link arm. No call to world.step()
+# is required after a reset or a state write.
+sidecar = world.mujoco_sidecar()
+m, d = sidecar.sync(0)
+elbow, = sidecar.joint_ids("arm", "elbow")
+upper, = sidecar.geom_ids("arm", "upper", "upper_bar")
+lower, = sidecar.geom_ids("arm", "lower", "lower_bar")
+
+# Ask about a different elbow angle without writing to Newton.
+d.qpos[m.jnt_qposadr[elbow]] += 0.1
+mj.mj_fwdPosition(m, d)
+gap = mj.mj_geomDistance(m, d, upper, lower, 1.0, None)
+print(sidecar.identity(upper), sidecar.identity(lower), gap)
+sidecar.sync(0)  # discard the hypothetical state
+```
+
+* `env(i)` returns row `i`'s mutable `(MjModel, MjData)` **without**
+  refreshing it. Copies are lazy and independent. `sync(i)` refreshes that
+  same pair and calls `mj_fwdPosition` (`forward="position"`), then returns
+  the pair. Use `sync(i, forward="full")` to run `mj_forward` before
+  `mj_contactForce`. Use `sync(i, forward=None)` to skip forward entirely;
+  derived poses and contacts are then stale. Pose queries use Newton world
+  coordinates, including clone placement. Do not race sync with stepping or
+  another sync: the host transfer buffers are shared by the sidecar.
+* `identity(geom_id)` returns `(entity, link, geom)` in canonical scene names,
+  not Newton's generated names. `geom_ids(entity, link, geom)` returns all
+  matching IDs, including decomposition pieces. `body_identity`/`body_ids`
+  use `(entity, link)` and `joint_identity`/`joint_ids` use `(entity, joint)`.
+  Reverse lookups return tuples (empty if absent); body/joint IDs without a
+  matching IR element, e.g. the world body, map to `None`.
+* `copied_model_fields` lists the populated MJWarp model, option and statistic
+  arrays refreshed on each sync. This includes broadcast rows and per-row
+  overrides, e.g. friction, inertia, armature and gains. `opt.impratio_invsqrt`
+  is converted to MuJoCo's `opt.impratio`. The copies disable compiled
+  `sameframe` shortcuts: a per-row inertia frame may no longer coincide with
+  a geom's frame. Edits to **other** model fields stay local and persist; undo
+  them yourself. Never change model sizes, topology or array layouts.
+* Sync copies solver positions, velocities, mocap poses, equality flags,
+  activation and control state, applied forces, time, history, user data and acceleration
+  warm start. Before the first step after reset or a state write, it converts
+  that row's current Newton joint state and root anchors instead of reading
+  stale MJWarp coordinates. Ordinary reset/write rows start with zero warm
+  start. Control and applied forces reflect the last solver inputs, **not**
+  pending Lab commands. Model changes queued in Lab are visible once the
+  solver receives them.
+
+**Contact timing:** `sync(i)` describes the current state, i.e. *after*
+integration if just stepped. A contact readback after `world.step()` describes
+contacts at the **start of its last solver substep**, like `d.contact` after
+CPU `mj_step`. For one substep, sync first, step Newton once, then compare
+that snapshot with the CPU contacts without syncing again. For multiple
+substeps the last substep's input is generally not the initial state.
+
+### Preview limitations
+
+`sidecar.differences` lists records with `what`, `why`, `effect` and
+`affects_preview`. Inspect them before using `mj_step`; the sidecar warns
+once if a limitation affects previews.
+
+| `what` | Effect |
+| --- | --- |
+| `explicit_actuator`, `lab_actuator` | Adapter efforts and Lab actuator models, including actuator nets, are not reevaluated. |
+| `scheduled_targets`, `speed_clamp`, `parked_slots` | No command scheduling/latency, DeviceClamp callback or re-pinning of inactive choices. |
+| `newton_contacts` | CPU queries use MuJoCo collisions, not Newton-injected contacts. |
+| `model_field` | A field with no compatible CPU layout retains the template value. |
+| `unresolved_identity` | Collision name unresolved; the fallback includes the original shape label. |
+| `visual_geoms` | Rays only see physics geometry. No visual occlusion mode: the solver retains no editable `MjSpec`, and physics-only clones do not load visual-only shapes. |
+
+Even without a preview limitation, CPU double precision and GPU single
+precision can diverge. The regression target is a maximum absolute joint
+position error below `1e-3` rad or m over 50 steps at 2.02 ms with fixed
+controls on a two-link arm and a bimanual finger close. This is not a
+long-horizon or arbitrary contact-rich trajectory guarantee.
+
 ## Massless fixed links in PhysX
 
 A rigid body can represent a massless frame in the canonical model, such as
