@@ -742,6 +742,25 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     def index(self) -> IndexMaps:
         """Canonical <-> native joint / body index maps per entity."""
 
+    def _coupling_column(self, entity, follower):
+        names = [c.follower for c in self.asset_ir(entity).couplings]
+        if names.count(follower) != 1:
+            raise ValueError(f"Expected one coupling with follower {entity}.{follower}")
+        return names.index(follower)
+
+    def _unsupported_coupling(self):
+        return unsupported(WORLD_RULES, "world.coupling_active", "physics/coupling_active",
+                           f"{self.backend_name}: runtime joint coupling requires local MuJoCo or MJWarp",
+                           consumer=self.backend_name, role="physics")
+
+    def coupling_active(self, entity: str, follower: str, *, mask=None):
+        """Read an owned boolean vector, one entry per selected row in canonical order."""
+        raise self._unsupported_coupling()
+
+    def set_coupling_active(self, entity: str, follower: str, active, *, mask=None) -> None:
+        """Set one IR joint coupling for the next solve (bool vector of selected rows)."""
+        raise self._unsupported_coupling()
+
     _pair_reader: PairReader | None = None
 
     def _require_contact_pairs(self) -> PairReader:

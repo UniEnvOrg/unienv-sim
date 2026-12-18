@@ -51,7 +51,7 @@ def asset_layout(ir):
     bodies = tuple(link.name for link in ir.links) if len(ir.links) != 1 else (None,)
     joints = tuple((joint.name, joint.type) for joint in ir.movable_joints)
     actuators = tuple((a.name, a.joint, a.kind) for a in ir.actuators)
-    return bodies, joints, actuators
+    return bodies, joints, actuators, tuple(c.follower for c in ir.couplings)
 
 
 def slot_asset_key(slot, choice):

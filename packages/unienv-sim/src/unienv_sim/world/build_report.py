@@ -55,6 +55,7 @@ WORLD_RULES = ParityRules("world", (
                "reject a slot endpoint until the adapter can bind variants (T2)", refusal_code="adapter_refusal"),
     ParityRule("world.native.batch_checkpoint", "physics.native_batch_checkpoint", "refused", "require whole-batch checkpoint support"),
     ParityRule("world.native.state", "physics.native_state", "refused", "native state unavailable"),
+    ParityRule("world.coupling_active", "physics.coupling_active", "refused", "Runtime joint coupling unavailable"),
     ParityRule("world.mujoco_sidecar", "physics.mujoco_sidecar", "refused", "CPU MuJoCo sidecar unavailable"),
     ParityRule("world.native.binding", "physics.native_binding", "refused", "native binding unavailable"),
     ParityRule("world.runtime_write.structural", "physics.runtime_write.structural", "refused",

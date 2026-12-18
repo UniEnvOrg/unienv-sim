@@ -245,7 +245,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
     def _space_for(self, part):
         return entity_state_space(None if part is None else part.ir, self.batch_size, backend=self.backend,
-                                  device=self.device, dtype=torch.float32, body_pose=part is not None)
+                                  device=self.device, dtype=torch.float32, body_pose=part is not None, coupling_active=True)
 
     def _build_spaces(self):
         def merge_bounds(parts):
@@ -265,6 +265,9 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         return self._tensor(a, torch.long)
 
     def _bind_part(self, part):
+        if part.present and part.ir.couplings:
+            part.eq_ids = part.coupling_ids(self.host_model)
+            part.eq_columns = self._indexer(part.eq_ids)
         part.qidx, part.vidx = self._indexer(part.q), self._indexer(part.v)
         bids = np.asarray(part.index.native_body_ids, dtype=np.intp)
         part.bidx = self._indexer(np.maximum(bids, 0))
@@ -585,6 +588,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 return self._poses[rows, p.root, :6].new_zeros((self._poses[rows, p.root].shape[0], 6))
             v = self._data_view("qvel")[rows, p.vroot:p.vroot+6]
             value = torch.cat((v[:, :3], rotate(self._poses[rows, p.root, 3:], v[:, 3:], self.backend)), dim=1)
+        elif field == f.COUPLING_ACTIVE:
+            value = self._data_view("eq_active")[rows][:, p.eq_columns]
         elif field in (f.JOINT_POS, f.JOINT_VEL):
             idx = p.qidx if field == f.JOINT_POS else p.vidx
             value = self._data_view("qpos" if field == f.JOINT_POS else "qvel")[rows]
@@ -721,6 +726,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 self._data_view("qvel")[rows, p.vroot:p.vroot+6] = v
                 if pose is not None:
                     self._data_view("qpos")[rows, p.qroot:p.qroot+7] = pose
+        if f.COUPLING_ACTIVE in values:
+            self._put(self._data_view("eq_active"), rows, p.eq_columns, values[f.COUPLING_ACTIVE])
         for key, array, idx in ((f.JOINT_POS, "qpos", p.qidx), (f.JOINT_VEL, "qvel", p.vidx)):
             if key in values:
                 self._put(self._data_view(array), rows, idx, values[key])
@@ -778,8 +785,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                     continue
                 if key == f.SLOT_CHOICE and (arr.is_floating_point() or arr.is_complex() or arr.dtype == torch.bool):
                     raise ValueError(f"mjwarp: {name}.choice must use an integer dtype")
-                if key == f.ACTIVE and arr.dtype != torch.bool:
-                    raise ValueError(f"mjwarp: {name}.active must be boolean")
+                if key in (f.ACTIVE, f.COUPLING_ACTIVE) and arr.dtype != torch.bool:
+                    raise ValueError(f"mjwarp: {name}.{key} must be boolean")
                 arr = arr.to(leaf.dtype).clone()
                 ranges = [slice(3, 7)] if key == f.ROOT_POSE else []
                 if key == f.JOINT_POS:
@@ -1034,6 +1041,28 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 self._target_metadata.clear()
             self._target_metadata[key] = plan
         return plan
+
+    def coupling_active(self, entity, follower, *, mask=None):
+        col = self._coupling_column(entity, follower)
+        return self._read_entity(entity, f.COUPLING_ACTIVE, self._rows(mask))[:, col].clone()
+
+    def set_coupling_active(self, entity, follower, active, *, mask=None):
+        col = self._coupling_column(entity, follower)
+        rows = self._rows(mask)
+        n = self.batch_size if mask is None else len(rows)
+        active = self._tensor(active)
+        if active.shape != (n,) or active.dtype != torch.bool:
+            raise ValueError("coupling_active requires one bool per selected environment")
+        for p in self._entity_parts(entity):
+            values = active
+            if p.slot:
+                cache = p.values[f.COUPLING_ACTIVE]
+                if entity in self._slots:
+                    values = torch.where(p.active[rows], active, cache[rows, col])
+                cache[rows, col] = values
+            if p.present:
+                self._data_view("eq_active")[rows, p.eq_ids[col]] = values
+        self._cached = None
 
     def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind, values: torch.Tensor | np.ndarray,
                              actuator_ids: Sequence[int] | None = None, mask: torch.Tensor | np.ndarray | None = None) -> None:

@@ -25,6 +25,16 @@ def test_tendon_and_coupling(create_world, physics):
     q = host(world.state()["fingers"]["joint_pos"])
     np.testing.assert_allclose(q[:, 0], [.03, .06], atol=.008)
     np.testing.assert_allclose(q[:, 1], q[:, 0], atol=.004)
+    if physics.capabilities.coupling_active:
+        # Exercise a supplied, named MJCF equality as well as generated IR.
+        world.reset()
+        world.set_coupling_active("fingers", "follower", [False], mask=[True, False])
+        world.set_actuator_targets("fingers", "position", [[.04], [.04]])
+        for _ in range(round(.55 / world.world_timestep)):
+            world.step()
+        state = world.state()["fingers"]
+        np.testing.assert_array_equal(host(state["coupling_active"]), [[False], [True]])
+        np.testing.assert_allclose(host(state["joint_pos"])[:, 1], [0., .04], atol=.004)
 
 
 def test_declared_extensions_have_probes(sim_backend):

@@ -65,6 +65,8 @@ class PhysicsCapabilities:
     deformable_fixed_attachment_motion: Optional[FrozenSet[str]] = None
     deformable_self_collision: FrozenSet[str] = frozenset()
     deformable_one_way: FrozenSet[str] = frozenset()
+    #: Local per-environment activation of IR joint couplings.
+    coupling_active: bool = field(default=False, kw_only=True)
     #: Local solved collision geom pair snapshots and substep unions.
     contact_pairs: bool = field(default=False, kw_only=True)
     #: Whether Contact can filter forces between distinct ordinary rigid entities (not slots or slot choices).

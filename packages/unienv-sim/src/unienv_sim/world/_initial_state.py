@@ -57,6 +57,8 @@ def write_initial_state(self, ids, mask):
             if f.JOINT_POS in space.keys():
                 data[f.JOINT_POS] = q
                 data[f.JOINT_VEL] = np.zeros((n, space[f.JOINT_VEL].shape[1]))
+            if f.COUPLING_ACTIVE in space.keys():
+                data[f.COUPLING_ACTIVE] = np.ones((n, len(ir.couplings)), dtype=bool)
             if ir.actuators:
                 targets = np.zeros((n, len(ir.actuators)))
                 slices = joint_slices(ir)

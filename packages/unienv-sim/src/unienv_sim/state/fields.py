@@ -5,7 +5,7 @@ environment) at the leaves, described by a UniEnv ``DictSpace`` (``SimWorld.stat
 Nesting stops at the field: joints, bodies, vertices and particles are arrays in canonical order,
 with their names in the space metadata. ``"_native"`` holds backend-only state (level L2).
 
-Levels: L0 (kinematic: poses, twists, joint positions / velocities, vertices, particles) and L1
+Levels: L0 (kinematic: poses, twists, joint positions / velocities, coupling flags, vertices, particles) and L1
 (L0 plus actuation: joint targets, controller state) transfer between backends; L2 (``_native``)
 restores only on the same backend.
 """
@@ -25,6 +25,7 @@ ROOT_POSE = "root_pose"            # (N, 7) position + quat wxyz, world frame
 ROOT_TWIST = "root_twist"          # (N, 6) linear + angular velocity, world frame
 JOINT_POS = "joint_pos"            # (N, nq) generalized positions, canonical joint order
 JOINT_VEL = "joint_vel"            # (N, nv) generalized velocities
+COUPLING_ACTIVE = "coupling_active"  # (N, C) bool, authored JointCoupling order
 # Joint widths follow MuJoCo: revolute / continuous / prismatic 1 (q) / 1 (v); spherical 4 (quat wxyz) / 3
 # (angular velocity in the child frame); floating (inside an articulation) 7 / 6; planar (x, y, theta)
 # 3 / 3 in the joint reference frame. The space metadata carries
@@ -58,7 +59,7 @@ ACTIVE = "active"                  # (N,) bool: for per-choice slot entities
 Level = Literal["L0", "L1"]
 
 #: Fields per level, for building state spaces and selecting what to transfer.
-L0_FIELDS = (ROOT_POSE, ROOT_TWIST, JOINT_POS, JOINT_VEL, BODY_POSE, BODY_TWIST,
+L0_FIELDS = (ROOT_POSE, ROOT_TWIST, JOINT_POS, JOINT_VEL, COUPLING_ACTIVE, BODY_POSE, BODY_TWIST,
              VERTEX_POS, VERTEX_VEL, PARTICLE_POS, PARTICLE_VEL, PARTICLE_ACTIVE, SLOT_CHOICE, ACTIVE)
 L1_FIELDS = L0_FIELDS + (ACTUATOR_TARGET_POS, ACTUATOR_TARGET_VEL, ACTUATOR_EFFORT, CONTROLLER)
 #: Fields a backend may omit (the core can recompute or skip them).

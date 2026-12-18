@@ -127,6 +127,21 @@ class Part:
     def body_id(self, model, link):
         return native_id(model, "body", self.body_name(link))
 
+    def coupling_ids(self, model):
+        """Match active linear joint equalities, independent of native names/order."""
+        ids = dict(zip(self.index.joint_names, self.index.native_joint_ids))
+        available = [i for i in range(model.neq) if model.eq_type[i] == mj.mjtEq.mjEQ_JOINT
+                     and model.eq_active0[i] and (model.eq_obj2id[i] < 0 or not np.any(model.eq_data[i, 2:5]))]
+        result = []
+        for c in self.ir.couplings:
+            pair = ids[c.follower], ids[c.leader] if c.leader is not None else -1
+            match = next((i for i in available if (model.eq_obj1id[i], model.eq_obj2id[i]) == pair), None)
+            if match is None:
+                raise ValueError(f"Missing joint equality for {self.key}/{c.follower}")
+            result.append(match)
+            available.remove(match)
+        return np.array(result, dtype=np.intp)
+
     def bind(self, model):
         joints = tuple(j.name for j in self.ir.movable_joints)
         links = tuple(link.name for link in self.ir.links)

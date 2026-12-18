@@ -10,7 +10,7 @@ from .layout import joint_slices, joint_units
 
 
 def entity_state_space(ir, num_envs, *, backend=NumpyComputeBackend, device=None, dtype=None,
-                       body_pose=False, body_twist=False, actuation=True):
+                       body_pose=False, body_twist=False, actuation=True, coupling_active=False):
     """Build the batched rigid/articulated state space for one asset IR.
 
     An IR of None builds just the root pose and twist (useful for a split slot alias).
@@ -30,6 +30,10 @@ def entity_state_space(ir, num_envs, *, backend=NumpyComputeBackend, device=None
     spaces = {f.ROOT_POSE: leaf((7,), **pose), f.ROOT_TWIST: leaf((6,), **twist)}
     if ir is None:
         return DictSpace(backend, spaces, device=device)
+    if coupling_active and ir.couplings:
+        spaces[f.COUPLING_ACTIVE] = BinarySpace(
+            backend, shape=(num_envs, len(ir.couplings)), device=device,
+            metadata=proprio_metadata(names=[c.follower for c in ir.couplings]))
     slices = joint_slices(ir)
     joints = {j.name: j for j in ir.movable_joints}
     if joints:

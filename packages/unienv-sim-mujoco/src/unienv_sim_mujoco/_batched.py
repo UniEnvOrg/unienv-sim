@@ -80,7 +80,7 @@ class _NativeBatchRows(_Rows):
         self._scratch = self._model_scratch = None
         self.poses_current = True
         self._fields = {}
-        for name in ("qpos", "qvel", "mocap_pos", "mocap_quat", "ctrl", "qacc_warmstart", "xpos", "xquat"):
+        for name in ("qpos", "qvel", "mocap_pos", "mocap_quat", "ctrl", "qacc_warmstart", "xpos", "xquat", "eq_active"):
             self._fields[name] = self.batch.bind(name)
         self.forward()
 

@@ -234,6 +234,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         for part in self._parts.values():
             part.bind(m)
             if part.present:
+                if part.ir.couplings:
+                    part.eq_columns = part.coupling_ids(m)
                 part.q_columns, part.v_columns = _span(part.q, ordered=False), _span(part.v, ordered=False)
                 bids = np.asarray(part.index.native_body_ids, dtype=np.intp)
                 native = bids >= 0
@@ -242,7 +244,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                 part.body_source = _span(bids[native], ordered=False)
             part.parked = np.zeros(self.batch_size, bool)
             base = entity_state_space(part.ir, self.batch_size, backend=self.backend, dtype=self.backend.float32,
-                                      body_pose=True)
+                                      body_pose=True, coupling_active=True)
             part.values = {key: np.zeros(base[key].shape, base[key].dtype) for key in base.keys()}
         from ._contact_pairs import CpuPairs
 
@@ -294,7 +296,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
         def make_space(part):
             return entity_state_space(None if part is None else part.ir, self.batch_size, backend=xp,
-                                      dtype=xp.float32, body_pose=part is not None)
+                                      dtype=xp.float32, body_pose=part is not None, coupling_active=True)
 
         def merge_bounds(parts):
             bounds = [entity_state_space(p.ir, self.batch_size)[f.JOINT_POS] for p in parts]
@@ -358,6 +360,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         sim = self._sim
         selected = _span(ids)
         qpos, qvel = sim.pack(selected, "qpos"), sim.pack(selected, "qvel")
+        eq_active = None
         if sim.poses_current:
             xpos, xquat = sim.pack(selected, "xpos"), sim.pack(selected, "xquat")
         else:
@@ -381,6 +384,10 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                 pose = np.concatenate((mcpos[active, part.mocap], mcquat[active, part.mocap]), axis=-1)
             else:
                 pose = qpos[active, part.qroot:part.qroot + 7]
+            if part.ir.couplings:
+                if eq_active is None:
+                    eq_active = sim.pack(selected, "eq_active")
+                state[f.COUPLING_ACTIVE][dest] = eq_active[_axes(active, part.eq_columns)]
             state[f.ROOT_POSE][dest] = pose
             if part.vroot >= 0:
                 v = qvel[active, part.vroot:part.vroot + 6]
@@ -602,8 +609,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                 if k == f.SLOT_CHOICE and (arr.dtype.kind not in "iu" or np.any(slot_choice_out_of_range(
                         arr, len(self._slots[name]), allow_empty=self.slot_specs[name].allow_empty))):
                     raise ValueError(f"mujoco: invalid choice for {name!r}")
-                if k == f.ACTIVE and arr.dtype != np.bool_:
-                    raise ValueError(f"mujoco: {name}.active must be boolean")
+                if k in (f.ACTIVE, f.COUPLING_ACTIVE) and arr.dtype != np.bool_:
+                    raise ValueError(f"mujoco: {name}.{k} must be boolean")
                 if k in f.OPTIONAL_FIELDS:
                     continue  # body poses are derived, never an independent state variable
                 arr = np.array(arr, dtype=leaf.dtype, copy=True)
@@ -727,6 +734,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
                 quat = part.values[f.ROOT_POSE][rows, 3:] * (1, -1, -1, -1)
                 sim.set_data_field(rows, "qvel", (slice(part.vroot, part.vroot + 6),),
                                    np.concatenate((twist[:, :3], rotate(quat, twist[:, 3:], self.backend)), axis=1))
+            if f.COUPLING_ACTIVE in patch:
+                sim.set_data_field(rows, "eq_active", (part.eq_columns,), patch[f.COUPLING_ACTIVE])
             if f.JOINT_POS in patch:
                 sim.set_data_field(rows, "qpos", (part.q_columns,), patch[f.JOINT_POS])
             if f.JOINT_VEL in patch:
@@ -774,6 +783,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             sim.field(row, "qpos")[part.qroot:part.qroot+7] = pose
             sim.field(row, "qvel")[part.vroot:part.vroot+6] = 0 if park else np.r_[twist[:3], rotation(pose[3:]).T @ twist[3:]]
         if len(part.q):
+            if part.ir.couplings:
+                sim.field(row, "eq_active")[part.eq_columns] = state[f.COUPLING_ACTIVE][row]
             sim.field(row, "qpos")[part.q] = state[f.JOINT_POS][row]
             sim.field(row, "qvel")[part.v] = 0 if park else state[f.JOINT_VEL][row]
         for i, (addr, (_, scale)) in enumerate(zip(part.control_addresses, part.control)):
@@ -831,6 +842,24 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
     def _position_target_cache(self, entity):
         return self._ordinary[entity].values[f.ACTUATOR_TARGET_POS]
+
+    def coupling_active(self, entity, follower, *, mask=None):
+        col = self._coupling_column(entity, follower)
+        return self.state(mask)[entity][f.COUPLING_ACTIVE][:, col].copy()
+
+    def set_coupling_active(self, entity, follower, active, *, mask=None):
+        col = self._coupling_column(entity, follower)
+        ids = self.env_ids(mask)
+        active = to_numpy(active)
+        if active.shape != (len(ids),) or active.dtype != np.bool_:
+            raise ValueError("coupling_active requires one bool per selected environment")
+        for p in self._entity_parts(entity):
+            selected = self._choices[entity][ids] == p.choice if entity in self._slots else slice(None)
+            rows = ids[selected]
+            p.values[f.COUPLING_ACTIVE][rows, col] = active[selected]
+            if p.present and len(rows):
+                self._sim.set_data_field(rows, "eq_active", (int(p.eq_columns[col]),), active[selected])
+        self._cached = None
 
     def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind, values: np.ndarray,
                              actuator_ids: Sequence[int] | None = None, mask: np.ndarray | None = None) -> None:

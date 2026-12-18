@@ -31,11 +31,32 @@ The field names are constants in `unienv_sim.state.fields`:
 | `root_pose` | (N, 7) | Root position and wxyz quaternion, world frame |
 | `root_twist` | (N, 6) | Root linear and angular velocity, world frame |
 | `joint_pos`, `joint_vel` | (N, nq), (N, nv) | Generalized coordinates in canonical joint order |
+| `coupling_active` | (N, C) bool | One activation flag per IR joint coupling, in IR order (local MuJoCo and MJWarp) |
 | `body_pose`, `body_twist` | (N, B, 7), (N, B, 6) | Link poses and twists; **optional** |
 | `actuator_target_pos`, `actuator_target_vel`, `actuator_effort` | (N, A) | Commanded targets per actuator, canonical actuator order |
 | `controller` | node → (N, J) | Controller internal state, e.g. the IK warm start of an `EEFPoseController`; **optional** |
 | `choice`, `active` | (N,) | Active slot choice; per-choice slot entity flag |
 | `vertex_pos`, `vertex_vel`, `pos`, `vel`, `active` | | Deformables and particles (declared; no backend fills them on `main`) |
+
+## Runtime joint couplings
+
+For an entity with `AssetIR.couplings` on local CPU MuJoCo or standalone
+MJWarp, use the **follower joint name** to toggle one equality for the next
+physics solve. No joint coordinates are changed. Given a boolean environment
+mask, pass one boolean per selected lane, in increasing row order:
+
+```python
+engaged = world.coupling_active("jar", "lid_lift", mask=mask)
+world.set_coupling_active("jar", "lid_lift", engaged & keep_engaged, mask=mask)
+```
+
+Reads return an owned vector on the world's backend. Omit `mask` for all
+lanes. `world.state()[entity]["coupling_active"]` carries the whole table;
+its column names are the followers. `write_state`, recordings (including
+L0), native checkpoints and MJWarp sidecar sync preserve the flags. Reset
+re-engages the selected lanes. These controls are local-only and limited to
+IR joint equalities, not welds or arbitrary native constraints. Other physics
+backends raise `UnsupportedError` rather than silently ignoring the switch.
 
 ## Generalized coordinates
 
@@ -55,7 +76,7 @@ The `joint_pos` metadata carries `joint_names` and `joint_slices`, `name -> [q_s
 
 | Level | Contents | Crosses backends? |
 | --- | --- | --- |
-| **L0** kinematic | Root poses and twists, joint positions and velocities, body poses, slot choices, deformable vertices, particles | Yes |
+| **L0** kinematic | Root poses and twists, joint positions and velocities, coupling flags, body poses, slot choices, deformable vertices, particles | Yes |
 | **L1** actuation | L0 plus actuator targets and controller state | Yes |
 | **L2** native | Backend-specific integration buffers, model parameters, adapter and controller state | No; use the same scene and backend |
 
