@@ -23,11 +23,11 @@ from unienv_sim_assets import resolve
 from unienv_sim_assets.layout import WALLS
 
 
-def surface(ref, slot, expected_class):
+def surface(ref, slot, expected_class=None):
     package = resolve(ref)
     _, data = read_local_package(package.path)
     meta = data['metadata']
-    if data['kind'] != 'material' or meta['physical_class'] != expected_class:
+    if data['kind'] != 'material' or (expected_class is not None and meta['physical_class'] != expected_class):
         raise ValueError(f'{slot}: material does not match baked physical class')
     manifest = read_manifest(package.path)
     maps = {}

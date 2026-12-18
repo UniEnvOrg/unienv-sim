@@ -1286,6 +1286,30 @@ def test_mount_validation_and_yaw(station_catalog):
             decode_layout({**data, 'workstations': [{**row, 'mounts': bad}]})
 
 
+def test_detailed_station_preserves_support(station_catalog):
+    from unienv_sim.conformance.scenes import initialize
+    from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
+    from unienv_sim_collection.scenes import TableRecipe
+
+    program = replace(PROGRAMS['kitchen'], furniture=(), scatter=(),
+                      workstation=marvin_ccs_696_workstation(table_probability=0))
+    data = room(program, station_catalog, 0)
+    ws, = decode_layout(data, pinned=True).workstations
+    t = ws.surface
+    recipe = TableRecipe(t.size, t.top, archetype='workbench')
+    with closing(make_world(SceneSpec(.01), physics='mujoco', render=False)) as world:
+        with pytest.raises(ValueError, match='Unknown workstation'):
+            build_room(world, data, table_recipes={'typo': recipe})
+        with pytest.raises(ValueError, match='support box'):
+            build_room(world, data, table_recipes={t.name: replace(recipe, top=t.top * 1.1)})
+        handle = build_room(world, data, table_recipes={t.name: recipe})
+        initialize(world)
+        assert handle.workstations[0].top == ws.top
+        link, = world.asset_ir(t.name).links
+        assert link.collisions[0].geometry.size == (*t.size[:2], t.top)
+        assert link.visuals[0].geometry.texcoords
+
+
 def test_workstation_round_trip_and_table(station_catalog):
     from dataclasses import asdict
 

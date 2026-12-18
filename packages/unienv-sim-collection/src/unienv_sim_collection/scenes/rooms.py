@@ -74,13 +74,16 @@ def baked_asset(asset, physics):
     return Asset(replace(asset.ir, links=tuple(links)))
 
 
-def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_live=()) -> RoomHandle:
+def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_live=(), table_recipes=None) -> RoomHandle:
     """Contribute a versioned room before freeze, using SI units and Z-up.
 
     ``offset`` maps the whole room into world coordinates. Each placement's yaw
     acts about room +Z before its authored local orientation. The canonical
     scene reset restores authored open fractions and zero joint velocity only
     on the reset rows; no separate room step or reset hook is needed.
+
+    ``table_recipes`` maps table-mode station surface names to TableRecipes.
+    Overall dimensions and support-box thickness must match the layout.
 
     ``freeze_fixtures`` selects fixture names (or ``"all"``), minus the names
     in ``keep_live``. Selected joints are welded at the layout pose and lose
@@ -155,10 +158,16 @@ def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_liv
                                    initial_joint_positions=q, overrides=overrides))
         else:
             specs.append(ObjectSpec(placement.name, asset, pose=pose, fixed=not placement.dynamic))
-    if tables:
+    if tables or table_recipes:
         from .table import TableRecipe, _table_spec
+        variants = table_recipes or {}
+        if unknown := set(variants) - {t.name for t in tables}:
+            raise ValueError(f'Unknown workstation tables: {sorted(unknown)}')
         for t in tables:
-            specs.append(_table_spec(t.name, TableRecipe(t.size, t.top, t.leg), t.pose))
+            variant = variants.get(t.name, TableRecipe(t.size, t.top, t.leg))
+            if tuple(variant.size) != tuple(t.size) or variant.top != t.top:
+                raise ValueError(f'{t.name}: table recipe changes the baked support box')
+            specs.append(_table_spec(t.name, variant, t.pose))
     roots = {}
     for spec in specs:
         ir = spec.asset.ir

@@ -75,21 +75,138 @@ class Footprint:
     yaw: float = 0.0
 
 
+Archetype = Literal['office_desk', 'dining', 'kitchen_island', 'workbench', 'lab_bench', 'coffee', 'folding']
+LegStyle = Literal['square', 'turned', 'trestle', 'pedestal', 'a_frame', 'folding_x']
+Finish = str | PBRMaterial
+
+
+@dataclass(frozen=True)
+class _Design:
+    ranges: tuple[tuple[float, float], ...]
+    top: float
+    leg: float
+    apron: float
+    radius: float
+    style: LegStyle
+    finishes: tuple[str, ...]
+
+
+# Width, depth, surface height; dimensions in metres. Midpoints are the build defaults.
+_DESIGNS = {
+    'office_desk': _Design(((1.2, 1.8), (.65, .85), (.70, .78)), .026, .065, .045, .002,
+                           'trestle', ('laminate', 'oak', 'linoleum')),
+    'dining': _Design(((1.4, 2.2), (.78, 1.), (.72, .78)), .032, .068, .082, .006,
+                      'turned', ('walnut', 'oak', 'maple')),
+    'kitchen_island': _Design(((1.1, 1.9), (.68, .98), (.86, .98)), .045, .072, .14, .004,
+                              'square', ('quartz', 'butcher_block', 'granite')),
+    'workbench': _Design(((1.2, 2.), (.6, .86), (.82, 1.)), .054, .076, .082, .003,
+                         'square', ('maple', 'butcher_block')),
+    'lab_bench': _Design(((1.2, 2.), (.68, .9), (.75, .97)), .035, .044, .068, .002,
+                         'square', ('stainless', 'linoleum', 'melamine')),
+    'coffee': _Design(((.82, 1.34), (.48, .78), (.34, .48)), .025, .053, .054, .009,
+                      'turned', ('walnut', 'granite', 'oak')),
+    'folding': _Design(((1., 1.8), (.55, .8), (.70, .76)), .032, .03, .036, .009,
+                       'folding_x', ('melamine', 'oak')),
+}
+
+
 @dataclass(frozen=True)
 class TableRecipe:
-    """Overall width, depth and height (m), with top thickness and square leg width."""
+    """Full width, depth and height (m), including the top thickness.
 
-    size: tuple[float, float, float] = (1.2, 0.8, 0.75)
-    top: float = 0.04
-    leg: float = 0.05
+    No archetype gives the legacy box model. For detailed tables ``finish`` is
+    a preset; explicit materials (package refs or PBRMaterial) override it.
+    UV offsets are fractions of a repeat. Drapes and drawers are visual only.
+    """
+
+    size: tuple[float, float, float] | None = None
+    top: float | None = None
+    leg: float | None = None
     material: PBRMaterial | Alternatives[PBRMaterial] | None = None
+    archetype: Archetype | None = None
+    finish: str | None = None
+    top_material: Finish | None = None
+    frame_material: Finish | None = None
+    edge_material: Finish | None = None
+    layer: Literal['cloth', 'placemat'] | None = None
+    layer_material: Finish | None = None
+    edge_profile: Literal['bevel', 'round', 'square'] | None = None
+    edge_radius: float | None = None
+    apron: float | None = None
+    leg_style: LegStyle | None = None
+    drawers: int | None = None
+    modesty_panel: bool | None = None
+    uv_offset: tuple[float, float] = (0., 0.)
 
     def __post_init__(self):
+        def default(key, value):
+            if getattr(self, key) is None:
+                object.__setattr__(self, key, value)
+
+        if self.archetype is None:
+            if self.uv_offset != (0., 0.) or any(v is not None for v in (
+                    self.finish, self.top_material, self.frame_material, self.edge_material, self.layer,
+                    self.layer_material, self.edge_profile, self.edge_radius, self.apron, self.leg_style,
+                    self.drawers, self.modesty_panel)):
+                raise ValueError('Detailed table options require an archetype')
+            default('size', (1.2, 0.8, 0.75))
+            default('top', 0.04)
+            default('leg', 0.05)
+        else:
+            if self.archetype not in _DESIGNS:
+                raise ValueError(f'Unknown table archetype: {self.archetype!r}')
+            design = _DESIGNS[self.archetype]
+            if self.material is not None:
+                raise ValueError('Use top_material with archetypes; use TableSet for alternatives')
+            default('size', tuple((lo + hi) / 2 for lo, hi in design.ranges))
+            default('top', design.top)
+            default('leg', design.leg)
+            default('finish', design.finishes[0])
+            default('edge_profile', 'bevel' if design.radius <= .003 else 'round')
+            default('edge_radius', 0. if self.edge_profile == 'square' else min(design.radius, .45 * self.top))
+            default('apron', design.apron)
+            default('leg_style', design.style)
+            default('drawers', 2 if self.archetype == 'kitchen_island' else 0)
+            default('modesty_panel', self.archetype == 'office_desk')
+            if self.finish not in {f for d in _DESIGNS.values() for f in d.finishes}:
+                raise ValueError(f'Unknown table finish: {self.finish!r}')
+            if self.leg_style not in ('square', 'turned', 'trestle', 'pedestal', 'a_frame', 'folding_x'):
+                raise ValueError(f'Unknown leg style: {self.leg_style!r}')
+            if (self.edge_profile not in ('square', 'bevel', 'round') or self.layer not in (None, 'cloth', 'placemat')
+                    or (self.layer is None and self.layer_material is not None)
+                    or (self.edge_profile == 'square' and self.edge_radius != 0)
+                    or not 0 <= self.edge_radius < self.top / 2 or type(self.drawers) is not int
+                    or not 0 <= self.drawers <= 6 or len(self.uv_offset) != 2 or not all(map(isfinite, self.uv_offset))):
+                raise ValueError('Invalid edge, layer, drawers or UV offset')
+            w, d, h = self.size
+            if (min(w, d) < max(.32, 4 * self.leg) or h - self.top < .24 or self.leg < .015
+                    or not 0 <= self.apron < (h - self.top) / 2 or self.top < .008 or self.top >= min(w, d) / 2):
+                raise ValueError('Detailed table parts must fit inside the table extents')
         w, d, h = self.size
         if not all(map(isfinite, (w, d, h, self.top, self.leg))) or not (
             0 < self.top < h and 0 < 2 * self.leg < min(w, d)
         ):
             raise ValueError("The top and four legs must fit inside the finite table extents")
+
+
+def sample_table_recipe(rng, *, archetype: Archetype = 'office_desk', finish: str | None = None,
+                        size: tuple[float, float] | None = None, height: float | None = None, **details) -> TableRecipe:
+    """Sample missing dimensions, finish and UV phase using a caller-owned RNG.
+
+    ``size`` here is the footprint. Pass ``archetype='coffee'`` explicitly for
+    the low (0.34–0.48 m) distribution. Use e.g. ``numpy.random.default_rng``.
+    """
+    if archetype not in _DESIGNS:
+        raise ValueError(f'Unknown table archetype: {archetype!r}')
+    design = _DESIGNS[archetype]
+    if size is None:
+        size = tuple(float(rng.uniform(*span)) for span in design.ranges[:2])
+    if height is None:
+        height = float(rng.uniform(*design.ranges[2]))
+    if finish is None:
+        finish = str(rng.choice(design.finishes))
+    return TableRecipe((*size, height), archetype=archetype, finish=finish,
+                       uv_offset=(float(rng.random()), float(rng.random())), **details)
 
 
 @dataclass(frozen=True)
@@ -149,6 +266,10 @@ def _table_handle(name, recipe, pose):
 
 
 def _table_spec(name, recipe, pose):
+    if recipe.archetype is not None:
+        from ._table_parts import table_link
+        return ObjectSpec(name, Asset(AssetIR(name, 'base', (table_link(recipe),))), pose=pose, fixed=True)
+
     w, d, h = recipe.size
     lh, t = h - recipe.top, recipe.leg
     alternatives = recipe.material if isinstance(recipe.material, Alternatives) else None

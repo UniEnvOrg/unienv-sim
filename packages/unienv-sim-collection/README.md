@@ -58,8 +58,7 @@ spawn = handles.table.top.inset(0.1).pose_dist(z=0.04)
 # handles.table.edge_pose("south", 0.1) for a robot base facing inwards.
 ```
 
-The table is a fixed compound of five boxes, with each leg on its own named
-welded link so Nyx can address it. Its pose is at the centre of its base;
+The default table is a fixed compound of five named boxes. Its pose is at the centre of its base;
 `TableHandle.top` is the tabletop surface. Region extents and insets are local to the
 upright rectangle; position and relative yaw are continuous, independent samples.
 The plane is flat at z=0 with a 12 m × 12 m authored extent. Backends choose
@@ -86,6 +85,75 @@ Run the S1 acceptance with `python -m pytest packages/unienv-sim-collection/test
 none is supplied. Pass `--scene-hdri=/path/to/studio.hdr --scene-frames=/path/to/output`
 for RGB/depth evidence and optionally `--scene-renderer=genesis.nyx` (Nyx RGB with raster
 metric depth and IDs) or `--scene-renderer=blender.cycles` (split rendering).
+
+### Detailed fixed tables
+
+Leave `archetype` unset for the original five boxes. Opting in builds a more
+detailed visual mesh without changing the meaning of the support region:
+
+```python
+import numpy as np
+from unienv_sim_collection.scenes import TableRecipe, sample_table_recipe, table
+
+recipe = sample_table_recipe(np.random.default_rng(42), archetype="workbench",
+                             height=.91, finish="maple")
+support = table(world, "bench", recipe)
+# Or use a specific size, finish and UV phase:
+desk = TableRecipe(size=(1.4, .75, .74), archetype="office_desk", top=.027,
+                   finish="oak", edge_profile="round", edge_radius=.004,
+                   modesty_panel=True, uv_offset=(.26, .49))
+```
+
+`TableRecipe.size` is **width, depth, height** in metres; the sampler instead
+accepts `size=(width, depth)` and `height` independently. Its caller-owned RNG
+selects missing dimensions uniformly, a finish from the row, and an offset in
+fractions of a repeat. With no sampler, defaults are the middle dimensions and
+first finish below. A low table requires explicit `archetype="coffee"`.
+
+| Archetype | Width × depth × height ranges (m) | Finishes | Support boxes below top |
+|---|---|---|---|
+| `office_desk` | 1.20–1.80 × .65–.85 × .70–.78 | laminate, oak, linoleum | trestle: two columns and two feet |
+| `dining` | 1.40–2.20 × .78–1 × .72–.78 | walnut, oak, maple | four full-width proxies for turned legs |
+| `kitchen_island` | 1.10–1.90 × .68–.98 × .86–.98 | quartz, butcher_block, granite | four square legs |
+| `workbench` | 1.20–2 × .60–.86 × .82–1 | maple, butcher_block | four square legs |
+| `lab_bench` | 1.20–2 × .68–.90 × .75–.97 | stainless, linoleum, melamine | four square proxies, including for round tubes |
+| `coffee` | .82–1.34 × .48–.78 × .34–.48 | walnut, granite, oak | four angled boxes for splayed legs |
+| `folding` | 1–1.80 × .55–.80 × .70–.76 | melamine, oak | four angled boxes in two X pairs |
+
+Override `leg_style` with `square`, `turned`, `trestle`, `folding_x`,
+`a_frame` (four inclined boxes) or `pedestal` (a foot box and column box).
+`leg` controls section width. `top` controls thickness; `edge_profile` is
+`square`, `bevel` or `round` with `edge_radius` in metres. The colliding top
+**always** spans the entire rectangle, including eased corners, and ends at the
+requested height. Aprons (`apron` in metres), drawers (`drawers` count), pulls,
+modesty panels, storage shelves, braces, cable ports, the vise and the optional
+`layer="cloth"` or `"placemat"` are **visual only**. No movement or fabric
+simulation; don't rely on these details for contact or under-table clearance.
+
+For v3 table stations pass `build_room(world, layout, table_recipes={t.name:
+TableRecipe(t.size, t.top, t.leg, archetype="workbench")})` where `t` is the
+station's `surface`. The name, dimensions and top thickness must match the
+baked support. The station, mount and region coordinates stay unchanged.
+
+Use the optional `assets` extra for `material/` finishes. `top_material`,
+`frame_material`, `edge_material` and `layer_material` accept package refs
+or `PBRMaterial` (a one-metre repeat for direct maps). To skip package
+resolution entirely, supply `top_material`, `frame_material` and, for a layer,
+`layer_material` directly. Explicit recipes repeat exactly; sample once per
+instance for different grain. Material metadata sets the real-world repeat;
+wood runs along the longer top dimension. UV seams are split at tile boundaries
+and the inline mesh is limited to 20,000 triangles. No mesh cache is needed.
+MuJoCo GL shows diffuse textures and classic highlights; OVRTX additionally
+uses the PBR normal and roughness/metallic maps.
+
+The CC0 Poly Haven sets are `oak_wood_planks`, `walnut_veneer`,
+`white_maple_veneer`, `kitchen_wood` (butcher block, resampled as staves by
+UV offsets) and `rough_linen`. Their package recipes carry the authors, URLs
+and map hashes. `white_laminate`, `melamine`, `powder_coat`, `linoleum`,
+`brushed_stainless`, `quartz` and `granite` are original CC0 UniEnv materials.
+`scripts/generate_table_finishes.py` regenerates their 512² diffuse, OpenGL
+normal and packed ORM maps from the parameters recorded in each recipe.
+No product photographs or logos are included.
 
 ### Fixed table choices at reset
 
