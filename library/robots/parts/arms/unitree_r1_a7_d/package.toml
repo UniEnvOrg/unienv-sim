@@ -1,0 +1,133 @@
+id = "robots/parts/arms/unitree_r1_a7_d"
+version = "0.1.0"
+kind = "arm"
+
+[metadata]
+name = "Unitree R1-A7-D — dual 7-axis arms on a lifting chassis"
+description = """Unitree R1-A7-D, 39.780 kg without hands. Floor datum, fixed chassis, coupled 0–840 mm lift. Use the r1d factory for locked wheels and adjustable lift lock. Flange origins are the OEM Dex1 attachment points. Assumed A50 clocking, not a bolt-pattern claim. Provisional head camera frames (RobotSkills model_estimate); no simulated camera.
+Simulation choice for the mechanical lift: two position drives commanded together in stage coordinates, plus a 1:1 joint equality (default solref 0.02 1). Peak inter-stage lag 0.051 mm in a 3 s MuJoCo slew at 0.04 m/s per stage (2 ms step, sampled at 100 Hz; bare and Dex3).
+The following convex hull contacts are excluded (maximum penetration at zero pose, measured at seven lift heights):
+base_link / Left_Wheel_link: 65.28 mm, chassis hull fills wheel well.
+base_link / Right_Wheel_link: 65.28 mm, chassis hull fills wheel well.
+base_link / front_left_caster_Yaw_link: 35.30 mm, chassis hull fills wheel well.
+base_link / front_left_caster_Roll_link: 29.92 mm, chassis hull fills wheel well.
+base_link / front_right_caster_Yaw_link: 35.30 mm, chassis hull fills wheel well.
+base_link / front_right_caster_Roll_link: 29.92 mm, chassis hull fills wheel well.
+base_link / rear_left_caster_Yaw_link: 35.30 mm, chassis hull fills wheel well.
+base_link / rear_left_caster_Roll_link: 29.91 mm, chassis hull fills wheel well.
+base_link / rear_right_caster_Yaw_link: 35.30 mm, chassis hull fills wheel well.
+base_link / rear_right_caster_Roll_link: 29.92 mm, chassis hull fills wheel well.
+lift_mount_link / lift_stage1_link: 51.80 mm, nested lift slide inside mount hull.
+left_wrist_roll_link / left_wrist_yaw_link: 32.53 mm, nested wrist inside fork hull.
+right_wrist_roll_link / right_wrist_yaw_link: 32.54 mm, nested wrist inside fork hull."""
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
+
+[sources]
+"*" = "r1d.xml"
+
+[controllers.left_arm]
+links = "flange_left"
+joints = ["left_shoulder_pitch_joint", "left_shoulder_roll_joint", "left_shoulder_yaw_joint", "left_elbow_joint", "left_wrist_roll_joint", "left_wrist_pitch_joint", "left_wrist_yaw_joint"]
+max_joint_speed = { left_shoulder_pitch_joint = 18.8, left_shoulder_roll_joint = 18.8, left_shoulder_yaw_joint = 33.4, left_elbow_joint = 33.4, left_wrist_roll_joint = 33.4, left_wrist_pitch_joint = 37.7, left_wrist_yaw_joint = 37.7 }
+
+[controllers.right_arm]
+links = "flange_right"
+joints = ["right_shoulder_pitch_joint", "right_shoulder_roll_joint", "right_shoulder_yaw_joint", "right_elbow_joint", "right_wrist_roll_joint", "right_wrist_pitch_joint", "right_wrist_yaw_joint"]
+max_joint_speed = { right_shoulder_pitch_joint = 18.8, right_shoulder_roll_joint = 18.8, right_shoulder_yaw_joint = 33.4, right_elbow_joint = 33.4, right_wrist_roll_joint = 33.4, right_wrist_pitch_joint = 37.7, right_wrist_yaw_joint = 37.7 }
+
+[controllers.torso]
+joints = ["waist_yaw_joint"]
+max_joint_speed = { waist_yaw_joint = 18.8 }
+
+[controllers.head]
+joints = ["head_pitch_joint", "head_yaw_joint"]
+max_joint_speed = { head_pitch_joint = 33.4, head_yaw_joint = 11.0 }
+
+[controllers.lift]
+joints = ["lift_stage1_joint", "lift_stage2_joint"]
+max_joint_speed = { lift_stage1_joint = 0.04, lift_stage2_joint = 0.04 }
+
+[controllers.wheels]
+joints = ["Left_Wheel_joint", "Right_Wheel_joint"]
+max_joint_speed = { Left_Wheel_joint = 27.9, Right_Wheel_joint = 27.9 }
+
+[interface]
+role = "arm"
+
+[interface.frames]
+base = { link = "world" }
+flange_left = { link = "left_wrist_yaw_link", pose = [0.0485, -0.003, 0.02, 0, 0.7071067811865476, 0, 0.7071067811865476] }
+head_camera_left = { link = "head_yaw_Link", pose = [0.07707615617836062, 0.03, -0.023211354059577863, -0.4129498242183108, 0.5800846445838188, -0.5721028584600965, 0.4070289512281867] }
+flange_right = { link = "right_wrist_yaw_link", pose = [0.0485, 0.003, 0.02, 0, 0.7071067811865476, 0, 0.7071067811865476] }
+head_camera_right = { link = "head_yaw_Link", pose = [0.07707615617836062, -0.03, -0.023211354059577863, -0.4129498242183108, 0.5800846445838188, -0.5721028584600965, 0.4070289512281867] }
+
+[[external]]
+name = "unitree_ros"
+url = "github:unitreerobotics/unitree_ros"
+rev = "31d9427f0958d30d824a3a2b79603bf1c0b80fd0"
+path = "robots/r1d_description"
+mount = "."
+include = [
+    "meshes/Left_Wheel_link.STL",
+    "meshes/Right_Wheel_link.STL",
+    "meshes/base_link.STL",
+    "meshes/front_left_caster_Roll_link.STL",
+    "meshes/front_left_caster_Yaw_link.STL",
+    "meshes/front_right_caster_Roll_link.STL",
+    "meshes/front_right_caster_Yaw_link.STL",
+    "meshes/head_pitch_Link.STL",
+    "meshes/head_yaw_Link.STL",
+    "meshes/left_elbow_link.STL",
+    "meshes/left_shoulder_pitch_Link.STL",
+    "meshes/left_shoulder_roll_link.STL",
+    "meshes/left_shoulder_yaw_link.STL",
+    "meshes/left_wrist_pitch_link.STL",
+    "meshes/left_wrist_roll_link.STL",
+    "meshes/left_wrist_yaw_link.STL",
+    "meshes/lift_mount_link.STL",
+    "meshes/lift_stage1_link.STL",
+    "meshes/lift_stage2_link.STL",
+    "meshes/pelvis_link.STL",
+    "meshes/rear_left_caster_Roll_link.STL",
+    "meshes/rear_left_caster_Yaw_link.STL",
+    "meshes/rear_right_caster_Roll_link.STL",
+    "meshes/rear_right_caster_Yaw_link.STL",
+    "meshes/right_elbow_link.STL",
+    "meshes/right_shoulder_pitch_Link.STL",
+    "meshes/right_shoulder_roll_link.STL",
+    "meshes/right_shoulder_yaw_link.STL",
+    "meshes/right_wrist_pitch_link.STL",
+    "meshes/right_wrist_roll_link.STL",
+    "meshes/right_wrist_yaw_link.STL",
+    "meshes/waist_yaw_link.STL",
+]
+
+[[external]]
+name = "unitree_license"
+url = "github:unitreerobotics/unitree_ros"
+rev = "31d9427f0958d30d824a3a2b79603bf1c0b80fd0"
+path = "."
+mount = "."
+include = ["LICENSE"]
+
+[files]
+"r1d.xml" = "intake:robots/parts/arms/unitree_r1_a7_d/r1d.xml"
+
+[licenses]
+"**" = "BSD-3-Clause"
+
+[attribution]
+text = """Unitree Robotics, unitreerobotics/unitree_ros, BSD-3-Clause.
+Source: https://github.com/unitreerobotics/unitree_ros/blob/31d9427f0958d30d824a3a2b79603bf1c0b80fd0/robots/r1d_description/r1d.urdf
+Converted to MJCF by UniEnv scripts/prepare_r1d.py. Removed both Dex1 subtrees including cameras (0.570772 kg each); retained original inertias, colours, visual and collision meshes. Added massless base_footprint on the floor under base_link (+0.155 m); root world and base frame coincide there. Added 13 hull contact exclusions listed in the description.
+SDK https://doc-cdn.unitree.com/37/1708/en/37_1708_en vs URDF, rad: waist ±0.6109 vs ±2.618, wrist roll ±2.0944 vs ±1.9199, pitch ±0.7854 vs ±0.5236 (right upper 0.5326 treated as typo), yaw ±1.5708 both. Take stricter values. Lift stages 0–0.420 m (URDF 0–0.425), stage2=stage1. Mechanical zero is 5 mm below hardware zero. Effort caps from URDF. Speeds are controller metadata, not physical clamps.
+Simulation-only choices: caster damping 0.05, position gains kp/kv: wheels 100/0.4, stages 1 and 2 each 1200000/12000, waist 500/20, head pitch 100/2 and yaw 20/0.4, shoulders pitch/roll 600/15 and yaw 300/5, elbow 400/6, wrists roll 100/0.4, pitch 75/0.3 and yaw 50/0.08. Home elbows −0.8 rad to clear worktop; other joints zero.
+Flange = OEM Dex1 attachment point (48.5, ∓3, 20) mm L/R, +Z along wrist X, +X along wrist Z. Within 0.5 mm of max X, terminal vertices span 47.69–48.07 mm. Centroids (47.883, −2.737, 20.090) and (47.883, 2.746, 20.147) mm would intersect Dex3 palms. Orientation is conventional, not vendor specified.
+Head camera frames: model_estimate from unitreerobotics/unitree_robotskills@f0f3f2eaa9eca4c6fd1eb5389512f521babda6fe skills/r1d-chess/config/head_camera_calibration.json (Apache-2.0), left OpenCV orientation and X/Z with assumed ±30 mm Y. Not a measured baseline."""
+modified = ["r1d.xml"]
+notices = ["LICENSE"]
+source_sha256 = "39ad1a206c34c3deecd33745ccda0c0c94ece4195f674dfbaf950f567f08809c"
