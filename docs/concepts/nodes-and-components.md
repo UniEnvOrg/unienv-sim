@@ -119,8 +119,8 @@ finally:
     world.close()
 ```
 
-Supported locally on `mujoco` (CPU) and `isaaclab-newton` (verified rigid CUDA
-MJWarp solver, `newton_contact_pipeline="mujoco"`, `update_data_interval=1`).
+Supported locally on `mujoco` (CPU), `mjwarp` (CUDA), and `isaaclab-newton`
+(verified rigid CUDA MJWarp solver, `newton_contact_pipeline="mujoco"`, `update_data_interval=1`).
 Other physics providers refuse the request. In particular, the Newton contact
 conversion pipeline can silently clamp results, so it is not supported. No
 `Contact` sensor is required. Asking a world built without this option for pairs
@@ -130,7 +130,7 @@ or names raises `RuntimeError`.
 Convex decomposition pieces share their parent collision geom. An unresolved
 collider gets `(entity_or_"?", "?", native_label)` and a build warning.
 `world.contact_pairs(*, clear_union=True, refresh=None)` returns a `ContactPairsReading` with
-owned NumPy arrays on CPU or torch tensors on the Isaac device. By default
+owned NumPy arrays on CPU or torch tensors on the CUDA device. By default
 `r.solved` is `True` (a scalar flag, not a row-validity mask). The snapshot is
 the contacts of the last solver substep, computed at that substep's **start
 state**, before integration, just like CPU MuJoCo `d.contact` after `mj_step`.
@@ -165,7 +165,7 @@ neither solves nor integrates. The result has `solved=False`, all rows valid,
 and NaN snapshot forces for populated pairs. It returns a copy of any existing
 union, ignores `clear_union`, and leaves the last solved reading unchanged.
 
-On Newton, MJWarp `OverflowType.ITERATIONS` and `LS_ITERATIONS` are solver
+On `mjwarp` and Newton, MJWarp `OverflowType.ITERATIONS` and `LS_ITERATIONS` are solver
 warnings, **not** capacity overflows. The reading reports each solver bit only
 once per episode, even if it fires again. Every solved read consumes the new
 bits (even with `clear_union=False`); collision refresh only peeks. A masked
@@ -187,11 +187,11 @@ reached, even while the corresponding bit stays set:
 
 Check overflow on both tables. An explicit read warns once per world per kind
 of overflow and may synchronize the device. Increase `ContactPairsSpec.capacity`
-for canonical overflow (the first C sorted pairs were retained), or the Newton
-option `newton_contact_capacity` for native overflow (`solver.njmax` for
-constraint rows). The native warning gives the current budgets and suggests
-doubling them. The first step after build checks native usage once; stepping
-does not copy the contact tables back to the host.
+for canonical overflow (the first C sorted pairs were retained). For native
+overflow, increase `nconmax` or `njmax` on [standalone MJWarp](../backends/mujoco-warp.md#solver-capacity-and-overflow),
+or `newton_contact_capacity` or `solver.njmax` on Newton. The native warning gives
+the current budgets and suggests doubling them. Newton also checks usage once
+after the first step. Stepping does not copy the contact tables back to the host.
 
 ## Native nodes
 

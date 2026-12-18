@@ -1,0 +1,170 @@
+"""Standalone MJWarp pair snapshots and per-physics-substep unions."""
+from contextlib import closing
+from dataclasses import replace
+import importlib.util
+import warnings
+
+import numpy as np
+import pytest
+import torch
+from unienv_sim import ContactPairsSpec, ObjectSpec, Pose, make_world
+from unienv_sim.conformance.scenes import arm_scene, asset, contact_scene, host, initialize
+
+pytestmark = pytest.mark.skipif(not torch.cuda.is_available() or importlib.util.find_spec('mujoco_warp') is None,
+                                reason='requires MJWarp and CUDA')
+
+
+def _world(backend='mjwarp', *, count=2, capacity=8, union=True, forces=True, height=.0899, **options):
+    scene = contact_scene()
+    boxes = [ObjectSpec(f'box{i}', asset('box.urdf'), pose=Pose((.2 * i, 0, height))) for i in range(count)]
+    scene = replace(scene, objects=[scene.objects[0], *boxes], contact_pairs=ContactPairsSpec(capacity, union, forces))
+    return initialize(make_world(scene, physics=backend, render=False, num_envs=2,
+                                 options={'timestep': .002, **options}))
+
+
+def _compare(a, b):
+    for field in ('count', 'overflow', 'a', 'b', 'points', 'skipped_flex', 'native_overflow'):
+        np.testing.assert_equal(host(getattr(a, field)), host(getattr(b, field)))
+    for field in ('dist', 'normal', 'normal_force'):
+        np.testing.assert_allclose(host(getattr(a, field)), host(getattr(b, field)), rtol=2e-4, atol=2e-6)
+
+
+@pytest.mark.parametrize('cone', ['pyramidal', 'elliptic'])
+@pytest.mark.parametrize('union', [False, True])
+def test_cpu_parity_multiple_solves_and_transient(cone, union):
+    options = dict(cone=cone, substeps=2, union=union)
+    with closing(_world('mujoco', **options)) as cpu, closing(_world(**options)) as gpu:
+        assert cpu.contact_pair_names == gpu.contact_pair_names
+        for w in (cpu, gpu):
+            w.write_state({'box0': {'root_twist': [[0., 0., .5, 0., 0., 0.]]}}, mask=[True, False])
+        for _ in range(3):
+            cpu.step()
+            gpu.step()
+            a, b = cpu.contact_pairs(clear_union=False), gpu.contact_pairs(clear_union=False)
+            _compare(a, b)
+            if union:
+                _compare(a.union, b.union)
+        assert host(b.count).tolist() == [1, 2]
+        if union:
+            assert host(b.union.count).tolist() == [2, 2]
+            assert host(b.union_steps).tolist() == [6, 6]
+        assert host(b.points)[1, 0] == 4 and host(b.normal_force)[1, 0] > 0.
+
+
+@pytest.mark.parametrize('union,forces', [(True, True), (True, False), (False, True)])
+def test_refresh_does_not_affect_solver_or_readings(union, forces):
+    def trial(refresh):
+        with closing(_world(union=union, forces=forces)) as w:
+            _, d = w.native
+
+            def state():
+                return [getattr(d, key).numpy().tobytes() for key in ('time', 'qpos', 'qvel', 'ctrl', 'qacc_warmstart')]
+
+            w.step()
+            w.write_state({'box0': {'root_pose': [[0., 0., .25, 1., 0., 0., 0.]]}}, mask=[True, False])
+            if refresh:
+                before = state()
+                r = w.contact_pairs(refresh='collision')
+                assert state() == before and not r.solved
+                assert host(r.count).tolist() == [1, 2] and host(r.valid).all()
+                assert np.isnan(host(r.normal_force)[:, 0]).all()
+                if union:
+                    r.union.dist.fill_(1.)
+            saved = w.contact_pairs(clear_union=False)
+            assert host(saved.valid).tolist() == [False, True] and host(saved.count).tolist() == [0, 2]
+            if union:
+                assert host(saved.union_steps).tolist() == [0, 1] and host(saved.union.dist)[1, 0] < 0.
+                assert bool(np.isfinite(host(saved.union.normal_force)[1, 0])) == forces
+            w.step()
+            if refresh:
+                w.contact_pairs(refresh='collision')
+            w.step()
+            assert host(w.contact_pairs().normal_force)[1, 0] > 0.
+            return state()
+
+    with torch.cuda.stream(torch.cuda.Stream()):
+        assert trial(False) == trial(True)
+
+
+def test_snapshot_survives_other_row_reset_and_checkpoint():
+    with closing(_world(union=False)) as w:
+        state = w.native_state(mask=[True, False])
+        for reset in (True, False):
+            w.step()
+            if reset:
+                w.reset(mask=[True, False])
+            else:
+                w.write_native_state(state, mask=[True, False])
+            r = w.contact_pairs()
+            assert host(r.valid).tolist() == [False, True] and host(r.count).tolist() == [0, 2]
+            assert host(r.normal_force)[1, 0] > 0.
+            _compare(r, w.contact_pairs())
+
+
+def test_scheduled_step_graph_collects_every_substep():
+    scene = replace(arm_scene(), contact_pairs=ContactPairsSpec())
+    with closing(initialize(make_world(scene, physics='mjwarp', num_envs=2, render=False,
+                                       options={'substeps': 2}))) as w:
+        for ticks in (3, 4):
+            with w.control_interval(ticks, ticks * w.world_timestep):
+                w.stage_targets(('arm', 'position', (0, 1)), np.zeros((2, 2)), switch_tick=np.array([[0, 1], [2, 0]]))
+                for _ in range(ticks):
+                    w.step()
+            assert host(w.contact_pairs().union_steps).tolist() == [2 * ticks] * 2
+
+
+def test_ordered_overflow_warns_once():
+    with closing(_world(count=6, capacity=3)) as w:
+        w.step()
+        w.step()
+        with pytest.warns(RuntimeWarning, match='contact_pairs.capacity') as caught:
+            r = w.contact_pairs()
+            w.contact_pairs()
+        assert len(caught) == 1
+        for group in (r, r.union):
+            assert host(group.overflow).tolist() == [3, 3]
+            assert host(group.a)[0].tolist() == [0, 1, 2]
+            assert host(group.b)[0].tolist() == [6, 6, 6]
+
+
+@pytest.mark.parametrize('union', [False, True])
+def test_native_overflow(union):
+    with closing(_world(count=6, height=.2, nconmax=2, njmax=128, union=union)) as w:
+        w.write_state({f'box{i}': {'root_pose': [[.2 * i, 0., .0899, 1., 0., 0., 0.]] * 2} for i in range(6)})
+        w.step()
+        with pytest.warns(RuntimeWarning, match='nconmax from 2 to 4'):
+            assert host(w.contact_pairs().native_overflow).all()
+
+
+def test_solver_warning_edges_and_unknown_capacity_bits():
+    import mujoco_warp as mjw
+    import warp as wp
+    from unienv_sim.world._mjwarp_pairs import track_status
+
+    with closing(_world(union=False)) as w:
+        r = w._pair_reader
+        _, d = w.native
+        ls = int(mjw.OverflowType.LS_ITERATIONS)
+        it = int(mjw.OverflowType.ITERATIONS)
+
+        def inject(flags):
+            bits = wp.array(flags, dtype=int, device=r.device)
+            wp.launch(track_status, dim=2, device=r.device,
+                      inputs=[d.nacon, d.ncollision, bits, d.nefc, d.njmax, d.naconmax,
+                              r.solver_mask, r.capacity_mask, r.snapshot, r.device_valid])
+            assert bits.numpy().tolist() == flags
+
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', RuntimeWarning)
+            inject([ls, it])
+            assert host(w.contact_pairs(refresh='collision').solver_warnings).tolist() == [ls, it]
+            assert host(w.contact_pairs().solver_warnings).tolist() == [ls, it]
+            inject([ls, ls | it])
+            x = w.contact_pairs()
+            assert host(x.solver_warnings).tolist() == [0, ls]
+            assert host(x.solver_warnings_cumulative).tolist() == [ls, ls | it]
+            w.reset(mask=[True, False])
+            assert host(w.contact_pairs().solver_warnings_cumulative).tolist() == [0, ls | it]
+        inject([int(mjw.OverflowType.NARROWPHASE), 1 << 20])
+        with pytest.warns(RuntimeWarning, match='native_overflow'):
+            assert host(w.contact_pairs().native_overflow).all()

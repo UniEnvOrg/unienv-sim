@@ -72,7 +72,7 @@ def test_snapshot_and_transient(isaac_backend, isaac_world):
 
 def test_compaction_preserves_native_order(isaac_backend):
     import warp as wp
-    from unienv_sim_isaaclab._pair_kernel import compact_solved
+    from unienv_sim.world._mjwarp_pairs import compact_solved
 
     # Mixed rows across thread blocks, including a heavily populated row,
     # non-solved candidates and trailing storage from the previous solve.
@@ -171,8 +171,7 @@ def test_native_flags(isaac_backend, isaac_world, caplog):
     import warnings
     import mujoco_warp as mjw
     import warp as wp
-    from unienv_sim_isaaclab._contact_pairs import _overflow_masks
-    from unienv_sim_isaaclab._pair_kernel import reduce_pairs
+    from unienv_sim.world._mjwarp_pairs import _overflow_masks, reduce_pairs
 
     assert _overflow_masks(object())[:2] == (0, -1)
     w = _build(isaac_world, isaac_backend)
@@ -192,7 +191,7 @@ def test_native_flags(isaac_backend, isaac_world, caplog):
         wp.launch(reduce_pairs, dim=2, block_dim=1, device=r.device,
                   inputs=[ints([nacon]), ints([ncollision]), bits, ints(nefc), 10, r.solver_mask, r.capacity_mask,
                           wp.zeros(6, dtype=int, device=r.device), *empty, r.indices, r.width,
-                          r.snapshot, r.history, True, r.steps, r.device_valid])
+                          r.snapshot, r.history, True, r.steps, r.device_valid, False])
         assert bits.numpy().tolist() == flags
 
     with warnings.catch_warnings(), caplog.at_level(logging.DEBUG, logger='unienv_sim_isaaclab._contact_pairs'):

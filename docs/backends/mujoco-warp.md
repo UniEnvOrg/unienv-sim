@@ -57,6 +57,37 @@ Native MJCF with consecutive cylinder idlers, spools, or pull-only cables
 (`springlength="0 L"`) with damping or stiffness that can push is refused during model build on the standalone 4.1.0 wheel.
 Use MuJoCo or MJX for these tendons; ordinary spatial tendons remain available.
 
+### Solved geom pairs
+
+Set `SceneSpec.contact_pairs=ContactPairsSpec(capacity=512, union=True)` before
+building to identify contacts by `(entity, link, collision geom)`. Read
+`r = world.contact_pairs()` once per control tick. Use `world.contact_pair_names`
+to decode `r.a` and `r.b`. Results are owned CUDA tensors, not live solver views.
+See the [shared field and reset contract](../concepts/nodes-and-components.md#solved-geom-pairs).
+
+- `r.normal_force` is in **newtons**: for the last solve, sum the absolute
+  contact-frame normal components of all active contact points for that
+  canonical pair. It is not a vector sum, impulse or time average. Contacts
+  refer to the start of the last physics substep, before integration.
+- `r.union.normal_force` is the **maximum** of those per-solve sums since clear.
+  It need not come from the substep with the minimum distance. Both ordinary
+  and scheduled CUDA graphs accumulate every substep. A read clears the union
+  unless you pass `clear_union=False`. With `union_forces=False` the union's
+  populated forces are NaN; the solved snapshot still has forces.
+- Use `union=False` if only the last solve matters. This defers point and force
+  reduction until a read or a state change that could discard the snapshot.
+  Transient contacts are not retained. With the default `contact_pairs=None`
+  there is no pair collection.
+- `world.contact_pairs(refresh="collision")` runs position forward on scratch
+  data using current poses and the live batched model, including after masked
+  writes or resets. It returns `solved=False` and NaN forces without advancing
+  the simulation or consuming the solved snapshot, warning bits or union.
+
+Pair overflow is independent of the solver's `overflow` option below. Check
+`overflow` (canonical pair budget) and `native_overflow` (native limits) on
+both tables. Pair reads separate `ITERATIONS` and `LS_ITERATIONS` into solver
+warnings, not capacity overflow. Reading may synchronize; stepping does not.
+
 ### Solver capacity and overflow
 
 For rigid scenes the adapter budgets `min(256, max(128, 2 * count))` contacts per world,
@@ -81,7 +112,7 @@ for the mode, capacities, automatic inputs and native `warn_overflow` mask.
 
 Overflow can drop contacts or constraints. The default `overflow="native"` keeps
 MJWarp's device prints and propagates native exceptions unchanged. The adapter does
-not read overflow flags at reset, reload or close.
+not copy overflow flags to the host at reset, reload or close.
 
 Set `options={"adapter": {"overflow": "raise"}}` to check at those boundaries and
 raise `UnienvSimError` with flag names, world indices and sizing suggestions. Use
@@ -91,7 +122,8 @@ before clearing them; other worlds keep their flags. Neither mode synchronizes `
 
 `debug_checks=True` checks overflow on `state()` reads and raises even in `"native"`
 mode. `"warn"` still warns once per build. `"ignore"` suppresses both Python and
-device overflow notifications, not the debug finite-state check.
+device solver notifications, not the debug finite-state check or warnings from
+explicit `contact_pairs()` reads.
 
 ## Rendering
 

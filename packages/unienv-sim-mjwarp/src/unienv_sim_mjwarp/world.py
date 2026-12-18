@@ -159,6 +159,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             torch.cuda.synchronize(self.device)
         self._contexts.clear()
         self._graphs.clear()
+        self._pair_reader = None
         self._target_metadata.clear()
         self._scheduled_step = None
         self._cached = None
@@ -308,6 +309,9 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._native_sensor_rows_dirty = False
             self._prepare_sensor_frames()
             self._checkpoint = Checkpoint(self)
+            if self.scene.contact_pairs is not None:
+                from ._contact_pairs import MjwarpPairs
+                self._pair_reader = MjwarpPairs(self)
             self._capture_graphs()
             self._launch(self._graphs["pose"])
 
@@ -443,8 +447,10 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
     def _step_graph(self):
         m, d = self._model, self._data
-        for _ in range(self._substeps):
+        for tick in range(self._substeps):
             mjw.step(m, d)
+            if self._pair_reader is not None:
+                self._pair_reader.collect(last=tick + 1 == self._substeps)
             for p in self._parked:
                 wp.launch(kernels.park, (self.batch_size, p.park_dim),
                           [*p.park_args, d.qpos, d.qvel, d.qacc_warmstart])
@@ -507,6 +513,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 self.graph_capture_seconds += time.perf_counter() - start
             graph = self._graphs["step"]
         self._launch(graph)
+        if self._pair_reader is not None:
+            self._pair_reader.pending = not self._pair_reader.spec.union
         self._invalidate_render_transforms()
         self._cached = None
         return self.world_timestep
@@ -525,7 +533,13 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         # Snapshot only the rows about to be cleared; other worlds retain their
         # sticky flags. Launch reset before raising so a retry can proceed.
         message = self._overflow_message(mask)
+        if self._pair_reader is not None:
+            # A masked reset may clear the *whole batch* native contact count.
+            self._pair_reader.flush()
         self._launch(self._graphs["reset"])
+        if self._pair_reader is not None:
+            rows = self._all_rows if mask is None else self._rows(mask)
+            self._pair_reader.reset(rows)
         self._invalidate_render_transforms()
         self._cached = None
         self._report_overflow(message)
@@ -826,6 +840,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 else:
                     target[k][rows] = v
 
+        if self._pair_reader is not None:
+            self._pair_reader.invalidate(self._all_rows if mask is None else rows)
         restore(layout, payload)
         if mask is None:
             self._native_sensor_rows.fill_(True)
@@ -917,6 +933,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             if f.VERTEX_VEL in patch:
                 self._put(self._data_view("qvel"), rows, flex.v_flat, patch[f.VERTEX_VEL].reshape(n, -1))
         self._data_view("qacc_warmstart")[rows] = 0
+        if self._pair_reader is not None:
+            self._pair_reader.invalidate(self._all_rows if mask is None else rows)
         self._contact[rows] = torch.nan
         if self._native_sensor_rows_dirty:
             self._native_sensor_rows[rows] = False
@@ -955,6 +973,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         pose = self._tensor(pose, torch.float32)
         if pose.shape != (n, 7):
             raise ValueError("mjwarp: parking pose must match the selected environments")
+        if self._pair_reader is not None:
+            self._pair_reader.invalidate(self._all_rows if mask is None else rows)
         self._pack_slot(p, rows, parking_pose=pose)
         self._launch(self._graphs["pose"])
         self._invalidate_render_transforms()

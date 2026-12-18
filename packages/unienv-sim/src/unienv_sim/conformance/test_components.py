@@ -133,3 +133,42 @@ def test_body_restitution_changes_bounce(create_world, sim_backend, physics, rec
         # Different engines mix the two contacting materials differently, so
         # do not assert a universal coefficient or a universal rebound ratio.
         assert lively > soft + .1, (soft, lively)
+
+
+@pytest.mark.parametrize('union', [False, True])
+def test_contact_pairs(create_world, physics, union):
+    """A departing box touches only at the first solve; the other row stays put."""
+    from dataclasses import replace
+    from unienv_sim import ContactPairsSpec
+
+    if not physics.capabilities.contact_pairs:
+        pytest.skip('contact_pairs not claimed')
+    scene = contact_scene()
+    scene.objects[1] = replace(scene.objects[1], pose=Pose((0., 0., .0899)))
+    scene.contact_pairs = ContactPairsSpec(capacity=4, union=union)
+    w = initialize(create_world(scene, num_envs=2, render=False, options={'timestep': .002}))
+    assert not host(w.contact_pairs().valid).any()
+    w.write_state({'box': {'root_twist': [[0., 0., .5, 0., 0., 0.]]}}, mask=[True, False])
+    refresh = w.contact_pairs(refresh='collision')
+    assert not refresh.solved and host(refresh.valid).all()
+    assert host(refresh.count).tolist() == [1, 1] and np.isnan(host(refresh.normal_force)[:, 0]).all()
+    w.step()
+    w.step()
+    result = w.contact_pairs(clear_union=False)
+    assert result.solved and host(result.valid).all()
+    assert host(result.count).tolist() == [0, 1]
+    assert host(result.normal_force)[1, 0] > 0.
+    names = w.contact_pair_names
+    assert names[host(result.a)[1, 0]][0] == 'box' and names[host(result.b)[1, 0]][0] == 'floor'
+    if union:
+        assert host(result.union.count).tolist() == [1, 1]
+        assert host(result.union_steps).tolist() == [2, 2]
+    else:
+        assert result.union is result.union_steps is None
+    w.reset(mask=[True, False])
+    partial = w.contact_pairs()
+    assert host(partial.valid).tolist() == [False, True]
+    assert host(result.valid).all()  # owned, not live
+    if union:
+        assert host(partial.union_steps).tolist() == [0, 2]
+        assert not host(w.contact_pairs().union_steps).any()
