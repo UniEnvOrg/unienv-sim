@@ -20,7 +20,7 @@ def _noise(rng, shape, ny, nx):
 
 
 @lru_cache(maxsize=12)
-def texture(spec: StainSpec):
+def _coverage_texture(spec: StainSpec):
     """RGBA8 (linear RGB); 12 pixels per logical cell, at most 960 × 960."""
     rng = np.random.default_rng(spec.seed)
     shape = tuple(n * 12 for n in spec.shape)
@@ -80,9 +80,47 @@ def texture(spec: StainSpec):
     return pixels
 
 
+def texture(spec: StainSpec):
+    """Render opacity is independent of the original logical ink threshold."""
+    pixels = _coverage_texture(spec)
+    if spec.kind == "water_spill":
+        pixels = pixels.copy()
+        pixels[..., 3] = np.rint(.83 * pixels[..., 3])
+        pixels.flags.writeable = False
+    return pixels
+
+
+def water_maps(spec: StainSpec):
+    """Tangent-space water normals and roughness, low-Y first, linear UNORM8."""
+    from PIL import Image, ImageFilter
+
+    alpha = _coverage_texture(spec)[..., 3]
+    inside = alpha > min(6, 6 * spec.strength)
+    # A rounded meniscus over a few millimetres, including satellite drops.
+    blurred = Image.fromarray(inside.astype(np.uint8) * 255).filter(ImageFilter.GaussianBlur(4))
+    dy, dx = np.gradient(np.asarray(blurred, dtype=np.float32) / 255)
+    dx *= -.85
+    dy *= -.85
+    # Superimpose shallow waves (wavelengths in mm) on the otherwise flat pool.
+    rng = np.random.default_rng(spec.seed)
+    h, w = alpha.shape
+    y, x = np.ogrid[:h, :w]
+    pixel_mm = 1000 * STAIN_CELL_SIZE / 12
+    for period in (61, 39, 24, 16):
+        angle, phase = rng.uniform(0, 2 * np.pi, 2)
+        u, v = np.cos(angle), np.sin(angle)
+        slope = .0055 * np.sin((u * x + v * y) * (2 * np.pi * pixel_mm / period) + phase)
+        dx += u * slope
+        dy += v * slope
+    normal = np.dstack((dx, dy, np.ones_like(dx)))
+    normal /= np.linalg.norm(normal, axis=2, keepdims=True)
+    rough = .08 + .04 * _noise(rng, (h, w), max(1, h // 36), max(1, w // 36))
+    return np.rint((1 + normal) * 127.5).astype(np.uint8), np.rint(255 * rough).astype(np.uint8)
+
+
 def _alpha_field(spec):
     h, w = spec.shape
-    alpha = texture(spec)[..., 3].reshape(h * 2, 6, w * 2, 6)
+    alpha = _coverage_texture(spec)[..., 3].reshape(h * 2, 6, w * 2, 6)
     return alpha.mean(axis=(1, 3)) - min(6, 6 * spec.strength)
 
 
@@ -119,14 +157,18 @@ class StainGrid:
         indices = np.arange(0, len(xy), 4, dtype=np.int32)
         self.faces = (indices[:, None] + [0, 1, 2, 0, 2, 3]).reshape(-1, 3)
         rng = np.random.default_rng(spec.seed)
-        self.threshold = (.5 + .18 * _noise(rng, (h, w), h, w)).astype(np.float32)
+        # 2.5 mm samples: 12.5 mm correlated pad pressure plus fine streaks
+        # elongated along stain X. Keep the threshold strictly inside (0, 1).
+        pressure = _noise(rng, (h, w), max(1, round(h / 5)), max(1, round(w / 5)))
+        streaks = _noise(rng, (h, w), h, max(1, round(w / 8)))
+        self.threshold = (.5 + .38 * np.tanh(2.5 * pressure) + .08 * streaks).astype(np.float32)
 
     @staticmethod
     def _smooth(mask):
         # Bilinear at sub-cell centres = 2x replication and separable [1,2,1].
-        # One more pass spreads the transition over a few millimetres.
+        # Four passes give the noisy midline room to drift about 3–4 mm.
         v = np.repeat(np.repeat(mask, 2, axis=0), 2, axis=1).astype(np.float32)
-        for _ in range(2):
+        for _ in range(4):
             p = np.pad(v, 1, mode="edge")
             t = p[:-2] + 2 * p[1:-1] + p[2:]
             v = (t[:, :-2] + 2 * t[:, 1:-1] + t[:, 2:]) / 16

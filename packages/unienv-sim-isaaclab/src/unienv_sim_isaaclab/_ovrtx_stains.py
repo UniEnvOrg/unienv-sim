@@ -3,12 +3,13 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
-from unienv_sim.scene.stains import StainGrid, texture
+from unienv_sim.scene.stains import StainGrid, texture, water_maps
 from unienv_sim.state.kinematics import rotate
 from unienv_sim.world.light_texture import linear_to_srgb
 
 
-def _surface(stage, path, png, roughness):
+def _surface(stage, path, png, spec):
+    from PIL import Image
     from pxr import Sdf, UsdShade
 
     types = Sdf.ValueTypeNames
@@ -16,19 +17,40 @@ def _surface(stage, path, png, roughness):
     shader = UsdShade.Shader.Define(stage, path + "/Preview")
     shader.CreateIdAttr("UsdPreviewSurface")
     surface.CreateSurfaceOutput().ConnectToSource(shader.ConnectableAPI(), "surface")
-    shader.CreateInput("roughness", types.Float).Set(roughness)
     uv = UsdShade.Shader.Define(stage, path + "/UV")
     uv.CreateIdAttr("UsdPrimvarReader_float2")
     uv.CreateInput("varname", types.Token).Set("st")
-    tex = UsdShade.Shader.Define(stage, path + "/RGBA")
-    tex.CreateIdAttr("UsdUVTexture")
-    tex.CreateInput("file", types.Asset).Set(Sdf.AssetPath(str(png)))
-    tex.CreateInput("st", types.Float2).ConnectToSource(uv.ConnectableAPI(), "result")
-    tex.CreateInput("sourceColorSpace", types.Token).Set("sRGB")
+
+    def sampler(name, file, space):
+        node = UsdShade.Shader.Define(stage, path + "/" + name)
+        node.CreateIdAttr("UsdUVTexture")
+        node.CreateInput("file", types.Asset).Set(Sdf.AssetPath(str(file)))
+        node.CreateInput("st", types.Float2).ConnectToSource(uv.ConnectableAPI(), "result")
+        node.CreateInput("sourceColorSpace", types.Token).Set(space)
+        return node
+
+    tex = sampler("RGBA", png, "sRGB")
     tex.CreateOutput("rgb", types.Float3)
     tex.CreateOutput("a", types.Float)
     shader.CreateInput("diffuseColor", types.Color3f).ConnectToSource(tex.ConnectableAPI(), "rgb")
     shader.CreateInput("opacity", types.Float).ConnectToSource(tex.ConnectableAPI(), "a")
+    roughness = shader.CreateInput("roughness", types.Float)
+    if spec.kind == "water_spill":
+        normal, rough = water_maps(spec)
+        normal_path = png.with_name("normal.png")
+        rough_path = png.with_name("rough.png")
+        Image.fromarray(normal[::-1]).save(normal_path)
+        Image.fromarray(rough[::-1]).save(rough_path)
+        n = sampler("Normal", normal_path, "raw")
+        n.CreateInput("scale", types.Float4).Set((2., 2., 2., 1.))
+        n.CreateInput("bias", types.Float4).Set((-1., -1., -1., 0.))
+        n.CreateOutput("rgb", types.Float3)
+        shader.CreateInput("normal", types.Normal3f).ConnectToSource(n.ConnectableAPI(), "rgb")
+        r = sampler("Roughness", rough_path, "raw")
+        r.CreateOutput("r", types.Float)
+        roughness.ConnectToSource(r.ConnectableAPI(), "r")
+    else:
+        roughness.Set(spec.roughness)
     return surface
 
 
@@ -47,7 +69,7 @@ class StainMirror:
         Image.fromarray(rgba).save(png)
         stage = world.native.stage
         root = f"/World/unienv_stains/stain_{spec.name.encode().hex()}"
-        material = _surface(stage, root + "/Material", png, spec.roughness)
+        material = _surface(stage, root + "/Material", png, spec)
         points = rotate(np.asarray(spec.pose.quat), grid.vertices, np) + spec.pose.position
         self.rest = (points + positions[:, None, :]).astype(np.float32)
         for row, vertices in enumerate(self.rest):

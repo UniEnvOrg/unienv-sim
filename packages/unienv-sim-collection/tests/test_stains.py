@@ -10,7 +10,7 @@ from unienv_sim.assets.ir import AssetIR, Box, CollisionGeom, Link, VisualGeom
 from unienv_sim.conformance.scenes import host, initialize
 from unienv_sim.nodes import RecordingNode
 from unienv_sim.recording import Episode, EpisodeRenderer
-from unienv_sim.scene.stains import StainGrid, texture
+from unienv_sim.scene.stains import StainGrid, texture, water_maps
 from unienv_sim_collection.scenes import StainRecipe, Wiper, sample_stain_recipe, stain, table
 
 
@@ -59,6 +59,12 @@ def test_recipe_and_visual_mask_determinism():
     mask[:, :spec.shape[1] // 2] = 0
     changed = grid.removed(mask)
     np.testing.assert_array_equal(changed, StainGrid(spec).removed(mask))
+    # A seeded, correlated edge can deviate in either direction without
+    # disturbing the logical mask, or reaching into the next full cell.
+    x = np.nonzero(grid.active)[1] - 2 * (spec.shape[1] // 2)
+    assert -2 <= x[~changed].min() < 0 <= x[changed].max() < 2
+    np.testing.assert_array_equal(mask[:, :spec.shape[1] // 2], 0)
+    np.testing.assert_array_equal(mask[:, spec.shape[1] // 2:], 255)
     vertices = grid.vertices.copy()
     grid.collapse(vertices, mask)
     another = grid.vertices.copy()
@@ -77,6 +83,12 @@ def test_water_absorbs_without_tint_and_exterior_does_not_bleed():
     rgba = texture(spec)
     assert not rgba[..., :3].any()
     assert 0 < rgba[..., 3].max() < 30
+    normal, roughness = water_maps(spec)
+    assert normal.shape == rgba[..., :3].shape and roughness.shape == rgba.shape[:2]
+    assert 10 <= roughness.min() < 20 < roughness.max() <= 31
+    assert normal[..., :2].std() > 1 and normal[..., 2].min() >= 250
+    for a, b in zip((normal, roughness), water_maps(spec)):
+        np.testing.assert_array_equal(a, b)
     grid = StainGrid(spec)
     # The intact rim follows the sub-cell alpha contour, not the square lattice.
     lattice = grid.uv * np.array(spec.shape[::-1]) * 2
