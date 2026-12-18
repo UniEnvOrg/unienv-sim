@@ -1,13 +1,16 @@
 """B7 acceptance for the authored FR3 and Franka Hand (no network or bundled meshes)."""
 import json
+import tomllib
 from contextlib import closing
 from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 import pytest
 from unienv_sim import Asset, Pose, SceneSpec, make_env, make_world
 from unienv_sim.assets import Frame
 from unienv_sim.assets.composition import Composition, Mount
+from unienv_sim.assets.overrides import AssetOverrides
 from unienv_sim.conformance.controllers import contract_arm, errors
 from unienv_sim.conformance.scenes import host, initialize
 from unienv_sim.controllers import EEFPoseController, PortableIK
@@ -20,6 +23,7 @@ from unienv_sim_collection.embodiments import (
     EmbodimentHandle,
     assemble,
 )
+from unienv_sim_collection.embodiments._profiles import A50_ADAPTERS, EEF_SEATS
 
 
 def test_nodes_does_not_forward_home_keyword_to_legacy_override(monkeypatch):
@@ -71,15 +75,8 @@ def test_assembly_gripper_targets_use_author_prefix(tmp_path):
     assert grip.offset[0] + grip.scale[0] * grip.close == pytest.approx(.05)
 
 
-@pytest.mark.parametrize("name, joints", [
-    ("panda", tuple(f"joint{i}" for i in range(1, 8))),
-    ("universal_robots_ur5e", ("shoulder_pan_joint", "shoulder_lift_joint", "elbow_joint",
-                               "wrist_1_joint", "wrist_2_joint", "wrist_3_joint")),
-    ("ufactory_xarm7", tuple(f"joint{i}" for i in range(1, 8))),
-    ("kinova_gen3_7dof", tuple(f"joint_{i}" for i in range(1, 8))),
-    ("kuka_iiwa_14", tuple(f"joint{i}" for i in range(1, 8))),
-])
-def test_bare_and_franka_hand_profiles(tmp_path, name, joints):
+@pytest.fixture
+def part(tmp_path):
     def part(name, role, model, frames):
         path = tmp_path / name
         path.mkdir()
@@ -89,11 +86,100 @@ def test_bare_and_franka_hand_profiles(tmp_path, name, joints):
             "interface": {"role": role, "frames": frames},
         }))
         return Asset.load(path)
+    return part
 
+
+def test_a50_seats_match_fr3_recipes():
+    library = Path(__file__).resolve().parents[3] / "library/robots/assembled"
+    # No downloads: check the authored mount and actuator values, not the mesh assets.
+    checked = set()
+    for recipe in library.glob("fr3__*/package.toml"):
+        composition = tomllib.loads(recipe.read_text())["composition"]
+        parts = composition["parts"]
+        if "adapter" in parts:
+            continue
+        mount, = composition["mounts"]
+        name = parts[mount["child"]].split("@", 1)[0].rsplit("/", 1)[1]
+        checked.add(name)
+        seat = EEF_SEATS[name]
+        pose = mount.get("pose", {})
+        assert seat.pose == Pose(tuple(pose.get("position", (0, 0, 0))), tuple(pose.get("quat", (1, 0, 0, 0))))
+        assert [["fr3_link7", "g_" + link] for link in seat.exclude] == mount.get("exclude", [])
+        overrides = AssetOverrides(actuators={"g_" + j: row for j, row in seat.overrides.items()})
+        assert overrides == AssetOverrides.from_dict(composition.get("overrides", {}))
+    assert checked == set(EEF_SEATS)
+
+
+@pytest.mark.parametrize("name", ["fr3", "panda", "universal_robots_ur5e", "ufactory_xarm7", "kuka_iiwa_14",
+                                  "kinova_gen3_7dof", "marvin_ccs_696_left", "marvin_ccs_696_right"])
+def test_default_seat_and_explicit_identity(part, name):
+    body = part(name, "arm", '<mujoco><worldbody><body name="wrist_2_link"><body name="tool"/>'
+                '</body></worldbody></mujoco>', {"flange": {"link": "tool"}})
+    jaw = part("robotiq_2f85", "eef", '<mujoco><worldbody><body name="base_mount"><body name="base"/>'
+               '</body></worldbody></mujoco>', {"mount": {"link": "base_mount"}, "tcp": {"link": "base"}})
+    support = part("stand", "base", '<mujoco><worldbody><body name="post"/></worldbody></mujoco>',
+                   {"mount": {"link": "post"}})
+    seated = assemble(body, jaw, mount=support).asset.composition.mounts[-1]
+    if name.startswith(("kinova", "marvin")):
+        assert seated.pose == Pose() and not seated.exclude
+    else:
+        assert seated.pose == Pose((0, 0, .007), (.38268343236508984, 0, 0, .9238795325112867))
+        links = ("b_tool", "b_wrist_2_link") if name == "universal_robots_ur5e" else ("b_tool",)
+        assert seated.exclude == tuple((link, g) for link in links for g in ("g_base_mount", "g_base"))
+    explicit = assemble(body, jaw, eef_poses={"arm": Pose()}).asset.composition.mounts[0]
+    assert explicit.pose == Pose() and not explicit.exclude
+
+
+def test_dex3_seat_overrides_and_proxy_exclusion_are_side_local(part):
+    body = part("kuka_iiwa_14", "arm", '<mujoco><worldbody><body name="a"/><body name="b"/></worldbody></mujoco>',
+                {"flange_left": {"link": "a"}, "flange_right": {"link": "b"}})
+    fingers = ""
+    for finger, segments in (("thumb", ("base", "middle", "distal")), ("index", ("base", "distal")),
+                             ("middle", ("base", "distal"))):
+        for i, segment in enumerate(segments):
+            fingers += (f'<body name="{finger}_{segment}"><joint name="{finger}_{i}"/>'
+                        '<geom size=".01" mass="1"/>')
+        fingers += '</body>' * len(segments)
+    model = f'<mujoco><worldbody><body name="housing">{fingers}</body></worldbody></mujoco>'
+    frames = {"mount": {"link": "housing"}, "tcp": {"link": "housing"}}
+    hand = part("dex3_right", "eef", model, frames)
+    asset = assemble(body, {"left": hand, "right": hand}, eef_poses={"left": Pose()}).asset
+    left, right = asset.composition.mounts
+    assert not left.exclude and left.pose == Pose()
+    assert right.exclude == (("b", "right_g_housing"), ("b", "right_g_thumb_base"))
+    assert set(asset.overrides.actuators) == {"right_g_" + j for j in EEF_SEATS["dex3_right"].overrides}
+    # No corresponding recipe for the left hand: keep identity, not a mirrored guess.
+    unseated = assemble(body, {"left": part("dex3_left", "eef", model, frames)}).asset
+    assert unseated.composition.mounts[0].pose == Pose() and not unseated.overrides.actuators
+
+
+@pytest.mark.parametrize("eef", ["allegro_right", "aloha_gripper", "leap_v1_right", "umi_gripper"])
+def test_a50_requires_adapter_or_explicit_pose(part, eef):
+    model = '<mujoco><worldbody><body name="link"/></worldbody></mujoco>'
+    body = part("fr3", "arm", model, {"flange": {"link": "link"}})
+    hand = part(eef, "eef", model, {"mount": {"link": "link"}, "tcp": {"link": "link"}})
+    with pytest.raises(ValueError, match=rf"{A50_ADAPTERS[eef]}.*fr3__{eef}.*eef_poses"):
+        assemble(body, hand)
+    if eef == "umi_gripper":
+        pose = Pose((0., 0., .1))
+        assert assemble(body, hand, eef_poses={"arm": pose}).asset.composition.mounts[0].pose == pose
+
+
+@pytest.mark.parametrize("name, joints", [
+    ("panda", tuple(f"joint{i}" for i in range(1, 8))),
+    ("universal_robots_ur5e", ("shoulder_pan_joint", "shoulder_lift_joint", "elbow_joint",
+                               "wrist_1_joint", "wrist_2_joint", "wrist_3_joint")),
+    ("ufactory_xarm7", tuple(f"joint{i}" for i in range(1, 8))),
+    ("kinova_gen3_7dof", tuple(f"joint_{i}" for i in range(1, 8))),
+    ("kuka_iiwa_14", tuple(f"joint{i}" for i in range(1, 8))),
+])
+def test_bare_and_franka_hand_profiles(part, name, joints):
     n = len(joints)
     home = " ".join(str(i / 10) for i in range(n))
     chain = ''.join(f'<body name="link{i}"><joint name="{j}" range="-2 2"/>'
                     '<geom size=".01" mass="1"/>' for i, j in enumerate(joints, 1))
+    if name == "universal_robots_ur5e":
+        chain = chain.replace('"link5"', '"wrist_2_link"')
     drives = ''.join(f'<position name="{j}_drive" joint="{j}" forcerange="-12 12"/>' for j in joints)
     arm = part(name, "arm", '<mujoco><compiler angle="radian"/><worldbody><body name="link0">'
                f'{chain}{"</body>" * (n + 1)}</worldbody><actuator>{drives}</actuator>'
@@ -101,7 +187,9 @@ def test_bare_and_franka_hand_profiles(tmp_path, name, joints):
                {"flange": {"link": f"link{n}"}})
     bare = Asset.compose(Composition("body", {"body": arm}, (), interface=arm.interface), name=name)
     profile = Embodiment.from_assembled(bare)
-    assert profile.arms == {"arm": ArmControl(joints, reference_speed=.4)}
+    control = ArmControl(joints, reference_speed=.4, flange=None if name == "kinova_gen3_7dof" else "iso9409_a50",
+                         flange_excludes=("wrist_2_link",) if name == "universal_robots_ur5e" else ())
+    assert profile.arms == {"arm": control}
     assert profile.frames == {"arm": "flange"}
     assert not profile.eefs
 
@@ -110,7 +198,7 @@ def test_bare_and_franka_hand_profiles(tmp_path, name, joints):
     hand = part("franka_hand", "eef", f'<mujoco><worldbody><body name="hand">{grip_body}</body></worldbody></mujoco>',
                 {"mount": {"link": "hand"}, "tcp": {"link": "hand"}})
     emb = assemble(arm, hand)
-    assert emb.arms["arm"] == ArmControl(joints, reference_speed=.4)
+    assert emb.arms["arm"] == control
     assert emb.flanges == {"arm": "flange"}
     grip = emb.eefs["arm"].gripper
     assert grip.joints == ("g_finger_joint1", "g_finger_joint2")

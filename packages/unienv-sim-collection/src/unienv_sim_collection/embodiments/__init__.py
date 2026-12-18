@@ -23,7 +23,9 @@ if TYPE_CHECKING:
 from . import _marvin
 from ._gripper import GripperActionNode
 from ._hand_links import DigitLinks, HandLinks, hand_links
-from ._profiles import ARMS, EEFS, ArmControl, EefControl, GripperProfile, HandProfile
+from ._profiles import (
+    A50_ADAPTERS, A50_EXTRA_EXCLUDES, ARMS, EEF_SEATS, EEFS, ArmControl, EefControl, GripperProfile, HandProfile,
+)
 
 __all__ = ["ARMS", "EEFS", "ArmControl", "DigitLinks", "EefControl", "Embodiment", "EmbodimentHandle",
            "GripperActionNode", "GripperProfile", "HandLinks", "HandProfile", "assemble", "fr3", "hand_links",
@@ -325,7 +327,15 @@ class EmbodimentHandle:
 def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, str | Path | Asset], *,
              mount: str | Path | Asset | None = None, eef_poses: Mapping[str, Pose] | None = None,
              name="robot") -> Embodiment:
-    """Mount EEFs on a body's flange(s) or directly on a mount's child frame(s)."""
+    """Mount EEFs on a body's flange(s) or directly on a mount's child frame(s).
+
+    ISO 9409 A50 arms (including FR3 and Panda) now seat known EEFs as in
+    their packaged FR3 recipes rather than assuming an identity transform.
+    This includes the seat's exclusions and actuator overrides, but not
+    recipe keyframes. An explicit ``eef_poses`` entry bypasses all seat
+    defaults for its side. Adapter EEFs require a recipe or explicit placement
+    on these arms. Other pairings still default to identity.
+    """
     body = _load(body)
     interface = body.interface
     if interface is None or interface.role not in {"arm", "mount"}:
@@ -333,14 +343,15 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
     stem = "flange" if interface.role == "arm" else "child"
     parts, mounts, frames = {"body": body}, [], []
     root, export = "body", interface
+    body_prefix = "b_" if mount is not None else ""
     if mount is not None:
         mount = _load(mount)
         support = mount.interface
         if support is None or support.role not in {"mount", "base"}:
             raise ValueError("The optional support must export a mount or base interface")
         parts["mount"] = mount
-        mounts.append(Mount("body", "mount", "child" if support.role == "mount" else "mount", prefix="b_"))
-        exported = {key: replace(frame, link="b_" + frame.link) for key, frame in interface.frames.items()
+        mounts.append(Mount("body", "mount", "child" if support.role == "mount" else "mount", prefix=body_prefix))
+        exported = {key: replace(frame, link=body_prefix + frame.link) for key, frame in interface.frames.items()
                     if key != "base" and (key != "parent" or support.role == "mount")}
         if interface.role == "mount" and support.role == "mount":
             exported["parent"] = support.frames["parent"]
@@ -352,6 +363,9 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
     placements = {} if eef_poses is None else eef_poses
     if placements.keys() - selected.keys():
         raise ValueError("EEF poses must name selected sides")
+    arm_id = _identity(body)
+    arm = ARMS.get(arm_id) if interface.role == "arm" else None
+    drives = {}
     for side, ref in selected.items():
         at = stem if side == "arm" else f"{stem}_{side}"
         if at not in interface.frames:
@@ -362,12 +376,30 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
         key = f"eef_{side}"
         prefix = "g_" if side == "arm" else f"{side}_g_"
         parts[key] = hand
-        mounts.append(Mount(key, "body", at, placements.get(side, Pose()), prefix))
+        pose = placements.get(side, Pose())
+        exclude = ()
+        if side not in placements and arm and arm.flange == "iso9409_a50":
+            eef = _identity(hand)
+            if adapter := A50_ADAPTERS.get(eef):
+                raise ValueError(f"{eef} requires {adapter} on an A50 flange; use the fr3__{eef} recipe "
+                                 f"or supply an explicit eef_poses entry for {side!r}")
+            if seat := EEF_SEATS.get(eef):
+                pose = seat.pose
+                drives.update({prefix + j: replace(row) for j, row in seat.overrides.items()})
+                # Composition already excludes the IR root against the flange.
+                extra = A50_EXTRA_EXCLUDES.get((arm_id, eef), ())
+                flange = body_prefix + interface.frames[at].link
+                exclude = tuple((flange, prefix + link) for link in (*seat.exclude, *extra) if link != hand.ir.root)
+                seated = dict.fromkeys((hand.interface.frames["mount"].link, *seat.exclude))
+                exclude += tuple((body_prefix + parent, prefix + link)
+                                 for parent in arm.flange_excludes for link in seated)
+        mounts.append(Mount(key, "body", at, pose, prefix, exclude=exclude))
         tcp = hand.interface.frames["tcp"]
         alias = "tcp" if side == "arm" else f"{side}_tcp"
         frames.append(Frame(alias, prefix + tcp.link, tcp.origin))
     recipe = Composition(root, parts, tuple(mounts), tuple(frames), interface=export)
-    return Embodiment.from_assembled(Asset.compose(recipe, name=name), name=name)
+    asset = Asset.compose(recipe, name=name, overrides=AssetOverrides(actuators=drives))
+    return Embodiment.from_assembled(asset, name=name)
 
 
 def fr3(eef="franka_hand", *, name="robot", render="default") -> Embodiment:
