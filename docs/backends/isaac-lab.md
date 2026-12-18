@@ -333,24 +333,44 @@ rows per contact plus 300 for other constraints. Explicit native budgets
 are respected; conflicting adapter and solver settings raise `ValueError`.
 Setting only low-level `solver.use_mujoco_contacts=False` retains native sizing.
 
+### Contact capacity and first-step diagnostics
+
+On the verified rigid `"mujoco"` path, leaving both `newton_contact_capacity`
+and `solver.nconmax` unset enables **initial-state sizing**. After Lab initializes
+its solver, the adapter runs a position-only pass for world 0 at the authored
+initial state (S0), before any episode-specific state writes. This uses scratch
+MJWarp data for one world and never steps the live simulation. If four times
+its contact count exceeds the allocated per-world budget, the adapter grows
+the budget to the next power of two covering that target. The same rule
+applies independently to constraint rows unless `solver.njmax` was supplied.
+The solver is rebuilt at most once, only when a budget grows, before binding
+readers and capturing the CUDA graph. Neither budget shrinks. Setting either
+contact capacity knob skips the probe and rebuild. The `"newton"` collision
+pipeline retains the sizing described above and does not run the S0 probe.
+
 Check `world.build_report()["native_options"]["physics"]["effective"]`:
 
-- On the verified rigid MJWarp runtime, `newton_contact_capacity` is the
-  live contact allocation per world (the pool is shared across environments).
-  `newton_contact_capacity_source` is `explicit` if either capacity knob was
-  supplied, otherwise `static`, including upstream defaults. The nested
-  `solver.nconmax` remains the requested configuration, possibly `None`.
+- `newton_contact_capacity` is the live allocation per world on verified rigid
+  MJWarp (the contact pool is shared across environments). The source in
+  `newton_contact_capacity_source` is `upstream` for Lab's defaults, `static`
+  for an adapter default, `auto_s0` after S0 growth, or `explicit` for a user
+  contact budget. The nested `solver` reflects the final Lab configuration.
+- `newton_contact_s0_peak` and `newton_constraint_s0_peak` are the world-0
+  counts, or `None` when skipped. `newton_contact_probe_seconds`,
+  `newton_contact_rebuilt` and `newton_contact_rebuild_seconds` report the
+  work done at build; skipped work takes zero seconds.
 - `newton_contact_first_step_peak` and `newton_constraint_first_step_peak`
   are `None` until the first `world.step()` after build. A one-time device
   read then records the maximum stored contacts and constraint rows across
   worlds at that step's last substep. These are native counts, not distinct
   geom pairs. The check runs even without contact-pair readback and logs one
-  warning if either peak exceeds half its budget. A reset does not repeat it.
-  Outside the verified rigid MJWarp path these peaks stay `None`.
+  warning if either peak exceeds a quarter of its budget in explicit mode,
+  or half otherwise. A reset does not repeat it. Outside the verified rigid
+  MJWarp path these peaks stay `None`.
 
-This diagnostic does not resize the solver or predict later peaks. Treat an
-“exceeded MJWarp limit” message as a failed run even if stepping continues;
-increase the indicated capacity and retry.
+Neither S0 nor the first step bounds later peaks or other sampled layouts.
+Treat an “exceeded MJWarp limit” message as a failed run even if stepping
+continues; increase the indicated capacity and retry.
 
 ## Newton: CPU MuJoCo queries and previews
 

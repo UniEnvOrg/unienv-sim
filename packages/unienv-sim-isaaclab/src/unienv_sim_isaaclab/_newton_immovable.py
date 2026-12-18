@@ -60,6 +60,8 @@ def reset_with_filters(world):
     from isaaclab_newton.physics import NewtonBuilderCfg
     from unienv_sim.world.native_options import effective_native_options, publish
 
+    from ._newton_capacity import size_initial_contacts
+
     sim = world.native
 
     def on_model_init(_):
@@ -72,5 +74,6 @@ def reset_with_filters(world):
     handle = sim.physics_manager.register_callback(on_model_init, PhysicsEvent.MODEL_INIT)
     try:
         sim.reset()
+        size_initial_contacts(world)
     finally:
         handle.deregister()

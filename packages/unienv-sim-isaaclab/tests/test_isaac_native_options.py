@@ -39,7 +39,10 @@ def test_native_solver_values(isaac_backend, isaac_world, caplog):
     if backend == "isaaclab-newton":
         assert report["newton_contact_pipeline"] == "mujoco"
         assert report["newton_contact_capacity"] > 0
-        assert report["newton_contact_capacity_source"] == "static"
+        assert report["newton_contact_capacity_source"] == "upstream"
+        assert report["newton_contact_s0_peak"] == 0
+        assert report["newton_contact_probe_seconds"] > 0
+        assert not report["newton_contact_rebuilt"] and report["newton_contact_rebuild_seconds"] == 0
         assert report["newton_contact_first_step_peak"] == 0
         assert report["newton_constraint_first_step_peak"] >= 0
         assert not any("first step used" in m for m in caplog.messages)
@@ -275,6 +278,17 @@ def test_newton_contact_pipeline_capacity(count, capacity):
         native = newton_contact_options({"newton_contact_pipeline": "mujoco"})
         assert rigid_contact_options(native, assets)["solver"] == {
             "use_mujoco_contacts": True, "enable_multiccd": True, "nconmax": 256, "njmax": 1024}
+
+
+def test_s0_sizing_only_grows_above_one_quarter():
+    from unienv_sim_isaaclab._newton_capacity import _target
+
+    assert _target(48, 0) == 48
+    assert _target(384, 96) == 384
+    assert _target(384, 97) == 512
+    assert _target(384, 128) == 512
+    assert _target(384, 155) == 1024
+    assert _target(768, 482) == 2048
 
 
 def test_newton_contact_overrides():

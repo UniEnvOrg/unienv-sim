@@ -150,11 +150,17 @@ def _newton_report(world, solver, num_substeps):
         world._warned_multiccd_step = True
     assets = ((key, entry.ir) for key, entry in world._entries.items())
     explicit = world.options.get("solver", {}).get("nconmax") is not None
+    source = "upstream" if solver.nconmax is None else "static"
     return {**friction_hold_options(assets),
             NEWTON_PIPELINE: "mujoco" if solver.use_mujoco_contacts else "newton",
             "newton_mjcf_limit_count": world._limit_count,
             NEWTON_CAPACITY: solver.nconmax,
-            "newton_contact_capacity_source": "explicit" if explicit else "static",
+            "newton_contact_capacity_source": "explicit" if explicit else source,
+            "newton_contact_s0_peak": None,
+            "newton_constraint_s0_peak": None,
+            "newton_contact_probe_seconds": 0.,
+            "newton_contact_rebuilt": False,
+            "newton_contact_rebuild_seconds": 0.,
             "newton_contact_first_step_peak": None,
             "newton_constraint_first_step_peak": None}
 
@@ -197,14 +203,15 @@ def publish_newton_peaks(world, data):
     publish(world, "physics", {**physics, "newton_contact_first_step_peak": contacts,
                                "newton_constraint_first_step_peak": constraints})
     advice = []
+    factor = 4 if physics["newton_contact_capacity_source"] == "explicit" else 2
     for knob, peak, capacity in ((NEWTON_CAPACITY, contacts, physics[NEWTON_CAPACITY]),
                                  ("solver.njmax", constraints, data.njmax)):
-        if 2 * peak > capacity:
+        if factor * peak > capacity:
             suggested = 1 << (4 * peak - 1).bit_length()
             advice.append(f"{knob}: {peak}/{capacity} used; consider {knob}={suggested}")
     if advice:
-        logging.getLogger(__name__).warning("isaaclab-newton: first step used over 50%% of capacity: %s",
-                                            "; ".join(advice))
+        logging.getLogger(__name__).warning("isaaclab-newton: first step used over %d%% of capacity: %s",
+                                            100 // factor, "; ".join(advice))
 
 
 def observe(world, cfg, *, kit_clone_resources=None):

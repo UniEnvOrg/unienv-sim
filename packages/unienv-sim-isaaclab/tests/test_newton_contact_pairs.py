@@ -9,13 +9,19 @@ from unienv_sim.conformance.scenes import asset, contact_scene, host, initialize
 pytestmark = [pytest.mark.gpu, pytest.mark.newton]
 
 
-def _build(factory, backend, count=1, *, capacity=512, union=True, union_forces=True, height=.0899, **options):
+def _build(factory, backend, count=1, *, capacity=512, union=True, union_forces=True, height=.0899,
+           sensor=False, **options):
     scene = contact_scene()
     boxes = [ObjectSpec(f'box{i}', asset('box.urdf'), pose=Pose((.2 * i, 0, height))) for i in range(count)]
     pairs = ContactPairsSpec(capacity, union, union_forces)
     scene = replace(scene, objects=[scene.objects[0], *boxes], contact_pairs=pairs)
-    return initialize(factory(scene, physics=backend, render=False, num_envs=2,
-                              options={'timestep': .002, 'solver': {'enable_multiccd': True}, **options}))
+    world = factory(scene, physics=backend, render=False, num_envs=2,
+                    options={'timestep': .002, 'solver': {'enable_multiccd': True}, **options})
+    if sensor:
+        from unienv_sim import NativeElement
+        contact = {'type': 'contact_group', 'entity': f'box{count - 1}', 'bodies': ['box']}
+        world.scene.add_native_element(NativeElement('touch', 'isaaclab-newton:physics', 'sensor', contact))
+    return initialize(world)
 
 
 def test_snapshot_and_transient(isaac_backend, isaac_world):
@@ -220,11 +226,11 @@ def test_native_flags(isaac_backend, isaac_world, caplog):
 
 @pytest.mark.parametrize('adapter', [True, False])
 def test_first_step_capacity(isaac_backend, isaac_world, caplog, adapter):
-    options = {'solver': {'njmax': 20, 'cone': 'pyramidal', 'enable_multiccd': True}}
+    options = {'solver': {'njmax': 48, 'cone': 'pyramidal', 'enable_multiccd': True}}
     if adapter:
-        options['newton_contact_capacity'] = 5
+        options['newton_contact_capacity'] = 12
     else:
-        options['solver']['nconmax'] = 5
+        options['solver']['nconmax'] = 12
     w = _build(isaac_world, isaac_backend, **options)
 
     def report():
@@ -235,7 +241,9 @@ def test_first_step_capacity(isaac_backend, isaac_world, caplog, adapter):
     w.step()
     first = report()
     assert first['newton_contact_capacity_source'] == 'explicit'
-    assert first['newton_contact_capacity'] == 5
+    assert first['newton_contact_s0_peak'] is None and not first['newton_contact_rebuilt']
+    assert first['newton_contact_probe_seconds'] == first['newton_contact_rebuild_seconds'] == 0
+    assert first['newton_contact_capacity'] == 12
     assert first['newton_contact_first_step_peak'] == 4
     assert first['newton_constraint_first_step_peak'] == 16
     w.reset()
@@ -244,4 +252,35 @@ def test_first_step_capacity(isaac_backend, isaac_world, caplog, adapter):
     w.step()
     assert report() == first
     message, = [m for m in caplog.messages if 'first step used' in m]
+    assert '25%' in message
     assert 'newton_contact_capacity=16' in message and 'solver.njmax=64' in message
+
+
+@pytest.mark.parametrize('explicit_rows', [False, True])
+def test_s0_rebuild_and_push(isaac_backend, isaac_world, explicit_rows):
+    from unienv_sim_isaaclab._identity import mjwarp_solver
+
+    # Six four-point floor manifolds need 24 contact slots and 96 rows.
+    # The native 48/300 budgets leave less than the requested 4x headroom.
+    options = {'enable_multiccd': True, 'cone': 'pyramidal'}
+    if explicit_rows:
+        options['njmax'] = 400
+    w = _build(isaac_world, isaac_backend, 6, solver=options, sensor=True)
+    report = w.build_report()['native_options']['physics']['effective']
+    assert report['newton_contact_capacity_source'] == 'auto_s0'
+    assert report['newton_contact_rebuilt'] and report['newton_contact_rebuild_seconds'] > 0
+    assert report['newton_contact_probe_seconds'] > 0
+    assert report['newton_contact_s0_peak'] == 24 and report['newton_constraint_s0_peak'] == 96
+    data = mjwarp_solver(w).mjw_data
+    assert report['newton_contact_capacity'] == report['solver']['nconmax'] == data.naconmax // data.nworld == 128
+    assert report['solver']['njmax'] == data.njmax == (400 if explicit_rows else 512)
+    # Push into the adjacent box, replaying the graph against the new buffers.
+    w.write_state({'box0': {'root_twist': [[3., 0., 0., 0., 0., 0.]] * 2}})
+    for _ in range(40):
+        w.step()
+    r = w.contact_pairs()
+    assert (host(r.union.count) > 6).all()
+    assert not host(r.union.native_overflow).any()
+    assert not host(r.union.overflow).any()
+    sensor = w.native_element('touch')['box']
+    assert (host(sensor.data.net_forces_w.torch)[:, 0, 2] > 1.).all()

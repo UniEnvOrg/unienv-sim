@@ -57,6 +57,10 @@ def test_newton_pipeline_honors_filters(isaac_backend, isaac_world):
     w = initialize(isaac_world(_scene(), physics=isaac_backend, render=False,
                                options={'newton_contact_pipeline': 'newton'}))
     w.step()
+    opts = w.build_report()['native_options']['physics']['effective']
+    assert opts['newton_contact_capacity_source'] == 'static'
+    assert opts['newton_contact_s0_peak'] is None and not opts['newton_contact_rebuilt']
+    assert opts['newton_contact_first_step_peak'] is not None
     contacts = w.native.physics_manager.get_contacts()
     count = int(contacts.rigid_contact_count.numpy()[0])
     names = geom_identity(w).shape_identity
