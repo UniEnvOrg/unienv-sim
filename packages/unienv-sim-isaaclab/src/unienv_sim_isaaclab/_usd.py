@@ -819,7 +819,7 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
     fixed_rigid = fixed and scene_base is None
     if not articulated and not fixed_rigid and len(ir.mobile_links) != 1:
         if scene_base is None:
-            remedy = ("Author it as one rigid link (for a single loose MJCF body, add <freejoint/> to that body), "
+            remedy = ("Author the welded parts as one rigid link, "
                       "or use ObjectSpec(fixed=True) if it should be stationary.")
         else:
             stationary = f"remove or weld the inner free joint {scene_base.name!r}"

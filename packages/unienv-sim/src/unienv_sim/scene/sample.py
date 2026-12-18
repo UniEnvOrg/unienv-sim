@@ -127,6 +127,7 @@ class SceneSampler:
             raise ValueError("num_envs must be a positive integer")
         self.scene = scene
         self.asset_overrides = {}  # composer supplies the effective, merged patches
+        self.root_offsets = {}
         self.slot_modes = {}  # composer can supply backend-resolved defaults
         self.num_envs = num_envs
         self.seed = seed
@@ -136,9 +137,10 @@ class SceneSampler:
         self._counts = np.zeros((len(_PHASES), num_envs), dtype=np.uint64)
         self._batch_build = 0
 
-    def configure(self, *, slot_modes, asset_overrides):
-        """Supply the resolved slot modes and effective merged asset patches."""
+    def configure(self, *, slot_modes, asset_overrides, root_offsets=None):
+        """Supply resolved slot modes, merged patches and object placement offsets."""
         self.slot_modes, self.asset_overrides = slot_modes, asset_overrides
+        self.root_offsets = {key: pose for key, pose in (root_offsets or {}).items() if pose != Pose()}
 
     @property
     def global_seed(self) -> int:
@@ -256,6 +258,15 @@ class SceneSampler:
             data = {key: leaf(value, (*path, key)) for key in keys
                     if (value := getattr(spec, key)) is not None}
             key = f"{path[0]}/{path[2]}" if len(path) == 3 and path[1] == "choices" else path[0]
+            if key in self.root_offsets:
+                from ..state.kinematics import compose_pose
+
+                # The former world joint is local to each sampled placement.
+                # Compose on build/reload/reset, never on writes of physical state.
+                local = np.empty_like(data["pose"], dtype=float)
+                local[:] = pose_components(self.root_offsets[key])
+                local[:, :3] *= data["scale"].reshape(len(ids), -1)
+                data["pose"] = compose_pose(data["pose"], local)
             patch = self.asset_overrides.get(key)
             if patch is None:
                 patch = getattr(spec, "overrides", None) or getattr(getattr(spec, "asset", None), "overrides", None)

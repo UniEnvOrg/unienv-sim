@@ -126,6 +126,7 @@ _ASSET_RULES.extend(ParityRule(f"asset.diagnostic.{code.lower()}", f"asset.{code
                                 requires_opt_in=code == "INERTIA_REPAIRED")
                     for code, (rung, action) in DIAGNOSTIC_RULES.items())
 _ASSET_RULES.extend((
+    ParityRule("asset.root_attachment.exact", "asset.root_attachment", "exact", "use a free object root"),
     ParityRule("asset.source_unavailable", "asset.source_unavailable", "refused", "reject", refusal_code="unavailable"),
     ParityRule("asset.canonical_mismatch", "asset.canonical_mismatch", "refused", "reject", refusal_code="inconsistent"),
     *(ParityRule(f"asset.composition.{path}", "asset.composition", "exact", f"use {path} composition")

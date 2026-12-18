@@ -78,7 +78,13 @@ class RobotSpec:
 
 @dataclass
 class ObjectSpec:
-    """A rigid object (free, or fixed in place with ``fixed=True``), or an articulated prop."""
+    """A rigid object or articulated prop.
+
+    With ``fixed=False`` the physical root floats freely. A sole fixed or
+    floating joint to an empty ``world`` link becomes a local offset from ``pose``
+    to the initial root pose. Internal joints are unchanged. Use ``fixed=True`` to keep the
+    authored world attachment and anchor the object in place.
+    """
     name: str
     asset: AssetSource
     pose: Value[Pose] = field(default_factory=Pose)

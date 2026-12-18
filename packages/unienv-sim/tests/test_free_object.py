@@ -1,4 +1,4 @@
-"""A USD scene origin is not an extra body of a loose articulated object."""
+"""An empty world frame is not an extra body of a loose object."""
 from contextlib import closing
 from dataclasses import replace
 import os
@@ -142,3 +142,94 @@ def test_simready_free_kettle(monkeypatch):
         assert np.all(host(state['root_twist'])[:, 2] < 0.)
         assert np.isfinite(host(state['joint_pos'])).all()
         np.testing.assert_allclose(host(world.body_poses('fixed'))[:, body], before, atol=1e-5)
+
+
+@pytest.mark.parametrize(('case', 'message'), [
+    ('revolute', 'non-fixed revolute'), ('prismatic', 'non-fixed prismatic'),
+    ('multi', '2 branches'), ('site', 'non-empty'), ('mass', 'non-empty'),
+    ('override', 'override references the world frame'), ('loop', 'constrained world link'),
+    ('geometry', 'non-empty'), ('regex', 'override references the world frame'),
+])
+def test_dynamic_world_attachment_refusals(case, message):
+    from unienv_sim.world._asset_plan import _sources
+
+    ir = wrapped().with_pinned_scene_base()
+    overrides = None
+    if case in ('revolute', 'prismatic'):
+        ir = replace(ir, joints=(replace(ir.joints[0], type=case, limits=JointLimits(-1., 1.)), ir.joints[1]))
+    elif case == 'multi':
+        ir = replace(ir, joints=(ir.joints[0], replace(ir.joints[1], type='fixed', parent='world')))
+    elif case == 'site':
+        ir = replace(ir, frames=(Frame('site', 'world'),))
+    elif case == 'mass':
+        ir = replace(ir, links=(replace(ir.links[0], inertial=ir.links[1].inertial), *ir.links[1:]))
+    elif case == 'override':
+        overrides = AssetOverrides(add_frames=(Frame('site', 'world'),))
+    elif case == 'regex':
+        patch = LinkOverride(com=(0., 0., .1), mass=1., inertia=(1., 1., 1., 0., 0., 0.))
+        overrides = AssetOverrides(links={'re:wor.*': patch})
+    elif case == 'loop':
+        from unienv_sim.assets.ir import LoopClosure
+
+        ir = replace(ir, loop_closures=(LoopClosure('anchor', 'world', 'lid'),))
+    elif case == 'geometry':
+        geom = CollisionGeom('wall', Box((.1, .2, .3)))
+        ir = replace(ir, links=(replace(ir.links[0], collisions=(geom,)), *ir.links[1:]))
+    obj = ObjectSpec('prop', Asset(ir), overrides=overrides)
+    with closing(make_world(SceneSpec(.01, objects=[obj]), physics='reference', render=False)) as world:
+        with pytest.raises(UnsupportedError, match=message) as exc:
+            world.freeze_scene()
+        assert exc.value.items[0].rule_id == 'asset.joint_type.unsupported'
+    # Fixed placement leaves the source intact before backend-specific checks
+    # (e.g. the reference backend has no loop closure implementation).
+    fixed = _sources(SceneSpec(.01, objects=[replace(obj, fixed=True)]))['prop'].ir
+    assert fixed.joints == ir.joints and fixed.loop_closures == ir.loop_closures
+
+
+def test_world_weld_offset_is_applied_to_sampled_pose_not_internal_frames():
+    from unienv_sim import Fixed
+
+    ir, offset = offset_wrapped()
+    source = Asset(ir.with_pinned_scene_base())
+    at = Pose((1., 2., .5), (0., 0., 0., 1.))
+    obj = ObjectSpec('loose', source, pose=Fixed(at), scale=2.)
+    scene = SceneSpec(.01, objects=[obj, replace(obj, name='other'), replace(obj, name='fixed', fixed=True)])
+    want = compose(at, replace(offset, position=tuple(2 * x for x in offset.position)))
+    with closing(make_world(scene, physics='reference', render=False)) as world:
+        initialize(world)
+        for name in ('loose', 'other'):
+            np.testing.assert_allclose(host(world.state()[name]['root_pose'])[0], (*want.position, *want.quat))
+            assert world.asset_ir(name).root == 'base'
+            assert world.asset_ir(name).joints[0].parent == 'base'
+        assert source.ir.root == world.asset_ir('fixed').root == 'world'
+        notes = [row for row in world.build_report()['decisions'] if row['rule_id'] == 'asset.root_attachment.exact']
+        assert {row['subject'] for row in notes} == {'loose', 'other'}
+
+
+def test_world_weld_slot_pose_and_masked_reset():
+    from unienv_sim import ObjectSlot
+
+    offset = Pose((0, 0, 1), (1, 0, 0, 0))
+    ir = wrapped().with_pinned_scene_base()
+    ir = replace(ir, joints=(replace(ir.joints[0], origin=offset), ir.joints[1]))
+    obj = ObjectSpec('prop', Asset(ir), pose=Pose((.1, 0., 0.)))
+    slot = ObjectSlot('spot', [obj], pose=Pose((1., 2., .5)))
+    want = compose(compose(slot.pose, obj.pose), offset)
+    with closing(make_world(SceneSpec(.01, slots=[slot]), physics='reference', num_envs=2, render=False)) as world:
+        initialize(world)
+        world.write_state({'spot': {'root_pose': [[0., 0., 0., 1., 0., 0., 0.]] * 2}})
+        world.reset(mask=[True, False])
+        np.testing.assert_allclose(host(world.state()['spot']['root_pose']),
+                                   [[*want.position, *want.quat], [0., 0., 0., 1., 0., 0., 0.]])
+
+
+def test_mjcf_hinge_to_world_is_not_an_internal_joint(tmp_path):
+    pytest.importorskip('mujoco')
+    path = tmp_path / 'hinged.xml'
+    path.write_text('''<mujoco model="hinged"><worldbody><body name="base">
+        <joint name="pivot" type="hinge"/><geom type="box" size=".05 .05 .05"/>
+    </body></worldbody></mujoco>''')
+    scene = SceneSpec(.01, objects=[ObjectSpec('prop', path)])
+    with closing(make_world(scene, physics='reference', render=False)) as world:
+        with pytest.raises(UnsupportedError, match="'pivot'.*directly to world"):
+            world.freeze_scene()

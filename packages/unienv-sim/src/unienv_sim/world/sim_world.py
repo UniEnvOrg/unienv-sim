@@ -174,7 +174,8 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         # Genesis also uses this class as a stand-alone renderer, and its
         # build method still assigns these public role inputs without a physics plan.
         self.physics_assets, self.visual_assets = plan.physics_assets, plan.visual_assets
-        self.sampler.configure(slot_modes=plan.slot_modes, asset_overrides=plan.asset_overrides)
+        self.sampler.configure(slot_modes=plan.slot_modes, asset_overrides=plan.asset_overrides,
+                               root_offsets={name: j.origin for name, j in plan.root_attachments.items()})
         self.configure_slot_layouts(plan.split_slots)
 
     @property

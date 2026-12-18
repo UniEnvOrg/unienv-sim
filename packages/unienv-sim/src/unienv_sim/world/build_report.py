@@ -3,8 +3,9 @@
 from copy import deepcopy
 from dataclasses import replace
 
+from ..assets.loss_policy import ASSET_RULES
 from ..scene.parity import FallbackItem, ParityRule, ParityRules
-from ..scene.spec import ClothGrid, ParticleBlock, Rod, VolumeGrid
+from ..scene.spec import ClothGrid, ParticleBlock, Pose, Rod, VolumeGrid
 
 REPORT_VERSION = 5  # package identity and licence provenance
 
@@ -383,6 +384,13 @@ def _record_asset_decisions(self):
 def _record_build_decisions(self, *, full=True):
     consumer = f"{self.backend_name}:physics"
     self._record_asset_decisions()
+    for name, edge in self.physics_plan.root_attachments.items():
+        detail = (f"root world weld dropped for dynamic object {name}" if edge.type == "fixed" else
+                  f"floating joint {edge.name!r} used as the free root of dynamic object {name}")
+        if edge.origin != Pose():
+            detail += f"; folded local offset {edge.origin} into the initial root pose"
+        self._parity.add(ASSET_RULES.decide("asset.root_attachment.exact", f"entity/{name}", subject=name,
+                                           detail=detail, consumer=consumer, role="physics"))
     for name, sensor in self._sensor_choices.items():
         self._parity.add(sensor_decision(name, sensor["kind"], sensor["computed"], consumer),
                          outputs=(f"sensor/{name}",))
