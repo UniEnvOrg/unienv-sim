@@ -24,15 +24,21 @@ python keypoint_tracking_demo.py /tmp/keypoints-episode --verify
 | `room_open_drawer_fr3.py` | The measured drawer opening crosses the task target; the controller pulls the handle along the prismatic axis. |
 | `keypoint_tracking_demo.py` | At least six tracked surface points on the target box are visible when its slide reaches the commanded endpoint. All three boxes move through ordinary actuator actions. |
 
-Robot examples default to the exact public FR3 × Robotiq assembly from release
-`.9` (FR3 `0.1.1`, Robotiq `0.1.0`). `--robot-ref` accepts another public package
-ref with the same interfaces, including a `local://` ref from a staged tree.
+Robot examples default to the public DROID-clocked `fr3__robotiq_2f85@0.2.1`
+(FR3 `0.2.0`, Robotiq `0.2.1`) at its authored open home. The policies transform
+`frame.approach` and `frame.open` from the hand's mount into the assembly's
+exported TCP frame. `--robot-ref` accepts another public package ref with the
+same interfaces, including a `local://` ref from a staged tree.
+
 For the room demo, stage the [public S5 pilot](../../../library/layouts/README.md)
 with its pinned shell and drawer dependencies available to the asset resolver.
 Set `UNIENV_SIM_ASSETS_LOCAL` to the staged local library root, or give its
 resolved layout ref via `--room-ref`. The demo rotates the room and raises the
-cabinet on a small plinth to give the gripper a clear side-on approach. No
-RoboCasa, Tianji or other non-commercial assets are used.
+cabinet on a small plinth to give the gripper a clear side-on approach. The
+policy ranks both jaw directions at horizontal and downward inclinations
+around the cylindrical handle, accounting for panel clearance and pregrasp
+IK joint limits. The pull still follows the measured drawer slide axis.
+No RoboCasa, Tianji or other non-commercial assets are used.
 
 `--snapshot /tmp/frame.png` writes an optional diagnostic: the robot examples
 project depth-tested goal, command, measured TCP and selected-grasp axes when

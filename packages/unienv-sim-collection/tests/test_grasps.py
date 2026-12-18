@@ -233,6 +233,7 @@ def test_grasp_candidates_and_rank(collection_backend, tmp_path, monkeypatch, re
             rank = rank_grasps(xp, table, ids, obj, current, k=5, filter=prefer, cost=cost)
             view = world_grasps(xp, table, ids, obj)
             residual = rows(xp, targets)
+            best, joints = reach.solve(xp, targets, base_pose=root, joint_pos=q0)
         poses, tcp = (xp.to_numpy(v) for v in (view.tcp, current))
         keep = xp.to_numpy(prefer(xp, view))
         expected = []
@@ -250,6 +251,8 @@ def test_grasp_candidates_and_rank(collection_backend, tmp_path, monkeypatch, re
         # Nonidentity base and live joint context belong to the packed rows;
         # target B is outside the physical slide limit, not just expensive.
         residual = xp.to_numpy(residual)
+        np.testing.assert_allclose(xp.to_numpy(best), residual)
+        np.testing.assert_allclose(xp.to_numpy(joints)[..., 0], [[.1, .5], [.1, .5]], atol=1e-4)
         np.testing.assert_allclose(residual[:, 0], 0., atol=1e-4)
         assert np.all(residual[:, 1] > .69)
         record_property("reach_residuals", residual.tolist())
