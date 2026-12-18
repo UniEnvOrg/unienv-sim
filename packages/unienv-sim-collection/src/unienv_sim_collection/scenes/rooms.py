@@ -2,7 +2,7 @@
 from dataclasses import dataclass, field, replace
 from math import cos, isfinite, sin
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Mapping
+from typing import TYPE_CHECKING, Literal, Mapping
 
 from unienv_sim.assets.importers.primitives import compose_pose, inverse, quat_product
 from unienv_sim.assets.manifest import read_local_package
@@ -204,13 +204,60 @@ def _transform_station(ws, offset):
                    surface=place(ws.surface) if ws.mode == 'table' else ws.surface)
 
 
+def _lift_visuals(sites, height, foot, foot_radius, r, sleeve_top):
+    """Turn the six axial profiles in stand coordinates, batching like finishes."""
+    from unienv_sim.assets.ir import PBRMaterial
+    from ._table_parts import _batch
+
+    paint = _batch('powder', 'powder_coat', (.37, .13), (.31, .36, .415))
+    # Fine satin powder coat: quarter the stock tile pitch on this hardware.
+    paint.tile /= 4
+    # Mesh.turned maps U (the brush direction) along Z, V around the perimeter.
+    steel = _batch('tube', 'brushed_stainless', (.33, .53))
+    plastic = PBRMaterial('collar', (.045, .052, .061, 1.), roughness=.34, classic=(.35, .48, 0.))
+    rubber = PBRMaterial('rubber', (.021, .023, .026, 1.), roughness=.8)
+    collar = _batch('collar', plastic, (0., 0.))
+    pad = _batch('leveling', rubber, (0., 0.))
+    s, f, h = sleeve_top, foot_radius, height
+    bevel = min(.001, r / 4, f / 20)
+    for _, xy in sites:
+        center = (*xy, 0.)
+        # The leveling ring is recessed into the underside, not below the floor.
+        pad.turned(center, ((.006, f - 15*bevel), (.001, f - 15*bevel), (0., f - 14*bevel),
+                            (0., f - 2*bevel), (.001, f - bevel), (.005, f - bevel),
+                            (.006, f - 2*bevel)), segments=80, caps=False)
+        paint.turned(center, ((.006, f - bevel), (.007, f), (foot - .002, f),
+                              (foot, f - 2*bevel)), segments=80)
+        paint.turned(center, ((foot, r + .009), (foot + .001, r + .010),
+                              (s, r + .010)), segments=64, caps=False)
+        collar.turned(center, ((s - .020, r + .010), (s - .020, r + .013),
+                               (s - .019, r + .014), (s - .004, r + .014),
+                               (s - .002, r + .013), (s, r + .010),
+                               (s, r + .001), (s - .001, r)), segments=64, caps=False)
+        steel.turned(center, ((s - .020, r), (h - .010, r)), segments=64, caps=False)
+        paint.turned(center, ((h - .010, r - bevel/2), (h - .0095, r),
+                              (h - .001, r), (h, r - bevel)), segments=64)
+    return tuple(batch.visual() for batch in (paint, steel, collar, pad))
+
+
 def workstation_stand(world, ws: "Workstation", *, name: str, column_radius=.076, foot_radius=.2,
-                      mount_offset=.015, height_range=(.55, 1.3)):
+                      mount_offset=.015, height_range=(.55, 1.3),
+                      style: Literal['plain', 'lift'] = 'plain', sleeve_top: float | None = None):
     """Install one fixed stand. Mount each robot separately at ``mount.pose``
     for ``mount in ws.mounts``, or at ``ws.base.pose`` when there are no mounts.
 
     Defaults replace Marvin's packaged stand, ending 15 mm below the robot
     datum. Bare arms use their own stand kwargs with zero mounting offset.
+
+    Both styles collide as a 25 mm foot disc and a column of radius r =
+    column_radius from the disc to the mount. ``lift`` adds two cylinders:
+    a sleeve (r + 10 mm) from the foot top to ``sleeve_top`` above the
+    floor and a collar (r + 14 mm) covering its uppermost 20 mm. The
+    sleeve ends 80 mm below minimum column height unless set lower to
+    clear a projecting base (101 mm below for the iiwa 14).
+    The 6 mm rubber leveling ring is within the foot; the flush 10 mm
+    powder-coated band and exposed inner tube use the column collider.
+    This is a fixed stand sized at build time, not a moving joint.
     """
     from unienv_sim import Asset
     from unienv_sim.assets.ir import AssetIR, CollisionGeom, Cylinder, Link, PBRMaterial, VisualGeom
@@ -222,6 +269,12 @@ def workstation_stand(world, ws: "Workstation", *, name: str, column_radius=.076
     low, high = height_range
     if height <= foot or not low - 1e-9 <= height <= high + 1e-9:
         raise ValueError('Outside the stand column height range')
+    if style not in ('plain', 'lift'):
+        raise ValueError(f'Unknown stand style {style!r}')
+    if sleeve_top is None:
+        sleeve_top = low - .080
+    if style == 'lift' and not foot + .020 <= sleeve_top <= low - .080:
+        raise ValueError('Stand height range cannot accommodate the sleeve and collar')
     # Keep the single stand's origin and geom names. For a pair, express
     # both columns in the common base frame, including any room offset.
     sites = [('', (0., 0.))]
@@ -232,8 +285,17 @@ def workstation_stand(world, ws: "Workstation", *, name: str, column_radius=.076
     for suffix, xy in sites:
         pieces.append(('foot' + suffix, Cylinder(foot_radius, foot), Pose((*xy, foot / 2))))
         pieces.append(('column' + suffix, Cylinder(column_radius, height - foot), Pose((*xy, (height + foot) / 2))))
-    finish = PBRMaterial(name='stand', base_color=(.24, .25, .27, 1.), metallic=.72, roughness=.44)
-    link = Link('base', visuals=tuple(VisualGeom(k, c, p, finish) for k, c, p in pieces),
+        if style == 'lift':
+            pieces.append(('sleeve' + suffix, Cylinder(column_radius + .010, sleeve_top - foot),
+                           Pose((*xy, (sleeve_top + foot) / 2))))
+            pieces.append(('collar' + suffix, Cylinder(column_radius + .014, .020),
+                           Pose((*xy, sleeve_top - .010))))
+    if style == 'lift':
+        visuals = _lift_visuals(sites, height, foot, foot_radius, column_radius, sleeve_top)
+    else:
+        finish = PBRMaterial(name='stand', base_color=(.24, .25, .27, 1.), metallic=.72, roughness=.44)
+        visuals = tuple(VisualGeom(k, c, p, finish) for k, c, p in pieces)
+    link = Link('base', visuals=visuals,
                 collisions=tuple(CollisionGeom(k, c, p) for k, c, p in pieces))
     pose = Pose((*ws.base.pose.position[:2], ws.floor_z), ws.base.pose.quat)
     world.scene.add_object(ObjectSpec(name, Asset(AssetIR(name, 'base', (link,))), pose=pose, fixed=True),

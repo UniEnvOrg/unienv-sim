@@ -145,14 +145,14 @@ class Mesh:
                     v0 = 0.
                 previous = pts, normals, z, r * cos(angle)
 
-    def turned(self, center, profile, *, rot=None, segments=20):
+    def turned(self, center, profile, *, rot=None, segments=20, caps=True):
         """Revolve a sequence of (axial distance, radius), including shoulders."""
         basis = np.eye(3) if rot is None else rot.T
         angles = np.arange(segments) * (2 * pi / segments)
         radial = np.column_stack((np.cos(angles), np.sin(angles), np.zeros(segments))) @ basis
         for index, (z, radius) in enumerate(profile):
             ring = radial * radius + center + basis[2] * z
-            if index in (0, len(profile) - 1):
+            if caps and index in (0, len(profile) - 1):
                 sign = 1 if index else -1
                 uv = np.column_stack((np.cos(angles), sign * np.sin(angles))) * radius
                 self.patch(ring[::sign], uv[::sign], basis[2] * sign)

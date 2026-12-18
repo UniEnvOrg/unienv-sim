@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **Workstation stands:** `workstation_stand(style="lift")` fits the Gen3, iiwa 14, UR5e and xArm7 stations. In addition to the 25 mm foot disc (including its rubber ring) and column cylinder (including the flush top band), two cylinders cover the sleeve (+10 mm radius, from the foot to 80 mm below minimum height, 101 mm for iiwa 14) and its top 20 mm collar (+14 mm radius). The default `plain` stand is unchanged.
 - **Cloth materials:** `DeformableSpec.visual_material` and metric UVs on `ClothGrid` in MuJoCo GL and split OVRTX, including replay. `unienv_sim_collection.scenes.cloth_visual` loads a fabric package and its tile size.
 - **Contact pairs:** CPU MuJoCo and standalone MJWarp include solved flex contacts and peak union forces, including self contacts. Each flex is a single `(entity, "surface", "surface")` collider.
 - **Wipeable stains:** Add procedural coffee, sauce and water decals to table regions. Record and replay per-lane masks on MuJoCo GL and split OVRTX, or use `Wiper` on MuJoCo/MJWarp for force-gated sweeping. See `docs/concepts/scene-composition.md`.

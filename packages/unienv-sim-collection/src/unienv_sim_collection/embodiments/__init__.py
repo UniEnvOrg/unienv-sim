@@ -656,10 +656,11 @@ def marvin_ccs_696_workstation(*, keep_out=(), surface_kinds=("counter", "desk",
 
 
 # The mounting plane of each bare arm is its base datum (no Marvin plate).
-GEN3_STAND = dict(column_radius=.055, mount_offset=0., height_range=(.65, 1.02))
-IIWA14_STAND = dict(column_radius=.151, mount_offset=0., height_range=(.65, 1.02))
-UR5E_STAND = dict(column_radius=.076, mount_offset=0., height_range=(.65, 1.02))
-XARM7_STAND = dict(column_radius=.095, mount_offset=0., height_range=(.65, 1.02))
+GEN3_STAND = dict(style="lift", column_radius=.055, mount_offset=0., height_range=(.65, 1.02))
+# The iiwa base extends 90 mm below that datum. Leave 11 mm at minimum height.
+IIWA14_STAND = dict(style="lift", column_radius=.151, mount_offset=0., height_range=(.65, 1.02), sleeve_top=.549)
+UR5E_STAND = dict(style="lift", column_radius=.076, mount_offset=0., height_range=(.65, 1.02))
+XARM7_STAND = dict(style="lift", column_radius=.095, mount_offset=0., height_range=(.65, 1.02))
 
 
 def _arm_workstation(setback, *, station, keep_out, work, arms, upper, zmax, table_options,

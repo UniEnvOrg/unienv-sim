@@ -1179,7 +1179,8 @@ def test_bare_arm_station(station_catalog, kind, factory, stand, setback, radius
             workstation_stand(world, ws, name='too_short', height_range=(0.9, 1.3))
         workstation_stand(world, ws, name='pedestal', **stand)
         initialize(world)
-        foot, column = world.asset_ir('pedestal').links[0].collisions
+        foot, column, sleeve, collar = world.asset_ir('pedestal').links[0].collisions
+        assert sleeve.geometry.radius == radius + .010 and collar.geometry.radius == radius + .014
         assert foot.geometry.radius == 0.2 and column.geometry.radius == radius
         assert foot.geometry.length + column.geometry.length == pytest.approx(ws.base.z - ws.floor_z)
 
@@ -1236,7 +1237,8 @@ def test_dual_arm_station(station_catalog, kind, factory, stand, half, setback, 
         assert workstation_stand(world, shifted, name='pedestal', **stand) == 'pedestal'
         initialize(world)
         geoms = {g.name: g for g in world.asset_ir('pedestal').links[0].collisions}
-        assert set(geoms) == {'foot_left', 'foot_right', 'column_left', 'column_right'}
+        parts = ('foot', 'column', 'sleeve', 'collar')
+        assert set(geoms) == {f'{part}_{side}' for part in parts for side in ('left', 'right')}
         for local, mount, moved in zip(spec.mounts, ws.mounts, shifted.mounts, strict=True):
             assert local.name == mount.name == moved.name
             assert local.park_q == mount.park_q == moved.park_q
@@ -1246,8 +1248,8 @@ def test_dual_arm_station(station_catalog, kind, factory, stand, half, setback, 
             for pose in (mount.pose, restored):
                 np.testing.assert_allclose(pose.position, expected.position, atol=1e-12)
                 np.testing.assert_allclose(pose.quat, expected.quat, atol=1e-12)
-            foot, column = (geoms[f'{part}_{local.name}'] for part in ('foot', 'column'))
-            for geom in (foot, column):
+            foot, column, sleeve, collar = (geoms[f'{part}_{local.name}'] for part in parts)
+            for geom in (foot, column, sleeve, collar):
                 np.testing.assert_allclose(geom.origin.position[:2], local.xy, atol=1e-12)
             assert foot.geometry.length + column.geometry.length == pytest.approx(ws.base.z)
 
