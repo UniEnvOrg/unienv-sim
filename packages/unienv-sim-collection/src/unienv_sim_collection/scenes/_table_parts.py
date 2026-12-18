@@ -13,21 +13,21 @@ from ._table_mesh import Mesh
 
 # Tile sizes are read from the corresponding pinned manifests, not from the preset.
 _PINS = {
-    'brushed_stainless': '0d5798a2208f95d2c91d0523d86e87fa0d0d0844fc7e33017edebe1295b1e7c6',
-    'granite': '204662c98e43778c8fdf0394b940069474d141e7185d0f377c9a9114cb3be457',
-    'kitchen_wood': 'ae4569312d606ab3b9c3b16771f05f6887773127ff6ccd7a29c6fe431ea1c49c',
-    'linoleum': '5b2f957cfa29fda1772ff0fb2df56bbd3f098f589220a0ff007bac09ea05dbbf',
+    'brushed_stainless': '7b2d274b72dff094b66f78f4e1bd8da76fe1435a19b0aa879d3dd5f6a66f305b',
+    'granite': '1e18c4034ceb03305ed695a95d5c3b0c49d0131bcbbd9f247c8d246d463dbfb6',
+    'linoleum': 'ee45e5fb4f268d9c7d2ab104854ee05c0fe6b764a994d41e885de8db7ed3b9a4',
     'melamine': '87cf10a2ab6af4e9ba062f49dc6e55114da6361b7b7aba11b0fe1dc5838d0dd5',
-    'oak_wood_planks': 'ad40950c446f6e107a50f4ee5ccfc5d4102e1c0b23bd022e50a0770692bbe19a',
+    'oak_veneer_03': 'bd4c3d81dd41b57900b6e80c1f4ad63ea5c1bf727abc0b262f5191df3692a630',
     'powder_coat': '26654d82df582e10b73292dd174f8e90cd4bfe2f7a4d6752212638485656345a',
     'quartz': '6ce2d07f6b32957c6ee2decd5a3b0fc0fb91151d4194468483f0af68b461c258',
     'rough_linen': '9015c4d54acd81d46b3f95777fd9829c4b400d7c042124b38f37a58a9275df80',
     'walnut_veneer': '628e2f50af1c52f17d93b31db981fea3b222bd8581080e1fdab5a1d83c6b470c',
     'white_laminate': 'bd13b702bcdc5da9debe3382d5bdbaeb0ac83a0bd1ec313a57808ea731737997',
     'white_maple_veneer': 'dcc89bec5a914365a6820d3bd3593bfa9f3770af2ba524c4bf952edcd08f15da',
+    'wood_end_grain': '37e143109e9a81256e89687de48e06d8d1d0161b101dd67e6c4d45b6a06603fb',
 }
-_PRESETS = {'oak': 'oak_wood_planks', 'walnut': 'walnut_veneer', 'maple': 'white_maple_veneer',
-            'butcher_block': 'kitchen_wood', 'laminate': 'white_laminate', 'stainless': 'brushed_stainless'}
+_PRESETS = {'oak': 'oak_veneer_03', 'walnut': 'walnut_veneer', 'maple': 'white_maple_veneer',
+            'laminate': 'white_laminate', 'stainless': 'brushed_stainless'}
 _SIDES = (-1, 1)
 _CHROME = PBRMaterial('hardware', (.61, .63, .65, 1), metallic=.89, roughness=.24, classic=(.68, .72, 0))
 _RUBBER = PBRMaterial('pads', (.028, .025, .024, 1), roughness=.83)
@@ -48,9 +48,47 @@ def _batch(label, finish, phase, tint=None):
     # The classic renderer doesn't sample metal/roughness maps. Keep reflectance
     # off: MuJoCo implements a mirror there rather than a specular lobe.
     gloss = key in ('quartz', 'granite', 'brushed_stainless')
-    material = replace(material, base_color=(*tint, 1) if tint else material.base_color,
-                       classic=(.56, .63, 0.) if gloss else (.16, .29, 0.))
-    return Mesh(label, material, tile, phase, key in ('walnut_veneer', 'kitchen_wood'))
+    if key == 'walnut_veneer' and tint is None:
+        tint = (.78, .625, .54)
+    if key in ('walnut_veneer', 'white_maple_veneer', 'oak_veneer_03'):
+        # A satin finish, retaining the source ORM's local roughness variation.
+        scale = .54 if key == 'white_maple_veneer' else .69
+        material = replace(material, roughness=scale)
+        classic = (.38, .43, 0.)
+    else:
+        classic = (.56, .63, 0.) if gloss else (.16, .29, 0.)
+    material = replace(material, base_color=(*tint, 1) if tint else material.base_color, classic=classic)
+    return Mesh(label, material, tile, phase, key == 'walnut_veneer')
+
+
+def _strips(width, top, end_grain, batches):
+    """Edge-grain block: five timber tones, irregular stave widths and flush glue lines."""
+    def tone(mesh, index, rgb):
+        name = f'{mesh.name}_{index}'
+        tint = tuple(a * b for a, b in zip(mesh.material.base_color, rgb))
+        material = replace(mesh.material, name=name, base_color=(*tint, 1))
+        result = Mesh(name, material, mesh.tile, mesh.offset, mesh.vertical)
+        batches.append(result)
+        return result
+
+    tones = [(top, end_grain)]
+    for i, rgb in enumerate(((.90, .84, .79), (.95, .91, .88), (.84, .76, .68), (.97, .94, .88))):
+        tones.append((tone(top, i, rgb), tone(end_grain, i, rgb)))
+    glue = tone(top, 'glue', (.63, .55, .49))
+    count = round(width / .036)
+    if count > 1000:
+        raise ValueError('Too many countertop strips for the 20k triangle budget')
+    weights = [32 + (i * 7 % 9) for i in range(count)]
+    left = -float('inf')
+    strips = []
+    for i, boundary in enumerate(np.cumsum(weights) / sum(weights)):
+        right = float('inf') if i + 1 == count else width * (boundary - .5) - .000375
+        phase = (i * .381966 + top.offset[0]) % 1
+        strips.append((left, right, *tones[int(phase * len(tones))], phase))
+        if i + 1 < count:
+            left = right + .00075
+            strips.append((right, left, glue, glue, 0.))
+    return strips
 
 
 def _frame(recipe, top):
@@ -224,7 +262,10 @@ def table_link(recipe):
     w, d, h = recipe.size
     t, z, apron = recipe.leg, h - recipe.top, recipe.apron
     x, y = (w - t) * .445, (d - t) * .44
-    top = _batch('top', recipe.top_material or recipe.finish, recipe.uv_offset)
+    species = recipe.finish
+    if species == 'butcher_block':
+        species = 'maple' if recipe.archetype == 'workbench' else 'walnut'
+    top = _batch('top', recipe.top_material or species, recipe.uv_offset)
     frame = _frame(recipe, top)
     edge = top
     if recipe.edge_material is not None:
@@ -237,8 +278,15 @@ def table_link(recipe):
     batches = [top, frame, edge, pads, metal]
     size, center = (w, d, recipe.top), (0, 0, h - recipe.top / 2)
     boxes = [CollisionGeom('top', Box(size), Pose(center))]
+    end_grain, strips = None, ()
+    if species in ('maple', 'oak', 'walnut') and not (recipe.top_material or recipe.edge_material):
+        tint = (.44, .32, .29) if species == 'walnut' else (.96, .96, .97)
+        end_grain = _batch('end_grain', 'wood_end_grain', recipe.uv_offset, tint)
+        batches.append(end_grain)
+        if recipe.finish == 'butcher_block':
+            strips = _strips(min(w, d), top, end_grain, batches)
     top.block(center, size, recipe.edge_radius, edge=edge, rounded=recipe.edge_profile == 'round',
-              staves=recipe.finish == 'butcher_block')
+              end_grain=end_grain, strips=strips)
     _legs(recipe, frame, pads, metal, boxes, x, y, z)
     if apron:
         for sign in _SIDES:

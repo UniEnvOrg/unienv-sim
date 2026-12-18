@@ -163,8 +163,10 @@ class TableRecipe:
             default('top', design.top)
             default('leg', design.leg)
             default('finish', design.finishes[0])
-            default('edge_profile', 'bevel' if design.radius <= .003 else 'round')
-            default('edge_radius', 0. if self.edge_profile == 'square' else min(design.radius, .45 * self.top))
+            wood = self.finish in ('walnut', 'maple', 'oak', 'butcher_block')
+            radius = min(.004, design.radius) if wood else design.radius
+            default('edge_profile', 'round' if wood or radius > .003 else 'bevel')
+            default('edge_radius', 0. if self.edge_profile == 'square' else min(radius, .45 * self.top))
             default('apron', design.apron)
             default('leg_style', design.style)
             default('drawers', 2 if self.archetype == 'kitchen_island' else 0)

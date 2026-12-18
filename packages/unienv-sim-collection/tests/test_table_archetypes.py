@@ -101,3 +101,39 @@ def test_build_all_archetypes(collection_backend):
         state = world.state()
         for i, recipe in enumerate(recipes):
             assert host(state[f'probe_{i}'][f.ROOT_POSE])[0, 2] == pytest.approx(recipe.size[2] + .04, abs=.002)
+
+@pytest.mark.parametrize('kind, wood, size', [
+    ('workbench', 'white_maple_veneer', (1.45, .79, .87)),
+    ('kitchen_island', 'walnut_veneer', (.80, 1.44, .9)),
+])
+def test_edge_grain_block(monkeypatch, kind, wood, size):
+    pytest.importorskip('unienv_sim_assets')
+    seen = []
+
+    def finish(ref, slot):
+        name = ref.split('@')[0].split('/')[-1]
+        seen.append(name)
+        return PBRMaterial(slot), .24 if name == 'wood_end_grain' else 1.
+
+    monkeypatch.setattr('unienv_sim_collection.scenes.shell.surface', finish)
+    recipe = TableRecipe(size, archetype=kind, finish='butcher_block', uv_offset=(.14, .28))
+    link, = _table_spec('table', recipe, Pose()).asset.ir.links
+    assert seen[0] == wood and 'wood_end_grain' in seen
+    assert recipe.edge_profile == 'round' and .002 <= recipe.edge_radius <= .004
+    axis = int(size[1] > size[0])
+    tones = set()
+    for v in link.visuals:
+        m = v.geometry
+        tri = np.asarray(m.vertices)[np.asarray(m.faces)]
+        if v.name.startswith('end_grain'):
+            assert (abs(tri[..., axis]) >= max(size[:2]) / 2 - .025).all()
+        if v.name == 'top_glue':
+            cap = np.isclose(tri[..., 2], size[2]).all(axis=1)
+            seams = np.unique(tri[cap, :, 1 - axis].round(8))
+        elif v.name.startswith('top'):
+            tones.add(v.material.base_color)
+    assert len(tones) == 5
+    spans = np.diff(seams)
+    np.testing.assert_allclose(spans[::2], .00075, atol=1e-7)
+    assert .025 <= min(spans[1::2]) < max(spans[1::2]) <= .045
+    assert sum(len(v.geometry.faces) for v in link.visuals) <= 20_000

@@ -13,9 +13,10 @@ FINISHES = {
     'white_laminate': ('laminate', .48, (234, 230, 219), .39, 153),
     'melamine': ('laminate', .4, (226, 228, 227), .52, 265),
     'powder_coat': ('steel', .32, (231, 233, 237), .41, 340),
-    'brushed_stainless': ('steel', .64, (193, 196, 198), .28, 907),
-    'linoleum': ('rubber', .55, (55, 61, 63), .67, 801),
-    'granite': ('ceramic_tile', .60, (47, 46, 44), .22, 181),
+    'brushed_stainless': ('steel', .22, (191, 194, 196), .265, 907),
+    'linoleum': ('rubber', .55, (42, 42, 42), .57, 801),
+    'granite': ('ceramic_tile', .41, (33, 32, 31), .16, 181),
+    'wood_end_grain': ('hardwood', .24, (215, 183, 142), .43, 815),
     'quartz': ('ceramic_tile', 1.35, (228, 225, 216), .25, 919),
 }
 
@@ -43,21 +44,36 @@ def maps(name, pixels, color, roughness, seed):
     relief = .024 * fine + .012 * flecks
     variation = 1.3 * fine + clouds - 8 * wear
     metal = 0
+    gloss_detail = .018 * fine + .028 * clouds + .09 * wear
     if name == 'brushed_stainless':
-        strokes = noise(12, .28) + .38 * noise(55, .48)
-        variation += 10 * strokes + 3 * clouds
-        metal, relief = .94, .052 * strokes
+        # 0.215 mm per texel. Brushing predominantly affects the specular lobe.
+        strokes = noise(47, .14) + .38 * noise(105, .21)
+        variation = 2.7 * strokes + .7 * fine - 3 * wear
+        metal, relief = .96, .027 * strokes
+        gloss_detail = .062 * strokes + .01 * fine + .055 * wear
     elif name == 'powder_coat':
         relief += .066 * noise(.67)
     elif name == 'granite':
-        grains = noise(2.7) + .72 * flecks + .32 * fine
-        variation += 8 * grains + 62 * (grains > 2.2) + 65 * (fine > 2.32)
+        grains = .86 * flecks + .45 * fine
+        variation = 1.6 * grains + 31 * (grains > 2.48) + 17 * (fine > 2.8)
+        relief *= .21
+        gloss_detail *= .45
+    elif name == 'wood_end_grain':
+        # Radial growth rings with small periodic distortions and medullary rays.
+        dx, dy = np.sin(np.pi * x), np.sin(np.pi * y)
+        radius = np.hypot(dx, dy)
+        phase = 28 * radius + .31 * clouds + .22 * noise(41) + .036 * flecks
+        rings = np.exp(-12 * np.sin(np.pi * phase)**2)
+        rays = np.cos(164 * np.arctan2(dy, dx))**16
+        variation += 7 * fine + 4 * clouds - 28 * rings + 12 * rays
+        relief += .028 * rings
     elif name == 'quartz':
         u = x + y + .049 * noise(29) + .012 * noise(6) + .003 * flecks
         veins = np.sin(2 * np.pi * u)
         variation -= 21 * np.exp(-np.abs(veins) * 17) + 4 * clouds + 24 * (fine > 2.44)
     elif name == 'linoleum':
-        variation += 4 * flecks + 4 * noise(4) + 30 * (fine > 2.04)
+        variation = .72 * fine + .47 * flecks + .5 * clouds - 2 * wear
+        relief *= .45
     elif name == 'melamine':
         variation -= 19 * (fine > 2.16)
 
@@ -66,15 +82,15 @@ def maps(name, pixels, color, roughness, seed):
 
     normal = np.stack((slope(1), -slope(0), np.ones_like(x)), axis=-1)
     normal /= np.linalg.norm(normal, axis=-1, keepdims=True)
-    rough = roughness + .018 * fine + .028 * clouds + .09 * wear - .001 * variation
+    rough = roughness + gloss_detail - .001 * variation
     yield 'color', color + variation[..., None]
     yield 'normal', (normal + 1) * 127.5
     yield 'orm', np.stack((1 - .035 * wear, rough, np.full_like(x, metal)), axis=-1) * 255
 
 
 def main():
-    pixels = 512
     for name, (proxy, tile, color, rough, seed) in FINISHES.items():
+        pixels = 1024 if name == 'brushed_stainless' else 512
         root = Path('library/material') / name
         root.mkdir(exist_ok=True)
         for key, data in maps(name, pixels, color, rough, seed):

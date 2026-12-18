@@ -67,23 +67,25 @@ class Mesh:
                 self.uv.append((tex[0], tex[j], tex[j + 1]))
                 self.normals.append((ns[0], ns[j], ns[j + 1]))
 
-    def _staves(self, points, uv, normal):
-        # Edge-glued strips: vary grain phase, not scale. Keep the silhouette
-        # of the continuous countertop, including the rounded corners.
-        limit = max(uv[:, 1])
-        count = max(2, round(limit * 2 / .044))
-        if count > 1000:
-            raise ValueError('Too many countertop strips for the 20k triangle budget')
-        panel = np.column_stack((uv, points))
-        for i in range(count):
-            start, end = (limit * (2 * j / count - 1) for j in (i, i + 1))
-            part = np.array(_clip(_clip(panel, 1, start, 1), 1, end, -1))
-            # Shift only across the grain so longitudinal seam vertices agree
-            # exactly between neighbours (no T-junctions on the working face).
-            phase = self.tile * np.mod([0, i * .381966], 1.)
-            self.patch(part[:, 2:], part[:, :2] + phase, normal)
+    def _panel(self, points, uv, normals, across, strips, end=False):
+        """Cut a panel (even a bevel) along the same glue joints on every face."""
+        if not strips:
+            self.patch(points, uv, normals)
+            return
+        panel = np.column_stack((across, points, uv, np.broadcast_to(normals, (len(points), 3))))
+        left, right = min(across), max(across)
+        for lo, hi, surface, cut, phase in strips:
+            if lo >= right or hi <= left:
+                continue
+            part = np.array(_clip(_clip(panel, 0, lo, 1), 0, hi, -1))
+            # Vary phase across the grain. Along it, tile seams coincide on
+            # neighbouring strips, avoiding T-junctions on the working face.
+            mesh = cut if end else surface
+            offset = mesh.tile * phase * np.array((1, 0) if end else (0, 1))
+            mesh.patch(part[:, 1:4], part[:, 4:6] + offset, part[:, 6:])
 
-    def block(self, center, size, radius=.0015, *, rot=None, edge=None, rounded=False, staves=False):
+    def block(self, center, size, radius=.0015, *, rot=None, edge=None, rounded=False,
+              end_grain=None, strips=()):
         """Eased prism with concentric sections. Longest axis follows grain."""
         # Work in a cyclic permutation with the thinnest dimension vertical.
         axis = int(np.argmin(size))
@@ -92,6 +94,7 @@ class Mesh:
         a, b, h = np.asarray(size)[order] / 2
         r = min(radius, .92 * h)
         side = edge or self
+        along, across = (basis[0], basis[1]) if a >= b else (basis[1], -basis[0])
         corner = min((4 if rounded else 1.5) * r, .95 * min(a, b))
         count = 5 if rounded else 1
         outline = []
@@ -105,10 +108,7 @@ class Mesh:
             x, y = ox + (corner - r) * nx, oy + (corner - r) * ny
             uv = np.column_stack((x, sign * y)) if a >= b else np.column_stack((y, -sign * x))
             points = np.column_stack((x, y, np.full_like(x, sign * h))) @ basis + center
-            if staves and sign == 1:
-                self._staves(points, uv, basis[2])
-            else:
-                self.patch(points[::sign], uv[::sign], sign * basis[2])
+            self._panel(points[::sign], uv[::sign], sign * basis[2], sign * uv[::sign, 1], strips)
         steps = 4 if rounded else 1
         angles = [i * pi / (2 * steps) for i in range(steps + 1)] if r else [0]
         previous = None
@@ -120,19 +120,30 @@ class Mesh:
                 pts = np.column_stack((x, y, np.full_like(x, z))) @ basis + center
                 normals = np.column_stack((nx * cos(angle), ny * cos(angle), np.full_like(x, sign * sin(angle)))) @ basis
                 if previous is not None:
-                    lower, ln, bottom = previous
-                    u = 0.
+                    lower, ln, bottom, radial = previous
+                    # Accumulate actual arc length, not projected height, over
+                    # the round-over. The physical repeat stays constant.
+                    rise = hypot(z - bottom, r * cos(angle) - radial)
+                    v1 = v0 + rise
                     for j in range(len(pts)):
                         i = j - 1
-                        end = u + np.linalg.norm(pts[i] - pts[j])
+                        tangent = pts[j] - pts[i]
                         quad = np.array((lower[i], lower[j], pts[j], pts[i]))
-                        if rounded and i // (count + 1) == j // (count + 1):
+                        if rounded:
                             ns = (ln[i], ln[j], normals[j], normals[i])
                         else:
                             ns = np.cross(quad[1] - quad[0], quad[3] - quad[0])
-                        side.patch(quad, ((u, bottom), (end, bottom), (end, z), (u, z)), ns)
-                        u = end
-                previous = pts, normals, z
+                        cut = abs(tangent @ across) > abs(tangent @ along)
+                        direction = across if cut else along
+                        handed = 1 if tangent @ direction > 0 else -1
+                        us = (quad - center) @ direction
+                        uv = np.column_stack((us, np.array((v0, v0, v1, v1)) * handed))
+                        surface = end_grain if cut and end_grain is not None else side
+                        surface._panel(quad, uv, ns, (quad - center) @ across, strips, cut)
+                    v0 = v1
+                else:
+                    v0 = 0.
+                previous = pts, normals, z, r * cos(angle)
 
     def turned(self, center, profile, *, rot=None, segments=20):
         """Revolve a sequence of (axial distance, radius), including shoulders."""

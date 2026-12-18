@@ -1,0 +1,41 @@
+id = "material/oak_veneer_03"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "oak_veneer_03_diff_1k.jpg"
+
+[[external]]
+name = "poly-haven-base_color"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_veneer_03/oak_veneer_03_diff_1k.jpg"
+path = "oak_veneer_03_diff_1k.jpg"
+sha256 = "5107c0400b3ceb551b2d9d3200460efc0509b543dca04be891a49869795d6ed7"
+
+[[external]]
+name = "poly-haven-normal"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_veneer_03/oak_veneer_03_nor_gl_1k.jpg"
+path = "oak_veneer_03_nor_gl_1k.jpg"
+sha256 = "f933166a6a3d3dff1dc671b4b93a3a19598c798b621f65bfe5d9bb37ab437ee4"
+
+[[external]]
+name = "poly-haven-orm"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/oak_veneer_03/oak_veneer_03_arm_1k.jpg"
+path = "oak_veneer_03_arm_1k.jpg"
+sha256 = "342c33d1841b486d553ad49ce49ee0da62184b28209096e76179f79c321e7a87"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Oak Veneer 03 by Jenelle van Heerden, Poly Haven (CC0 1.0). Unchanged 1K diffuse, OpenGL normal and packed ambient occlusion / roughness / metallic JPEG maps. Tile width from Poly Haven dimensions."
+source = "https://polyhaven.com/a/oak_veneer_03"
+
+[metadata]
+name = "Oak Veneer 03"
+physical_class = "hardwood"
+tile_size_m = 1.0
+
+[metadata.maps]
+base_color = "oak_veneer_03_diff_1k.jpg"
+normal = "oak_veneer_03_nor_gl_1k.jpg"
+orm = "oak_veneer_03_arm_1k.jpg"

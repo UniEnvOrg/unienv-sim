@@ -17,12 +17,12 @@ kind = "material"
 text = "Procedural granite by UniEnv. Original diffuse, OpenGL normal and ORM maps dedicated to the public domain under CC0 1.0. Physical class is an approximation."
 author = "UniEnv"
 generator = "scripts/generate_table_finishes.py"
-parameters = {finish = "granite", seed = 181, pixels = 512, color = [47, 46, 44], roughness = 0.22}
+parameters = {finish = "granite", seed = 181, pixels = 512, color = [33, 32, 31], roughness = 0.16}
 
 [metadata]
 name = "Granite"
 physical_class = "ceramic_tile"
-tile_size_m = 0.6
+tile_size_m = 0.41
 
 [metadata.maps]
 base_color = "color.jpg"

@@ -146,13 +146,19 @@ and the inline mesh is limited to 20,000 triangles. No mesh cache is needed.
 MuJoCo GL shows diffuse textures and classic highlights; OVRTX additionally
 uses the PBR normal and roughness/metallic maps.
 
-The CC0 Poly Haven sets are `oak_wood_planks`, `walnut_veneer`,
-`white_maple_veneer`, `kitchen_wood` (butcher block, resampled as staves by
-UV offsets) and `rough_linen`. Their package recipes carry the authors, URLs
-and map hashes. `white_laminate`, `melamine`, `powder_coat`, `linoleum`,
-`brushed_stainless`, `quartz` and `granite` are original CC0 UniEnv materials.
-`scripts/generate_table_finishes.py` regenerates their 512² diffuse, OpenGL
-normal and packed ORM maps from the parameters recorded in each recipe.
+The CC0 Poly Haven sets are `oak_veneer_03`, `walnut_veneer`,
+`white_maple_veneer` and `rough_linen`. Their package recipes carry the
+authors, URLs and map hashes. The wooden tops default to 2–4 mm round-overs,
+with a separate end-grain projection. `butcher_block` cuts maple (workbench)
+or walnut (other tables) into staves roughly 36 mm wide, varying the grain
+phase and stain and inserting thin flush glue lines. Explicit top or edge
+materials replace the automatic wood treatment.
+
+`white_laminate`, `melamine`, `powder_coat`, `linoleum`, `brushed_stainless`,
+`quartz`, `granite` and `wood_end_grain` are original CC0 UniEnv materials.
+`scripts/generate_table_finishes.py` regenerates their diffuse, OpenGL normal
+and packed ORM maps from the parameters recorded in each recipe (512², or
+1024² for brushed steel at 0.215 mm per texel).
 No product photographs or logos are included.
 
 ### Fixed table choices at reset
