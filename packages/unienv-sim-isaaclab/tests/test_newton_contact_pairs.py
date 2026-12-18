@@ -62,6 +62,31 @@ def test_snapshot_and_transient(isaac_backend, isaac_world):
     assert host(brief.union_steps).tolist() == [2, 2]
 
 
+def test_compaction_preserves_native_order(isaac_backend):
+    import warp as wp
+    from unienv_sim_isaaclab._pair_kernel import compact_solved
+
+    # Mixed rows across thread blocks, including a heavily populated row,
+    # non-solved candidates and trailing storage from the previous solve.
+    n, capacity, active = 5, 512, 455
+    rows = np.arange(capacity, dtype=np.int32) % n
+    rows[::4] = 0
+    solved = np.arange(capacity) % 3 != 0
+    address = np.where(solved, 0, -1).astype(np.int32)[:, None]
+    inputs = [wp.array(x, device='cuda') for x in (np.array([active], np.int32), rows, address)]
+    links = wp.zeros(n + capacity, dtype=int, device='cuda')
+    for _ in range(3):
+        links.zero_()
+        wp.launch(compact_solved, dim=capacity, inputs=[*inputs, links], device='cuda')
+        host_links = links.numpy()
+        for row in range(n):
+            slot = row
+            for i in np.flatnonzero((rows[:active] == row) & solved[:active]):
+                assert host_links[slot] == capacity - i
+                slot = n + i
+            assert host_links[slot] == 0
+
+
 def test_overflow(isaac_backend, isaac_world):
     w = _build(isaac_world, isaac_backend, 6, capacity=4)
     w.step()

@@ -4,7 +4,7 @@ import warp as wp
 from unienv_sim.world.contact_pairs import ContactPairs, ContactPairsReading, PairReader
 
 from ._identity import geom_identity, mjwarp_solver
-from ._pair_kernel import Table, reduce_pairs
+from ._pair_kernel import Table, compact_solved, reduce_pairs
 
 
 def _table(n, capacity, width, device):
@@ -82,6 +82,7 @@ class NewtonPairs(PairReader):
         capacity = self.solver.mjw_data.naconmax
         self.ids = wp.from_torch(torch.arange(capacity, dtype=torch.int32, device=self.device))
         self.force = wp.empty(capacity, dtype=wp.spatial_vector, device=self.device)
+        self.links = wp.zeros(self.n + capacity, dtype=int, device=self.device)
         self.steps = wp.zeros(self.n, dtype=int, device=self.device)
         self.snapshot = _table(self.n, self.spec.capacity, self.width, self.device)
         self.history = _table(self.n, self.spec.capacity, self.width, self.device) if self.spec.union else self.snapshot
@@ -105,10 +106,12 @@ class NewtonPairs(PairReader):
         d = self.solver.mjw_data
         c = d.contact
         self.contact_force(self.solver.mjw_model, d, self.ids, False, self.force)
+        wp.launch(compact_solved, dim=d.naconmax, device=self.device,
+                  inputs=[d.nacon, c.worldid, c.efc_address, self.links])
         # Each contact belongs to just one row. Separate blocks avoid serializing
         # every row's ordered insertions in the same divergent warp at small N.
         wp.launch(reduce_pairs, dim=self.n, block_dim=1, device=self.device,
-                  inputs=[d.nacon, d.overflow, c.worldid, c.geom, c.dist, c.frame, c.efc_address, self.force,
+                  inputs=[d.nacon, d.overflow, self.links, c.geom, c.dist, c.frame, self.force,
                           self.indices, self.width, self.snapshot, self.history, self.spec.union, self.steps,
                           self.device_valid])
 

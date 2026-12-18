@@ -75,20 +75,42 @@ def _add(t: Table, row: int, key: int, dist: float, normal: wp.vec3, force: floa
 
 
 @wp.kernel
-def reduce_pairs(nacon: wp.array[int], overflow: wp.array[int], worldid: wp.array[int], geom: wp.array[wp.vec2i],
-                 dist: wp.array[float], frame: wp.array[wp.mat33], address: wp.array2d[int],
+def compact_solved(nacon: wp.array[int], worldid: wp.array[int], address: wp.array2d[int], links: wp.array[int]):
+    # One head per row followed by one successor per native candidate. Rank
+    # capacity-i puts the earliest contact first, with zero as the null link.
+    # Each atomic keeps the earlier of two contacts in this slot and inserts
+    # the other after it. Thus even racing threads preserve native sum order
+    # and deepest-point ties. No allocation, host count or per-row upper bound.
+    i = wp.tid()
+    if i >= nacon[0] or address[i, 0] < 0:
+        return
+    slot = worldid[i]
+    rank = worldid.shape[0] - i
+    while rank > 0:
+        old = wp.atomic_max(links, slot, rank)
+        slot = links.shape[0] - wp.max(old, rank)
+        rank = wp.min(old, rank)
+
+
+@wp.kernel
+def reduce_pairs(nacon: wp.array[int], overflow: wp.array[int], links: wp.array[int], geom: wp.array[wp.vec2i],
+                 dist: wp.array[float], frame: wp.array[wp.mat33],
                  force: wp.array[wp.spatial_vector], indices: wp.array[int], width: int,
                  snapshot: Table, history: Table, accumulate: bool, steps: wp.array[int], valid: wp.array[wp.bool]):
     row = wp.tid()
     valid[row] = True
-    n = wp.min(nacon[0], geom.shape[0])
     native = int(overflow[row] != 0 or nacon[0] > geom.shape[0])
     snapshot.size[row] = 0
     snapshot.skipped[row] = 0
     snapshot.native[row] = native
-    for i in range(n):
-        if worldid[i] != row or address[i, 0] < 0:
-            continue
+    # Consume and clear only this row's solved list, ready for graph replay.
+    rank = links[row]
+    links[row] = 0
+    while rank > 0:
+        i = geom.shape[0] - rank
+        slot = links.shape[0] - rank
+        rank = links[slot]
+        links[slot] = 0
         g = geom[i]
         if g[0] < 0 or g[1] < 0:
             snapshot.skipped[row] += 1
