@@ -58,6 +58,12 @@ ARMS: Mapping[str, ArmControl] = {
     # Panda's published arm controller uses this reference speed. The packaged
     # asset supplies joint limits, force limits and the home keyframe.
     "panda": ArmControl(tuple(f"joint{i}" for i in range(1, 8)), reference_speed=.4),
+    # Like FR3 and Panda, .4 rad/s is a control reference speed, not a vendor rating.
+    "universal_robots_ur5e": ArmControl(("shoulder_pan_joint", "shoulder_lift_joint", "elbow_joint",
+                                        "wrist_1_joint", "wrist_2_joint", "wrist_3_joint"), reference_speed=.4),
+    "ufactory_xarm7": ArmControl(tuple(f"joint{i}" for i in range(1, 8)), reference_speed=.4),
+    "kinova_gen3_7dof": ArmControl(tuple(f"joint_{i}" for i in range(1, 8)), reference_speed=.4),
+    "kuka_iiwa_14": ArmControl(tuple(f"joint{i}" for i in range(1, 8)), reference_speed=.4),
     # The short IDs are still used by immutable published recipes created before the rename.
     **{f"{prefix}_{side}": ArmControl(tuple(f"Joint{i}_{side[0].upper()}" for i in range(1, 8)), reference_speed=.2)
        for prefix in ("marvin_ccs_696", "marvin") for side in ("left", "right")},

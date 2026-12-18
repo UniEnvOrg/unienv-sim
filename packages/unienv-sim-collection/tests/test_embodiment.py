@@ -71,7 +71,15 @@ def test_assembly_gripper_targets_use_author_prefix(tmp_path):
     assert grip.offset[0] + grip.scale[0] * grip.close == pytest.approx(.05)
 
 
-def test_panda_franka_hand_profile(tmp_path):
+@pytest.mark.parametrize("name, joints", [
+    ("panda", tuple(f"joint{i}" for i in range(1, 8))),
+    ("universal_robots_ur5e", ("shoulder_pan_joint", "shoulder_lift_joint", "elbow_joint",
+                               "wrist_1_joint", "wrist_2_joint", "wrist_3_joint")),
+    ("ufactory_xarm7", tuple(f"joint{i}" for i in range(1, 8))),
+    ("kinova_gen3_7dof", tuple(f"joint_{i}" for i in range(1, 8))),
+    ("kuka_iiwa_14", tuple(f"joint{i}" for i in range(1, 8))),
+])
+def test_bare_and_franka_hand_profiles(tmp_path, name, joints):
     def part(name, role, model, frames):
         path = tmp_path / name
         path.mkdir()
@@ -82,21 +90,26 @@ def test_panda_franka_hand_profile(tmp_path):
         }))
         return Asset.load(path)
 
-    joints = tuple(f"joint{i}" for i in range(1, 8))
+    n = len(joints)
+    home = " ".join(str(i / 10) for i in range(n))
     chain = ''.join(f'<body name="link{i}"><joint name="{j}" range="-2 2"/>'
                     '<geom size=".01" mass="1"/>' for i, j in enumerate(joints, 1))
     drives = ''.join(f'<position name="{j}_drive" joint="{j}" forcerange="-12 12"/>' for j in joints)
-    arm = part("panda", "arm", '<mujoco><compiler angle="radian"/><worldbody><body name="link0">'
-               f'{chain}{"</body>" * 8}</worldbody><actuator>{drives}</actuator>'
-               '<keyframe><key name="home" qpos="0 0 0 -1.5 0 1.5 -.7"/></keyframe></mujoco>',
-               {"flange": {"link": "link7"}})
+    arm = part(name, "arm", '<mujoco><compiler angle="radian"/><worldbody><body name="link0">'
+               f'{chain}{"</body>" * (n + 1)}</worldbody><actuator>{drives}</actuator>'
+               f'<keyframe><key name="home" qpos="{home}"/></keyframe></mujoco>',
+               {"flange": {"link": f"link{n}"}})
+    bare = Asset.compose(Composition("body", {"body": arm}, (), interface=arm.interface), name=name)
+    profile = Embodiment.from_assembled(bare)
+    assert profile.arms == {"arm": ArmControl(joints, reference_speed=.4)}
+    assert profile.frames == {"arm": "flange"}
+    assert not profile.eefs
+
     grip_body = ''.join(f'<body name="{side}_finger"><joint name="finger_joint{i}" type="slide" range="0 .04"/>'
                         '<geom size=".01" mass="1"/></body>' for i, side in enumerate(("left", "right"), 1))
     hand = part("franka_hand", "eef", f'<mujoco><worldbody><body name="hand">{grip_body}</body></worldbody></mujoco>',
                 {"mount": {"link": "hand"}, "tcp": {"link": "hand"}})
-    asset = Asset.compose(Composition("body", {"body": arm, "eef": hand},
-                                     (Mount("eef", "body", "flange", prefix="g_"),)), name="panda__franka_hand")
-    emb = Embodiment.from_assembled(asset)
+    emb = assemble(arm, hand)
     assert emb.arms["arm"] == ArmControl(joints, reference_speed=.4)
     assert emb.flanges == {"arm": "flange"}
     grip = emb.eefs["arm"].gripper
@@ -105,8 +118,8 @@ def test_panda_franka_hand_profile(tmp_path):
     assert [m * grip.open + b for m, b in zip(grip.scale, grip.offset)] == pytest.approx([.04, .04])
     assert [m * grip.close + b for m, b in zip(grip.scale, grip.offset)] == pytest.approx([0., 0.])
     assert all(emb.robot_spec().initial_joint_positions[j] == arm.ir.keyframes["home"][j] for j in joints)
-    assert [(j.limits.lower, j.limits.upper) for j in emb.asset.ir.movable_joints[:7]] == [(-2., 2.)] * 7
-    assert [a.effort_limit for a in emb.asset.ir.actuators[:7]] == [12.] * 7
+    assert [(j.limits.lower, j.limits.upper) for j in emb.asset.ir.movable_joints[:n]] == [(-2., 2.)] * n
+    assert [a.effort_limit for a in emb.asset.ir.actuators[:n]] == [12.] * n
 
 
 @pytest.mark.b7
