@@ -669,7 +669,12 @@ class IsaacWorld(SimWorld, Renderer):
 
                 self._pair_reader = NewtonPairs(self)
         try:
-            self._sim.reset()
+            if self.uses_newton and "physics" in self.roles:
+                from ._newton_immovable import reset_with_filters
+
+                reset_with_filters(self)
+            else:
+                self._sim.reset()
         except RuntimeError as exc:
             if self._cameras and "optix" in self._cameras.passes and "optix" in str(exc).lower():
                 raise optix_unavailable(exc) from exc

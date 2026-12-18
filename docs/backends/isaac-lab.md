@@ -118,6 +118,23 @@ settled within 0.1 mm of its original height. Increasing the budget alone
 is not a cure for single-point contact drift: multiple-contact convex collision
 also helps stabilize planar supports.
 
+### Collisions between fixed bodies
+
+On `isaaclab-newton`, fixed props can be kinematic free bodies instead of
+world welds. A bolted bracket overlapping the fixed base of a robot would
+then generate contacts. Before model finalization the adapter excludes
+collisions between distinct immovable weld groups in each world. These
+include static geometry, world-welded bases, locked kinematic bodies and
+links connected to them by fixed joints. A moving arm can still touch a
+fixed bracket, and a dynamic object can still rest on a fixed table.
+
+The filters are on the Newton model, not on the contact readback. They
+apply to both collision pipelines and the sidecar. In `build_report()`
+under `native_options.physics.effective`, `newton_immovable_pair_count`
+counts filtered body pairs and `newton_immovable_shape_pair_count` counts
+the corresponding shape pairs, both per template, not multiplied by the
+number of clones. Pairs already welded together are not counted.
+
 ### Convex support and collider parameters
 
 Single-hull objects can sink about **9 mm** on flat supports without
