@@ -112,7 +112,20 @@ class RecordingState:
         if "native" in snapshot:
             self.write_native_state(snapshot["native"], mask=mask)
         else:
-            self.write_state(snapshot["physics"], mask=mask)
+            physics = snapshot["physics"]
+            if self.capabilities.coupling_active:
+                # Older recordings and fixed-coupling sources imply all True.
+                # Only a packet restore supplies defaults; write_state is a patch.
+                from ..state import fields as f
+
+                physics = dict(physics)
+                space = self.state_space
+                for entity, values in physics.items():
+                    if f.COUPLING_ACTIVE not in values and f.COUPLING_ACTIVE in space[entity].keys():
+                        count = space[entity][f.COUPLING_ACTIVE].shape[1]
+                        flags = np.ones((len(self._row_ids(mask)), count), dtype=bool)
+                        physics[entity] = {**values, f.COUPLING_ACTIVE: flags}
+            self.write_state(physics, mask=mask)
         if "render" in snapshot:
             if self.render_pipeline is None:
                 _stains.restore_masks(self, updates, self.env_ids(mask))

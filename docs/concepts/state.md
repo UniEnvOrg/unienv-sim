@@ -58,6 +58,13 @@ re-engages the selected lanes. These controls are local-only and limited to
 IR joint equalities, not welds or arbitrary native constraints. Other physics
 backends raise `UnsupportedError` rather than silently ignoring the switch.
 
+When transferring canonical state into a backend without this field,
+`check_compatible` allows the missing key. The target writer drops all-True
+flags but raises `UnsupportedError` before applying a packet with any False
+flag. `StateReplay` and `write_record_state` interpret a missing field in
+older recordings as all True. In contrast, `write_state` is a partial write:
+omitting the field leaves the current coupling state untouched.
+
 ## Generalized coordinates
 
 Joints follow MuJoCo's generalized coordinates. Each joint takes a fixed number of position and velocity coordinates:

@@ -26,7 +26,19 @@ def test_tendon_and_coupling(create_world, physics):
     np.testing.assert_allclose(q[:, 0], [.03, .06], atol=.008)
     np.testing.assert_allclose(q[:, 1], q[:, 0], atol=.004)
     if physics.capabilities.coupling_active:
-        # Exercise a supplied, named MJCF equality as well as generated IR.
+        # Simulate a gripper packet from before coupling_active was recorded.
+        legacy = world.record_state(level="L0")
+        del legacy["physics"]["fingers"]["coupling_active"]
+        world.write_state(legacy["physics"])
+        np.testing.assert_array_equal(host(world.coupling_active("fingers", "follower")), [True, True])
+        world.set_coupling_active("fingers", "follower", [False, False])
+        world.write_state(legacy["physics"])  # patch, not a restore
+        np.testing.assert_array_equal(host(world.coupling_active("fingers", "follower")), [False, False])
+        world.write_record_state(legacy)
+        np.testing.assert_array_equal(host(world.coupling_active("fingers", "follower")), [True, True])
+        assert "coupling_active" not in legacy["physics"]["fingers"]
+
+        # Exercise the equality on the gripper as well as generated IR.
         world.reset()
         world.set_coupling_active("fingers", "follower", [False], mask=[True, False])
         world.set_actuator_targets("fingers", "position", [[.04], [.04]])

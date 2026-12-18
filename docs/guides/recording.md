@@ -26,6 +26,14 @@ A reload that changes the step schema closes this dataset and starts a new one. 
 not the physical time-major layout. `record.episodes` lists `EpisodeRef(dataset, id)` values,
 **not paths**. An ID is local to a dataset and is not the environment index.
 
+CPU MuJoCo and standalone MJWarp store `coupling_active` for **every** entity
+with IR joint couplings, including existing mimic grippers. This adds a bool
+vector of length `len(ir.couplings)` to each lane's canonical initial and
+per-step state. Older recordings still play individually. A recorder starts
+a new dataset rather than resuming one from a previous run. Keep old and new
+schemas separate when batching episodes in `EpisodeRenderer` or exporting a
+common full-state feature layout: these operations require matching keys.
+
 The recorder samples its lane mask at episode boundaries. Changing `record.mask` does not cut
 an active episode or start recording a lane halfway through an episode. Masked resets close
 only affected rows. In automatic mode an episode ends on reset, reload, termination,

@@ -10,6 +10,7 @@ from unienv_interface.space import DictSpace
 
 from .fields import (
     CONTROLLER,
+    COUPLING_ACTIVE,
     L0_FIELDS,
     L1_FIELDS,
     NATIVE,
@@ -41,7 +42,8 @@ def check_compatible(source: DictSpace, target: DictSpace) -> CompatibilityRepor
     The rule: ignoring ``_native`` and optional fields, every key the source carries must exist in
     the target with the same shape, dtype and semantic metadata (names, units,
     frame, rotation, link and slot-choice labels, deformable rest geometry). Descriptive provenance may
-    differ. Mismatches are reported key by key, never guessed.
+    differ. If only the source carries coupling flags, the target can accept
+    all-engaged packets; the writer checks the values at transfer time.
     """
     mismatches = []
     semantics = ("names", "units", "frame", "rotation", "body_names", "choices", "joint_names",
@@ -55,6 +57,9 @@ def check_compatible(source: DictSpace, target: DictSpace) -> CompatibilityRepor
                 mismatches.append(Mismatch(".".join(path), "metadata", f"{name}: {a!r} != {b!r}"))
         if isinstance(src, DictSpace) and isinstance(dst, DictSpace):
             for key in src.keys():
+                if len(path) == 1 and key == COUPLING_ACTIVE and key not in dst.keys():
+                    # A fixed-coupling backend represents the default all-True state implicitly.
+                    continue
                 if len(path) == 1 and key == CONTROLLER and key in dst.keys():
                     # A backend can omit warm starts; when both sides have the same named
                     # controller, do not let its coordinates be silently reinterpreted.

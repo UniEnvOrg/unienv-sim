@@ -469,6 +469,51 @@ def test_l1_state_replay_on_different_backend(demo):
         target.close()
 
 
+@pytest.mark.parametrize("source", ["mujoco", "reference"])
+def test_coupling_transfer_and_legacy_recording(tmp_path, source):
+    """The fixed-coupling reference backend records the legacy gripper schema."""
+    pytest.importorskip("h5py")
+    pytest.importorskip("mujoco")
+    from contextlib import closing
+    from unienv_sim.conformance.scenes import asset, initialize
+    from unienv_sim.state import check_compatible, select
+
+    fixed = source == "reference"
+    hand = Asset(replace(asset("finger.xml").ir, tendons=()))  # reference has no tendon support
+    scene = SceneSpec(.02, objects=[ObjectSpec("hand", hand, fixed=True)], cameras=[
+        CameraSpec("cam", (32, 24), Intrinsics(15, 15, 16, 12), outputs={})])
+    w = make_world(scene, physics=source, render=False)
+    recorder = RecordingNode(w, directory=tmp_path, level="L0", include_render=False)
+    other = make_world(scene, physics="mujoco" if fixed else "reference", render=False)
+    with closing(initialize(other)):
+        with closing(make_env(w, [recorder])) as env:
+            env.reset()
+            assert check_compatible(w.state_space, other.state_space).ok
+            w.set_actuator_targets("hand", "position", [[.03]])
+            env.step(None)
+            engaged = select(w.state(), "L0")
+            other.write_state(engaged)
+            np.testing.assert_allclose(other.state()["hand"]["joint_pos"], engaged["hand"]["joint_pos"])
+            if not fixed:
+                w.set_coupling_active("hand", "follower", [False])
+                env.step(None)
+                with pytest.raises(UnsupportedError, match="disabled joint coupling"):
+                    other.write_state(select(w.state(), "L0"))
+                np.testing.assert_allclose(other.state()["hand"]["joint_pos"], engaged["hand"]["joint_pos"])
+        with Episode(recorder.episodes[0]) as ep, StateReplay(other, ep) as replay:
+            assert ("coupling_active" in ep.state_space["hand"].keys()) == (not fixed)
+            if fixed:
+                other.set_coupling_active("hand", "follower", [False])
+            replay.seek(0)
+            if fixed:
+                assert other.coupling_active("hand", "follower").all()
+                with EpisodeRenderer(ep, "reference-camera", outputs={"cam": {"rgb": None}}) as renderer:
+                    assert renderer.seek(0)["cam"]["rgb"].shape == (1, 24, 32, 3)
+            else:
+                with pytest.raises(UnsupportedError, match="disabled joint coupling"):
+                    replay.seek(1)
+
+
 def test_invalid_render_packet_does_not_write_physics(demo):
     env, _ = task_env(demo.scene())
     try:

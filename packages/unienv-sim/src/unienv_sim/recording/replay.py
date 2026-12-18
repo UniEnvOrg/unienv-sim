@@ -40,7 +40,10 @@ def _writeable(fields, space):
         if entity not in space.keys():
             continue
         target = space[entity]
-        data[entity] = {k: v for k, v in values.items() if k in target.keys() and k not in {f.BODY_POSE, f.BODY_TWIST}}
+        # Even without a target leaf the writer must see deactivated equalities
+        # so that it can refuse the frame rather than silently re-engage them.
+        data[entity] = {k: v for k, v in values.items() if k == f.COUPLING_ACTIVE or
+                        (k in target.keys() and k not in {f.BODY_POSE, f.BODY_TWIST})}
         if f.CONTROLLER in data[entity]:
             controller = {k: v for k, v in values[f.CONTROLLER].items() if k in target[f.CONTROLLER].keys()}
             data[entity][f.CONTROLLER] = controller

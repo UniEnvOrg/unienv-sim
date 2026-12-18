@@ -648,8 +648,34 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         Call ``commit()`` only after successfully writing the native fields. These three helpers
         let backends expose generic controller replay state without allocating controller buffers.
         """
+        if not self.capabilities.coupling_active:
+            fields = self._implicit_couplings(fields, mask, rows)
         native, updates = self._controller_state.stage(fields, mask, rows=rows)
         return native, lambda: self._controller_state.commit(updates)
+
+    def _implicit_couplings(self, fields, mask, rows):
+        """A backend without switches can only represent all-engaged packets."""
+        from ..state.arrays import to_numpy
+
+        result = fields
+        for entity, values in fields.items():
+            if entity == f.NATIVE or f.COUPLING_ACTIVE not in values:
+                continue
+            flags = to_numpy(values[f.COUPLING_ACTIVE])
+            if rows is None:
+                rows = self._row_ids(mask)
+            if flags.dtype != np.bool_ or flags.ndim != 2 or len(flags) != len(rows):
+                raise ValueError(f"Expected a packed boolean matrix for {entity}.{f.COUPLING_ACTIVE}")
+            if not flags.all():
+                raise unsupported(WORLD_RULES, "world.coupling_active", f"{entity}/{f.COUPLING_ACTIVE}",
+                                  f"{self.backend_name}: cannot restore a disabled joint coupling on {entity!r}",
+                                  consumer=self.backend_name, role="physics")
+            if result is fields:
+                result = dict(fields)
+            result[entity] = {k: v for k, v in values.items() if k != f.COUPLING_ACTIVE}
+            if not result[entity]:
+                del result[entity]
+        return result
 
     def _require_native_state(self, detail=None, *, implemented=True):
         from ..errors import unsupported
