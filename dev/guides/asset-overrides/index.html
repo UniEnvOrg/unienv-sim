@@ -1291,6 +1291,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#freeze-passive-joints-at-build-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Freeze passive joints at build time
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#distributions-in-overrides" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10239,6 +10250,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#freeze-passive-joints-at-build-time" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Freeze passive joints at build time
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#distributions-in-overrides" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10304,7 +10326,7 @@
 <tr>
 <td><code>joints={name: JointOverride(...)}</code></td>
 <td>joint name</td>
-<td><code>limits</code>, <code>damping</code>, <code>friction</code>, <code>armature</code>, <code>default_position</code></td>
+<td><code>limits</code>, <code>damping</code>, <code>friction</code>, <code>armature</code>, <code>default_position</code>, <code>fixed</code></td>
 </tr>
 <tr>
 <td><code>actuators={joint: ActuatorOverride(...)}</code></td>
@@ -10408,6 +10430,36 @@ under <code>PhysxJointAxisAPI:linear</code> or <code>PhysxJointAxisAPI:angular</
 stage mass and length units to SI. Different static and dynamic efforts and
 the older dimensionless <code>physxJoint:jointFriction</code> cannot be mapped to that
 one IR value; the importer records a loss instead of guessing.</p>
+<h2 id="freeze-passive-joints-at-build-time">Freeze passive joints at build time<a class="headerlink" href="#freeze-passive-joints-at-build-time" title="Permanent link">&para;</a></h2>
+<p>Use <code>JointOverride(fixed=True)</code> to remove a passive hinge or slide from the model, not just
+limit its travel. Supply a constant <code>default_position</code> in radians or metres to choose the
+pose. Otherwise the asset's default keyframe (<code>home</code> if none is named) or joint reference
+position is used. The weld preserves the joint origin, pivot and link geometry. Joint limits,
+springs, damping, friction and armature no longer apply.</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">RobotSpec</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.assets</span><span class="w"> </span><span class="kn">import</span> <span class="n">AssetOverrides</span><span class="p">,</span> <span class="n">JointOverride</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">fixture</span> <span class="o">=</span> <span class="n">RobotSpec</span><span class="p">(</span><span class="s2">"cabinet"</span><span class="p">,</span> <span class="n">cabinet_asset</span><span class="p">,</span> <span class="n">fixed_base</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">overrides</span><span class="o">=</span><span class="n">AssetOverrides</span><span class="p">(</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="n">joints</span><span class="o">=</span><span class="p">{</span><span class="s2">"door"</span><span class="p">:</span> <span class="n">JointOverride</span><span class="p">(</span><span class="n">fixed</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">default_position</span><span class="o">=</span><span class="mf">0.4</span><span class="p">)},</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="p">))</span>
+</code></pre></div>
+<p>The same patch works on <code>ObjectSpec.overrides</code>. <strong>Rebuild the world to change a weld.</strong>
+Remove those joints from <code>initial_joint_positions</code>, state writes and observation selectors:
+<code>joint_pos</code> and <code>joint_vel</code> shrink in canonical order and disappear entirely when empty.
+<code>root_pose</code> and link poses remain available. <code>world.asset_ir(name).frozen_joints</code> records
+names and coordinates; the patched asset's diagnostics also list them.</p>
+<p>Only revolute, continuous and prismatic joints are supported. Actuated joints, fixed tendon
+terms, constant equalities and joints on a loop closure are refused. Freeze both ends of a
+mimic/coupling together or neither. A fully frozen fixed-base <code>RobotSpec</code> is supported on
+MuJoCo, MJWarp, Isaac Lab Newton and Kit. On OvPhysX, keep at least one joint live; the
+Lab 3.0 empty joint buffer cannot be pinned.</p>
+<p>For a room, <code>build_room</code> consumes the layout's initial positions for the selected fixtures.
+Use a collection of fixture names, or <code>"all"</code> minus <code>keep_live</code>. Unknown names raise an error.
+The room keeps its entity names and link-mounted receptacles.</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim_collection.scenes</span><span class="w"> </span><span class="kn">import</span> <span class="n">build_room</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">room</span> <span class="o">=</span> <span class="n">build_room</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="n">layout_ref</span><span class="p">,</span> <span class="n">freeze_fixtures</span><span class="o">=</span><span class="s2">"all"</span><span class="p">,</span> <span class="n">keep_live</span><span class="o">=</span><span class="p">(</span><span class="s2">"drawer"</span><span class="p">,))</span>
+</code></pre></div>
 <h2 id="distributions-in-overrides">Distributions in overrides<a class="headerlink" href="#distributions-in-overrides" title="Permanent link">&para;</a></h2>
 <p>Use a distribution on a path declared in the physics backend's <code>PhysicsCapabilities.per_env_overrides</code>.
 For example, <code>LinkOverride(mass=Uniform(0.8, 1.2))</code> draws one mass per environment and applies each
@@ -10503,15 +10555,15 @@ current clamp. Use physical commands through <code>world.set_actuator_targets</c
 value of a <code>LinkOverride</code> or <code>GeomOverride</code>. A complete option replaces, rather
 than merges with, the original material (including maps embedded in a mesh).
 Plain <code>MaterialOverride</code> remains a field-by-field patch.</p>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">Alternative</span><span class="p">,</span> <span class="n">Alternatives</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.assets</span><span class="w"> </span><span class="kn">import</span> <span class="n">AssetOverrides</span><span class="p">,</span> <span class="n">GeomOverride</span><span class="p">,</span> <span class="n">PBRMaterial</span>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">finish</span> <span class="o">=</span> <span class="n">AssetOverrides</span><span class="p">(</span><span class="n">geoms</span><span class="o">=</span><span class="p">{</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="s2">"body/shell"</span><span class="p">:</span> <span class="n">GeomOverride</span><span class="p">(</span><span class="n">material</span><span class="o">=</span><span class="n">Alternatives</span><span class="p">(</span>
-<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>        <span class="n">Alternative</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="n">PBRMaterial</span><span class="p">(</span><span class="n">base_color</span><span class="o">=</span><span class="p">(</span><span class="mf">.7</span><span class="p">,</span> <span class="mf">.2</span><span class="p">,</span> <span class="mf">.1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">metallic</span><span class="o">=</span><span class="mf">.8</span><span class="p">),</span> <span class="s2">"painted-metal"</span><span class="p">),</span>
-<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a>        <span class="n">Alternative</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">PBRMaterial</span><span class="p">(</span><span class="n">base_color</span><span class="o">=</span><span class="p">(</span><span class="mf">.7</span><span class="p">,</span> <span class="mf">.2</span><span class="p">,</span> <span class="mf">.1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)),</span> <span class="s2">"flat"</span><span class="p">),</span>
-<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a>    <span class="p">)),</span>
-<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="p">})</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">Alternative</span><span class="p">,</span> <span class="n">Alternatives</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.assets</span><span class="w"> </span><span class="kn">import</span> <span class="n">AssetOverrides</span><span class="p">,</span> <span class="n">GeomOverride</span><span class="p">,</span> <span class="n">PBRMaterial</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">finish</span> <span class="o">=</span> <span class="n">AssetOverrides</span><span class="p">(</span><span class="n">geoms</span><span class="o">=</span><span class="p">{</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="s2">"body/shell"</span><span class="p">:</span> <span class="n">GeomOverride</span><span class="p">(</span><span class="n">material</span><span class="o">=</span><span class="n">Alternatives</span><span class="p">(</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>        <span class="n">Alternative</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="n">PBRMaterial</span><span class="p">(</span><span class="n">base_color</span><span class="o">=</span><span class="p">(</span><span class="mf">.7</span><span class="p">,</span> <span class="mf">.2</span><span class="p">,</span> <span class="mf">.1</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">metallic</span><span class="o">=</span><span class="mf">.8</span><span class="p">),</span> <span class="s2">"painted-metal"</span><span class="p">),</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>        <span class="n">Alternative</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">PBRMaterial</span><span class="p">(</span><span class="n">base_color</span><span class="o">=</span><span class="p">(</span><span class="mf">.7</span><span class="p">,</span> <span class="mf">.2</span><span class="p">,</span> <span class="mf">.1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)),</span> <span class="s2">"flat"</span><span class="p">),</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="p">)),</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="p">})</span>
 </code></pre></div>
 <p>Each renderer variant declares <code>material_channels</code> (IR field names such as
 <code>base_color_texture</code>, <code>metallic</code>, <code>normal_texture</code>, and <code>alpha_mode</code>). The

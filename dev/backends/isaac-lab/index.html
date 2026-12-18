@@ -13999,6 +13999,14 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td>RTX changes image-plane distance to signed Z, offers independent FTheta scales or handles wide-angle OpenCV rays.</td>
 <td><code>test_fisheye.py::test_fisheye_alignment</code></td>
 </tr>
+<tr>
+<td><code>physics.isaac.zero_dof_articulation.unsupported</code></td>
+<td><strong>refused</strong>: Keep at least one joint live in each fixed-base RobotSpec or use Newton or MuJoCo.</td>
+<td>After freezing every joint, isaaclab_ov/assets/articulation/articulation_data.py::_pin_proxy_arrays adds an integer byte offset to the None pointer of an empty joint buffer at simulation reset. Lab 3.1.0 (OVRTX 0.7.0) source has null-pointer guards at these sites; that version was inspected only, not runtime-tested. No dummy DOF or kinematic free root is substituted.</td>
+<td><code>isaaclab 3.0.0</code>, <code>ovphysx 0.6.4.72118723</code></td>
+<td>Lab changes zero-width articulation buffers or the OvPhysX manager.</td>
+<td><code>test_frozen_cabinet.py::test_frozen_cabinet</code></td>
+</tr>
 </tbody>
 </table>
 
