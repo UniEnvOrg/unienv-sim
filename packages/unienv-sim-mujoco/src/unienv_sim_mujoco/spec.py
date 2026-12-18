@@ -65,6 +65,7 @@ BACKEND = BackendSpec(
     render=RenderRole(
         _WORLD,
         replace(_RENDER, variants={"gl": replace(_RENDER, renderers=("gl",), graphics=GL_PATHS,
+                                                 cloth_material_routes=frozenset({"fused", "split"}),
                                                  classic_material=True, classic_pbr_factors=True),
                                    "filament": replace(_RENDER, renderers=("filament",), lighting=_FILAMENT_LIGHTING, graphics=FILAMENT_PATHS,
                                                        material_channels=SCALAR_CHANNELS | {"alpha_mode", "normal_texture", "metallic_roughness_texture",

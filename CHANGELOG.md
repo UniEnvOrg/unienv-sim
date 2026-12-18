@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **Cloth materials:** `DeformableSpec.visual_material` and metric UVs on `ClothGrid` in MuJoCo GL and split OVRTX, including replay. `unienv_sim_collection.scenes.cloth_visual` loads a fabric package and its tile size.
 - **Contact pairs:** CPU MuJoCo and standalone MJWarp include solved flex contacts and peak union forces, including self contacts. Each flex is a single `(entity, "surface", "surface")` collider.
 - **OVRTX replay:** Render recorded cloth, including MJWarp vertex packets, on both Kit-less Isaac routes. `EpisodeRenderer` clears temporal history on discontinuous seeks by default. Hosted clients and renderers must both use wire version 23.
 - **Procedural tables:** Seven optional `TableRecipe` archetypes add metric-UV finishes, edge profiles, support styles and decorative layers. Sample dimensions and finishes with `sample_table_recipe`, or choose a detailed workstation table at `build_room(..., table_recipes=...)` without changing its support box. The 13 pinned CC0 material packages are available at `0.1.0` in the public asset release `release/2026-12-18.15`. The default recipe still builds the original box table.

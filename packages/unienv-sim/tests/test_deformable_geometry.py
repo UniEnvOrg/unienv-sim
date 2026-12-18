@@ -214,3 +214,52 @@ def test_cloth_sensor_refusal_and_config():
     restored = sensor_from_config(world, 'load', row)
     assert (restored.cloth, restored.mount) == ('panel', ('robot', 'finger'))
     assert row == world._sensor_choices['load']
+
+
+def test_metric_cloth_uv_and_scene_roundtrip():
+    from unienv_sim import UnsupportedError
+    from unienv_sim.assets import PBRMaterial
+    from unienv_sim.assets.deformables import cloth_uv, validate_deformable_spec
+
+    panel = DeformableSpec("panel", "cloth", ClothGrid((.4, .3), (5, 4)))
+    original = SceneSpec(.01, deformables=[panel]).to_dict()["deformables"][0]
+    assert not {"visual_material", "uv_tile_m", "uv_offset"}.intersection(original)
+    fabric = PBRMaterial(base_color_texture="color.jpg", normal_texture="normal.jpg")
+    towel = replace(panel, visual_material=fabric, uv_tile_m=.1, uv_offset=(.25, -.5))
+    doc = json.loads(json.dumps(SceneSpec(.01, deformables=[towel]).to_dict()))
+    assert SceneSpec.from_dict(doc).deformables[0] == towel
+    ir = prepare_deformable_asset(towel).ir
+    assert ir.deformable_rest == prepare_deformable_asset(panel).ir.deformable_rest
+    rest = rest_geometry(ir, "cloth")
+    uv = cloth_uv(towel, rest)
+    np.testing.assert_allclose(uv, (rest.vertices[:, :2] + (.2, .15)) * 10 + (.25, -.5))
+    for tile in (None, 0., -.1, np.nan, np.inf, True):
+        with pytest.raises(ValueError, match="uv_tile_m"):
+            validate_deformable_spec(replace(towel, uv_tile_m=tile))
+    for offset in ((.1,), (0., np.nan), (1., 2., 3.)):
+        with pytest.raises(ValueError, match="uv_offset"):
+            validate_deformable_spec(replace(towel, uv_offset=offset))
+    for spec in (replace(towel, asset="sheet.npz"), replace(towel, representation="rod", asset=Rod(.1, 4)),
+                 replace(towel, visual_material=replace(fabric, alpha_mode="blend"))):
+        with pytest.raises(UnsupportedError) as exc:
+            validate_deformable_spec(spec)
+        assert exc.value.items[0].rule_id == "output.cloth_material.unsupported"
+
+
+def test_cloth_material_capabilities_are_route_specific():
+    from unienv_sim import CameraSpec, Intrinsics, UnsupportedError
+    from unienv_sim.assets import PBRMaterial
+    from unienv_sim.plugins import RenderCapabilities
+    from unienv_sim.world._routes import plan_routes
+
+    panel = DeformableSpec("panel", "cloth", ClothGrid((.4, .3), (5, 4)), visual_material=PBRMaterial(), uv_tile_m=.1)
+    camera = CameraSpec("cam", (64, 60), Intrinsics(60, 60, 32, 30), outputs={"rgb": "test.visual"})
+    scene = SceneSpec(.01, cameras=[camera], deformables=[panel])
+    caps = RenderCapabilities(renderers=("visual",), deformable_surfaces=True, outputs=frozenset({"rgb"}),
+                              cloth_material_routes=frozenset({"split"}))
+    plan_routes(scene, {"test": caps}, "test", 1)
+    with pytest.raises(UnsupportedError, match="fused") as exc:
+        plan_routes(scene, {"test": caps}, "test", 1, fused="test")
+    assert exc.value.items[0].rule_id == "output.cloth_material.unsupported"
+    with pytest.raises(UnsupportedError, match="split"):
+        plan_routes(scene, {"test": replace(caps, cloth_material_routes=frozenset())}, "test", 1)

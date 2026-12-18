@@ -1,5 +1,6 @@
 """Portable tabletop scenes and room packages."""
 
+from ._media import cloth_visual
 from .clutter import Clutter, VisualProps
 from .lighting import hdri_lighting
 from .recipe import TabletopHandles, TabletopRecipe
@@ -9,5 +10,5 @@ from .table import Footprint, Region, TableHandle, TableRecipe, TableSet, plane,
 
 __all__ = [
     "Clutter", "VisualProps", "Footprint", "Region", "TableHandle", "TableRecipe", "TableSet", "TabletopHandles", "TabletopRecipe",
-    "RoomHandle", "RoomReceptacle", "build_room", "workstation_stand", "goal_marker", "hdri_lighting", "plane", "sample_table_recipe", "table", "tabletop_material", "zed_camera",
+    "RoomHandle", "RoomReceptacle", "build_room", "cloth_visual", "workstation_stand", "goal_marker", "hdri_lighting", "plane", "sample_table_recipe", "table", "tabletop_material", "zed_camera",
 ]

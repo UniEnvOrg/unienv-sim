@@ -371,11 +371,50 @@ def initial_deformable_state(spec, rest, poses):
     return {f.PARTICLE_POS: pos, f.PARTICLE_VEL: np.zeros_like(pos), f.PARTICLE_ACTIVE: active}
 
 
+def cloth_uv(spec, rest):
+    """One unwrapped, bottom-left-origin UV per canonical ClothGrid vertex."""
+    xy = rest.vertices[:, :2]
+    return np.ascontiguousarray((xy - xy.min(axis=0)) / spec.uv_tile_m + spec.uv_offset, dtype=np.float32)
+
+
+def _validate_visual(spec, prefix):
+    def refuse(message):
+        from ..errors import unsupported
+        from ..world.build_report import OUTPUT_RULES
+
+        raise unsupported(OUTPUT_RULES, "output.cloth_material.unsupported", f"deformable/{spec.name}",
+                          f"{prefix}: {message}", subject=spec.name, role="render")
+
+    offset = np.asarray(spec.uv_offset)
+    if offset.shape != (2,) or offset.dtype.kind not in "fiu" or not np.isfinite(offset).all():
+        raise ValueError(f"{prefix}: uv_offset must be two finite numbers")
+    mat = spec.visual_material
+    if mat is None:
+        if spec.uv_tile_m is not None or np.any(offset):
+            raise ValueError(f"{prefix}: uv_tile_m and uv_offset require visual_material")
+        return
+    if spec.representation != "cloth" or not isinstance(spec.asset, ClothGrid):
+        refuse("visual_material requires a ClothGrid cloth")
+    if type(spec.uv_tile_m) not in (int, float) or not np.isfinite(spec.uv_tile_m) or spec.uv_tile_m <= 0.:
+        raise ValueError(f"{prefix}: visual_material requires a finite positive uv_tile_m in metres")
+    from .ir import PBRMaterial
+    from .materials import validate_replacement
+
+    if not isinstance(mat, PBRMaterial):
+        raise TypeError(f"{prefix}: visual_material must be a PBRMaterial")
+    validate_replacement(mat, f"{prefix}: visual_material")
+    if mat.transmission or mat.alpha_mode != "opaque" or mat.opacity_texture or mat.base_color[3] != 1.:
+        refuse("cloth visual_material supports only opaque materials without transmission")
+    if mat.texture_samples:
+        refuse("cloth visual_material requires portable maps, not imported texture samples")
+
+
 def validate_deformable_spec(spec):
     from typing import get_args
     from ..scene.spec import DeformableRepresentation, ParticleKind
 
     prefix = f"Deformable {spec.name!r}"
+    _validate_visual(spec, prefix)
     if spec.representation not in get_args(DeformableRepresentation):
         raise ValueError(f"{prefix}: unknown representation {spec.representation!r}")
     if spec.representation == "particles":

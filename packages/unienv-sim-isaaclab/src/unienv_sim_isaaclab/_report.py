@@ -256,7 +256,13 @@ def render_decisions(world, rows, variants, sample):
 
                 if split_cloth:
                     record(rule, soft_outputs, "opposite-winding canonical meshes with live vertex normals")
-                    if rgb_outputs:
+                    if rgb_outputs and spec.visual_material is not None:
+                        record("cloth_material", rgb_outputs)
+                        rows.extend({**item.to_metadata(), "outputs": rgb_outputs}
+                                    for item in names[name].material_decisions)
+                        if spec.visual_material.normal_texture:
+                            record("rtx_normal_texture", rgb_outputs, "native tangent basis on deforming triangles")
+                    elif rgb_outputs:
                         record("deformable_ovrtx_color", rgb_outputs)
                     continue
                 if variant == "ovrtx" and spec.representation in {"cloth", "volume"}:

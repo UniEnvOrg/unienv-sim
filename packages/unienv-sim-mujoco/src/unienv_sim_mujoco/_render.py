@@ -279,6 +279,12 @@ class ClassicGL:
         from unienv_sim.world.renderer import Renderer
 
         rows = Renderer.render_adapter_decisions(self, sample, variants)
+        if "gl" in variants:
+            outputs = [output_id(camera, "rgb") for camera, routes in self.render_plan.routes.items()
+                       if ("rgb", "gl") in routes]
+            if outputs:
+                for flex in self._flexes.values():
+                    rows.extend({**item.to_metadata(), "outputs": outputs} for item in flex.material_decisions)
         for camera, routes in self.render_plan.routes.items():
             for output, variant in routes:
                 if output == "normals" and variant in variants:

@@ -51,6 +51,7 @@ def _renderers(caps, rtx):
                     material_channels=RTX_CHANNELS, material_alpha_test=True,
                     depth_normals=True, deformable_surfaces=True, deformable_outputs={kind: caps.outputs for kind in caps.deformable_outputs},
                     split_deformable_surfaces=True, split_deformable_kinds=frozenset({"cloth"}),
+                    cloth_material_routes=frozenset({"split"}),
                     splat_outputs=frozenset())
     optix = replace(caps, renderers=("optix",), deformable_surfaces=False, deformable_outputs={},
                     depth_normals=True, splat_outputs=frozenset(), rigid_segmentation_with_splats=False,

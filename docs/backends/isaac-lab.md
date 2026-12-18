@@ -907,7 +907,8 @@ dynamics across solvers.
 `ovphysx.ovrtx` and `isaaclab-newton.ovrtx` can render canonical cloth packets
 without stepping a solver, including [recorded MJWarp episodes](../guides/recording.md).
 Each cloth has two single-sided meshes of opposite winding per environment,
-sharing the entity colour and segmentation ID. Each update uploads world-space
+sharing the entity colour or [ClothGrid visual material](../concepts/scene-description.md#deformables)
+plus its segmentation ID. Each update uploads world-space
 vertices and area-weighted vertex normals synchronously. The meshes are outside
 Lab's cloned scene to keep different deformations from sharing a clipping bound.
 A cloth-only mirror uses an empty `_unienv_clone_anchor` for Lab's camera clone

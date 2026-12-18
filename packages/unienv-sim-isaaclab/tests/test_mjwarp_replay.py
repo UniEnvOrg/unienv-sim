@@ -75,7 +75,7 @@ def _record(directory):
     return recorder.episodes[0]
 
 
-def _record_cloth(directory):
+def _record_cloth(directory, *, textured=False):
     from unienv_sim import CameraSpec, ClothGrid, DeformableSpec, Intrinsics, Pose, SceneSpec, make_env, make_world
     from unienv_sim.conformance.scenes import host
     from unienv_sim.nodes import RecordingNode
@@ -84,6 +84,11 @@ def _record_cloth(directory):
                         pose=Pose((0., 0., 1.3), (0., 1., 0., 0.)), outputs={})
     sheet = DeformableSpec("soft", "cloth", ClothGrid((.56, .56), (49, 49)),
                            pose=Pose((0., 0., .4)), color=(.1, .7, .27, 1.))
+    if textured:
+        from unienv_sim.conformance.render_probes import cloth_tile
+
+        sheet.visual_material = cloth_tile(directory)
+        sheet.uv_tile_m = .14
     # The large grid exceeds the 3080's shared-memory budget for Newton's Cholesky tiles.
     world = make_world(SceneSpec(.001, cameras=[camera], deformables=[sheet]), physics="mjwarp",
                        seed=1, render=False, options={"option": {"solver": "cg"}})
@@ -111,6 +116,12 @@ def _record_cloth(directory):
     return recorder.episodes[0]
 
 
+def _record_source(directory, kind):
+    if kind == "rigid":
+        return _record(directory)
+    return _record_cloth(directory, textured=kind == "textured")
+
+
 def _source(isaac_backend, tmp_path, kind):
     from importlib.util import find_spec
 
@@ -124,7 +135,7 @@ def _source(isaac_backend, tmp_path, kind):
         return tmp_path / "episode"
     pytest.importorskip("unienv_sim_mjwarp")
     pytest.importorskip("mujoco_warp", minversion="4.1")
-    return (_record_cloth if kind == "cloth" else _record)(tmp_path)
+    return _record_source(tmp_path, kind)
 
 
 @pytest.mark.gpu
@@ -305,9 +316,38 @@ def test_mjwarp_cloth_playback(tmp_path, isaac_backend, count, monkeypatch):
             assert _mae(stale["rgb"][outside], fresh["rgb"][outside]) > .02
 
 
+@pytest.mark.gpu
+@pytest.mark.ovrtx
+def test_mjwarp_cloth_material(tmp_path, isaac_backend):
+    from unienv_sim.conformance.render_probes import check_cloth_tile
+    from unienv_sim.recording import Episode, EpisodeRenderer
+
+    source = _source(isaac_backend, tmp_path, "textured")
+    route = isaac_backend + ".ovrtx"
+    with Episode(source) as ep, EpisodeRenderer(ep, route, local=True, outputs={"cam": {"rgb": None}}) as replay:
+        from pxr import UsdGeom, UsdShade
+
+        check_cloth_tile(replay.seek(None)["cam"])
+        world = replay.world.render_pipeline.renderer_for_route((isaac_backend, "ovrtx"))
+        stage = world.native.stage
+        paths = world._mirror.cloths["soft"].paths
+        for path in paths:
+            prim = stage.GetPrimAtPath(path)
+            st = UsdGeom.PrimvarsAPI(prim).GetPrimvar("st")
+            assert st.GetInterpolation() == "vertex" and len(st.Get()) == 49**2
+            mat = UsdShade.MaterialBindingAPI(prim).ComputeBoundMaterial()[0]
+            shader = mat.ComputeSurfaceSource()[0]
+            for field, channel in (("metallic", "b"), ("roughness", "g"), ("occlusion", "r"), ("normal", "rgb")):
+                node, output, _ = shader.GetInput(field).GetConnectedSource()
+                assert output == channel and node.GetInput("wrapS").Get() == node.GetInput("wrapT").Get() == "repeat"
+        # The recorded back-face frame is deformed; all three primary colours must still appear.
+        rgb = _seek(replay, 3)["rgb"][0]
+        for channel in range(3):
+            assert np.sum((rgb[..., channel] > 100) & ((rgb > 90).sum(-1) == 1)) > 1000
+
+
 if __name__ == "__main__":
     from unienv_sim.recording import export_episode
 
     directory = Path(sys.argv[1])
-    record = _record_cloth if sys.argv[2] == "cloth" else _record
-    export_episode(record(directory), directory / "episode")
+    export_episode(_record_source(directory, sys.argv[2]), directory / "episode")

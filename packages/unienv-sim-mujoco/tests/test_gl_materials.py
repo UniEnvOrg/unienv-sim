@@ -107,3 +107,28 @@ def test_native_mjcf_color_and_data_sharing_one_image(tmp_path, encoding):
     assert model.tex_colorspace[color] == int(mj.mjtColorSpace.mjCOLORSPACE_SRGB)
     assert model.tex_colorspace[model.mat_texid[0, role.mjTEXROLE_ROUGHNESS]] == int(mj.mjtColorSpace.mjCOLORSPACE_LINEAR)
     assert model.tex_colorspace[model.mat_texid[2, role.mjTEXROLE_RGB]] == int(mj.mjtColorSpace.mjCOLORSPACE_LINEAR)
+
+
+def test_gl_cloth_material_repeats_and_reports_approximations(tmp_path):
+    from unienv_sim import ClothGrid, DeformableSpec
+    from unienv_sim.conformance.render_probes import check_cloth_tile, cloth_tile
+
+    cloth = DeformableSpec("towel", "cloth", ClothGrid((.56, .56), (9, 9)), pose=Pose((0., 0., .4)),
+                           color=(0., 0., 0., 0.), visual_material=cloth_tile(tmp_path), uv_tile_m=.14)
+    cam = CameraSpec("cam", (640, 480), Intrinsics(600, 600, 319.5, 239.5),
+                     pose=Pose((0., 0., 1.3), (0., 1., 0., 0.)), outputs={"rgb": "mujoco.gl"})
+    world = make_world(SceneSpec(.001, cameras=[cam], deformables=[cloth]), physics="mujoco")
+    try:
+        try:
+            initialize(world)
+            check_cloth_tile(world.render_pipeline.render(["cam"])["cam"])
+        except GraphicsUnavailable as exc:
+            if environ.get("UNIENV_SIM_REQUIRE_GPU") == "1":
+                raise
+            pytest.skip(str(exc))
+        rows = world.render_adapter_decisions(world.sampled_scene(), ["gl"])
+        rules = {r["rule_id"] for r in rows if r["subject_id"] == "deformable/towel"}
+        assert {"material.normal_texture.drop", "material.metallic_roughness_texture.texture_mean",
+                "material.occlusion_texture.occlusion"} <= rules
+    finally:
+        world.close()

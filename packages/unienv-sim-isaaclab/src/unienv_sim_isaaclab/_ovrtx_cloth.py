@@ -33,11 +33,24 @@ def _vertex_normals(points, triangles):
     return torch.nn.functional.normalize(normals, dim=-1)
 
 
+def _cloth_surface(stage, path, mat):
+    from pathlib import Path
+    from unienv_sim.assets.exporters.usd import preview_surface
+
+    # The live stage is anonymous: use absolute files rather than USD bundle-relative assets.
+    maps = {"baseColorTexture": mat.base_color_texture, "metallicRoughnessTexture": mat.metallic_roughness_texture,
+            "normalTexture": mat.normal_texture, "occlusionTexture": mat.occlusion_texture,
+            "emissiveTexture": mat.emissive_texture}
+    textures = {k: str(Path(ref).resolve(strict=True)) for k, ref in maps.items() if ref}
+    preview_surface(stage, path, rgba=mat.base_color, metal=mat.metallic, rough=mat.roughness,
+                    emissive=mat.emissive, textures=textures)
+
+
 class ClothMirror:
     def __init__(self, world, spec, rest):
         from isaaclab.sim.spawners.materials import PreviewSurfaceCfg
         from isaaclab.sim.utils import bind_visual_material
-        from pxr import UsdGeom, Vt
+        from pxr import Sdf, UsdGeom, Vt
 
         from unienv_sim.assets import initial_deformable_state
 
@@ -50,13 +63,30 @@ class ClothMirror:
         self.points = np.zeros((world.batch_size, len(rest.vertices), 3), dtype=np.float32)
         self.normals = np.zeros_like(self.points)
         stage = world.native.stage
-        visual = PreviewSurfaceCfg(diffuse_color=spec.color[:3], opacity=spec.color[3])
+        self.material_decisions = ()
+        if spec.visual_material is None:
+            visual = PreviewSurfaceCfg(diffuse_color=spec.color[:3], opacity=spec.color[3])
+        else:
+            from unienv_sim.assets.deformables import cloth_uv
+            from unienv_sim.assets.materials import MaterialResolver
+            from .spec import RTX_CHANNELS
+
+            consumer = world.backend_name + ".ovrtx"
+            # As with authored rigid USD, preserve the packed G/B channels and R occlusion.
+            resolver = MaterialResolver(consumer, (consumer,), RTX_CHANNELS | {"metallic_roughness_texture", "occlusion_texture"})
+            subject = f"deformable/{spec.name}"
+            visual = resolver(spec.visual_material, subject)
+            self.material_decisions = resolver.selections[subject][0].fallbacks
+            uv = Vt.Vec2fArray.FromNumpy(cloth_uv(spec, rest))
         # Lab's cloned meshes can share a culling bound across differently
         # deformed tiles. Author each world independently, in world space.
         for row in range(world.batch_size):
             root = f"/World/unienv_cloth/env_{row}/cloth_{spec.name.encode().hex()}"
             material = root + "/visualMaterial"
-            visual.func(material, visual)
+            if spec.visual_material is None:
+                visual.func(material, visual)
+            else:
+                _cloth_surface(stage, material, visual)
             for side, faces in (("front", rest.faces), ("back", rest.faces[:, ::-1])):
                 path = root + "/" + side
                 self.paths.append(path)
@@ -68,6 +98,9 @@ class ClothMirror:
                 mesh.CreateDoubleSidedAttr(False)
                 mesh.CreateNormalsAttr(Vt.Vec3fArray.FromNumpy(self.normals[row]))
                 mesh.SetNormalsInterpolation(UsdGeom.Tokens.vertex)
+                if spec.visual_material is not None:
+                    UsdGeom.PrimvarsAPI(mesh).CreatePrimvar("st", Sdf.ValueTypeNames.TexCoord2fArray,
+                                                          UsdGeom.Tokens.vertex).Set(uv)
                 bind_visual_material(path, material, stage=stage)
                 world._cameras.label_visual(spec.name, mesh.GetPrim(), "surface", "surface")
 

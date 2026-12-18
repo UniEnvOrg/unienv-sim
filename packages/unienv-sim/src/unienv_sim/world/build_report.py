@@ -30,6 +30,7 @@ OUTPUT_RULES = ParityRules("output", (
     ParityRule("output.camera.intrinsics.resample", "camera.intrinsics", "approximated", "resample a centered native image"),
     ParityRule("output.normals.depth", "output.normals", "approximated", "reconstruct normals from optical depth"),
     ParityRule("output.debug.overlay", "debug.overlay", "approximated", "draw depth-tested core overlay"),
+    ParityRule("output.cloth_material.unsupported", "deformable.visual_material", "refused", "reject unsupported cloth material"),
     ParityRule("output.deformables.unsupported", "deformable.surface", "refused", "reject missing deformable surfaces"),
     ParityRule("output.instance.unsupported", "output.route", "refused", "reject unsupported renderer instance"),
     ParityRule("output.device.unsupported", "output.device", "refused", "reject unsupported output device"),

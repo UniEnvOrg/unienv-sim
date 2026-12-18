@@ -137,6 +137,8 @@ MUJOCO_GL=egl python -m pytest -p unienv_sim_conformance --pyargs unienv_sim.con
 ### Deformable display normals
 
 Classic GL uses MuJoCo's native smooth flex skin for cloth and volume.
+[Textured ClothGrid](../concepts/scene-description.md#deformables) uses a native
+flex material with repeating metric UVs. Filament refuses this material.
 For cloth with an explicit material `thickness`, GL builds the draw scene
 with half that thickness on each side, independently of the flex collision
 radius. For example, a 2 mm towel with 8 mm `contact_thickness` is drawn

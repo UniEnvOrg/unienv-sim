@@ -14,7 +14,7 @@ from ..assets.overrides import JointOverride
 from .alternatives import Alternative, Alternatives
 from .dist import Choice, Dist, Fixed, Normal, PlanarPose, Uniform
 from .native import NativeElement
-from .spec import CameraSpec, ContactPairsSpec, DeformableMaterial, ObjectSpec, RobotSpec, SceneSpec
+from .spec import CameraSpec, ContactPairsSpec, DeformableMaterial, DeformableSpec, ObjectSpec, RobotSpec, SceneSpec
 
 _DISTS = {cls.__name__: cls for cls in (Fixed, Uniform, Normal, Choice, PlanarPose)}
 _UNIONS = (Union, UnionType)
@@ -25,9 +25,10 @@ _MAX_SCHEMA_LOOKUPS = 512
 @lru_cache(maxsize=None)
 def _hints(cls):
     from ..assets.asset import Asset
+    from ..assets.ir import PBRMaterial
     from ..assets.overrides import AssetOverrides
 
-    return get_type_hints(cls, localns={"Asset": Asset, "AssetOverrides": AssetOverrides})
+    return get_type_hints(cls, localns={"Asset": Asset, "AssetOverrides": AssetOverrides, "PBRMaterial": PBRMaterial})
 
 
 @lru_cache(maxsize=_MAX_SCHEMA_LOOKUPS)
@@ -122,6 +123,12 @@ def _encode(value, annotation, Asset):
             del data["distortion"]
         if isinstance(value, CameraSpec) and value.oversample == 1.:
             del data["oversample"]
+        if isinstance(value, DeformableSpec):
+            for key in ("visual_material", "uv_tile_m"):
+                if data[key] is None:
+                    del data[key]
+            if tuple(value.uv_offset) == (0., 0.):
+                del data["uv_offset"]
         if isinstance(value, DeformableMaterial) and value.contact_thickness is None:
             del data["contact_thickness"]
         if isinstance(value, (RobotSpec, ObjectSpec)):

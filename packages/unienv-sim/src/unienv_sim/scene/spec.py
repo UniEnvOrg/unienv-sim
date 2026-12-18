@@ -241,6 +241,12 @@ class DeformableSpec:
     friction: Optional[float] = None
     coupling: Literal["two_way", "one_way"] = "two_way"
     color: Tuple[float, float, float, float] = (0.35, 0.55, 0.75, 1.0)
+    #: ClothGrid only. Replaces color, not the mechanical material. Paths are local texture files.
+    visual_material: PBRMaterial | None = None  # noqa: F821
+    #: Square texture tile in rest-plane metres; required with visual_material.
+    uv_tile_m: float | None = None
+    #: Phase in UV tiles, measured from minimum local rest X,Y.
+    uv_offset: tuple[float, float] = (0., 0.)
 
 
 SegmentationLevel = Literal["entity", "link", "visual"]

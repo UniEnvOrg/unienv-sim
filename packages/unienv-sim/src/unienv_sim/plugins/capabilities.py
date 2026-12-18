@@ -208,6 +208,8 @@ class RenderCapabilities:
     split_deformable_surfaces: bool = field(default=True, kw_only=True)
     #: Restrict split mirrors without narrowing fused surface rendering.
     split_deformable_kinds: Optional[FrozenSet[str]] = field(default=None, kw_only=True)
+    #: Routes that texture canonical ClothGrid vertices using the authored visual material.
+    cloth_material_routes: FrozenSet[Literal["fused", "split"]] = field(default=frozenset(), kw_only=True)
     particle_surfaces: bool = False
     #: Can draw debug primitives into a separate pass that never reaches "rgb".
     debug_draw_separate_pass: bool = False

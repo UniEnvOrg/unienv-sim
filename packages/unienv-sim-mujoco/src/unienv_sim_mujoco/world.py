@@ -125,7 +125,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mujoco", part_factory=_CpuPart,
             backdrop_geometry=self.render_plan.backdrop_geometry,
             record_option=lambda key, item: self._parity.add(item, scope=f"entity/{key}"))
-        self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mujoco", self._render_only)
+        self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mujoco", self._render_only,
+                                      render_gl="gl" in self.render_plan.lighting)
         if not self._render_only:
             configure_flex(self._spec, self._flexes, self.options)
         self._record_built_assets()

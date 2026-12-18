@@ -23,6 +23,7 @@ class Flex:
     q: np.ndarray | None = None
     v: np.ndarray | None = None
     equalities: tuple = ()
+    material_decisions: tuple = ()
 
     def bind(self, model):
         self.id = native_id(model, "flex", self.name)
@@ -133,7 +134,40 @@ def _rod_length_constraint(d, rest, masses, backend):
     return (-rate * scale, -2 * math.sqrt(rate) * scale), (impedance, impedance, .001, .5, 2.)
 
 
-def attach_flexes(mjs, scene, assets, parts, sample, backend, render_only, *, flex_factory=Flex):
+def _cloth_visual(mjs, name, spec, rest):
+    from PIL import Image
+    from unienv_sim.assets._mujoco_material import classic_metal
+    from unienv_sim.assets.deformables import cloth_uv
+    from unienv_sim.assets.materials import MaterialResolver
+    from .spec import BACKEND
+
+    caps = BACKEND.render.capabilities.for_variant("gl")
+    resolver = MaterialResolver("mujoco.gl", ("mujoco.gl",), caps.material_channels,
+                                classic=True, classic_pbr_factors=True)
+    subject = f"deformable/{spec.name}"
+    mat = resolver(spec.visual_material, subject)
+    textures = [""] * int(mj.mjtTextureRole.mjNTEXROLE)
+    if mat.base_color_texture:
+        with Image.open(mat.base_color_texture) as image:
+            tex = mjs.add_texture(name=name, type=mj.mjtTexture.mjTEXTURE_2D, width=image.width,
+                                  height=image.height, nchannel=3, colorspace=mj.mjtColorSpace.mjCOLORSPACE_SRGB)
+            tex.data = image.convert("RGB").tobytes()
+        textures[int(mj.mjtTextureRole.mjTEXROLE_RGB)] = name
+    rgba = np.array(mat.base_color, dtype=float)
+    classic = mat.classic
+    if classic is None and mat.metallic > 0.:
+        diffuse, *classic = classic_metal(mat.metallic, mat.roughness)
+        rgba[:3] *= diffuse
+    legacy = dict(zip(("specular", "shininess", "reflectance"), classic)) if classic is not None else {}
+    mjs.add_material(name=name, rgba=rgba, textures=textures, **legacy)
+    # Match the MJCF mesh exporter: MuJoCo's first image row is V=0.
+    uv = cloth_uv(spec, rest)
+    uv[:, 1] = 1. - uv[:, 1]
+    options = dict(material=[name], texcoord=uv.ravel(), elemtexcoord=rest.faces.ravel())
+    return options, resolver.selections[subject][0].fallbacks
+
+
+def attach_flexes(mjs, scene, assets, parts, sample, backend, render_only, *, flex_factory=Flex, render_gl=False):
     result = {}
     for i, d in enumerate(scene.deformables):
         if d.representation not in FLEX_KINDS:
@@ -155,9 +189,12 @@ def attach_flexes(mjs, scene, assets, parts, sample, backend, render_only, *, fl
                 body.add_joint(name=f"{body.name}:{axis}", type=mj.mjtJoint.mjJNT_SLIDE, axis=vector,
                                damping=0.)
         collide = int(not render_only)
+        visual, decisions = {"rgba": d.color}, ()
+        if render_gl and d.visual_material is not None:
+            visual, decisions = _cloth_visual(mjs, name, d, rest)
         mjs.add_flex(name=name, dim=rest.elements.shape[1]-1, elem=rest.elements.ravel(),
                      vertbody=vertbody, vert=np.zeros(origin.size), contype=collide, conaffinity=collide,
-                     rgba=d.color, friction=(d.friction if d.friction is not None else 1., .005, .0001),
+                     **visual, friction=(d.friction if d.friction is not None else 1., .005, .0001),
                      selfcollide=mj.mjtFlexSelf.mjFLEXSELF_AUTO if d.self_collision and collide else mj.mjtFlexSelf.mjFLEXSELF_NONE,
                      **options)
         anchors = []
@@ -177,6 +214,7 @@ def attach_flexes(mjs, scene, assets, parts, sample, backend, render_only, *, fl
                                      solimp=(.99, .999, .0001, .5, 2.))
                     anchors.append((j, attachment.entity, attachment.link, key))
         result[d.name] = flex_factory(d, rest, name, origin, tuple(anchors))
+        result[d.name].material_decisions = decisions
     return result
 
 

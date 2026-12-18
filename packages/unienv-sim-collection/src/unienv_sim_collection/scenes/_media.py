@@ -3,7 +3,15 @@
 import json
 from pathlib import Path
 
+from unienv_sim.assets import PBRMaterial
 from unienv_sim.assets.manifest import read_manifest
+
+
+def cloth_visual(ref: str) -> tuple[PBRMaterial, float]:
+    """Resolve a pinned fabric package into (visual_material, uv_tile_m) for a ClothGrid."""
+    from .shell import surface
+
+    return surface(ref, "cloth", "fabric")
 
 
 def package_media(ref: str, kind: str) -> tuple[Path, dict]:

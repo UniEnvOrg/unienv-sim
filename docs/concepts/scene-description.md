@@ -151,6 +151,34 @@ Both sheets sag: True
 Only env 1 reset: True
 ```
 
+On `ClothGrid`, `visual_material` replaces `color` without changing physics. Use a
+static opaque `PBRMaterial` and specify `uv_tile_m` (positive metres per square tile),
+or read both from a fabric package:
+
+```python
+from unienv_sim import ClothGrid, DeformableSpec
+from unienv_sim_collection.scenes import cloth_visual
+
+fabric, tile = cloth_visual("material/white_terry")
+towel = DeformableSpec("towel", "cloth", ClothGrid((.40, .30), (30, 20)),
+                       visual_material=fabric, uv_tile_m=tile, uv_offset=(.25, 0.))
+```
+
+UVs start at the minimum local rest X,Y, increase by one per tile and add
+`uv_offset` in tiles. They repeat outside [0,1] and stay with the vertices as the
+sheet folds. Both sides use the same material. Texture files are referenced by
+path; keep them accessible to the renderer during replay. A missing tile size is
+a `ValueError`. Other geometry, transparency, imported sampler descriptors and
+unsupported render routes raise `output.cloth_material.unsupported` rather than
+silently reverting to `color`.
+
+- `mujoco.gl` (fused or split) uses a native flex texture. The build report
+  records classic shading approximations, including baked occlusion, scalar
+  metallic/roughness and dropped normal maps.
+- Split `ovphysx.ovrtx` and `isaaclab-newton.ovrtx` use the same USD Preview
+  Surface graph as rigid meshes, including normal and packed ORM maps.
+  Recording a physics-only MJWarp episode needs no renderer.
+
 For a towel, `DeformableMaterial(thickness=.002, contact_thickness=.008)`
 uses 2 mm for areal mass and elasticity but asks for 8 mm between contacting
 cloth layers (4 mm to a rigid surface). `contact_thickness` is optional,

@@ -56,3 +56,16 @@ def test_tabletop_texture_changes_only_material(media):
     assert finish.base_color_texture == str(path) and finish.base_color == (1, 1, 1, 1)
     with pytest.raises(ValueError, match="Expected a hdri package"):
         hdri_lighting([ref], intensity=350)
+
+
+def test_cloth_visual_uses_pinned_fabric_tile(media):
+    from unienv_sim_collection.scenes import cloth_visual
+
+    maps = dict.fromkeys(("base_color", "normal", "orm"), "tile.jpg")
+    ref, path = package(media, "material", "terry", "tile.jpg", maps=maps, physical_class="fabric", tile_size_m=.064)
+    mat, tile = cloth_visual(ref)
+    assert tile == .064
+    assert mat.base_color_texture == mat.normal_texture == mat.metallic_roughness_texture == mat.occlusion_texture == str(path)
+    other, _ = package(media, "material", "stone", "tile.jpg", maps=maps, physical_class="stone", tile_size_m=.5)
+    with pytest.raises(ValueError, match="physical class"):
+        cloth_visual(other)

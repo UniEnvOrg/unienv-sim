@@ -90,3 +90,30 @@ def check_mjcf_color_cards(tmp_path, route, *, native):
             np.testing.assert_allclose(medians, np.broadcast_to(np.array(levels)[:, None], medians.shape), atol=4)
     finally:
         world.close()
+
+
+def cloth_tile(tmp_path):
+    """Asymmetric swatch and PBR maps to check repeat mode, UV axes and tint."""
+    from PIL import Image
+    from unienv_sim.assets import PBRMaterial
+
+    image = Image.new("RGB", (64, 64))
+    for i, color in enumerate(((240, 30, 30), (30, 240, 30), (30, 30, 240), (240, 240, 30))):
+        x, y = (i % 2) * 32, (i // 2) * 32
+        image.paste(color, (x, y, x + 32, y + 32))
+    image.save(tmp_path / "tile.png")
+    Image.new("RGB", image.size, (128, 128, 255)).save(tmp_path / "normal.png")
+    Image.new("RGB", image.size, (255, 180, 0)).save(tmp_path / "orm.png")
+    orm = str(tmp_path / "orm.png")
+    return PBRMaterial(base_color_texture=str(tmp_path / "tile.png"), normal_texture=str(tmp_path / "normal.png"),
+                       metallic=1., metallic_roughness_texture=orm, occlusion_texture=orm)
+
+
+def check_cloth_tile(frame):
+    """Overhead test camera, 56 cm cloth centered .9 m away, four 14 cm repeats per axis."""
+    pixels = host(frame["rgb"])[0, 76:414:47, 156:494:47].astype(float)
+    assert pixels.min(axis=-1).max() < 100 and pixels.max(axis=-1).min() > 110
+    # Red/green on the upper half, blue/yellow on the lower half of every tile.
+    active = pixels > .65 * pixels.max(axis=-1, keepdims=True)
+    expected = np.array([[[1, 0, 0], [0, 1, 0]], [[0, 0, 1], [1, 1, 0]]])
+    np.testing.assert_array_equal(active, np.tile(expected, (4, 4, 1)))

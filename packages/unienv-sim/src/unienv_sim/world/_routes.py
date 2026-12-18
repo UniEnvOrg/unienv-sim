@@ -117,6 +117,10 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
                 refuse("output.batch.unsupported", camera, output, f"{backend}.{variant}",
                        f"Renderer {backend}.{variant} does not support batched camera environments")
             for entity in scene.deformables:
+                route = "fused" if is_fused else "split"
+                if entity.visual_material is not None and route not in caps.cloth_material_routes:
+                    refuse("output.cloth_material.unsupported", camera, output, f"{backend}.{variant}",
+                           f"Renderer {backend}.{variant} ({route}) cannot render visual_material on cloth {entity.name!r}")
                 if entity.representation == "particles" and not caps.particle_surfaces:
                     refuse("output.deformables.unsupported", camera, output, f"{backend}.{variant}",
                            f"Renderer {backend}.{variant}: particle surfaces needed by {entity.name!r} are unsupported")
