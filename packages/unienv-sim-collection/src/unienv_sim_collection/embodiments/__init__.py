@@ -462,7 +462,7 @@ UR5E_STAND = dict(column_radius=.076, mount_offset=0., height_range=(.65, 1.02))
 XARM7_STAND = dict(column_radius=.095, mount_offset=0., height_range=(.65, 1.02))
 
 
-def _arm_workstation(setback, *, work, arms, upper, zmax, table_options):
+def _arm_workstation(setback, *, work, arms, upper, zmax, table_options, separation=0., inward_yaw=0.):
     """Bare arm mounted level with the worktop. Sweep bounds in base coordinates.
 
     First valid IK solution per 25 mm cell at surface +100 mm, flange within
@@ -472,6 +472,7 @@ def _arm_workstation(setback, *, work, arms, upper, zmax, table_options):
     guarantee: no self-collision test and no tool attached.
     """
     from math import cos, pi, sin
+    from unienv_sim_procgen import Mount as StationMount
     from unienv_sim_procgen import WorkstationSpec, WorkVolume
     from ..scenes import TableRecipe
 
@@ -479,16 +480,25 @@ def _arm_workstation(setback, *, work, arms, upper, zmax, table_options):
         xmin, xmax, y = bounds
         return WorkVolume((xmin, xmax), (-y, y), z, clip_wall=clip)
 
+    half = separation / 2
+    mounts = ()
+    if separation:
+        mounts = (StationMount("left", (0., half), -inward_yaw), StationMount("right", (0., -half), inward_yaw))
+        # Outer semicircles, including both ends of each tangent.
+        footprint = tuple((.2*cos(i*pi/32), y + .2*sin(i*pi/32))
+                          for y, start in ((half, 0), (-half, 32)) for i in range(start, start + 33))
+    else:
+        footprint = tuple((.2*cos(i*pi/32), .2*sin(i*pi/32)) for i in range(64))
     return WorkstationSpec(
-        footprint=tuple((.2*cos(i*pi/32), .2*sin(i*pi/32)) for i in range(64)),
+        footprint=footprint, mounts=mounts,
         setback=setback, lateral=0.,
         swept=(
-            layer((-.250, .250, .250), (("floor", 0.), ("base", 0.))),
+            layer((-.250, .250, half + .250), (("floor", 0.), ("base", 0.))),
             layer(work, (("surface", -.100), ("base", .090)), clip=True),
             layer(arms, (("base", -.010), ("base", .350)), clip=True),
             layer(upper, (("base", .250), ("base", zmax))),
         ),
-        approach=WorkVolume((-1., -.2), (-.6, .6), (("floor", 0.), ("base", 0.))),
+        approach=layer((-1., -.2, half + .6), (("floor", 0.), ("base", 0.))),
         surface_kinds=("counter", "desk", "dining_table"), surface_height=(.65, 1.02), min_free=(.95, .55),
         calibrated_surface_height=.75, calibrated_base_z=.75, base_z_range=(.65, 1.02),
         fallback_table=TableRecipe(size=(1.20, .75, .75)),
@@ -496,32 +506,50 @@ def _arm_workstation(setback, *, work, arms, upper, zmax, table_options):
     )
 
 
-def ur5e_workstation(*, table_probability=.25, table_size_range=_TABLE_SIZE_RANGE,
+def ur5e_workstation(dual=False, *, table_probability=.25, table_size_range=_TABLE_SIZE_RANGE,
                        table_height_range=_TABLE_HEIGHT_RANGE):
     """UR5e bare arm, 836/836 cells in the flange IK sweep.
 
-    Use ``workstation_stand(world, ws, name="stand", **UR5E_STAND)`` and mount
-    the robot separately at ``ws.base.pose``. Pass table_probability=0 for
-    furniture first and a fixed fallback instead of sampled tables.
+    Pass table_probability=0 for furniture first and a fixed fallback instead
+    of sampled tables. Use ``workstation_stand(world, ws, name="stand", **UR5E_STAND)`` and mount
+    the robot separately at ``ws.base.pose``. With ``dual=True`` mount one arm
+    per ``ws.mounts`` entry at its ``pose``: 0.500 m separation, 0.395 m setback,
+    0° inward yaw. Each reaches 750/836 cells; overlap 664/836, union 836/836.
+    A parked arm clears these samples, not necessarily a simultaneous reach.
     """
+    table_options = _table_options(table_probability, table_size_range, table_height_range,
+                                   UR5E_STAND["height_range"], 0.)
+    if dual:
+        return _arm_workstation(.395, table_options=table_options, separation=.500, work=(-.135, .979, .385),
+                                arms=(-.269, 1.026, .695), upper=(-.237, 1.022, .676), zmax=.703)
     return _arm_workstation(.320, work=(-.135, .919, .543), arms=(-.251, .977, .637),
                             upper=(-.221, .977, .627), zmax=.709,
-                            table_options=_table_options(table_probability, table_size_range, table_height_range,
-                                                         UR5E_STAND["height_range"], 0.))
+                            table_options=table_options)
 
 
-def xarm7_workstation(*, table_probability=.25, table_size_range=_TABLE_SIZE_RANGE,
+def xarm7_workstation(dual=False, *, table_probability=.25, table_size_range=_TABLE_SIZE_RANGE,
                        table_height_range=_TABLE_HEIGHT_RANGE):
     """xArm7 bare arm, 749/836 cells (89.6% IK coverage), far corners uncovered.
 
-    Use ``workstation_stand(world, ws, name="stand", **XARM7_STAND)`` and mount
-    the robot separately at ``ws.base.pose``. Pass table_probability=0 for
-    furniture first and a fixed fallback instead of sampled tables.
+    Pass table_probability=0 for furniture first and a fixed fallback instead
+    of sampled tables. Use ``workstation_stand(world, ws, name="stand", **XARM7_STAND)`` and mount
+    the robot separately at ``ws.base.pose``. With ``dual=True`` mount one arm
+    per ``ws.mounts`` entry at its ``pose``: 0.450 m separation, 0.220 m setback,
+    20° inward yaw. Left/right reach 679/680 cells out of 836; overlap 547/836,
+    union 812/836. This coverage-first choice requires runtime arm-arm checks:
+    even with the other arm parked at home, 220/679 left and 171/680 right
+    reaches come within 10 mm (minimum gaps -69 mm and -82 mm respectively).
     """
+    table_options = _table_options(table_probability, table_size_range, table_height_range,
+                                   XARM7_STAND["height_range"], 0.)
+    if dual:
+        from math import radians
+
+        return _arm_workstation(.220, table_options=table_options, separation=.450, inward_yaw=radians(20), work=(-.162, .768, .472),
+                                arms=(-.218, .842, .603), upper=(-.594, .839, .612), zmax=.921)
     return _arm_workstation(.220, work=(-.148, .667, .458), arms=(-.210, .843, .791),
                             upper=(-.525, .839, .791), zmax=.942,
-                            table_options=_table_options(table_probability, table_size_range, table_height_range,
-                                                         XARM7_STAND["height_range"], 0.))
+                            table_options=table_options)
 
 
 def marvin_ccs_696_command_latency(world: SimWorld, handle: EmbodimentHandle, *, delay_s: float = .011,

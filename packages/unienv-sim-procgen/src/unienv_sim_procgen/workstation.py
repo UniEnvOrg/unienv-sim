@@ -40,6 +40,20 @@ class WorkVolume:
 
 
 @dataclass(frozen=True)
+class Mount:
+    """Arm position and yaw in the workstation base frame."""
+
+    name: str
+    xy: tuple[float, float]
+    yaw: float
+
+    def __post_init__(self):
+        _pair(self.xy)
+        if not isinstance(self.name, str) or not self.name.strip() or not isfinite(self.yaw):
+            raise ValueError('Invalid workstation mount')
+
+
+@dataclass(frozen=True)
 class WorkstationSpec:
     footprint: tuple[tuple[float, float], ...]
     setback: float
@@ -57,8 +71,11 @@ class WorkstationSpec:
     table_probability: float = 0.0
     table_size_range: tuple[tuple[float, float], tuple[float, float]] | None = None
     table_height_range: tuple[float, float] | None = None
+    mounts: tuple[Mount, ...] = ()
 
     def __post_init__(self):
+        if len({m.name for m in self.mounts}) != len(self.mounts):
+            raise ValueError('Workstation mount names must be unique')
         for p in self.footprint:
             _pair(p)
         for pair in (self.base_z_range, self.surface_height, self.min_free):
@@ -103,7 +120,7 @@ class WorkstationSpec:
     def _digest(self):
         data = asdict(self)
         # Omit optional extensions at their defaults to retain historical hashes.
-        for name in ('table_probability', 'table_size_range', 'table_height_range'):
+        for name in ('table_probability', 'table_size_range', 'table_height_range', 'mounts'):
             if data[name] == self.__dataclass_fields__[name].default:
                 del data[name]
         return sha256(canonical(data).encode()).hexdigest()
@@ -128,6 +145,7 @@ class WorkstationSpec:
                 },
                 'swept': tuple(map(volume, data['swept'])),
                 'approach': volume(data['approach']),
+                'mounts': tuple(Mount(**{**m, 'xy': tuple(m['xy'])}) for m in data.get('mounts', ())),
                 'fallback_table': None
                 if table is None
                 else TableRecipe(**{**table, 'size': tuple(table['size'])}),
@@ -374,12 +392,13 @@ def _candidate(spec, scene, blocked, placed, box, front, support, table=None, sh
             removed.append(p.name)
         else:
             return None
+    heading = atan2(*axes[0, ::-1])
     row = {
         'mode': 'table' if table else 'furniture',
         'surface': table or support[len(support) // 2],
         'supports': support,
         'top': {'z': h, 'edge': np.array(edge_points).tolist(), 'free': free.tolist()},
-        'base': {'pose': [*origin, z, *yaw(atan2(*axes[0, ::-1]))], 'z': z},
+        'base': {'pose': [*origin, z, *yaw(heading)], 'z': z},
         'footprint': footprint.tolist(),
         'swept': [b.tolist() for b in clipped],
         'approach': approach.tolist(),
@@ -392,6 +411,11 @@ def _candidate(spec, scene, blocked, placed, box, front, support, table=None, sh
             'material_class': bed.item.material,
             **softness,
         }
+    if spec.mounts:
+        row['mounts'] = [
+            {'name': m.name, 'pose': [*(m.xy @ axes + origin), z, *yaw(heading + m.yaw)]}
+            for m in spec.mounts
+        ]
     if clip:
         row['clip'] = clip
     return Reservation(row, blocks, removed)
