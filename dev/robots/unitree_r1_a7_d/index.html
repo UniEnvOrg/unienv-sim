@@ -1115,6 +1115,8 @@
       
         
       
+        
+      
     
     
     
@@ -1518,6 +1520,34 @@
     
   
     Hosted Assets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/keep-outs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Keep Outs
   
 
     
@@ -5224,6 +5254,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -5375,6 +5411,34 @@
     
   
     drift_contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/fisheye/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fisheye
   
 
     
@@ -5787,6 +5851,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_cubemap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_cubemap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/test_deformables/" class="md-nav__link">
         
   
@@ -5851,6 +5943,34 @@
     
   
     test_filament_materials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_free_root/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_free_root
   
 
     
@@ -8560,6 +8680,8 @@
       
         
       
+        
+      
     
     
     
@@ -8739,6 +8861,34 @@
     
   
     capabilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/world/contact_pairs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    contact_pairs
   
 
     
@@ -10179,9 +10329,14 @@ the worktop, within 10 mm and 60° of straight down, with tabletop clearance
 but no self-collision filtering. Allowing waist yaw raised the union to 496
 cells; the reservation uses waist zero. For one-arm tasks park the idle arm
 at <code>R1D_PARK["left"]</code> or <code>R1D_PARK["right"]</code> in controller order, in radians.
-Check paths with the actual hands attached: straight joint interpolation can
-hit the table or the other arm. In particular, symmetric reaches can bring
-the two Dex3 thumbs into contact.</p>
+This is a collision-free endpoint for the tested robot, <strong>not a path</strong> or
+the spawn pose. Both elbow angles moved by +1.12 rad to clear the chassis:
+at lift zero the old right park put the Tetheria thumb about 43 mm and the
+Wuji right index about 9.3 mm into the base. The factory and recipe still
+start at <code>home</code>. Plan the transition with the actual hands and obstacles:
+straight joint interpolation from home takes the <strong>bare</strong> left/right arms
+about 32/53 mm into the worktop. Symmetric reaches can also bring the two
+Dex3 thumbs into contact.</p>
 <h2 id="frames-and-tools">Frames and tools<a class="headerlink" href="#frames-and-tools" title="Permanent link">&para;</a></h2>
 <p><code>flange_left</code> and <code>flange_right</code> are on the corresponding
 <code>{side}_wrist_yaw_link</code>. The origin is <strong>the OEM Dex1 attachment point</strong>:
@@ -10189,8 +10344,30 @@ the two Dex3 thumbs into contact.</p>
 along wrist +X, +X along wrist +Z, +Y along wrist −Y. Both rotations are
 <code>(0, 1/√2, 0, 1/√2)</code> in wxyz. The clocking is a UniEnv convention, not a
 vendor datum. <code>a50_assumed</code> applies the FR3 seat and adapter rules in
-<code>assemble()</code>; it does <strong>not</strong> assert an ISO bolt pattern or physical fit.
-An explicit <code>eef_poses</code> entry bypasses the default seat for that side.</p>
+<code>assemble()</code>; it does <strong>not</strong> assert an ISO bolt pattern or physical fit.</p>
+<p>The following default seats cleared their own arm at home, with a neutral
+wrist, and over 200 sampled A7 reach poses per side, open and closed:</p>
+<ul>
+<li><code>dex3_left</code>, <code>dex3_right</code>, <code>leap_v2_adv_right</code>, <code>robotiq_2f85</code></li>
+<li><code>shadow_hand_left</code>, <code>shadow_hand_right</code>, <code>sharpa_wave_left</code>, <code>sharpa_wave_right</code></li>
+<li><code>tetheria_aero_hand_open_left</code>, <code>tetheria_aero_hand_open_right</code></li>
+<li><code>wuji2_left</code>, <code>wuji2_right</code>, <code>wuji2_cover_left</code>, <code>wuji2_cover_right</code>,
+  <code>wuji2_glove_left</code>, <code>wuji2_glove_right</code></li>
+</ul>
+<p>At simultaneous wrist limits a hand may still hit the forearm. These
+contacts remain live. Check the planned motion, not just the seat.</p>
+<p><code>r1d()</code> and <code>assemble()</code> reject these default pairings:</p>
+<ul>
+<li><code>franka_hand</code>: up to 12.44 mm of visual overlap with wrist yaw and live
+  contacts with wrist pitch.</li>
+<li><code>shadow_dexee</code> and <code>shadow_dexee_pd</code>: 3.46 mm of visual overlap between
+  hand base and wrist yaw; even the best sampled clocking leaves 1.57 mm.</li>
+<li><code>allegro_right</code>, <code>aloha_gripper</code>, <code>leap_v1_right</code>, <code>umi_gripper</code>: require
+  an A50 adapter not provided by R1-D.</li>
+</ul>
+<p>For a custom mount, an explicit <code>eef_poses</code> entry in <code>assemble()</code> bypasses
+seat defaults for that side. The caller must model any adapter and check
+clearance.</p>
 <p>The R1-specific Dex3-1 seat takes precedence over the FR3 rule. The housing
 origin sits on the flange origin and the housing axes match the wrist axes:
 zero seat translation and the inverse flange rotation (the same quaternion

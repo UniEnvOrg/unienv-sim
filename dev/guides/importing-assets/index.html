@@ -1117,6 +1117,8 @@
       
         
       
+        
+      
     
     
     
@@ -1647,6 +1649,34 @@
     
   
     Hosted Assets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../keep-outs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Keep Outs
   
 
     
@@ -5257,6 +5287,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -5408,6 +5444,34 @@
     
   
     drift_contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/fisheye/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fisheye
   
 
     
@@ -5820,6 +5884,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_cubemap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_cubemap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/test_deformables/" class="md-nav__link">
         
   
@@ -5884,6 +5976,34 @@
     
   
     test_filament_materials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_free_root/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_free_root
   
 
     
@@ -8593,6 +8713,8 @@
       
         
       
+        
+      
     
     
     
@@ -8772,6 +8894,34 @@
     
   
     capabilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/world/contact_pairs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    contact_pairs
   
 
     
@@ -10382,6 +10532,17 @@ Preview-only glass keeps the previous MJCF heuristic.</p>
 <a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>['.../examples/assets/arm.xml: info [MJCF_GEOM_CONVENTION] nonzero contact masks mark collision geoms; geoms in default-visible groups 0–2 with nonzero alpha are visual (a geom can be both); explicit contact pairs require separate support (mujoco/worldbody) -- Use contact masks and geom groups to separate visuals from collisions.']
 </code></pre></div>
 <p>Note the MJCF import's first link, <code>world</code>: the compiled world body is the root.</p>
+<p>When placing a dynamic <code>ObjectSpec</code> (the default), the scene removes a single
+fixed joint from an empty <code>world</code> link to the physical base. This covers both
+a loose MJCF body without <code>&lt;freejoint/&gt;</code> and a URDF with an explicit world
+weld. A sole URDF floating joint to an empty <code>world</code> also supplies the free
+placement rather than adding six more degrees of freedom. The base floats
+and internal joints stay intact. The initial <code>root_pose</code> is the sampled
+object pose composed with the joint's local origin.
+The build report records the removed weld and any offset. An occupied world
+link, multiple branches, a hinge or slide to world, or an override in the
+removed frame cannot be detached this way. Use <code>fixed=True</code> to preserve
+the attachment, or author the moving subtree as a separate asset.</p>
 <h2 id="diagnostics-through-asset">Diagnostics through <code>Asset</code><a class="headerlink" href="#diagnostics-through-asset" title="Permanent link">&para;</a></h2>
 <p><code>Asset.load</code> raises the same <code>AssetError</code> when an import fails, and keeps the diagnostics of a successful one in <code>asset.diagnostics</code>, together with override diagnostics and the consistency findings of supplied per-backend files. <code>asset.export(...)</code> results carry them too.</p>
 <h2 id="ranked-source-files">Ranked source files<a class="headerlink" href="#ranked-source-files" title="Permanent link">&para;</a></h2>

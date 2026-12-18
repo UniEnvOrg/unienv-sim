@@ -1255,6 +1255,8 @@
       
         
       
+        
+      
     
     
     
@@ -1658,6 +1660,34 @@
     
   
     Hosted Assets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/keep-outs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Keep Outs
   
 
     
@@ -5268,6 +5298,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -5419,6 +5455,34 @@
     
   
     drift_contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/fisheye/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fisheye
   
 
     
@@ -5831,6 +5895,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_cubemap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_cubemap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/test_deformables/" class="md-nav__link">
         
   
@@ -5895,6 +5987,34 @@
     
   
     test_filament_materials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_free_root/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_free_root
   
 
     
@@ -8604,6 +8724,8 @@
       
         
       
+        
+      
     
     
     
@@ -8783,6 +8905,34 @@
     
   
     capabilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/world/contact_pairs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    contact_pairs
   
 
     
@@ -10346,7 +10496,17 @@
 <p>The pipeline renders each renderer once per camera tick, for every camera and output due, then composes. Every output's metadata records the renderer that produced it (<code>renderer="mujoco.gl"</code>), plus what the renderer adds through its optional <code>output_metadata</code> hook (MuJoCo reports the graphics API and device), so datasets know.</p>
 <h2 id="camera-conventions">Camera conventions<a class="headerlink" href="#camera-conventions" title="Permanent link">&para;</a></h2>
 <p>The camera frame is OpenCV (+X right, +Y down, +Z forward). Integer coordinates are zero-based pixel centres; <code>(0, 0)</code> is the centre of the upper-left pixel. <code>Intrinsics(fx, fy, cx, cy)</code> uses pixels. Use <code>k.cropped(x0, y0)</code> to rebase a crop and <code>k.scaled(s)</code> to resize while preserving image edges (<code>cx' = s * (cx + 0.5) - 0.5</code>, likewise for <code>cy</code>). A camera can be mounted on a link or frame (<code>mount=(entity, link)</code>) and can render at a lower rate (<code>period</code>).</p>
-<p>The default <code>Distortion()</code> is pinhole. <code>Distortion("equidistant", (k1, k2, k3, k4))</code> uses OpenCV fisheye (KB4), not pinhole radial distortion. At angle θ from +Z in radians, the normalized image radius is <code>θ_d = θ (1 + k1 θ² + k2 θ⁴ + k3 θ⁶ + k4 θ⁸)</code>. Four zeros give an ideal equidistant lens. A renderer must advertise <code>equidistant</code> in <code>lens_models</code> or the build fails. The debug overlay requires pinhole projection.</p>
+<p>The default <code>Distortion()</code> is pinhole. <code>Distortion("equidistant", (k1, k2, k3, k4))</code> uses OpenCV fisheye (KB4), not pinhole radial distortion. At angle θ from +Z in radians, the normalized image radius is <code>θ_d = θ (1 + k1 θ² + k2 θ⁴ + k3 θ⁶ + k4 θ⁸)</code>. Four zeros give an ideal equidistant lens. The debug overlay requires pinhole projection.</p>
+<p>A variant with <code>equidistant</code> in its <code>lens_models</code> uses its native lens. Otherwise, variants advertising <code>cubemap_faces</code> (MuJoCo GL and Filament, MJWarp <code>raytrace</code> and the reference renderers) use a <strong>cubemap fallback</strong>. Other variants reject the lens at build. Keep using one logical camera: its mount, sampled or runtime pose, period, routes and row mask apply to all internal views. For example:</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">CameraSpec</span><span class="p">,</span> <span class="n">Distortion</span><span class="p">,</span> <span class="n">Intrinsics</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">eye</span> <span class="o">=</span> <span class="n">CameraSpec</span><span class="p">(</span><span class="s2">"eye"</span><span class="p">,</span> <span class="p">(</span><span class="mi">1280</span><span class="p">,</span> <span class="mi">720</span><span class="p">),</span> <span class="n">Intrinsics</span><span class="p">(</span><span class="mf">502.3</span><span class="p">,</span> <span class="mf">332.7</span><span class="p">,</span> <span class="mf">639.5</span><span class="p">,</span> <span class="mf">359.5</span><span class="p">),</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>                 <span class="n">distortion</span><span class="o">=</span><span class="n">Distortion</span><span class="p">(</span><span class="s2">"equidistant"</span><span class="p">,</span> <span class="p">(</span><span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">),</span> <span class="n">max_angle</span><span class="o">=</span><span class="mf">94.</span><span class="p">),</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>                 <span class="n">outputs</span><span class="o">=</span><span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">((</span><span class="s2">"rgb"</span><span class="p">,</span> <span class="s2">"range"</span><span class="p">,</span> <span class="s2">"seg_entity"</span><span class="p">),</span> <span class="s2">"mujoco.gl"</span><span class="p">),</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>                 <span class="n">oversample</span><span class="o">=</span><span class="mf">1.0</span><span class="p">)</span>
+</code></pre></div>
+<p>Only faces reached by valid rays are drawn (five here, up to six). Each face spans 90° at <code>ceil(2 * max(fx, fy) * oversample)</code> pixels, plus two guard pixels on each side. <code>CameraSpec.oversample</code> must be finite and positive. It defaults to 1.0 and <strong>only affects the cubemap fallback</strong>; native lenses ignore it. Raising it reduces sampling error at the cost of quadratically more face pixels. Check <code>output_metadata</code> or the build report's <code>lens_limits</code> for <code>lens_route</code> (<code>native</code> or <code>cubemap</code>); the latter also reports <code>cubemap_faces</code> (the count) and the guarded <code>cubemap_face_size</code>.</p>
+<p>RGB uses bilinear filtering in linear light. Range and labels use the same nearest texel, never a blend across silhouettes. Face Z converts to range before clipping and logical depth calculation. Native face normals rotate into the camera frame; derived normals and positions use logical rays and range. Subpixel silhouette differences, aliasing and renderer-specific shading can remain; a cubemap is not a single native ray pass.</p>
 <table>
 <thead>
 <tr>
@@ -10441,62 +10601,62 @@
 <p>The pipeline checks each camera output against the table of the variant that produces it: the output kind, batching, splats and deformable surfaces, and the device of a fused backend. Each routed variant selects its own <a href="../lighting-and-alternatives/">lighting rig</a> from the scene and its declared lighting capabilities. <code>world.render_pipeline.lighting_report()</code> exposes these choices, and <code>output_metadata(camera, "rgb")["lighting"]</code> includes the choice, reason and fallbacks. When a camera uses a splat-capable RGB route, its other geometry passes can explicitly use a rigid-only renderer; <code>includes_splats</code> in the output metadata identifies each pass's coverage. A depth-tested overlay requires depth that includes splats.</p>
 <p>A scene that needs what a backend lacks fails in <code>make_world</code> with the backend and the feature named. The <a href="../../backends/support-matrix/">support matrix</a> is generated from these declarations.</p>
 <h2 id="example">Example<a class="headerlink" href="#example" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="sd">"""Physics and render roles: fused (one backend), paired (two backends), and per-output renderers."""</span>
-<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>
-<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">Asset</span><span class="p">,</span> <span class="n">CameraSpec</span><span class="p">,</span> <span class="n">Intrinsics</span><span class="p">,</span> <span class="n">Pose</span><span class="p">,</span> <span class="n">RobotSpec</span><span class="p">,</span> <span class="n">SceneSpec</span><span class="p">,</span> <span class="n">make_env</span><span class="p">,</span> <span class="n">make_world</span>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.nodes</span><span class="w"> </span><span class="kn">import</span> <span class="n">CameraNode</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="kn">from</span><span class="w"> </span><span class="nn">_paths</span><span class="w"> </span><span class="kn">import</span> <span class="n">ASSETS</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="n">front</span> <span class="o">=</span> <span class="n">Pose</span><span class="p">((</span><span class="mf">0.2</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.2</span><span class="p">,</span> <span class="mf">0.7</span><span class="p">),</span> <span class="p">(</span><span class="mf">0.7071068</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.7071068</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="n">camera</span> <span class="o">=</span> <span class="n">CameraSpec</span><span class="p">(</span><span class="s2">"front"</span><span class="p">,</span> <span class="n">resolution</span><span class="o">=</span><span class="p">(</span><span class="mi">96</span><span class="p">,</span> <span class="mi">64</span><span class="p">),</span> <span class="n">intrinsics</span><span class="o">=</span><span class="n">Intrinsics</span><span class="p">(</span><span class="mi">80</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="mi">48</span><span class="p">,</span> <span class="mi">32</span><span class="p">),</span> <span class="n">pose</span><span class="o">=</span><span class="n">front</span><span class="p">,</span>
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>                    <span class="n">outputs</span><span class="o">=</span><span class="p">{</span><span class="s2">"rgb"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"depth"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"seg_link"</span><span class="p">:</span> <span class="kc">None</span><span class="p">})</span>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="n">scene</span> <span class="o">=</span> <span class="n">SceneSpec</span><span class="p">(</span><span class="mf">0.02</span><span class="p">,</span> <span class="n">robots</span><span class="o">=</span><span class="p">[</span><span class="n">RobotSpec</span><span class="p">(</span><span class="s2">"arm"</span><span class="p">,</span> <span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">ASSETS</span> <span class="o">/</span> <span class="s2">"arm.xml"</span><span class="p">),</span> <span class="n">base_pose</span><span class="o">=</span><span class="n">Pose</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">)))],</span>
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>                  <span class="n">cameras</span><span class="o">=</span><span class="p">[</span><span class="n">camera</span><span class="p">])</span>
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>
-<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="k">def</span><span class="w"> </span><span class="nf">first_frame</span><span class="p">(</span><span class="n">world</span><span class="p">):</span>
-<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="n">env</span> <span class="o">=</span> <span class="n">make_env</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="p">[</span><span class="n">CameraNode</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"cam"</span><span class="p">,</span> <span class="n">camera</span><span class="o">=</span><span class="s2">"front"</span><span class="p">)])</span>
-<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a>    <span class="n">_</span><span class="p">,</span> <span class="n">obs</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-<a id="__codelineno-0-20" name="__codelineno-0-20" href="#__codelineno-0-20"></a>    <span class="c1"># With a single observation node, obs is that node's observation (no "cam" level).</span>
-<a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>    <span class="n">meta</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"renderer"</span><span class="p">]</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">obs</span><span class="p">}</span>
-<a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>    <span class="n">env</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
-<a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a>    <span class="k">return</span> <span class="n">obs</span><span class="p">,</span> <span class="n">meta</span>
-<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a>
-<a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>
-<a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a><span class="c1"># Fused: MuJoCo simulates and renders its own scene; no state is copied.</span>
-<a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a><span class="n">frames</span><span class="p">,</span> <span class="n">meta</span> <span class="o">=</span> <span class="n">first_frame</span><span class="p">(</span><span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mujoco"</span><span class="p">,</span> <span class="n">num_envs</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
-<a id="__codelineno-0-28" name="__codelineno-0-28" href="#__codelineno-0-28"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"fused:"</span><span class="p">,</span> <span class="n">meta</span><span class="p">)</span>
-<a id="__codelineno-0-29" name="__codelineno-0-29" href="#__codelineno-0-29"></a>
-<a id="__codelineno-0-30" name="__codelineno-0-30" href="#__codelineno-0-30"></a><span class="c1"># Paired: MuJoCo physics, rendered by a separate render-only backend. The renderer gets</span>
-<a id="__codelineno-0-31" name="__codelineno-0-31" href="#__codelineno-0-31"></a><span class="c1"># link poses through sync() only when a camera is due, and only for render_mask envs.</span>
-<a id="__codelineno-0-32" name="__codelineno-0-32" href="#__codelineno-0-32"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mujoco"</span><span class="p">,</span> <span class="n">render</span><span class="o">=</span><span class="s2">"reference-camera"</span><span class="p">,</span> <span class="n">num_envs</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
-<a id="__codelineno-0-33" name="__codelineno-0-33" href="#__codelineno-0-33"></a>                   <span class="n">render_mask</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">]))</span>
-<a id="__codelineno-0-34" name="__codelineno-0-34" href="#__codelineno-0-34"></a><span class="n">frames</span><span class="p">,</span> <span class="n">meta</span> <span class="o">=</span> <span class="n">first_frame</span><span class="p">(</span><span class="n">world</span><span class="p">)</span>
-<a id="__codelineno-0-35" name="__codelineno-0-35" href="#__codelineno-0-35"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"paired:"</span><span class="p">,</span> <span class="n">meta</span><span class="p">,</span> <span class="n">frames</span><span class="p">[</span><span class="s2">"depth"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
-<a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>
-<a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a><span class="c1"># Per output: each camera output can name its own renderer, "&lt;backend&gt;" or "&lt;backend&gt;.&lt;variant&gt;".</span>
-<a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a><span class="n">mixed</span> <span class="o">=</span> <span class="n">CameraSpec</span><span class="p">(</span><span class="s2">"front"</span><span class="p">,</span> <span class="n">resolution</span><span class="o">=</span><span class="p">(</span><span class="mi">96</span><span class="p">,</span> <span class="mi">64</span><span class="p">),</span> <span class="n">intrinsics</span><span class="o">=</span><span class="n">Intrinsics</span><span class="p">(</span><span class="mi">80</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="mi">48</span><span class="p">,</span> <span class="mi">32</span><span class="p">),</span> <span class="n">pose</span><span class="o">=</span><span class="n">front</span><span class="p">,</span>
-<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>                   <span class="n">outputs</span><span class="o">=</span><span class="p">{</span><span class="s2">"rgb"</span><span class="p">:</span> <span class="s2">"mujoco.gl"</span><span class="p">,</span> <span class="s2">"depth"</span><span class="p">:</span> <span class="s2">"mujoco.gl"</span><span class="p">,</span> <span class="s2">"seg_link"</span><span class="p">:</span> <span class="s2">"reference-camera"</span><span class="p">})</span>
-<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a><span class="n">scene</span><span class="o">.</span><span class="n">cameras</span> <span class="o">=</span> <span class="p">[</span><span class="n">mixed</span><span class="p">]</span>
-<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a><span class="n">frames</span><span class="p">,</span> <span class="n">meta</span> <span class="o">=</span> <span class="n">first_frame</span><span class="p">(</span><span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mujoco"</span><span class="p">,</span> <span class="n">num_envs</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
-<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"mixed:"</span><span class="p">,</span> <span class="n">meta</span><span class="p">)</span>
-<a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a>
-<a id="__codelineno-0-44" name="__codelineno-0-44" href="#__codelineno-0-44"></a><span class="c1"># Roles are checked from the declarations before any simulator is imported.</span>
-<a id="__codelineno-0-45" name="__codelineno-0-45" href="#__codelineno-0-45"></a><span class="k">for</span> <span class="n">physics</span><span class="p">,</span> <span class="n">options</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"reference-camera"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="p">(</span><span class="s2">"mujoco"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"timestep"</span><span class="p">:</span> <span class="mf">0.003</span><span class="p">})):</span>
-<a id="__codelineno-0-46" name="__codelineno-0-46" href="#__codelineno-0-46"></a>    <span class="k">try</span><span class="p">:</span>
-<a id="__codelineno-0-47" name="__codelineno-0-47" href="#__codelineno-0-47"></a>        <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="n">physics</span><span class="p">,</span> <span class="n">num_envs</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">)</span><span class="o">.</span><span class="n">freeze_scene</span><span class="p">()</span>
-<a id="__codelineno-0-48" name="__codelineno-0-48" href="#__codelineno-0-48"></a>    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
-<a id="__codelineno-0-49" name="__codelineno-0-49" href="#__codelineno-0-49"></a>        <span class="nb">print</span><span class="p">(</span><span class="s2">"ValueError:"</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="sd">"""Physics and render roles: fused (one backend), paired (two backends), and per-output renderers."""</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">Asset</span><span class="p">,</span> <span class="n">CameraSpec</span><span class="p">,</span> <span class="n">Intrinsics</span><span class="p">,</span> <span class="n">Pose</span><span class="p">,</span> <span class="n">RobotSpec</span><span class="p">,</span> <span class="n">SceneSpec</span><span class="p">,</span> <span class="n">make_env</span><span class="p">,</span> <span class="n">make_world</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.nodes</span><span class="w"> </span><span class="kn">import</span> <span class="n">CameraNode</span>
+<a id="__codelineno-1-7" name="__codelineno-1-7" href="#__codelineno-1-7"></a>
+<a id="__codelineno-1-8" name="__codelineno-1-8" href="#__codelineno-1-8"></a><span class="kn">from</span><span class="w"> </span><span class="nn">_paths</span><span class="w"> </span><span class="kn">import</span> <span class="n">ASSETS</span>
+<a id="__codelineno-1-9" name="__codelineno-1-9" href="#__codelineno-1-9"></a>
+<a id="__codelineno-1-10" name="__codelineno-1-10" href="#__codelineno-1-10"></a><span class="n">front</span> <span class="o">=</span> <span class="n">Pose</span><span class="p">((</span><span class="mf">0.2</span><span class="p">,</span> <span class="o">-</span><span class="mf">1.2</span><span class="p">,</span> <span class="mf">0.7</span><span class="p">),</span> <span class="p">(</span><span class="mf">0.7071068</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.7071068</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">))</span>
+<a id="__codelineno-1-11" name="__codelineno-1-11" href="#__codelineno-1-11"></a><span class="n">camera</span> <span class="o">=</span> <span class="n">CameraSpec</span><span class="p">(</span><span class="s2">"front"</span><span class="p">,</span> <span class="n">resolution</span><span class="o">=</span><span class="p">(</span><span class="mi">96</span><span class="p">,</span> <span class="mi">64</span><span class="p">),</span> <span class="n">intrinsics</span><span class="o">=</span><span class="n">Intrinsics</span><span class="p">(</span><span class="mi">80</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="mi">48</span><span class="p">,</span> <span class="mi">32</span><span class="p">),</span> <span class="n">pose</span><span class="o">=</span><span class="n">front</span><span class="p">,</span>
+<a id="__codelineno-1-12" name="__codelineno-1-12" href="#__codelineno-1-12"></a>                    <span class="n">outputs</span><span class="o">=</span><span class="p">{</span><span class="s2">"rgb"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"depth"</span><span class="p">:</span> <span class="kc">None</span><span class="p">,</span> <span class="s2">"seg_link"</span><span class="p">:</span> <span class="kc">None</span><span class="p">})</span>
+<a id="__codelineno-1-13" name="__codelineno-1-13" href="#__codelineno-1-13"></a><span class="n">scene</span> <span class="o">=</span> <span class="n">SceneSpec</span><span class="p">(</span><span class="mf">0.02</span><span class="p">,</span> <span class="n">robots</span><span class="o">=</span><span class="p">[</span><span class="n">RobotSpec</span><span class="p">(</span><span class="s2">"arm"</span><span class="p">,</span> <span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">ASSETS</span> <span class="o">/</span> <span class="s2">"arm.xml"</span><span class="p">),</span> <span class="n">base_pose</span><span class="o">=</span><span class="n">Pose</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">)))],</span>
+<a id="__codelineno-1-14" name="__codelineno-1-14" href="#__codelineno-1-14"></a>                  <span class="n">cameras</span><span class="o">=</span><span class="p">[</span><span class="n">camera</span><span class="p">])</span>
+<a id="__codelineno-1-15" name="__codelineno-1-15" href="#__codelineno-1-15"></a>
+<a id="__codelineno-1-16" name="__codelineno-1-16" href="#__codelineno-1-16"></a>
+<a id="__codelineno-1-17" name="__codelineno-1-17" href="#__codelineno-1-17"></a><span class="k">def</span><span class="w"> </span><span class="nf">first_frame</span><span class="p">(</span><span class="n">world</span><span class="p">):</span>
+<a id="__codelineno-1-18" name="__codelineno-1-18" href="#__codelineno-1-18"></a>    <span class="n">env</span> <span class="o">=</span> <span class="n">make_env</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="p">[</span><span class="n">CameraNode</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"cam"</span><span class="p">,</span> <span class="n">camera</span><span class="o">=</span><span class="s2">"front"</span><span class="p">)])</span>
+<a id="__codelineno-1-19" name="__codelineno-1-19" href="#__codelineno-1-19"></a>    <span class="n">_</span><span class="p">,</span> <span class="n">obs</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">env</span><span class="o">.</span><span class="n">reset</span><span class="p">(</span><span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<a id="__codelineno-1-20" name="__codelineno-1-20" href="#__codelineno-1-20"></a>    <span class="c1"># With a single observation node, obs is that node's observation (no "cam" level).</span>
+<a id="__codelineno-1-21" name="__codelineno-1-21" href="#__codelineno-1-21"></a>    <span class="n">meta</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">env</span><span class="o">.</span><span class="n">observation_space</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"renderer"</span><span class="p">]</span> <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">obs</span><span class="p">}</span>
+<a id="__codelineno-1-22" name="__codelineno-1-22" href="#__codelineno-1-22"></a>    <span class="n">env</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+<a id="__codelineno-1-23" name="__codelineno-1-23" href="#__codelineno-1-23"></a>    <span class="k">return</span> <span class="n">obs</span><span class="p">,</span> <span class="n">meta</span>
+<a id="__codelineno-1-24" name="__codelineno-1-24" href="#__codelineno-1-24"></a>
+<a id="__codelineno-1-25" name="__codelineno-1-25" href="#__codelineno-1-25"></a>
+<a id="__codelineno-1-26" name="__codelineno-1-26" href="#__codelineno-1-26"></a><span class="c1"># Fused: MuJoCo simulates and renders its own scene; no state is copied.</span>
+<a id="__codelineno-1-27" name="__codelineno-1-27" href="#__codelineno-1-27"></a><span class="n">frames</span><span class="p">,</span> <span class="n">meta</span> <span class="o">=</span> <span class="n">first_frame</span><span class="p">(</span><span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mujoco"</span><span class="p">,</span> <span class="n">num_envs</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
+<a id="__codelineno-1-28" name="__codelineno-1-28" href="#__codelineno-1-28"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"fused:"</span><span class="p">,</span> <span class="n">meta</span><span class="p">)</span>
+<a id="__codelineno-1-29" name="__codelineno-1-29" href="#__codelineno-1-29"></a>
+<a id="__codelineno-1-30" name="__codelineno-1-30" href="#__codelineno-1-30"></a><span class="c1"># Paired: MuJoCo physics, rendered by a separate render-only backend. The renderer gets</span>
+<a id="__codelineno-1-31" name="__codelineno-1-31" href="#__codelineno-1-31"></a><span class="c1"># link poses through sync() only when a camera is due, and only for render_mask envs.</span>
+<a id="__codelineno-1-32" name="__codelineno-1-32" href="#__codelineno-1-32"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mujoco"</span><span class="p">,</span> <span class="n">render</span><span class="o">=</span><span class="s2">"reference-camera"</span><span class="p">,</span> <span class="n">num_envs</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span>
+<a id="__codelineno-1-33" name="__codelineno-1-33" href="#__codelineno-1-33"></a>                   <span class="n">render_mask</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="kc">True</span><span class="p">,</span> <span class="kc">False</span><span class="p">]))</span>
+<a id="__codelineno-1-34" name="__codelineno-1-34" href="#__codelineno-1-34"></a><span class="n">frames</span><span class="p">,</span> <span class="n">meta</span> <span class="o">=</span> <span class="n">first_frame</span><span class="p">(</span><span class="n">world</span><span class="p">)</span>
+<a id="__codelineno-1-35" name="__codelineno-1-35" href="#__codelineno-1-35"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"paired:"</span><span class="p">,</span> <span class="n">meta</span><span class="p">,</span> <span class="n">frames</span><span class="p">[</span><span class="s2">"depth"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>
+<a id="__codelineno-1-36" name="__codelineno-1-36" href="#__codelineno-1-36"></a>
+<a id="__codelineno-1-37" name="__codelineno-1-37" href="#__codelineno-1-37"></a><span class="c1"># Per output: each camera output can name its own renderer, "&lt;backend&gt;" or "&lt;backend&gt;.&lt;variant&gt;".</span>
+<a id="__codelineno-1-38" name="__codelineno-1-38" href="#__codelineno-1-38"></a><span class="n">mixed</span> <span class="o">=</span> <span class="n">CameraSpec</span><span class="p">(</span><span class="s2">"front"</span><span class="p">,</span> <span class="n">resolution</span><span class="o">=</span><span class="p">(</span><span class="mi">96</span><span class="p">,</span> <span class="mi">64</span><span class="p">),</span> <span class="n">intrinsics</span><span class="o">=</span><span class="n">Intrinsics</span><span class="p">(</span><span class="mi">80</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="mi">48</span><span class="p">,</span> <span class="mi">32</span><span class="p">),</span> <span class="n">pose</span><span class="o">=</span><span class="n">front</span><span class="p">,</span>
+<a id="__codelineno-1-39" name="__codelineno-1-39" href="#__codelineno-1-39"></a>                   <span class="n">outputs</span><span class="o">=</span><span class="p">{</span><span class="s2">"rgb"</span><span class="p">:</span> <span class="s2">"mujoco.gl"</span><span class="p">,</span> <span class="s2">"depth"</span><span class="p">:</span> <span class="s2">"mujoco.gl"</span><span class="p">,</span> <span class="s2">"seg_link"</span><span class="p">:</span> <span class="s2">"reference-camera"</span><span class="p">})</span>
+<a id="__codelineno-1-40" name="__codelineno-1-40" href="#__codelineno-1-40"></a><span class="n">scene</span><span class="o">.</span><span class="n">cameras</span> <span class="o">=</span> <span class="p">[</span><span class="n">mixed</span><span class="p">]</span>
+<a id="__codelineno-1-41" name="__codelineno-1-41" href="#__codelineno-1-41"></a><span class="n">frames</span><span class="p">,</span> <span class="n">meta</span> <span class="o">=</span> <span class="n">first_frame</span><span class="p">(</span><span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mujoco"</span><span class="p">,</span> <span class="n">num_envs</span><span class="o">=</span><span class="mi">2</span><span class="p">))</span>
+<a id="__codelineno-1-42" name="__codelineno-1-42" href="#__codelineno-1-42"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"mixed:"</span><span class="p">,</span> <span class="n">meta</span><span class="p">)</span>
+<a id="__codelineno-1-43" name="__codelineno-1-43" href="#__codelineno-1-43"></a>
+<a id="__codelineno-1-44" name="__codelineno-1-44" href="#__codelineno-1-44"></a><span class="c1"># Roles are checked from the declarations before any simulator is imported.</span>
+<a id="__codelineno-1-45" name="__codelineno-1-45" href="#__codelineno-1-45"></a><span class="k">for</span> <span class="n">physics</span><span class="p">,</span> <span class="n">options</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">"reference-camera"</span><span class="p">,</span> <span class="kc">None</span><span class="p">),</span> <span class="p">(</span><span class="s2">"mujoco"</span><span class="p">,</span> <span class="p">{</span><span class="s2">"timestep"</span><span class="p">:</span> <span class="mf">0.003</span><span class="p">})):</span>
+<a id="__codelineno-1-46" name="__codelineno-1-46" href="#__codelineno-1-46"></a>    <span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-1-47" name="__codelineno-1-47" href="#__codelineno-1-47"></a>        <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="n">physics</span><span class="p">,</span> <span class="n">num_envs</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">options</span><span class="o">=</span><span class="n">options</span><span class="p">)</span><span class="o">.</span><span class="n">freeze_scene</span><span class="p">()</span>
+<a id="__codelineno-1-48" name="__codelineno-1-48" href="#__codelineno-1-48"></a>    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+<a id="__codelineno-1-49" name="__codelineno-1-49" href="#__codelineno-1-49"></a>        <span class="nb">print</span><span class="p">(</span><span class="s2">"ValueError:"</span><span class="p">,</span> <span class="n">error</span><span class="p">)</span>
 </code></pre></div>
 <p>Output:</p>
-<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>fused: {'rgb': 'mujoco.gl', 'depth': 'mujoco.gl', 'seg_link': 'mujoco.gl'}
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>paired: {'rgb': 'reference-camera.points', 'depth': 'reference-camera.points', 'seg_link': 'reference-camera.points'} (2, 64, 96)
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a>mixed: {'rgb': 'mujoco.gl', 'depth': 'mujoco.gl', 'seg_link': 'reference-camera.points'}
-<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a>ValueError: Backend 'reference-camera' has no physics role
-<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>ValueError: Backend 'mujoco' timestep 0.003 does not divide 0.02
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>fused: {'rgb': 'mujoco.gl', 'depth': 'mujoco.gl', 'seg_link': 'mujoco.gl'}
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>paired: {'rgb': 'reference-camera.points', 'depth': 'reference-camera.points', 'seg_link': 'reference-camera.points'} (2, 64, 96)
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a>mixed: {'rgb': 'mujoco.gl', 'depth': 'mujoco.gl', 'seg_link': 'reference-camera.points'}
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>ValueError: Backend 'reference-camera' has no physics role
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>ValueError: Backend 'mujoco' timestep 0.003 does not divide 0.02
 </code></pre></div>
 <h2 id="seeding-and-determinism">Seeding and determinism<a class="headerlink" href="#seeding-and-determinism" title="Permanent link">&para;</a></h2>
 <p>The core draws all scene randomization. Simulator-internal randomness is seeded at the granularity the simulator supports, declared as <code>seeding</code> (<code>"none"</code>, <code>"global"</code> or <code>"per_env"</code>); finer seeding is never emulated. <code>deterministic</code> (<code>"none"</code>, <code>"per_process"</code>, <code>"bitwise"</code>) states what a backend offers, and tests never rely on more.</p>

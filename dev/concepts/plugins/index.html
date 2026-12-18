@@ -1222,6 +1222,8 @@
       
         
       
+        
+      
     
     
     
@@ -1625,6 +1627,34 @@
     
   
     Hosted Assets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/keep-outs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Keep Outs
   
 
     
@@ -5235,6 +5265,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -5386,6 +5422,34 @@
     
   
     drift_contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/fisheye/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fisheye
   
 
     
@@ -5798,6 +5862,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_cubemap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_cubemap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/test_deformables/" class="md-nav__link">
         
   
@@ -5862,6 +5954,34 @@
     
   
     test_filament_materials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_free_root/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_free_root
   
 
     
@@ -8571,6 +8691,8 @@
       
         
       
+        
+      
     
     
     
@@ -8750,6 +8872,34 @@
     
   
     capabilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/world/contact_pairs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    contact_pairs
   
 
     
@@ -10213,7 +10363,7 @@
 <a id="__codelineno-0-21" name="__codelineno-0-21" href="#__codelineno-0-21"></a>                             <span class="n">screen_space_dome_shadows</span><span class="o">=</span><span class="nb">frozenset</span><span class="p">({</span><span class="s2">"uniform"</span><span class="p">,</span> <span class="s2">"texture"</span><span class="p">}))</span>
 <a id="__codelineno-0-22" name="__codelineno-0-22" href="#__codelineno-0-22"></a>
 <a id="__codelineno-0-23" name="__codelineno-0-23" href="#__codelineno-0-23"></a><span class="n">_WORLD</span> <span class="o">=</span> <span class="s2">"unienv_sim_mujoco.world:MujocoWorld"</span>
-<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="n">_RENDER</span> <span class="o">=</span> <span class="n">RenderCapabilities</span><span class="p">(</span><span class="n">renderers</span><span class="o">=</span><span class="p">(</span><span class="s2">"gl"</span><span class="p">,</span> <span class="s2">"filament"</span><span class="p">),</span> <span class="n">output_devices</span><span class="o">=</span><span class="p">(</span><span class="s2">"cpu"</span><span class="p">,),</span> <span class="n">batched</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">material_channels</span><span class="o">=</span><span class="n">BASE_COLOR_CHANNELS</span> <span class="o">|</span> <span class="p">{</span><span class="s2">"alpha_mode"</span><span class="p">},</span>
+<a id="__codelineno-0-24" name="__codelineno-0-24" href="#__codelineno-0-24"></a><span class="n">_RENDER</span> <span class="o">=</span> <span class="n">RenderCapabilities</span><span class="p">(</span><span class="n">renderers</span><span class="o">=</span><span class="p">(</span><span class="s2">"gl"</span><span class="p">,</span> <span class="s2">"filament"</span><span class="p">),</span> <span class="n">cubemap_faces</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">output_devices</span><span class="o">=</span><span class="p">(</span><span class="s2">"cpu"</span><span class="p">,),</span> <span class="n">batched</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">material_channels</span><span class="o">=</span><span class="n">BASE_COLOR_CHANNELS</span> <span class="o">|</span> <span class="p">{</span><span class="s2">"alpha_mode"</span><span class="p">},</span>
 <a id="__codelineno-0-25" name="__codelineno-0-25" href="#__codelineno-0-25"></a>                             <span class="n">outputs</span><span class="o">=</span><span class="nb">frozenset</span><span class="p">({</span><span class="s2">"rgb"</span><span class="p">,</span> <span class="s2">"depth"</span><span class="p">,</span> <span class="s2">"rgb_debug"</span><span class="p">,</span> <span class="s2">"normals"</span><span class="p">})</span> <span class="o">|</span> <span class="n">SEG_OUTPUTS</span><span class="p">,</span>
 <a id="__codelineno-0-26" name="__codelineno-0-26" href="#__codelineno-0-26"></a>                             <span class="n">seg_levels</span><span class="o">=</span><span class="nb">frozenset</span><span class="p">({</span><span class="s2">"entity"</span><span class="p">,</span> <span class="s2">"link"</span><span class="p">,</span> <span class="s2">"visual"</span><span class="p">}),</span>
 <a id="__codelineno-0-27" name="__codelineno-0-27" href="#__codelineno-0-27"></a>                             <span class="n">debug_draw_separate_pass</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">deformable_surfaces</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">backdrop_mesh</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">lighting</span><span class="o">=</span><span class="n">_GL_LIGHTING</span><span class="p">)</span>
@@ -10229,7 +10379,7 @@
 <a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a>    <span class="s2">"mujoco"</span><span class="p">,</span> <span class="p">{</span><span class="n">kind</span><span class="p">:</span> <span class="s2">"&gt;=1,&lt;2"</span> <span class="k">for</span> <span class="n">kind</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"World"</span><span class="p">,</span> <span class="s2">"Renderer"</span><span class="p">,</span> <span class="s2">"VisualMaterials"</span><span class="p">,</span> <span class="s2">"Contact"</span><span class="p">,</span> <span class="s2">"BodyProperties"</span><span class="p">,</span> <span class="s2">"Deformables"</span><span class="p">)},</span>
 <a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>    <span class="n">physics</span><span class="o">=</span><span class="n">PhysicsRole</span><span class="p">(</span>
 <a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>        <span class="n">_WORLD</span><span class="p">,</span>
-<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>        <span class="n">PhysicsCapabilities</span><span class="p">(</span><span class="n">contact_partner_filter</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tick_scheduled_targets</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>        <span class="n">PhysicsCapabilities</span><span class="p">(</span><span class="n">contact_pairs</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">contact_partner_filter</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">tick_scheduled_targets</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
 <a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a>                            <span class="n">actuator_kinds</span><span class="o">=</span><span class="nb">frozenset</span><span class="p">({</span><span class="s2">"position"</span><span class="p">,</span> <span class="s2">"velocity"</span><span class="p">,</span> <span class="s2">"effort"</span><span class="p">,</span> <span class="s2">"pid"</span><span class="p">}),</span>
 <a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a>                            <span class="n">tendon_kinds</span><span class="o">=</span><span class="nb">frozenset</span><span class="p">({</span><span class="s2">"fixed"</span><span class="p">}),</span> <span class="n">loop_closure_kinds</span><span class="o">=</span><span class="nb">frozenset</span><span class="p">({</span><span class="s2">"point"</span><span class="p">,</span> <span class="s2">"weld"</span><span class="p">}),</span>
 <a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a>                            <span class="n">adapter_rules</span><span class="o">=</span><span class="p">(</span>

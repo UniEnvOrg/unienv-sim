@@ -1030,6 +1030,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#solved-geom-pairs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Solved geom pairs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#native-nodes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1204,6 +1215,8 @@
   
     
     
+      
+        
       
         
       
@@ -1636,6 +1649,34 @@
     
   
     Hosted Assets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/keep-outs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Keep Outs
   
 
     
@@ -5246,6 +5287,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -5397,6 +5444,34 @@
     
   
     drift_contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/fisheye/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fisheye
   
 
     
@@ -5809,6 +5884,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_cubemap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_cubemap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/test_deformables/" class="md-nav__link">
         
   
@@ -5873,6 +5976,34 @@
     
   
     test_filament_materials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_free_root/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_free_root
   
 
     
@@ -8582,6 +8713,8 @@
       
         
       
+        
+      
     
     
     
@@ -8761,6 +8894,34 @@
     
   
     capabilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/world/contact_pairs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    contact_pairs
   
 
     
@@ -10144,6 +10305,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#solved-geom-pairs" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Solved geom pairs
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#native-nodes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10351,6 +10523,129 @@ adapter rejects a slot or slot choice at either endpoint, regardless of slot mod
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>ValueError: Backend 'reference' does not provide component 'Contact'
 </code></pre></div>
 <p>A third party can provide a component for a backend it doesn't own, under the <code>"&lt;backend&gt;:&lt;Kind&gt;"</code> key of the <code>unienv_sim.components</code> entry-point group. When two packages provide the same key, resolution is an error until the user picks one with <code>impl=</code> or in <code>unienv_sim.toml</code>; see <a href="../plugins/">Plugins</a>.</p>
+<h2 id="solved-geom-pairs">Solved geom pairs<a class="headerlink" href="#solved-geom-pairs" title="Permanent link">&para;</a></h2>
+<p>Use the <code>contact_pairs</code> physics capability when you need to know <strong>which collision
+geoms touched</strong>, rather than the net force on a body. Opt in before building a
+world. The default (<code>None</code>) allocates no pair buffers and adds no key to the
+scene document. For example, given a <code>scene</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">ContactPairsSpec</span><span class="p">,</span> <span class="n">make_world</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">scene</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">contact_pairs</span><span class="o">=</span><span class="n">ContactPairsSpec</span><span class="p">(</span><span class="n">capacity</span><span class="o">=</span><span class="mi">512</span><span class="p">,</span> <span class="n">union</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mujoco"</span><span class="p">,</span> <span class="n">render</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="n">world</span><span class="o">.</span><span class="n">reload</span><span class="p">()</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="n">world</span><span class="o">.</span><span class="n">reload_stage2</span><span class="p">()</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    <span class="n">world</span><span class="o">.</span><span class="n">after_reload</span><span class="p">()</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    <span class="n">names</span> <span class="o">=</span> <span class="n">world</span><span class="o">.</span><span class="n">contact_pair_names</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>    <span class="n">world</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="n">r</span> <span class="o">=</span> <span class="n">world</span><span class="o">.</span><span class="n">contact_pairs</span><span class="p">()</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>    <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">count</span><span class="p">[</span><span class="mi">0</span><span class="p">])):</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">names</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">j</span><span class="p">])],</span> <span class="n">names</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">b</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">j</span><span class="p">])],</span> <span class="n">r</span><span class="o">.</span><span class="n">normal_force</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">j</span><span class="p">])</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="k">finally</span><span class="p">:</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>    <span class="n">world</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</code></pre></div>
+<p>Supported locally on <code>mujoco</code> (CPU) and <code>isaaclab-newton</code> (verified rigid CUDA
+MJWarp solver, <code>newton_contact_pipeline="mujoco"</code>, <code>update_data_interval=1</code>).
+Other physics providers refuse the request. In particular, the Newton contact
+conversion pipeline can silently clamp results, so it is not supported. No
+<code>Contact</code> sensor is required. Asking a world built without this option for pairs
+or names raises <code>RuntimeError</code>.</p>
+<p><code>contact_pair_names</code> is a stable tuple of canonical <code>(entity, link, geom)</code> names.
+Convex decomposition pieces share their parent collision geom. An unresolved
+collider gets <code>(entity_or_"?", "?", native_label)</code> and a build warning.
+<code>world.contact_pairs(*, clear_union=True, refresh=None)</code> returns a <code>ContactPairsReading</code> with
+owned NumPy arrays on CPU or torch tensors on the Isaac device. By default
+<code>r.solved</code> is <code>True</code> (a scalar flag, not a row-validity mask). The snapshot is
+the contacts of the last solver substep, computed at that substep's <strong>start
+state</strong>, before integration, just like CPU MuJoCo <code>d.contact</code> after <code>mj_step</code>.
+Only contacts included in the solve (<code>efc_address &gt;= 0</code>) count. With N environments
+and capacity C, per row:</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Shape</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>valid</code></td>
+<td>N</td>
+<td>False after build, reset or state write until stepped; affected rows have empty snapshot and union</td>
+</tr>
+<tr>
+<td><code>count</code>, <code>overflow</code></td>
+<td>N</td>
+<td>Number of stored pairs and number of additional distinct pairs that did not fit</td>
+</tr>
+<tr>
+<td><code>a</code>, <code>b</code></td>
+<td>N × C</td>
+<td>int32 indices into names, <code>a &lt; b</code>, sorted by <code>(a, b)</code>; unused: −1</td>
+</tr>
+<tr>
+<td><code>dist</code>, <code>normal</code></td>
+<td>N × C, N × C × 3</td>
+<td>Minimum signed distance in m (negative penetration); deepest point's world normal from a to b; unused: NaN</td>
+</tr>
+<tr>
+<td><code>normal_force</code>, <code>points</code></td>
+<td>N × C</td>
+<td>Sum of normal force magnitudes in N and number of contact points; unused: zero</td>
+</tr>
+<tr>
+<td><code>skipped_flex</code></td>
+<td>N</td>
+<td>Solved points omitted because a flex endpoint had no geom</td>
+</tr>
+<tr>
+<td><code>native_overflow</code></td>
+<td>N</td>
+<td>Native capacity reached or exceeded; even stored pairs may be incomplete</td>
+</tr>
+<tr>
+<td><code>solver_warnings</code>, <code>solver_warnings_cumulative</code></td>
+<td>N</td>
+<td>int32 solver warning flags, new since last solved read and cumulative since row reset (both zero on CPU)</td>
+</tr>
+</tbody>
+</table>
+<p>By default <code>r.union</code> has the same fields except <code>valid</code> and solver warning flags, for all <code>r.union_steps</code>
+solver substeps per row since the previous clear. It keeps each pair's minimum
+distance (with that sample's normal and point count), maximum summed normal
+force, cumulative skipped points and any native overflow. Read once per control
+tick to catch touches that ended before the final substep. <code>clear_union=False</code>
+peeks without clearing. With <code>union=False</code>, <code>union</code> and <code>union_steps</code> are <code>None</code>.
+Set <code>ContactPairsSpec(union_forces=False)</code> to omit union force tracking: populated
+<code>r.union.normal_force</code> entries are NaN, but the ordinary snapshot still reports
+forces. The default is <code>True</code>.</p>
+<p>Use <code>world.contact_pairs(refresh="collision")</code> to query the <strong>current</strong> poses,
+including immediately after reset or a state write. This runs position forward
+on scratch data. It builds constraints (active means <code>efc_address &gt;= 0</code>) but
+neither solves nor integrates. The result has <code>solved=False</code>, all rows valid,
+and NaN snapshot forces for populated pairs. It returns a copy of any existing
+union, ignores <code>clear_union</code>, and leaves the last solved reading unchanged.</p>
+<p>On Newton, MJWarp <code>OverflowType.ITERATIONS</code> and <code>LS_ITERATIONS</code> are solver
+warnings, <strong>not</strong> capacity overflows. The reading reports each solver bit only
+once per episode, even if it fires again. Every solved read consumes the new
+bits (even with <code>clear_union=False</code>); collision refresh only peeks. A masked
+reset clears the selected rows' history and baselines the engine's sticky flags
+without modifying them. A bit still set at reset cannot be detected again until
+MJWarp clears it and a new rising edge is observed.</p>
+<p>All other bits, including unknown ones, signal native overflow on a rising
+edge. In addition, <code>nacon &gt;= naconmax</code> (shared contact pool, all rows) and
+<code>nefc &gt;= njmax</code> (constraint rows, per world) signal overflow every time the
+limit is reached. Other limits, such as broadphase and CCD, have only the
+edge check. Without <code>OverflowType</code>, every nonzero flag signals overflow.</p>
+<p>Check overflow on both tables. An explicit read warns once per world per kind
+of overflow and may synchronize the device. Increase <code>ContactPairsSpec.capacity</code>
+for canonical overflow (the first C sorted pairs were retained), or the Newton
+option <code>newton_contact_capacity</code> for native overflow (<code>solver.njmax</code> for
+constraint rows). The native warning gives the current budgets and suggests
+doubling them. The first step after build checks native usage once; stepping
+does not copy the contact tables back to the host.</p>
 <h2 id="native-nodes">Native nodes<a class="headerlink" href="#native-nodes" title="Permanent link">&para;</a></h2>
 <p>A node may be written for specific backends: it declares <code>backends = {"mujoco"}</code> and reads <code>world.native</code> (for MuJoCo, the <code>MjModel</code> and the per-env <code>MjData</code> tuple). <code>make_env</code> accepts it only on matching backends (the physics backend or any of the world's renderers). Mark looks-only nodes <code>required = False</code> so tasks stay portable where they are skipped.</p>
 

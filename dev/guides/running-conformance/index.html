@@ -1117,6 +1117,8 @@
       
         
       
+        
+      
     
     
     
@@ -1429,6 +1431,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#loaded-parity-with-custom-physics-options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loaded parity with custom physics options
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#refreshing-the-reports-on-this-site" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1642,6 +1655,34 @@
     
   
     Hosted Assets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../keep-outs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Keep Outs
   
 
     
@@ -5252,6 +5293,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -5403,6 +5450,34 @@
     
   
     drift_contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/fisheye/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fisheye
   
 
     
@@ -5815,6 +5890,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_cubemap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_cubemap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/test_deformables/" class="md-nav__link">
         
   
@@ -5879,6 +5982,34 @@
     
   
     test_filament_materials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_free_root/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_free_root
   
 
     
@@ -8588,6 +8719,8 @@
       
         
       
+        
+      
     
     
     
@@ -8767,6 +8900,34 @@
     
   
     capabilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/world/contact_pairs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    contact_pairs
   
 
     
@@ -10145,6 +10306,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#loaded-parity-with-custom-physics-options" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Loaded parity with custom physics options
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#refreshing-the-reports-on-this-site" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10320,6 +10492,48 @@ remains <code>incomplete</code> (<code>unverified_closed_chain_transient</code>)
 only with passing sustained evidence and no other blocking results. Weld
 closures, non-scalar joints, and point loops without a feasible pose or usable
 tangent are still coverage gaps.</p>
+<h2 id="loaded-parity-with-custom-physics-options">Loaded parity with custom physics options<a class="headerlink" href="#loaded-parity-with-custom-physics-options" title="Permanent link">&para;</a></h2>
+<p>For a diagnostic run with the same solver settings as an application, pass
+<code>--physics-options PATH_OR_JSON</code> alongside <code>--backends</code>. Each value uses that
+backend's <code>make_world(options=...)</code> schema. For example, save this as <code>physics.json</code>:</p>
+<div class="language-json highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="p">{</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="w">  </span><span class="nt">"mujoco"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="w">    </span><span class="nt">"timestep"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.00202</span><span class="p">,</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="w">    </span><span class="nt">"option"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"cone"</span><span class="p">:</span><span class="w"> </span><span class="s2">"elliptic"</span><span class="p">,</span><span class="w"> </span><span class="nt">"impratio"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="nt">"iterations"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="w">               </span><span class="nt">"ls_iterations"</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span><span class="p">,</span><span class="w"> </span><span class="nt">"tolerance"</span><span class="p">:</span><span class="w"> </span><span class="mf">1e-8</span><span class="p">,</span><span class="w"> </span><span class="nt">"disableflags"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="s2">"filterparent"</span><span class="p">]}</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="w">  </span><span class="p">},</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="w">  </span><span class="nt">"isaaclab-newton"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="w">    </span><span class="nt">"timestep"</span><span class="p">:</span><span class="w"> </span><span class="mf">0.00202</span><span class="p">,</span>
+<a id="__codelineno-2-9" name="__codelineno-2-9" href="#__codelineno-2-9"></a><span class="w">    </span><span class="nt">"solver"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span><span class="nt">"cone"</span><span class="p">:</span><span class="w"> </span><span class="s2">"elliptic"</span><span class="p">,</span><span class="w"> </span><span class="nt">"impratio"</span><span class="p">:</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="nt">"iterations"</span><span class="p">:</span><span class="w"> </span><span class="mi">100</span><span class="p">,</span>
+<a id="__codelineno-2-10" name="__codelineno-2-10" href="#__codelineno-2-10"></a><span class="w">               </span><span class="nt">"ls_iterations"</span><span class="p">:</span><span class="w"> </span><span class="mi">50</span><span class="p">,</span><span class="w"> </span><span class="nt">"tolerance"</span><span class="p">:</span><span class="w"> </span><span class="mf">1e-8</span><span class="p">,</span><span class="w"> </span><span class="nt">"enable_multiccd"</span><span class="p">:</span><span class="w"> </span><span class="kc">true</span><span class="p">}</span>
+<a id="__codelineno-2-11" name="__codelineno-2-11" href="#__codelineno-2-11"></a><span class="w">  </span><span class="p">}</span>
+<a id="__codelineno-2-12" name="__codelineno-2-12" href="#__codelineno-2-12"></a><span class="p">}</span>
+</code></pre></div>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>python<span class="w"> </span>-m<span class="w"> </span>unienv_sim<span class="w"> </span>assets<span class="w"> </span>parity<span class="w"> </span>TREE<span class="w"> </span>--backends<span class="w"> </span>mujoco<span class="w"> </span>--device<span class="w"> </span>cpu<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="w">  </span>--physics-options<span class="w"> </span>physics.json<span class="w"> </span>--out<span class="w"> </span>measured.json
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>python<span class="w"> </span>-m<span class="w"> </span>unienv_sim<span class="w"> </span>assets<span class="w"> </span>parity<span class="w"> </span>TREE<span class="w"> </span>--backends<span class="w"> </span>mujoco<span class="w"> </span>--device<span class="w"> </span>cpu<span class="w"> </span><span class="se">\</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="w">  </span>--physics-options<span class="w"> </span><span class="s1">'{"mujoco":{"timestep":0.00098}}'</span><span class="w"> </span>--out<span class="w"> </span>retimed.json
+</code></pre></div>
+<p>Only selected backends run. The CLI validates all profile entries, including
+backend names and native option groups. Omitted fields keep their parity
+settings. For example, MuJoCo's <code>disableflags</code> replaces the entire flag set;
+keeping <code>filterparent</code> and omitting <code>multiccd</code> enables multiCCD. <code>timestep</code> is
+in seconds and overrides the source clock. The harness schedules an integral
+number of world ticks without rounding the physics step. Thresholds do not change.</p>
+<p>The report records the requested <code>physics_options</code> by selected backend. Each
+row also records its own request. <code>physics_options_sha256</code> hashes the adjacent
+object serialized with <code>json.dumps(..., sort_keys=True, separators=(',', ':'))</code>
+encoded as UTF-8. Inspect <code>evidence.native_probe_options</code> for the merged world
+options and <code>evidence.timestep_after_probe.solver_readback</code> (or
+<code>evidence.timestep.solver_readback</code> before stepping) for MuJoCo and Newton's
+actual solver settings. Newton's MJWarp solver floors tolerance at <code>1e-6</code>.
+Where the independent soft-equality solve runs, compare
+<code>evidence.transient_oracle.reference_solver</code>; it uses the requested settings,
+not a copy of the readback. An option that the reference cannot represent
+leaves the check incomplete.</p>
+<p><strong>Release G7 only accepts defaults.</strong> Supplying the flag, even with <code>{}</code>, marks
+the report and rows <code>options: "custom"</code>. Verification and publishing reject
+these receipts. Omit the flag to retain the standard unstamped report format.</p>
 <h2 id="refreshing-the-reports-on-this-site">Refreshing the reports on this site<a class="headerlink" href="#refreshing-the-reports-on-this-site" title="Permanent link">&para;</a></h2>
 <p>Use the GPU verification entry point on the verification host. It needs no
 self-hosted GitHub runner and does not install packages:</p>
@@ -10335,8 +10549,8 @@ conformance, loaded-asset checks, and any requested pairings that require it.
 Other backends still run; a deferred nightly does not publish support reports.
 <code>--plan</code> lists unconfigured interpreters without starting simulators.
 The remote Blender benchmark uses <code>[python].blender</code> or <code>--host-python</code>.</p>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OMNI_KIT_ACCEPT_EULA</span><span class="o">=</span>YES<span class="w">  </span><span class="c1"># only if you accept NVIDIA's Isaac Sim EULA</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>python3<span class="w"> </span>scripts/nightly.py<span class="w"> </span>--output-dir<span class="w"> </span>build/nightly
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OMNI_KIT_ACCEPT_EULA</span><span class="o">=</span>YES<span class="w">  </span><span class="c1"># only if you accept NVIDIA's Isaac Sim EULA</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>python3<span class="w"> </span>scripts/nightly.py<span class="w"> </span>--output-dir<span class="w"> </span>build/nightly
 </code></pre></div>
 <p>Run from any working directory with Python 3.11+ and PyYAML on Linux. Install each backend's
 documented simulator extra and <code>pytest</code> in the corresponding interpreter. The

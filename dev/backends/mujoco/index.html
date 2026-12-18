@@ -1115,6 +1115,8 @@
       
         
       
+        
+      
     
     
     
@@ -1518,6 +1520,34 @@
     
   
     Hosted Assets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/keep-outs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Keep Outs
   
 
     
@@ -5353,6 +5383,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -5504,6 +5540,34 @@
     
   
     drift_contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/fisheye/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fisheye
   
 
     
@@ -5916,6 +5980,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_cubemap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_cubemap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/test_deformables/" class="md-nav__link">
         
   
@@ -5980,6 +6072,34 @@
     
   
     test_filament_materials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_free_root/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_free_root
   
 
     
@@ -8689,6 +8809,8 @@
       
         
       
+        
+      
     
     
     
@@ -8868,6 +8990,34 @@
     
   
     capabilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/world/contact_pairs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    contact_pairs
   
 
     
@@ -10470,7 +10620,7 @@
 <td>The fixture uses a 512×256 texture. A fixed rig reuses its resources.<br><code>mujoco.dome-mujoco.filament</code> · edit and capture all: 217.4 ms / 380.9 ms / 3652 ms<br><code>mujoco.dome-mujoco.filament</code> · step and capture all: 3.426 ms / 199.7 ms / 3595 ms<br><code>mujoco.dome-mujoco.filament</code> · step ms: 0.009196 ms / 0.1159 ms / 0.75 ms</td>
 <td>Declare runtime_control=True on the dome before edits that rebuild resources. Use a dome with no displayed sky for native intensity-only changes.</td>
 <td>opt-in</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_render.py#L190">test_render.py::test_env_map_illuminates_geometry</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_render.py#L225">test_render.py::test_env_map_illuminates_geometry</a></td>
 </tr>
 </tbody>
 </table>
@@ -10562,7 +10712,13 @@ CPU path does not change any earlier release verdicts.</p>
 <p>Native free and tracking orthographic views now use <code>visual/global/fovy</code> in degrees;
 zoom scales the view height. A fixed orthographic camera still uses <code>camera/fovy</code>
 in length units. Native MJCF can describe fisheye and lens distortion, but 4.1 does not yet guarantee
-a rendered projection. The portable <code>CameraSpec</code> uses pinhole intrinsics.</p>
+a rendered projection. For <code>CameraSpec</code> with equidistant distortion, UniEnv Sim uses
+<a href="../../concepts/worlds-and-renderers/#camera-conventions">guarded pinhole faces and a cubemap remap</a>
+instead of relying on MJCF distortion. Classic GL disables multisampling for both RGB and geometry
+on these faces, so depth and labels sample the texel centers used to reconstruct range. This adds
+no draws; RGB still uses linear-light bilinear remapping but may show more aliasing at silhouettes.
+Ordinary pinhole views retain their configured multisampling. A mixed GL rig caches a separate
+MuJoCo rendering context for the single-sample faces when the sample counts differ.</p>
 <p>Native MJCF spatial tendons can wrap over consecutive cylindrical idlers or use a
 multi-turn spool. A spatial tendon with <code>springlength="0 L"</code> and positive <code>L</code> now
 pulls only; the spring and damper together produce no force while slack. To retain

@@ -1115,6 +1115,8 @@
       
         
       
+        
+      
     
     
     
@@ -1518,6 +1520,34 @@
     
   
     Hosted Assets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/keep-outs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Keep Outs
   
 
     
@@ -5364,6 +5394,12 @@
       
         
       
+        
+      
+        
+      
+        
+      
     
     
     
@@ -5515,6 +5551,34 @@
     
   
     drift_contract
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/fisheye/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    fisheye
   
 
     
@@ -5927,6 +5991,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_cubemap/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_cubemap
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim/conformance/test_deformables/" class="md-nav__link">
         
   
@@ -5991,6 +6083,34 @@
     
   
     test_filament_materials
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_free_root/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_free_root
   
 
     
@@ -8700,6 +8820,8 @@
       
         
       
+        
+      
     
     
     
@@ -8879,6 +9001,34 @@
     
   
     capabilities
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/world/contact_pairs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    contact_pairs
   
 
     
@@ -10610,7 +10760,7 @@ device overflow notifications, not the debug finite-state check.</p>
 <h2 id="rendering">Rendering<a class="headerlink" href="#rendering" title="Permanent link">&para;</a></h2>
 <p>The default variant is <code>mjwarp.raytrace</code> (fused by default; also usable as a separate renderer for another backend's physics). It returns CUDA arrays and draws through Warp on NVIDIA CUDA (verified); the ROCm Warp build does not supply the required texture path:</p>
 <ul>
-<li>HWC <code>uint8</code> RGB, optical-axis <code>float32</code> depth in metres (the camera's <code>far</code> on a miss), and <code>int32</code> entity, link, visual or semantic-class segmentation (0 for background). Masked ray batches compact rows for rigid and flex scenes. Camera-facing normals are derived from depth. <code>VisualMaterials</code> supports row-local base RGBA on ordinary rigid entities. Pinhole cameras may be mounted on links or sites. The ray tracer clips at the authored near and far planes; cameras with different planes are grouped into separate native render contexts.</li>
+<li>HWC <code>uint8</code> RGB, optical-axis <code>float32</code> depth in metres (the camera's <code>far</code> on a miss), and <code>int32</code> entity, link, visual or semantic-class segmentation (0 for background). Masked ray batches compact rows for rigid and flex scenes. Camera-facing normals are derived from depth. <code>VisualMaterials</code> supports row-local base RGBA on ordinary rigid entities. Pinhole and equidistant cameras may be mounted on links or sites. On <code>mjwarp.raytrace</code>, equidistant cameras use the <a href="../../concepts/worlds-and-renderers/#camera-conventions">cubemap fallback</a> with device-side remapping; their misses are +∞ for depth and range. The ray tracer clips at the authored near and far planes; cameras with different planes are grouped into separate native render contexts.</li>
 <li>Native Phong shading with base color plus one texture, not PBR; texture opacity is not used. Native procedural textures need a verbatim MJCF source (<code>Asset.load({"mujoco": path}, canonical="mujoco")</code>), since the IR cannot round-trip them.</li>
 <li><strong>Lighting.</strong> Distant, point and spot lights with hard shadows, and a uniform dome, can vary per environment. A color or texture <code>Background</code> uses a shared skybox and never illuminates geometry. Textured domes and area lights use <a href="../../concepts/lighting-and-alternatives/">reported fallbacks</a>.</li>
 <li><strong>Gaussian splats.</strong> <code>SplatSpec</code> accepts standard 3DGS PLY files (positions, log-scales, wxyz rotations, opacity logits and DC color; not USD or higher-order spherical harmonics). RGB compositing and occlusion use the full batch; depth is reported at the opacity cutoff. Composition refuses segmentation on a splat route; native IDs cannot label splats. RGB metadata reports higher-order SH reduction to DC color as <code>approximated</code>. Splat transforms and skyboxes are fixed at full reload.</li>
