@@ -21,7 +21,7 @@ _FILAMENT_LIGHTING = replace(_GL_LIGHTING, max_lights=4, shadow_lights=None, sof
                              screen_space_dome_shadows=frozenset({"uniform", "texture"}))
 
 _WORLD = "unienv_sim_mujoco.world:MujocoWorld"
-_RENDER = RenderCapabilities(renderers=("gl", "filament"), output_devices=("cpu",), batched=True, material_channels=BASE_COLOR_CHANNELS | {"alpha_mode"},
+_RENDER = RenderCapabilities(renderers=("gl", "filament"), cubemap_faces=True, output_devices=("cpu",), batched=True, material_channels=BASE_COLOR_CHANNELS | {"alpha_mode"},
                              outputs=frozenset({"rgb", "depth", "rgb_debug", "normals"}) | SEG_OUTPUTS,
                              seg_levels=frozenset({"entity", "link", "visual"}),
                              debug_draw_separate_pass=True, deformable_surfaces=True, backdrop_mesh=True, lighting=_GL_LIGHTING)

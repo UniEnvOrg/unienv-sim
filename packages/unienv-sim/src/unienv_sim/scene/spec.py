@@ -313,6 +313,8 @@ class CameraSpec:
     #: Keep the initial sample and subsequent runtime poses across resets and reloads.
     runtime_control: bool = False
     distortion: Distortion = field(default_factory=Distortion)
+    #: Cubemap face resolution multiplier. Ignored by native lens paths.
+    oversample: float = 1.0
 
     @classmethod
     def from_sensor(cls, asset_ref, sensor, *, entity, mode=None, name=None, frame=None, **overrides):

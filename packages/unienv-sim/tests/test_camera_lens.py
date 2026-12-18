@@ -14,7 +14,6 @@ from unienv_sim import (
 )
 from unienv_sim.cameras.lens import limited_camera, rays, rays_project
 from unienv_sim.conformance.helpers import projection_scene
-from unienv_sim.errors import UnsupportedError
 from unienv_sim.nodes import CameraNode
 from unienv_sim.world.image_passes import (
     mask_lens,
@@ -82,7 +81,6 @@ def test_angular_domains_and_masked_output_semantics():
 
 
 @pytest.mark.parametrize('lens,exception,message', [
-    (IDEAL, UnsupportedError, 'equidistant'),
     (Distortion('brown_conrady'), NotImplementedError, 'not implemented'),
     (Distortion('equidistant', (1.,)), ValueError, '4 finite'),
     (Distortion('equidistant', (-1., 0., 0., 0.), 40.), ValueError, 'monotonic'),

@@ -345,7 +345,8 @@ class Endpoint(LeasedEndpoint):
         return (self.lease, getattr(obj, "world_timestep", None), getattr(obj, "world_subtimestep", None),
                 getattr(obj, "render_sync_fields", None), graphics, list(simulator_versions(spec.name, extra_packages=sorted(spec.verified_with))))
 
-    def _build(self, sample, archive, render_routes, lighting, segmentation, native_names=(), backdrop=None, skies=None, nodes=()):
+    def _build(self, sample, archive, render_routes, lighting, segmentation, native_names=(), backdrop=None, skies=None, nodes=(),
+               camera_faces=None):
         obj, spec = self.obj, self.spec
         if spec.prepare_assets and any("composition" in doc for doc in archive["physics"].values()):
             # Recipe loading can import native part files. Give the simulator
@@ -383,7 +384,7 @@ class Endpoint(LeasedEndpoint):
             for variant, background in (skies or {}).items():
                 plans[variant] = replace(plans[variant], backdrop_background=decode(background, Background))
             obj.configure(replace(obj.render_plan, backdrop_geometry=geometry, segmentation=table,
-                                  routes=routes, lighting=plans, native=native))
+                                  routes=routes, lighting=plans, native=native, camera_faces=camera_faces or {}))
         obj.build(self.scene, sample, physics, visual, self.roles)
         self.nodes = HostNodes(spec, obj, nodes, self.roles) if nodes else None
         if self.nodes is not None and self.roles == {"render"}:

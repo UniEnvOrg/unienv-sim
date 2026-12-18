@@ -63,6 +63,8 @@ class RenderPlan:
     routes: Mapping[str, frozenset[tuple[str, str]]] | None = field(default_factory=dict)
     segmentation: SegmentationTable | None = None
     native: NativePlan | None = None
+    #: Logical camera -> active cubemap sides; specs/samples expand only at the renderer boundary.
+    camera_faces: Mapping[str, tuple[int, ...]] = field(default_factory=dict)
 
 
 class RenderInputs:
@@ -123,6 +125,16 @@ class RenderInputs:
     def native_changes(self):
         """Scope native edits made by hosted renderer nodes (default: no extra ownership)."""
         return nullcontext()
+
+    def render_cameras(self, scene):
+        from ._cubemap import render_cameras
+
+        return {c.name: c for c in render_cameras(scene.cameras, self.render_plan.camera_faces)}
+
+    def render_sample(self, sample):
+        from ._cubemap import render_sample
+
+        return render_sample(sample, self.render_plan.camera_faces)
 
     def lighting(self, variant: str) -> ResolvedLighting:
         """The resolved lighting plan for a routed variant, before native application."""

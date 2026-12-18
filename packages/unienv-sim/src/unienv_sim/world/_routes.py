@@ -1,4 +1,6 @@
 """Route camera outputs from scene and capabilities without importing simulators."""
+from numbers import Real
+
 import numpy as np
 
 from ..cameras.lens import rays
@@ -14,12 +16,18 @@ def _alternative(capabilities, backend, variant, method, *args, **kwargs):
     return f"; select {' or '.join(choices)}" if choices else ""
 
 
+def needs_cubemap(camera, caps):
+    return (camera.distortion.model == "equidistant" and "equidistant" not in caps.lens_models
+            and caps.cubemap_faces and "none" in caps.lens_models)
+
+
 def geometry_source(camera, output, caps):
     """Which distance image supplies this pass, if it isn't native?"""
-    fisheye = camera.distortion.model == "equidistant"
+    cube = needs_cubemap(camera, caps)
+    fisheye = camera.distortion.model == "equidistant" and not cube
     if output == "position" or (output == "normals" and caps.depth_normals):
         return "range" if fisheye else "depth"
-    if output == "range" and not fisheye and output not in caps.outputs:
+    if output == "range" and (cube or (not fisheye and output not in caps.outputs)):
         return "depth"
     return output
 
@@ -35,6 +43,9 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
 
     for camera in scene.cameras:
         routes[camera.name] = selected = {}
+        if (isinstance(camera.oversample, bool) or not isinstance(camera.oversample, Real)
+                or not np.isfinite(camera.oversample) or camera.oversample <= 0):
+            raise ValueError(f"Camera {camera.name!r}: oversample must be a finite number > 0")
         if not camera.distortion.is_default:
             rays(camera.resolution, camera.intrinsics, camera.distortion)
         for output, selector in camera.outputs.items():
@@ -72,11 +83,15 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
                 refuse("output.instance.unsupported", camera, output, selector,
                        f"Backend {backend!r} does not provide renderer {variant!r} for {camera.name!r}")
             caps = caps.for_variant(variant)
-            if camera.distortion.model not in caps.lens_models:
+            fallback = needs_cubemap(camera, caps)
+            if camera.distortion.model not in caps.lens_models and not fallback:
                 refuse("output.unsupported", camera, output, f"{backend}.{variant}",
                        f"Renderer {backend}.{variant} does not support {camera.distortion.model!r} "
                        f"lenses for camera {camera.name!r}; offers {sorted(caps.lens_models)}")
             source = geometry_source(camera, output, caps) if output in ("position", "range") else output
+            if fallback and output in SEG_OUTPUTS | {"normals"} and "depth" not in caps.outputs:
+                refuse("output.unsupported", camera, output, f"{backend}.{variant}",
+                       f"Camera {camera.name!r}: cubemap {output} requires depth for clipping")
             is_fused = backend == fused and not caps.render_only
             if is_fused and fused_device is not None and fused_device not in caps.output_devices:
                 refuse("output.device.unsupported", camera, output, f"{backend}.{variant}",

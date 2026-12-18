@@ -91,17 +91,18 @@ class ClassicGL:
         self._vis_option.flags[mj.mjtVisFlag.mjVIS_FLEXFACE] = not classic_smooth
         self._vis_option.flags[mj.mjtVisFlag.mjVIS_FLEXEDGE] = True
         self._debug = {}
-        self._cameras = {c.name: c for c in scene.cameras}
+        self._cameras = self.render_cameras(scene)
+        sample = self.render_sample(sample)
         self._rigs, self._light_names = {}, {}
         self._skybox_size = 256
         self._render_sample = dict(sample.values)
         if "render" not in self.roles:
             return
-        for i, c in enumerate(scene.cameras):
+        for i, c in enumerate(self._cameras.values()):
             add_camera(self._spec, i, c, "mujoco")
-        if scene.cameras:
-            self._spec.visual.global_.offwidth = max(c.resolution[0] for c in scene.cameras)
-            self._spec.visual.global_.offheight = max(c.resolution[1] for c in scene.cameras)
+        if self._cameras:
+            self._spec.visual.global_.offwidth = max(c.resolution[0] for c in self._cameras.values())
+            self._spec.visual.global_.offheight = max(c.resolution[1] for c in self._cameras.values())
         # The scene option controls all illumination, including the headlight. Physics
         # assets can contain authored lights; they are not part of the scene rig.
         self._spec.visual.headlight.active = 0
@@ -176,6 +177,7 @@ class ClassicGL:
                         for name, (entity, entries) in mounts.items()}
 
     def update_scene(self, sample: SceneSample, mask: np.ndarray | None = None) -> None:
+        sample = self.render_sample(sample)
         for name in self._cameras:
             if name in sample.values:
                 self._render_sample[name]["pose"][sample.env_ids] = sample.values[name]["pose"]

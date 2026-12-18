@@ -26,8 +26,13 @@ class OutputMetadata:
             source = self._native_output(camera, output) if output in ("position", "range") else output
             api, device = getattr(instance, "graphics_paths", {}).get(variant, (None, None))
             data = {"render_api": api, "render_device": device, "render_gpu": None}
-            if metadata := getattr(instance, "output_metadata", None):
-                custom = dict(metadata(camera, source, variant))
+            cube = self._cubemaps.get((camera, route))
+            metadata = getattr(instance, "output_metadata", None)
+            if metadata and (cube is None or cube.faces):
+                from ._cubemap import face_name
+
+                name = camera if cube is None else face_name(camera, cube.faces[0])
+                custom = dict(metadata(name, source, variant))
                 for key in ("fallbacks", "fallback_items"):
                     if key in custom:
                         warnings.warn(f"Renderer {backend}.{variant} returned reserved {key!r} in output_metadata; "
@@ -38,7 +43,8 @@ class OutputMetadata:
             data["renderer"] = f"{backend}.{variant}"
             data.update(self.lens_limits.get(camera, {}).get(data["renderer"], {}))
             if output == "position":
-                data.update(frame="world", units="m", invalid="nan", computed=f"{source}_unprojection")
+                unprojection = "range" if cube is not None else source
+                data.update(frame="world", units="m", invalid="nan", computed=f"{unprojection}_unprojection")
             if output == "range":
                 data.update(units="m", distance="euclidean")
             if self._depth_normals(camera, output):

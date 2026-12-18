@@ -53,7 +53,22 @@ The pipeline renders each renderer once per camera tick, for every camera and ou
 
 The camera frame is OpenCV (+X right, +Y down, +Z forward). Integer coordinates are zero-based pixel centres; `(0, 0)` is the centre of the upper-left pixel. `Intrinsics(fx, fy, cx, cy)` uses pixels. Use `k.cropped(x0, y0)` to rebase a crop and `k.scaled(s)` to resize while preserving image edges (`cx' = s * (cx + 0.5) - 0.5`, likewise for `cy`). A camera can be mounted on a link or frame (`mount=(entity, link)`) and can render at a lower rate (`period`).
 
-The default `Distortion()` is pinhole. `Distortion("equidistant", (k1, k2, k3, k4))` uses OpenCV fisheye (KB4), not pinhole radial distortion. At angle θ from +Z in radians, the normalized image radius is `θ_d = θ (1 + k1 θ² + k2 θ⁴ + k3 θ⁶ + k4 θ⁸)`. Four zeros give an ideal equidistant lens. A renderer must advertise `equidistant` in `lens_models` or the build fails. The debug overlay requires pinhole projection.
+The default `Distortion()` is pinhole. `Distortion("equidistant", (k1, k2, k3, k4))` uses OpenCV fisheye (KB4), not pinhole radial distortion. At angle θ from +Z in radians, the normalized image radius is `θ_d = θ (1 + k1 θ² + k2 θ⁴ + k3 θ⁶ + k4 θ⁸)`. Four zeros give an ideal equidistant lens. The debug overlay requires pinhole projection.
+
+A variant with `equidistant` in its `lens_models` uses its native lens. Otherwise, variants advertising `cubemap_faces` (MuJoCo GL and Filament, MJWarp `raytrace` and the reference renderers) use a **cubemap fallback**. Other variants reject the lens at build. Keep using one logical camera: its mount, sampled or runtime pose, period, routes and row mask apply to all internal views. For example:
+
+```python
+from unienv_sim import CameraSpec, Distortion, Intrinsics
+
+eye = CameraSpec("eye", (1280, 720), Intrinsics(502.3, 332.7, 639.5, 359.5),
+                 distortion=Distortion("equidistant", (0., 0., 0., 0.), max_angle=94.),
+                 outputs=dict.fromkeys(("rgb", "range", "seg_entity"), "mujoco.gl"),
+                 oversample=1.0)
+```
+
+Only faces reached by valid rays are drawn (five here, up to six). Each face spans 90° at `ceil(2 * max(fx, fy) * oversample)` pixels, plus two guard pixels on each side. `CameraSpec.oversample` must be finite and positive. It defaults to 1.0 and **only affects the cubemap fallback**; native lenses ignore it. Raising it reduces sampling error at the cost of quadratically more face pixels. Check `output_metadata` or the build report's `lens_limits` for `lens_route` (`native` or `cubemap`); the latter also reports `cubemap_faces` (the count) and the guarded `cubemap_face_size`.
+
+RGB uses bilinear filtering in linear light. Range and labels use the same nearest texel, never a blend across silhouettes. Face Z converts to range before clipping and logical depth calculation. Native face normals rotate into the camera frame; derived normals and positions use logical rays and range. Subpixel silhouette differences, aliasing and renderer-specific shading can remain; a cubemap is not a single native ray pass.
 
 | Pixel | `rgb` | `depth` (Z, m) | `range` (m) | `position`, `normals` | `seg_*` |
 | --- | --- | --- | --- | --- | --- |

@@ -21,6 +21,7 @@ SLOT_RULES = ParityRules("slot", (
     ParityRule("slot.unsupported", "slot.mode", "refused", "reject slot mode"),
 ))
 OUTPUT_RULES = ParityRules("output", (
+    ParityRule("output.camera.cubemap", "camera.lens", "approximated", "remap guarded pinhole faces"),
     ParityRule("output.segmentation.derive", "segmentation.level", "exact", "gather canonical labels"),
     ParityRule("output.segmentation.unsupported", "segmentation.level", "refused", "reject segmentation level"),
     ParityRule("output.splats.rigid_only", "splats.coverage", "dropped", "omit splat in mixed geometry pass"),

@@ -84,6 +84,10 @@ class _Remote:
             self._session.close()
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
+        options = {}
+        if self.render_plan.camera_faces:
+            self._cameras = self.render_cameras(scene)
+            options["camera_faces"] = self.render_plan.camera_faces
         assets = (physics_assets, visual_assets, roles)
         if (self._archive is None or physics_assets is not self._archive[0][0]
                 or visual_assets is not self._archive[0][1] or roles != self._archive[0][2]):
@@ -99,7 +103,7 @@ class _Remote:
                             pack_lighting(self.render_plan.lighting),
                             pack_segmentation(getattr(self, "segmentation", None)),
                             sorted(self.native_inputs.report) if roles == {"render"} else (),
-                            backdrop, skies, self._host_nodes)
+                            backdrop, skies, self._host_nodes, **options)
         if roles == {"render"}:
             self.configure(replace(self.render_plan, native=NativePlan(self.native_inputs.bindings, report)))
 

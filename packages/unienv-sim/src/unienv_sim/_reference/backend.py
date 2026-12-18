@@ -70,7 +70,8 @@ class MemoryAsset(Asset):
 
 class _Points:
     def _build_points(self, scene, sample, visuals):
-        self._cameras = {camera.name: camera for camera in scene.cameras}
+        self._cameras = self.render_cameras(scene)
+        sample = self.render_sample(sample)
         self._camera_pose = {name: sample.values[name]["pose"].copy() for name in self._cameras}
         self._mounts = {}
         self._points = []
@@ -92,7 +93,7 @@ class _Points:
                 body_assets[entity] = ir
                 self._points.extend((entity, i, entity, link, None, None) for i, link in enumerate(ir.links))
         self._boxes = [tuple(g for g in point[3].visuals if isinstance(g.geometry, Box)) for point in self._points]
-        for camera in scene.cameras:
+        for camera in self._cameras.values():
             if isinstance(camera.intrinsics, str):
                 raise ValueError("Reference cameras require explicit Intrinsics, not a preset")
             if camera.mount is not None:
@@ -108,7 +109,8 @@ class _Points:
         self.render_calls = 0
         self.sync_calls = 0
 
-    def _update_points(self, sample):
+    def update_scene(self, sample, mask=None):
+        sample = self.render_sample(sample)
         for name in self._cameras:
             if name in sample.values:
                 self._camera_pose[name][sample.env_ids] = sample.values[name]["pose"]
@@ -185,9 +187,6 @@ class ReferenceRenderer(_Points, Renderer):
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
         self._build_points(scene, sample, visual_assets)
-
-    def update_scene(self, sample, mask=None):
-        self._update_points(sample)
 
     def sync(self, state, mask=None):
         self.sync_calls += 1
@@ -281,7 +280,7 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
 
     def apply_reset_sample(self, sample, mask=None):
         if "render" in self.roles:
-            self._update_points(sample)
+            self.update_scene(sample, mask)
 
     def park_slot_choice(self, slot, choice, pose, mask):
         ids = self.env_ids(mask)

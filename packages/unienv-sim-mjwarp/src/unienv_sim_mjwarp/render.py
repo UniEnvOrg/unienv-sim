@@ -118,10 +118,12 @@ class RayRenderer:
                 raise _optix_error(f"install unienv-sim-mjwarp[optix] and use an OptiX-capable GPU ({exc})") from exc
             if self.scene.splats or self.render_plan.backdrop_geometry.get("splat"):
                 raise _optix_error("MuJoCo Warp 4.1 cannot render Gaussian splats with OptiX")
-        self._cameras = {c.name: c for c in self.scene.cameras}
+        self._cameras = self.render_cameras(self.scene)
+        sample = self.render_sample(sample)
+        for name, routes in self.render_plan.routes.items():
+            if any(key in SEG_OUTPUTS for key, _ in routes):
+                self._check_splat_segmentation(name)
         for i, c in enumerate(self._cameras.values()):
-            if any(key in SEG_OUTPUTS for key, _ in self.render_plan.routes.get(c.name, ())):
-                self._check_splat_segmentation(c.name)
             add_camera(self._spec, i, c, "mjwarp")
         self._spec.visual.headlight.active = 0
         for light in self._spec.lights:
@@ -262,6 +264,7 @@ class RayRenderer:
                 self._put(self._render_views[key][..., 3], rows, idx, torch.where(active, alpha, 0.))
 
     def update_scene(self, sample: SceneSample, mask: torch.Tensor | np.ndarray | None = None) -> None:
+        sample = self.render_sample(sample)
         self._invalidate_render_transforms()
         ids = sample.env_ids
         for name, old in self._splat_poses.items():

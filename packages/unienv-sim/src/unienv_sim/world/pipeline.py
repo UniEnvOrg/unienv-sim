@@ -16,12 +16,13 @@ from ..state.arrays import to_numpy
 from ..state.fields import BODY_POSE, ROOT_POSE
 from ..state.kinematics import mounted_camera_pose
 from .build_report import OUTPUT_RULES, output_id
-from ._image_cache import _DenseImageCache
+from ._image_cache import _DenseImageCache, _UNRENDERED
 from ._image_cache import _owns_render_buffer as _owns_render_buffer
 from ._output_metadata import OutputMetadata
 from .plans import _configure_render, _lighting_decisions, _renderer_lighting, _renderer_native_report
 from ._render_control import RuntimeRenderControl
-from ._routes import geometry_source, plan_routes
+from ._routes import geometry_source, needs_cubemap, plan_routes
+from ._cubemap import Cubemap, face_name
 from .camera_outputs import camera_output_space
 from .graphics import device_kind
 from .renderer import Renderer, RenderOutputs
@@ -59,6 +60,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         self._images = _DenseImageCache()
         self.check()
         self._limited_cameras = {}
+        self._cubemaps = {}
         self.lens_limits = {}
         self._configure_lenses()
         self._segmentation = (SegmentationTable(world.scene, world.physics_assets,
@@ -90,7 +92,10 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
                                    for output, route in outputs.items()
                                    if route is not None and route[0] == name and self.renderer_for_route(route) is instance)
                     for cam, outputs in self._routes.items()}
-                _configure_render(instance, lighting=plans, segmentation=self._segmentation, routes=routes)
+                faces = {cam: cube.faces for (cam, route), cube in self._cubemaps.items()
+                         if self.renderer_for_route(route) is instance}
+                _configure_render(instance, lighting=plans, segmentation=self._segmentation, routes=routes,
+                                  camera_faces=faces)
         routes = {route for outputs in self._routes.values() for route in outputs.values() if route is not None}
         self._render_only = frozenset(self.renderer_for_route(route) for route in routes
                                       if self.capabilities[route[0]].for_variant(route[1]).render_only)
@@ -164,20 +169,33 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         self._seg_sources = self._plan_segmentation()
 
     def _configure_lenses(self):
+        from ..cameras.lens import _calibration
         from ..plugins.registry import load_symbol
 
+        tables = {}
         for name, routes in self._routes.items():
             spec = self._cameras[name]
             if spec.distortion.model != "equidistant":
                 continue
             for backend, variant in sorted(set(routes.values())):
-                profile = self.capabilities[backend].for_variant(variant).lens_profile
-                if profile is None:
-                    continue
-                effective, metadata = load_symbol(profile)(spec, variant)
-                self._limited_cameras[name, (backend, variant)] = effective
+                caps = self.capabilities[backend].for_variant(variant)
                 consumer = f"{backend}.{variant}"
-                self.lens_limits.setdefault(name, {})[consumer] = metadata
+                limits = self.lens_limits.setdefault(name, {})
+                if needs_cubemap(spec, caps):
+                    key = _calibration(spec.resolution, spec.intrinsics, spec.distortion), spec.oversample
+                    if key not in tables:
+                        tables[key] = Cubemap(spec)
+                    cube = self._cubemaps[name, (backend, variant)] = tables[key]
+                    limits[consumer] = {
+                        "lens_route": "cubemap", "backend_lens_path": "cubemap", "cubemap_faces": len(cube.faces),
+                        "cubemap_face_size": cube.edge, "clipped_pixels": 0, "clipped_fraction": 0.}
+                    continue
+                limits[consumer] = {"lens_route": "native"}
+                if caps.lens_profile is None:
+                    continue
+                effective, metadata = load_symbol(caps.lens_profile)(spec, variant)
+                self._limited_cameras[name, (backend, variant)] = effective
+                limits[consumer].update(metadata)
                 if warning := metadata.get("backend_lens_warning"):
                     warnings.warn(f"{consumer}: camera {name!r}, {warning}", stacklevel=3)
                 if metadata["clipped_pixels"]:
@@ -271,6 +289,9 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
                 args = dict(consumer=consumer, role="render")
                 if route is None:
                     ledger.add(OUTPUT_RULES.decide("output.debug.overlay", subject, **args), outputs=(subject,))
+                if (camera, route) in self._cubemaps:
+                    item = OUTPUT_RULES.decide("output.camera.cubemap", subject, subject=camera, **args)
+                    ledger.add(item, outputs=(subject,))
                 if self._depth_normals(camera, output):
                     item = OUTPUT_RULES.decide("output.normals.depth", subject, subject=camera, **args)
                     ledger.add(item, outputs=(subject,))
@@ -416,16 +437,65 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
                     groups.setdefault(key, {}).setdefault(camera, {})[output] = variant
         return groups, overlays
 
+    def _active_requests(self, backend, requests, rows, result, selected):
+        """Skip empty draws, including lenses for which no face is reachable."""
+        world = self.world
+        active = {}
+        for camera, keys in requests.items():
+            for output, variant in keys.items():
+                cube = self._cubemaps.get((camera, (backend, variant)))
+                if len(rows) and (cube is None or cube.faces):
+                    active.setdefault(camera, {})[output] = variant
+                else:
+                    shape, dtype = camera_output_space(self._cameras[camera], output, world.backend)
+                    result[camera][output] = world.backend.full((len(rows), *shape), _UNRENDERED[output],
+                                                               dtype=dtype, device=world.device)
+                    selected[camera, output] = rows
+        return active
+
+    def _native_batches(self, backend, requests):
+        # A class route can need the same internal geometric output name as
+        # another variant. Keep the usual single backend call unless the
+        # mapping cannot carry both variants' requests for the same key.
+        batches = [{}]
+        for camera, keys in requests.items():
+            for out, variant in keys.items():
+                source = self._native_output(camera, out)
+                sources = (source,)
+                if (camera, (backend, variant)) in self._cubemaps and (source in SEG_OUTPUTS or source == "normals"):
+                    sources = (source, "depth")  # one radial clip mask for all geometry
+                for batch in batches:
+                    native = batch.setdefault(camera, {})
+                    if all(native.get(s, variant) == variant for s in sources):
+                        native.update(dict.fromkeys(sources, variant))
+                        break
+                else:
+                    batches.append({camera: dict.fromkeys(sources, variant)})
+        return batches
+
+    def _expand_faces(self, backend, logical):
+        """Keep native passes in the same batched draw as the internal faces."""
+        if not self._cubemaps:
+            return logical, {}
+        batch, remaps = {}, {}
+        for camera, outputs in logical.items():
+            for source, variant in outputs.items():
+                cube = self._cubemaps.get((camera, (backend, variant)))
+                if cube is None:
+                    batch.setdefault(camera, {})[source] = variant
+                else:
+                    remaps[camera, variant] = cube
+                    for face in cube.faces:
+                        batch.setdefault(face_name(camera, face), {})[source] = variant
+        return batch, remaps
+
     def _run_group(self, backend, renderer, requests, split, call_mask, rows, snapshots, primitives, result, selected):
         world = self.world
         separate = renderer is not world
-        if not len(rows):
-            for camera, keys in requests.items():
-                for output in keys:
-                    shape, dtype = camera_output_space(self._cameras[camera], output, world.backend)
-                    result[camera][output] = world.backend.zeros((0, *shape), dtype=dtype, device=world.device)
-                    selected[camera, output] = rows
-            return
+        if self._cubemaps or not len(rows):
+            requests = self._active_requests(backend, requests, rows, result, selected)
+            if not requests:
+                return
         native_debug = any("rgb_debug" in keys for keys in requests.values())
         sync_and_draw = separate and not native_debug
         if not sync_and_draw:
@@ -443,22 +513,9 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         if native_debug:
             # An empty snapshot also clears the native debug pass.
             renderer.draw_debug(primitives, mask=call_mask)
-        # A class route can need the same internal geometric output name as
-        # another variant. Keep the usual single backend call unless the
-        # mapping cannot carry both variants' requests for the same key.
-        batches = [{}]
-        for camera, keys in requests.items():
-            for out, variant in keys.items():
-                source = self._native_output(camera, out)
-                for batch in batches:
-                    native = batch.setdefault(camera, {})
-                    if native.get(source, variant) == variant:
-                        native[source] = variant
-                        break
-                else:
-                    batches.append({camera: {source: variant}})
         frames = {}
-        for i, batch in enumerate(batches):
+        for i, logical in enumerate(self._native_batches(backend, requests)):
+            batch, remaps = self._expand_faces(backend, logical)
             if i == 0 and sync_and_draw:
                 lighting, cameras = self._runtime_updates(renderer)
                 # Local renderers can implement the original sync/render
@@ -474,11 +531,19 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
             else:
                 rendered = renderer.render(batch, mask=call_mask)
             for camera, images in rendered.items():
-                frames.update({(camera, source, batch[camera][source]): frame for source, frame in images.items()})
+                if camera in logical:
+                    frames.update({(camera, source, batch[camera][source]): frame for source, frame in images.items()})
+            for (camera, variant), cube in remaps.items():
+                sources = [s for s, v in logical[camera].items() if v == variant]
+                images = [{s: rendered[face_name(camera, face)][s] for s in sources} for face in cube.faces]
+                for source, frame in cube.remap(self._cameras[camera], images).items():
+                    frames[camera, source, variant] = frame
         for camera, keys in requests.items():
-            for output in keys:
+            for output, variant in keys.items():
                 source = self._native_output(camera, output)
-                frame = frames[camera, source, keys[output]]
+                if source == "depth" and output != "depth" and (camera, (backend, variant)) in self._cubemaps:
+                    source = "range"  # logical fisheye geometry consumes remapped range
+                frame = frames[camera, source, variant]
                 spec = self.output_camera(camera, output)
                 shape, _ = camera_output_space(spec, output, world.backend)
                 if output == "range" and source == "depth":
@@ -494,7 +559,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
 
                     frame = position_from_depth(frame, spec, self.camera_world_poses(spec, rows))
                 if frame.shape != (len(rows), *shape):
-                    raise ValueError(f"{backend}.{keys[output]} returned shape {frame.shape} for "
+                    raise ValueError(f"{backend}.{variant} returned shape {frame.shape} for "
                                      f"{camera}.{output}; expected {(len(rows), *shape)}")
                 if source != output and output in SEG_OUTPUTS:
                     frame = self._derive_segmentation(source, output, frame)

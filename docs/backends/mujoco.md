@@ -89,7 +89,9 @@ CPU path does not change any earlier release verdicts.
 Native free and tracking orthographic views now use `visual/global/fovy` in degrees;
 zoom scales the view height. A fixed orthographic camera still uses `camera/fovy`
 in length units. Native MJCF can describe fisheye and lens distortion, but 4.1 does not yet guarantee
-a rendered projection. The portable `CameraSpec` uses pinhole intrinsics.
+a rendered projection. For `CameraSpec` with equidistant distortion, UniEnv Sim uses
+[guarded pinhole faces and a cubemap remap](../concepts/worlds-and-renderers.md#camera-conventions)
+instead of relying on MJCF distortion.
 
 Native MJCF spatial tendons can wrap over consecutive cylindrical idlers or use a
 multi-turn spool. A spatial tendon with `springlength="0 L"` and positive `L` now

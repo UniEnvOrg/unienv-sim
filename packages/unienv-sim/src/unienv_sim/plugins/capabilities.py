@@ -183,6 +183,8 @@ class Graphics:
 @dataclass(frozen=True)
 class RenderCapabilities:
     lens_models: FrozenSet[str] = field(default=frozenset({"none"}), kw_only=True)
+    #: Adapter consumes RenderInputs.render_cameras and render_sample for non-native equidistant lenses.
+    cubemap_faces: bool = field(default=False, kw_only=True)
     #: Simulator-free hook (camera, variant) -> effective camera and lens metadata.
     lens_profile: Optional[str] = field(default=None, kw_only=True)
     #: Renderers this backend offers, addressed as "<backend>.<renderer>" in CameraSpec.outputs

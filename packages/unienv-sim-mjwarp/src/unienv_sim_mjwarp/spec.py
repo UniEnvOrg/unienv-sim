@@ -49,7 +49,7 @@ register_verbatim_composition("mjwarp", "physics", "mjcf")
 
 
 def _renderers():
-    raytrace = RenderCapabilities(renderers=("raytrace",), output_devices=("cuda",), batched=True,
+    raytrace = RenderCapabilities(renderers=("raytrace",), cubemap_faces=True, output_devices=("cuda",), batched=True,
                                graphics=(Graphics("warp", ("nvidia:cuda",), ("nvidia:cuda",)),),
                                material_channels=BASE_COLOR_CHANNELS, classic_material=True, classic_reflectance=False,
                                base_color_emission=True, linear_baked_base_color=True, resolve_authored_materials=True,
@@ -59,7 +59,7 @@ def _renderers():
                                    per_env=frozenset({"lights", "dome"})), splat_outputs=frozenset({"rgb", "depth", "normals"}),
                                rigid_segmentation_with_splats=False, backdrop_mesh=True, backdrop_splats=frozenset({".ply"}), deformable_surfaces=True, depth_normals=True)
     # 4.1 OptiX supports smooth triangle and tetrahedral flex surfaces, not 1-D flexes.
-    optix = replace(raytrace, renderers=("optix",), splat_outputs=frozenset(), backdrop_splats=frozenset(),
+    optix = replace(raytrace, renderers=("optix",), cubemap_faces=False, splat_outputs=frozenset(), backdrop_splats=frozenset(),
                     graphics=(Graphics("optix", ("nvidia:cuda",), ("nvidia:cuda",)),),
                     deformable_outputs={kind: raytrace.outputs for kind in ("cloth", "volume")})
     return replace(raytrace, renderers=("raytrace", "optix"), optional_renderer_dependencies={"optix": "warp_optix"},

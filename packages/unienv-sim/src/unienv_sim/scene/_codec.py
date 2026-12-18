@@ -113,6 +113,8 @@ def _encode(value, annotation, Asset):
         data = {f.name: _encode(getattr(value, f.name), hints[f.name], Asset) for f in fields(value)}
         if isinstance(value, CameraSpec) and value.distortion.is_default:
             del data["distortion"]
+        if isinstance(value, CameraSpec) and value.oversample == 1.:
+            del data["oversample"]
         if isinstance(value, DeformableMaterial) and value.contact_thickness is None:
             del data["contact_thickness"]
         if isinstance(value, (RobotSpec, ObjectSpec)):
