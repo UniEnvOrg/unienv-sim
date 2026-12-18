@@ -257,6 +257,17 @@
   recheck_when: The adapter can attest each referenced USD closure against its pinned canonical input and prove isolation for the transient oracle.
   probe: test_loaded_parity_runner.py::test_newton_referenced_assembly_measures_equality_without_transient_oracle
 
+- feature: physics.solver.tolerance
+  rung: approximated
+  fallback: Use a solver tolerance of 1e-6 or higher on GPU. Use CPU MuJoCo if tighter convergence is required.
+  reason: >-
+    MJWarpSolverCfg accepts 1e-8, but mujoco-warp 3.12.0 clamps the solver tolerance to at least
+    1e-6 when converting the model for float32 execution (mujoco_warp/_src/io.py:426–429).
+    The configured value is not a solver readback. With an elliptic cone and a 1/1020 s step,
+    SolverMuJoCo's Warp model reported 1e-6 both before and after stepping.
+  checked_with: {isaaclab: '3.0.0', newton: '1.6.1', mujoco-warp: '3.12.0'}
+  recheck_when: MJWarp changes its precision or tolerance floor, or Newton changes how it builds the Warp model.
+  probe: null
 - feature: physics.native_state
   rung: approximated
   fallback: Pack the public replicated rigid State/Control, model parameters, adapter and controller state. Snapshot managed IMU and net contact observations without writing upstream histories.
