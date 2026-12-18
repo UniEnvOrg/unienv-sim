@@ -450,11 +450,17 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
 
 
 def _compose(recipe, name, patches):
-    # Keep the reset key and the joint references in sync. MuJoCo applies
-    # composition defaults through the key, preserving equality coordinates.
-    initial = {j: row.default_position for j, row in patches.joints.items() if row.default_position is not None}
-    if initial:
-        recipe = replace(recipe, keyframes={"home": initial})
+    asset = Asset.compose(recipe, name=name, overrides=patches)
+    if not any(row.default_position is not None for row in patches.joints.values()):
+        return asset
+    # Keep the reset key and joint references in sync. Use the resolved IR:
+    # a selector may be a regex, and only static defaults belong in a key.
+    home = asset.ir.keyframes.get(recipe.default_keyframe, {})
+    initial = {j.name: j.default_position for j in asset.ir.joints
+               if j.name in home and j.default_position != home[j.name]}
+    if not initial:
+        return asset
+    recipe = replace(recipe, keyframes={recipe.default_keyframe: initial})
     return Asset.compose(recipe, name=name, overrides=patches)
 
 

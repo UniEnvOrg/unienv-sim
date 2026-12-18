@@ -7,7 +7,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 from unienv_sim import Pose, SceneSpec, make_env, make_world
-from unienv_sim.assets.overrides import ActuatorOverride, AssetOverrides
+from unienv_sim.assets.overrides import ActuatorOverride, AssetOverrides, JointOverride
 from unienv_sim.conformance.scenes import initialize
 from unienv_sim.state import fields
 from unienv_sim_collection.embodiments import ARMS, R1D_PARK, R1D_SLOTS, Embodiment, assemble, r1d
@@ -60,11 +60,13 @@ def test_r1d_assembly_and_seat_precedence():
     assert default.frames == recipe.frames == {"left": "left_tcp", "right": "right_tcp"}
     assert set(default.groups) == {"head", "torso"}
     assert recipe.groups["lift"].coupled
-    override = AssetOverrides(actuators={"left_g_thumb_0": ActuatorOverride(kp=3.5)})
+    override = AssetOverrides(actuators={"left_g_thumb_0": ActuatorOverride(kp=3.5)},
+                              joints={"re:lift_stage[12]_joint": JointOverride(default_position=.1)})
     one = assemble(PART + "@0.1.0", {"left": "robots/parts/eefs/dex3_left@^0.1"}, overrides=override)
     assert one.frames == {"left": "left_tcp", "right": "flange_right"}
     drive = next(a for a in one.asset.ir.actuators if a.joint == "left_g_thumb_0")
     assert (drive.kp, drive.kd) == (3.5, .1)
+    assert [one.asset.ir.keyframes["home"][j] for j in STAGES] == [.1, .1]
 
 
 @packages
