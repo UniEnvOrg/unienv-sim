@@ -93,6 +93,72 @@ ValueError: Backend 'reference' does not provide component 'Contact'
 
 A third party can provide a component for a backend it doesn't own, under the `"<backend>:<Kind>"` key of the `unienv_sim.components` entry-point group. When two packages provide the same key, resolution is an error until the user picks one with `impl=` or in `unienv_sim.toml`; see [Plugins](plugins.md).
 
+## Solved geom pairs
+
+Use the `contact_pairs` physics capability when you need to know **which collision
+geoms touched**, rather than the net force on a body. Opt in before building a
+world. The default (`None`) allocates no pair buffers and adds no key to the
+scene document. For example, given a `scene`:
+
+```python
+from dataclasses import replace
+from unienv_sim import ContactPairsSpec, make_world
+
+scene = replace(scene, contact_pairs=ContactPairsSpec(capacity=512, union=True))
+world = make_world(scene, physics="mujoco", render=False)
+try:
+    world.reload()
+    world.reload_stage2()
+    world.after_reload()
+    names = world.contact_pair_names
+    world.step()
+    r = world.contact_pairs()
+    for j in range(int(r.count[0])):
+        print(names[int(r.a[0, j])], names[int(r.b[0, j])], r.normal_force[0, j])
+finally:
+    world.close()
+```
+
+Supported locally on `mujoco` (CPU) and `isaaclab-newton` (verified rigid CUDA
+MJWarp solver, `newton_contact_pipeline="mujoco"`, `update_data_interval=1`).
+Other physics providers refuse the request. In particular, the Newton contact
+conversion pipeline can silently clamp results, so it is not supported. No
+`Contact` sensor is required. Asking a world built without this option for pairs
+or names raises `RuntimeError`.
+
+`contact_pair_names` is a stable tuple of canonical `(entity, link, geom)` names.
+Convex decomposition pieces share their parent collision geom. An unresolved
+collider gets `(entity_or_"?", "?", native_label)` and a build warning.
+`world.contact_pairs(*, clear_union=True)` returns a `ContactPairsReading` with
+owned NumPy arrays on CPU or torch tensors on the Isaac device. The snapshot is
+the contacts of the last solver substep, computed at that substep's **start
+state**, before integration, just like CPU MuJoCo `d.contact` after `mj_step`.
+Only contacts included in the solve (`efc_address >= 0`) count. With N environments
+and capacity C, per row:
+
+| Field | Shape | Meaning |
+|---|---|---|
+| `valid` | N | False after build, reset or state write until stepped; affected rows have empty snapshot and union |
+| `count`, `overflow` | N | Number of stored pairs and number of additional distinct pairs that did not fit |
+| `a`, `b` | N × C | int32 indices into names, `a < b`, sorted by `(a, b)`; unused: −1 |
+| `dist`, `normal` | N × C, N × C × 3 | Minimum signed distance in m (negative penetration); deepest point's world normal from a to b; unused: NaN |
+| `normal_force`, `points` | N × C | Sum of normal force magnitudes in N and number of contact points; unused: zero |
+| `skipped_flex` | N | Solved points omitted because a flex endpoint had no geom |
+| `native_overflow` | N | MJWarp reported overflow; even stored pairs may be incomplete |
+
+By default `r.union` has the same fields except `valid`, for all `r.union_steps`
+solver substeps per row since the previous clear. It keeps each pair's minimum
+distance (with that sample's normal and point count), maximum summed normal
+force, cumulative skipped points and any native overflow. Read once per control
+tick to catch touches that ended before the final substep. `clear_union=False`
+peeks without clearing. With `union=False`, `union` and `union_steps` are `None`.
+
+Check overflow on both tables. An explicit read warns once per world per kind
+of overflow and may synchronize the device. Increase `ContactPairsSpec.capacity`
+for canonical overflow (the first C sorted pairs were retained), or the Newton
+option `newton_contact_capacity` for native overflow. Stepping does not copy the
+contacts back to the host.
+
 ## Native nodes
 
 A node may be written for specific backends: it declares `backends = {"mujoco"}` and reads `world.native` (for MuJoCo, the `MjModel` and the per-env `MjData` tuple). `make_env` accepts it only on matching backends (the physics backend or any of the world's renderers). Mark looks-only nodes `required = False` so tasks stay portable where they are skipped.

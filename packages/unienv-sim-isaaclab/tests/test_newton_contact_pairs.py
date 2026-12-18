@@ -1,0 +1,91 @@
+"""Small graph-replay checks. Full CPU/adapter matrix: scripts/contact_pairs_parity.py."""
+from dataclasses import replace
+
+import numpy as np
+import pytest
+from unienv_sim import ContactPairsSpec, ObjectSpec, Pose, UnsupportedError
+from unienv_sim.conformance.scenes import asset, contact_scene, host, initialize
+
+pytestmark = [pytest.mark.gpu, pytest.mark.newton]
+
+
+def _build(factory, backend, count=1, *, capacity=512, union=True, height=.0899, **options):
+    scene = contact_scene()
+    boxes = [ObjectSpec(f'box{i}', asset('box.urdf'), pose=Pose((.2 * i, 0, height))) for i in range(count)]
+    scene = replace(scene, objects=[scene.objects[0], *boxes], contact_pairs=ContactPairsSpec(capacity, union))
+    return initialize(factory(scene, physics=backend, render=False, num_envs=2,
+                              options={'timestep': .002, 'solver': {'enable_multiccd': True}, **options}))
+
+
+def test_snapshot_and_transient(isaac_backend, isaac_world):
+    import mujoco as mj
+
+    w = _build(isaac_world, isaac_backend)
+    assert not host(w.contact_pairs().valid).any()
+    w.step()
+    r = w.contact_pairs()
+    names = w.contact_pair_names
+    assert (host(r.count) == 1).all() and (host(r.points)[:, 0] == 4).all()
+    assert names[int(r.a[0, 0])][0] == 'box0' and names[int(r.b[0, 0])][0] == 'floor'
+    np.testing.assert_allclose(host(r.normal)[0, 0], [0., 0., -1.], atol=1.e-6)
+    # Independent CPU MuJoCo solve from the same initial poses and masses.
+    model = mj.MjModel.from_xml_string('''<mujoco><option timestep=".002"/>
+      <worldbody><geom type="box" size="5 5 .05" pos="0 0 -.05"/>
+        <body pos="0 0 .0899"><freejoint/><geom type="box" size=".04 .07 .09" mass="2"/></body>
+      </worldbody></mujoco>''')
+    data = mj.MjData(model)
+    mj.mj_step(model, data)
+    total = 0.
+    force = np.zeros(6)
+    for i in range(data.ncon):
+        mj.mj_contactForce(model, data, i, force)
+        total += force[0]
+    assert total > 0.
+    np.testing.assert_allclose(host(r.normal_force)[:, 0], total, rtol=.05)
+    np.testing.assert_allclose(host(r.dist)[:, 0], min(data.contact.dist), atol=1.e-4)
+    assert not host(w.contact_pairs().union_steps).any()
+    w.reset()
+    w.write_state({'box0': {'root_twist': [[0., 0., .5, 0., 0., 0.]]}}, mask=[True, False])
+    w.step()
+    w.step()
+    brief = w.contact_pairs(clear_union=False)
+    assert host(brief.count).tolist() == [0, 1]
+    assert host(brief.union.count).tolist() == [1, 1]
+    assert host(brief.union_steps).tolist() == [2, 2]
+    w.reset(mask=[False, True])
+    partial = w.contact_pairs()
+    assert host(partial.valid).tolist() == [True, False]
+    assert host(partial.union_steps).tolist() == [2, 0]
+    w.write_state({'box0': {'root_twist': np.zeros((1, 6))}}, mask=[True, False])
+    invalid = w.contact_pairs()
+    assert not host(invalid.valid).any() and np.isnan(host(invalid.normal)).all()
+    assert host(brief.union_steps).tolist() == [2, 2]
+
+
+def test_overflow(isaac_backend, isaac_world):
+    w = _build(isaac_world, isaac_backend, 6, capacity=4)
+    w.step()
+    w.step()
+    with pytest.warns(RuntimeWarning, match='capacity') as caught:
+        r = w.contact_pairs()
+        w.contact_pairs()
+    assert len(caught) == 1
+    for table in (r, r.union):
+        assert host(table.count).tolist() == [4, 4] and host(table.overflow).tolist() == [2, 2]
+        assert host(table.a)[0].tolist() == [0, 1, 2, 3]
+        assert host(table.b)[0].tolist() == [6] * 4
+
+
+def test_native_overflow(isaac_backend, isaac_world):
+    w = _build(isaac_world, isaac_backend, 6, newton_contact_capacity=2, union=False, height=.2)
+    w.write_state({f"box{i}": {"root_pose": [[.2 * i, 0, .0899, 1, 0, 0, 0]] * 2} for i in range(6)})
+    w.step()
+    with pytest.warns(RuntimeWarning, match='newton_contact_capacity'):
+        r = w.contact_pairs()
+    assert host(r.native_overflow).all()
+    assert r.union is r.union_steps is None
+
+
+def test_refuse_unobservable_overflow(isaac_backend, isaac_world):
+    with pytest.raises(UnsupportedError, match='newton_contact_pipeline'):
+        _build(isaac_world, isaac_backend, newton_contact_pipeline='newton')

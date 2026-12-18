@@ -13,6 +13,7 @@ if _TYPE_CHECKING:
         PhysicsCapabilities,
         RenderCapabilities,
     )
+    from .contact_pairs import ContactPairs, ContactPairsReading
     from .env import make_env
     from .index import EntityIndex, IndexMaps
     from .make import make_world
@@ -24,6 +25,7 @@ _exports = {
     name: f"{module}:{name}"
     for module, names in {
         ".capabilities": "PhysicsCapabilities RenderCapabilities Graphics LightingCapabilities LightKind DeformableKind ParticleKind",
+        ".contact_pairs": "ContactPairs ContactPairsReading",
         ".index": "EntityIndex IndexMaps",
         ".sim_world": "SimWorld Role ActuatorTargetKind",
         ".renderer": "Renderer RenderRequests RenderOutputs",

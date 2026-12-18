@@ -60,6 +60,7 @@ from .native_elements import apply_native, bind_native
 from .plans import NativePlan, PhysicsPlan, RenderInputs, Role, _renderer_native_report
 from ._recording_state import RecordingState
 from .capabilities import PhysicsCapabilities, resolve_slot_modes
+from .contact_pairs import ContactPairsReading, PairReader
 from .index import IndexMaps, NativeBinding, _native_binding_row, _native_binding_unavailable
 
 if TYPE_CHECKING:
@@ -715,6 +716,22 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     @abstractmethod
     def index(self) -> IndexMaps:
         """Canonical <-> native joint / body index maps per entity."""
+
+    _pair_reader: PairReader | None = None
+
+    def _require_contact_pairs(self) -> PairReader:
+        if self._pair_reader is None:
+            raise RuntimeError('Build with SceneSpec.contact_pairs=ContactPairsSpec() to read contact pairs')
+        return self._pair_reader
+
+    @property
+    def contact_pair_names(self) -> tuple[tuple[str, str, str], ...]:
+        """Canonical (entity, link, collision geom) names for this compiled world."""
+        return self._require_contact_pairs().names
+
+    def contact_pairs(self, *, clear_union: bool = True) -> ContactPairsReading:
+        """Contacts solved at the start of the last substep, plus the optional since-clear union."""
+        return self._require_contact_pairs().read(clear_union)
 
     def native_model(self, env_id: int) -> object | None:
         """Compiled native model for a local row. Override for row-specific handles."""
