@@ -1,0 +1,41 @@
+id = "material/walnut_veneer"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "walnut_veneer_diff_1k.jpg"
+
+[[external]]
+name = "poly-haven-base_color"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/walnut_veneer/walnut_veneer_diff_1k.jpg"
+path = "walnut_veneer_diff_1k.jpg"
+sha256 = "d8c971e403b185b5c350d1e6fa75c3e7fcc36130781c7686263f6bcd23ac4db1"
+
+[[external]]
+name = "poly-haven-normal"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/walnut_veneer/walnut_veneer_nor_gl_1k.jpg"
+path = "walnut_veneer_nor_gl_1k.jpg"
+sha256 = "de823c2e9942ea77caeddab08add49688a9792b79aac496640fecaee9fbcb5c4"
+
+[[external]]
+name = "poly-haven-orm"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/walnut_veneer/walnut_veneer_arm_1k.jpg"
+path = "walnut_veneer_arm_1k.jpg"
+sha256 = "a1b6b1e6ab8ae8021229f0b1c60a8946e1bbd189537046dff55072971213ce88"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Walnut Veneer by Jenelle van Heerden, Poly Haven (CC0 1.0). Unchanged 1K diffuse, OpenGL normal and packed ambient occlusion / roughness / metallic JPEG maps. Tile width from Poly Haven dimensions."
+source = "https://polyhaven.com/a/walnut_veneer"
+
+[metadata]
+name = "Walnut Veneer"
+physical_class = "hardwood"
+tile_size_m = 1.8
+
+[metadata.maps]
+base_color = "walnut_veneer_diff_1k.jpg"
+normal = "walnut_veneer_nor_gl_1k.jpg"
+orm = "walnut_veneer_arm_1k.jpg"

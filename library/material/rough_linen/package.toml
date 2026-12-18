@@ -1,0 +1,41 @@
+id = "material/rough_linen"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "rough_linen_diff_1k.jpg"
+
+[[external]]
+name = "poly-haven-base_color"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_diff_1k.jpg"
+path = "rough_linen_diff_1k.jpg"
+sha256 = "04897d7611d7390ddf5b2c6f7273f448dfc48341fdbd1f4f207fa30b331d7f57"
+
+[[external]]
+name = "poly-haven-normal"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_nor_gl_1k.jpg"
+path = "rough_linen_nor_gl_1k.jpg"
+sha256 = "e2402166d1a489f7414814e69e1836ab672aa24e30bec2d41fea356f81687e53"
+
+[[external]]
+name = "poly-haven-orm"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/rough_linen/rough_linen_arm_1k.jpg"
+path = "rough_linen_arm_1k.jpg"
+sha256 = "e1ca6b51ed62834063253e08f8f2e23836aa00d72675b960ddd8e608d9f0c7e6"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Rough Linen by colormass, Rico Cilliers, Poly Haven (CC0 1.0). Unchanged 1K diffuse, OpenGL normal and packed ambient occlusion / roughness / metallic JPEG maps. Tile width from Poly Haven dimensions."
+source = "https://polyhaven.com/a/rough_linen"
+
+[metadata]
+name = "Rough Linen"
+physical_class = "fabric"
+tile_size_m = 0.271
+
+[metadata.maps]
+base_color = "rough_linen_diff_1k.jpg"
+normal = "rough_linen_nor_gl_1k.jpg"
+orm = "rough_linen_arm_1k.jpg"

@@ -1,0 +1,30 @@
+id = "material/melamine"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "color.jpg"
+
+[files]
+"color.jpg" = "repo:color.jpg"
+"normal.jpg" = "repo:normal.jpg"
+"orm.jpg" = "repo:orm.jpg"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Procedural melamine by UniEnv. Original diffuse, OpenGL normal and ORM maps dedicated to the public domain under CC0 1.0. Physical class is an approximation."
+author = "UniEnv"
+generator = "scripts/generate_table_finishes.py"
+parameters = {finish = "melamine", seed = 265, pixels = 512, color = [226, 228, 227], roughness = 0.52}
+
+[metadata]
+name = "Melamine"
+physical_class = "laminate"
+tile_size_m = 0.4
+
+[metadata.maps]
+base_color = "color.jpg"
+normal = "normal.jpg"
+orm = "orm.jpg"

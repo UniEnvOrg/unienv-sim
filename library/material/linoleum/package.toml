@@ -1,0 +1,30 @@
+id = "material/linoleum"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "color.jpg"
+
+[files]
+"color.jpg" = "repo:color.jpg"
+"normal.jpg" = "repo:normal.jpg"
+"orm.jpg" = "repo:orm.jpg"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Procedural linoleum by UniEnv. Original diffuse, OpenGL normal and ORM maps dedicated to the public domain under CC0 1.0. Physical class is an approximation."
+author = "UniEnv"
+generator = "scripts/generate_table_finishes.py"
+parameters = {finish = "linoleum", seed = 801, pixels = 512, color = [55, 61, 63], roughness = 0.67}
+
+[metadata]
+name = "Linoleum"
+physical_class = "rubber"
+tile_size_m = 0.55
+
+[metadata.maps]
+base_color = "color.jpg"
+normal = "normal.jpg"
+orm = "orm.jpg"

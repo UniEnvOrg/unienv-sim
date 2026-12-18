@@ -103,3 +103,46 @@ def Cube "Box" (
     asset = Asset.load(tmp_path)
     assert asset.ir.links[0].inertial.mass == expected
     assert ('Box/mass' in asset.physics_provenance) == (not authored)
+
+
+def test_authored_material_maps(tmp_path):
+    path = tmp_path / 'package.toml'
+    recipe = '''id="material/test"
+kind="material"
+[sources]
+"*"="color.png"
+[metadata]
+physical_class="laminate"
+tile_size_m=0.4
+[metadata.maps]
+base_color="color.png"
+normal="normal.png"
+orm="orm.png"
+[licenses]
+"**"="CC0-1.0"
+[attribution]
+author="UniEnv"
+generator="scripts/generate_table_finishes.py"
+parameters={seed=3}
+[files]
+"color.png"="repo:color.png"
+"normal.png"="repo:normal.png"
+"orm.png"="repo:orm.png"
+'''
+    path.write_text(recipe)
+    assert read_spec(path).files['normal.png'] == 'repo:normal.png'
+    for key in ('"**"', 'author', 'generator', 'parameters'):
+        path.write_text('\n'.join(line for line in recipe.splitlines() if not line.startswith(key)))
+        with pytest.raises(ValueError):
+            read_spec(path)
+    path.write_text(recipe.replace('repo:orm.png', 'intake:orm.png'))
+    with pytest.raises(ValueError, match='SHA-pinned'):
+        read_spec(path)
+    path.write_text(recipe.replace('"orm.png"="repo:orm.png"', '''[[external]]
+name="orm"
+url="github:Example/Materials"
+path="."
+include=["orm.png"]
+rev="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"'''))
+    with pytest.raises(ValueError, match='SHA-pinned'):
+        read_spec(path)

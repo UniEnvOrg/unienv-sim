@@ -260,7 +260,7 @@ def read_spec(path: Path) -> PackageSpec:
     return _parse_spec(data)
 
 
-def check_material(metadata, sources, external):
+def check_material(metadata, sources, external, *, files, licenses, attribution):
     from math import isfinite
     from unienv_sim.physics.materials import material_class
 
@@ -273,8 +273,19 @@ def check_material(metadata, sources, external):
     if maps.keys() - {'height'} != channels or sources != {'*': maps.get('base_color')}:
         raise ValueError('Expected base_color source, normal and ORM or separate maps (optional height)')
     pinned = {(PurePosixPath(e.mount) / e.path).as_posix() for e in external if e.sha256}
-    if len(set(_path(v, 'material map') for v in maps.values())) != len(maps) or set(maps.values()) != pinned:
-        raise ValueError('Material maps must be distinct SHA-pinned external files')
+    paths = {_path(v, 'material map') for v in maps.values()}
+    if len(paths) != len(maps) or len(pinned) != len(external):
+        raise ValueError('Expected distinct material maps and SHA-pinned external files')
+    authored = {path for path in paths if files.get(path, '').startswith('repo:')}
+    if authored:
+        if licenses != {'**': 'CC0-1.0'} or attribution.get('author') != 'UniEnv':
+            raise ValueError('Repo material maps require UniEnv authorship and CC0-1.0')
+        generator = _path(attribution.get('generator'), 'attribution.generator')
+        if not (generator.startswith(('scripts/', 'tools/')) and generator.endswith('.py')
+                and _mapping(attribution.get('parameters'), 'attribution.parameters')):
+            raise ValueError('Repo material maps require a generator and parameters')
+    if paths - authored != pinned:
+        raise ValueError('Material maps must be SHA-pinned external files or authored repo files')
 
 
 def _alias(data, kind, files, metadata):
@@ -360,7 +371,8 @@ def _parse_spec(data) -> PackageSpec:
             raise ValueError("A layout cannot declare parity, extension metadata or a physical frame")
         check_layout_payload(files, tables["attribution"], external=external)
     if kind == 'material':
-        check_material(tables['metadata'], tables['sources'], external)
+        check_material(tables['metadata'], tables['sources'], external, files=files, licenses=licenses,
+                       attribution=attribution)
     physics = None
     if 'physics' in data:
         from unienv_sim.physics.materials import validate_physics

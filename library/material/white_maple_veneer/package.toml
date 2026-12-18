@@ -1,0 +1,41 @@
+id = "material/white_maple_veneer"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "white_maple_veneer_diff_1k.jpg"
+
+[[external]]
+name = "poly-haven-base_color"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_maple_veneer/white_maple_veneer_diff_1k.jpg"
+path = "white_maple_veneer_diff_1k.jpg"
+sha256 = "0cdcb6d726ca7e6039ab0eeb2b1828a0ef188b43c2370972cf6eebeaff76aaa0"
+
+[[external]]
+name = "poly-haven-normal"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_maple_veneer/white_maple_veneer_nor_gl_1k.jpg"
+path = "white_maple_veneer_nor_gl_1k.jpg"
+sha256 = "fb63ac49ab9a8f1e650a7886e570bfb46a1970d73b9a943c29015f3f111078fc"
+
+[[external]]
+name = "poly-haven-orm"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/white_maple_veneer/white_maple_veneer_arm_1k.jpg"
+path = "white_maple_veneer_arm_1k.jpg"
+sha256 = "bf07d79f67eba8ef9747a0e259f37144cdd5506953b8dff2b4dfa1e17d35dcb5"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "White Maple Veneer by Jenelle van Heerden, Poly Haven (CC0 1.0). Unchanged 1K diffuse, OpenGL normal and packed ambient occlusion / roughness / metallic JPEG maps. Tile width from Poly Haven dimensions."
+source = "https://polyhaven.com/a/white_maple_veneer"
+
+[metadata]
+name = "White Maple Veneer"
+physical_class = "hardwood"
+tile_size_m = 1.0
+
+[metadata.maps]
+base_color = "white_maple_veneer_diff_1k.jpg"
+normal = "white_maple_veneer_nor_gl_1k.jpg"
+orm = "white_maple_veneer_arm_1k.jpg"
