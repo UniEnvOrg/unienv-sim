@@ -2033,6 +2033,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#contact-capacity-and-first-step-diagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contact capacity and first-step diagnostics
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -10874,6 +10885,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#contact-capacity-and-first-step-diagnostics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Contact capacity and first-step diagnostics
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -11822,24 +11844,42 @@ automatic Newton sizing or this override, <code>solver.njmax</code> defaults to 
 rows per contact plus 300 for other constraints. Explicit native budgets
 are respected; conflicting adapter and solver settings raise <code>ValueError</code>.
 Setting only low-level <code>solver.use_mujoco_contacts=False</code> retains native sizing.</p>
+<h3 id="contact-capacity-and-first-step-diagnostics">Contact capacity and first-step diagnostics<a class="headerlink" href="#contact-capacity-and-first-step-diagnostics" title="Permanent link">&para;</a></h3>
+<p>On the verified rigid <code>"mujoco"</code> path, leaving both <code>newton_contact_capacity</code>
+and <code>solver.nconmax</code> unset enables <strong>initial-state sizing</strong>. After Lab initializes
+its solver, the adapter runs a position-only pass for world 0 at the authored
+initial state (S0), before any episode-specific state writes. This uses scratch
+MJWarp data for one world and never steps the live simulation. If four times
+its contact count exceeds the allocated per-world budget, the adapter grows
+the budget to the next power of two covering that target. The same rule
+applies independently to constraint rows unless <code>solver.njmax</code> was supplied.
+The solver is rebuilt at most once, only when a budget grows, before binding
+readers and capturing the CUDA graph. Neither budget shrinks. Setting either
+contact capacity knob skips the probe and rebuild. The <code>"newton"</code> collision
+pipeline retains the sizing described above and does not run the S0 probe.</p>
 <p>Check <code>world.build_report()["native_options"]["physics"]["effective"]</code>:</p>
 <ul>
-<li>On the verified rigid MJWarp runtime, <code>newton_contact_capacity</code> is the
-  live contact allocation per world (the pool is shared across environments).
-  <code>newton_contact_capacity_source</code> is <code>explicit</code> if either capacity knob was
-  supplied, otherwise <code>static</code>, including upstream defaults. The nested
-  <code>solver.nconmax</code> remains the requested configuration, possibly <code>None</code>.</li>
+<li><code>newton_contact_capacity</code> is the live allocation per world on verified rigid
+  MJWarp (the contact pool is shared across environments). The source in
+  <code>newton_contact_capacity_source</code> is <code>upstream</code> for Lab's defaults, <code>static</code>
+  for an adapter default, <code>auto_s0</code> after S0 growth, or <code>explicit</code> for a user
+  contact budget. The nested <code>solver</code> reflects the final Lab configuration.</li>
+<li><code>newton_contact_s0_peak</code> and <code>newton_constraint_s0_peak</code> are the world-0
+  counts, or <code>None</code> when skipped. <code>newton_contact_probe_seconds</code>,
+  <code>newton_contact_rebuilt</code> and <code>newton_contact_rebuild_seconds</code> report the
+  work done at build; skipped work takes zero seconds.</li>
 <li><code>newton_contact_first_step_peak</code> and <code>newton_constraint_first_step_peak</code>
   are <code>None</code> until the first <code>world.step()</code> after build. A one-time device
   read then records the maximum stored contacts and constraint rows across
   worlds at that step's last substep. These are native counts, not distinct
   geom pairs. The check runs even without contact-pair readback and logs one
-  warning if either peak exceeds half its budget. A reset does not repeat it.
-  Outside the verified rigid MJWarp path these peaks stay <code>None</code>.</li>
+  warning if either peak exceeds a quarter of its budget in explicit mode,
+  or half otherwise. A reset does not repeat it. Outside the verified rigid
+  MJWarp path these peaks stay <code>None</code>.</li>
 </ul>
-<p>This diagnostic does not resize the solver or predict later peaks. Treat an
-“exceeded MJWarp limit” message as a failed run even if stepping continues;
-increase the indicated capacity and retry.</p>
+<p>Neither S0 nor the first step bounds later peaks or other sampled layouts.
+Treat an “exceeded MJWarp limit” message as a failed run even if stepping
+continues; increase the indicated capacity and retry.</p>
 <h2 id="newton-cpu-mujoco-queries-and-previews">Newton: CPU MuJoCo queries and previews<a class="headerlink" href="#newton-cpu-mujoco-queries-and-previews" title="Permanent link">&para;</a></h2>
 <p>On a compiled local <code>isaaclab-newton</code> rigid world, <code>world.mujoco_sidecar()</code>
 returns a <code>MujocoSidecar</code> backed by the CPU model Newton compiled for MJWarp.
