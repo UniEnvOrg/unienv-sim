@@ -11,13 +11,35 @@ from unienv_sim.conformance.scenes import initialize
 from unienv_sim_assets import PackageNotFound, load, resolve
 from unienv_sim_collection import embodiments
 
-from ._keep_out import Box, Capsule, PartKeepOut
+from ._keep_out import Box, Capsule, PartKeepOut, check_dual_eefs
 
 ARMS = {
-    'ur5e': 'universal_robots_ur5e@0.2.0',
+    'ur5e': 'universal_robots_ur5e@0.3.0',
     'xarm7': 'ufactory_xarm7@0.1.0',
     'gen3': 'kinova_gen3_7dof@0.1.0',
     'iiwa14': 'kuka_iiwa_14@0.2.0',
+}
+
+# The envelope, unlike an individual EEF choice, is a property of the
+# search algorithm. Bump the on-disk cache revision when changing it.
+EEF_VERSIONS = {
+    'robotiq_2f85': '0.2.1',
+    'franka_hand': '0.2.1',
+    'dex3_right': '0.1.1',
+    'leap_v2_adv_right': '0.1.0',
+    'shadow_dexee_pd': '0.1.1',
+    'shadow_hand_left': '0.1.2',
+    'shadow_hand_right': '0.1.2',
+    'sharpa_wave_left': '0.1.2',
+    'sharpa_wave_right': '0.1.1',
+    'tetheria_aero_hand_open_left': '0.1.1',
+    'tetheria_aero_hand_open_right': '0.1.1',
+    'wuji2_cover_left': '0.1.0',
+    'wuji2_cover_right': '0.1.0',
+    'wuji2_glove_left': '0.1.0',
+    'wuji2_glove_right': '0.1.0',
+    'wuji2_left': '0.2.1',
+    'wuji2_right': '0.2.1',
 }
 
 
@@ -66,7 +88,10 @@ def _closed(hand, joint, lo, hi):
     if hand == 'franka_hand':
         return lo
     if hand == 'robotiq_2f85':
-        return -.8 if 'follower' in joint or 'coupler' in joint else .8
+        # 0.2.1 isolated, zero gravity, command 255, 2 ms steps to rest;
+        # keep passive couplers at the stop instead of the solver overshoot.
+        return {'driver': .780675, 'coupler': 0., 'spring_link': .77975,
+                'follower': -.75545}[joint.split('_', 1)[1].removesuffix('_joint')]
     if hand == 'dex3_right' and joint in ('thumb_1', 'thumb_2'):
         return lo
     if joint.endswith(('_abd', '_AA', '_j4', '_mcps', '/J0', 'th_j3', 'th_j2', 'th_j5')) and joint != 'th_j4':
@@ -80,7 +105,13 @@ class Model:
     def __init__(self, family, spec, arm, hand=None):
         self.spec = spec
         self.hand = hand
-        body = arm if hand is None else embodiments.assemble(arm, load(package('robots/parts/eefs/' + hand).ref)).asset
+        body = arm
+        if hand is not None:
+            if spec.mounts:
+                check_dual_eefs(family, hand, hand)
+            tool = package(f'robots/parts/eefs/{hand}@{EEF_VERSIONS[hand]}')
+            body = embodiments.assemble(arm, load(tool.ref)).asset
+        names = embodiments.ARMS[ARMS[family].split('@')[0]].joints
         radius = getattr(embodiments, family.upper() + '_STAND')['column_radius']
         poses = [Pose((*p.xy, 0.), (cos(p.yaw/2), 0., 0., sin(p.yaw/2))) for p in spec.mounts] or [Pose()]
         self.count = len(poses)
@@ -115,7 +146,7 @@ class Model:
         self.frame = arm.interface.frames['flange']
         for prefix in entities[:self.count]:
             self.flange.append(m.body(prefix + ':' + self.frame.link).id)
-            indices = [m.joint(prefix + ':' + j).id for j in arm.ir.keyframes['home']]
+            indices = [m.joint(prefix + ':' + j).id for j in names]
             self.joints.append(m.jnt_qposadr[indices])
             if len(self.joints) == 1:
                 self.low, self.high = m.jnt_range[indices].T
@@ -131,7 +162,7 @@ class Model:
             name = m.joint(j).name.split(':')[-1]
             if name.startswith('g_'):
                 self.closed[m.jnt_qposadr[j]] = _closed(hand, name[2:], *m.jnt_range[j])
-        self.home = np.array(list(arm.ir.keyframes['home'].values()))
+        self.home = np.array([arm.ir.keyframes['home'][j] for j in names])
         self.reset()
 
     def reset(self, closed=False):

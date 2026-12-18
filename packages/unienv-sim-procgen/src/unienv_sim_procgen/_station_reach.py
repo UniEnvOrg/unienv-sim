@@ -64,7 +64,8 @@ def sweep(model, i):
         for iy in range(38):
             target = np.array([spec.setback + (ix+.5)*.025, (iy-18.5)*.025, .1])
             x, y = round((target[0]-.2325)/.025), round((target[1]-offset)/.025 + 36.5)
-            q = _solve(model, i, target, (lattice * 30 + x)*74 + y)
+            index = (lattice * 30 + x)*74 + y if spec.mounts else x*38 + iy
+            q = _solve(model, i, target, index)
             if q is not None:
                 cells.append((ix, iy))
                 paths.extend(np.linspace(model.home, q, 7)[1:])

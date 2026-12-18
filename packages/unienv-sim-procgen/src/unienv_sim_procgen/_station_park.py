@@ -69,7 +69,8 @@ class Search:
         self.bounds = list(zip(np.maximum(arm.low, self.home-np.pi), np.minimum(arm.high, self.home+np.pi)))
         self.shipped = np.asarray(arm.spec.mounts[i].park_q)
         self.cuts = {}
-        self.best_attempt = (-np.inf, None, None)
+        self.best_attempt = (-np.inf, None, None, None)
+        self.coarse = {}
         arm.reset()
         self.active = Track(arm, 1-i, np.vstack([self.home, active]))
 
@@ -82,7 +83,7 @@ class Search:
         self.cuts[cut] = True
         return g.value
 
-    def separate(self, q, count):
+    def separate(self, q, count, score):
         worst = (np.inf, None)
         active = {}
         for model in self.models:
@@ -99,8 +100,16 @@ class Search:
             self.cuts[cut] = False
         if worst[1] is not None:
             _LOG.info('worst violation %.5f %s', worst[0], worst[1])
-        if worst[1] is not None and worst[0] > self.best_attempt[0]:
-            self.best_attempt = worst[0], q, worst[1]
+        # Compare failed candidates by their worst margin deficit, including
+        # otherwise collision-free poses that block the opposite reach sweep.
+        deficit, cut = worst
+        if score - _ARM < deficit:
+            deficit, cut = score - _ARM, None
+        if cut is None and deficit >= 0 and count == 21:
+            if all(lo <= x <= hi for x, (lo, hi) in zip(q, self.bounds, strict=True)):
+                self.coarse[tuple(q)] = score
+        elif (worst[1] is not None or deficit < 0) and deficit > self.best_attempt[0]:
+            self.best_attempt = deficit, q, cut, count
         return worst[1] is None
 
     def constraints(self, x):
@@ -117,13 +126,14 @@ class Search:
 
     def refine(self, seed, threshold=None):
         q = seed
+
         def objective(x):
             length = np.sum((x[:-1]-self.home)**2)
             return length if threshold is not None else -x[-1] + .00003*np.sqrt(length)
 
         for _ in range(16):
             score = self.score(q)
-            valid = self.separate(q, 21)
+            valid = self.separate(q, 21, score)
             lower = _ARM + _SLACK if threshold is None else threshold
             result = minimize(objective, np.r_[q, max(score, lower)], method='SLSQP',
                               bounds=[*self.bounds, (lower, .35)],
@@ -136,7 +146,8 @@ class Search:
             q = trial
             actual = self.score(q)
             _LOG.info('park %s: %s score %.5f goal %.5f cuts %d', self.i, q, actual, result.x[-1], len(self.cuts))
-            if actual >= max(_ARM, result.x[-1]-.00001) and self.separate(q, 21) and self.separate(q, 601):
+            if (actual >= max(_ARM, result.x[-1]-.00001)
+                    and self.separate(q, 21, actual) and self.separate(q, 601, actual)):
                 return actual, q
         return None
 
@@ -164,12 +175,20 @@ class Search:
             if solution is not None:
                 candidates.append(solution)
         if not candidates:
-            deficit, q, cut = self.best_attempt
+            # A stalled optimizer can miss its score target while visiting
+            # a feasible point. Never accept one on its coarse check alone.
+            for q, score in sorted(self.coarse.items(), key=lambda row: -row[1]):
+                trial = np.asarray(q)
+                if self.separate(trial, 601, score):
+                    candidates.append((score, trial))
+                    break
+        if not candidates:
+            deficit, q, cut, count = self.best_attempt
             if cut is None:
-                raise ValueError(f'No park for side {self.i}; best sweep candidate {self.shipped}, '
-                                 f'clearance {self.score(self.shipped):.6f} m')
+                raise ValueError(f'No park for side {self.i}; best candidate {q}, '
+                                 f'worst sweep clearance {deficit + _ARM:.6f} m')
             raise ValueError(f'No park for side {self.i}; best candidate {q}, worst clearance '
-                             f'{deficit + cut.margin:.6f} m ({cut.model.hand or "arm"}, t={cut.t:.5f})')
+                             f'{deficit + cut.margin:.6f} m ({cut.model.hand or "arm"}, t={cut.t:.5f}, {count} samples)')
         score, best = max(candidates, key=lambda pair: pair[0])
         threshold = max(_ARM + _SLACK, score - .00485)
         shorter = self.refine(best, threshold)

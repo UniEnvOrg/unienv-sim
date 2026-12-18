@@ -64,12 +64,13 @@ class Track:
             if lower[t, a, b] < cap:
                 best = self._query(t, cols[a], fixed[b], best)
         for t, a, b in zip(*np.nonzero(lower < max(0., best.value))):
-            if samples is not None:
-                best = Gap(samples[t], -1, -1, -1)
-            if lower[t, a, b] < max(0., best.value):
-                best = self._query(t, cols[a], fixed[b], best)
-            if samples is not None:
-                samples[t] = best.value
+            bound = best if samples is None else Gap(samples[t], -1, -1, -1)
+            if lower[t, a, b] < max(0., bound.value):
+                gap = self._query(t, cols[a], fixed[b], bound)
+                if samples is not None:
+                    samples[t] = gap.value
+                if gap.value < best.value:
+                    best = gap
         return best
 
     def _query(self, t, col, b, best):

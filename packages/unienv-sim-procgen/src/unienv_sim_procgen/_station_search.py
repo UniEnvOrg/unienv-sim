@@ -62,7 +62,15 @@ def _search(family, spec, arm):
     models = [bare]
     for hand in embodiments.EEF_SEATS:
         if (family, hand, hand) not in DUAL_HOME_CONFLICTS:
-            models.append(Model(family, spec, arm, hand))
+            equipped = Model(family, spec, arm, hand)
+            for closed in (False, True):
+                equipped.reset(closed)
+                for i, mount in enumerate(spec.mounts):
+                    gap = equipped.closest(equipped.tools[i], equipped.solids)
+                    if gap < .005:
+                        raise ValueError(f'{mount.name} {hand}: no park possible; best candidate {mount.park_q} '
+                                         f'has clearance at most {gap:.6f} m at packaged home')
+            models.append(equipped)
     rng = np.random.RandomState(418171)
     parks = []
     for i in range(2):
@@ -76,7 +84,7 @@ def _search(family, spec, arm):
 def repark(family, spec):
     """Cache the deterministic result, not live simulator state or pickles."""
     arm = package('robots/parts/arms/' + ARMS[family])
-    folder = cache_home() / 'workstation' / 'v1' / arm.digest.removeprefix('sha256:')
+    folder = cache_home() / 'workstation' / 'v2' / arm.digest.removeprefix('sha256:')
     path = folder / (spec._digest() + '.json')
     with lock(path.with_suffix('.lock')):
         if path.exists():
@@ -100,9 +108,13 @@ def _arbitration(model, i, cells, path):
     def compare(group):
         gaps = np.full(len(path), .010)
         trace.closest(moving, group, .010, samples=gaps)
-        near = gaps.reshape(-1, 6).min(1) < .010
-        return {'minimum_m': trace.closest(moving, group).value,
-                'cells': [cell for cell, flag in zip(cells, near, strict=True) if flag]}
+        model.put(i, model.home)
+        home = model.closest(moving, group, np.inf)
+        nearest = np.minimum(home, gaps.reshape(-1, 6).min(1))
+        return {'minimum_m': min(home, trace.closest(moving, group, np.inf).value),
+                'home_m': home,
+                'cells': [cell for cell, gap in zip(cells, nearest, strict=True) if gap < .010],
+                'intersecting_cells': [cell for cell, gap in zip(cells, nearest, strict=True) if gap <= 0]}
 
     result = {'reachable': len(cells), 'keep_out': [compare(group) for group in model.fixtures]}
     if model.count == 2:

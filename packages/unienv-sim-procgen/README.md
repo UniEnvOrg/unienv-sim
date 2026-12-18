@@ -117,6 +117,10 @@ UNIENV_TEST_OVRTX_PYTHON=/path/to/newton/bin/python \
 
 ## Opt-in robot workstation (layout v3)
 
+For fixed obstacles such as the UCMA ZED rail, see the
+[keep-out API and park report](../../docs/guides/keep-outs.md).
+Dual factories re-search only with a non-empty `keep_out` tuple.
+
 ```python
 from dataclasses import asdict, replace
 from unienv_sim_procgen import PROGRAMS, room

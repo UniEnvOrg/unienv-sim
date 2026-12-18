@@ -83,13 +83,15 @@ def test_dual_keep_out_digest(family, x, digest):
 
 @pytest.mark.skipif(not os.getenv('UNIENV_TEST_KEEP_OUT'), reason='requires cached arm and ZED packages')
 @pytest.mark.parametrize('family,side,expected_mm', [
-    ('ur5e', 1, 7.538), ('xarm7', 0, -50.802), ('gen3', 1, -5.28), ('iiwa14', 0, 226.745),
+    ('ur5e', 1, 20.001), ('xarm7', 0, -50.802), ('gen3', 1, -5.28), ('iiwa14', 0, 226.745),
 ])
 def test_shipped_park_fixture_gap(family, side, expected_mm):
     """Measure the actual old path in 21 steps; do not run a full park search in tests."""
     import numpy as np
     from unienv_sim_procgen._station_clearance import Track
-    from unienv_sim_procgen._station_model import ARMS, Model, load, package
+    from unienv_sim_procgen._station_model import ARMS, EEF_VERSIONS, Model, load, package
+
+    assert set(EEF_VERSIONS) == set(stations.EEF_SEATS)
 
     factory = getattr(stations, family + '_workstation')
     spec = replace(factory(dual=True), keep_out=ucma_zed_rail(family))
