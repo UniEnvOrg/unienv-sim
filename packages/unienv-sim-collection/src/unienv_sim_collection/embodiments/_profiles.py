@@ -184,6 +184,7 @@ EEF_SEATS: Mapping[str, EefSeat] = {
     "wuji2_cover_right": _WUJI_SEAT,  # fr3__wuji2_cover_right
     "wuji2_glove_left": _WUJI_SEAT,  # fr3__wuji2_glove_left
     "wuji2_glove_right": _WUJI_SEAT,  # fr3__wuji2_glove_right
+    "wuji2_left": _WUJI_SEAT,  # fr3__wuji2_left
     "wuji2_right": _WUJI_SEAT,  # fr3__wuji2_right
 }
 
@@ -193,6 +194,18 @@ A50_ADAPTERS: Mapping[str, str] = {
     "leap_v1_right": "leap_v1_fr3_adapter",
     "umi_gripper": "umi_gripper_fr3_adapter",
 }
+
+# Worst own-arm visual hull penetration (mm) at home and over the sampled
+# R1-A7-D reach sweep. Includes identity fallbacks without an FR3 seat.
+_DEXEE_OVERLAP = "3.46 mm wrist yaw / hand base; best clocking still overlaps by 1.57 mm"
+R1D_SEAT_OVERLAPS = {
+    "franka_hand": "12.44 mm wrist yaw / hand",
+    "shadow_dexee": _DEXEE_OVERLAP,
+    "shadow_dexee_pd": _DEXEE_OVERLAP,
+}
+R1D_SUPPORTED_EEFS = tuple(sorted(
+    (set(EEF_SEATS) | {eef for arm, eef in ARM_EEF_SEATS if arm == R1D_ID}) - R1D_SEAT_OVERLAPS.keys()
+))
 
 _ALLEGRO_FINGERS = ("ff", "mf", "rf", "th")
 _ALLEGRO_PADS = tuple(f"{finger}_{segment}" for finger in _ALLEGRO_FINGERS for segment in ("proximal", "medial", "distal"))

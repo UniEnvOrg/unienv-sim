@@ -1,4 +1,5 @@
 """Unitree R1-D: offline authoring checks plus opt-in package acceptance."""
+import json
 import os
 import tomllib
 from contextlib import closing
@@ -11,7 +12,9 @@ from unienv_sim.assets.overrides import ActuatorOverride, AssetOverrides, JointO
 from unienv_sim.conformance.scenes import initialize
 from unienv_sim.state import fields
 from unienv_sim_collection.embodiments import ARMS, R1D_PARK, R1D_SLOTS, Embodiment, assemble, r1d
-from unienv_sim_collection.embodiments._profiles import ARM_EEF_SEATS, BODY_GROUPS, R1D_ID
+from unienv_sim_collection.embodiments._profiles import (
+    A50_ADAPTERS, ARM_EEF_SEATS, BODY_GROUPS, EEFS, R1D_ID, R1D_SEAT_OVERLAPS, R1D_SUPPORTED_EEFS,
+)
 
 
 PART = f"robots/parts/arms/{R1D_ID}"
@@ -24,6 +27,7 @@ def test_r1d_profiles_match_packages():
     library = Path(__file__).resolve().parents[3] / "library"
     body = tomllib.loads((library / PART / "package.toml").read_text())
     recipe = tomllib.loads((library / RECIPE / "package.toml").read_text())["composition"]
+    assert set(EEFS) == set(R1D_SUPPORTED_EEFS) | R1D_SEAT_OVERLAPS.keys() | A50_ADAPTERS.keys()
     assert set(R1D_SLOTS) == {0, 1, 12, 13, *range(15, 31)}
     assert BODY_GROUPS[R1D_ID]["lift"].joints == STAGES
     assert BODY_GROUPS[R1D_ID]["lift"].coupled
@@ -67,6 +71,87 @@ def test_r1d_assembly_and_seat_precedence():
     drive = next(a for a in one.asset.ir.actuators if a.joint == "left_g_thumb_0")
     assert (drive.kp, drive.kd) == (3.5, .1)
     assert [one.asset.ir.keyframes["home"][j] for j in STAGES] == [.1, .1]
+
+
+@packages
+def test_r1d_ucma_franka_overlap():
+    # UCMA's open-home reproduction pins 0.2.1, unlike the short name (^0.1).
+    case = json.loads((Path(__file__).parent / "data/r1d_franka_overlap.json").read_text())
+    depth_mm = -1000 * min(row["wrist_yaw_visual_m"] for row in case["open_home"].values())
+    for hand in (case["hand"], "franka_hand"):
+        with pytest.raises(ValueError, match="franka_hand.*overlap.*R1-D") as error:
+            r1d(left=hand, right=hand, lift_height=case["lift_height_m"])
+        assert f"{depth_mm:.2f} mm" in str(error.value)
+    pose = Pose((0., 0., .03))
+    custom = assemble(case["body"], {"left": case["hand"]}, eef_poses={"left": pose})
+    assert custom.asset.composition.mounts[0].pose == pose
+
+
+# Three largest wrist norms per side in the 200 evenly sampled R1-A7-D
+# bare IK sweep rows at .375 m lift, .250 m setback. Controller order, rad.
+_A7_EXTREMES = {
+    "left": (  # rows 1002, 702, 618
+        (-1.1625657, 0.5952846, -0.9513203, 0.0138306, -1.9199000, 0.5236000, 0.7555601),
+        (-1.0463085, 0.8079332, -0.9018383, -0.3007264, -1.9199000, 0.5236000, 0.7081200),
+        (-0.5104732, 1.7298182, -0.6423989, 0.0804758, 1.7291816, -0.5117401, 1.0909592),
+    ),
+    "right": (  # rows 390, 1086, 846
+        (-0.1136290, -0.8025932, -0.2702814, -0.4582297, -1.4692850, 0.5059418, 1.5708000),
+        (-1.6331031, -0.3754398, 1.5439634, 0.5805659, -1.7757726, -0.4642018, -1.1180417),
+        (-0.5891426, -1.4631319, 0.4968611, 0.3384508, -1.9199000, -0.5236000, -0.3470545),
+    ),
+}
+
+
+@pytest.mark.parametrize("eef", R1D_SUPPORTED_EEFS)
+def test_r1d_supported_seat(eef, tmp_path):
+    """Check both wrists without downloading parts or stepping dynamics."""
+    mj = pytest.importorskip("mujoco")
+    assets = pytest.importorskip("unienv_sim_assets")
+    try:
+        body = assets.load(PART + "@^0.1", offline=True)
+        hand = assets.load(f"robots/parts/eefs/{eef}@^0.1", offline=True)
+    except (assets.PackageNotFound, assets.GatedAccessRequired, assets.LicensePolicyError) as exc:
+        pytest.skip(str(exc))
+    robot = assemble(body, {"left": hand, "right": hand})
+    # Export both roles together so visuals follow their joints in mj_forward.
+    model = mj.MjModel.from_xml_path(str(robot.asset.export("mjcf", tmp_path).path))
+    data = mj.MjData(model)
+    names = [model.body(i).name for i in model.geom_bodyid]
+    visual = set(np.flatnonzero(model.geom_group == 0))
+    for side, rows in _A7_EXTREMES.items():
+        mj.mj_resetDataKeyframe(model, data, model.key("home").id)
+        joints = [model.jnt_qposadr[model.joint(j).id] for j in robot.arms[side].joints]
+        tool = {i for i, link in enumerate(names) if link.startswith(f"{side}_g_")}
+        arm = {i for i, link in enumerate(names) if link.startswith(f"{side}_")} - tool
+        assert len(arm & visual) == 7 and tool & visual
+        neutral = (*rows[0][:4], 0., 0., 0.)
+        for q in (data.qpos[joints], neutral, *rows):
+            data.qpos[joints] = q
+            mj.mj_forward(model, data)
+            for contact in data.contact:
+                pair = set(contact.geom)
+                assert not (contact.efc_address >= 0 and pair & arm and pair & tool), (side, q, contact)
+            gap, wrist, link = min((mj.mj_geomDistance(model, data, i, j, .1, None), names[i], names[j])
+                                   for i in arm & visual for j in tool & visual)
+            assert gap >= 0, (side, q, wrist, link, gap)
+
+    # Check open-tool park endpoints at both lift limits, not a motion plan.
+    mj.mj_resetDataKeyframe(model, data, model.key("home").id)
+    for side, q in R1D_PARK.items():
+        joints = [model.joint(j).id for j in robot.arms[side].joints]
+        assert np.all(model.jnt_range[joints, 0] < q) and np.all(q < model.jnt_range[joints, 1])
+        data.qpos[model.jnt_qposadr[joints]] = q
+    tools = {i for i, link in enumerate(names) if link.startswith(("left_g_", "right_g_"))}
+    chassis = {i for i, link in enumerate(names) if not link.startswith(("left_", "right_"))}
+    for height in (0., .84):
+        for stage in STAGES:
+            data.joint(stage).qpos[:] = height / 2
+        mj.mj_forward(model, data)
+        for group in (visual, set(np.flatnonzero(model.geom_group == 3))):
+            gap, link, body = min((mj.mj_geomDistance(model, data, i, j, .01, None), names[i], names[j])
+                                  for i in tools & group for j in chassis & group)
+            assert gap >= .005, (height, link, body, gap)
 
 
 @packages

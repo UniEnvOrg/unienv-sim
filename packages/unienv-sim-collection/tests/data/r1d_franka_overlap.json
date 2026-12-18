@@ -1,0 +1,19 @@
+{
+  "unienv_sim": "fd13b0250d8c98e0a6ae0b4f6fe053cfa5d8edc4",
+  "mujoco": "4.1.0",
+  "body": "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/unitree_r1_a7_d@0.1.0#sha256:b91987d0bdc557a8b3116da47c40a9a5f670170af6fa053621dd6b6fb569b028",
+  "lift_height_m": 0.5934268331527708,
+  "hand": "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/franka_hand@0.2.1#sha256:32112b88ab19e6180b96d9e1322335f5fdf9eca073f2a384870e7873030f61c9",
+  "open_home": {
+    "left": {
+      "wrist_yaw_visual_m": -0.012419177701674297,
+      "wrist_yaw_collision_m": -0.020848554558004658,
+      "wrist_pitch_contacts": 4
+    },
+    "right": {
+      "wrist_yaw_visual_m": -0.012440759273736222,
+      "wrist_yaw_collision_m": -0.020791024048017203,
+      "wrist_pitch_contacts": 4
+    }
+  }
+}

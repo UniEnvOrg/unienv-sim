@@ -27,7 +27,8 @@ from ._body import BodyTargetNode
 from ._gripper import GripperActionNode
 from ._hand_links import DigitLinks, HandLinks, hand_links
 from ._profiles import (
-    A50_ADAPTERS, ARMS, ARM_EEF_SEATS, BODY_GROUPS, EEF_SEATS, EEFS, R1D_ID, R1D_SLOTS,
+    A50_ADAPTERS, ARMS, ARM_EEF_SEATS, BODY_GROUPS, EEF_SEATS, EEFS, R1D_ID, R1D_SEAT_OVERLAPS,
+    R1D_SLOTS, R1D_SUPPORTED_EEFS,
     ArmControl, BodyGroup, EefControl, GripperProfile, HandProfile, arm_profiles,
 )
 
@@ -361,6 +362,7 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
     recipe keyframes. Gen3 inserts the 30 mm Kinova-to-A50 adapter and
     applies the same rules at its child frame: use the known seat, otherwise
     identity. EEFs requiring a further A50 adapter raise on all these arms.
+    R1-D also rejects default seats known to intersect its wrist.
 
     An explicit ``eef_poses`` entry is relative to the native flange and
     bypasses all seat defaults for its side, including the Gen3 adapter.
@@ -417,6 +419,11 @@ def assemble(body: str | Path | Asset, eefs: str | Path | Asset | Mapping[str, s
         arm = profiles[0] if len(profiles) == 1 else next((p for p in profiles if p.flange_frame == at), None)
         if side not in placements and arm and (arm.flange in {"iso9409_a50", "a50_assumed"} or arm.a50_adapter):
             eef = _identity(hand)
+            if arm_id == R1D_ID and eef in R1D_SEAT_OVERLAPS:
+                raise ValueError(f"{eef} has a measured visual hull overlap on the default R1-D seat "
+                                 f"({R1D_SEAT_OVERLAPS[eef]}); use a supported EEF "
+                                 f"({', '.join(R1D_SUPPORTED_EEFS)}) or supply an explicit eef_poses "
+                                 f"entry for {side!r} in assemble()")
             if required := A50_ADAPTERS.get(eef):
                 raise ValueError(f"{eef} requires {required} on an A50 flange; use the fr3__{eef} recipe "
                                  f"or supply an explicit eef_poses entry for {side!r}")
@@ -667,8 +674,8 @@ def _arm_workstation(setback, *, work, arms, upper, zmax, table_options,
 
 # Independent, controller-order parks for the idle arm of an R1-D.
 R1D_PARK = {
-    "left": (1.666847, .301697, .144047, -.910276, -.460157, -.157933, .119970),
-    "right": (.222347, -1.793988, 1.335458, -.903314, -.537587, .028236, 1.019890),
+    "left": (1.666847, .301697, .144047, .209724, -.460157, -.157933, .119970),
+    "right": (.222347, -1.793988, 1.335458, .216686, -.537587, .028236, 1.019890),
 }
 
 
@@ -686,8 +693,10 @@ def r1d_workstation(*, lift=None, table_probability=.25, table_size_range=_TABLE
     At .250 m setback, the bare flanges reach 409/836 cells at surface +.10 m
     with waist zero (left 277, right 275, both 143). Allowing waist yaw adds
     87 cells (496/836). Reservations use waist zero and include both paths to
-    R1D_PARK. Park the idle arm before a single-arm task. Check paths at run
-    time: straight interpolation can hit the table or the other arm.
+    R1D_PARK. Park the idle arm before a single-arm task. The park is a
+    collision-free endpoint, not a path: straight interpolation from home
+    takes the bare left/right arms about 32/53 mm into the worktop. Plan
+    the transition with the actual tools and obstacles in the scene.
     """
     from unienv_sim_procgen import WorkstationSpec, WorkVolume
     from ..scenes import TableRecipe
@@ -705,8 +714,8 @@ def r1d_workstation(*, lift=None, table_probability=.25, table_size_range=_TABLE
         setback=.250, lateral=0.,
         swept=(
             WorkVolume((-.359, .543), (-.546, .546), (("floor", 0.), ("surface", 0.))),
-            WorkVolume((-.261, .543), (-.546, .546), (("surface", -.100), ("base", .090)), clip_wall=True),
-            WorkVolume((-.270, .616), (-.593, .593), (("base", -.010), ("base", .350)), clip_wall=True),
+            WorkVolume((-.335, .543), (-.546, .546), (("surface", -.100), ("base", .090)), clip_wall=True),
+            WorkVolume((-.335, .616), (-.593, .593), (("base", -.010), ("base", .350)), clip_wall=True),
             WorkVolume((-.268, .464), (-.502, .502), (("base", .250), ("base", .521))),
         ),
         approach=WorkVolume((-1., -.2), (-.6, .6), (("floor", 0.), ("base", 0.))),

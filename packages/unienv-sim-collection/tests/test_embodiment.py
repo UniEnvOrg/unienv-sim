@@ -229,6 +229,19 @@ def test_dex3_seat_overrides_and_proxy_exclusion_are_side_local(part, version, l
     assert unseated.composition.mounts[0].pose == Pose() and not unseated.overrides.actuators
 
 
+@pytest.mark.parametrize("eef", ["franka_hand", "shadow_dexee", "shadow_dexee_pd"])
+def test_r1d_refuses_intersecting_default_seats(part, eef):
+    model = '<mujoco><worldbody><body name="link"/></worldbody></mujoco>'
+    body = part("unitree_r1_a7_d", "arm", model, {"flange_left": {"link": "link"}, "flange_right": {"link": "link"}})
+    hand = part(eef, "eef", model, {"mount": {"link": "link"}, "tcp": {"link": "link"}})
+    for side in ("left", "right"):
+        with pytest.raises(ValueError, match=rf"{eef}.*overlap.*R1-D.*mm.*dex3_left.*robotiq_2f85.*eef_poses.*{side}"):
+            assemble(body, {side: hand})
+    # An explicit caller-supplied placement bypasses only its own side.
+    with pytest.raises(ValueError, match="eef_poses.*right"):
+        assemble(body, {"left": hand, "right": hand}, eef_poses={"left": Pose()})
+
+
 @pytest.mark.parametrize("eef", ["allegro_right", "aloha_gripper", "leap_v1_right", "umi_gripper"])
 @pytest.mark.parametrize("arm", ["fr3", "kinova_gen3_7dof"])
 def test_a50_requires_adapter_or_explicit_pose(part, eef, arm):

@@ -58,9 +58,14 @@ the worktop, within 10 mm and 60° of straight down, with tabletop clearance
 but no self-collision filtering. Allowing waist yaw raised the union to 496
 cells; the reservation uses waist zero. For one-arm tasks park the idle arm
 at `R1D_PARK["left"]` or `R1D_PARK["right"]` in controller order, in radians.
-Check paths with the actual hands attached: straight joint interpolation can
-hit the table or the other arm. In particular, symmetric reaches can bring
-the two Dex3 thumbs into contact.
+This is a collision-free endpoint for the tested robot, **not a path** or
+the spawn pose. Both elbow angles moved by +1.12 rad to clear the chassis:
+at lift zero the old right park put the Tetheria thumb about 43 mm and the
+Wuji right index about 9.3 mm into the base. The factory and recipe still
+start at `home`. Plan the transition with the actual hands and obstacles:
+straight joint interpolation from home takes the **bare** left/right arms
+about 32/53 mm into the worktop. Symmetric reaches can also bring the two
+Dex3 thumbs into contact.
 
 ## Frames and tools
 
@@ -71,7 +76,31 @@ along wrist +X, +X along wrist +Z, +Y along wrist −Y. Both rotations are
 `(0, 1/√2, 0, 1/√2)` in wxyz. The clocking is a UniEnv convention, not a
 vendor datum. `a50_assumed` applies the FR3 seat and adapter rules in
 `assemble()`; it does **not** assert an ISO bolt pattern or physical fit.
-An explicit `eef_poses` entry bypasses the default seat for that side.
+
+The following default seats cleared their own arm at home, with a neutral
+wrist, and over 200 sampled A7 reach poses per side, open and closed:
+
+- `dex3_left`, `dex3_right`, `leap_v2_adv_right`, `robotiq_2f85`
+- `shadow_hand_left`, `shadow_hand_right`, `sharpa_wave_left`, `sharpa_wave_right`
+- `tetheria_aero_hand_open_left`, `tetheria_aero_hand_open_right`
+- `wuji2_left`, `wuji2_right`, `wuji2_cover_left`, `wuji2_cover_right`,
+  `wuji2_glove_left`, `wuji2_glove_right`
+
+At simultaneous wrist limits a hand may still hit the forearm. These
+contacts remain live. Check the planned motion, not just the seat.
+
+`r1d()` and `assemble()` reject these default pairings:
+
+- `franka_hand`: up to 12.44 mm of visual overlap with wrist yaw and live
+  contacts with wrist pitch.
+- `shadow_dexee` and `shadow_dexee_pd`: 3.46 mm of visual overlap between
+  hand base and wrist yaw; even the best sampled clocking leaves 1.57 mm.
+- `allegro_right`, `aloha_gripper`, `leap_v1_right`, `umi_gripper`: require
+  an A50 adapter not provided by R1-D.
+
+For a custom mount, an explicit `eef_poses` entry in `assemble()` bypasses
+seat defaults for that side. The caller must model any adapter and check
+clearance.
 
 The R1-specific Dex3-1 seat takes precedence over the FR3 rule. The housing
 origin sits on the flange origin and the housing axes match the wrist axes:
