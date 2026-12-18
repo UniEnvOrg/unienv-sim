@@ -1,6 +1,11 @@
 id = "robots/parts/arms/fr3"
-version = "0.2.0"
+version = "0.2.1"
 kind = "arm"
+
+[frame]
+up = "+z"
+front = "+x"
+origin = "base"
 
 [sources]
 "*" = "fr3_arm.xml"
