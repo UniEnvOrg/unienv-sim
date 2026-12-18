@@ -571,8 +571,8 @@ def r1d(left="dex3_left", right="dex3_right", *, lift_height=0., lock_lift=True,
 def fr3(eef="franka_hand", *, name="robot", render="default") -> Embodiment:
     """Resolve the packaged FR3 with its authored EEF, home and mounting frames.
 
-    Pass the full sided hand name, e.g. ``dex3_right``. The gated
-    ``leap_v2_adv_right`` recipe is only available from a local review cache.
+    Pass the full sided hand name, e.g. ``dex3_right``. The ``leap_v2_adv_right``
+    hand and its FR3 assembly are published in the gated non-commercial (NC) repo.
     """
     package = f"robots/assembled/fr3__{eef}@^0.1"
     if eef == "leap_v2_adv_right":

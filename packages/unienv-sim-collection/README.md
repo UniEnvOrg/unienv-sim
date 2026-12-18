@@ -418,12 +418,13 @@ rows. Success, early termination and episode-step truncation are separate.
 ### Selecting FR3 hands
 
 Pass the full hand name to `fr3()`. Right-only options are `allegro_right`,
-`dex3_right`, `leap_v1_right` and `wuji2_right`. For `sharpa_wave`,
+`dex3_right`, `leap_v1_right`, `leap_v2_adv_right` and `wuji2_right`. For `sharpa_wave`,
 `shadow_hand` and `tetheria_aero_hand_open`, append `_left` or `_right`.
 For example, `fr3("sharpa_wave_right")` loads `fr3__sharpa_wave_right`.
 The symmetric `fr3("shadow_dexee")` uses `shadow_dexee_pd` rather than
-replacing the standalone PID hand. The NC `leap_v2_adv_right` recipe is
-not released. See the [mount audit](../../library/robots/assembled/FR3-mount-audit.md)
+replacing the standalone PID hand. `fr3("leap_v2_adv_right")` loads the
+assembly and hand from the gated non-commercial `UniEnvOrg/unienv-sim-assets-nc`
+repo. See the [mount audit](../../library/robots/assembled/FR3-mount-audit.md)
 for simulation-only placements and hardware-fit limitations.
 
 For `marvin_ccs_696()`, keep using family names such as `"dex3"` or
