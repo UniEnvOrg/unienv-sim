@@ -554,7 +554,7 @@ class CameraNode(GenericNode):
             raise NotBoundError(f"Camera {self.name!r} needs after_reload before selecting codecs")
         codecs = {}
         for kind, codec, outputs in (("image", "rgb-delta", ("rgb", "rgb_debug")),
-                                     ("depth", "depth-xor", ("depth",))):
+                                     ("depth", "depth-xor", ("depth", "range"))):
             if any(output in self.outputs for output in outputs):
                 codecs[kind] = dict(codec=codec, key_interval=key_interval, sources=[self.camera.name])
         return codecs
@@ -571,14 +571,30 @@ class CameraNode(GenericNode):
         k = camera.intrinsics
         intrinsics = [[k.fx, 0, k.cx], [0, k.fy, k.cy], [0, 0, 1]]
         pipeline = self.world.render_pipeline
+        # Space metadata is JSON data negotiated once, never a per-frame observation.
+        lens = camera.distortion
+        masks = {}
+        calibration = {}
         spaces = {}
         for key in self.outputs:
+            if not lens.is_default:
+                from ..cameras.lens import rays
+
+                effective = pipeline.output_camera(camera.name, key)
+                route_lens = effective.distortion
+                # A stereo-resolution boolean list is large. Reuse it across
+                # outputs of the same route rather than expanding it per plane.
+                if id(route_lens) not in masks:
+                    _, valid = rays(camera.resolution, k, route_lens)
+                    masks[id(route_lens)] = valid.tolist()
+                calibration = dict(distortion=dict(model=lens.model, coefficients=lens.coefficients,
+                                                    max_angle=lens.max_angle), valid=masks[id(route_lens)])
             common = dict(source=camera.name, fps=1 / self._period, intrinsics=intrinsics,
-                          camera_frame="opencv", **pipeline.output_metadata(camera.name, key, include_runtime=False))
+                          camera_frame="opencv", **calibration, **pipeline.output_metadata(camera.name, key, include_runtime=False))
             shape, dtype = camera_output_space(camera, key, self.backend)
             if key in {"rgb", "rgb_debug"}:
                 spaces[key] = self._box(shape, dtype, 0, 255, meta=image_metadata(**common))
-            elif key == "depth":
+            elif key in ("depth", "range"):
                 spaces[key] = self._box(shape, dtype, 0, np.inf,
                                         meta=depth_metadata(geometry="visual", **common))
             elif key in SEG_OUTPUTS:

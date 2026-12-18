@@ -46,7 +46,7 @@ _exports = {
         ".scene": """Dist Fixed Uniform Normal Choice Value ResampleOn PlanarPose Pose AssetSource RobotSpec ObjectSpec
             ObjectSlot DeformableRepresentation ParticleKind Rod ClothGrid VolumeGrid ParticleBlock
             DeformableSource DeformableMaterial Attachment DeformableSpec CameraOutput SegmentationLevel
-            Intrinsics CameraSpec Light DistantLight PointLight SpotLight RectLight DiskLight AnyLight Gradient
+            Intrinsics Distortion CameraSpec Light DistantLight PointLight SpotLight RectLight DiskLight AnyLight Gradient
             Background DomeLight Lighting SplatSpec Backdrop SplatBackdrop MeshBackdrop HDRIBackdrop PhysicsSpec
             RenderSpec SceneSpec SceneSample SceneSampler Alternative Alternatives FallbackItem Selection
             SelectionError as_alternatives choose check_override_keys register_intrinsics_preset NativeElement

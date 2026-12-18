@@ -8,7 +8,7 @@ def camera_output_space(camera, output, backend):
         return (h, w, 3), backend.uint8
     if output in {"normals", "position"}:
         return (h, w, 3), backend.float32
-    if output == "depth":
+    if output in {"depth", "range"}:
         return (h, w), backend.float32
     if output in SEG_OUTPUTS:
         return (h, w), backend.int32

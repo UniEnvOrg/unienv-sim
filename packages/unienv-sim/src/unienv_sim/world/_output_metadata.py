@@ -23,10 +23,11 @@ class OutputMetadata:
         else:
             backend, variant = route
             instance = self.renderer_for_route(route)
+            source = self._native_output(camera, output) if output in ("position", "range") else output
             api, device = getattr(instance, "graphics_paths", {}).get(variant, (None, None))
             data = {"render_api": api, "render_device": device, "render_gpu": None}
             if metadata := getattr(instance, "output_metadata", None):
-                custom = dict(metadata(camera, "depth" if output == "position" else output, variant))
+                custom = dict(metadata(camera, source, variant))
                 for key in ("fallbacks", "fallback_items"):
                     if key in custom:
                         warnings.warn(f"Renderer {backend}.{variant} returned reserved {key!r} in output_metadata; "
@@ -35,14 +36,17 @@ class OutputMetadata:
                         custom.pop(key)
                 data.update(custom)
             data["renderer"] = f"{backend}.{variant}"
+            data.update(self.lens_limits.get(camera, {}).get(data["renderer"], {}))
             if output == "position":
-                data.update(frame="world", units="m", invalid="nan", computed="depth_unprojection")
+                data.update(frame="world", units="m", invalid="nan", computed=f"{source}_unprojection")
+            if output == "range":
+                data.update(units="m", distance="euclidean")
             if self._depth_normals(camera, output):
                 data.update(frame="camera", normals_kind="depth_geometric", invalid="nan", facing="camera")
             if plan := self._backdrops.get(backend, {}).get(variant):
                 data["backdrop"] = plan.to_metadata()
                 if data["backdrop"]["kind"] == "splat":
-                    data.setdefault("includes_splats", self.capabilities[backend].for_variant(variant).draws_splats("depth" if output == "position" else output))
+                    data.setdefault("includes_splats", self.capabilities[backend].for_variant(variant).draws_splats(source))
             if output in {"rgb", "rgb_debug"}:
                 plan = self._lighting[backend][variant]
                 data.setdefault("lighting", plan.selection.to_metadata())
@@ -63,7 +67,7 @@ class OutputMetadata:
         if route is None and "includes_splats" in rgb:
             data["includes_splats"] = rgb["includes_splats"]
         if self.world.scene.splats and route is not None:
-            data.setdefault("includes_splats", self.capabilities[backend].for_variant(variant).draws_splats("depth" if output == "position" else output))
+            data.setdefault("includes_splats", self.capabilities[backend].for_variant(variant).draws_splats(source))
         if self._backdrops and route is not None:
             data.setdefault("includes_splats", False)
         if output in SEG_OUTPUTS:

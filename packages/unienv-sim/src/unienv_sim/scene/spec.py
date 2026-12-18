@@ -20,6 +20,8 @@ import warnings
 from dataclasses import dataclass, field, replace
 from typing import Any, Dict, Literal, Mapping, Optional, Sequence, Tuple, Union
 
+import numpy as np
+
 from .._quality import Quality, validate_floor
 from .alternatives import Alternatives
 from .dist import ResampleOn, Value
@@ -237,16 +239,52 @@ class DeformableSpec:
 
 SegmentationLevel = Literal["entity", "link", "visual"]
 #: Depth is in metres along the optical axis. Segmentation outputs are int32 ID images.
-CameraOutput = Literal["rgb", "depth", "position", "seg_entity", "seg_link", "seg_visual", "seg_class", "normals", "rgb_debug"]
+CameraOutput = Literal["rgb", "depth", "range", "position", "seg_entity", "seg_link", "seg_visual", "seg_class", "normals", "rgb_debug"]
 
 
 @dataclass
 class Intrinsics:
-    """Pinhole intrinsics in pixels."""
+    """Pixel scale and principal point; the projection is ``CameraSpec.distortion``."""
     fx: float
     fy: float
     cx: float
     cy: float
+
+    def cropped(self, x0: int, y0: int) -> Intrinsics:
+        """Rebase at the upper-left pixel of a crop."""
+        return replace(self, cx=self.cx - x0, cy=self.cy - y0)
+
+    def scaled(self, s: float) -> Intrinsics:
+        """Resize with integer pixel centres and fixed image edges."""
+        if not np.isfinite(s) or s <= 0:
+            raise ValueError("Camera scale must be finite and positive")
+        return Intrinsics(s * self.fx, s * self.fy, s * (self.cx + .5) - .5, s * (self.cy + .5) - .5)
+
+
+@dataclass(eq=False)
+class Distortion:
+    """Projection applied to Intrinsics. Equidistant coefficients are OpenCV fisheye k1..k4."""
+    model: Literal["none", "equidistant", "brown_conrady", "inverse_brown_conrady", "rational_polynomial"] = "none"
+    coefficients: Tuple[float, ...] = ()
+    #: Maximum off-axis angle in degrees, within the monotonic domain.
+    max_angle: Optional[float] = None
+    #: H x W boolean array or path to a 1- or 8-bit grayscale PNG.
+    mask: Optional[Union[str, np.ndarray]] = None
+
+    def __post_init__(self):
+        self.coefficients = tuple(self.coefficients)
+        if isinstance(self.mask, list):  # JSON scene document
+            self.mask = np.asarray(self.mask)
+
+    def __eq__(self, other):
+        if not isinstance(other, Distortion):
+            return NotImplemented
+        return (self.model == other.model and self.coefficients == other.coefficients
+                and self.max_angle == other.max_angle and np.array_equal(self.mask, other.mask))
+
+    @property
+    def is_default(self) -> bool:
+        return self.model == "none" and not self.coefficients and self.max_angle is None and self.mask is None
 
 
 @dataclass
@@ -256,8 +294,9 @@ class CameraSpec:
     world's default renderer. ``"rgb_debug"`` maps to ``"overlay"`` or a renderer that declares
     ``debug_draw_separate_pass``. With ``None``, use the default renderer if it supports
     a separate debug pass, otherwise use the overlay (requires ``rgb`` and ``depth``).
-    ``"position"`` unprojects optical depth to world XYZ; its selector defaults
-    to the camera's depth route (or the default renderer). Depth need not be published.
+    ``"range"`` is Euclidean distance in metres. ``"position"`` unprojects
+    optical depth (fisheye: range) to world XYZ; its selector defaults to the
+    corresponding route or the default renderer. Neither source needs publishing.
     """
     name: str
     resolution: Tuple[int, int]                  # (width, height)
@@ -273,6 +312,14 @@ class CameraSpec:
     resample_on: ResampleOn = "reset"
     #: Keep the initial sample and subsequent runtime poses across resets and reloads.
     runtime_control: bool = False
+    distortion: Distortion = field(default_factory=Distortion)
+
+    @classmethod
+    def from_sensor(cls, asset_ref, sensor, *, entity, mode=None, name=None, frame=None, **overrides):
+        """Mount a package's sensor mode at its optical frame, or a grafted assembly Frame."""
+        from ..cameras.calibration import sensor_camera
+
+        return sensor_camera(asset_ref, sensor, entity=entity, mode=mode, name=name, frame=frame, **overrides)
 
 
 Vec2 = Tuple[float, float]

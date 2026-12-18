@@ -34,11 +34,11 @@ The backend sets `world_timestep` (its physics step times its substeps); `make_w
 | **Paired**: two backends in one process | Before a camera renders, the pipeline calls the renderer's `sync()` with the selected envs' state, including `body_pose` (from forward kinematics if the physics backend doesn't fill it). | `make_world(scene, physics="mujoco", render="reference-camera")` |
 | Remote renderer | The same `sync()` over UniEnv's remote execution | [Remote hosting](../guides/remote-hosting.md) with a masked sync at camera rate. |
 
-A split renderer syncs only when a camera is due, and only for the envs in `render_mask`. Dense camera observations use zero for unrendered `rgb` and `rgb_debug`, NaN for `depth` and `normals` (rendered background depth is positive infinity), and `-1` for each `seg_*` output. Each output’s metadata lists `render_env_ids`. Direct `render_pipeline.render(...)` calls instead return compact arrays of just the selected rows.
+A split renderer syncs only when a camera is due, and only for the envs in `render_mask`. Dense camera observations use zero for unrendered `rgb` and `rgb_debug`, NaN for `depth`, `range`, `position` and `normals` (rendered background depth is positive infinity), and `-1` for each `seg_*` output. Each output’s metadata lists `render_env_ids`. Direct `render_pipeline.render(...)` calls instead return compact arrays of just the selected rows.
 
 ## The render pipeline
 
-Each camera output can come from a different renderer. `CameraSpec.outputs` maps an output (`"rgb"`, `"depth"`, `"normals"`, `"rgb_debug"` and the four segmentation outputs below) to a selector:
+Each camera output can come from a different renderer. `CameraSpec.outputs` maps an output (`"rgb"`, `"depth"`, `"range"`, `"position"`, `"normals"`, `"rgb_debug"` and the four segmentation outputs below) to a selector:
 
 | Selector | Meaning |
 | --- | --- |
@@ -49,9 +49,22 @@ Each camera output can come from a different renderer. `CameraSpec.outputs` maps
 
 The pipeline renders each renderer once per camera tick, for every camera and output due, then composes. Every output's metadata records the renderer that produced it (`renderer="mujoco.gl"`), plus what the renderer adds through its optional `output_metadata` hook (MuJoCo reports the graphics API and device), so datasets know.
 
-Cameras use the OpenCV convention and explicit pinhole `Intrinsics`. Depth is in metres along the optical axis, `inf` for background. A camera can be mounted on a link or frame (`mount=(entity, link)`) and can render at a lower rate (`period`).
+## Camera conventions
 
-Request `outputs={"rgb": None, "depth": None, "position": None}` for a per-pixel world-space position map alongside RGB and depth. `CameraNode` returns `position` as float32 `(N, H, W, 3)` in world XYZ metres. Each pixel is unprojected from optical-axis depth using the camera intrinsics and the current world pose, including link/frame mounts and runtime camera moves. Misses, out-of-clip values and rows that have not rendered are NaN. `position: None` follows the depth selector when one is declared; an explicit selector can use any renderer that supports calibrated depth for the scene. Request just `position` to keep the depth pass internal. A matching depth route is rendered only once, and renderers without depth refuse with `UnsupportedError`.
+The camera frame is OpenCV (+X right, +Y down, +Z forward). Integer coordinates are zero-based pixel centres; `(0, 0)` is the centre of the upper-left pixel. `Intrinsics(fx, fy, cx, cy)` uses pixels. Use `k.cropped(x0, y0)` to rebase a crop and `k.scaled(s)` to resize while preserving image edges (`cx' = s * (cx + 0.5) - 0.5`, likewise for `cy`). A camera can be mounted on a link or frame (`mount=(entity, link)`) and can render at a lower rate (`period`).
+
+The default `Distortion()` is pinhole. `Distortion("equidistant", (k1, k2, k3, k4))` uses OpenCV fisheye (KB4), not pinhole radial distortion. At angle θ from +Z in radians, the normalized image radius is `θ_d = θ (1 + k1 θ² + k2 θ⁴ + k3 θ⁶ + k4 θ⁸)`. Four zeros give an ideal equidistant lens. A renderer must advertise `equidistant` in `lens_models` or the build fails. The debug overlay requires pinhole projection.
+
+| Pixel | `rgb` | `depth` (Z, m) | `range` (m) | `position`, `normals` | `seg_*` |
+| --- | --- | --- | --- | --- | --- |
+| Hit, forward | colour | range × ray Z | distance from optical centre | valid | ID |
+| Hit, θ ≥ 90° | colour | NaN | distance from optical centre | valid | ID |
+| Miss | background | +inf | +inf | NaN | 0 |
+| Outside lens or unrendered row | 0 | NaN | NaN | NaN | −1 |
+
+`unienv_sim.cameras.rays(resolution, intrinsics, distortion)` returns cached OpenCV unit directions `(H,W,3)` and a boolean `(H,W)` validity mask. Pass `xp=torch, device=...` for tensors. Treat both arrays as read-only. `rays_project(points, intrinsics, distortion)` projects camera-frame points. The valid area intersects the monotonic lens domain with `max_angle` (degrees), an optional boolean mask and any [renderer limit](../backends/isaac-lab.md#fisheye-cameras). For non-default lenses `CameraNode` includes `distortion` and the effective `valid` mask alongside `intrinsics` in each output's static metadata. Validity describes the lens, not scene hits.
+
+Request `outputs={"rgb": None, "depth": None, "position": None}` for a per-pixel world-space position map alongside RGB and depth. `CameraNode` returns `position` as float32 `(N, H, W, 3)` in world XYZ metres. Each pixel is unprojected from optical-axis depth (fisheye: range) using the camera intrinsics and the current world pose, including link/frame mounts and runtime camera moves. Misses, out-of-clip values and rows that have not rendered are NaN. `position: None` follows the depth selector (fisheye: range selector) when one is declared; an explicit selector can use any renderer that supports calibrated depth for the scene. Request just `position` to keep the distance pass internal. A matching route is rendered only once.
 
 
 ## Segmentation

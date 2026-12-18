@@ -402,3 +402,24 @@
   checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
   recheck_when: The renderer honors a reflected dome transform, exposes a native longitude reflection, or changes its UsdLux dome basis.
   probe: null
+- feature: camera.ray_range_origin
+  rung: mapped
+  fallback: Add the camera near distance to finite native ray ranges.
+  reason: OVRTX distance_to_camera is measured from the near point along the ray; enclosing planes showed a constant negative offset at 0.01, 0.05 and 0.2 m near distances, even off-axis.
+  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
+  recheck_when: RTX changes its distance-to-camera origin or clipping convention.
+  probe: test_fisheye.py::test_fisheye_alignment
+- feature: camera.equidistant_domain
+  rung: approximated
+  fallback: Use FTheta for square pixels with an exact or <= 0.3 px fit. Otherwise intersect the valid mask with the OpenCV domain, report the rule, and warn on lost pixels.
+  reason: OVRTX clips OpenCV fisheye rays outside off-axis angle < 90 degrees, independently of the near setting. There is no corresponding public OpenCV schema control.
+  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
+  recheck_when: RTX changes OpenCV fisheye clipping or exposes a configurable lens domain.
+  probe: test_fisheye.py::test_fisheye_alignment
+- feature: camera.ftheta_rear_depth
+  rung: mapped
+  fallback: Keep corrected range for rear hits, mask Z to NaN, and use range times the calibrated ray Z for fitted forward hits.
+  reason: The public USD FTheta schema renders back-facing rays including labels, but native image-plane distance is absolute Z. The schema maps pixel radius to angle with one inverse quartic; it cannot represent unequal x/y pixel scales.
+  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
+  recheck_when: RTX changes image-plane distance to signed Z, offers independent FTheta scales or handles wide-angle OpenCV rays.
+  probe: test_fisheye.py::test_fisheye_alignment
