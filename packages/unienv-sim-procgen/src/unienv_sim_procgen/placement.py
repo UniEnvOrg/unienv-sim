@@ -348,13 +348,21 @@ def dining_group(program, scene, catalog, rng, blocked):
     quotas = dict(program.furniture)
     if (quotas.get('dining_table'), quotas.get('dining_chair')) != (1, 6):
         raise ValueError('Expected one dining table with six chairs')
-    fixtures = {}
+    fixtures, ranks = {}, {}
     for item in catalog.items:
         if not item.fixed or item.front != '+x' or not {'dining_table', 'dining_chair'} & set(item.tags):
             continue
         ref = parse_ref(item.ref)
-        if ref.spec == '0.1.0' and ref.id.startswith('fixtures/molmospaces/'):
-            fixtures[ref.id.removeprefix('fixtures/molmospaces/')] = item
+        if not ref.id.startswith('fixtures/molmospaces/') or not ref.spec:
+            continue
+        name = ref.id.removeprefix('fixtures/molmospaces/')
+        if name not in DINING_SETS and name not in DINING_SETS.values():
+            continue
+        version = Version.parse(ref.spec.removeprefix('='))
+        rank = (version.precedence, str(version))
+        if AssetRef(ref.id, '^0.1.0').matches(version) and rank > ranks.get(name, ()):
+            ranks[name] = rank
+            fixtures[name] = item
     pairs = [(fixtures[t], fixtures[c]) for t, c in DINING_SETS.items() if t in fixtures and c in fixtures]
     rng.shuffle(pairs)
     limit = np.array(scene['size'][:2]) / 2 - WALL_GAP

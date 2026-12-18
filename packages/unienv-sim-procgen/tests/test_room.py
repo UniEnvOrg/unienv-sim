@@ -677,6 +677,29 @@ def test_bedside_alignment_and_drawer_sweeps(catalog):
         furniture(program, scene, impossible, Random(0))
 
 
+def test_dining_uses_highest_compatible_patch_per_fixture(catalog):
+    from unienv_sim_procgen.placement import NoFit, dining_group
+
+    table = furnishing(catalog, 'dining_table', (1, 1.47, 0.75), pid='dining_table_203_1', table=True)
+    chair = furnishing(catalog, 'dining_chair', (0.46, 0.40, 1.03), pid='chair_203_1')
+
+    def patched(item, version):
+        return replace(item, ref=item.ref.replace('@0.1.0', '@' + version))
+
+    def group(items):
+        return dining_group(PROGRAMS['dining'], {'size': [6, 6, 3]}, replace(catalog, items=items), Random(0), [])
+
+    newest_table = patched(table, '0.1.10')
+    newest_chair = patched(chair, '0.1.1')
+    items = (newest_table, newest_chair, table, chair, patched(table, '0.1.9'), patched(chair, '0.2.0'))
+    for order in (items, items[::-1]):
+        top, *seats = group(order)
+        assert top.item == newest_table
+        assert [seat.item for seat in seats] == [newest_chair] * 6
+    with pytest.raises(NoFit):
+        group((table, patched(chair, '0.2.0')))
+
+
 @pytest.mark.parametrize('table_id,chair_id', [('203_1', '203_1'), ('204_1', '203_3')])
 def test_centred_matched_dining_set_and_settings(catalog, table_id, chair_id):
     from unienv_sim.assets.importers.primitives import rotation
