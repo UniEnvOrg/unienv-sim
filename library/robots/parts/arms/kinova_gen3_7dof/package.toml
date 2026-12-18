@@ -1,9 +1,10 @@
 id = "robots/parts/arms/kinova_gen3_7dof"
-version = "0.1.0"
+version = "0.1.1"
 kind = "arm"
 
 [metadata]
-description = "Kinova Gen3 seven-axis arm with vision. Continuous payload without gripper: 4 kg mid-range, 2 kg full-range. Reach 902 mm. Kortex low-level BaseCyclic cycle up to 1 kHz (1 ms), not command latency. Joint speeds 79.64 degrees/s J1-4 and 69.91 degrees/s J5-7. Kinova interface module (not ISO 9409), four M5 on a 54 x 32 mm rectangle."
+name = "Kinova Gen3 7-DoF"
+description = "Kinova Gen3 seven-axis arm. Payload 2–4 kg, reach 902 mm."
 
 [frame]
 up = "+z"

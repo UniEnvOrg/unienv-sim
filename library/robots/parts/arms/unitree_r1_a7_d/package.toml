@@ -1,25 +1,10 @@
 id = "robots/parts/arms/unitree_r1_a7_d"
-version = "0.1.0"
+version = "0.1.1"
 kind = "arm"
 
 [metadata]
-name = "Unitree R1-A7-D — dual 7-axis arms on a lifting chassis"
-description = """Unitree R1-A7-D, 39.780 kg without hands. Floor datum, fixed chassis, coupled 0–840 mm lift. Use the r1d factory for locked wheels and adjustable lift lock. Flange origins are the OEM Dex1 attachment points. Assumed A50 clocking, not a bolt-pattern claim. Provisional head camera frames (RobotSkills model_estimate); no simulated camera.
-Simulation choice for the mechanical lift: two position drives commanded together in stage coordinates, plus a 1:1 joint equality (default solref 0.02 1). Peak inter-stage lag 0.051 mm in a 3 s MuJoCo slew at 0.04 m/s per stage (2 ms step, sampled at 100 Hz; bare and Dex3).
-The following convex hull contacts are excluded (maximum penetration at zero pose, measured at seven lift heights):
-base_link / Left_Wheel_link: 65.28 mm, chassis hull fills wheel well.
-base_link / Right_Wheel_link: 65.28 mm, chassis hull fills wheel well.
-base_link / front_left_caster_Yaw_link: 35.30 mm, chassis hull fills wheel well.
-base_link / front_left_caster_Roll_link: 29.92 mm, chassis hull fills wheel well.
-base_link / front_right_caster_Yaw_link: 35.30 mm, chassis hull fills wheel well.
-base_link / front_right_caster_Roll_link: 29.92 mm, chassis hull fills wheel well.
-base_link / rear_left_caster_Yaw_link: 35.30 mm, chassis hull fills wheel well.
-base_link / rear_left_caster_Roll_link: 29.91 mm, chassis hull fills wheel well.
-base_link / rear_right_caster_Yaw_link: 35.30 mm, chassis hull fills wheel well.
-base_link / rear_right_caster_Roll_link: 29.92 mm, chassis hull fills wheel well.
-lift_mount_link / lift_stage1_link: 51.80 mm, nested lift slide inside mount hull.
-left_wrist_roll_link / left_wrist_yaw_link: 32.53 mm, nested wrist inside fork hull.
-right_wrist_roll_link / right_wrist_yaw_link: 32.54 mm, nested wrist inside fork hull."""
+name = "Unitree R1-A7-D"
+description = "Unitree R1-A7-D: two seven-axis arms on a wheeled chassis with a 0–840 mm lift. Use `r1d()` to lock the wheels and lift."
 
 [frame]
 up = "+z"

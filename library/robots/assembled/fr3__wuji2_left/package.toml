@@ -1,10 +1,10 @@
 id = "robots/assembled/fr3__wuji2_left"
-version = "0.1.0"
+version = "0.1.1"
 kind = "assembled"
 
 [metadata]
 name = "Franka FR3 × Wuji Hand 2.2 left"
-description = "Shared Wuji A50 clocking with left palm TCP. Unlike wuji2_right, the bare wuji2_left@0.2.1 part does not export mount_face, so this recipe declares g_mount_face on g_mount."
+description = "Franka FR3 arm with a left Wuji Hand 2.2."
 
 [frame]
 mount_face = "g_mount_face"
@@ -19,6 +19,8 @@ parts = { body = "robots/parts/arms/fr3@0.2.0", eef_arm = "robots/parts/eefs/wuj
 mounts = [{ parent = "body", child = "eef_arm", at = "flange", prefix = "g_", pose = { position = [0.0, 0.0, 0.0], quat = [0, 0.9238795325112867, 0.3826834323650898, 0] }, keyframes = "source", exclude = [["fr3_link7", "g_mount"]] }]
 frames = [
     { name = "tcp", link = "g_palm" },
+    # Shared Wuji A50 clocking, left palm TCP. Unlike wuji2_right, the bare
+    # wuji2_left@0.2.1 part does not export mount_face, so declare it on g_mount.
     { name = "g_mount_face", link = "g_mount", origin = { position = [0, 0, 0], quat = [0, 0.9238795325112867, 0.3826834323650898, 0] } },
 ]
 

@@ -1,11 +1,11 @@
 id = "robots/parts/mounts/kinova_gen3_a50_adapter"
-version = "0.1.0"
+version = "0.1.1"
 kind = "mount"
 
 [metadata]
-name = "Kinova Gen3 to ISO 9409-1-50 adapter"
+name = "Gen3 A50 adapter"
 language_annotations = ["Kinova Gen3 wrist adapter", "silver ISO 9409-1-50 flange"]
-description = "Original simplified anodised aluminium flange based on published dimensions, not vendor CAD. The 30 mm stack includes the Ø71 wrist register, Ø75 body and Ø63 tool rim. The Ø71 register overlaps the faceted Menagerie Gen3 wrist visual by about 0.115 mm radially. The four M5 wrist holes are on a 54 × 32 mm rectangle. Four M6 tool holes and the −X locating hole are on Ø50. The bores and steps are illustrative. Collision and inertia use a solid Ø75 × 30 mm cylinder with the bare flange mass of 102 g, without electronics."
+description = "Simplified adapter from the Kinova Gen3 wrist to an ISO 9409-1-50 tool flange, drawn from published dimensions (not vendor CAD)."
 
 [frame]
 up = "+z"

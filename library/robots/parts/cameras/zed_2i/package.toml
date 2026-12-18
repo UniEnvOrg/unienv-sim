@@ -1,10 +1,10 @@
 id = "robots/parts/cameras/zed_2i"
-version = "0.1.0"
+version = "0.1.1"
 kind = "camera"
 
 [metadata]
-name = "ZED 2i — Wide"
-description = "Simplified ZED 2i stereo camera with the wide 2.1 mm lenses. The rear_mount frame centres the rear 153.4 × 14 mm M3 pattern; camera_center is above the bottom thread, not the midpoint between the lenses."
+name = "ZED 2i (wide)"
+description = "Stereolabs ZED 2i stereo camera with 2.1 mm wide-angle lenses."
 
 [frame]
 up = "+z"

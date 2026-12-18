@@ -1,10 +1,10 @@
 id = "robots/assembled/unitree_r1_a7_d__dex3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "assembled"
 
 [metadata]
 name = "Unitree R1-A7-D × Dex3-1"
-description = "Unitree R1-A7-D with two Dex3-1 hands. The recipe is the free-lift robot; r1d() locks the lift and wheels by default. Housing at the OEM Dex1 attachment point: derived from mating-face geometry and G1/R1 precedent; not a published Unitree transform; to be checked against the delivered robot."
+description = "Unitree R1-A7-D with a Dex3-1 hand on each arm."
 
 [frame]
 up = "+z"
@@ -13,7 +13,7 @@ origin = "base"
 
 [composition]
 root = "body"
-parts = { body = "robots/parts/arms/unitree_r1_a7_d@0.1.0", eef_left = "robots/parts/eefs/dex3_left@^0.1", eef_right = "robots/parts/eefs/dex3_right@^0.1" }
+parts = { body = "robots/parts/arms/unitree_r1_a7_d@0.1.1", eef_left = "robots/parts/eefs/dex3_left@^0.1", eef_right = "robots/parts/eefs/dex3_right@^0.1" }
 
 [[composition.mounts]]
 parent = "body"

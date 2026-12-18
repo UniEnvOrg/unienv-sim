@@ -14,8 +14,8 @@ one = r1d(left=None, right="dex3_right", lock_lift=False)
 ```
 
 `left` and `right` also accept EEF package selectors, paths or `Asset`s. The
-part `robots/parts/arms/unitree_r1_a7_d@0.1.0` and the recipe
-`robots/assembled/unitree_r1_a7_d__dex3@0.1.0` both start at lift zero, with
+part `robots/parts/arms/unitree_r1_a7_d@0.1.1` and the recipe
+`robots/assembled/unitree_r1_a7_d__dex3@0.1.1` both start at lift zero, with
 full lift travel and continuous wheel and caster joints. Neither models a
 free chassis. `lock_wheels=False` is unsupported in the factory.
 
@@ -170,16 +170,38 @@ right pitch upper 0.5326 as a typo for 0.5236. URDF slides allow 0.425 m.
 `scripts/prepare_r1d.py` converts the pinned BSD-3-Clause
 [Unitree URDF](https://github.com/unitreerobotics/unitree_ros/blob/31d9427f0958d30d824a3a2b79603bf1c0b80fd0/robots/r1d_description/r1d.urdf)
 to MJCF, removing both Dex1 subtrees (0.570772 kg each). Bare mass is
-39.780 kg. The original inertias and meshes remain. The package lists 13
-convex-hull exclusions at wheel wells, the nested lift and the wrist forks.
+39.780 kg. The original inertias and meshes remain.
 Home elbows are −0.8 rad to clear the worktop; other body joints start at
 zero except for the chosen lift. Gains, damping and home are simulation
 choices, not firmware settings.
 
-The matched stage drives (kp/kv 1200000/12000 each, equality solref 0.02 1)
-kept peak inter-stage error below 0.051 mm during a 3 s MuJoCo slew at
-0.04 m/s per stage, sampled at 100 Hz with a 2 ms physics step. Locks use
-narrow limits (target ±0.0001 m or rad) and position holds for stages and
-wheels; the locked second stage uses kp/kv 500000/4000. All eight passive
-caster joints have stops and damping only. These are approximate mechanical
-locks, not hard welds; the chassis itself is fixed.
+The lift travels 0–840 mm. Two position drives (kp/kv 1200000/12000 each)
+receive the same stage-coordinate command, with a 1:1 joint equality
+(default solref 0.02 1). On both the bare arm pair and the Dex3 assembly,
+peak inter-stage lag was 0.051 mm in a 3 s MuJoCo slew at 0.04 m/s per
+stage (2 ms step, sampled at 100 Hz).
+
+Locks use narrow limits (target ±0.0001 m or rad) and position holds for
+stages and wheels; the locked second stage uses kp/kv 500000/4000.
+All eight passive caster joints have stops and damping only. These are
+approximate mechanical locks, not hard welds; the chassis itself is fixed.
+
+## Excluded convex-hull contacts
+
+Depth is maximum penetration at the zero pose, measured at seven lift heights.
+
+| First link | Second link | Depth (mm) | Reason |
+| --- | --- | ---: | --- |
+| `base_link` | `Left_Wheel_link` | 65.28 | chassis hull fills wheel well |
+| `base_link` | `Right_Wheel_link` | 65.28 | chassis hull fills wheel well |
+| `base_link` | `front_left_caster_Yaw_link` | 35.30 | chassis hull fills wheel well |
+| `base_link` | `front_left_caster_Roll_link` | 29.92 | chassis hull fills wheel well |
+| `base_link` | `front_right_caster_Yaw_link` | 35.30 | chassis hull fills wheel well |
+| `base_link` | `front_right_caster_Roll_link` | 29.92 | chassis hull fills wheel well |
+| `base_link` | `rear_left_caster_Yaw_link` | 35.30 | chassis hull fills wheel well |
+| `base_link` | `rear_left_caster_Roll_link` | 29.91 | chassis hull fills wheel well |
+| `base_link` | `rear_right_caster_Yaw_link` | 35.30 | chassis hull fills wheel well |
+| `base_link` | `rear_right_caster_Roll_link` | 29.92 | chassis hull fills wheel well |
+| `lift_mount_link` | `lift_stage1_link` | 51.80 | nested lift slide inside mount hull |
+| `left_wrist_roll_link` | `left_wrist_yaw_link` | 32.53 | nested wrist inside fork hull |
+| `right_wrist_roll_link` | `right_wrist_yaw_link` | 32.54 | nested wrist inside fork hull |

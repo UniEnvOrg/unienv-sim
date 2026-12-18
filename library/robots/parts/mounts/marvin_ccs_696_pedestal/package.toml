@@ -1,10 +1,10 @@
 id = "robots/parts/mounts/marvin_ccs_696_pedestal"
-version = "0.1.0"
+version = "0.1.1"
 kind = "mount"
 
 [metadata]
-name = "Tianji Marvin CCS 696 — Pedestal"
-description = "Fixed cylindrical pedestal for the Tianji Marvin CCS 696. The narrow column supports the metal base mount without a cart deck or apron."
+name = "Marvin CCS 696 pedestal"
+description = "Fixed cylindrical pedestal for the Tianji Marvin CCS 696."
 
 [frame]
 up = "+z"

@@ -1,9 +1,10 @@
 id = "robots/parts/arms/universal_robots_ur5e"
-version = "0.3.0"
+version = "0.3.1"
 kind = "arm"
 
 [metadata]
-description = "Universal Robots UR5e bare six-axis arm. Payload 5 kg, reach 850 mm. RTDE output cycle up to 500 Hz (2 ms), not command latency. Joint speed limit 180 degrees/s on all axes. ISO 9409-1-50-4-M6 flange, with the locating pin at +45 degrees. Replaced the wrist_3_link collision cylinder (40 mm radius, 40 mm long) with the convex hull of the wrist3 visual mesh. At 5 mm behind the flange the outer radius drops from 40 to 34.34 mm. Axial overshoot beyond the visual drops from 1.065 mm to 0 mm; the hull ends 1.065 mm behind the nominal face. In 0.3.0 both wrist_2_link collision capsules (40 mm radius) are replaced with three convex hulls, one per wrist2 visual mesh. Along flange +Z their maximum drops from the flange plane to 46.852 mm behind it: overshoot beyond the wrist_2 visual drops from 46.852 mm to 0 mm."
+name = "UR5e"
+description = "Universal Robots UR5e six-axis collaborative arm. Payload 5 kg, reach 850 mm."
 
 [frame]
 up = "+z"

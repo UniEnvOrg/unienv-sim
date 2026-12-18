@@ -1,10 +1,10 @@
 id = "robots/parts/mounts/marvin_ccs_696_head_mount"
-version = "0.1.1"
+version = "0.1.2"
 kind = "mount"
 
 [metadata]
-name = "Tianji Marvin CCS 696 — Head Camera Mount"
-description = "Black PLA torso clamp and 40° downward-facing cradle. Match seat to zed_2i.rear_mount, or use camera_mount with the equivalent bottom-thread datum."
+name = "Marvin CCS 696 head camera mount"
+description = "Torso clamp with a 40° downward camera cradle for the Tianji Marvin CCS 696. Fits the ZED 2i."
 
 [frame]
 up = "+z"
@@ -24,7 +24,7 @@ frames.camera_mount = { link = "bracket", pose = [0.052570891, 0, 0.331437997, 0
 
 [metadata.camera_mount]
 frame = "camera_mount"
-package = "robots/parts/cameras/zed_2i@0.1.0"
+package = "robots/parts/cameras/zed_2i@0.1.1"
 sensor = "left"
 
 [files]

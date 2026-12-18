@@ -98,7 +98,7 @@ def ucma_zed_rail(station: str) -> tuple[KeepOut, ...]:
         raise ValueError(f'No UCMA dual fixture for {station!r}')
     housing, rod, rail = positions[station]
     return (
-        PartKeepOut('robots/parts/cameras/zed_2i@0.1.0', Pose((housing, 0, .64351), (.939693, 0, .342020, 0))),
+        PartKeepOut('robots/parts/cameras/zed_2i@0.1.1', Pose((housing, 0, .64351), (.939693, 0, .342020, 0))),
         Cylinder((rod, 0, 1.00504), .012, .72306 / 2),
         Box((rail, 0, 1.38657), (.04, .9, .02)),
     )

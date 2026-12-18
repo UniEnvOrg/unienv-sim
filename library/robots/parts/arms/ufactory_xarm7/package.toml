@@ -1,9 +1,10 @@
 id = "robots/parts/arms/ufactory_xarm7"
-version = "0.1.0"
+version = "0.1.1"
 kind = "arm"
 
 [metadata]
-description = "UFACTORY xArm7 bare seven-axis arm. Payload 3.5 kg, reach 700 mm. ServoJ receive cycle up to 250 Hz (4 ms), not command latency. Maximum joint speed 180 degrees/s on every axis. ISO 9409-1-50-4-M6 flange pattern, locating pin inferred at +45 degrees."
+name = "UFACTORY xArm7"
+description = "UFACTORY xArm7 seven-axis arm. Payload 3.5 kg, reach 700 mm."
 
 [frame]
 up = "+z"

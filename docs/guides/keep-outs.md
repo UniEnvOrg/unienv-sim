@@ -38,7 +38,7 @@ volumes = (
     Box(center=(0., 0., 1.4), half=(.04, .9, .02)),
     Cylinder(center=(0., 0., 1.), radius=.012, half_length=.36),
     Capsule(center=(-.7, 0., .9), radius=.015, half_length=.12),
-    PartKeepOut('robots/parts/cameras/zed_2i@0.1.0', Pose((0., 0., .64))),
+    PartKeepOut('robots/parts/cameras/zed_2i@0.1.1', Pose((0., 0., .64))),
 )
 ```
 
@@ -106,7 +106,7 @@ on the 22 × 38 grid. The task layer can skip these cells or plan a detour.
 
 ## UCMA ZED 2i rail
 
-`ucma_zed_rail(station)` returns the `zed_2i@0.1.0` housing (three package
+`ucma_zed_rail(station)` returns the `zed_2i@0.1.1` housing (three package
 collision boxes), a vertical rod (radius .012, length .72306) and an
 unrotated .08 × 1.8 × .04 rail. Y is zero. The camera datum quaternion is
 `(.939693, 0, .342020, 0)`. Positions in the pair frame:
@@ -124,7 +124,7 @@ A station doesn't mount the arms. Call `check_dual_eefs(station, left, right)`
 with the family and EEF names in your mounting code. It raises for entries in
 `DUAL_HOME_CONFLICTS`; absence is not a safety certificate. On dual `xarm7`,
 two open `leap_v2_adv_right@0.1.0` hands intersect by **4.31 mm** before any
-park motion or fixture is added. At the `ufactory_xarm7@0.1.0` packaged home
+park motion or fixture is added. At the `ufactory_xarm7@0.1.1` packaged home
 `(0, -.247, 0, .909, 0, 1.15644, 0)`, the left `g_4_finger_frame` and right
 `g_thumb_with_motor_base` have signed distance −.0043143 m. This pair is
 excluded from the park envelope. A custom home or seat needs independent
