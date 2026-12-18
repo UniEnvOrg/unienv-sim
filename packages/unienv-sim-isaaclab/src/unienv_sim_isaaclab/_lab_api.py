@@ -122,7 +122,7 @@ def loaded_contacts(world):
     if LAB31:
         from unienv_sim.assets._probe_configurations import ProbeUnavailable
 
-        raise ProbeUnavailable('Loaded contact-force parity is unsupported on Lab 3.1: contact_f observable '
+        raise ProbeUnavailable('loaded-force probe unsupported on Lab 3.1: contact_f observable '
                                'ownership and alignment have not been verified')
     return contacts(world)
 

@@ -310,7 +310,12 @@ def stepped_contact_evidence(world, entity):
         if backend == 'isaaclab-newton':
             from unienv_sim_isaaclab._upstream import audit_newton_contacts
 
-            return audit_newton_contacts(world)
+            from ._probe_configurations import ProbeUnavailable
+
+            try:
+                return audit_newton_contacts(world)
+            except ProbeUnavailable as exc:
+                return {'unavailable': str(exc)}  # Preserve the refusal across the host boundary.
     except (ImportError, AttributeError, IndexError, KeyError, TypeError, ValueError):
         return None  # If the API cannot prove absence, don't certify the mismatch.
     if backend != 'isaaclab':
@@ -654,7 +659,7 @@ def _ovphysx_rigid_columns(manager, path):
 def _newton_collisions(world, entity, binding):
     from newton import GeoType, ShapeFlags
 
-    model = world.native.physics_manager.get_model()
+    model = world._loaded_newton_model()
     index = binding.index
     layouts = binding.native.root_view.frequency_layouts
     layout = next(v for k, v in layouts.items() if k.name == 'BODY')

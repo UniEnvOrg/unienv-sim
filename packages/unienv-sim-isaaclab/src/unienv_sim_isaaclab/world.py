@@ -1140,6 +1140,16 @@ class NewtonWorld(IsaacWorld):
     uses_newton = True
     physics_options_group = "solver"
 
+    def _loaded_newton_model(self):
+        from . import _lab_api as lab
+
+        return lab.newton_model(self)
+
+    def _loaded_newton_clock(self):
+        from . import _lab_api as lab
+
+        return lab.solver_dt(self), lab.newton_solver(self)
+
     def _finish_build(self, *, full=True):
         if full and "physics" in self.roles and not self.hosted_physics:
             from ._native_checkpoint import NewtonCheckpoint

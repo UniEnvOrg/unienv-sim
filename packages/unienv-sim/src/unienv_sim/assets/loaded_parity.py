@@ -1723,8 +1723,20 @@ def _actuator_probe(a, asset, world, initial, *, host, seed, contact_sensor=Fals
 
     observe_contacts = read('contacts', contact_evidence)
     neutralize = read('neutral_drives', neutralize_unprobed_drives)
-    stepped = (read('stepped_contacts', stepped_contact_evidence)
-               if contact_sensor or a.backend not in ('isaaclab', 'isaaclab-newton') else lambda: None)
+    read_step = (read('stepped_contacts', stepped_contact_evidence)
+                 if contact_sensor or a.backend not in ('isaaclab', 'isaaclab-newton') else lambda: None)
+    reported = False
+
+    def stepped():
+        nonlocal reported
+        observation = read_step()
+        if observation and 'unavailable' in observation:
+            if not reported:
+                a.item('stepped_contacts', entity, 'unavailable', cause='native_observation_unavailable',
+                       detail=observation['unavailable'])
+                reported = True
+            return None  # Never certify contact absence from an unavailable observation.
+        return observation
 
     def configuration(projection, command, hard_tree):
         evidence = a.evidence['actuator_probe_sampling'] = {}
