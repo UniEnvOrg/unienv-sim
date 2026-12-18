@@ -2,6 +2,8 @@
 
 from dataclasses import dataclass
 
+from .workstation import WorkstationSpec
+
 
 @dataclass(frozen=True)
 class RoomProgram:
@@ -31,6 +33,7 @@ class RoomProgram:
     # Allow one fewer item than the quota, retaining at least one.
     variable_decor: tuple[str, ...] = ('wall_art', 'mug', 'bowl', 'paper_product')
     max_ceiling_items: int = 1
+    workstation: WorkstationSpec | None = None
 
 
 PROGRAMS = {

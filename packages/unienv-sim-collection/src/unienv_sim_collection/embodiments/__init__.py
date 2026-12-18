@@ -27,7 +27,7 @@ from ._profiles import ARMS, EEFS, ArmControl, EefControl, GripperProfile, HandP
 
 __all__ = ["ARMS", "EEFS", "ArmControl", "DigitLinks", "EefControl", "Embodiment", "EmbodimentHandle",
            "GripperActionNode", "GripperProfile", "HandLinks", "HandProfile", "assemble", "fr3", "hand_links",
-           "marvin_ccs_696", "marvin_ccs_696_command_latency"]
+           "marvin_ccs_696", "marvin_ccs_696_command_latency", "marvin_ccs_696_workstation"]
 
 
 def _load(ref):
@@ -393,6 +393,36 @@ def _load_marvin_package(selector, *, nc=False):
     except PackageNotFound:
         # Published selectors in offline mode search the cache, not the stage.
         return _load(f"local://{selector}")
+
+
+def marvin_ccs_696_workstation():
+    """Opt into a right-sized stand and reserved worktop (requires unienv-sim-procgen).
+
+    Swept volumes: UCMA swept_volume.json (240 episodes), SHA-256
+    a6c5cae2b00c6cd152da3114f28560d824b9052a0d5e7ed5f64702d75e1b08ea.
+    Observed layers symmetrized in Y and padded by 50 mm except at the floor.
+    Not a reach guarantee; callers still check the actual task trajectory.
+    """
+    from math import cos, pi, sin
+
+    from unienv_sim_procgen import WorkstationSpec, WorkVolume
+
+    from ..scenes import TableRecipe
+
+    return WorkstationSpec(
+        footprint=tuple((.2*cos(i*pi/32), .2*sin(i*pi/32)) for i in range(64)),
+        setback=.244, lateral=0.,
+        swept=(
+            WorkVolume((-0.250, 0.300), (-0.288, 0.288), (("floor", 0.000000000), ("base", -0.286573167))),
+            WorkVolume((-0.136, 0.897), (-0.703, 0.703), (("surface", -0.100000000), ("base", 0.090000000)), clip_wall=True),
+            WorkVolume((-0.153, 0.841), (-0.691, 0.691), (("base", -0.010000000), ("base", 0.350000000)), clip_wall=True),
+            WorkVolume((-0.084, 0.540), (-0.577, 0.577), (("base", 0.250000000), ("base", 0.534000000))),
+        ),
+        approach=WorkVolume((-1., -.2), (-.6, .6), (("floor", 0.), ("base", -.015))),
+        surface_kinds=("counter", "desk", "dining_table"), surface_height=(.65, 1.02), min_free=(.95, .55),
+        calibrated_surface_height=.968, calibrated_base_z=1.254573, base_z_range=(.915, 1.315),
+        fallback_table=TableRecipe(size=(1.20, .75, .968)),
+    )
 
 
 def marvin_ccs_696_command_latency(world: SimWorld, handle: EmbodimentHandle, *, delay_s: float = .011,

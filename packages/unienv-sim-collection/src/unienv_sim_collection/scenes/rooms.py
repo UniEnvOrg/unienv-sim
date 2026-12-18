@@ -2,12 +2,15 @@
 from dataclasses import dataclass, field, replace
 from math import cos, sin
 from types import MappingProxyType
-from typing import Mapping
+from typing import TYPE_CHECKING, Mapping
 
 from unienv_sim.assets.importers.primitives import compose_pose, quat_product
 from unienv_sim.assets.manifest import read_local_package
 from unienv_sim.scene import ObjectSpec, Pose, RobotSpec
 from unienv_sim.state.kinematics import compose_pose as batched_compose_pose
+
+if TYPE_CHECKING:
+    from unienv_sim_assets.layout import Workstation
 
 
 @dataclass(frozen=True)
@@ -28,6 +31,7 @@ class RoomHandle:
     receptacles: Mapping[str, RoomReceptacle]
 
     objects: Mapping[str, str] = field(default_factory=dict)
+    workstations: tuple["Workstation", ...] = ()
 
     def receptacle_pose(self, name, state=None):
         """World pose of the receptacle per environment, in packed XYZ/WXYZ order."""
@@ -86,7 +90,7 @@ def build_room(world, layout_ref, *, offset=Pose()) -> RoomHandle:
     if isinstance(layout_ref, dict):
         recipe = decode_layout(layout_ref, pinned=True)
         if not isinstance(recipe, RoomLayoutV2):
-            raise ValueError('Inline recipes require a pinned v2 layout')
+            raise ValueError('Inline recipes require a pinned v2 or v3 layout')
         ref = recipe.generator['catalog_snapshot']
         owner = 'room:shell'
     else:
@@ -95,7 +99,10 @@ def build_room(world, layout_ref, *, offset=Pose()) -> RoomHandle:
             raise ValueError(f'{layout_ref!r} is not a layout package')
         recipe = read_layout(package.path / LAYOUT_FILE, pinned=True)
         ref, owner = package.ref, f'room:{package.id}'
-    if duplicates := ({'shell'} | {p.name for p in recipe.placements}) & world.scene.owners.keys():
+    stations = tuple(_transform_station(s, offset) for s in getattr(recipe, 'workstations', ()))
+    tables = [s.surface for s in stations if s.mode == 'table']
+    names = {'shell'} | {p.name for p in recipe.placements} | {t.name for t in tables}
+    if duplicates := names & world.scene.owners.keys():
         raise ValueError(f'Room entity names already in use: {sorted(duplicates)}')
     assets, specs = {}, []
     rig = None
@@ -122,6 +129,10 @@ def build_room(world, layout_ref, *, offset=Pose()) -> RoomHandle:
             specs.append(RobotSpec(placement.name, asset, base_pose=pose, fixed_base=True, initial_joint_positions=q))
         else:
             specs.append(ObjectSpec(placement.name, asset, pose=pose, fixed=not placement.dynamic))
+    if tables:
+        from .table import TableRecipe, _table_spec
+        for t in tables:
+            specs.append(_table_spec(t.name, TableRecipe(t.size, t.top, t.leg), t.pose))
     roots = {}
     for spec in specs:
         ir = spec.asset.ir
@@ -135,4 +146,47 @@ def build_room(world, layout_ref, *, offset=Pose()) -> RoomHandle:
         world.scene.add(spec, owner=owner)
     return RoomHandle(world, ref, recipe.shell.name,
                       MappingProxyType({p.name: p.name for p in recipe.fixtures}), MappingProxyType(receptacles),
-                      MappingProxyType({p.name:p.name for p in getattr(recipe, 'objects', ())}))
+                      MappingProxyType({p.name:p.name for p in getattr(recipe, 'objects', ())}), stations)
+
+
+def _transform_station(ws, offset):
+    """Transport planar layout data and oriented reservations into the world."""
+    from .table import _heading
+    _heading(offset)  # A transformed floor must still be horizontal.
+    if offset == Pose():
+        return ws
+
+    def points(xys):
+        return tuple(compose_pose(offset, Pose((*xy, 0.))).position[:2] for xy in xys)
+
+    def place(row):
+        return replace(row, pose=compose_pose(offset, row.pose))
+
+    top = replace(ws.top, z=ws.top.z + offset.position[2], edge=points(ws.top.edge), free=points(ws.top.free))
+    return replace(ws, base=place(ws.base), top=top, floor_z=offset.position[2], footprint=points(ws.footprint),
+                   approach=place(ws.approach), swept=tuple(map(place, ws.swept)),
+                   surface=place(ws.surface) if ws.mode == 'table' else ws.surface)
+
+
+def workstation_stand(world, ws: "Workstation", *, name: str):
+    """Install a fixed Marvin pedestal, replacing (not extending) the packaged stand.
+
+    Mount the dual separately at ``ws.base.pose``. Its mounting plane is
+    15 mm below the robot datum. Only the column length varies with the room.
+    """
+    from unienv_sim import Asset
+    from unienv_sim.assets.ir import AssetIR, CollisionGeom, Cylinder, Link, PBRMaterial, VisualGeom
+
+    height = ws.base.z - ws.floor_z - .015
+    if not .9 - 1e-9 <= height <= 1.3 + 1e-9:
+        raise ValueError('Outside the Marvin column height range')
+    foot = .025
+    pieces = (('foot', Cylinder(.2, foot), Pose((0., 0., foot / 2))),
+              ('column', Cylinder(.076, height - foot), Pose((0., 0., (height + foot) / 2))))
+    finish = PBRMaterial(name='stand', base_color=(.24, .25, .27, 1.), metallic=.72, roughness=.44)
+    link = Link('base', visuals=tuple(VisualGeom(k, c, p, finish) for k, c, p in pieces),
+                collisions=tuple(CollisionGeom(k, c, p) for k, c, p in pieces))
+    pose = Pose((*ws.base.pose.position[:2], ws.floor_z), ws.base.pose.quat)
+    world.scene.add_object(ObjectSpec(name, Asset(AssetIR(name, 'base', (link,))), pose=pose, fixed=True),
+                           owner='base')
+    return name

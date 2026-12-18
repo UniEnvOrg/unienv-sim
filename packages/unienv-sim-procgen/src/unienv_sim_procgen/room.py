@@ -7,17 +7,19 @@ from random import Random
 
 from unienv_sim.assets.manifest import read_local_package
 from unienv_sim.physics.materials import material_class
-from unienv_sim_assets import resolve
+from unienv_sim_assets import load, resolve
 from unienv_sim_assets.layout import decode_layout
 
 from .catalog import canonical
 from .placement import (
     NoFit,
+    bounds,
     ceiling_items,
     dimensions,
     furniture,
     kitchen_shape,
     scatter,
+    separated,
     shell,
 )
 from .settle import settle
@@ -101,9 +103,11 @@ def physics(placements, materials):
 
 
 def plan(program, catalog, rng, seed):
-    """Sample the footprint once. Retry openings and placements, never
-    biasing the size distribution by rejecting small rooms.
-    """
+    """Return the shell, furniture, scatter and receptacles before baking."""
+    return _plan(program, catalog, rng, seed)[:4]
+
+
+def _plan(program, catalog, rng, seed):
     # Latin hypercube over consecutive batches: independent shuffled
     # tenths on each axis, jittered within each bin. No batch state.
     batch, index = divmod(seed, 10)
@@ -125,23 +129,58 @@ def plan(program, catalog, rng, seed):
         program, furniture=tuple(decorate(program.furniture)), scatter=tuple(decorate(program.scatter))
     )
     ceiling = [i for i in catalog.items if i.category == 'ceiling_mounted']
-    for _ in range(96):
+    # Stock programs keep one footprint. Required stations may resample after
+    # exhausting the usual placement budget; disclose that bias in the bake.
+    required = program.workstation and program.workstation.required
+    for attempt in range(96 * (9 if required else 1)):
+        if attempt and not attempt % 96:
+            size = dimensions(program, rng)
+            if dict(program.furniture).get('corner_120'):
+                shape = kitchen_shape(program, size, rng)
+        station, shortfall = [], {}
         scene = shell(program, rng, catalog, size=size)
         try:
-            fixed = furniture(program, scene, catalog, rng, shape=shape)
-            objects, receptacles = scatter(program, scene, fixed, catalog, rng)
+            fixed = furniture(program, scene, catalog, rng, shape=shape, station=station)
+            blocks = station[0].blocks if station else ()
+            objects, receptacles = scatter(program, scene, fixed, catalog, rng, reserved=blocks, shortfall=shortfall)
         except NoFit as error:
             last = error
             continue
-        fixed.extend(ceiling_items(program, scene, fixed + objects, ceiling, rng))
-        return scene, fixed, objects, receptacles
+        fixed.extend(ceiling_items(program, scene, fixed + objects, ceiling, rng, reserved=blocks))
+        return scene, fixed, objects, receptacles, station, shortfall, attempt // 96
     raise ValueError(f'{program.name}: cannot fit after retries: {last}') from last
 
 
 def room(program, catalog, seed):
     rng = Random(seed)
-    scene, fixed, objects, receptacles = plan(program, catalog, rng, seed)
+    scene, fixed, objects, receptacles, station, shortfall, resamples = _plan(program, catalog, rng, seed)
     placements, version = settle(scene, fixed + objects)
+    if station:
+        reservation = station[0]
+        row = reservation.row
+        # Only supporting modules may have inaccessible doors/drawers.
+        row['blocked_articulations'] = {}
+        for p in fixed:
+            if p.name in row['supports'] and p.item.kind == 'fixture':
+                ir = load(p.item.ref, offline=True).ir
+                joints = ir.with_pinned_scene_base().movable_joints
+                if joints:
+                    row['blocked_articulations'][p.name] = [j.name for j in joints]
+        # Dynamic props can shift or turn while settling. Recheck their actual
+        # final poses (not the stale pre-settle clearance stored by Placed).
+        retained = []
+        for p in placements:
+            if not p.item.fixed:
+                space = bounds(p.item.swept, p.quat) + p.position
+                if any(not separated(space, b, 0.) for b in reservation.blocks):
+                    continue
+            retained.append(p)
+        placements = retained
+        kept = {p.name for p in placements}
+        for p in objects:
+            if p.name not in kept:
+                tag = p.name.rsplit('_', 1)[0]
+                shortfall[tag] = shortfall.get(tag, 0) + 1
     paint, materials, lighting = look(program, scene, catalog, rng, seed)
     recipe = {
         'version': 2,
@@ -160,6 +199,11 @@ def room(program, catalog, seed):
         'lighting': lighting,
         'physics': physics(placements, materials),
     }
+    if program.workstation:
+        recipe['version'] = 3
+        recipe['workstations'] = [r.row for r in station]
+        recipe['generator'].update(footprint_resamples=resamples, scatter_shortfall=shortfall,
+                                   removed_furniture=station[0].removed if station else [])
     result = json.loads(canonical(recipe))
     decode_layout(result, pinned=True)
     return result
