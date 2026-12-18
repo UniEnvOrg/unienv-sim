@@ -40,6 +40,9 @@ def _differences(world, solver):
     if not solver.mjw_model.opt.run_collision_detection:
         yield Difference('newton_contacts', 'Newton injects contacts instead of using MJWarp collision',
                          'CPU contacts and response may differ')
+    if mj.mjtGeom.mjGEOM_MESH in solver.mj_model.geom_type:
+        yield Difference('mesh_narrow_phase', 'CPU MuJoCo and MJWarp can disagree on mesh contact inclusion',
+                         'Single-frame contact distances can differ by tenths of a mm; use contact_pairs() for solved pairs')
     if any(link.visuals for entry in world._entries.values() for link in entry.ir.links):
         yield Difference('visual_geoms', 'SolverMuJoCo omits visual-only geometry',
                          'Ray queries cover physics geometry, not visual occlusion', False)
