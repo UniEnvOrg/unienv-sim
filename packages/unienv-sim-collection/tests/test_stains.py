@@ -78,6 +78,9 @@ def test_water_absorbs_without_tint_and_exterior_does_not_bleed():
     assert not rgba[..., :3].any()
     assert 0 < rgba[..., 3].max() < 30
     grid = StainGrid(spec)
+    # The intact rim follows the sub-cell alpha contour, not the square lattice.
+    lattice = grid.uv * np.array(spec.shape[::-1]) * 2
+    assert np.max(np.abs(lattice - np.rint(lattice))) > .1
     assert grid.removed((~grid.footprint).astype(np.uint8) * 255).all()
     assert not grid.removed(grid.footprint.astype(np.uint8) * 255).any()
 

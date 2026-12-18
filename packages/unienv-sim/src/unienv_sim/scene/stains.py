@@ -80,30 +80,39 @@ def texture(spec: StainSpec):
     return pixels
 
 
-def _subcells(spec):
+def _alpha_field(spec):
     h, w = spec.shape
     alpha = texture(spec)[..., 3].reshape(h * 2, 6, w * 2, 6)
-    return alpha.mean(axis=(1, 3)) > min(6, 6 * spec.strength)
+    return alpha.mean(axis=(1, 3)) - min(6, 6 * spec.strength)
 
 
 def footprint(spec):
     """A logical cell counts iff at least one of its visual quads has ink."""
     h, w = spec.shape
-    return _subcells(spec).reshape(h, 2, w, 2).any(axis=(1, 3))
+    return (_alpha_field(spec) > 0).reshape(h, 2, w, 2).any(axis=(1, 3))
 
 
 class StainGrid:
     """Two triangles per visual sub-cell, with no shared vertices between cells."""
     def __init__(self, spec):
         self.spec = spec
-        active = _subcells(spec)
-        self.footprint = footprint(spec)
+        outline = _alpha_field(spec)
+        active = outline > 0
+        self.footprint = active.reshape(spec.shape[0], 2, spec.shape[1], 2).any(axis=(1, 3))
         self.weights = np.maximum(self._smooth(self.footprint), 1.e-8)
         h, w = active.shape
         self.active = active
         xy = np.argwhere(active)[:, ::-1]
         xy = (xy[:, None, :] + [[0, 0], [1, 0], [1, 1], [0, 1]]).reshape(-1, 2)
         self.corners = xy[:, 1], xy[:, 0]
+        self.rim = np.zeros(len(xy), dtype=bool)
+        self.basis = 0
+        if spec.kind == "water_spill":
+            # Fit the original meniscus once in grid space. Pin those corners
+            # so that a wipe meeting the rim cannot move them twice.
+            xy = xy.astype(np.float32)
+            self.rim = self._slide(xy, outline)
+            self.basis = self.rim.reshape(-1, 4).any(axis=1).argmin()
         self.uv = (xy / (w, h)).astype(np.float32)
         self.vertices = np.zeros((len(xy), 3), dtype=np.float32)
         self.vertices[:, :2] = (xy - np.array([w, h]) / 2) * (STAIN_CELL_SIZE / 2)
@@ -137,22 +146,27 @@ class StainGrid:
         cells = vertices.reshape(-1, 4, 3)
         removed = field[self.active] < 0
         if removed.any() and not removed.all():
-            # Project edge corners toward the zero crossing of the interpolated
-            # field. Adjacent quads receive exactly the same offset at shared
-            # corners; the basis also works after GL mesh inertia alignment.
-            p = np.pad(field, 1, mode="edge")
-            a, b, c, d = p[:-1, :-1], p[:-1, 1:], p[1:, :-1], p[1:, 1:]
-            edge = (np.minimum.reduce([a, b, c, d]) < 0) & (np.maximum.reduce([a, b, c, d]) >= 0)
-            gx, gy = .5 * (b + d - a - c), .5 * (c + d - a - b)
-            slope = np.maximum(gx**2 + gy**2, 1.e-8)
-            amount = -.25 * (a + b + c + d) / slope
-            limit = .46 / np.sqrt(slope)
-            u, v = cells[0, 1] - cells[0, 0], cells[0, 3] - cells[0, 0]
-            selected = edge[self.corners]
-            y, x = (axis[selected] for axis in self.corners)
-            step = np.clip(amount[y, x], -limit[y, x], limit[y, x])
-            vertices[selected] += step[:, None] * (gx[y, x, None] * u + gy[y, x, None] * v)
+            self._slide(vertices, field)
         cells[removed] = cells[removed, :1]
+
+    def _slide(self, vertices, field):
+        basis = vertices.reshape(-1, 4, vertices.shape[1])[self.basis]
+        # Project edge corners toward the zero crossing of the interpolated
+        # field. Adjacent quads receive exactly the same offset at shared
+        # corners; the basis also works after GL mesh inertia alignment.
+        p = np.pad(field, 1, mode="edge")
+        a, b, c, d = p[:-1, :-1], p[:-1, 1:], p[1:, :-1], p[1:, 1:]
+        edge = (np.minimum.reduce([a, b, c, d]) < 0) & (np.maximum.reduce([a, b, c, d]) >= 0)
+        gx, gy = .5 * (b + d - a - c), .5 * (c + d - a - b)
+        slope = np.maximum(gx**2 + gy**2, 1.e-8)
+        amount = -.25 * (a + b + c + d) / slope
+        limit = .46 / np.sqrt(slope)
+        u, v = basis[1] - basis[0], basis[3] - basis[0]
+        selected = edge[self.corners] & ~self.rim
+        y, x = (axis[selected] for axis in self.corners)
+        step = np.clip(amount[y, x], -limit[y, x], limit[y, x])
+        vertices[selected] += step[:, None] * (gx[y, x, None] * u + gy[y, x, None] * v)
+        return selected
 
 
 if __name__ == "__main__":
