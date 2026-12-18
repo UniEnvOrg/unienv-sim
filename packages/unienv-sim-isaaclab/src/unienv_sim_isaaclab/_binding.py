@@ -63,7 +63,9 @@ class Binding:
     def __init__(self, world, entry: NativeEntry, native, *, overrides=()):
         _, authored, fixed, pose, joints, bodies, self.empty_frames, self.pinned_base, frozen_fixed_base = entry
         ir = authored.with_pinned_scene_base() if self.pinned_base else authored
-        self.world, self.ir, self.native, self.fixed = world, ir, native, fixed
+        self.world, self.ir, self._native, self.fixed = world, ir, native, fixed
+        self._pending_ticks = 0
+        self.dirty = bool(ir.actuators)
         self.pose = world._array(pose).clone()
         self.targets = {key: world._zeros(world.batch_size, len(ir.actuators)) for key in TARGET.values()} if ir.actuators else {}
         self.scene_base = base = ir.scene_base_joint
@@ -180,10 +182,30 @@ class Binding:
                 values = world._array(rest)[None].expand(world.batch_size, -1).contiguous()
                 native.actuators.target_command.set_position_index(value=values, joint_ids=world._ids_tensor(indices))
         self._actuator_draws = {}
+        # Explicit efforts depend on the current joint state. Other per-tick
+        # readers (IMUs, clamped articulations) opt in when they bind.
+        self.eager = bool(self.explicit)
         self.saved = None
         self.parked = None
         self.has_floating = any(nq == 7 for _, nq, _, _ in self.body_to_joint.values())
         self.scalar = all(nq == nv == 1 for _, nq, _, nv in self.body_to_joint.values())
+
+    @property
+    def native(self):
+        # Lab's lazy velocities, COM poses, etc. key off the asset timestamp.
+        # Catch up before *any* access, including state and property writes.
+        self.flush()
+        return self._native
+
+    def flush(self):
+        if self._pending_ticks:
+            self._native.update(self._pending_ticks * self.world.world_timestep)
+            self._pending_ticks = 0
+
+    def advance(self, defer):
+        self._pending_ticks += 1
+        if not defer or self.eager:
+            self.flush()
 
     def _native_positions(self, rows):
         q = self.native.data.joint_pos.torch
@@ -308,6 +330,7 @@ class Binding:
         return out
 
     def write(self, rows, patch):
+        self.dirty = bool(self.targets)
         if self.scene_base:
             patch = self._write_scene_base(rows, patch)
         q = patch.get(f.JOINT_POS)
@@ -375,6 +398,7 @@ class Binding:
         return patch
 
     def set_actuator_draw(self, name, field, rows, values):
+        self.dirty = True
         entries = [(i, a, dof, j) for i, a, dof, j in (*self.servos, *self.explicit) if a.joint == name]
         for i, a, dof, j in entries:
             if field == "effort_limit" and name in self.servo:
@@ -400,6 +424,8 @@ class Binding:
         return draw.clamp_max(bound(cap)) if draw is not None else bound(a.effort_limit, cap)
 
     def update_targets(self, rows):
+        # Includes scheduled switches, masked writes and checkpoint restores.
+        self.dirty = bool(self.targets)
         selected = slice(None) if rows is self.world._all_rows else rows
         for kind, (batch, dofs) in self._servo_groups.items():
             value = torch.stack([command(a, self.targets[TARGET[kind]][selected, i], j, self._ctrl_range(i, a, selected))
@@ -432,3 +458,4 @@ class Binding:
                 efforts[:, dof].clamp_(-limit, limit)
             self.native.actuators.target_command.set_effort_index(value=efforts)
         self.native.write_data_to_sim()
+        self.dirty = False

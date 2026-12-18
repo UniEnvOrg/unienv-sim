@@ -78,6 +78,7 @@ class DeviceClamp:
             if not (limits_by_joint := capped(bind.ir)):
                 continue
             self.caps[entity] = limits_by_joint
+            bind.eager = True
             view = bind.native.root_view
             art_ids = view.articulation_ids.numpy()
             first = next(iter(limits_by_joint))

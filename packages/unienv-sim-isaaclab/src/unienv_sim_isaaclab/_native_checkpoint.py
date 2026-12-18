@@ -108,6 +108,7 @@ class NewtonCheckpoint(NativeCheckpoint):
         commit = w.stage_native_controller_write(data.pop('controllers'), mask)
         if not len(rows):
             return
+        w._flush_assets()
         # Between clone indices, the raw Newton transforms are expressed in a
         # different translated frame. Translation in float32 is not bit exact.
         offset = w._origins[rows] - data.pop('origin')
@@ -142,7 +143,7 @@ class NewtonCheckpoint(NativeCheckpoint):
             binding.update_targets(rows)  # the Lab actuator bridge owns pending target commands
         for flag, _ in _PARAMETERS:
             self.manager.add_model_change(flag)
-        for native in w.native_assets.values():
+        for native in w._native_assets.values():
             native.update(w.world_timestep)  # invalidate Isaac Lab's public asset read caches
         # manager.forward() clears warm starts before the authoritative device writes.
         # Keep restored contact observations until the first fresh solve.

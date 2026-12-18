@@ -118,6 +118,24 @@ settled within 0.1 mm of its original height. Increasing the budget alone
 is not a cure for single-point contact drift: multiple-contact convex collision
 also helps stabilize planar supports.
 
+### Newton control intervals
+
+During `env.step()` the Newton adapter submits changed actuator targets on
+*their physics tick*, including delayed command switches. Native drives
+consume persistent targets. Explicit feedback drives still compute each
+tick. The solver, contact sensors, contact union and speed clamp run at the
+original physics cadence.
+
+Lab asset updates for otherwise unread rigid bodies can be batched inside a
+control interval. The adapter updates the asset before reading or writing
+its data, and updates on the final two ticks to retain last-tick velocity
+differences at the boundary. IMU mounts and speed-clamped articulations
+update every tick. If using raw Lab assets for per-tick accelerations or
+external wrenches, obtain `world.native_assets` **before** the interval.
+This opts the built world back into per-tick writes and updates until the
+assets are rebuilt. First acquiring the handle midway through an interval
+can only give the average acceleration since the previous asset update.
+
 ### Collisions between fixed bodies
 
 On `isaaclab-newton`, fixed props can be kinematic free bodies instead of

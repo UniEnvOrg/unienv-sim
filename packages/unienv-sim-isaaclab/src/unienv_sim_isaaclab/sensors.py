@@ -25,6 +25,7 @@ class IMU(IMUNode):
         w = self.world
         self._imu = w.native_element(self._element)
         self._binding = w._rigids[self.mount[0]]
+        self._binding.eager = True
         self._native_body = self._binding.index.native_body_ids[self._mount_index]
         # The native body for a collapsed fixed descendant is the weld root.
         # Canonical FK still supplies the authored relative mounting transform.

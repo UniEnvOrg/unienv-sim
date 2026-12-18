@@ -1,6 +1,7 @@
 """Isaac Lab 3 World and Renderer on the shared USD scene pipeline."""
 
 import math
+from contextlib import contextmanager
 from functools import lru_cache, partial
 from hashlib import sha256
 from types import MappingProxyType
@@ -85,6 +86,8 @@ class IsaacWorld(SimWorld, Renderer):
         self._soft_cfgs, self._deformables, self._soft_visuals = {}, {}, {}
         self._attachment_mounts = {}
         self._native_assets = {}
+        self._raw_assets = False
+        self._interval_remaining = 0
         self._sim = self._cameras = None
         self._speed_clamp = None
         self._mirror = VisualMirror(self)
@@ -123,6 +126,11 @@ class IsaacWorld(SimWorld, Renderer):
     @property
     def native_assets(self):
         """Isaac Lab asset instances keyed by the authored entity/variant names."""
+        # A retained handle can read finite differences or submit targets and
+        # wrenches behind our back. Keep the original cadence from here on.
+        if self.uses_newton:
+            self._raw_assets = True
+            self._flush_assets()
         return MappingProxyType(self._native_assets)
 
     @property
@@ -602,6 +610,7 @@ class IsaacWorld(SimWorld, Renderer):
         positions[:, 1] = np.arange(self.batch_size) // width * self._spacing
         self._origins = self._array(positions)
         plan = clone_plan_from_env_0(CloneCfg(clone_template=_ENV), cfgs, self.batch_size, self._spacing, positions=positions)
+        self._raw_assets = False
         self._native_assets = {k: instantiate(e.cfg) for k, e in self._entries.items()}
         self._native_assets.update({k: instantiate(cfg) for k, cfg in self._soft_cfgs.items()})
         self._mirror.instantiate(instantiate)
@@ -1009,8 +1018,15 @@ class IsaacWorld(SimWorld, Renderer):
         # through validation instead of copying it back to check finite values.
         return torch.as_tensor(value, dtype=space.dtype)
 
+    def _flush_assets(self):
+        for bind in self._rigids.values():
+            bind.flush()
+
     def reset_envs(self, mask=None):
         rows = self._rows(mask)
+        for bind in self._rigids.values():
+            bind.flush()
+            bind.dirty = bool(bind.targets)
         for asset in self._native_assets.values():
             asset.reset(env_ids=rows)
         for sensor in self._native_sensors:
@@ -1028,6 +1044,17 @@ class IsaacWorld(SimWorld, Renderer):
 
         return projected_joint_force(self, entity, names)
 
+    @contextmanager
+    def control_interval(self, ticks, dt, *, defer_targets=False, return_state=False):
+        with super().control_interval(ticks, dt, defer_targets=defer_targets, return_state=return_state) as scope:
+            previous = self._interval_remaining
+            self._interval_remaining = ticks
+            try:
+                yield scope
+            finally:
+                self._interval_remaining = previous
+                self._flush_assets()  # also on early exit
+
     def step(self):
         schedule = None
         if self.uses_newton:
@@ -1039,8 +1066,12 @@ class IsaacWorld(SimWorld, Renderer):
             for binding in self._deformables.values():
                 if isinstance(binding, NodalBinding):
                     binding.update_pins(self._rows(None))
+        managed = self.uses_newton and not self._raw_assets
         for bind in self._rigids.values():
-            bind.step()
+            # Native drives consume persistent control buffers in Newton's
+            # physics graph. Passive asset state writes already go to sim.
+            if not managed or bind.dirty or bind.explicit:
+                bind.step()
         self._sim.step(render=False)
         if self._first_step_data is not None:
             _native_options.publish_newton_peaks(self, self._first_step_data)
@@ -1050,8 +1081,20 @@ class IsaacWorld(SimWorld, Renderer):
         self._checkpoint_contact_rows.zero_()
         for sensor in self._native_sensors:
             sensor.update(self._dt)
-        for native in self._native_assets.values():
-            native.update(self._dt)
+        # Only defer inside a declared interval. Update at the penultimate
+        # tick too: even a first native read at the boundary then sees the
+        # last substep's finite differences, not an interval average.
+        defer = self._interval_remaining > 2
+        if self._interval_remaining:
+            self._interval_remaining -= 1
+        if managed:
+            for bind in self._rigids.values():
+                bind.advance(defer)
+            for bind in self._deformables.values():
+                bind.native.update(self._dt)
+        else:
+            for native in self._native_assets.values():
+                native.update(self._dt)
         for key in self._slot_sources:
             bind = self._rigids.get(key)
             if bind is not None and bind.parked is not None and not bind.fixed:
