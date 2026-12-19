@@ -45,13 +45,18 @@ def test_fixed_and_validation():
 def test_vessel_samples(category):
     rows = generate(category, 200, 713)
     assert rows[29:31] == generate(category, 2, 713, start=30)
+    offsets = []
     for name, r in rows:
         assert Recipe.from_dict(json.loads(json.dumps(r.to_dict()))) == r
         i = procedural_info(r)
         assert 0 < i.floor_height < i.rim_height == pytest.approx(r.height, abs=1e-7)
         assert i.aabb[0][2] == 0. and i.aabb[1][2] == i.rim_height
         assert 0 < i.floor_inner_radius and 0 < i.rim_inner_radius < r.diameter / 2
-        assert i.interior_volume_ml > 0 and i.collider_count <= 40
+        assert i.interior_volume_ml > 0 and i.collider_count <= (64 if category == 'bowl' else 40)
+        offsets.append(i.cavity_collider_offset)
+        assert i.cavity_collider_offset == i.collider_tolerance
+        assert i.cavity_collider_padding == max(0., .002 - r.wall)
+        assert i.cavity_collider_sag + i.cavity_collider_padding == pytest.approx(i.cavity_collider_offset)
         assert i.collider_tolerance >= max(.0015, .4 * r.wall)
         assert ('thickened' in i.metadata['collider_note']) == (r.wall < .002)
         assert i.metadata['mass'] == i.mass and i.metadata['procedural'] == r.to_dict()
@@ -75,6 +80,10 @@ def test_vessel_samples(category):
         else:
             assert i.handle_axis is None and i.noun == category
         assert i.mass == pytest.approx(volume * r.density, rel=.01), name
+    if category == 'bowl':
+        # Two thin stainless shells need >3 mm including inward padding.
+        assert np.median(offsets) <= .002 and max(offsets) <= .0035
+        assert sum(offset > .003 for offset in offsets) <= 2
 
 
 def _solid(meshes):
@@ -148,9 +157,9 @@ def test_wall_sagitta(category):
     hull = pytest.importorskip('scipy.spatial').ConvexHull
     for _, r in generate(category, 12, 713):
         p = _profile(r)
-        n, patches, tol = _partition(r, p, 34 if getattr(r, 'handle', None) else 39)
+        sectors, patches, tol = _partition(r, p)
         inner = np.vstack((p.inner, p.rim[-2:5:-1]))
-        for patch in patches:
+        for n, patch in zip(sectors, patches, strict=True):
             pts = np.vstack((patch, patch * (cos(pi / n), 1.)))
             a, b = pts[hull(pts).simplices].transpose(1, 0, 2)
             sample = a[:, None] + (b - a)[:, None] * np.linspace(0, 1, 17)[None, :, None]

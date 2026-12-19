@@ -79,6 +79,10 @@ class ProceduralInfo:
     interior_volume_ml: float | None = None
     handle_axis: Vec3 | None = None
     collider_tolerance: float | None = None
+    # Inward allowance at a vessel wall, in metres: sag budget + padding.
+    cavity_collider_offset: float | None = None
+    cavity_collider_sag: float | None = None
+    cavity_collider_padding: float | None = None
     metadata: dict = field(default_factory=dict, hash=False)
 
 

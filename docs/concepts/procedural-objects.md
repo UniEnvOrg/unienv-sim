@@ -118,7 +118,12 @@ wall and five handle capsules on mugs. The shallow foot recess is filled
 and handle root flares are visual only. Walls below 2 mm are thickened
 inwards **only for collision**. The wall approximation targets the larger
 of 1.5 mm and 40% of wall thickness; curved bowls in particular may need a
-larger tolerance to fit the 40-piece budget. Check `info.collider_count`,
-`info.collider_tolerance` (metres) and `info.metadata["collider_note"]`.
+larger tolerance. Cups use up to 40 pieces, bowls up to 64, assigning
+more angular sectors to steep walls than to the nearly flat floor.
+Check `info.collider_count` and `info.metadata["collider_note"]`.
+For payload clearance, `info.cavity_collider_offset` is the wall tolerance
+in metres (`info.collider_tolerance`), not a displacement of the entire
+floor. It sums `info.cavity_collider_sag` (geometric error allowance) and
+`info.cavity_collider_padding` (inward thickening).
 For dense batches on MJWarp, size contact and constraint buffers for the
 number of hulls and payload pieces, not just the vessel count.

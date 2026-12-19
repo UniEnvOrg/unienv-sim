@@ -3,7 +3,7 @@
 The visual wall follows a normal offset, including on sloping profiles. Only
 collision walls thinner than 2 mm are padded inwards. The base collider fills
 the shallow recess under a ceramic foot. ``collider_tolerance`` reports the
-shell approximation bound, including any relaxation for the 40-piece budget.
+shell approximation bound, including any relaxation for the piece budget.
 """
 from __future__ import annotations
 
@@ -393,13 +393,105 @@ def _handle(r, profile):
     return _rings(points, normals, uv), centerline
 
 
-def _partition(r, p, budget):
+def _bowl_partition(r, p):
+    """Minimax convex wall approximation, allocating sectors separately per band.
+
+    A horizontal floor needs almost no angular resolution. Near the lip,
+    however, a broad vertical wall needs many sectors even for a short band.
+    Search all contiguous bands of the sampled inner meridian, rather than
+    choosing uniform cuts and then relaxing the whole shell to the rim error.
+    """
+    budget = 63  # plus one base prism
+    target = max(.0015, .4 * r.wall)
+    extra = max(0., .002 - r.wall)
+    q = p.inner
+    start = len(p.outer) - len(q)
+    # Map each possible cut to its matching outer row. Where a thick
+    # floor overhangs the base, include that flat annulus in the search.
+    indices = np.arange(start, len(p.outer))
+    indices[0] = 0
+    if q[0, 0] > p.outer[0, 0] + .0001:
+        q = np.vstack(((p.outer[0, 0], q[0, 1]), q))
+        indices = np.r_[0, indices]
+        indices[1] = max(start, 1)
+
+    # Each pair (a, b) is one candidate band. For n sectors, projection
+    # onto the sector bisector foreshortens radius by cos(pi/n) at the
+    # two sides. Measure from the visual profile to that convex envelope
+    # along the projected chord normal. Extremes occur at sample points;
+    # no convex combination can extend further along that normal.
+    m = len(q)
+    a, b = np.triu_indices(m, 1)
+    n = np.arange(6, budget + 1)
+    c = np.cos(pi / n)
+    dx, dz = (q[b] - q[a]).T
+    angle = np.arctan2(dx[:, None] * c, dz[:, None])
+    nx, nz = np.cos(angle), -np.sin(angle)
+
+    def project(scale):
+        return q[:, 0] * scale * nx[:, :, None] + q[:, 1] * nz[:, :, None]
+
+    k = np.arange(m)
+    keep = (k >= a[:, None]) & (k <= b[:, None])
+    hi = np.where(keep[:, None], project(1.), -np.inf).max(2)
+    lo = np.where(keep[:, None], project(c[:, None]), np.inf).min(2)
+    cost = np.maximum(target, hi - lo + extra)
+
+    # best[j,k] is the least worst error up to row j with exactly k
+    # pieces. Try every preceding cut i and sector count n for [i,j].
+    # Treat all fits within target as equal; argmin then picks the
+    # smallest total piece count for the complete wall.
+    best = np.full((m, budget + 1), np.inf)
+    best[0, 0] = 0.
+    prev = np.zeros((m, budget + 1), int)
+    rest = np.arange(budget + 1)[:, None] - n
+    remaining = rest.clip(min=0)
+    for j in range(1, m):
+        values = np.maximum(best[:j, remaining], cost[b == j, None, :])
+        values[:, rest < 0] = np.inf
+        values = values.transpose(1, 0, 2).reshape(budget + 1, -1)
+        best[j] = values.min(1)
+        prev[j] = values.argmin(1)
+
+    j = m - 1
+    k = best[j].argmin()
+    tolerance = best[j, k]
+    sectors, patches = [], []
+    while j:
+        i, t = divmod(prev[j, k], len(n))
+        count = int(n[t])
+        outer = p.outer[indices[i]:indices[j] + 1]
+        dx, dz = q[j] - q[i]
+        normal = _unit(np.array((dz, -dx * cos(pi / count))))
+        inside = q[i:j + 1] - extra * normal
+        if r.profile == 'conical' and not r.flare:
+            # A straight meridian only needs endpoints. Keep the first
+            # intermediate row for the tucked toe / flat floor junction.
+            # Snapping redundant collinear rows would create sliver faces.
+            if len(outer) > 3:
+                outer = outer[[0, 1, -1]]
+            if len(inside) > 3:
+                inside = inside[[0, 1, -1]]
+        patch = np.vstack((outer, inside))
+        if j == m - 1:
+            patch = np.vstack((patch, p.rim[[3, 6, 9]]))
+        patch[:, 1] = np.maximum(patch[:, 1], min(.00065, p.inner[0, 1] * .65))
+        patches.append(patch)
+        sectors.append(count)
+        j, k = i, k - count
+    return sectors[::-1], patches[::-1], float(tolerance)
+
+
+def _partition(r, p):
     """Smallest feasible shell. Bound arc sag by the sum in both directions.
 
     The meridian contribution is the range of signed distances to the
     band chord. Convex combinations of the patch cannot exceed that range.
     If no subdivision meets the target, minimise error within the budget.
     """
+    if isinstance(r, BowlRecipe):
+        return _bowl_partition(r, p)
+    budget = 34 if r.handle else 39  # one base, five capsules if handled
     target = max(.0015, .4 * r.wall)
     extra = max(0., .002 - r.wall)
     radius = p.outline[:, 0].max()
@@ -436,7 +528,7 @@ def _partition(r, p, budget):
             error = sag + radius * (1 - cos(pi / n)) + extra
             choices.append((max(target, error), n * bands, n, bands_rz))
     tolerance, _, n, patches = min(choices, key=lambda c: c[:2])
-    return n, patches, float(tolerance)
+    return [n] * len(patches), patches, float(tolerance)
 
 
 def _hull(points):
@@ -445,16 +537,17 @@ def _hull(points):
     return convex_hull(quantize(points))
 
 
-def _colliders(r, p, n, patches, path):
+def _colliders(r, p, sectors, patches, path):
     contact = ContactParams(friction=MATERIALS[_MATERIALS[r.material][0]].dynamic_friction)
     floor = p.inner[0, 1]
     base = p.outer[0, 0]
+    n = sectors[0]
     ring = (2 * np.arange(n) - 1) * pi / n
     disk = [(base * cos(t), base * sin(t), z) for z in (0., floor) for t in ring]
     yield CollisionGeom('bottom', _hull(disk), contact=contact, mesh_approximation='convex_hull')
-    # One canonical mesh per band. Sector boundaries match each other
-    # and the prism independently of the exporter's mesh deduplication.
-    for j, patch in enumerate(patches):
+    # One canonical mesh per band. The lowest band and prism share
+    # their angular boundaries. Higher bands share the same cut rows.
+    for j, (n, patch) in enumerate(zip(sectors, patches, strict=True)):
         hull = _hull([(x * cos(t), x * sin(t), z) for x, z in patch for t in (-pi / n, 0., pi / n)])
         for i in range(n):
             angle = i * pi / n
@@ -526,29 +619,32 @@ def _geometry(r):
     if isinstance(r, CupRecipe) and r.handle:
         tube, path = _handle(r, p)
         parts.append(tube.inertial(r.density))
-    n, patches, tolerance = _partition(r, p, 39 if tube is None else 34)
-    return p, body, tube, path, parts, n, patches, tolerance
+    sectors, patches, tolerance = _partition(r, p)
+    return p, body, tube, path, parts, sectors, patches, tolerance
 
 
 def vessel_info(recipe) -> ProceduralInfo:
     r = recipe
-    p, body, tube, _, parts, n, patches, tolerance = _geometry(r)
+    p, body, tube, _, parts, sectors, patches, tolerance = _geometry(r)
     inertia = composite_inertial(parts)
     points = body.points if tube is None else np.vstack((body.points, tube.points))
     inside = np.vstack((p.inner, p.rim[-2:len(p.rim) // 2 - 1:-1]))
     a, b = inside[:-1, 0], inside[1:, 0]
     volume = pi / 3 * np.sum(np.diff(inside[:, 1]) * (a * a + a * b + b * b))
     noun = 'mug' if tube is not None else r.category
+    padding = max(0., .002 - r.wall)
     info = ProceduralInfo(
         r.category, noun, inertia.mass, inertia.com, inertia.inertia,
         (tuple(points.min(0).tolist()), tuple(points.max(0).tolist())),
-        1 + n * len(patches) + (5 if tube is not None else 0),
+        1 + sum(sectors) + (5 if tube is not None else 0),
         rim_height=r.height, rim_inner_radius=float(p.rim[6:, 0].min()),
         floor_height=float(p.inner[0, 1]), floor_inner_radius=float(p.inner[0, 0]),
         interior_volume_ml=float(volume * 1e6), collider_tolerance=tolerance,
+        cavity_collider_offset=tolerance, cavity_collider_sag=tolerance - padding,
+        cavity_collider_padding=padding,
         handle_axis=(1., 0., 0.) if tube is not None else None)
     info = quantize_info(info)
-    note = f'{n} sectors × {len(patches)} wall bands, tolerance {tolerance * 1000:.3f} mm; solid base prism.'
+    note = f'{sectors} sectors per band, tolerance {tolerance * 1000:.3f} mm; solid base prism.'
     if r.wall < .002:
         note += f' Wall thickened inward from {r.wall * 1000:.3f} to 2 mm for collision only.'
     if tube is not None:
@@ -560,10 +656,10 @@ def vessel_info(recipe) -> ProceduralInfo:
 
 
 def vessel_asset(recipe, *, name) -> Asset:
-    p, body, tube, path, parts, n, patches, _ = _geometry(recipe)
+    p, body, tube, path, parts, sectors, patches, _ = _geometry(recipe)
     frames = [Frame('rim_center', 'base', Pose((0., 0., recipe.height)))]
     if tube is not None:
         frames.append(Frame('handle', 'base', Pose(parts[1].com)))
     link = Link('base', inertial=composite_inertial(parts), visuals=tuple(_visuals(recipe, p, body, tube)),
-                collisions=tuple(_colliders(recipe, p, n, patches, path)))
+                collisions=tuple(_colliders(recipe, p, sectors, patches, path)))
     return Asset(quantize_ir(AssetIR(name, 'base', (link,), frames=tuple(frames))))
