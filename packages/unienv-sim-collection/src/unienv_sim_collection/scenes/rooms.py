@@ -154,6 +154,8 @@ def room_visual_layer(layout, recorded_scene, *, version='v1', keep_out=None):
 
     V2 ``keep_out`` takes (xyz_min, xyz_max) pairs in the room frame; undo
     the recorded shell pose before supplying world-space reservations.
+    V2 also styles recorded default-material work tables, without changing
+    their contacts. Sampled, custom and furniture work surfaces are retained.
     """
     from unienv_sim.recording import recorded_replay_fingerprint
 
@@ -161,6 +163,8 @@ def room_visual_layer(layout, recorded_scene, *, version='v1', keep_out=None):
     shell = next((o for o in recorded_scene.objects if o.name == 'shell' and o.fixed), None)
     if shell is None or recorded_replay_fingerprint(shell.asset, version=3) != layer.bind['fingerprint']:
         raise ValueError('Recorded shell fingerprint does not match layout')
+    if version == 'v2':
+        layer = replace(layer, visual_materials=table_visual_materials(layout, recorded_scene))
     return replace(layer, backdrop=replace(layer.backdrop, pose=shell.pose))
 
 
@@ -229,7 +233,8 @@ def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_liv
     lighting (requires unienv-sim-procgen). ``"v2"`` also adds glazing,
     fixtures and kitchen details. Its optional ``keep_out`` boxes are pairs
     of xyz minima and maxima in metres in the room frame, before ``offset``.
-    None keeps the baked visuals.
+    None keeps the baked visuals. Neither version changes table finishes;
+    request ``table_finish`` separately when building a live room.
 
     ``table_recipes`` maps table-mode station surface names to TableRecipes.
     Overall dimensions and support-box thickness must match the layout.

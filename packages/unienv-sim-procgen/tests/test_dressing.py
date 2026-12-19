@@ -572,3 +572,31 @@ def test_cut_tile_projection():
         (-1., -.5, .9, 1.45), (.5, 1., .9, 1.45), (-.5, .5, .9, 1.)]
     assert list(_exposed(.9, 1.45, [(.9, 1.)])) == [(1., 1.45)]
     assert list(_exposed(.9, 1.45, [(.9, 1.45)])) == []
+
+
+def test_v2_default_table_only(layout, kit):
+    from unienv_sim import SceneContributions
+    from unienv_sim_collection.scenes import table_visual_materials
+
+    data = _work_table_layout()
+    t = decode_layout(data, pinned=True).workstations[0].surface
+    full = [((-3., -3., 0.), (3., 3., 3.))]
+
+    def scene(**kwargs):
+        world = SimpleNamespace(scene=SceneContributions(SceneSpec(.01)))
+        build_room(world, data, **kwargs)
+        return world.scene.snapshot()
+
+    plain = scene()
+    dressed = scene(dressing='v2', keep_out=full)
+    assert {o.name: recorded_replay_fingerprint(o.asset) for o in plain.objects} == {
+        o.name: recorded_replay_fingerprint(o.asset) for o in dressed.objects}
+    assert not room_visual_layer(data, plain).visual_materials
+    try:
+        sampled = scene(table_finish='sampled')
+    except PackageNotFound as exc:
+        pytest.skip(str(exc))
+    layer = room_visual_layer(data, plain, version='v2', keep_out=full)
+    assert set(layer.visual_materials) == {t.name}
+    assert layer.visual_materials == table_visual_materials(data, plain)
+    assert not room_visual_layer(data, sampled, version='v2', keep_out=full).visual_materials
