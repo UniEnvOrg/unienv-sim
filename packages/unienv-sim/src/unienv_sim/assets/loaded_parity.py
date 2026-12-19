@@ -2340,7 +2340,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         # links, but has no runtime placement DoFs. Compare the loaded model
         # to the *expected* weld, not to the adapter's realized topology.
         if not free_base and a.ir.standalone_scene_base is not None and backend in (
-                'mujoco', 'mjwarp', 'mjx', 'isaaclab', 'isaaclab-newton', 'ovphysx'):
+                'mujoco', 'mjwarp', 'mjx', 'isaaclab', 'isaaclab-newton', 'ovphysx', 'genesis'):
             original = a.ir
             a.ir = original.with_pinned_scene_base()
             # The fixed MuJoCo build already removed this placement joint. Use

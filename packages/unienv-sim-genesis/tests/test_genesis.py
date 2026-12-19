@@ -497,6 +497,24 @@ def test_genesis_graphics_probe_propagates_adapter_environment_and_caches_it(mon
     assert calls[-1] == ("4", "other", "egl") and len(calls) == 3
 
 
+def test_loaded_parity_omits_pinned_scene_base_coordinates(genesis_device):
+    from unienv_sim.assets.loaded_parity import run_loaded
+
+    # A USD-style placement edge + three hinges: source qpos width 10,
+    # fixed Genesis fixture width 3. Exercise a non-rest sample too.
+    names = ("frame", "arm", "forearm", "hand")
+    links = (Link("world"), *(_link(name) for name in names))
+    joints = (Joint("placement", "floating", "world", "frame"), *(
+        Joint(f"hinge{i}", "revolute", parent, child, origin=Pose((.5, 0., 0.)),
+              axis=(0., 0., 1.), limits=JointLimits(-1., 1.))
+        for i, (parent, child) in enumerate(zip(names, names[1:]))))
+    asset = Asset(AssetIR("fixture", "world", links, joints, scene_base="placement"))
+    audit = run_loaded(asset, "genesis", device=genesis_device, samples=2)
+    assert audit["checks"].get("joint_state") == {"passed": 2}, audit["items"]
+    assert audit["checks"]["kinematics.position"] == {"passed": 2 * len(links)}
+    assert asset.ir.scene_base == "placement"
+
+
 def test_fixed_fixture_pins_only_the_standalone_placement_edge(world_factory):
     from unienv_sim.conformance.scenes import host, initialize
 
