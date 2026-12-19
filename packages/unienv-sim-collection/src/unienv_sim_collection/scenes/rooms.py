@@ -1,5 +1,5 @@
 """Build fixed room shells and articulated fixtures from pinned layout packages."""
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import dataclass, field, replace
 from hashlib import sha256
 import json
 import logging
@@ -169,13 +169,15 @@ _TABLE_PRIORS = {
 
 
 def _sampled_finish(layout, name):
+    from unienv_sim_assets.layout import layout_digest
+
     from ._table_parts import _batch
 
     def digest(data):
         encoded = json.dumps(data, allow_nan=False, sort_keys=True, separators=(',', ':'))
         return 'sha256:' + sha256(encoded.encode()).hexdigest()
 
-    rng = Random(digest([digest(asdict(layout)), name, 'table_finish_v1']))
+    rng = Random(digest([layout_digest(layout), name, 'table_finish_v1']))
     program = layout.generator['name'].rsplit('/', 1)[-1]
     weights = _TABLE_PRIORS.get(program, _TABLE_PRIORS['living_room'])
     finish = rng.choices(tuple(weights), weights=tuple(weights.values()))[0]

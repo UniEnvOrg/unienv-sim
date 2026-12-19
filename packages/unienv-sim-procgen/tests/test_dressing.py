@@ -14,7 +14,7 @@ from unienv_sim.nodes import RecordingNode
 from unienv_sim.recording import Episode, EpisodeRenderer, recorded_replay_fingerprint, replay_fingerprint
 from unienv_sim_assets import resolve
 from unienv_sim_assets.errors import PackageNotFound
-from unienv_sim_assets.layout import decode_layout
+from unienv_sim_assets.layout import decode_layout, layout_digest
 from unienv_sim_collection.scenes import build_room, room_visual_layer
 from unienv_sim_procgen import dress_room
 from unienv_sim_procgen._dressing_light import _balanced, _lux, work_point
@@ -251,6 +251,45 @@ def _work_table_layout():
     station = reserve(marvin_ccs_696_workstation(), data['shell'], [], [], Random(1))
     data.update(version=3, workstations=[dict(station.row, blocked_articulations={})])
     return json.loads(json.dumps(data))
+
+
+def test_layout_digest_defaults():
+    data = _work_table_layout()
+    row, = data['workstations']
+    expected = 'sha256:d4686bc59556cf3045e8cb5d63f48d7a53ff0b614f51e626ed297916947def20'
+    assert layout_digest(decode_layout(data)) == expected
+    row['flush_neighbors'] = []
+    assert layout_digest(decode_layout(data)) == expected
+
+    # A real reservation, unlike the default, is part of the visual seed.
+    for name in ('counter', 'neighbor'):
+        data['fixtures'][name] = dict(ref=f'hf://UniEnvOrg/unienv-sim-assets/fixtures/{name}@0.1.0')
+        contact = dict(friction=dict(value=.5, source='test'), restitution=dict(value=.1, source='test'))
+        data['physics'][name] = dict(mass=dict(base=dict(kg=10., source=['test'])), contacts=dict(base=contact))
+    row.pop('random_table', None)
+    row.update(mode='furniture', surface='counter', supports=['counter'])
+    plain = layout_digest(decode_layout(data))
+    row['flush_neighbors'] = ['neighbor']
+    assert layout_digest(decode_layout(data)) != plain
+
+
+# Full dressing manifests at d800a5d31; table finish choices at 497c0b82d.
+@pytest.mark.parametrize(('seed', 'finish', 'digest'), [
+    (1, 'walnut', 'sha256:57c266868d246afca193a0a44830fc15d98a402e2ba0a72963ea19456cc1ec70'),
+    (2, 'oak', 'sha256:4573cb8abb48db18f1165f3c7286640b9e4dee1fb80ca472b104b0e9c2b290e1'),
+    (3, 'laminate', 'sha256:84ef4e7e4e7afe920b9be3fce4d3739150ab0992b05a812a40362ad929833a61'),
+])
+def test_workstation_visual_seeds(layout, seed, finish, digest):
+    from unienv_sim_collection.scenes.rooms import _sampled_finish
+
+    data = _work_table_layout()
+    data['generator']['seed'] = seed
+    decoded = decode_layout(data, pinned=True)
+    assert dress_room(decoded, version='v1').manifest['digest'] == digest
+    try:
+        assert _sampled_finish(decoded, decoded.workstations[0].surface.name)[0] == finish
+    except PackageNotFound as exc:
+        pytest.skip(str(exc))
 
 
 def test_sampled_table(layout):

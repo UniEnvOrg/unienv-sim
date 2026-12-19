@@ -1,5 +1,6 @@
 """Validated, simulator-independent room recipe interchange (versions 1–3)."""
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
+from hashlib import sha256
 import json
 from math import isfinite
 from pathlib import Path
@@ -490,6 +491,24 @@ class Workstation:
 @dataclass(frozen=True)
 class RoomLayoutV3(RoomLayoutV2):
     workstations: tuple[Workstation, ...]
+
+
+# V1 seeds include even empty fields of the original decoded schema. Register
+# EVERY new optional layout field here so its default cannot reseed old rooms.
+# Each entry names a collection of records, then the fields to omit at default.
+_DIGEST_DEFAULTS = {'workstations': {'flush_neighbors': ()}}
+
+
+def layout_digest(recipe: RoomLayout) -> str:
+    """Stable visual seed identity of a decoded layout, not its file hash."""
+    data = asdict(recipe)
+    for collection, defaults in _DIGEST_DEFAULTS.items():
+        for record in data.get(collection, ()):
+            for name, default in defaults.items():
+                if record[name] == default:
+                    del record[name]
+    encoded = json.dumps(data, allow_nan=False, sort_keys=True, separators=(',', ':'))
+    return 'sha256:' + sha256(encoded.encode()).hexdigest()
 
 
 def _rows(value, field, count=None, minimum=1):

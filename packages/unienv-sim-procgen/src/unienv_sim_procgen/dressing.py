@@ -7,7 +7,7 @@ from random import Random
 from unienv_sim import Asset, AssetIR, Lighting
 from unienv_sim.assets import Link
 from unienv_sim.recording import recorded_replay_fingerprint, replay_fingerprint
-from unienv_sim_assets.layout import WALLS, ProceduralShell, RoomLayoutV2, decode_layout
+from unienv_sim_assets.layout import WALLS, ProceduralShell, RoomLayoutV2, decode_layout, layout_digest
 from unienv_sim_collection.scenes._table_mesh import Mesh
 from unienv_sim_collection.scenes.shell import oriented_shell_boxes, procedural_shell, surface
 
@@ -140,7 +140,7 @@ def dress_room(layout, *, version='v1', keep_out=None) -> RoomDressing:
         raise ValueError('Room dressing requires a baked procedural shell')
     generator = recipe.generator
     program = generator['name'].rsplit('/', 1)[-1]
-    digest = _digest(asdict(recipe))
+    digest = layout_digest(recipe)
     seed = _digest(['room_dressing', generator['name'], program, generator['seed'], digest, version])
     choices = _choices(program, recipe.shell, Random(seed))
     rig, photometry = calibrated_lighting(recipe, program)
