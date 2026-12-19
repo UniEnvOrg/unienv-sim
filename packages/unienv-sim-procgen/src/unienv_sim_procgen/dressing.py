@@ -12,7 +12,7 @@ from unienv_sim_collection.scenes.shell import oriented_shell_boxes, procedural_
 
 from ._dressing_light import calibrated_lighting
 from ._dressing_mesh import finish_mesh as _mesh, skin as _skin
-from ._dressing_v2 import furnish, reservations
+from ._dressing_v2 import exposed_wall, furnish, reservations
 from .catalog import canonical
 from .dressing_palette import FINISHES, PAINTS
 
@@ -95,18 +95,21 @@ def _visuals(shell, choices, reserved=None):
         lo, hi = (pos[axis] + s * size[axis]/2 for s in (-1, 1))
         bottom, top = (pos[2] + s * size[2]/2 for s in (-1, 1))
         wall = next(k for k, v in WALLS.items() if v == (axis, sign))
-        if rail:
-            _skin(batches['panel'], axis, sign, face, lo, hi, bottom, min(rail, top))
-            if bottom < rail < top:
-                center, extent = list(pos), list(size)
-                center[1-axis], center[2] = face - sign * .008, rail
-                extent[1-axis], extent[2] = .014, .020
-                batches['trim'].block(center, extent, radius=.0015)
-            bottom = max(rail, bottom)
-        if choices['walls'][wall] == 'wallpaper' and abs(abs(face) - shell.size[1-axis]/2) < 1e-8:
-            _skin(batches['paper'], axis, sign, face, lo, hi, bottom, top)
-        else:
-            _skin(batches['paint'], axis, sign, face, lo, hi, bottom, top)
+        primary = abs(abs(face) - shell.size[1-axis]/2) < 1e-8
+        rect = (lo, hi, bottom, top)
+        for left, right, low, high in exposed_wall(rect, wall, choices) if primary else [rect]:
+            if rail:
+                _skin(batches['panel'], axis, sign, face, left, right, low, min(rail, high))
+                if low < rail < high:
+                    center, extent = list(pos), list(size)
+                    if (left, right) != (lo, hi):
+                        center[axis], extent[axis] = (left + right)/2, right-left
+                    center[1-axis], center[2] = face - sign * .008, rail
+                    extent[1-axis], extent[2] = .014, .020
+                    batches['trim'].block(center, extent, radius=.0015)
+                low = max(rail, low)
+            batch = 'paper' if choices['walls'][wall] == 'wallpaper' and primary else 'paint'
+            _skin(batches[batch], axis, sign, face, left, right, low, high)
     return tuple(batch.visual() for batch in batches.values() if batch.faces)
 
 

@@ -152,7 +152,7 @@ def _cut(rect, obstruction):
 
 
 _COUNTERS = {'base_60', 'drawers_60', 'sink_80', 'corner_120', 'sink_base'}
-_TILE_FACE = .006
+_TILE_FACE = .00025
 
 
 def _runs(shell, pieces):
@@ -175,6 +175,16 @@ def _runs(shell, pieces):
             # The sink rim sits 8 mm above its rear deck.
             top = p.box[1, 2] - (.008 if 'sink_80' in p.tags else 0.)
             yield wall, p, lo, hi, top
+
+
+def exposed_wall(rect, wall, choices):
+    """Tile replaces the paint, keeping both tile and edging within 0.5 mm."""
+    patches = [rect]
+    for band in (*choices.get('backsplash', ()), *choices.get('drops', ())):
+        if 'rect' in band and band['wall'] == wall:
+            l, r, b, t = band['rect']
+            patches = [piece for p in patches for piece in _cut(p, ((l, b), (r, t)))]
+    return patches
 
 
 def _exposed(lo, hi, covered):
@@ -201,14 +211,14 @@ def _edging(shell, patches):
                     continue  # wrapped corner
                 covered = [(b, t) for l, r, b, t in rects if abs((r if side > 0 else l)-x) < 1e-6]
                 for a, b in _exposed(bottom, top, covered):
-                    pos = _mount(shell, wall, x+side*.0045, (a+b)/2, .0045)
-                    edge.block(pos.position, _xyz(wall, .009, .005, b-a), radius=.0005)
+                    pos = _mount(shell, wall, x+side*.0045, (a+b)/2, .0002)
+                    edge.block(pos.position, _xyz(wall, .009, .0004, b-a), radius=.00008)
             if top-bottom >= .009:
                 covered = [(l, r) for l, r, b, _ in rects if abs(b-top) < 1e-6]
                 for a, b in _exposed(lo, hi, covered):
                     # Top cap sits just proud of the vertical returns.
-                    pos = _mount(shell, wall, (a+b)/2, top-.0045, .005)
-                    edge.block(pos.position, _xyz(wall, b-a, .005, .009), radius=.0005)
+                    pos = _mount(shell, wall, (a+b)/2, top-.0045, .00025)
+                    edge.block(pos.position, _xyz(wall, b-a, .0005, .009), radius=.00008)
     return edge
 
 
@@ -263,16 +273,27 @@ class _Plan:
             face = sign*self.shell.size[1-axis]/2
             u = base.box[:, axis].mean()
             high = min(float(np.clip(1.45, top + .45, top + .60)), self.shell.size[2])
-            cuts = list(self.openings)
+            cuts, portable = list(self.openings), []
             existing = False
             for p in self.pieces:
-                if min(sign*(face - p.box[:, 1-axis])) > .70:
+                gap = min(sign*(face - p.box[:, 1-axis]))
+                if gap > .70:
                     continue
                 if 'wall_60' in p.tags and p.box[0, axis] <= u <= p.box[1, axis]:
                     existing = True
                     high = p.box[0, 2]
-                if {'microwave', 'toaster', 'refrigerator', 'pantry'}.intersection(p.tags):
+                if {'refrigerator', 'pantry', 'wall_oven'}.intersection(p.tags):
                     cuts.append(p.box)
+                if {'microwave', 'toaster', 'kettle'}.intersection(p.tags):
+                    # Continue behind portable appliances; don't bury a socket
+                    # there. Reject contact even with the .5 mm metal cap.
+                    portable.append(p.box)
+                    if (gap < .0005 and lo < p.box[1, axis] and hi > p.box[0, axis]
+                            and top < p.box[1, 2] and high > p.box[0, 2]):
+                        cuts.append(p.box)
+                        rect = (*p.box[:, axis], *p.box[:, 2])
+                        self.choices['drops'].append(dict(kind='backsplash', slot=base.name, wall=wall,
+                                                          reason='appliance_contact', appliance=p.name, rect=rect))
             if not existing and 'corner_120' not in base.tags:
                 if self.place(upper, wall, u, 1.45 + upper.back[2], depth=WALL_GAP-.001,
                               gap=0., clearance=sweep, slot=base.name):
@@ -289,7 +310,9 @@ class _Plan:
             for patch in patches:
                 skin(mesh, axis, sign, face, *patch, depth=_TILE_FACE)
                 self.choices['backsplash'].append(dict(wall=wall, slot=base.name, rect=patch))
-                a, b, z0, z1 = patch
+            for box in portable:
+                patches = [piece for patch in patches for piece in _cut(patch, box[:, [axis, 2]])]
+            for a, b, z0, z1 in patches:
                 if b-a > .24 and z0 < 1.02 and z1 > 1.18 and 'sink_80' not in base.tags:
                     sites.append((wall, (a+b)/2))
         if mesh.faces:

@@ -516,11 +516,15 @@ def test_kitchen_slots_and_swing_clearance(layout, kit):
              Placement('sink', sink, Pose((.830, 1.635, 0.)), -pi/2, {}))
     room = replace(decode_layout(layout, pinned=True), fixtures=parts)
 
-    def kitchen(keep_out=(), *, station=False):
+    def kitchen(keep_out=(), *, station=False, toaster_gap=None):
         blocks = reservations(room, keep_out)
         if station:
             blocks.station, blocks.caller = blocks.caller, []
         plan = _Plan(room, {'materials': {}}, Random(1), blocks)
+        if toaster_gap is not None:
+            box = np.array([[0., 1.6, .902], [.28, 2.-toaster_gap, 1.13]])
+            plan.pieces.append(SimpleNamespace(name='toast', box=box, tags=['toaster']))
+            plan.busy.append(box)
         plan.kitchen(list(_runs(room.shell, plan.pieces)))
         return plan
 
@@ -536,6 +540,20 @@ def test_kitchen_slots_and_swing_clearance(layout, kit):
     assert [f['pose']['position'][0] for f in fixtures if f['kind'] == 'cabinet'] == pytest.approx([.128, .830])
     assert next(f for f in fixtures if f['kind'] == 'faucet')['pose']['position'][2] == pytest.approx(.901)
     assert next(f for f in fixtures if f['kind'] == 'outlet')['pose']['position'][2] == 1.1
+    # A portable toaster displaces the socket, not the tile, except if
+    # pressed right against the wall. The profile itself clears by 0.5 mm.
+    portable = kitchen(toaster_gap=.02)
+    assert portable.choices['backsplash'] == patches
+    for r in portable.choices['fixtures']:
+        if r['kind'] == 'outlet' and r['wall'] == 'north':
+            assert not 0. <= r['pose']['position'][0] <= .28
+    for v in plan.visuals:
+        if v.name.startswith('backsplash'):
+            xy = np.asarray(v.geometry.vertices)[:, :2]
+            assert (np.abs(xy).max(axis=1) >= 1.9995-1e-8).all()
+    tight = kitchen(toaster_gap=.0001)
+    assert tight.choices['drops'][0]['reason'] == 'appliance_contact'
+    assert tight.choices['backsplash'] != patches
     # 50 cm from wall, beyond the *closed* .361 m cabinet but in its sweep.
     swing = ((.10, 1.49, 1.6), (.15, 1.51, 1.7))
     for station, reason in ((False, 'keep_out'), (True, 'workstation')):
@@ -545,8 +563,10 @@ def test_kitchen_slots_and_swing_clearance(layout, kit):
 
 
 def test_cut_tile_projection():
-    from unienv_sim_procgen._dressing_v2 import _cut, _exposed
+    from unienv_sim_procgen._dressing_v2 import _cut, _exposed, exposed_wall
 
+    finish = {'backsplash': [dict(wall='north', rect=(-1., 1., .9, 1.45))]}
+    assert exposed_wall((-1., 1., 0., 2.), 'north', finish) == [(-1., 1., 0., .9), (-1., 1., 1.45, 2.)]
     # A sill or appliance splits a run. Finish only the external seam.
     assert list(_cut((-1., 1., .9, 1.45), ((-.5, 1.), (.5, 2.)))) == [
         (-1., -.5, .9, 1.45), (.5, 1., .9, 1.45), (-.5, .5, .9, 1.)]
