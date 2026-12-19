@@ -872,6 +872,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         if self._pair_reader is not None:
             self._pair_reader.invalidate(self._all_rows if mask is None else rows)
         restore(layout, payload)
+        for name, ramp in self._target_ramps.items():
+            ramp.reset(rows, self._ordinary[name].values[f.ACTUATOR_TARGET_POS][rows])
         if mask is None:
             self._native_sensor_rows.fill_(True)
         else:
@@ -947,10 +949,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                     p.values[k][rows] = patch[k]
                 self._write_native(p, rows, patch)
                 if f.ACTUATOR_TARGET_POS in patch and self._target_ramps and name in self._target_ramps:
-                    ramp = self._target_ramps[name]
-                    ramp.start[rows] = patch[f.ACTUATOR_TARGET_POS]
-                    ramp.target[rows] = patch[f.ACTUATOR_TARGET_POS]
-                    ramp.step[rows] = ramp.length[rows]
+                    self._target_ramps[name].reset(rows, patch[f.ACTUATOR_TARGET_POS])
         for name, chosen, values in updates:
             self._choices[name][rows] = chosen
             for p, selected, merged in values:

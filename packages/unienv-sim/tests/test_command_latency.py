@@ -727,3 +727,31 @@ def test_host_node_interpolation():
             left.step(action(value))
             right.step(action(value))
             np.testing.assert_array_equal(local.state()['arm'][f.JOINT_POS], remote.state()['arm'][f.JOINT_POS])
+
+
+@pytest.mark.parametrize('backend', ['mujoco', 'mjwarp'])
+def test_native_restore_mid_ramp(backend):
+    from unienv_sim.state.arrays import to_numpy
+
+    pytest.importorskip('mujoco')
+    if backend == 'mjwarp':
+        pytest.importorskip('mujoco_warp')
+        if not pytest.importorskip('torch').cuda.is_available():
+            pytest.skip('MJWarp requires CUDA')
+    w = make_world(hinge('position', 'linear'), physics=backend, num_envs=2, options={'timestep': .002})
+    mask = np.array([True, False])
+    with make_env(w, []) as env:
+        env.reset()
+        with w.control_interval(4, .008):
+            w.stage_targets(('arm', 'position', [0]), np.full((2, 1), .5), switch_tick=np.zeros((2, 1), int))
+            w.step()
+            saved = w.native_state(mask)  # .125, with three ticks still to go
+            w.step()
+            w.write_native_state(saved, mask)
+            for other in (.375, .5):
+                w.step()
+                actual = to_numpy(w.state()['arm'][f.ACTUATOR_TARGET_POS])[:, 0]
+                ctrl = (to_numpy(w.tensor('ctrl'))[:, 0] if backend == 'mjwarp' else
+                        [w.native_snapshot(i)[1].ctrl[0] for i in range(w.batch_size)])
+                np.testing.assert_array_equal(actual, [.125, other])
+                np.testing.assert_array_equal(ctrl, [.125, other])

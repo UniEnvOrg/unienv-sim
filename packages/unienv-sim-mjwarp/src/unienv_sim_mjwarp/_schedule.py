@@ -16,6 +16,10 @@ class PositionRamps:
         self.step = torch.zeros_like(cache, dtype=torch.long)
         self.length = torch.zeros_like(self.step)
 
+    def reset(self, rows, values):
+        self.start[rows] = self.target[rows] = values
+        self.step[rows] = self.length[rows]
+
 
 class ScheduledStep:
     def __init__(self, world, controls):

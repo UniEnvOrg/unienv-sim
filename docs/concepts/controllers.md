@@ -37,6 +37,9 @@ apply targets immediately and cancel ramps for the affected environments only.
 Direct `world.set_actuator_targets(...)` calls outside `env.step` are immediate;
 to schedule a ramp from a custom loop, use `world.stage_targets` as below.
 
+Checkpoints store effective position targets, not in-flight ramps. Restoring
+those targets holds them on the restored rows until another command releases.
+
 MuJoCo CPU and MJWarp support interpolation (`tick_interpolated_targets`). A
 backend without it, or a named position drive on a tendon rather than a joint,
 rejects this request by default. To keep unsupported drives stepped, pass
