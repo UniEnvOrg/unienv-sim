@@ -1,0 +1,170 @@
+"""Stable recipe streams and rigid-body geometry shared by procedural objects."""
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from dataclasses import asdict, dataclass, field
+from math import isfinite
+from typing import ClassVar
+
+import numpy as np
+
+from unienv_sim.assets import Inertial, TriangleMesh
+
+GENERATOR_VERSION = "1"
+# Never renumber an existing stream when adding categories.
+CATEGORY_ID = {"sponge": 0, "cup": 1, "bowl": 2}
+CATEGORIES = tuple(CATEGORY_ID)
+Vec3 = tuple[float, float, float]
+
+
+def _natural(name, value):
+    if not isinstance(value, (int, np.integer)) or isinstance(value, bool) or value < 0:
+        raise ValueError(f"{name} must be a non-negative integer")
+    return int(value)
+
+
+def recipe_rng(seed: int, category: str, index: int) -> np.random.Generator:
+    """A stream local to one item. Generating a slice never consumes earlier items."""
+    if category not in CATEGORY_ID:
+        raise ValueError(f"Unknown procedural category {category!r}; expected one of {CATEGORIES}")
+    return np.random.default_rng([_natural("seed", seed), CATEGORY_ID[category], _natural("index", index)])
+
+
+class Recipe:
+    """Versioned JSON interchange for the frozen recipe dataclasses."""
+    category: ClassVar[str]
+
+    def to_dict(self) -> dict:
+        return {"category": self.category, "generator_version": GENERATOR_VERSION, **asdict(self)}
+
+    @classmethod
+    def from_dict(cls, data: Mapping) -> Recipe:
+        from . import _recipe_type
+
+        fields = dict(data)
+        if fields.pop("generator_version", None) != GENERATOR_VERSION:
+            raise ValueError(f"Expected generator_version {GENERATOR_VERSION!r}")
+        category = fields.pop("category", None)
+        if cls is not Recipe and category != cls.category:
+            raise ValueError(f"Expected category {cls.category!r}")
+        return _recipe_type(category)._from_fields(fields)
+
+    @classmethod
+    def _from_fields(cls, fields):
+        return cls(**fields)
+
+
+@dataclass(frozen=True)
+class ProceduralInfo:
+    """SI geometry facts in the object's base frame; aabb is (minimum, maximum).
+
+    Inertia is about the COM in (xx, yy, zz, xy, xz, yz) order. Interior
+    volume is in millilitres. Optional fields apply only to the indicated part.
+    """
+    category: str
+    noun: str
+    mass: float
+    com: Vec3
+    inertia: tuple[float, float, float, float, float, float]
+    aabb: tuple[Vec3, Vec3]
+    collider_count: int
+    scour_face: str | None = None
+    thickness: float | None = None
+    foam_friction: float | None = None
+    scour_friction: float | None = None
+    rim_height: float | None = None
+    rim_inner_radius: float | None = None
+    interior_volume_ml: float | None = None
+    handle_axis: Vec3 | None = None
+    collider_tolerance: float | None = None
+    metadata: dict = field(default_factory=dict, hash=False)
+
+
+def metadata(recipe: Recipe, info: ProceduralInfo, description: str, *, tags=(), collider_note=None) -> dict:
+    """Catalogue-style annotations for an inline asset (not a package manifest)."""
+    data = dict(noun=info.noun, graspable=True, mass=info.mass,
+                language_annotations=[info.noun, description], tags=sorted(set(tags) | {"procedural", info.noun}),
+                procedural=recipe.to_dict())
+    data["collider_note"] = collider_note
+    return data
+
+
+def _inertial(mass, com, tensor):
+    return Inertial(float(mass), tuple(map(float, com)),
+                    tuple(float(tensor[i, j]) for i, j in ((0, 0), (1, 1), (2, 2), (0, 1), (0, 2), (1, 2))),
+                    source="computed")
+
+
+def _tensor(second):
+    # Convert the second moment ∫ rrᵀ dm to the inertia tensor about the same origin.
+    return np.eye(3) * np.trace(second) - second
+
+
+def mesh_inertial(mesh: TriangleMesh, density: float) -> Inertial:
+    """Integrate an outward-wound closed solid. Use density=1 for volume.
+
+    The signed tetrahedron (0,a,b,c) has mean s/4 and raw second moment
+    (ssᵀ + aaᵀ + bbᵀ + ccᵀ)/20, s=a+b+c. The reference need not be inside.
+    """
+    points = np.asarray(mesh.vertices, dtype=float)
+    if not mesh.faces or not isfinite(density) or density <= 0:
+        raise ValueError("Expected a nonempty mesh and positive density")
+    origin = (points.min(0) + points.max(0)) / 2
+    corners = (points - origin)[np.asarray(mesh.faces)]
+    a, b, c = corners.transpose(1, 0, 2)
+    weights = np.einsum("ij,ij->i", a, np.cross(b, c)) * (density / 6)
+    mass = weights.sum()
+    if not isfinite(mass) or mass <= 0:
+        raise ValueError("Expected positive signed volume; check mesh winding")
+    s = a + b + c
+    com = np.einsum("i,ij->j", weights, s) / (4 * mass)
+    second = (np.einsum("i,ij,ik->jk", weights, s, s)
+              + np.einsum("i,inj,ink->jk", weights, corners, corners)) / 20
+    return _inertial(mass, origin + com, _tensor(second - mass * np.outer(com, com)))
+
+
+def box_inertial(size: Vec3, density: float, center: Vec3 = (0., 0., 0.)) -> Inertial:
+    """Uniform axis-aligned box, full side lengths in metres."""
+    if not all(isfinite(x) and x > 0 for x in (*size, density)):
+        raise ValueError("Box dimensions and density must be positive")
+    mass = np.prod(size) * density
+    return _inertial(mass, center, _tensor(np.diag(np.square(size)) * (mass / 12)))
+
+
+def composite_inertial(parts: Iterable[Inertial]) -> Inertial:
+    """Combine parts expressed in one link frame using the parallel-axis theorem."""
+    parts = tuple(parts)
+    if not parts or any(not isfinite(p.mass) or p.mass <= 0 for p in parts):
+        raise ValueError("Expected one or more positive-mass parts")
+    mass = sum(p.mass for p in parts)
+    com = sum(p.mass * np.asarray(p.com) for p in parts) / mass
+    inertia = np.zeros((3, 3))
+    for part in parts:
+        xx, yy, zz, xy, xz, yz = part.inertia
+        inertia += ((xx, xy, xz), (xy, yy, yz), (xz, yz, zz))
+        offset = np.asarray(part.com) - com
+        inertia += part.mass * _tensor(np.outer(offset, offset))
+    return _inertial(mass, com, inertia)
+
+
+def convex_hull(points) -> TriangleMesh:
+    """Compact outward triangles with stable vertex, winding and face order."""
+    from scipy.spatial import ConvexHull, QhullError
+
+    xyz = np.asarray(points, dtype=float)
+    if xyz.ndim != 2 or xyz.shape[1] != 3 or not np.isfinite(xyz).all():
+        raise ValueError("Expected finite 3D hull points")
+    # Collapse coincident seam endpoints before triangulating planar facets.
+    xyz = np.unique(np.round(xyz, 12) + 0., axis=0)
+    try:
+        hull = ConvexHull(xyz)
+    except QhullError as exc:
+        raise ValueError("Expected a non-degenerate 3D hull") from exc
+    faces = hull.simplices.copy()
+    a, b, c = xyz[faces].transpose(1, 0, 2)
+    flip = (np.cross(b - a, c - a) * hull.equations[:, :3]).sum(axis=1) < 0
+    faces[flip] = faces[flip, ::-1]
+    keep = np.sort(hull.vertices)
+    faces = np.searchsorted(keep, faces)
+    faces = np.take_along_axis(faces, (faces.argmin(axis=1)[:, None] + np.arange(3)) % 3, axis=1)
+    return TriangleMesh(tuple(map(tuple, xyz[keep].tolist())), tuple(sorted(map(tuple, faces.tolist()))))

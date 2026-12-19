@@ -63,6 +63,10 @@ these masks; other renderers refuse stains. Wipe edges use deterministic noisy
 wet specular response of RTX. Export the original CC0 textures for inspection
 with `python -m unienv_sim.scene.stains DIRECTORY` (an existing directory).
 
+## Procedural objects
+
+See [Procedural objects](procedural-objects.md) for generating objects to place on a support.
+
 ## Sweep props
 
 The CC0 sweep objects are single rigid bodies with their origin at the support

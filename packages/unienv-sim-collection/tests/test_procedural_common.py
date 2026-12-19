@@ -1,0 +1,62 @@
+"""Frame, units and reproducibility contracts shared by the object generators."""
+from itertools import product
+
+import numpy as np
+import pytest
+
+from unienv_sim.assets import TriangleMesh
+from unienv_sim_collection.objects.procedural import CATEGORIES, Recipe, generate, recipe_rng
+from unienv_sim_collection.objects.procedural._common import (
+    box_inertial, composite_inertial, convex_hull, mesh_inertial,
+)
+
+
+def test_streams():
+    assert CATEGORIES == ("sponge", "cup", "bowl")
+    for index in (0, 4, 23):
+        for stream, category in enumerate(CATEGORIES):
+            rng = recipe_rng(8642, category, index)
+            np.testing.assert_array_equal(rng.bytes(32), np.random.default_rng([8642, stream, index]).bytes(32))
+    with pytest.raises(ValueError, match="category"):
+        generate("mug", 1, 0)
+    with pytest.raises(ValueError, match="generator_version"):
+        Recipe.from_dict({"category": "cup", "generator_version": "future"})
+    for bad in (-1, 1.5, True):
+        with pytest.raises(ValueError, match="index"):
+            recipe_rng(4, "cup", bad)
+        with pytest.raises(ValueError, match="count"):
+            generate("sponge", bad, 7)
+
+
+def test_signed_tetrahedron_inertia():
+    # Unit simplex with density 6: covariance has diagonal 3/80 and off-diagonal -1/80.
+    tetra = TriangleMesh(((0., 0., 0.), (1., 0., 0.), (0., 1., 0.), (0., 0., 1.)),
+                         ((0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)))
+    props = mesh_inertial(tetra, 6.)
+    assert props.mass == pytest.approx(1.)
+    assert props.com == pytest.approx((.25,) * 3)
+    assert props.inertia == pytest.approx((6/80,) * 3 + (1/80,) * 3)
+    with pytest.raises(ValueError, match="winding"):
+        mesh_inertial(TriangleMesh(tetra.vertices, tuple(f[::-1] for f in tetra.faces)), 6.)
+
+
+def test_composite_box():
+    halves = [box_inertial((1., 3., 4.), 5., (x, 6., -1.)) for x in (2.5, 3.5)]
+    combined = composite_inertial(halves)
+    assert combined.mass == 120.
+    assert combined.com == pytest.approx((3., 6., -1.))
+    assert combined.inertia == pytest.approx((250., 200., 130., 0., 0., 0.))
+
+
+def test_hull_reorders_and_omits_interior_points():
+    pytest.importorskip("scipy")
+    points = list(product((2., 4.), (4.5, 7.5), (-3., 1.)))
+    hull = convex_hull(points)
+    assert hull == convex_hull([(3., 6., -1.), *points, *points[::-1]])
+    assert len(hull.vertices) == 8 and len(hull.faces) == 12
+    props = mesh_inertial(hull, 5.)
+    assert props.mass == pytest.approx(120.)
+    assert props.com == pytest.approx((3., 6., -1.))
+    assert props.inertia == pytest.approx((250., 200., 130., 0., 0., 0.))
+    with pytest.raises(ValueError, match="non-degenerate"):
+        convex_hull(points[:4])
