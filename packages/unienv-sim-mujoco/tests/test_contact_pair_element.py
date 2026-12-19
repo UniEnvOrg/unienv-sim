@@ -261,3 +261,50 @@ def test_coefficients_and_global_override(tmp_path):
             mj.mj_forward(m, d)
             assert d.contact[4].includemargin == pytest.approx(option['o_margin'])
             np.testing.assert_allclose(d.contact[4].friction, option['o_friction'])
+
+
+def test_fixed_entities_do_not_acquire_contacts(tmp_path):
+    objects = [_object(tmp_path, name, '<geom size=".1"/>', z, fixed=True)
+               for name, z in [('pad', 0.), ('hand', .18)]]
+    for elements in ([], [_grip(1.1)]):
+        scene = SceneSpec(.002, objects=objects, native_elements=elements)
+        with closing(initialize(make_world(scene, physics='mujoco', render=False))) as w:
+            m, d = w.native_snapshot(0)
+            mj.mj_forward(m, d)
+            assert m.npair == m.nexclude == d.ncon == 0
+
+
+@pytest.mark.parametrize('parent_joint,child_joint,disable_filter,expected', [
+    (True, True, False, 0), (True, True, True, 1),  # parent filter toggled
+    (False, True, False, 1),  # the world weld island is exempt
+    (True, False, True, 0), (False, False, True, 0),  # same weld island
+])
+def test_attached_body_filters(parent_joint, child_joint, disable_filter, expected):
+    from types import SimpleNamespace
+    from unienv_sim.assets import AssetIR, Link
+    from unienv_sim_mujoco.model import Part
+    from unienv_sim_mujoco.native_elements import contact_pair
+
+    # SceneSpec normally assembles independent roots. Exercise the native
+    # handler directly with an entity attached to a link of another entity.
+    parts = {name: Part(name, name, AssetIR(name, name, (Link(name),)), '', name) for name in ('pad', 'hand')}
+    for explicit in (False, True):
+        spec = mj.MjSpec()
+        if disable_filter:
+            spec.option.disableflags |= int(mj.mjtDisableBit.mjDSBL_FILTERPARENT)
+        parent = spec.worldbody.add_body(name='mount')
+        if parent_joint:
+            parent.add_joint()
+        pad = parent.add_body(name='pad')
+        pad.add_geom(name='foam', size=[.1, 0, 0])
+        child = pad.add_body(name='wrist', pos=[0, 0, .18])
+        if child_joint:
+            child.add_joint()
+        child.add_body(name='hand').add_geom(name='tip', size=[.1, 0, 0])
+        if explicit:
+            contact_pair(SimpleNamespace(builder=spec, world=SimpleNamespace(_parts=parts)), _grip(1.1))
+        m = spec.compile()
+        d = mj.MjData(m)
+        mj.mj_forward(m, d)
+        assert m.npair == m.nexclude == (expected if explicit else 0)
+        assert d.ncon == expected

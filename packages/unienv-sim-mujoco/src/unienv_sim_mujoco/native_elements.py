@@ -313,6 +313,21 @@ def _add_pair(spec, model, options, g, h, name, friction):
                   margin=model.geom_margin[i] + model.geom_margin[j], gap=model.geom_gap[i] + model.geom_gap[j])
 
 
+def _filtered_bodies(model, i, j):
+    # Fixed scene roots are mocaps: they have distinct weld IDs but, like
+    # the world itself, no kinematic tree. Two such bodies never collide.
+    if model.body_treeid[i] < 0 and model.body_treeid[j] < 0:
+        return True
+    weld = model.body_weldid
+    a, b = weld[i], weld[j]
+    if a == b:
+        return True
+    # The world weld island is exempt from the implicit parent filter.
+    if not a or not b or model.opt.disableflags & int(mj.mjtDisableBit.mjDSBL_FILTERPARENT):
+        return False
+    return weld[model.body_parentid[a]] == b or weld[model.body_parentid[b]] == a
+
+
 def contact_pair(context, element):
     """Replace all dynamic contacts between selected bodies, overriding only friction."""
     data, spec = element.data, context.builder
@@ -337,7 +352,7 @@ def contact_pair(context, element):
     for x, y in product(left, right):
         if x not in bodies or y not in bodies:  # virtual link
             continue
-        skip = frozenset((x, y)) in excluded
+        skip = frozenset((x, y)) in excluded or _filtered_bodies(model, bodies[x].id, bodies[y].id)
         covered = False
         for g, h in product(bodies[x].geoms, bodies[y].geoms):
             i, j = g.id, h.id
