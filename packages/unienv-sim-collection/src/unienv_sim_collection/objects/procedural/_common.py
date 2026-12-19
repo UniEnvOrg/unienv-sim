@@ -159,8 +159,10 @@ def convex_hull(points) -> TriangleMesh:
     xyz = np.asarray(points, dtype=float)
     if xyz.ndim != 2 or xyz.shape[1] != 3 or not np.isfinite(xyz).all():
         raise ValueError("Expected finite 3D hull points")
-    # Collapse coincident seam endpoints before triangulating planar facets.
-    xyz = np.unique(np.round(xyz, 12) + 0., axis=0)
+    # Normalize signed zero, but do not round the coordinates: a tiny
+    # displacement out of a planar wall can turn interior points into
+    # apparent extreme vertices and invalidate the planar fan.
+    xyz = np.unique(xyz + 0., axis=0)
     try:
         hull = ConvexHull(xyz)
     except QhullError as exc:

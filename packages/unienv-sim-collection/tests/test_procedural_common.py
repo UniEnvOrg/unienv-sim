@@ -83,3 +83,23 @@ def test_canonical_planar_fans(cylinder):
         edges.extend(zip(face, face[1:] + face[:1]))
     assert sorted(edges) == sorted((b, a) for a, b in edges)
     assert mesh_inertial(hull, 1.).mass > 0
+
+
+def test_cup_wall_patch_has_no_interior_fan_vertices():
+    pytest.importorskip("scipy")
+    # Cup 6, seed 713, wall patch 1. The sector ends include interior
+    # points that independently rounding Cartesian coordinates made extreme.
+    profile = [(.04608701396069283, .03114310561286992), (.0478051798824838, .04152414081715989),
+               (.04845592951004596, .046714658419304875), (.048967790248719216, .05190517602144986),
+               (.04957484505939908, .06228621122573984), (.04217037811368037, .03189615041895237),
+               (.043854654315225276, .04207228366396853), (.04449233669865335, .04715855577630034),
+               (.0449938275153877, .052243898669294735), (.045588477695166205, .0624126551874374),
+               (.04901394183254777, .06373700335147615), (.04758166137728265, .06434361930861562),
+               (.04619409123239511, .06378171366185374)]
+    points = [(r*np.cos(a), r*np.sin(a), z) for r, z in profile for a in (-np.pi/16, 0., np.pi/16)]
+    hull = convex_hull(points)
+    edges = [(a, b) for face in hull.faces for a, b in zip(face, face[1:] + face[:1])]
+    assert len(edges) == len(set(edges))
+    assert set(edges) == {(b, a) for a, b in edges}
+    for a, b, c in np.asarray(hull.vertices)[np.asarray(hull.faces)]:
+        assert np.max((points - a) @ np.cross(b - a, c - a)) < 1e-15
