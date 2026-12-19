@@ -108,8 +108,13 @@ class ObjectSpec:
     #: None imposes no floor; lossless prevents optimization for this role.
     min_visual_quality: Optional[Quality] = None
     min_collision_quality: Optional[Quality] = None
+    #: OVRTX can hide primary RGB hits while keeping depth, labels and indirect lighting.
+    #: Other renderers warn and leave the object visible.
+    render_visibility: Literal["normal", "hidden_from_camera"] = "normal"
 
     def __post_init__(self):
+        if self.render_visibility not in ("normal", "hidden_from_camera"):
+            raise ValueError("ObjectSpec.render_visibility must be 'normal' or 'hidden_from_camera'")
         validate_floor('min_visual_quality', self.min_visual_quality)
         validate_floor('min_collision_quality', self.min_collision_quality)
 

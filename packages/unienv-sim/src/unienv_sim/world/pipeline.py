@@ -19,7 +19,7 @@ from .build_report import OUTPUT_RULES, output_id
 from ._image_cache import _DenseImageCache, _UNRENDERED
 from ._image_cache import _owns_render_buffer as _owns_render_buffer
 from ._output_metadata import OutputMetadata
-from .plans import _configure_render, _lighting_decisions, _renderer_lighting, _renderer_native_report
+from .plans import _configure_render, _lighting_decisions, _renderer_lighting, _renderer_native_report, hidden_camera_assets
 from ._render_control import RuntimeRenderControl
 from ._routes import geometry_source, needs_cubemap, plan_routes
 from ._cubemap import Cubemap, face_name
@@ -82,6 +82,11 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
                     consumer=f"{name}.{variant}", override_keys=(f"{name}.{variant}", f"{name}:render", name, "*"),
                     num_envs=world.batch_size)
         self._lighting = lighting
+        if hidden := hidden_camera_assets(world.scene):
+            for name in self.renderers:
+                for variant in sorted(self.routed_variants(name) - {"ovrtx"}):
+                    warnings.warn(f"{name}.{variant}: render_visibility='hidden_from_camera' requires OVRTX; "
+                                  f"leaving {sorted(hidden)} visible", stacklevel=2)
         for name, renderer in self.renderers.items():
             instances = dict.fromkeys((renderer, *(r for (backend, _), r in self._routed_renderers.items() if backend == name)))
             for instance in instances:

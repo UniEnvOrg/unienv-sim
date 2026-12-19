@@ -79,3 +79,62 @@ def test_tiled_room_isolation(isaac_backend):
     single = render(1)[0]
     for tile in render(4):
         np.testing.assert_array_equal(tile, single)
+
+
+@pytest.mark.ovrtx
+@pytest.mark.gpu
+def test_hidden_from_camera_tiled_replay(isaac_backend):
+    """Only primary RGB hits disappear; a room-sized floor still labels every tile."""
+    from unienv_sim.conformance.scenes import host
+    from unienv_sim.recording import EpisodeRenderer
+
+    pytest.importorskip("ovrtx")
+    outputs = {"cam": dict.fromkeys(("rgb", "seg_link", "depth"))}
+
+    def render(count, visibility):
+        source = _table_episode(wide=True)
+        source.scene().objects[1].render_visibility = visibility
+        with EpisodeRenderer(source, isaac_backend + ".ovrtx", batch=[source]*count, outputs=outputs, local=True,
+                             frame_packet=lambda row, index: row.initial) as replay:
+            frame = replay.seek(None)["cam"]
+            labels = replay.world.render_pipeline.segmentation_labels("cam", "link")
+            assert labels[host(frame["seg_link"])[0, 0, 0]] == "floor/base"
+            return [host(frame[k]).copy() for k in outputs["cam"]]
+
+    visible, seg, depth = render(4, "normal")
+    hidden, labels, z = render(4, "hidden_from_camera")
+    np.testing.assert_array_equal(labels, seg)
+    np.testing.assert_array_equal(z, depth)
+    rgb1, labels1, z1 = render(1, "hidden_from_camera")
+    for i in range(4):
+        # A large patch of floor changes, while foreground and tile isolation remain intact.
+        assert np.abs(hidden[i, :40].astype(float) - visible[i, :40]).mean() > 10
+        assert np.abs(hidden[i].astype(float) - rgb1[0]).mean() < 3
+        np.testing.assert_array_equal(labels[i], labels1[0])
+        np.testing.assert_allclose(z[i], z1[0], atol=1e-4)
+
+
+@pytest.mark.ovrtx
+@pytest.mark.gpu
+def test_hidden_from_camera_fused(isaac_backend, isaac_world):
+    from unienv_sim import Asset, CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec
+    from unienv_sim.assets.ir import AssetIR, Box, Inertial, Link, VisualGeom
+    from unienv_sim.conformance.scenes import host, initialize
+
+    pytest.importorskip("ovrtx")
+    camera = CameraSpec("cam", (192, 96), Intrinsics(96, 96, 96, 48),
+                        outputs=dict.fromkeys(("rgb", "depth", "seg_link"), isaac_backend + ".ovrtx"))
+    body = Link("base", Inertial(.1, inertia=(.001, .001, .001, 0., 0., 0.)),
+                visuals=(VisualGeom("card", Box((.5, .5, .01))),))
+    asset = Asset(AssetIR("card", "base", (body,)))
+    cards = [ObjectSpec("left", asset, pose=Pose((-.5, 0., 1.)), fixed=True, render_visibility="hidden_from_camera"),
+             ObjectSpec("right", asset, pose=Pose((.5, 0., 1.)), fixed=True)]
+    world = isaac_world(SceneSpec(.01, cameras=[camera], objects=cards), physics=isaac_backend, render=isaac_backend)
+    initialize(world)
+    frame = world.render_pipeline.render(["cam"])["cam"]
+    rgb = host(frame["rgb"])[0, 48].astype(float)
+    assert np.abs(rgb[48] - rgb[96]).max() < 3  # background in RGB alone
+    assert np.abs(rgb[144] - rgb[96]).max() > 10
+    assert np.isfinite(host(frame["depth"])[0, 48, [48, 144]]).all()
+    labels = world.render_pipeline.segmentation_labels("cam", "link")
+    assert [labels[i] for i in host(frame["seg_link"])[0, 48, [48, 144]]] == ["left/base", "right/base"]

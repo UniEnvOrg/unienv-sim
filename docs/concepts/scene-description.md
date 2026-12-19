@@ -36,6 +36,13 @@ The same `SceneSpec` means the same thing on every backend. Each backend convert
 
 `asset` is a file path, a mapping of per-backend files, or an already loaded `Asset`; see [Assets](assets.md).
 
+Set `ObjectSpec(..., render_visibility="hidden_from_camera")` to hide a floor or
+other object from primary OVRTX RGB rays while retaining its depth, segmentation,
+indirect lighting and physics. This build-time option is recorded and replayed;
+`"normal"` is the default. Other renderers (including MuJoCo GL) warn and keep
+it visible. This does **not** cast shadows on the HDRI. For an experimental
+two-pass approximation see `scripts/shadow_composite/README.md` in the repository.
+
 Set `RobotSpec(..., disable_gravity=True)` or `ObjectSpec(..., disable_gravity=True)` to cancel gravity on that
 entity without changing scene gravity. An `Embodiment` also accepts `disable_gravity=True` in `robot_spec()` or
 `attach()`. The setting is fixed at build time, not sampled per environment. The default `False` leaves asset-authored

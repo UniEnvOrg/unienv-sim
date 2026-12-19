@@ -1252,3 +1252,24 @@ def test_kill_reopens_exact_published_prefix(tmp_path, mid_dump):
         np.testing.assert_equal(ep.frame(0)["action"], np.zeros(2))
     with pytest.raises(IndexError, match="not published"):
         Episode(dataset, 1)
+
+
+def test_recorded_camera_visibility(tmp_path):
+    pytest.importorskip("h5py")
+    spec = scene()
+    floor = Asset(AssetIR("floor", "base", (Link("base", visuals=(VisualGeom("pad", Box((5., 5., .1))),)),)))
+    spec.objects = [ObjectSpec("floor", floor, fixed=True)]
+    assert "render_visibility" not in json.dumps(spec.to_dict())  # legacy scene fingerprints
+    with pytest.raises(ValueError, match="render_visibility"):
+        replace(spec.objects[0], render_visibility="invisible")
+    spec.objects = [replace(spec.objects[0], render_visibility="hidden_from_camera")]
+    with pytest.warns(UserWarning, match="hidden_from_camera.*leaving.*floor.*visible"):
+        env, recorder = task_env(spec, record=tmp_path)
+        with env:
+            env.reset()
+            env.step(np.zeros((1, 2)))
+    with Episode(recorder.episodes[0]) as episode:
+        assert episode.scene().objects[0].render_visibility == "hidden_from_camera"
+        with pytest.warns(UserWarning, match="hidden_from_camera.*leaving.*floor.*visible"):
+            with EpisodeRenderer(episode, "reference-camera") as replay:
+                assert replay.world.scene.objects[0].render_visibility == "hidden_from_camera"

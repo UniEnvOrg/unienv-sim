@@ -133,6 +133,8 @@ def _encode(value, annotation, Asset):
                 del data["uv_offset"]
         if isinstance(value, DeformableMaterial) and value.contact_thickness is None:
             del data["contact_thickness"]
+        if isinstance(value, ObjectSpec) and value.render_visibility == "normal":
+            del data["render_visibility"]
         if isinstance(value, (RobotSpec, ObjectSpec)):
             for key in ('visual_quality', 'collision_quality', 'min_visual_quality', 'min_collision_quality'):
                 if data[key] is None:

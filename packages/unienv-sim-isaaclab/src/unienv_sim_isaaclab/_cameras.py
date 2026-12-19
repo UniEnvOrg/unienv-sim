@@ -13,6 +13,7 @@ from unienv_sim.scene.lighting_math import saturation_luminance
 from unienv_sim.state.kinematics import rotate, compose_pose
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import candela, diffuse_gain, direction, radiance_gain
+from unienv_sim.world.plans import hidden_camera_assets
 from unienv_sim.world.segmentation import GEOMETRIC_LEVELS
 
 from ._binding import xyzw
@@ -267,6 +268,7 @@ def _packed(image):
 
 class CameraPass:
     def __init__(self, owner, scene, sample, prefix, variant):
+        self.hidden_from_camera = hidden_camera_assets(scene) if variant == "ovrtx" else frozenset()
         self.variant = variant
         self.is_rtx = variant in {"rtx", "ovrtx"}
         self.ovrtx_async = bool(owner.render_plan.requested_options.get("ovrtx", {}).get("ovrtx", {}).get("async_rendering", False))
@@ -331,6 +333,11 @@ class CameraPass:
     def label_visual(self, asset, prim, link, visual):
         from isaaclab.sim.utils.semantics import add_labels
 
+        if asset in self.hidden_from_camera:
+            # Must exist before detached-stage export, on the referenced visual Gprim.
+            # USD visibility would also remove the object from depth and segmentation.
+            UsdGeom.PrimvarsAPI(prim).CreatePrimvar(
+                "hideForCamera", Sdf.ValueTypeNames.Bool, UsdGeom.Tokens.constant).Set(True)
         for level in sorted(self.levels):
             ident = self.world.segmentation.geom_id(level, asset, link, visual)
             if ident:

@@ -69,6 +69,16 @@ class RenderPlan:
     camera_faces: Mapping[str, tuple[int, ...]] = field(default_factory=dict)
 
 
+def hidden_camera_assets(scene) -> frozenset[str]:
+    """Visual asset keys, also available to hosted renderers from the scene alone."""
+    from ..state.layout import slot_asset_key
+
+    hidden = {obj.name for obj in scene.objects if obj.render_visibility == "hidden_from_camera"}
+    hidden.update(slot_asset_key(slot.name, obj.name) for slot in scene.slots for obj in slot.choices
+                  if obj.render_visibility == "hidden_from_camera")
+    return frozenset(hidden)
+
+
 class RenderInputs:
     """Composer-facing render inputs for both stand-alone and fused adapters."""
 

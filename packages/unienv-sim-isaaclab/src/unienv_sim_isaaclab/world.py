@@ -491,6 +491,7 @@ class IsaacWorld(SimWorld, Renderer):
             if (self.uses_newton and fixed and not handle.native and not articulated and base is None and len(destinations) == 1
                     and set(self._cameras.passes) == {"ovrtx"} and not self._cameras.passes["ovrtx"].levels
                     and isinstance(spec, ObjectSpec)
+                    and spec.render_visibility == "normal"  # hidden objects need per-visual authoring
                     and spec.name == name):  # slot/runtime representations are not changed on this route
                 from unienv_sim.assets._native_visual import attach_native_visual, native_visual
 
