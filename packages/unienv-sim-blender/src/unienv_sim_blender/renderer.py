@@ -31,7 +31,7 @@ from unienv_sim.world import Renderer
 from unienv_sim.world.native_elements import apply_native, bind_native
 from unienv_sim.world.lighting import light_kind
 from unienv_sim.world.renderer import RenderOutputs, RenderRequests
-from unienv_sim.world.segmentation import BACKDROP
+from unienv_sim.world.segmentation import BACKDROP, NativeUsdLabels
 from unienv_sim.world import Role
 
 from . import _native_options
@@ -118,6 +118,7 @@ class BlenderRenderer(Renderer):
         self._assets, self._deformables, self._particles = {}, {}, {}
         self._particle_fallbacks = []
         self._ids_by_object, self._luts = {}, {}
+        self._usd_labels = None
         self._rgb_compositors = defaultdict(list)
         # Core supplies routing inputs after construction; keep direct instances valid.
         self.configure(replace(self.render_plan, routes=None))
@@ -297,6 +298,7 @@ class BlenderRenderer(Renderer):
                 self._deformables[spec.name] = _Deformable(obj, rest, radius)
 
     def _build_assets(self, visual_assets):
+        self._usd_labels = NativeUsdLabels(self.segmentation)
         fingerprints = {}
         for key, h in visual_assets.items():
             if key == BACKDROP:
@@ -685,6 +687,8 @@ class BlenderRenderer(Renderer):
         result = dict(self._paths.get(renderer, {'render_api': renderer}),
                       render_bpy=self._bpy.app.version_string,
                       render_bpy_build=self._bpy.app.build_hash.decode(errors='replace'))
+        if output == 'seg_visual' and self._usd_labels and self._usd_labels.merges:
+            result['merged_visual_ids'] = dict(self._usd_labels.merges)
         if output == 'depth':
             result.update(geometry='visual', units='m', invalid='inf')
         if output == 'normals':

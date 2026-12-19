@@ -86,3 +86,21 @@ def test_reject_removed_and_unsupported_outputs(output, error):
                                               outputs={output: None})])
     with pytest.raises(ValueError, match=error):
         make_world(scene, physics="reference").freeze_scene()
+
+
+def test_native_usd_visual_groups_are_link_local_and_ordered_by_name():
+    from unienv_sim.world.segmentation import NativeUsdLabels
+
+    asset = _asset()
+    base, tip = asset.ir.links
+    source = base.visuals[0]
+    names = ('part__zinc', 'part__amber', 'part_other', 'parts__glass')
+    base = replace(base, visuals=tuple(replace(source, name=n) for n in names))
+    asset = Asset(replace(asset.ir, links=(base, tip)))
+    scene = SceneSpec(.02, objects=[ObjectSpec('cup', asset)])
+    groups = NativeUsdLabels(SegmentationTable(scene, _assets(_sources(scene), 'reference', 'render')))
+    assert groups.resolve('cup', 'body', 'part', names) == 'part__amber'
+    assert groups.merges == {2: (2, 1)}
+    assert groups.resolve('cup', 'body', 'part', ('part_other', 'parts__glass')) is None
+    assert groups.resolve('cup', 'body', 'part__amber', names) == 'part__amber'
+    assert groups.merges == {2: (2, 1)}

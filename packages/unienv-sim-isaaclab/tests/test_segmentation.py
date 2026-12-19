@@ -34,7 +34,7 @@ def test_simready_visual_labels(variant, isaac_backend, isaac_world):
     route = f'{isaac_backend}.{variant}'
     camera = CameraSpec('camera', (960, 320), Intrinsics(1600, 1600, 480, 160),
                         pose=Pose((0., 0., 10.), (0., 1., 0., 0.)),
-                        outputs={'seg_link': route, 'depth': route})
+                        outputs={'seg_visual': route, 'seg_link': route, 'depth': route})
     world = isaac_world(SceneSpec(.01, cameras=[camera]), physics=isaac_backend, render=isaac_backend)
     pins = [
         ('desk', 'desk_a01@0.2.1', 'desk_01_obj_00', True,
@@ -58,6 +58,12 @@ def test_simready_visual_labels(variant, isaac_backend, isaac_world):
         assert expected == i + 1
         assert (seg[:, i*320:(i+1)*320] == expected).any()
     np.testing.assert_array_equal(seg > 0, np.isfinite(host(frames['camera']['depth'])[0]))
+    pipe = world.render_pipeline
+    labels = pipe.segmentation_labels('camera', 'visual')
+    desk = tuple(sorted((i for i, name in labels.items() if name.startswith('desk/')), key=labels.get))
+    assert len(desk) == 3
+    assert pipe.output_metadata('camera', 'seg_visual')['merged_visual_ids'][desk[0]] == desk
+    np.testing.assert_array_equal(host(frames['camera']['seg_visual'])[0] == desk[0], seg == 1)
 
 
 def test_pinhole_clip_mask(variant, isaac_backend, isaac_world):

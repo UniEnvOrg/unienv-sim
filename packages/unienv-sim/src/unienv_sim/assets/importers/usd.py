@@ -205,6 +205,11 @@ def _loc(prim):
     return Location(str(prim.GetPath()) if prim else "/", line, file)
 
 
+def subset_visual_name(mesh, subset):
+    """Canonical name of a material-bound face subset of a USD mesh."""
+    return f"{mesh}__{subset}"
+
+
 def _name(prim):
     return prim.GetDisplayName() or prim.GetName()
 
@@ -1043,7 +1048,7 @@ class _Reader:
                 material, texcoords = self.extended_texture_material(shader, material, extended, texcoords)
             elif uv_scale != 1.:
                 texcoords = np.multiply(texcoords, uv_scale, dtype=np.float64)
-            label = _name(prim) if slot == -1 else f"{_name(prim)}__{source.GetName()}"
+            label = _name(prim) if slot == -1 else subset_visual_name(_name(prim), source.GetName())
             mesh = _MeshArrays(shape.vertices[used[first_order]], remap[inverse].reshape(faces.shape),
                                normals, texcoords).to_mesh()
             parts.append((label, mesh, material, source))

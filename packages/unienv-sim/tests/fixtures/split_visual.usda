@@ -1,0 +1,43 @@
+#usda 1.0
+(
+    defaultPrim = "panel"
+    upAxis = "Z"
+    metersPerUnit = 1
+)
+def Xform "panel" (prepend apiSchemas = ["PhysicsRigidBodyAPI"]) {
+    def Mesh "surface" (prepend apiSchemas = ["MaterialBindingAPI"]) {
+        point3f[] points = [(-0.4,-0.4,0), (0.4,-0.4,0), (0.4,0.4,0), (-0.4,0.4,0)]
+        int[] faceVertexCounts = [3, 3]
+        int[] faceVertexIndices = [0,1,2, 0,2,3]
+        uniform token subdivisionScheme = "none"
+        uniform token subsetFamily:materialBind:familyType = "partition"
+        def GeomSubset "zinc" (prepend apiSchemas = ["MaterialBindingAPI"]) {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [0]
+            rel material:binding = </panel/gray>
+        }
+        def GeomSubset "amber" (prepend apiSchemas = ["MaterialBindingAPI"]) {
+            uniform token elementType = "face"
+            uniform token familyName = "materialBind"
+            int[] indices = [1]
+            rel material:binding = </panel/orange>
+        }
+    }
+    def Material "gray" {
+        token outputs:surface.connect = </panel/gray/shader.outputs:surface>
+        def Shader "shader" {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (0.5, 0.5, 0.5)
+            token outputs:surface
+        }
+    }
+    def Material "orange" {
+        token outputs:surface.connect = </panel/orange/shader.outputs:surface>
+        def Shader "shader" {
+            uniform token info:id = "UsdPreviewSurface"
+            color3f inputs:diffuseColor = (1, 0.5, 0)
+            token outputs:surface
+        }
+    }
+}

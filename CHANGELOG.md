@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **Native USD segmentation:** Isaac Lab and Blender now match a mesh to the canonical visuals split from its material subsets. The native mesh uses the lexicographically first visual name, so the entity and link remain exact. `output_metadata(camera, "seg_visual")["merged_visual_ids"]`, when present, maps each representative ID to all visual IDs it covers (including itself). Use canonical export for separate per-material labels.
 - **MuJoCo GL segmentation:** ID and depth passes now use a single sample; RGB keeps its configured antialiasing. At intersecting surfaces, resolving four samples blended IDs on 80 of 76,800 pixels in a two-box test, silently labeling invisible objects. In large rooms it could also exceed the segmentation palette.
 
 - **Dex3 target limits:** Both hands and the FR3 and R1-D pairings move to `0.4.0`; the Marvin pairing moves to `0.6.0`. All seven finger position commands per hand now clamp at the corresponding signed joint limits, in radians. In-range commands, drive gains and force limits are unchanged. Recompute workstation parks for the new hand pins.

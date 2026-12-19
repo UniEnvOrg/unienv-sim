@@ -43,7 +43,8 @@ def mesh_parts(self, key, ir, path, target, handle, authored, visual_names, fing
             continue
         link, visual = usd_labels(obj, ir) if usd else (obj.get('unienv_link'), obj.get('unienv_visual'))
         if link is None and visual is None and authored:
-            link, visual = authored_labels(obj, visual_names, handle.body_map, checked)
+            link, visual = authored_labels(obj, visual_names, handle.body_map, checked,
+                                           key=key, usd_labels=self._usd_labels if usd else None)
         result.append((obj, obj.matrix_world.copy(), link, visual))
     if (fingerprint is not None and result
             and all(link in visual_names and visual in visual_names[link] for _, _, link, visual in result)):
@@ -118,7 +119,7 @@ def usd_labels(obj, ir):
     return None, None
 
 
-def authored_labels(obj, visuals, aliases, checked):
+def authored_labels(obj, visuals, aliases, checked, *, key, usd_labels):
     def names(node):
         # Blender resolves data-block name collisions across assets with a .NNN suffix.
         return (node.name, re.sub(r'\.\d{3,}$', '', node.name))
@@ -136,7 +137,14 @@ def authored_labels(obj, visuals, aliases, checked):
     if link is None:
         return None, None
     matches = visuals[link]
-    visual = next((name for name in names(obj) if name in matches), None)
+    visual = None
+    for name in names(obj):
+        if usd_labels is not None:
+            visual = usd_labels.resolve(key, link, name, matches)
+        elif name in matches:
+            visual = name
+        if visual is not None:
+            break
     if visual is None and len(matches) == 1:
         visual = next(iter(matches))
     return link, visual

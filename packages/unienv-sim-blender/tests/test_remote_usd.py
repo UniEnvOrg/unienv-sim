@@ -270,3 +270,26 @@ def test_host_node_variant_builds_against_bpy_scene(tmp_path, blender_host):
             assert b > a + delta
         else:
             assert b == pytest.approx(a, abs=2.)
+
+
+def test_material_subsets_share_native_mesh_id(blender_host):
+    pytest.importorskip('pxr.Usd')
+    from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec
+
+    path = Path(__file__).resolve().parents[2] / 'unienv-sim/tests/fixtures/split_visual.usda'
+    source = Asset.load({'*': path, 'blender:render': path})
+    cam = CameraSpec('c', (40, 40), Intrinsics(35., 35., 20., 20.),
+                     pose=Pose((0., 0., 1.), (0., 1., 0., 0.)), outputs={'seg_visual': 'blender.cycles'})
+    scene = SceneSpec(.02, objects=[ObjectSpec('prop', source, fixed=True)], cameras=[cam])
+    world = make_world(scene, physics='reference', render='blender', render_host=blender_host,
+                       render_options={'blender': {'device': {'cycles': 'cpu'}}})
+    try:
+        initialize(world)
+        pipe = world.render_pipeline
+        pixels = pipe.render(['c'])['c']['seg_visual'][0]
+        labels = pipe.segmentation_labels('c', 'visual')
+        amber, zinc = (next(k for k, v in labels.items() if v.endswith('__' + name)) for name in ('amber', 'zinc'))
+        assert pixels[10, 10] == pixels[29, 29] == amber
+        assert pipe.output_metadata('c', 'seg_visual')['merged_visual_ids'] == {amber: (amber, zinc)}
+    finally:
+        world.close()

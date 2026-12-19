@@ -1221,6 +1221,8 @@ class IsaacWorld(SimWorld, Renderer):
             data["latency_frames"] = int(self._cameras.ovrtx_async)
             if proofs := getattr(self, "_native_visual_proofs", None):
                 data["render_asset_realizations"] = dict(proofs)
+        if output == "seg_visual" and self._cameras and self._cameras.usd_labels.merges:
+            data["merged_visual_ids"] = dict(self._cameras.usd_labels.merges)
         if output == "normals":
             data.update(frame="camera", invalid="nan")
         return data

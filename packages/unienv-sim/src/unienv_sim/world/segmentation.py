@@ -121,6 +121,30 @@ class SegmentationTable:
         raise ValueError(f"Not a geometric segmentation level: {level!r}")
 
 
+class NativeUsdLabels:
+    """Resolve one native mesh to one visual ID, without mutating the shared table.
+
+    Native renderers label the mesh, not its material subsets. Keep the exact
+    mesh name too: the importer uses it for faces outside all subsets.
+    """
+
+    def __init__(self, table):
+        self.table = table
+        self.merges = {}
+
+    def resolve(self, asset, link, mesh, visual_names):
+        from ..assets.importers.usd import subset_visual_name
+
+        prefix = subset_visual_name(mesh, "")
+        names = sorted(name for name in visual_names if name == mesh or name.startswith(prefix))
+        if not names:
+            return None
+        if len(names) > 1 and self.table is not None:
+            ids = tuple(self.table.geom_id("visual", asset, link, name) for name in names)
+            self.merges[ids[0]] = ids
+        return names[0]
+
+
 def gather_ids(table, image):
     """One lookup on the producing renderer's device; both arrays are int32."""
     if isinstance(image, np.ndarray):

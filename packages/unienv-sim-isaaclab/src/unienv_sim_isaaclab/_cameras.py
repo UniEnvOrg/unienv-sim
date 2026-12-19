@@ -1,12 +1,13 @@
 """Isaac Lab tiled cameras with calibrated projection and portable labels."""
 import ast
 import math
+import warnings
 from dataclasses import replace
 
 import numpy as np
 
 import torch
-from pxr import Gf, Sdf, UsdGeom, UsdLux
+from pxr import Gf, Sdf, UsdGeom, UsdLux, UsdShade
 
 from unienv_sim import DiskLight, DistantLight, PointLight, RectLight, SpotLight
 from unienv_sim.scene.lighting_math import saturation_luminance
@@ -14,7 +15,7 @@ from unienv_sim.state.kinematics import rotate, compose_pose
 from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import candela, diffuse_gain, direction, radiance_gain
 from unienv_sim.world.plans import hidden_camera_assets
-from unienv_sim.world.segmentation import GEOMETRIC_LEVELS
+from unienv_sim.world.segmentation import GEOMETRIC_LEVELS, NativeUsdLabels
 
 from ._binding import xyzw
 from ._lens import ftheta_coefficients
@@ -653,6 +654,9 @@ class Cameras:
     def __init__(self, world, scene, sample, prefix):
         variants = sorted({variant for outputs in world.render_plan.routes.values() for _, variant in outputs})
         self.passes = {v: CameraPass(world, scene, sample, prefix, v) for v in variants}
+        need_visual = any("visual" in draw.levels for draw in self.passes.values())
+        self.usd_labels = NativeUsdLabels(world.segmentation if need_visual else None)
+        self._unmapped = set()
         self.configs = [entry for draw in self.passes.values() for entry in draw.configs]
         self.splats = any(draw.splats for draw in self.passes.values())
         self.ovrtx_async = "ovrtx" in self.passes and self.passes["ovrtx"].ovrtx_async
@@ -661,9 +665,22 @@ class Cameras:
     def cameras(self):
         return {name: camera for draw in self.passes.values() for name, camera in draw.cameras.items()}
 
-    def label_visual(self, *args):
+    def label_visual(self, asset, prim, link, visual):
+        table = self.usd_labels.table
+        # OVRTX ignores labels on GeomSubsets. Leave canonical exports alone:
+        # they have separate, already named prims for each material.
+        if table is not None:
+            resolved = visual if table.geom_id("visual", asset, link, visual) else None
+            if prim.IsA(UsdGeom.Mesh) and (not resolved or UsdShade.MaterialBindingAPI(prim).GetMaterialBindSubsets()):
+                names = (name for a, l, name in table.visuals if a == asset and l == link)
+                resolved = self.usd_labels.resolve(asset, link, visual, names)
+            if resolved is None and asset not in self._unmapped:
+                self._unmapped.add(asset)
+                warnings.warn(f"No canonical visual for USD prim {asset}/{link}/{visual}; "
+                              "unmapped visuals will be background in seg_visual", stacklevel=2)
+            visual = resolved or visual
         for draw in self.passes.values():
-            draw.label_visual(*args)
+            draw.label_visual(asset, prim, link, visual)
 
     def instantiate(self):
         for draw in self.passes.values():
