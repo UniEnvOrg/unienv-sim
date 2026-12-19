@@ -819,6 +819,34 @@ def test_replay_fingerprint_pose_sign(quat, opposite):
         replace(a, controllers={'ctrl': {'quat': opposite}}))
 
 
+def test_visual_layer_materials_are_per_entity_and_content_addressed(tmp_path):
+    from unienv_sim import MeshBackdrop
+    from unienv_sim.assets import PBRMaterial
+    from unienv_sim.recording import VisualLayer
+
+    box = Box((1., 1., .04))
+    link = Link('base', visuals=(VisualGeom('top', box), VisualGeom('leg', box)))
+    asset = Asset(AssetIR('table', 'base', (link,)))
+    texture = tmp_path / 'finish.png'
+    texture.write_bytes(b'first')
+    top = PBRMaterial('top', base_color_texture=str(texture))
+    frame = PBRMaterial('frame')
+    layer = VisualLayer(MeshBackdrop(asset), Lighting(), {}, {}, {'left': {'top': top, '*': frame}})
+    assets = dict.fromkeys(['left', 'right'], asset)
+    result = layer._render_assets(assets)
+    assert assets['left'] is result['right'] is asset
+    assert result['left'].ir.links[0].visuals == (
+        replace(link.visuals[0], material=top), replace(link.visuals[1], material=frame))
+    assert all(v.material is None for v in asset.ir.links[0].visuals)
+    digest = layer._materials_digest()
+    assert replace(layer, visual_materials={'left': {'*': frame, 'top': top}})._materials_digest() == digest
+    texture.write_bytes(b'second')
+    assert layer._materials_digest() != digest
+    for entity, selector in [('unknown', 'top'), ('left', 'typo')]:
+        with pytest.raises(ValueError, match='visual'):
+            replace(layer, visual_materials={entity: {selector: top}})._render_assets(assets)
+
+
 def test_portable_fingerprint_canonicalizes_only_files(tmp_path):
     from unienv_sim.assets._resources import fingerprint, portable_fingerprint
     from unienv_sim.assets.ir import SourceLocation, file_hash

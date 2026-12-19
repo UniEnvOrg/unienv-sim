@@ -166,6 +166,37 @@ TableRecipe(t.size, t.top, t.leg, archetype="workbench")})` where `t` is the
 station's `surface`. The name, dimensions and top thickness must match the
 baked support. The station, mount and region coordinates stay unchanged.
 
+Use `build_room(world, layout, table_finish="sampled")` to keep the original
+five boxes but swap in published CC0 table finishes. Explicit `table_recipes`
+win. Kitchen tables favour laminate, stone and butcher-block stock (walnut
+without separate staves); offices favour laminate, oak and walnut; other
+rooms favour wood. Frames use powder coat or brushed steel. Each choice is
+seeded by the baked layout digest, table name and `table_finish_v1`, not the
+placement RNG. The chosen finish sets sliding friction unless `tuned_contact`
+is disabled. Park keys stay unchanged. The default `None` keeps the original
+materials and contacts.
+
+For a recorded undressed room with default box tables, apply the same look
+without changing the recorded physics or rerunning placement:
+
+```python
+from dataclasses import replace
+from unienv_sim.recording import EpisodeRenderer
+from unienv_sim_collection.scenes import room_visual_layer, table_visual_materials
+
+scene = episode.scene()
+layer = room_visual_layer(layout, scene)
+layer = replace(layer, visual_materials=table_visual_materials(layout, scene))
+with EpisodeRenderer(episode, 'mujoco.gl', visual_layer=layer) as renderer:
+    frame = renderer.seek(0)
+```
+
+`VisualLayer.visual_materials` maps entity names to `{visual_name: PBRMaterial}`.
+An exact visual name beats `"*"`. The helper skips nondefault finishes and
+furniture. The renderer checks the original recording before applying any
+replacements; output `visual_layer` metadata includes `visual_materials_digest`
+when replacements are present.
+
 Use the optional `assets` extra for `material/` finishes. `top_material`,
 `frame_material`, `edge_material` and `layer_material` accept package refs
 or `PBRMaterial` (a one-metre repeat for direct maps). To skip package

@@ -277,6 +277,9 @@ def test_sampled_table(layout):
         return scene, next(o.asset.ir for o in scene.objects if o.name == t.name)
 
     plain, old = build()
+    # Replay identity of the untinted fallback at d7d4fec1e.
+    obj = next(o for o in plain.objects if o.name == t.name)
+    assert recorded_replay_fingerprint(obj.asset) == '2bcd2de57673094be56b9c0dfa170c24fdb43b529f1504e9c9b6644eaaeca7d6'
     expected = _table_spec(t.name, legacy, t.pose).asset.ir
     assert old.to_dict() == expected.to_dict() == build(table_finish=None)[1].to_dict()
     assert build(table_finish='sampled', table_recipes={t.name: legacy})[1].to_dict() == old.to_dict()
@@ -287,6 +290,7 @@ def test_sampled_table(layout):
     except PackageNotFound as exc:
         pytest.skip(str(exc))
     finish, materials = _sampled_finish(decoded, t.name)
+    assert finish == 'walnut'
     assert table_visual_materials(data, plain) == {t.name: materials}
     assert not table_visual_materials(data, scene)
     assert build(table_finish='sampled')[1].to_dict() == asset.to_dict()
@@ -304,6 +308,7 @@ def test_sampled_table(layout):
 
 
 def _compare_table_render(path, renderer):
+    from unienv_sim import Asset
     from unienv_sim.conformance.scenes import host
     from unienv_sim_collection.scenes import table_visual_materials
 
@@ -317,10 +322,15 @@ def _compare_table_render(path, renderer):
         name, = materials
         outputs = dict.fromkeys(['rgb', 'depth', 'seg_entity', 'seg_link', 'seg_visual', 'seg_class'])
         options = dict(outputs={'cam': outputs}, local=True)
-        metadata = deepcopy(episode.metadata)
-        metadata['assets']['physics'][name]['replay_hash'] = '0' * 64
+        # A material overlay must not hide a real change to the table's friction.
+        obj = next(o for o in recorded.objects if o.name == name)
+        link, = obj.asset.ir.links
+        top, *legs = link.collisions
+        changed = replace(top, contact=replace(top.contact, friction=1.7))
+        ir = replace(obj.asset.ir, links=(replace(link, collisions=(changed, *legs)),))
+        stale = replace(recorded, objects=[replace(o, asset=Asset(ir)) if o is obj else o for o in recorded.objects])
         with pytest.raises(ValueError, match=f"canonical asset '{name}'"):
-            EpisodeRenderer(SimpleNamespace(metadata=metadata, scene=episode.scene), renderer,
+            EpisodeRenderer(SimpleNamespace(metadata=episode.metadata, scene=lambda: stale), renderer,
                             visual_layer=styled, **options)
         frames = []
         for variant in (layer, styled):
