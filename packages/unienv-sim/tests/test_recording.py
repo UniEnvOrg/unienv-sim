@@ -776,6 +776,25 @@ def test_native_only_episode_replays_without_portable_recording(tmp_path):
         target.close()
 
 
+def test_replay_fingerprint_quantizes_only_v2():
+    from unienv_sim.assets._resources import fingerprint, portable_fingerprint
+    from unienv_sim.recording._asset_fingerprint import matches_recorded_asset, replay_fingerprint
+
+    def model(delta):
+        visual = VisualGeom('box', Box((1. + delta, 1., 1.)), origin=Pose((-delta, 0., 0.)))
+        return AssetIR('asset', 'base', (Link('base', visuals=(visual,)),))
+
+    original, noise, changed = model(0.), model(1e-15), model(1e-8)
+    legacy = dict(content_hash=fingerprint(original), portable_hash=portable_fingerprint(original))
+    assert matches_recorded_asset(original, legacy)
+    assert not matches_recorded_asset(noise, legacy)
+    record = dict(legacy, replay_hash_version=2, replay_hash=replay_fingerprint(original))
+    assert matches_recorded_asset(noise, record)
+    assert not matches_recorded_asset(changed, record)
+    assert not matches_recorded_asset(original, dict(record, replay_hash='0' * 64))
+    assert not matches_recorded_asset(original, dict(record, replay_hash_version=99))
+
+
 def test_portable_fingerprint_canonicalizes_only_files(tmp_path):
     from unienv_sim.assets._resources import fingerprint, portable_fingerprint
     from unienv_sim.assets.ir import SourceLocation, file_hash
@@ -882,8 +901,11 @@ def test_portable_l0_recording_replays_from_a_copied_cache(tmp_path, monkeypatch
         assert record['content_hash'] != fingerprint(current)
         assert record['portable_hash'] == portable_fingerprint(current)
         assert recorded_cache_roots(assets) == [str(old)]
-        for legacy in (False, True):
-            if legacy:
+        assert record['replay_hash_version'] == 2
+        for basis in ('replay_hash', 'portable_hash', 'rebased content_hash'):
+            if basis == 'portable_hash':
+                del record['replay_hash_version'], record['replay_hash']
+            if basis == 'rebased content_hash':
                 del record['portable_hash']
             with EpisodeRenderer(episode, 'reference-camera') as renderer:
                 assert renderer.seek(0)['front']['rgb'].shape == (1, 24, 32, 3)
@@ -898,12 +920,15 @@ def test_portable_l0_recording_replays_from_a_copied_cache(tmp_path, monkeypatch
     mesh.write_bytes(mesh.read_bytes().replace(b'v .1', b'v .2'))
     with Episode(recorder.episodes[0]) as episode:
         record = episode.metadata['assets']['physics']['box']
-        for basis in ('portable_hash', 'rebased content_hash'):
+        for basis in ('replay_hash', 'portable_hash', 'rebased content_hash'):
+            if basis == 'portable_hash':
+                del record['replay_hash_version'], record['replay_hash']
             if basis == 'rebased content_hash':
                 del record['portable_hash']
             with pytest.raises(ValueError, match='no longer matches its recorded content hash') as problem:
                 EpisodeRenderer(episode, 'reference-camera')
-            assert record['content_hash'] in str(problem.value) and basis in str(problem.value)
+            key = 'content_hash' if basis.startswith('rebased') else basis
+            assert record[key] in str(problem.value) and basis in str(problem.value)
 
 
 def test_real_mjcf_episode_renders_after_importer_version_change(tmp_path, monkeypatch, caplog):

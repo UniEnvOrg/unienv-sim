@@ -54,7 +54,9 @@ def _asset_record(handle, *, canonical=True, physics=False):
               "source_sha256": file_hash(source_path) if source_path is not None and source_path.is_file() else None
               } if canonical else {}
     if canonical and physics:
-        hashes["hash_basis"] = "canonical"
+        from ..recording._asset_fingerprint import REPLAY_HASH_VERSION, replay_fingerprint
+
+        hashes.update(hash_basis="canonical", replay_hash_version=REPLAY_HASH_VERSION, replay_hash=replay_fingerprint(ir))
     return {**hashes, "source": plain(ir.provenance.__dict__) if ir.provenance is not None else None,
             "source_key": getattr(handle, "source_key", None), "source_path": source_path,
             "verbatim": getattr(handle, "used_native", None), "artifacts": artifacts,

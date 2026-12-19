@@ -6,10 +6,27 @@ from pathlib import Path
 import re
 from urllib.parse import quote
 
-from ..assets._resources import _ir_document, fingerprint, portable_fingerprint, replace_ir
+from ..assets._resources import _document_bytes, _ir_document, fingerprint, portable_fingerprint, replace_ir
 from ..assets.cache_store import cache_home
 from ..assets.convert import AssetError
 from ..errors import SelectionError
+
+
+REPLAY_HASH_VERSION = 2
+
+
+def replay_fingerprint(ir):
+    """Portable v2 identity: round canonical float64 values to 1e-9, ties to even.
+
+    Only differing values can straddle a rounding boundary. For ~1e-16
+    noise on each side, assuming uniform position within a bin, the risk
+    is ~2e-7 per differing value. Resource bytes remain exact.
+    """
+    def quantize(value):
+        return round(float(value), 9) or 0.0  # normalize negative zero
+
+    data = json.loads(_ir_document(ir, portable=True), parse_float=quantize)
+    return fingerprint(ir, _document=b"replay-v2\0" + _document_bytes(data))
 
 
 def recorded_cache_roots(assets):
@@ -73,6 +90,13 @@ def matches_recorded_asset(ir, record, *, roots=(), comparisons=None):
             comparisons.append(f"{label}: recorded={record[key]}, actual={actual}")
         return actual == record[key]
 
+    if "replay_hash_version" in record or "replay_hash" in record:
+        if record.get("replay_hash_version") != REPLAY_HASH_VERSION or "replay_hash" not in record:
+            if comparisons is not None:
+                comparisons.append("unsupported or incomplete replay hash version")
+            return False
+        return matches("replay_hash", replay_fingerprint(ir))
+
     document = _ir_document(ir)
     if matches("content_hash", fingerprint(ir, _document=document)):
         return True
@@ -86,7 +110,7 @@ def matches_recorded_physics(handle, record, backend, *, roots=(), comparisons=N
     """Verify portable identity, or exactly reconstruct a legacy selected IR."""
     if matches_recorded_asset(handle.canonical_ir, record, roots=roots, comparisons=comparisons):
         return True
-    if "hash_basis" in record:
+    if "hash_basis" in record or "replay_hash_version" in record:
         return False
     # Older recordings hashed the recording backend's physics representation.
     # A collision variant can even change resource numbering in a composition.
