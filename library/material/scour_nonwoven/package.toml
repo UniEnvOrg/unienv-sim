@@ -1,0 +1,30 @@
+id = "material/scour_nonwoven"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "color.jpg"
+
+[files]
+"color.jpg" = "repo:color.jpg"
+"normal.jpg" = "repo:normal.jpg"
+"orm.jpg" = "repo:orm.jpg"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+author = "UniEnv"
+generator = "scripts/generate_sponge_finishes.py"
+text = "Original procedural nonwoven fibre texture by UniEnv (CC0-1.0). Contact class is a proxy."
+parameters = {seed = 714, fibers = 37000}
+
+[metadata]
+name = "Scour Nonwoven"
+physical_class = "fabric"
+tile_size_m = 0.16
+
+[metadata.maps]
+base_color = "color.jpg"
+normal = "normal.jpg"
+orm = "orm.jpg"

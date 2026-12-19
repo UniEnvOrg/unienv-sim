@@ -1,0 +1,32 @@
+id = "material/sponge_cellulose"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "color.jpg"
+
+[files]
+"color.jpg" = "repo:color.jpg"
+"normal.jpg" = "repo:normal.jpg"
+"orm.jpg" = "repo:orm.jpg"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+author = "UniEnv"
+generator = "scripts/generate_sponge_finishes.py"
+source = "https://ambientcg.com/a/Sponge003"
+text = "Sponge003 by ambientCG (CC0 1.0). UniEnv CC0 derivative: neutral sRGB pore albedo 152 + 0.40 × AO, OpenGL normal, packed ORM with zero metallic, roughness × 1.045, estimated metric scale. Contact class is a proxy."
+modified = ["color.jpg", "normal.jpg", "orm.jpg"]
+parameters = {scan = "Sponge003", maps_sha256 = "9d438e64de49ba208c1e87dacffd0ba9c072b7d2e46e7e847f408046998777c8"}
+
+[metadata]
+name = "Sponge Cellulose"
+physical_class = "rubber"
+tile_size_m = 0.16
+
+[metadata.maps]
+base_color = "color.jpg"
+normal = "normal.jpg"
+orm = "orm.jpg"
