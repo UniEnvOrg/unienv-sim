@@ -75,3 +75,50 @@ ratio is 3. For the calibrated response use `options={"cone": "elliptic",
 "timestep": .00025}` with `make_world`. The pyramidal cone changes effective
 stiffness as a function of friction, and a different contact count changes
 the total force.
+
+## Cups, mugs and bowls
+
+Use `"cup"` for both cups and mugs. The sampler adds a handle 60% of the time;
+pass `handle=None` for a tumbler or a `HandleRecipe` for a mug. Dimensions are
+in metres. For example, this makes a speckled, two-tone stoneware mug:
+
+```python
+from unienv_sim_collection.objects.procedural import HandleRecipe, generate, procedural_info
+
+name, mug = generate("cup", 1, seed=34, material="stoneware", color="sage",
+                     diameter=.084, height=.094, handle=HandleRecipe("D"), two_tone=True)[0]
+info = procedural_info(mug)
+print(info.noun, info.interior_volume_ml, info.floor_height, info.rim_inner_radius)
+```
+
+- Cups have a 45–100 mm outer rim diameter, a 50–130 mm height and a base
+  diameter 65–100% of the rim. Profiles: `taper`, `belly`, `tulip`. The C or D
+  handle faces +X. Its nominal opening is at least 18 mm wide and 35–60 mm
+  tall. The section scales down to 6 × 4 mm on small mugs.
+- Bowls have a 120–220 mm outer rim diameter and a height 30–50% of the
+  diameter. Profiles: `conical`, `superellipse`. The latter joins the base
+  tangentially and requires the base to be at least as thick as the wall.
+- Materials: `ceramic`, `porcelain`, `stoneware`, `plastic`, `melamine`,
+  `stainless`. Ceramics can have an unglazed foot. Stainless is untinted;
+  other finishes can have an ivory interior. `stoneware`, `melamine` and
+  `stainless` resolve pinned material packages at build time.
+
+`rim_center` is on the axis at `rim_height`. Only mugs have a `handle` frame,
+at the handle centroid, and `handle_axis=(1, 0, 0)`. Heights use the base
+frame: to place a sphere of radius `r` on the floor, start just above
+`floor_height + r`. Check the payload against `floor_inner_radius` (flat
+part only) and `rim_inner_radius`, allowing for `collider_tolerance`.
+`interior_volume_ml` is geometric capacity to the rounded lip, not a liquid
+simulation. A small payload may still need time to slide out at the final
+pour angle.
+
+Mass properties integrate the closed turned solid and, for a mug, the swept
+handle. Collision uses a solid polygonal base, convex sectors of the open
+wall and five handle capsules on mugs. The shallow foot recess is filled
+and handle root flares are visual only. Walls below 2 mm are thickened
+inwards **only for collision**. The wall approximation targets the larger
+of 1.5 mm and 40% of wall thickness; curved bowls in particular may need a
+larger tolerance to fit the 40-piece budget. Check `info.collider_count`,
+`info.collider_tolerance` (metres) and `info.metadata["collider_note"]`.
+For dense batches on MJWarp, size contact and constraint buffers for the
+number of hulls and payload pieces, not just the vessel count.

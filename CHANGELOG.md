@@ -7,6 +7,7 @@ All notable changes to this repository will be documented in this file. All pack
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
 - **Procedural sponges:** Generate [seeded kitchen sponges](docs/concepts/procedural-objects.md#sponges) with optional scour pads, metric pore textures, analytic mass properties and calibrated compliant contacts.
+- **Procedural vessels:** Generate replayable open [cups, mugs and bowls](docs/concepts/procedural-objects.md#cups-mugs-and-bowls), with explicit mass properties, rim and floor dimensions, bounded convex colliders and a tintable speckled stoneware finish.
 - **Pair-specific friction:** The recordable [`contact_pair` native element](docs/concepts/native-elements.md#pair-specific-friction) changes friction between selected links of two entities on MuJoCo CPU, MJWarp and MJX without replacing their contact compliance or changing friction against other bodies.
 - **Genesis:** Support 1.7 with Quadrants 1.6, including native sensor attachment and whole-batch sensor checkpoints. Genesis 1.5.1 and 1.6 remain supported. Madrona stays at 0.0.10; Nyx still requires Genesis 1.5.1 or 1.6.
 - **Control:** `RobotSpec.target_interpolation="linear"` ramps joint-position commands over one update on MuJoCo CPU, MJWarp and Isaac Lab Newton, including hand drives. Ramps start at the `CommandLatency` release tick and may continue into the next interval. [Stepped targets remain the default.](docs/concepts/controllers.md#joint-target-interpolation)
