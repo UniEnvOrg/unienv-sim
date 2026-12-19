@@ -287,16 +287,18 @@ _TOP_CLASS = {
 }
 
 
+def _tuned_top_contact(contact):
+    native = dict(contact.backends.get('mujoco', {}), solref=(.004, 1.), solimp=(.95, .99, .001, .5, 2.))
+    return replace(contact, backends=dict(contact.backends, mujoco=native))
+
+
 def _table_asset(name, recipe, link):
     if recipe.tuned_contact:
         def tune(geom):
             # Steel and wood support frames share the same sliding prior.
             material = _TOP_CLASS[recipe.finish] if geom.name == 'top' else 'steel'
-            contact = ContactParams(
-                friction=MATERIALS[material].dynamic_friction,
-                backends={'mujoco': {'solref': (.004, 1.), 'solimp': (.95, .99, .001, .5, 2.)}},
-            )
-            return replace(geom, contact=contact)
+            contact = ContactParams(friction=MATERIALS[material].dynamic_friction)
+            return replace(geom, contact=_tuned_top_contact(contact))
 
         link = replace(link, collisions=tuple(map(tune, link.collisions)))
     return Asset(AssetIR(name, 'base', (link,)))

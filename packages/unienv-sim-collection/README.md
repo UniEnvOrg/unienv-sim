@@ -136,6 +136,17 @@ Set `tuned_contact=False` for the original backend defaults, including when
 replaying a station layout via `build_room(..., table_recipes=...)`. A layout
 without this flag uses the new defaults.
 
+`build_room` also tunes furniture-mode workstations. It selects fixed colliders
+whose tops are within 1 mm of the station height on each supporting piece,
+including adjacent cabinets. Scene overrides use the reviewed sliding friction
+without changing the package. Unclassified pieces keep their baked friction.
+Native positive-format worktops use the same 4 ms setting. Portable restitution
+(even zero) retains its direct `solref` and impedance: at equal priority MuJoCo
+uses the minimum `solref` components when either contact is direct, not a 4 ms
+average. `build_room(..., tuned_contact=False)` leaves furniture contacts alone
+and disables tuning even on explicitly supplied workstation tables. This does
+not revert a backend's restitution mapping.
+
 Override `leg_style` with `square`, `turned`, `trestle`, `folding_x`,
 `a_frame` (four inclined boxes) or `pedestal` (a foot box and column box).
 `leg` controls section width. `top` controls thickness; `edge_profile` is

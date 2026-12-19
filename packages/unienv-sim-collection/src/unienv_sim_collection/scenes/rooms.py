@@ -1,5 +1,6 @@
 """Build fixed room shells and articulated fixtures from pinned layout packages."""
 from dataclasses import dataclass, field, replace
+import logging
 from math import cos, isfinite, sin
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal, Mapping
@@ -44,9 +45,62 @@ class RoomHandle:
         return batched_compose_pose(body, local, xp)
 
 
-def baked_asset(asset, physics):
-    """Apply only the baked missing values; never resample or consult density tables."""
+def _worktop_geoms(ir, pose, q, heights):
+    """Collision faces at the reserved surface height, not legs or moving drawers."""
+    import numpy as np
+    from unienv_sim.assets import Box, Cylinder, Mesh, TriangleMesh
+    from unienv_sim.assets.importers.primitives import rotation
+    from unienv_sim.state.kinematics import link_pose_map
+
+    ir = ir.with_pinned_scene_base() if ir.standalone_scene_base else ir
+    poses = link_pose_map(ir, q, root=pose)
+    fixed = {ir.root}
+    for joint in ir.joints:
+        if joint.type == 'fixed' and joint.parent in fixed:
+            fixed.add(joint.child)
+    for link in ir.links:
+        if link.name not in fixed:
+            continue
+        for geom in link.collisions:
+            world = compose_pose(poses[link.name], geom.origin)
+            up = rotation(world.quat)[2]
+            shape = geom.geometry
+            if isinstance(shape, Box):
+                extent = abs(up) @ shape.size / 2
+            elif isinstance(shape, Cylinder):
+                extent = abs(up[2]) * shape.length / 2 + np.linalg.norm(up[:2]) * shape.radius
+            elif isinstance(shape, (Mesh, TriangleMesh)):
+                from ..tasks._fixtures import _vertices
+                extent = np.max(_vertices(shape, ir) @ up)
+            else:
+                continue
+            # Match G13 collision heights to 1 mm across coplanar counter pieces.
+            if any(abs(world.position[2] + extent - z) <= .001 for z in heights):
+                yield f'{link.name}/{geom.name}'
+
+
+def _worktop_overrides(keys, package, physics):
+    from unienv_sim.assets.overrides import GeomOverride
+    from unienv_sim.physics.materials import MATERIALS
+    from ._work_surfaces import reviewed_material
+
+    material = reviewed_material(package)
+    overrides = {}
+    for key in keys:
+        source = physics['contacts'][key]['friction']['source']
+        prefix = 'derived:material_class:'
+        name = source.removeprefix(prefix) if source.startswith(prefix) else material
+        if name not in MATERIALS:
+            logging.getLogger(__name__).debug('%s %s: no reviewed material; keeping baked friction', package['id'], key)
+            continue
+        overrides[key] = GeomOverride(friction=MATERIALS[name].dynamic_friction)
+    return overrides
+
+
+def baked_asset(asset, physics, *, worktops=()):
+    """Fill baked missing values; optionally apply the station contact law to native worktops."""
     from unienv_sim.assets import Asset
+    from unienv_sim.assets._resources import replace_ir
 
     links = []
     for link in asset.ir.links:
@@ -59,7 +113,8 @@ def baked_asset(asset, physics):
                 inertial = replace(inertial, mass=mass, inertia=tuple(v * mass/inertial.mass for v in inertial.inertia))
         geoms = []
         for geom in link.collisions:
-            values = physics['contacts'][f'{link.name}/{geom.name}']
+            path = f'{link.name}/{geom.name}'
+            values = physics['contacts'][path]
             params = geom.contact
             for key, row in values.items():
                 current = getattr(params, key)
@@ -67,14 +122,22 @@ def baked_asset(asset, physics):
                     params = replace(params, **{key: row['value']})
                 elif current != row['value']:
                     raise ValueError(f'{geom.name}: cannot override authored {key}')
+            if path in worktops:
+                from .table import _tuned_top_contact
+                # An authored solref disables portable restitution in the exporter.
+                # Keep the direct mapping (including e=0) and its paired impedance.
+                solref = params.backends.get('mujoco', {}).get('solref')
+                if (solref is None and params.restitution is None) or (solref and solref[0] > 0):
+                    params = _tuned_top_contact(params)
             geoms.append(replace(geom, contact=params))
         links.append(replace(link, inertial=inertial, collisions=tuple(geoms)))
     if links == list(asset.ir.links):
         return asset
-    return Asset(replace(asset.ir, links=tuple(links)))
+    return Asset(replace_ir(asset.ir, links=tuple(links)))
 
 
-def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_live=(), table_recipes=None) -> RoomHandle:
+def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_live=(), table_recipes=None,
+               tuned_contact=True) -> RoomHandle:
     """Contribute a versioned room before freeze, using SI units and Z-up.
 
     ``offset`` maps the whole room into world coordinates. Each placement's yaw
@@ -85,13 +148,22 @@ def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_liv
     ``table_recipes`` maps table-mode station surface names to TableRecipes.
     Overall dimensions and support-box thickness must match the layout.
 
+    For furniture-mode stations, fixed top colliders on every support in the
+    run get the reviewed material's sliding friction. Native worktops use the
+    same 4 ms contact as tables; portable restitution keeps its direct law.
+    ``tuned_contact=False`` preserves baked furniture contacts and disables
+    tuning on procedural tables, including explicit ``table_recipes``.
+
     ``freeze_fixtures`` selects fixture names (or ``"all"``), minus the names
     in ``keep_live``. Selected joints are welded at the layout pose and lose
     their state entries. Entity names, link poses and receptacles are preserved.
     """
+    from unienv_sim.assets import AssetOverrides, JointOverride
     from unienv_sim_assets import load, resolve
     from unienv_sim_assets.layout import LAYOUT_FILE, ProceduralShell, RoomLayoutV2, decode_layout, read_layout
 
+    if not isinstance(tuned_contact, bool):
+        raise ValueError('tuned_contact must be a boolean')
     if world.scene.frozen:
         raise RuntimeError('Cannot contribute a room after the scene is frozen')
     if isinstance(layout_ref, dict):
@@ -118,6 +190,11 @@ def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_liv
         raise ValueError(f"Unknown fixtures: {sorted(unknown)}; valid fixtures: {sorted(valid)}")
     frozen = selected - live
     stations = tuple(_transform_station(s, offset) for s in getattr(recipe, 'workstations', ()))
+    heights = {}
+    for station in stations:
+        if tuned_contact and station.mode == 'furniture':
+            for name in station.supports:
+                heights.setdefault(name, set()).add(station.top.z)
     tables = [s.surface for s in stations if s.mode == 'table']
     names = {'shell'} | {p.name for p in recipe.placements} | {t.name for t in tables}
     if duplicates := names & world.scene.owners.keys():
@@ -135,29 +212,34 @@ def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_liv
         if placement.ref not in assets:
             part = resolve(placement.ref)
             _, metadata = read_local_package(part.path)
-            assets[placement.ref] = metadata.get('kind'), load(part.ref)
-        kind, asset = assets[placement.ref]
+            assets[placement.ref] = metadata, load(part.ref)
+        package, asset = assets[placement.ref]
+        kind = package.get('kind')
         q = recipe.validate_asset(placement, kind, asset.ir)
-        if isinstance(recipe, RoomLayoutV2):
-            asset = baked_asset(asset, recipe.physics[placement.name])
         yaw = placement.yaw * .5
         rotation = quat_product((cos(yaw), 0., 0., sin(yaw)), placement.pose.quat)
         pose = compose_pose(offset, Pose(placement.pose.position, rotation))
+        overrides = None
+        if isinstance(recipe, RoomLayoutV2):
+            physics = recipe.physics[placement.name]
+            keys = ()
+            if placement.name in heights:
+                keys = tuple(_worktop_geoms(asset.ir, pose, q, heights[placement.name]))
+                if geoms := _worktop_overrides(keys, package, physics):
+                    overrides = AssetOverrides(collision_geoms=geoms)
+            asset = baked_asset(asset, physics, worktops=keys)
         if kind == 'fixture' and asset.ir.movable_joints:
-            overrides = None
             if placement.name in frozen:
-                from unienv_sim.assets import AssetOverrides, JointOverride
-
                 # fixed_base already pins the free placement edge of a standalone USD actor.
                 base = asset.ir.standalone_scene_base
-                overrides = AssetOverrides(joints={
+                overrides = replace(overrides or AssetOverrides(), joints={
                     j.name: JointOverride(fixed=True, default_position=q.get(j.name))
                     for j in asset.ir.movable_joints if j is not base})
                 q = {}
             specs.append(RobotSpec(placement.name, asset, base_pose=pose, fixed_base=True,
                                    initial_joint_positions=q, overrides=overrides))
         else:
-            specs.append(ObjectSpec(placement.name, asset, pose=pose, fixed=not placement.dynamic))
+            specs.append(ObjectSpec(placement.name, asset, pose=pose, fixed=not placement.dynamic, overrides=overrides))
     if tables or table_recipes:
         from .table import TableRecipe, _table_spec
         variants = table_recipes or {}
@@ -165,6 +247,8 @@ def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_liv
             raise ValueError(f'Unknown workstation tables: {sorted(unknown)}')
         for t in tables:
             variant = variants.get(t.name, TableRecipe(t.size, t.top, t.leg, tuned_contact=t.tuned_contact))
+            if not tuned_contact:
+                variant = replace(variant, tuned_contact=False)
             if tuple(variant.size) != tuple(t.size) or variant.top != t.top:
                 raise ValueError(f'{t.name}: table recipe changes the baked support box')
             specs.append(_table_spec(t.name, variant, t.pose))

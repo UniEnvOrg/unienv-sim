@@ -19,6 +19,7 @@ from unienv_sim_assets.layout import passive_prop_joints
 from unienv_sim_assets.ref import AssetRef, Version
 from unienv_sim_assets.resolver import PUBLIC
 from unienv_sim_collection.objects.affordances import oriented_bounds, standing_poses
+from unienv_sim_collection.scenes._work_surfaces import WORK_SURFACES, WORK_SURFACE_SERIES
 
 # Explicit placement annotations for releases predating the ABO metadata schema.
 # These target ^0.1.0 unless another series is explicitly reviewed below.
@@ -31,6 +32,7 @@ ARTICULATED_PROPS = {
 }
 ANNOTATIONS = {
     **ARTICULATED_PROPS,
+    **WORK_SURFACES,
     **{
         'objects/abo/' + sku: ('wall_mounted', 'wall_art', 'paper')
         for sku in (
@@ -49,10 +51,6 @@ ANNOTATIONS = {
     'objects/abo/b07b83kvgk': ('floor_furniture', 'chair', 'hardwood'),
     'objects/abo/b07hk3hj6p': ('decor', 'lamp', 'steel'),
     'objects/abo/b07177355j': ('floor_furniture', 'end_tables', 'hardwood'),
-    # Flat collision tops spanning at least 0.95 x 0.55 m on the 0.1.1 releases.
-    'objects/abo/b07dbffg9z': ('floor_furniture', 'coffee_tables', 'wood'),
-    'objects/abo/b072zn4nds': ('floor_furniture', 'coffee_tables', 'wood'),
-    'objects/abo/b07qc861l7': ('floor_furniture', 'coffee_tables', 'wood'),
     'objects/abo/b07hsh278q': ('floor_furniture', 'end_tables', 'hardwood'),
     'fixtures/simready/fixture_cabinet_pantry_a01': ('floor_furniture', 'pantry', 'laminate'),
     'fixtures/simready/fixture_cabinet_undersink_a01': ('floor_furniture', 'sink_base', 'laminate'),
@@ -69,12 +67,8 @@ ANNOTATIONS = {
     'objects/abo/b075ynl763': ('wall_mounted', 'wall_art', 'paper'),
     'objects/abo/b075yl2rqn': ('wall_mounted', 'wall_art', 'paper'),
     'objects/abo/b075yl5lcl': ('wall_mounted', 'wall_art', 'paper'),
-    'fixtures/molmospaces/bed_3': ('floor_furniture', 'bed', 'hardwood'),
-    'fixtures/molmospaces/bed_17': ('floor_furniture', 'bed', 'hardwood'),
     'fixtures/molmospaces/nightstand_46': ('floor_furniture', 'nightstand', 'laminate'),
     'fixtures/molmospaces/dresser_96': ('floor_furniture', 'dresser', 'laminate'),
-    'fixtures/molmospaces/dining_table_203_1': ('floor_furniture', 'dining_table', 'hardwood'),
-    'fixtures/molmospaces/dining_table_204_1': ('floor_furniture', 'dining_table', 'hardwood'),
     'fixtures/molmospaces/chair_203_1': ('floor_furniture', 'dining_chair', 'hardwood'),
     'fixtures/molmospaces/chair_203_3': ('floor_furniture', 'dining_chair', 'hardwood'),
     'fixtures/molmospaces/tv_stand_223_1': ('floor_furniture', 'tv_stand', 'hardwood'),
@@ -84,8 +78,6 @@ ANNOTATIONS = {
     'fixtures/molmospaces/doorway_4': ('floor_furniture', 'door', 'laminate'),
     'fixtures/molmospaces/doorway_10': ('floor_furniture', 'door', 'laminate'),
     'fixtures/molmospaces/cabinet_corner_120': ('floor_furniture', 'corner_120', 'laminate'),
-    'fixtures/molmospaces/cabinet_base_60': ('floor_furniture', 'base_60', 'laminate'),
-    'fixtures/molmospaces/cabinet_drawers_60': ('floor_furniture', 'drawers_60', 'laminate'),
     'fixtures/molmospaces/cabinet_sink_80': ('floor_furniture', 'sink_80', 'laminate'),
     'fixtures/molmospaces/cabinet_wall_60': ('wall_mounted', 'wall_60', 'laminate'),
     'fixtures/molmospaces/ikeacabinet_1': ('floor_furniture', 'cabinet', 'laminate'),
@@ -95,16 +87,13 @@ ANNOTATIONS = {
     'fixtures/molmospaces/microwave_2': ('appliance', 'microwave', 'steel'),
     'fixtures/molmospaces/toaster_1': ('appliance', 'toaster', 'steel'),
     'fixtures/molmospaces/toaster_2': ('appliance', 'toaster', 'steel'),
-    'objects/simready/desk_a01': ('floor_furniture', 'desk', 'laminate'),
     'objects/simready/computer_monitor_office_a01': ('tabletop_object', 'monitor', 'abs'),
-    'objects/simready/fixture_countertop_laminatedbrown_a01': ('floor_furniture', 'countertop', 'laminate'),
 }
 # The wood ABO releases below describe individual solid wood pieces in their listings.
 # Other ABO wood falls back to the generic 'wood' prior (species unspecified).
 WOOD = {
     'b07mbfdx7l': 'softwood',
     'b07mbfdl34': 'softwood',
-    'b07dbffg9z': 'hardwood',
     'b07qc876z6': 'hardwood',
     'b07q2mhlh1': 'hardwood',
     'b01d3c7z4a': 'hardwood',
@@ -126,7 +115,7 @@ CEILING_MATERIALS = {
 _REVIEWED_SERIES = {
     'objects/simready/decor_book_cooking_a03': '^0.2.0',  # Flat cover sole; same frame and mass.
     'objects/abo/b07177355j': '^0.2.0',
-    'objects/simready/desk_a01': '^0.2.0',  # Level worktop and feet; same datum and front.
+    **WORK_SURFACE_SERIES,
     'objects/simready/instrument_storage_a01': '^0.2.0',  # Base sole; unchanged lid and frame.
     'fixtures/molmospaces/ikeacabinet_1': '^0.2.0',
 }

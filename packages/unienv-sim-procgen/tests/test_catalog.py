@@ -278,3 +278,15 @@ def test_flat_book_remains_a_loose_paper_prop_only_in_reviewed_series(tmp_path, 
             assert item is None
         else:
             assert not item.fixed and item.tags == ['book'] and item.material == 'paper'
+
+
+def test_station_materials_match_room_replay():
+    from unienv_sim_assets.ref import Version
+    from unienv_sim_collection.scenes._work_surfaces import WORK_SURFACES, reviewed_material
+
+    tags = {'dining_table', 'desk', 'coffee_tables', 'bed', 'base_60', 'drawers_60', 'countertop'}
+    assert {k: v for k, v in catalog.ANNOTATIONS.items() if v[1] in tags} == WORK_SURFACES
+    for pid, (_, _, material) in WORK_SURFACES.items():
+        for version in ('0.1.1', '0.2.1', '0.3.0'):
+            expected = material if catalog._reviewed(pid, Version.parse(version)) else None
+            assert reviewed_material({'id': pid, 'version': version}) == expected

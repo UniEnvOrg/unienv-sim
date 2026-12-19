@@ -148,3 +148,80 @@ def test_freeze_drawer_at_layout_position(room_ref, selection, keep):
         if not keep:
             assert world.asset_ir('drawer').frozen_joints == {'drawer_slide': pytest.approx(.09)}
         np.testing.assert_allclose(host(room.receptacle_pose('drawer_tray'))[0, :3], [-.7, .46, .095], atol=1e-6)
+
+
+@pytest.mark.parametrize('tuned', [True, False])
+def test_station_contacts_are_scoped_to_the_support_run(monkeypatch, tuned):
+    packages = pytest.importorskip('unienv_sim_assets')
+    from types import SimpleNamespace
+    import unienv_sim_assets.layout as layout
+    from unienv_sim import Asset
+    from unienv_sim.assets import AssetIR, Box, CollisionGeom, ContactParams, Joint, JointLimits, Link
+    from unienv_sim_collection.scenes import rooms, shell, TableRecipe
+
+    # A run of two counters and a third instance of the same package, not a
+    # support. A moving drawer happens to reach the same Z as the counter.
+    def board(name, z):
+        return CollisionGeom(name, Box((.6, .5, .04)), Pose((0., 0., z)), ContactParams(.38, 0.))
+
+    links = (Link('frame', collisions=(board('slab', .73), board('shelf', .5))),
+             Link('drawer', collisions=(board('rim', .73),)))
+    slide = Joint('slide', 'prismatic', 'frame', 'drawer', limits=JointLimits(0., .2))
+    asset = Asset(AssetIR('cabinet', 'frame', links, (slide,)))
+    names = ('left', 'right', 'elsewhere')
+    pieces = tuple(layout.Placement(name, 'package', Pose((i * .6, 0., .1)), 0., {}) for i, name in enumerate(names))
+    contact = {k: {'value': v, 'source': 'file'} for k, v in [('friction', .38), ('restitution', 0.)]}
+    physics = {'mass': {}, 'contacts': {k: contact for k in ('frame/slab', 'frame/shelf', 'drawer/rim')}}
+    top = layout.WorkstationTop(.85, (), ())
+    approach = layout.ReservedBox(Pose(), (.1, .1, .1))
+    ws = layout.Workstation('furniture', 'right', top, layout.WorkstationBase(Pose()), (), (), approach, '', names[:2], {})
+    table = layout.WorkstationTable('extra', Pose(), (1., .8, .85), .04, .05)
+    dedicated = layout.Workstation('table', table, top, ws.base, (), (), approach, '', (), {})
+    layout_data = layout.RoomLayoutV3(layout.ProceduralShell((3., 3., 3.), None, None, 0.), pieces, {},
+                                     {'catalog_snapshot': 'test'}, (), {}, {},
+                                     {'shell': {}, **dict.fromkeys(names, physics)}, (ws, dedicated))
+    monkeypatch.setattr(layout, 'decode_layout', lambda *a, **k: layout_data)
+    monkeypatch.setattr(packages, 'resolve', lambda ref: SimpleNamespace(path=ref, ref=ref))
+    monkeypatch.setattr(packages, 'load', lambda ref: asset)
+    monkeypatch.setattr(rooms, 'read_local_package', lambda path: (
+        None, {'id': 'fixtures/molmospaces/cabinet_base_60', 'version': '0.1.1', 'kind': 'fixture'}))
+    monkeypatch.setattr(shell, 'lighting', lambda *args: None)
+    monkeypatch.setattr(shell, 'build_shell', lambda *args: asset)
+    added = {}
+    scene = SimpleNamespace(frozen=False, owners={}, add=lambda spec, **_: added.update({spec.name: spec}))
+    build_room(SimpleNamespace(scene=scene), {}, offset=Pose((1., 2., -.85), (0., 0., 0., 1.)),
+               freeze_fixtures=('left',), table_recipes={'extra': TableRecipe(table.size, table.top, table.leg)},
+               tuned_contact=tuned)
+    assert added['left'].overrides.joints['slide'].fixed
+    assert added['elsewhere'].overrides is None
+    for name in names[:2]:
+        assert added[name].asset is asset  # preserve the native portable restitution and package
+        patch = added[name].overrides
+        geoms = patch.collision_geoms if patch else {}
+        assert {k: v.friction for k, v in geoms.items()} == ({'frame/slab': .3} if tuned else {})
+    assert bool(added['extra'].asset.ir.links[0].collisions[0].contact.backends) is tuned
+
+
+def test_native_worktop_tuning_and_unknown_material(caplog):
+    pytest.importorskip('unienv_sim_assets')
+    from unienv_sim import Asset
+    from unienv_sim.assets import AssetIR, CollisionGeom, ContactParams, Link, TriangleMesh
+    from unienv_sim_collection.scenes.rooms import _worktop_geoms, _worktop_overrides, baked_asset
+
+    # Rotating the mesh puts its local X along world +Z.
+    q = sqrt(.5)
+    mesh = TriangleMesh(((.1, 0., 0.), (.1, .1, 0.), (.1, 0., .2)), ((0, 1, 2),))
+    params = ContactParams(.8, backends={'mujoco': {'condim': 4, 'solref': (.02, 1.)}})
+    top = CollisionGeom('hull', mesh, Pose(quat=(q, 0., -q, 0.)), params)
+    asset = Asset(AssetIR('desk', 'base', (Link('base', collisions=(top,)),)))
+    keys = tuple(_worktop_geoms(asset.ir, Pose((0., 0., .65)), {}, [.75]))
+    assert keys == ('base/hull',)
+    contact = {k: {'value': v, 'source': 'file'} for k, v in [('friction', .8), ('restitution', .2)]}
+    physics = {'mass': {}, 'contacts': {'base/hull': contact}}
+    with caplog.at_level('DEBUG'):
+        assert not _worktop_overrides(keys, {'id': 'unknown'}, physics)
+    assert 'keeping baked friction' in caplog.text
+    tuned = baked_asset(asset, physics, worktops=keys).ir.links[0].collisions[0].contact
+    assert tuned.friction == .8
+    assert tuned.backends['mujoco'] == dict(condim=4, solref=(.004, 1.), solimp=(.95, .99, .001, .5, 2.))
+    assert top.contact.backends['mujoco']['solref'] == (.02, 1.)
