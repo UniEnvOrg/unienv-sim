@@ -89,8 +89,8 @@ def renderer_cfg(options, backend="isaaclab-newton"):
     return OVRTXRendererCfg(async_rendering=asynchronous, colorize_semantic_segmentation=True, log_level="warn")
 
 
-def route_mirror_clones(configs, *, newton):
-    """Include already-authored mirror views in the detached OVRTX clone plan."""
+def route_ovrtx_clones(configs, *, newton):
+    """Include already-authored assets in the detached OVRTX clone plan."""
     from isaaclab_ov import cloner
 
     if not hasattr(cloner, "OvrtxReplicateContext"):
@@ -110,7 +110,7 @@ def route_mirror_clones(configs, *, newton):
 
 
 def tune_products(sim, configs, backend, *, isolate_clones):
-    """Set stable scene exposure and isolate cloned replay cameras."""
+    """Set stable scene exposure and isolate cloned cameras."""
     import numpy as np
     from ovrtx import FilterKind
 

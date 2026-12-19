@@ -183,3 +183,47 @@ def test_tiled_analytic_lights(isaac_backend, kind):
         only_last = host(replay.seek(None)["cam"]["rgb"])
         assert not np.any(only_last[:3])
         assert only_last[3].mean() > 20
+
+
+@pytest.mark.ovrtx
+@pytest.mark.gpu
+def test_tiled_table_fused(isaac_backend, isaac_world):
+    """The detached clone plan must retain both fixed and simulated geometry."""
+    from unienv_sim import Asset, CameraSpec, DistantLight, Intrinsics, Lighting, ObjectSpec, Pose, SceneSpec
+    from unienv_sim.assets.ir import AssetIR, Box, Inertial, Link, VisualGeom
+    from unienv_sim.conformance.scenes import asset, host, initialize
+    from unienv_sim_isaaclab._lighting import ovrtx_light_partitions
+
+    if not ovrtx_light_partitions():
+        pytest.skip("requires the OVRTX 0.7 clone plan")
+
+    def fixed(name, size, z):
+        body = Link("base", Inertial(.1, inertia=(.001, .001, .001, 0., 0., 0.)),
+                    visuals=(VisualGeom(name, Box(size)),))
+        return ObjectSpec(name, Asset(AssetIR(name, "base", (body,))), pose=Pose((0., 0., z)), fixed=True)
+
+    def render(count):
+        outputs = dict.fromkeys(("rgb", "depth", "seg_link"), isaac_backend + ".ovrtx")
+        cam = CameraSpec("cam", (192, 192), Intrinsics(192, 192, 95.5, 95.5),
+                         pose=Pose((0., 0., 2.), (0., 1., 0., 0.)), outputs=outputs)
+        lamp = DistantLight("key", illuminance=800., pose=Pose((0., 0., 0.), (np.cos(.25), 0., -np.sin(.25), 0.)))
+        objects = [fixed("floor", (14., 14., .01), 0.), fixed("table", (1.2, .8, .04), .73),
+                   ObjectSpec("box", asset("box.urdf"), pose=Pose((.1, 0., .95)))]
+        scene = SceneSpec(.01, cameras=[cam], objects=objects,
+                          lighting=Lighting(lights=[lamp], dome=None, exposure_ev100=8.))
+        world = isaac_world(scene, physics=isaac_backend, render=isaac_backend, num_envs=count)
+        initialize(world)
+        for _ in range(3):
+            world.step()
+        frame = world.render_pipeline.render(["cam"])["cam"]
+        images = [host(frame[k]).copy() for k in outputs]
+        world.close()
+        return images
+
+    rgb, depth, seg = render(1)
+    assert rgb.mean() > 20 and np.unique(seg).size == 3
+    tiled, z, labels = render(4)
+    for i in range(4):
+        assert np.abs(tiled[i].astype(float) - rgb[0]).mean() < 3
+        np.testing.assert_array_equal(labels[i], seg[0])
+        np.testing.assert_allclose(z[i], depth[0], atol=1e-4)
