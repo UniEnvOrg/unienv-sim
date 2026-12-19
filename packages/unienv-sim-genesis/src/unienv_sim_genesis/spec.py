@@ -62,6 +62,7 @@ BACKEND = BackendSpec(
         validate_scene="unienv_sim_genesis._asset_parity:validate_scene",
         eef_solver_ir="unienv_sim_genesis._native.couplings:eef_solver_ir"),
     render=RenderRole(_WORLD, replace(RASTER, renderers=("raster", "batch", "nyx"), debug_draw_separate_pass=False,
+                                      optional_renderer_dependencies={"batch": "gs_madrona", "nyx": "gs_nyx_plugin"},
                                       outputs=RASTER.outputs - {"rgb_debug"}, variants={"raster": RASTER, "batch": BATCH, "nyx": NYX}), ("urdf+glb",),
                       graphics_setup="unienv_sim_genesis._graphics:setup"),
     parity_rule_tables=('unienv_sim_genesis._asset_parity:PHYSICS_ADAPTER_RULES',
@@ -69,7 +70,7 @@ BACKEND = BackendSpec(
     native_options_schema="unienv_sim_genesis:native_options_genesis.json",
     hosting=Hosting(python=">=3.12"), native_handle="genesis.Scene",
     verified_with={
-        "genesis-world": ">=1.5.1,<1.7", "quadrants": "1.5.0", "gs-madrona": "0.0.10",
+        "genesis-world": ">=1.5.1,<1.8", "quadrants": ">=1.5.0,<1.7", "gs-madrona": "0.0.10",
         "gs-nyx-plugin": ">=0.1.12,<=0.1.13", "gs-nyx": "0.1.12",
     },
 )

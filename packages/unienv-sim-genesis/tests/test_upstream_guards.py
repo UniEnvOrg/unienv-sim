@@ -37,7 +37,19 @@ def test_renderer_version_pairs(engine, plugin, monkeypatch):
         native.require_madrona_layout()
 
 
-@pytest.mark.parametrize("engine", ["1.5.1", "1.6.0"])
+def test_genesis_17_requires_pinned_madrona_and_has_no_nyx_plugin(monkeypatch):
+    versions = {"genesis-world": "1.7.0", "gs-nyx-plugin": "0.1.13", "gs-nyx": "0.1.12", "gs-madrona": "0.0.10"}
+    monkeypatch.setattr(native, "version", versions.__getitem__)
+    native._require_nyx_layout.cache_clear()
+    with pytest.raises(RuntimeError, match="no plugin for Genesis 1.7"):
+        native._require_nyx_layout()
+    native.require_madrona_layout()
+    versions["gs-madrona"] = "0.0.11"
+    with pytest.raises(RuntimeError, match="gs-madrona 0.0.10"):
+        native.require_madrona_layout()
+
+
+@pytest.mark.parametrize("engine", ["1.5.1", "1.6.0", "1.7.0"])
 def test_collision_pair_table_uses_global_geom_indices(engine, monkeypatch):
     import numpy as np
 
@@ -54,7 +66,7 @@ def test_collision_pair_table_uses_global_geom_indices(engine, monkeypatch):
     else:
         collider._valid_geom_pairs = pairs
     assert native.eligible_geom_pairs(solver) == {(0, 2), (1, 3)}
-    if engine == "1.6.0":
+    if engine != "1.5.1":
         inverse[3, 1] = 0  # correct count but wrong inverse for one orientation
         with pytest.raises(RuntimeError, match="collision filters disagree"):
             native.eligible_geom_pairs(solver)

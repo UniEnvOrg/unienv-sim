@@ -15,6 +15,6 @@ def genesis_available():
     from unienv_sim.plugins.upstream import satisfies
 
     try:
-        return satisfies(version("genesis-world"), ">=1.5.1,<1.7")
+        return satisfies(version("genesis-world"), ">=1.5.1,<1.8")
     except PackageNotFoundError:
         return False

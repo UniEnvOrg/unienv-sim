@@ -48,7 +48,7 @@ class Contact(ContactContract):
         super().__init__(world, name, entity, bodies, partner=partner)
         if self.partner is not None and native_force:
             refuse_contact_partner(world.backend_name, name,
-                                   "Genesis ContactForce uses an unpadded contact query that synchronizes on CUDA; omit native_force")
+                                   "Genesis partner filtering uses the solver contact query; omit native_force")
         if type(points) is not int or points < 0:
             raise ValueError("Genesis Contact points must be a nonnegative per-body capacity")
         self.max_points = points

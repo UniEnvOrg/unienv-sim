@@ -48,6 +48,7 @@ def test_optional_renderer_unavailable_without_native_package(monkeypatch, varia
     from unienv_sim_genesis.spec import BACKEND
 
     monkeypatch.setattr(_graphics, "find_spec", lambda _: None)
+    assert BACKEND.render.capabilities.optional_renderer_dependencies == {"batch": "gs_madrona", "nyx": "gs_nyx_plugin"}
     caps = BACKEND.render.capabilities.variants[variant]
     with pytest.raises(GraphicsUnavailable, match=rf"unienv-sim-genesis\[{extra}\]"):
         _graphics.setup("genesis", {variant: caps}, {})

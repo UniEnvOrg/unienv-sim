@@ -27,7 +27,7 @@ def sensor(context, element):
         context.world._parity.add(PHYSICS_ADAPTER_RULES.decide(
             "physics.genesis.native_joint_torque", f"native_element/{element.name}", consumer="genesis:physics", role="physics",
             detail="joint_shaft_effort includes armature, damping and friction terms; not actuator_effort"))
-        return context.builder.add_sensor(gs.sensors.JointTorque(entity_idx=native.idx, dofs_idx_local=ids))
+        return context.builder.add_sensor(native, gs.sensors.JointTorque(dofs_idx_local=gs.indices.Dof.at(ids)))
     if kind == "contact_component":
         from ._asset_parity import PHYSICS_ADAPTER_RULES
         from .components import _body_indices
@@ -39,8 +39,7 @@ def sensor(context, element):
         selected = [names[i] for i in _body_indices(names, data["bodies"])]
         sensors = {}
         for name in selected:
-            opts = dict(entity_idx=native.idx, link_idx_local=native.get_link(name).idx_local)
-            sensors[name] = context.builder.add_sensor(gs.sensors.ContactForce(**opts))
+            sensors[name] = context.builder.add_sensor(native.get_link(name), gs.sensors.ContactForce())
         context.world._parity.add(PHYSICS_ADAPTER_RULES.decide("physics.genesis.contact_force", f"component/{element.name}",
                                  consumer="genesis:physics", role="physics"))
         return sensors
@@ -59,14 +58,14 @@ def sensor(context, element):
     native, ir, _ = context.world._loaded[entity]
     pose = normalized_sensor_pose(Pose(data.get("position", (0., 0., 0.)), data.get("quat", (1., 0., 0., 0.))))
     euler = quat_to_xyz(np.asarray(pose.quat), rpy=True, degrees=True)
-    opts = {"entity_idx": native.idx, "link_idx_local": native.get_link(link).idx_local,
-            "pos_offset": pose.position, "euler_offset": tuple(euler)}
+    anchor = native.get_link(link)
+    opts = {"pos_offset": pose.position, "euler_offset": tuple(euler)}
     if kind == "imu":
-        return context.builder.add_sensor(gs.sensors.IMU(**opts))
+        return context.builder.add_sensor(anchor, gs.sensors.IMU(**opts))
     if kind == "contact":
-        return context.builder.add_sensor(gs.sensors.Contact(entity_idx=native.idx, link_idx_local=opts["link_idx_local"]))
+        return context.builder.add_sensor(anchor, gs.sensors.Contact())
     if kind == "contact_force":
-        return context.builder.add_sensor(gs.sensors.ContactForce(entity_idx=native.idx, link_idx_local=opts["link_idx_local"]))
+        return context.builder.add_sensor(anchor, gs.sensors.ContactForce())
     if next(l for l in ir.links if l.name == link).collisions:
         raise ValueError("Genesis Raycaster cannot exclude the mounting link; use an empty mount link or impl='generic'")
     for other, _, _ in context.world._loaded.values():
@@ -78,5 +77,6 @@ def sensor(context, element):
             or not np.allclose(np.linalg.norm(directions, axis=-1), 1) or not np.isfinite(far) or far <= 0):
         raise ValueError("expected unit directions with shape (R,3) and positive finite max_range")
 
-    return context.builder.add_sensor(gs.sensors.Lidar(**opts, pattern=raycast_pattern(directions), max_range=far,
-                                                           no_hit_value=float("inf"), return_points=False))
+    lidar = gs.sensors.Lidar(**opts, pattern=raycast_pattern(directions), max_range=far,
+                             no_hit_value=float("inf"), return_points=False)
+    return context.builder.add_sensor(anchor, lidar)

@@ -3,9 +3,10 @@
 The `genesis` entry point provides rigid physics and cameras through one batched
 Genesis scene. Discovery does not import Genesis. Install the `sim` extra on
 Python 3.12+ in the process running the simulator; `batch` and `nyx` install the
-respective optional renderer dependencies. The adapter supports `genesis-world>=1.5.1,<1.7`.
+respective optional renderer dependencies. The adapter supports `genesis-world>=1.5.1,<1.8`.
 Use `gs-madrona==0.0.10` for batch. For Nyx, use `gs-nyx==0.1.12` with
 `gs-nyx-plugin==0.1.12` on Genesis 1.5.x or `gs-nyx-plugin==0.1.13` on 1.6.x.
+There is no compatible Nyx plugin for Genesis 1.7 yet; use raster or Madrona there.
 
 ```python
 from unienv_sim import make_env, make_world

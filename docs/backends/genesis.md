@@ -2,22 +2,25 @@
 
 For native settings, see the generated [Genesis](native-options/genesis.md) option reference.
 
-`unienv-sim-genesis` runs rigid physics and cameras through one batched [Genesis](https://genesis-world.readthedocs.io) scene. It supports `genesis-world>=1.5.1,<1.7` on Python 3.12 or newer.
+`unienv-sim-genesis` runs rigid physics and cameras through one batched [Genesis](https://genesis-world.readthedocs.io) scene. It supports `genesis-world>=1.5.1,<1.8` on Python 3.12 or newer.
 
 ```bash
-pip install -e "packages/unienv-sim-genesis[sim]"     # genesis-world >=1.5.1,<1.7
+pip install -e "packages/unienv-sim-genesis[sim]"     # genesis-world >=1.5.1,<1.8
 pip install -e "packages/unienv-sim-genesis[batch]"   # optional: the Madrona batch renderer
 pip install -e "packages/unienv-sim-genesis[nyx]"     # optional: the Nyx path tracer
 ```
 
-Use the matching renderer packages. Both Genesis releases pin Madrona 0.0.10 on Linux x86-64. The adapter rejects mismatched renderer versions before building a scene.
+Use the matching renderer packages. All three Genesis series pin Madrona 0.0.10 on Linux x86-64. The adapter rejects mismatched renderer versions before building a scene.
 
 | Genesis | `gs-madrona` | `gs-nyx-plugin` | `gs-nyx` SDK |
 | --- | --- | --- | --- |
 | 1.5.x from 1.5.1 | 0.0.10 | 0.1.12 | 0.1.12 |
 | 1.6.x | 0.0.10 | 0.1.13 | 0.1.12 |
+| 1.7.x | 0.0.10 | unavailable | — |
 
-The 1.5.1 minimum is required for native deformable descriptions and checkpoint input flags. Use the same engine version to record and restore a native checkpoint. The native option keys are unchanged: both versions accept the original rigid enum names (`SAP`, `ALL_VS_ALL`, `CG`, `Newton`, `Euler`) and their lowercase spellings. The Menagerie Robot Soccer Kit and Talos friction controls were measured on **1.5.1 only**; loaded parity does not apply those figures to other versions.
+Genesis 1.7.0 requires Quadrants 1.6.0; 1.5.1 and 1.6.0 require Quadrants 1.5.0. Use Genesis 1.6.x or 1.5.1 for Nyx: plugin 0.1.13 requires Genesis 1.6.x, not 1.7. Native sensor elements keep the same UniEnv Sim API. The adapter attaches sensors by entity or link on all three series. On 1.7, whole-batch checkpoints also include the engine’s sensor arrays.
+
+The 1.5.1 minimum is required for native deformable descriptions and checkpoint input flags. Use the same engine version to record and restore a native checkpoint. The native option keys are unchanged: all three accept the original rigid enum names (`SAP`, `ALL_VS_ALL`, `CG`, `Newton`, `Euler`) and their lowercase spellings. The Menagerie Robot Soccer Kit and Talos friction controls were measured on **1.5.1 only**; loaded parity does not apply those figures to other versions.
 
 Discovery does not import Genesis. The backend returns **PyTorch tensors on its device**, so write tasks with the world's array backend (`self.backend` in a node) rather than NumPy; Getting Started's task does. On NVIDIA, use `CUDA_VISIBLE_DEVICES` to control which GPUs PyTorch sees before starting the process; on AMD use `ROCR_VISIBLE_DEVICES`. Genesis initialization and its global seed are process-wide.
 
@@ -233,7 +236,7 @@ CUDA_VISIBLE_DEVICES=0 MUJOCO_GL=egl python scripts/benchmark_segmentation.py ge
 
 ### Runtime edits and batch memory
 
-Neither supported Genesis series has a public way to update batch lights after build or reach the live Madrona adapter. UniEnv Sim coalesces edits and rebuilds Madrona only when a batch frame is requested, using the same architecture-scoped kernel cache as the initial build. On an RTX 3080 with Genesis 1.4.6, five rebuilds took 1.17–1.69 s each and raised process VRAM from 5,359 to 5,835 MiB (about 96 MiB per rebuild; Torch's allocator stayed flat). With Genesis 1.5.1 on an RTX PRO 6000, the same five rebuilds took 1.84–2.40 s each and raised process VRAM from 6,700 to 7,180 MiB, again with no change in the Torch allocator. Reproduce with `packages/unienv-sim-genesis/examples/benchmark_madrona_rebuild.py`. UniEnv Sim warns once at eight successful rebuilds per renderer. Monitor process VRAM and restart the renderer host before it runs low.
+No supported Genesis series has a public way to update batch lights after build or reach the live Madrona adapter. UniEnv Sim coalesces edits and rebuilds Madrona only when a batch frame is requested, using the same architecture-scoped kernel cache as the initial build. On an RTX 3080 with Genesis 1.4.6, five rebuilds took 1.17–1.69 s each and raised process VRAM from 5,359 to 5,835 MiB (about 96 MiB per rebuild; Torch's allocator stayed flat). With Genesis 1.5.1 on an RTX PRO 6000, the same five rebuilds took 1.84–2.40 s each and raised process VRAM from 6,700 to 7,180 MiB, again with no change in the Torch allocator. Reproduce with `packages/unienv-sim-genesis/examples/benchmark_madrona_rebuild.py`. UniEnv Sim warns once at eight successful rebuilds per renderer. Monitor process VRAM and restart the renderer host before it runs low.
 
 A batch draw that needs to rebuild lighting raises `GraphicsUnavailable` if a Genesis EGL raster renderer is already live in the same process: Madrona teardown would invalidate that raster context (`EGL_BAD_CONTEXT`). Raster-only draws still work. Keep batch lighting static or use separate simulator host processes.
 

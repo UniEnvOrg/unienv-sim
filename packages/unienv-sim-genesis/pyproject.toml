@@ -12,7 +12,7 @@ requires-python = ">=3.12"
 dependencies = ["unienv-sim[ik]==0.0.1"]
 
 [project.optional-dependencies]
-sim = ["genesis-world>=1.5.1,<1.7", "quadrants==1.5.0", "unienv-sim[mesh]==0.0.1"]
+sim = ["genesis-world>=1.5.1,<1.8", "quadrants>=1.5.0,<1.7", "unienv-sim[mesh]==0.0.1"]
 batch = ["gs-madrona==0.0.10"]
 nyx = ["unienv-sim[hdr]==0.0.1", "gs-nyx-plugin>=0.1.12,<=0.1.13", "gs-nyx==0.1.12"]
 

@@ -571,11 +571,13 @@ def _require_nyx_layout():
     engine = version("genesis-world")
     plugin = version("gs-nyx-plugin")
     sdk = version("gs-nyx")
-    required = "0.1.13" if satisfies(engine, ">=1.6") else "0.1.12"
-    if (not satisfies(engine, BACKEND.verified_with["genesis-world"]) or plugin != required
+    # The plugin's engine constraint is narrower than the physics adapter's.
+    if (not ((plugin == "0.1.12" and satisfies(engine, ">=1.5.1,<1.6"))
+             or (plugin == "0.1.13" and satisfies(engine, ">=1.6,<1.7")))
             or sdk != BACKEND.verified_with["gs-nyx"]):
         raise RuntimeError(f"Genesis Nyx: require gs-nyx-plugin 0.1.12 for Genesis >=1.5.1,<1.6 or 0.1.13 "
-                           f"for 1.6.x, and gs-nyx 0.1.12; installed Genesis {engine}, plugin {plugin}, SDK {sdk}")
+                           f"for 1.6.x, and gs-nyx 0.1.12; no plugin for Genesis 1.7. "
+                           f"Installed Genesis {engine}, plugin {plugin}, SDK {sdk}")
 
 
 def require_madrona_layout():
@@ -845,7 +847,12 @@ def checkpoint_capture(scene, layout, *, device):
     from genesis.utils.misc import data_to_array
 
     sim = scene.sim
-    systems = {type(system).__name__: system for system in (*sim.active_solvers, sim.coupler)}
+    # Since 1.7 the public owner map also covers sensor arrays. They are
+    # required on restore, even for a sensor with no noise or history.
+    if satisfies(version("genesis-world"), ">=1.7"):
+        systems = sim.checkpoint_systems
+    else:
+        systems = {type(system).__name__: system for system in (*sim.active_solvers, sim.coupler)}
     if not layout["solvers"].keys() <= systems.keys():
         raise RuntimeError("Genesis checkpoint systems changed; cannot prepare fused capture")
     if not gs.use_zerocopy.is_supported:

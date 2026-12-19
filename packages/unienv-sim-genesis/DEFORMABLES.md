@@ -5,7 +5,7 @@ Raster uses Genesis's native smooth normals by default. For faceted faces, pass
 appearance; its dynamic meshes do not expose a portable flat override.
 
 
-The adapter supports `genesis-world>=1.5.1,<1.7`. State is in world coordinates and uses the
+The adapter supports `genesis-world>=1.5.1,<1.8`. State is in world coordinates and uses the
 shared canonical vertex order or fixed-capacity particle slots. The backend
 preserves cloth and volume simulation topology and particle numbering; rods use a separate FEM beam mesh. A repack into
 native frame buffers for masked reset does not change unselected rows.
