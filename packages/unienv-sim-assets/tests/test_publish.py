@@ -3307,6 +3307,11 @@ def _check_alias_size(alias, duplicate, listed):
     for asset in (alias, listed):
         result = run_loaded(asset, 'mujoco', device='cpu')
         assert result['status'] == 'passed', result
+        if asset is listed:
+            # A listing mass makes this a loose object. Only the physical
+            # base must be measured, not the source's empty world wrapper.
+            assert result['checks']['inertia.mass'] == {'passed': 1}
+            assert result['checks']['kinematics.position'] == {'passed': 4}
         assert not {'publication_evidence_error', 'selected_representation'} & result['evidence'].keys()
 
 

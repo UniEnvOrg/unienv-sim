@@ -2325,6 +2325,17 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
                                          if key != 'materials' and 'asset' in values}
         adapter = world._composed_world
         handle = world.physics_assets['asset']
+        # A loose object can shed an empty world link during scene planning.
+        # Audit the physical subtree, using the original package-scale joint
+        # for the expected placement, never the adapter's observed bodies.
+        if edge := world.physics_plan.root_attachments.get('asset'):
+            from ._resources import replace_ir
+
+            joint = next(j for j in a.ir.joints if j.name == edge.name)
+            placement = joint.origin
+            a.ir = replace_ir(a.ir, root=joint.child,
+                              links=tuple(link for link in a.ir.links if link.name != joint.parent),
+                              joints=tuple(j for j in a.ir.joints if j.name != joint.name))
         # A fixed standalone actor keeps the source frames and physical
         # links, but has no runtime placement DoFs. Compare the loaded model
         # to the *expected* weld, not to the adapter's realized topology.
