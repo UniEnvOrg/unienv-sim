@@ -82,7 +82,11 @@ world.close()
   `PhysicsSpec.backends["mjwarp"]["option"]["disableflags"]` list replaces
   the default **in full**: include `"nativeccd"` alongside your other flags
   to keep this fix. Use `[]` to restore the upstream default. CPU MuJoCo
-  options are unchanged.
+  options are unchanged. Do **not** copy this flag onto a CPU MuJoCo model
+  meant to match MJWarp: on MJWarp 4.1 it only reroutes box–box, while on CPU
+  (where box–box always uses the primitive) it moves every mesh and convex
+  contact from native CCD to libccd. CPU with `nativeccd` enabled, its
+  default, gives the same mesh contacts as MJWarp with or without the flag.
 - **Physics options:** `timestep`, `substeps`, `iterations`, `integrator`, `cone`,
   `impratio`, `deterministic` and MJWarp buffer capacities `nconmax`, `nccdmax`, `njmax`,
   `njmax_nnz`, under `PhysicsSpec.backends["mjwarp"]["adapter"]`. Specifying any
