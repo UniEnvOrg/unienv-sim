@@ -471,18 +471,21 @@ def _check_physics_assets(spec, handles, scene, *, simulate=True):
                              f"Backend {physics!r}: unsupported {label} kinds {sorted(missing_kinds)} in {entity!r}")
 
 
-def _plan_assets(scene, spec, render, hosts, device, ledger, *, simulate):
+def _plan_assets(scene, spec, render, hosts, device, ledger, *, simulate, playback_assets=None):
     physics = spec.name
     capabilities, plans = render.capabilities, render.lighting
     scene, assets, handles, factors, attachments = _source_handles(scene, spec, render, hosts, device, ledger, simulate=simulate)
+    # Replay validates the original physics handles before supplying any
+    # presentation-only assets. Never change canonical handles or overrides.
+    visuals = playback_assets(handles[physics][0], assets) if playback_assets else assets
     backdrop_plans = _plan_backdrops(scene, render)
     render_asset_variants, render_groups = {}, {}
-    if (backdrop_plans or any(asset.needs_variant_resolution for asset in assets.values())
+    if (visuals is not assets or backdrop_plans or any(asset.needs_variant_resolution for asset in visuals.values())
             or any(c.resolve_authored_materials or c.render_only for caps in capabilities.values() for c in (caps, *caps.variants.values()))):
         for name, caps in capabilities.items():
-            if name not in plans and not any(a.needs_variant_resolution for a in assets.values()):
+            if visuals is assets and name not in plans and not any(a.needs_variant_resolution for a in assets.values()):
                 continue
-            groups, by_variant = _ranked_render_assets(assets, name, caps, tuple(plans.get(name, {})),
+            groups, by_variant = _ranked_render_assets(visuals, name, caps, tuple(plans.get(name, {})),
                                                       caps.renderers[0], backdrop_plans.get(name, {}),
                                                       quality=_quality_options(scene))
             handles[name] = (handles[name][0], by_variant[groups[0][0]])

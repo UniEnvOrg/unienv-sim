@@ -292,11 +292,11 @@ def _tuned_top_contact(contact):
     return replace(contact, backends=dict(contact.backends, mujoco=native))
 
 
-def _table_asset(name, recipe, link):
+def _table_asset(name, recipe, link, *, box_finish=None):
     if recipe.tuned_contact:
         def tune(geom):
             # Steel and wood support frames share the same sliding prior.
-            material = _TOP_CLASS[recipe.finish] if geom.name == 'top' else 'steel'
+            material = _TOP_CLASS[box_finish or recipe.finish] if geom.name == 'top' else 'steel'
             contact = ContactParams(friction=MATERIALS[material].dynamic_friction)
             return replace(geom, contact=_tuned_top_contact(contact))
 
@@ -304,7 +304,7 @@ def _table_asset(name, recipe, link):
     return Asset(AssetIR(name, 'base', (link,)))
 
 
-def _table_spec(name, recipe, pose):
+def _table_spec(name, recipe, pose, *, box_finish=None):
     if recipe.archetype is not None:
         from ._table_parts import table_link
         return ObjectSpec(name, _table_asset(name, recipe, table_link(recipe)), pose=pose, fixed=True)
@@ -314,13 +314,17 @@ def _table_spec(name, recipe, pose):
     alternatives = recipe.material if isinstance(recipe.material, Alternatives) else None
     material = recipe.material if isinstance(recipe.material, PBRMaterial) else _TOP
 
+    legs, finish = _LEGS, None
+    if box_finish is not None:
+        finish, materials = box_finish
+        material, legs = materials['top'], materials['*']
     pieces = [("top", Box((w, d, recipe.top)), material, Pose((0, 0, h - recipe.top / 2)))]
     for ns, sy in (("s", -1), ("n", 1)):
         for ew, sx in (("w", -1), ("e", 1)):
-            pieces.append((f"leg_{ns}{ew}", Box((t, t, lh)), _LEGS, Pose((sx * (w - t) / 2, sy * (d - t) / 2, lh / 2))))
+            pieces.append((f"leg_{ns}{ew}", Box((t, t, lh)), legs, Pose((sx * (w - t) / 2, sy * (d - t) / 2, lh / 2))))
     link = Link("base", visuals=tuple(VisualGeom(label, shape, origin, finish) for label, shape, finish, origin in pieces),
                 collisions=tuple(CollisionGeom(label, shape, origin) for label, shape, _, origin in pieces))
-    asset = _table_asset(name, recipe, link)
+    asset = _table_asset(name, recipe, link, box_finish=finish)
     overrides = AssetOverrides(geoms={"base/top": GeomOverride(material=alternatives)}) if alternatives else None
     return ObjectSpec(name, asset, pose=pose, fixed=True, overrides=overrides)
 

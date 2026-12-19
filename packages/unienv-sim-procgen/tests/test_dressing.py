@@ -239,3 +239,131 @@ def test_replay_layer(layout, tmp_path, live):
                 labels = pipe.segmentation_labels('cam', level)
                 assert labels[frame['seg_' + level][0, 30, 40]] == 'room_dressing' + suffix
             assert frame['rgb'].std() > 1
+
+
+def _work_table_layout():
+    import json
+    from random import Random
+    from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
+    from unienv_sim_procgen.workstation import reserve
+
+    data = recipe()
+    station = reserve(marvin_ccs_696_workstation(), data['shell'], [], [], Random(1))
+    data.update(version=3, workstations=[dict(station.row, blocked_articulations={})])
+    return json.loads(json.dumps(data))
+
+
+def test_sampled_table(layout):
+    from unienv_sim import SceneContributions
+    from unienv_sim.physics.materials import MATERIALS
+    from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
+    from unienv_sim_collection.scenes import TableRecipe, table_visual_materials
+    from unienv_sim_collection.scenes.table import _TOP_CLASS, _table_spec
+    from unienv_sim_collection.scenes.rooms import _sampled_finish
+
+    data = _work_table_layout()
+    decoded = decode_layout(data, pinned=True)
+    station, = decoded.workstations
+    t = station.surface
+    legacy = TableRecipe(t.size, t.top, t.leg)
+
+    def build(**kwargs):
+        world = SimpleNamespace(scene=SceneContributions(SceneSpec(.01)))
+        handle = build_room(world, data, **kwargs)
+        # The station spec hash keys park records, not the runtime table IR.
+        assert handle.workstations == decoded.workstations
+        assert handle.workstations[0].spec_sha256 == marvin_ccs_696_workstation()._digest()
+        scene = world.scene.snapshot()
+        return scene, next(o.asset.ir for o in scene.objects if o.name == t.name)
+
+    plain, old = build()
+    expected = _table_spec(t.name, legacy, t.pose).asset.ir
+    assert old.to_dict() == expected.to_dict() == build(table_finish=None)[1].to_dict()
+    assert build(table_finish='sampled', table_recipes={t.name: legacy})[1].to_dict() == old.to_dict()
+    with pytest.raises(ValueError, match='table_finish'):
+        build(table_finish='random')
+    try:
+        scene, asset = build(table_finish='sampled')
+    except PackageNotFound as exc:
+        pytest.skip(str(exc))
+    finish, materials = _sampled_finish(decoded, t.name)
+    assert table_visual_materials(data, plain) == {t.name: materials}
+    assert not table_visual_materials(data, scene)
+    assert build(table_finish='sampled')[1].to_dict() == asset.to_dict()
+    before, = old.links
+    after, = asset.links
+    for a, b in zip(before.visuals, after.visuals, strict=True):
+        assert replace(a, material=materials.get(a.name, materials['*'])) == b
+    for a, b in zip(before.collisions, after.collisions, strict=True):
+        assert replace(a, contact=b.contact) == b
+    contact = after.collisions[0].contact
+    assert contact.friction == MATERIALS[_TOP_CLASS[finish]].dynamic_friction
+    assert contact.backends['mujoco']['solref'] == (.004, 1.)
+    assert build(table_finish='sampled', tuned_contact=False)[1].links[0].collisions == (
+        build(tuned_contact=False)[1].links[0].collisions)
+
+
+def _compare_table_render(path, renderer):
+    from unienv_sim.conformance.scenes import host
+    from unienv_sim_collection.scenes import table_visual_materials
+
+    data = _work_table_layout()
+    with Episode(path) as episode:
+        recorded = episode.scene()
+        layer = room_visual_layer(data, recorded)
+        materials = table_visual_materials(data, recorded)
+        assert materials
+        styled = replace(layer, visual_materials=materials)
+        name, = materials
+        outputs = dict.fromkeys(['rgb', 'depth', 'seg_entity', 'seg_link', 'seg_visual', 'seg_class'])
+        options = dict(outputs={'cam': outputs}, local=True)
+        metadata = deepcopy(episode.metadata)
+        metadata['assets']['physics'][name]['replay_hash'] = '0' * 64
+        with pytest.raises(ValueError, match=f"canonical asset '{name}'"):
+            EpisodeRenderer(SimpleNamespace(metadata=metadata, scene=episode.scene), renderer,
+                            visual_layer=styled, **options)
+        frames = []
+        for variant in (layer, styled):
+            with EpisodeRenderer(episode, renderer, visual_layer=variant, **options) as replay:
+                assert recorded_replay_fingerprint(replay.world.physics_assets[name]) == (
+                    episode.metadata['assets']['physics'][name]['replay_hash'])
+                info = replay.world.render_pipeline.output_metadata('cam', 'rgb')['visual_layer']
+                assert ('visual_materials_digest' in info) == (variant is styled)
+                frames.append({k: host(v).copy() for k, v in replay.seek(0)['cam'].items()})
+        assert not np.array_equal(frames[0]['rgb'], frames[1]['rgb'])
+        for key in outputs.keys() - {'rgb'}:
+            np.testing.assert_array_equal(frames[0][key], frames[1][key])
+
+
+def test_table_material_replay(layout, tmp_path):
+    import os
+    import subprocess
+    from unienv_sim_collection.scenes import table_visual_materials
+
+    pytest.importorskip('mujoco')
+    pytest.importorskip('h5py')
+    data = _work_table_layout()
+    t = decode_layout(data, pinned=True).workstations[0].surface
+    x, y, _ = t.pose.position
+    cam = replace(_camera(), pose=Pose((x, y, t.size[2] + 1.), (0., 1., 0., 0.)), outputs={})
+    world = make_world(SceneSpec(.01, cameras=[cam]), physics='mujoco', device='cpu')
+    build_room(world, data)
+    node = RecordingNode(world, directory=tmp_path, level='L0')
+    with make_env(world, [node]) as env:
+        env.reset()
+        env.step(None)
+    with Episode(node.episodes[0]) as episode:
+        try:
+            assert table_visual_materials(data, episode.scene())
+        except PackageNotFound as exc:
+            pytest.skip(str(exc))
+        path = episode.path
+    _compare_table_render(path, 'mujoco.gl')
+    if newton := os.getenv('UNIENV_TEST_OVRTX_PYTHON'):
+        env = dict(os.environ, UNIENV_ISAAC_BACKEND='isaaclab-newton', PYTORCH_JIT='0')
+        subprocess.run([newton, __file__, str(path)], env=env, check=True, timeout=300)
+
+
+if __name__ == '__main__':
+    import sys
+    _compare_table_render(sys.argv[1], 'isaaclab-newton.ovrtx')

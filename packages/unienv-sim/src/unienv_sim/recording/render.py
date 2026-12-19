@@ -2,11 +2,12 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 
 import numpy as np
 
 from ..assets.importers.primitives import compose_pose
+from ..assets.ir import PBRMaterial
 from ..scene.spec import Lighting, MeshBackdrop, Pose, with_backdrop
 from ..world.capabilities import PhysicsCapabilities
 from ..world.sim_world import SimWorld
@@ -136,15 +137,63 @@ def restore_effective_asset_irs(world):
 
 @dataclass(frozen=True)
 class VisualLayer:
-    """A render-only mesh and complete light rig in a fixed recorded object's frame."""
+    """A render-only mesh and complete light rig in a fixed recorded object's frame.
+
+    ``visual_materials`` maps recorded entity names to visual geom names and
+    replacement materials. Exact names take precedence over ``"*"``. Use
+    absolute texture paths. Only the replay renderer sees the replacements.
+    """
     backdrop: MeshBackdrop
     lighting: Lighting
     bind: Mapping[str, str]
     manifest: Mapping
+    visual_materials: Mapping[str, Mapping[str, PBRMaterial]] = field(default_factory=dict)
+
+    def _materials_digest(self):
+        # Reuse IR resource hashing (including texture bytes, not cache paths).
+        from ..assets._resources import portable_fingerprint
+        from ..assets.ir import AssetIR, Box, Link, VisualGeom
+
+        visuals = []
+        for entity, materials in sorted(self.visual_materials.items()):
+            for name, material in sorted(materials.items()):
+                if not isinstance(material, PBRMaterial):
+                    raise TypeError(f"{entity}/{name}: expected a PBRMaterial")
+                key = f"{len(entity)}:{entity}{name}"
+                visuals.append(VisualGeom(key, Box((1., 1., 1.)), material=material))
+        link = Link("base", visuals=tuple(visuals))
+        return "sha256:" + portable_fingerprint(AssetIR("visual_materials", "base", (link,)))
+
+    def _render_assets(self, assets):
+        from ..assets import Asset
+        from ..assets._resources import replace_ir
+
+        if not self.visual_materials:
+            return assets
+        result = dict(assets)
+        for entity, materials in self.visual_materials.items():
+            if entity not in assets:
+                raise ValueError(f"Unknown visual material entity {entity!r}")
+            ir = assets[entity].ir
+            names = {g.name for link in ir.links for g in link.visuals}
+            if not names or not materials or set(materials) - names - {"*"}:
+                raise ValueError(f"{entity}: expected visual names from {sorted(names)} or '*'")
+            links = []
+            for link in ir.links:
+                visuals = tuple(replace(g, material=materials.get(g.name, materials.get("*", g.material)))
+                                for g in link.visuals)
+                assert len(visuals) == len(link.visuals)
+                assert all(a.geometry is b.geometry and a.origin is b.origin and a.name == b.name
+                           for a, b in zip(visuals, link.visuals))
+                links.append(replace(link, visuals=visuals))
+            result[entity] = Asset(replace_ir(ir, links=tuple(links)))
+        return result
 
     def at_pose(self, existing, pose):
         """Anchor the mesh and direct lights together; keep the world sky fixed."""
         summary = {key: self.manifest[key] for key in ("name", "version", "digest")}
+        if self.visual_materials:
+            summary["visual_materials_digest"] = self._materials_digest()
         mesh = replace(self.backdrop, pose=pose, visual_layer=summary)
         lights = [replace(light, pose=compose_pose(pose, light.pose)) for light in self.lighting.lights]
         return with_backdrop(existing, mesh), replace(self.lighting, lights=lights)
@@ -252,18 +301,23 @@ class EpisodeRenderer:
         backend = renderer.partition(".")[0]
         spec = BackendSpec("episode-playback", {}, physics=PhysicsRole(
             "unienv_sim.recording.render:_PlaybackWorld", _PlaybackWorld.capabilities, ()))
+
+        def playback_assets(physics, assets):
+            if native_replay is None:
+                for source in self.episodes:
+                    for name, detail in physics_mismatches(physics, source.metadata):
+                        raise ValueError(f"Recorded canonical asset {name!r} no longer matches its recorded content hash: "
+                                         f"{detail}")
+            return self.visual_layer._render_assets(assets) if self.visual_layer is not None else assets
+
         world = _compose_playback(scene, spec=spec, discovered=backends(), device=device,
                                   seed=episode.metadata["seed"]["world"], render_options=render_options,
                                   placement=(_HostPlacement(None, None, backend, None, {}) if local else
                                              _resolve_host_placement(spec, backend, None, render_host)),
-                                  slot_modes=episode.metadata["slot_modes"], num_envs=len(self.episodes))
+                                  slot_modes=episode.metadata["slot_modes"], num_envs=len(self.episodes),
+                                  playback_assets=playback_assets)
         self.world, self.cameras = world, tuple(outputs)
         try:
-            if native_replay is None:
-                for source in self.episodes:
-                    for name, detail in physics_mismatches(world.physics_assets, source.metadata):
-                        raise ValueError(f"Recorded canonical asset {name!r} no longer matches its recorded content hash: "
-                                         f"{detail}")
             world._packet = self._frame_rows(None, "physics")
             space = (getattr(episode, "state_space", None) if native_replay is None else
                      singleton_space(native_replay.world.state_space))

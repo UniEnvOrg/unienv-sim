@@ -497,7 +497,7 @@ def _construct(scene, *, spec, render, hosts, options, assets, native, instances
 
 
 def _compose_validated(scene, *, spec, discovered, placement, num_envs, device, seed, render_mask,
-                       options, render_options, checks, sensor_choices, sensor_nodes, ledger, modes, simulate):
+                       options, render_options, checks, sensor_choices, sensor_nodes, ledger, modes, simulate, playback_assets=None):
     scene = resolve_intrinsics_presets(scene)
     specs, caps, routes = _resolve_renderers(scene, spec, discovered, placement.default_render,
                                                num_envs, device, render_mask)
@@ -513,7 +513,8 @@ def _compose_validated(scene, *, spec, discovered, placement, num_envs, device, 
                 "contact_pairs requires local physics", consumer=f"{spec.name}:physics", role="physics")
     scene, options = _plan_options(scene, spec, render, options, hosts)
     authored = scene
-    scene, assets = _plan_assets(scene, spec, render, hosts, device, ledger, simulate=simulate)
+    scene, assets = _plan_assets(scene, spec, render, hosts, device, ledger, simulate=simulate,
+                                 playback_assets=playback_assets)
     if simulate:
         from ._runtime_writes import check_physics_writes
 
@@ -544,10 +545,11 @@ def _compose(scene, *, spec, discovered, num_envs, device, seed, placement, rend
                               sensor_nodes=sensor_nodes, ledger=ledger, modes=modes, simulate=True)
 
 
-def _compose_playback(scene, *, spec, discovered, placement, slot_modes, device, seed, render_options, num_envs=1):
+def _compose_playback(scene, *, spec, discovered, placement, slot_modes, device, seed, render_options, num_envs=1,
+                      playback_assets=None):
     """Reuse renderer planning, but keep the recording's slot modes and no physics role."""
     _validate_scene(scene)
     return _compose_validated(scene, spec=spec, discovered=discovered, placement=placement, num_envs=num_envs,
                               device=device, seed=seed, render_mask=None, options={}, render_options=render_options,
                               checks=(), sensor_choices={}, sensor_nodes={}, ledger=BuildReport(),
-                              modes=slot_modes, simulate=False)
+                              modes=slot_modes, simulate=False, playback_assets=playback_assets)
