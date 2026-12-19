@@ -310,6 +310,55 @@ def test_loaded_probe_resolution_for_bounded_fr3_servo_and_paired_fingers(tmp_pa
         assert abs(row['retry_command_step']) <= .2 * effort_cap / (2000. if friction else 100.)
 
 
+@pytest.mark.parametrize('dt,steps', [(.002, 4), (1 / 1020, 8)])
+def test_slow_paired_slides_compare_all_coordinates_at_first_resolved_horizon(tmp_path, dt, steps):
+    from unienv_sim import Asset
+    from unienv_sim.assets.loaded_parity import run_loaded
+
+    pytest.importorskip('mujoco')
+    pytest.importorskip('unienv_sim_mujoco.spec')
+    path = tmp_path / 'paired.xml'
+    path.write_text('''<mujoco model="paired"><option integrator="implicitfast"/>
+      <default><joint type="slide" armature="5" damping="1400" range="0 .04"/>
+        <position kp="20000" forcerange="-70 70" ctrlrange="0 .04"/></default>
+      <worldbody><body name="hand">
+        <body name="left"><joint name="a" axis="0 1 0"/>
+          <inertial pos="0 0 0" mass=".015" diaginertia=".001 .001 .001"/></body>
+        <body name="right"><joint name="b" axis="0 -1 0"/>
+          <inertial pos="0 0 0" mass=".015" diaginertia=".001 .001 .001"/></body>
+      </body></worldbody>
+      <equality><joint joint1="a" joint2="b" solimp=".999 .999 .001" solref=".005 1"/></equality>
+      <actuator><position name="left" joint="a"/><position name="right" joint="b"/></actuator>
+    </mujoco>''')
+    report = run_loaded(Asset.load(path), 'mujoco', device='cpu', physics_options={'timestep': dt})
+    assert report['checks']['actuator_response'] == {'passed': 2}, report['items']
+    for name in ('left', 'right'):
+        row = report['evidence']['actuator_probe_horizon'][name]
+        assert row['steps'] == steps and row['horizon_s'] == pytest.approx(dt * steps)
+        assert row['first_native_ratio'] <= 1. and min(row['native_ratio'], row['reference_ratio']) >= 2.
+        assert len(row['expected']) == len(row['actual']) == 2
+
+
+@pytest.mark.parametrize('dt,cap', [(.001, 25), (.005, 10)])
+def test_actuator_hold_never_passes_a_subthreshold_plateau_or_skips_a_disagreement(dt, cap):
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _held_response
+
+    def rollout(driven, steps):
+        for n in range(1, steps + 1):
+            ref = np.array([min(n, 5) * .001, 0.]) if driven else np.zeros(2)
+            native = np.minimum(ref, .0039) if plateau else np.array([ref[0], .005 if driven and n == 4 else 0.])
+            yield ref, native
+
+    for plateau, verdict in [(True, 'unavailable'), (False, 'failed')]:
+        ir = SimpleNamespace(links=(), joints=(), frames=(), actuators=())
+        audit = Audit('mujoco', ir, ParityTolerances())
+        _held_response(audit, 'drive', dt, .001, rollout, driven=None, soft=True)
+        assert audit.items[0]['status'] == verdict
+        row = audit.evidence['actuator_probe_horizon']['drive']
+        assert row['steps'] == (cap if plateau else 4)
+        assert row['horizon_s'] <= .05
+
+
 @pytest.mark.parametrize('bias,cap,stuck', [(0., 1., True), (1.5, 2.5, False)])
 def test_loaded_probe_deadband_requires_native_effort_and_rest(tmp_path, bias, cap, stuck):
     from unienv_sim import Asset
@@ -325,24 +374,32 @@ def test_loaded_probe_deadband_requires_native_effort_and_rest(tmp_path, bias, c
         biasprm="{bias} -50 0" forcerange="-{cap} {cap}"/></actuator>
     </mujoco>''')
     report = loaded_parity.run_loaded(Asset.load(model), 'mujoco', device='cpu')
-    assert report['status'] == 'incomplete'
     row = report['evidence']['actuator_probe_resolution']['drive']
-    item, = [item for item in report['items'] if item['check'] == 'actuator_response']
-    assert item['status'] == 'unavailable'
     assert ('native_deadband' in row) is stuck
-    assert item['category'] == ('approximated' if stuck else 'refused')
     if stuck:
+        assert report['status'] == 'incomplete'
+        assert 'actuator_probe_horizon' not in report['evidence']
+        item, = [item for item in report['items'] if item['check'] == 'actuator_response']
+        assert item['status'] == 'unavailable' and item['category'] == 'approximated'
         deadband = row['native_deadband']
         assert deadband['native_effort_delta'] == pytest.approx(.2)
         assert 0. < deadband['native_effort_delta'] < deadband['native_friction']
         assert abs(deadband['baseline_velocity']) <= 1e-6 and abs(deadband['native_velocity']) <= 1e-6
+    else:
+        # The bias has already overcome friction. The measured and predicted
+        # *differences* both clear 2x resolution at 42 ms, not before.
+        assert report['status'] == 'passed'
+        hold = report['evidence']['actuator_probe_horizon']['drive']
+        assert hold['steps'] == 21 and hold['horizon_s'] == pytest.approx(.042)
+        assert hold['first_native_ratio'] < 1. and min(hold['reference_ratio'], hold['native_ratio']) >= 2.
+        assert hold['actual'] == pytest.approx(hold['expected'])
     before, wrong = {'effort': [0.]}, {'effort': [0.], 'friction': [1.]}
     assert loaded_parity.measured_deadband(before, wrong, 0, .2, 1., 0., 0., 0.) is None
     assert loaded_parity.measured_deadband(before, None, 0, .2, 1., 0., 0., 0.) is None
 
 
 @pytest.mark.parametrize('mass,canonical_gain,native_gain,cap,canonical_friction,native_friction,expected', [
-    (1.4, 2000, 2000, 12, .763, 2., 'unavailable'),
+    (1.4, 2000, 2000, 12, .763, 2., 'failed'),
     (4., 50, 5000, 100, 0., 0., 'failed'),
     (1.4, 2000, 1, 12, .763, .763, 'failed'),
 ])
@@ -372,7 +429,12 @@ def test_loaded_probe_checks_both_native_and_oracle_resolution(tmp_path, mass, c
     item, = [item for item in report['items'] if item['check'] == 'actuator_response']
     assert item['status'] == expected
     threshold = report['tolerances']['response_velocity']
-    if native_gain > canonical_gain:
+    if canonical_friction != native_friction:
+        # The higher friction used to leave the one-step response unresolved.
+        hold = report['evidence']['actuator_probe_horizon']['drive']
+        assert hold['first_native_ratio'] < 1. and hold['steps'] == 8
+        assert abs(item['expected']) > abs(item['actual']) >= 2 * threshold
+    elif native_gain > canonical_gain:
         assert abs(item['expected']) < threshold < abs(item['actual'])
     else:
         assert abs(item['actual']) < threshold < abs(item['expected'])

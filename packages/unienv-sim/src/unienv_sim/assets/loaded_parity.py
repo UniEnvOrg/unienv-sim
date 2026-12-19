@@ -1328,6 +1328,54 @@ def _loop_transient(a, check, subject, expected, observed, controls, detail):
         a.compare(check, subject, expected.tolist(), observed.tolist(), atol=atol, rtol=rtol, detail=detail)
 
 
+def _held_response(a, name, dt, delta, rollout, *, driven, soft):
+    """Retry only unresolved, in-tolerance steps; never search for an agreeing horizon."""
+    from ._probe_configurations import ProbeUnavailable
+
+    cap = min(25, int(.05 / dt + 1e-9))
+    atol, rtol = a.tol.response_velocity, a.tol.response_rtol
+    row = a.evidence.setdefault('actuator_probe_horizon', {})[name] = dict(
+        command_step=float(delta), cap_steps=cap, timestep_s=dt, resolution=atol, required_ratio=2.)
+    # The native world cannot step two trajectories concurrently. Save the
+    # undriven trace, including where it first ceases to be admissible.
+    baseline = []
+    blocked = 'no further step inside the 50 ms cap'
+    try:
+        baseline.extend(rollout(False, cap))
+    except ProbeUnavailable as exc:
+        blocked = str(exc)
+    try:
+        for n, ((ref0, v0), (ref, v)) in enumerate(zip(baseline, rollout(True, len(baseline))), 1):
+            expected, actual = ref - ref0, v - v0
+            if not np.isfinite(expected).all() or not np.isfinite(actual).all():
+                a.item('actuator_response', name, 'failed', detail='non-finite held actuator response')
+                return
+            if driven is not None:
+                expected, actual = expected[driven], actual[driven]
+            ratios = [float(np.max(np.abs(x)) / atol) for x in (expected, actual)]
+            row.update(steps=n, horizon_s=n * dt, expected=expected.tolist(), actual=actual.tolist(),
+                       reference_ratio=ratios[0], native_ratio=ratios[1])
+            if n == 1:
+                row.update(first_reference_ratio=ratios[0], first_native_ratio=ratios[1])
+                continue
+            if min(ratios) < 2. and n < cap:
+                continue
+            # Keep the original relative-tolerance operand for each oracle.
+            lhs, rhs = (actual, expected) if soft else (expected, actual)
+            close = np.allclose(lhs, rhs, atol=atol, rtol=rtol)
+            status = 'failed' if not close else 'passed' if min(ratios) >= 2. else 'unavailable'
+            detail = f'held command, {n} steps ({n * dt:g} s)'
+            if status == 'unavailable':
+                detail += '; response below resolution margin at cap'
+            a.item('actuator_response', name, status, cause='coverage' if status == 'unavailable' else None,
+                   expected=row['expected'], actual=row['actual'], detail=detail,
+                   tolerance={'absolute': atol, 'relative': rtol, 'resolution': atol})
+            return
+    except ProbeUnavailable as exc:
+        blocked = str(exc)
+    a.item('actuator_response', name, 'unavailable', cause='coverage', detail=blocked)
+
+
 def _step_response(a, world, entity, initial, configuration, effort, adapter, asset, *, host,
                    stepped_contacts, neutralize, isolated_root_pin=False):
     from ._closed_chain_probe import linked_joints, native_integration_control
@@ -1449,14 +1497,14 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter, as
             explain = _regularized_response(regularization, matrix, damping, friction, projection, passive_damping=passive_damping)
     canonical_rest = None
 
-    def native_reference(kind=None, column=0, delta=0.):
+    def native_targets(kind=None, column=0, delta=0.):
         targets = np.zeros(len(drives))
         for k, entries in by_kind.items():
             if entries:
                 targets[[i for i, _ in entries]] = baseline[k][0]
         if kind is not None:
             targets[by_kind[kind][column][0]] += delta
-        return oracle.step(q, targets)
+        return targets
 
     def compare_soft(check, subject, hard, expected, actual, detail):
         a.evidence.setdefault('hard_tangent_transient', {}).setdefault(check, {})[subject] = {
@@ -1514,7 +1562,7 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter, as
         preload = projection.T @ load
         baseline_prediction = _impulse_response(effective, projection, dt * preload, friction, dt)
     if oracle is not None:
-        canonical_rest = native_reference()
+        canonical_rest = oracle.step(q, native_targets())
     if (ir.loop_closures or oracle is not None) and any(j.stiffness for j in joints):
         # Gravity and initial velocity are zero. With position targets set to
         # q and velocity/effort targets zero, only authored biases and passive
@@ -1536,6 +1584,48 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter, as
     def response(index, torque):
         return _impulse_response(effective, projection, (preload + projection[index] * torque) * dt,
                                  friction, dt) - baseline_prediction
+
+    def retry_hold(kind, column, delta, index, gain, name):
+        def linear(force, steps):
+            # Same frozen tangent, implicit damping and friction impulse as
+            # response(), with spring and servo feedback at the updated pose.
+            velocity = np.zeros(len(joints))
+            travel = np.zeros(len(joints))
+            for _ in range(steps):
+                impulse = projection.T @ (matrix @ velocity + dt * (force - stiffness * travel))
+                velocity = _impulse_response(effective, projection, impulse, friction, dt)
+                travel += dt * velocity
+                check_pose(q + travel)
+                yield velocity
+
+        def check_pose(pose):
+            if not np.isfinite(pose).all():
+                raise ProbeUnavailable('non-finite pose during actuator hold')
+            observation = contacts(pose)
+            if _has_contact(observation) or _has_active_limits(observation):
+                raise ProbeUnavailable('canonical contact or limit during actuator hold')
+
+        def rollout(driven, steps):
+            args = (kind, column, delta) if driven else ()
+            reset(*args)
+            if oracle is not None:
+                trace = oracle.hold(q, native_targets(*args), steps)
+            else:
+                force = load.copy()
+                if driven:
+                    force[index] += gain * delta
+                trace = linear(force, steps)
+            for predicted in trace:
+                if not np.isclose(world.step(), dt, rtol=1e-6):
+                    raise ProbeUnavailable('different control interval during actuator hold')
+                observed = stepped_contacts()
+                if _has_contact(observed) or _has_active_limits(observed):
+                    raise ProbeUnavailable('native contact or limit during actuator hold')
+                state = _host_state(world, entity)
+                check_pose(state[f.JOINT_POS])
+                yield predicted, state[f.JOINT_VEL][0].copy()
+
+        _held_response(a, name, dt, delta, rollout, driven=index if hard_tree else None, soft=oracle is not None)
 
     for kind, entries in by_kind.items():
         for column, (_, d) in enumerate(entries):
@@ -1616,8 +1706,12 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter, as
             if d.joint in closure_drives:
                 sustained(d.name, (kind, column, delta, i, gain))
             if oracle is not None:
-                compare_soft('actuator_response', d.name, dv,
-                             native_reference(kind, column, delta) - canonical_rest, observed_delta,
+                reference_delta = oracle.step(q, native_targets(kind, column, delta)) - canonical_rest
+                if ((np.max(abs(reference_delta)) <= resolution or np.max(abs(observed_delta)) <= resolution)
+                        and np.allclose(observed_delta, reference_delta, atol=resolution, rtol=a.tol.response_rtol)):
+                    retry_hold(kind, column, delta, i, gain, d.name)
+                    continue
+                compare_soft('actuator_response', d.name, dv, reference_delta, observed_delta,
                              f'{kind}, one {dt:g} s step, command step {delta:g}; pinned native MJCF, all DOFs')
                 continue
             if ir.loop_closures and not np.allclose(dv, observed_delta, atol=resolution, rtol=a.tol.response_rtol):
@@ -1699,11 +1793,14 @@ def _step_response(a, world, entity, initial, configuration, effort, adapter, as
                                              friction[i], expected, baseline_velocity[i], observed[i])
                 if deadband is not None:
                     probe['native_deadband'] = deadband
-                a.item('actuator_response', d.name, 'unavailable', expected=expected, actual=actual,
-                       tolerance={'resolution': resolution},
-                       detail=('native effort confirms the authored dry-friction deadband; transient response unresolved'
-                               if deadband else 'native response below resolution at the bounded command step'),
-                       category='approximated' if deadband else 'refused')
+                    a.item('actuator_response', d.name, 'unavailable', expected=expected, actual=actual,
+                           tolerance={'resolution': resolution}, category='approximated',
+                           detail='native effort confirms the authored dry-friction deadband; transient response unresolved')
+                elif np.isclose(expected, actual, atol=resolution, rtol=a.tol.response_rtol):
+                    retry_hold(kind, column, delta, i, gain, d.name)
+                else:
+                    a.item('actuator_response', d.name, 'unavailable', expected=expected, actual=actual,
+                           tolerance={'resolution': resolution}, detail='inconsistent responses below resolution')
             else:
                 a.compare('actuator_response', d.name, expected, actual, atol=resolution, rtol=a.tol.response_rtol, detail=detail)
 

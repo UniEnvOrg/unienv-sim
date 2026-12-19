@@ -11,7 +11,7 @@ from os.path import relpath
 import numpy as np
 from unienv_interface.remote import RemoteError
 
-from ._probe_configurations import ProbeUnavailable, active_pairs
+from ._probe_configurations import ProbeUnavailable, active_limits, active_pairs
 from ._resources import native_source_hashes, resource_files
 from .importers.primitives import name_for
 from .ir import file_hash
@@ -950,6 +950,9 @@ class SoftEqualityReference:
             self.evidence.update(solver=observed['solver'], runtime_mujoco_version=observed['mujoco_version'])
 
     def step(self, q, targets):
+        return next(self.hold(q, targets, 1))
+
+    def hold(self, q, targets, steps):
         mj, model, data = self.mj, self.model, self.data
         mj.mj_resetData(model, data)
         data.qpos[self.q] = np.asarray(q, dtype=np.float32)[0]
@@ -957,10 +960,13 @@ class SoftEqualityReference:
         mj.mj_fwdPosition(model, data)
         if active_pairs(data):
             raise ProbeUnavailable('canonical soft equality reference has contact at the probe pose')
-        mj.mj_step(model, data)
-        if active_pairs(data):
-            raise ProbeUnavailable('canonical soft equality reference makes contact on the probe step')
-        return data.qvel[self.v].copy()
+        for _ in range(steps):
+            mj.mj_step(model, data)
+            if active_pairs(data):
+                raise ProbeUnavailable('canonical soft equality reference makes contact on the probe step')
+            if steps > 1 and active_limits(mj, model, data):
+                raise ProbeUnavailable('canonical soft equality reference reaches a limit during the hold')
+            yield data.qvel[self.v].copy()
 
 
 def reference(a, asset, world, adapter, entity, initial, *, host, isolated_root_pin=False):
