@@ -1,4 +1,4 @@
-"""Reviewed public wall fixtures, as visuals for the room dressing's single link.
+"""Reviewed public fixtures, as visuals for the room dressing's single link.
 
 Dimensions and mounting datums are from visual vertices at the packages'
 reference joint positions, not collision envelopes. All reviewed fronts face
@@ -28,8 +28,30 @@ class FixtureEntry:
     size: tuple[float, float, float]  # width, depth, height (m)
     back: tuple[float, float, float]  # centre of the back rectangle in package XYZ (m)
     licenses: tuple[str, ...]
-    normal: ClassVar[str] = '+X'
+    deck_base: tuple[float, float, float] | None = None  # package XYZ at centre of tap foot
+    forward: ClassVar[str] = '+X'  # spout direction for faucets
     up: ClassVar[str] = '+Z'
+
+    @property
+    def normal(self):
+        return self.up if self.deck_base is not None else self.forward
+
+    @property
+    def mount(self):
+        """Mounting datum in package XYZ; wall fixtures clear the finish by 1 mm."""
+        if self.deck_base is not None:
+            return self.deck_base
+        x, y, z = self.back
+        return x - .001, y, z
+
+    @property
+    def bounds(self):
+        """Visual AABB (lo, hi) relative to the mount, in right / back / up axes."""
+        w, d, h = self.size
+        x, y, z = self.back
+        mx, my, mz = self.mount
+        right, rear, up = y - my, mx - x, z - mz
+        return ((right - w / 2, rear - d, up - h / 2), (right + w / 2, rear, up + h / 2))
 
 
 _SIMREADY = ('BSD-3-Clause', 'CC-BY-4.0')
@@ -37,8 +59,8 @@ _MOLMO = ('CC-BY-4.0',)
 _ABO = ('CC-BY-4.0', 'MIT')
 
 
-def _entry(kind, package, digest, size, back, licenses):
-    return FixtureEntry(kind, f'hf://{PUBLIC}/{package}#sha256:{digest}', size, back, licenses)
+def _entry(kind, package, digest, size, back, licenses, *, deck_base=None):
+    return FixtureEntry(kind, f'hf://{PUBLIC}/{package}#sha256:{digest}', size, back, licenses, deck_base)
 
 
 FIXTURES = (
@@ -88,6 +110,10 @@ FIXTURES = (
     _entry('shelf_decor', 'objects/simready/decor_plant_potted_i01@0.1.0',
            'e99f044f8e494392d830f125ded0864aff5f50eff5319fa14dda385fde2b1bff',
            (0.126837, 0.118506, 0.137322), (-0.0592396, 0.0014801, 0.0686634), _SIMREADY),
+    _entry('faucet', 'fixtures/simready/fixture_faucet_stainless_a01@0.1.0',
+           'd41d2986a781a01abe07f9bf047efe7fd989877f4ea5aaa299e1657a71635fd5',
+           (0.050615, 0.307589, 0.249698), (-0.0253012, 0.0, 0.1248516), _SIMREADY,
+           deck_base=(0., 0., .0000026)),
     # The "closed" blind is gathered; "open" is fully drawn down.
     _entry('blinds', 'objects/simready/blinds_window_2m_closed_a01@0.1.1',
            '102bd0f675503d71da6bed639c13ba6aac791503d924ec2358fc5e826ab268ca',
@@ -213,11 +239,10 @@ def by_kind(kind: str) -> tuple[FixtureEntry, ...]:
 @lru_cache(maxsize=8)
 def _mounted(entry, path):
     ir = Asset.load(path).ir
-    # -90 degrees about Z: +X -> -Y and +Y -> +X. Leave a millimetre
-    # between the backing and the finished wall to avoid coplanar faces.
-    x, y, z = entry.back
+    # -90 degrees about Z: +X -> -Y and +Y -> +X.
+    x, y, z = entry.mount
     c = sqrt(.5)
-    poses = link_pose_map(ir, root=Pose((-y, x - .001, -z), (c, 0., 0., -c)))
+    poses = link_pose_map(ir, root=Pose((-y, x, -z), (c, 0., 0., -c)))
     result = []
     namespace = entry.ref.rsplit(':', 1)[1][:16]
     for link in ir.links:
@@ -238,9 +263,10 @@ def _mounted(entry, path):
 
 
 def fixture_visuals(entry: FixtureEntry, pose: Pose) -> tuple[VisualGeom, ...]:
-    """Place at the back centre on the finished wall; +X right, -Y into room, +Z up.
+    """Place at the mount; +X right, -Y into room, +Z up.
 
-    The visual envelope extends from 1 mm to 1 mm + size[1] into the room.
+    Wall mounts sit at the back centre on the finished surface, with 1 mm
+    clearance. Faucets mount at the centre of the tap base on the sink deck.
     For shelf décor, place the back centre half a height above the shelf top.
     This operation is offline; prime the package cache before dressing a room.
     """

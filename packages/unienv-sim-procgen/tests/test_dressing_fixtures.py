@@ -11,7 +11,7 @@ from unienv_sim.assets import Joint, Link, Mesh, PBRMaterial, VisualGeom
 from unienv_sim.assets._resources import bind, references
 from unienv_sim.assets.exporters._mesh import geometry
 from unienv_sim.assets.importers.primitives import rotation
-from unienv_sim.recording._asset_fingerprint import replay_fingerprint
+from unienv_sim.recording import replay_fingerprint
 from unienv_sim_assets import resolve
 from unienv_sim_assets.ref import Version, parse_ref
 from unienv_sim_assets.resolver import PUBLIC
@@ -26,6 +26,7 @@ LIMITS = {
     'wall_cabinet': ((.55, .30, .55), (.65, .46, .90)),
     'art': ((.2, .005, .2), (1.2, .039, 1.2)),
     'shelf_decor': ((.04, .04, .08), (.15, .15, .30)),
+    'faucet': ((.04, .15, .12), (.15, .35, .45)),
     'blinds': ((1.8, .04, .4), (2., .1, 2.6)),
 }
 
@@ -38,7 +39,8 @@ def test_kit_pins_and_sizes():
         ref = parse_ref(e.ref)
         assert ref.repo == PUBLIC and ref.digest and str(Version.parse(ref.spec)) == ref.spec
         assert e.licenses and set(e.licenses) <= {'BSD-3-Clause', 'CC-BY-4.0', 'MIT'}
-        assert (e.normal, e.up) == ('+X', '+Z')
+        assert (e.forward, e.up) == ('+X', '+Z')
+        assert e.normal == ('+Z' if e.kind == 'faucet' else '+X')
         lo, hi = LIMITS[e.kind]
         assert np.all(np.asarray(e.size) >= lo) and np.all(np.asarray(e.size) <= hi)
 
@@ -98,6 +100,13 @@ def test_cached_mount(entry):
     points = np.vstack([mesh.vertices @ rotation(v.origin.quat).T + v.origin.position
                         for v in visuals for mesh in geometry(out, v.geometry)]) - pose.position
     lo, hi = points.min(axis=0), points.max(axis=0)
-    assert 0. <= lo[0] <= .002
-    assert (lo[0], *(lo + hi)[1:] / 2) == pytest.approx((.001, 0., 0.), abs=1e-6)
+    if entry.kind == 'faucet':
+        assert lo[2] == pytest.approx(0., abs=1e-6)
+        foot = points[points[:, 2] <= .001, :2]
+        np.testing.assert_allclose(foot.min(axis=0) + foot.max(axis=0), 0., atol=1e-6)
+        assert hi[0] > .2 and lo[0] > -.03  # spout extends forward over basin
+    else:
+        assert 0. <= lo[0] <= .002
+        assert (lo[0], *(lo + hi)[1:] / 2) == pytest.approx((.001, 0., 0.), abs=1e-6)
+    np.testing.assert_allclose(entry.bounds, ((lo[1], -hi[0], lo[2]), (hi[1], -lo[0], hi[2])), atol=2e-6)
     assert (hi - lo)[[1, 0, 2]] == pytest.approx(entry.size, abs=2e-6)
