@@ -202,3 +202,46 @@ def test_settled_cloth_force_matches_native_and_cpu(union):
     # The equilibrium load, not the number of contact points, should agree.
     assert forces[0] > 0
     np.testing.assert_allclose(*forces, rtol=.005)
+
+
+def test_thin_box_uses_top_face():
+    """One washer segment tilted on a 40 mm slab. Convex CCD can hit its underside."""
+    import mujoco as mj
+    from unienv_sim import Asset, SceneSpec
+    from unienv_sim.assets.ir import AssetIR, Box, CollisionGeom, Inertial, Link
+
+    top = CollisionGeom('top', Box((1.2, .8, .04)), Pose((0., 0., -.02)))
+    yaw = 2.748893572
+    band = CollisionGeom('segment', Box((.003646282244, .003121445152, .0016)),
+                         Pose((-.005564656804, .002304956318, .0008),
+                              (np.cos(yaw / 2), 0., 0., np.sin(yaw / 2))))
+    mass = Inertial(.0018093376394, (0., 0., .0007996994933),
+                    (3.722226994e-8, 3.722226994e-8, 7.368497758e-8, 0., 0., 0.))
+    slab = Asset(AssetIR('slab', 'base', (Link('base', collisions=(top,)),)))
+    washer = Asset(AssetIR('washer', 'base', (Link('base', mass, collisions=(band,)),)))
+    # Float32 pose captured immediately before a -41.608 mm, downward contact in MJWarp 4.1.0.
+    pose = Pose((.00593621889, -6.547908e-8, .0000209516984),
+                (.999998271, 5.816105e-7, -.00187965797, -2.302841e-6))
+    scene = SceneSpec(.002, objects=[ObjectSpec('support', slab, fixed=True), ObjectSpec('ring', washer, pose=pose)])
+    with closing(initialize(make_world(scene, physics='mjwarp', render=False))) as world:
+        model, data = world.native
+        assert model.opt.disableflags & int(mj.mjtDisableBit.mjDSBL_NATIVECCD)
+        world.step()
+        n = data.nacon.numpy()[0]
+        assert n == 2
+        assert np.all(data.contact.frame.numpy()[:n, 0, 2] > .999)
+        np.testing.assert_allclose(sorted(data.contact.dist.numpy()[:n]), [-8.54e-6, -4.05e-6], atol=1e-7)
+
+
+def test_explicit_disableflags_replace_box_default(caplog):
+    import mujoco as mj
+    from unienv_sim_mjwarp.world import _log_nativeccd_opt_out
+
+    _log_nativeccd_opt_out.cache_clear()
+    caplog.set_level('INFO', logger='unienv_sim_mjwarp.world')
+    for flags in (['nativeccd', 'warmstart'], ['warmstart'], []):
+        with closing(_world(option={'disableflags': flags})) as world:
+            model, _ = world.native
+            assert bool(model.opt.disableflags & int(mj.mjtDisableBit.mjDSBL_NATIVECCD)) == ('nativeccd' in flags)
+            assert bool(model.opt.disableflags & int(mj.mjtDisableBit.mjDSBL_WARMSTART)) == ('warmstart' in flags)
+    assert caplog.text.count('explicit option.disableflags replaces the default') == 1

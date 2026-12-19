@@ -75,6 +75,14 @@ world.close()
   higher-order SH produces an `approximated` disposition in RGB metadata. Splat
   transforms and skyboxes are
   established at full reload, not changed per tick.
+- **Box contacts:** MJWarp defaults to `option.disableflags=["nativeccd"]`.
+  This selects the dedicated box–box collision routine, as in CPU MuJoCo.
+  MJWarp 4.1.0's generic convex routine can place a thin box on the wrong
+  face of a much larger one and reverse the contact normal. An explicit
+  `PhysicsSpec.backends["mjwarp"]["option"]["disableflags"]` list replaces
+  the default **in full**: include `"nativeccd"` alongside your other flags
+  to keep this fix. Use `[]` to restore the upstream default. CPU MuJoCo
+  options are unchanged.
 - **Physics options:** `timestep`, `substeps`, `iterations`, `integrator`, `cone`,
   `impratio`, `deterministic` and MJWarp buffer capacities `nconmax`, `nccdmax`, `njmax`,
   `njmax_nnz`, under `PhysicsSpec.backends["mjwarp"]["adapter"]`. Specifying any

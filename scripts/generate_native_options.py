@@ -106,6 +106,9 @@ def mj_options(name):
             row['default'] = 'implicitfast'
         doc = inspect.getdoc(getattr(type(o), field))
         row['description'] = doc or f'MuJoCo mjOption.{field}; see the MuJoCo XML option reference.'
+        if name == 'mjwarp' and field == 'disableflags':
+            row['default'] = ['nativeccd']
+            row['description'] += ' An explicit list replaces the default; include nativeccd to keep primitive box-box contacts.'
         if name == 'mjwarp' and field == 'tolerance':
             row['description'] += ' The float32 translator clamps solver tolerance to at least 1e-6.'
         rules[field] = row

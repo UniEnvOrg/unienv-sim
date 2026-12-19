@@ -1,9 +1,11 @@
 """CUDA-resident MuJoCo Warp physics and fused/split rendering."""
 from __future__ import annotations
 
+import logging
 import time
 import warnings
 from collections.abc import Sequence
+from functools import cache
 
 from ._upstream import mjw  # isort: skip  (check the pair before loading the shared model code)
 # isort: split
@@ -85,6 +87,14 @@ from .tendons import validate_spatial_tendons
 _INTEGRATION = ("time", "qpos", "qvel", "act", "history", "plastic", "qacc_warmstart", "ctrl",
                 "qfrc_applied", "xfrc_applied", "eq_active", "mocap_pos", "mocap_quat", "userdata")
 _CAPACITY = {"nconmax", "nccdmax", "njmax", "njmax_nnz"}
+
+
+@cache
+def _log_nativeccd_opt_out():
+    logging.getLogger(__name__).info(
+        "mjwarp: explicit option.disableflags replaces the default. Include 'nativeccd' to keep "
+        "the primitive box-box solver and avoid inverted contacts on thin objects."
+    )
 
 
 def _solver_capacity(model, data, options, warp_model=None, *, report=None):
@@ -185,8 +195,14 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         if self._render_only:
             self.split_slots = split_slot_assets(scene, physics_assets)
         else:
+            # MJWarp 4.1 dispatches box-box to the generic convex solver unless
+            # nativeccd is disabled. Like CPU MuJoCo, use the dedicated primitive.
+            nativeccd = int(mj.mjtDisableBit.mjDSBL_NATIVECCD)
+            self._spec.option.disableflags |= nativeccd
             apply_physics_options(self._spec.option, scene, self.world_subtimestep, self._physics_options,
-                                         self.options.get("option", {}), BACKEND.name, native=mjw, implied=("jacobian", "impratio"))
+                                  self.options.get("option", {}), BACKEND.name, native=mjw, implied=("jacobian", "impratio"))
+            if not self._spec.option.disableflags & nativeccd:
+                _log_nativeccd_opt_out()
         self._parts, self._ordinary, self._slots, self._split_owner, self._visuals, self._static_backdrop = attach_entities(
             self._spec, scene, sample, physics_assets, visual_assets, roles, render_only=self._render_only,
             split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mjwarp", part_factory=WarpPart,

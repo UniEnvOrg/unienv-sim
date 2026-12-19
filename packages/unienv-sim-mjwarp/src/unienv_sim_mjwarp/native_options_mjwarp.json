@@ -41,8 +41,10 @@
         "unsupported": "mjwarp does not consume this mjOption field."
       },
       "disableflags": {
-        "default": [],
-        "description": "MuJoCo mjOption.disableflags; see the MuJoCo XML option reference.",
+        "default": [
+          "nativeccd"
+        ],
+        "description": "MuJoCo mjOption.disableflags; see the MuJoCo XML option reference. An explicit list replaces the default; include nativeccd to keep primitive box-box contacts.",
         "items": {
           "enum": [
             "constraint",
