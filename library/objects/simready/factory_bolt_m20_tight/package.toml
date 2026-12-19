@@ -1,5 +1,5 @@
 id = "objects/simready/factory_bolt_m20_tight"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -57,8 +57,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.010707934387028217
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. factory_bolt_m20_tight_mesh_00: 0.0107079 kg pinned (authored COM and inertia)."
+mass_kg = 0.204353
+mass_basis = "SimReady mass audit factory_bolt_m20_tight B: M20 steel geometry and texture, 7850 rather than 2700 kg/m³. bolt 204.353 g. COM and inertia integrated over existing convex pieces at uniform density within each part."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

@@ -1,5 +1,5 @@
 id = "objects/simready/ppe_helmet_hardhat_faceshield_a01"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [metadata]
@@ -77,8 +77,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", 
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 2.0751768946647644
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. visor_01_mesh_00: 1.41828 kg pinned (authored COM and inertia); body_01_mesh_00: 0.6569 kg pinned (authored COM and inertia)."
+mass_kg = 0.521
+mass_basis = "SimReady mass audit ppe_helmet_hardhat_faceshield_a01 B: 521 g including harness; split by 110.055 cm³ polycarbonate × 1200 and 200.598 cm³ ABS × 1050 kg/m³. visor 200.781 g, body 320.219 g. COM and inertia integrated over existing convex pieces at uniform density within each part."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

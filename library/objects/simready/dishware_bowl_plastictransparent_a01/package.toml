@@ -1,5 +1,5 @@
 id = "objects/simready/dishware_bowl_plastictransparent_a01"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -64,8 +64,8 @@ notices = ["NOTICE.txt", ".metadata/LICENSE.txt", "simready_usd/payloads/materia
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.20575261116027832
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. body_01_mesh_00: 0.205753 kg pinned (authored COM and inertia)."
+mass_kg = 0.021899
+mass_basis = "SimReady mass audit dishware_bowl_plastictransparent_a01 A: empty polymer bowl shell at 950 kg/m³. bowl 21.899 g. COM and inertia integrated over existing convex pieces at uniform density within each part."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

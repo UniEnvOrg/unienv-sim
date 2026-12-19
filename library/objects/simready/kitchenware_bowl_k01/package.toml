@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_bowl_k01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -55,8 +55,8 @@ notices = [".metadata/LICENSE.txt"]
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.18903
-mass_basis = "Estimate: 78.436 cm³ of watertight tableware bowl shell at 2410 kg/m³ (explicit estimate assuming ordinary ceramic tableware at the modeled shell volume rather than the nonphysical heavy USD opinion; material is not identified by the color atlas and the cavity remains independently tested); USD mass 0.39751 kg. Integrate COM and inertia from the same source surface."
+mass_kg = 0.054905
+mass_basis = "SimReady mass audit kitchenware_bowl_k01 A: modeled wooden bowl at 700 kg/m³, not ceramic. bowl 54.905 g. COM and inertia integrated over existing convex pieces at uniform density within each part."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

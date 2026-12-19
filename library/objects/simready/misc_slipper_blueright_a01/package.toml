@@ -1,5 +1,5 @@
 id = "objects/simready/misc_slipper_blueright_a01"
-version = "0.2.0"
+version = "0.3.0"
 kind = "object"
 
 [sources]
@@ -56,8 +56,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 1.047
-mass_basis = "Estimate for misc_slipper_blueRight_a01: 1.047 kg from 26.36 × 10.37 × 6.96 cm overall, 50% of the bounding volume in rubber at 1100 kg/m³. pinned USD mass outside type range 100–2200 kg/m³: collider 1.2371 kg (2325 kg/m³). COM and inertia from convex pieces."
+mass_kg = 0.15
+mass_basis = "SimReady mass audit misc_slipper_blueright_a01 B: foamed EVA slide, half a 300 g pair, not solid rubber. slide 150 g. COM and inertia integrated over existing convex pieces at uniform density within each part."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

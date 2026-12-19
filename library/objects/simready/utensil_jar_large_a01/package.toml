@@ -1,5 +1,5 @@
 id = "objects/simready/utensil_jar_large_a01"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [metadata]
@@ -67,8 +67,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniGlass.m
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 1.9798770111268909
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. sticker_01_mesh_00: 0.00122808 kg pinned (authored COM and inertia); lid_01_mesh_00: 0.424626 kg pinned (authored COM and inertia); base_01_mesh_00: 1.54365 kg pinned (authored COM and inertia); seal_01_mesh_00: 0.010369 kg estimated (rubber oriented solid 9.4268e-06 m³ at 1100 kg/m³; authored mass 0.098765 kg rejected as implausible (implied density 10477.1 kg/m³); estimated 0.010369 kg)."
+mass_kg = 0.564747
+mass_basis = "SimReady mass audit utensil_jar_large_a01 B: empty glass lid and base, rubber seal and paper label at 2500, 1200 and 900 kg/m³; no fill. label 0.082 g, lid 111.687 g, base 441.666 g, seal 11.312 g. COM and inertia integrated over existing convex pieces at uniform density within each part."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

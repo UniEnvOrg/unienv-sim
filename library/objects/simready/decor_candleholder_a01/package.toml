@@ -1,5 +1,5 @@
 id = "objects/simready/decor_candleholder_a01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [metadata]
@@ -64,8 +64,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniGlass.m
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 2.9176385863647463
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. glass_01_mesh_00: 0.057761 kg estimated (glass oriented solid 2.35757e-05 m³ at 2450 kg/m³; rejected 0.24124 kg at 1.023e+04 kg/m³); body_01_mesh_00: 2.85988 kg pinned (authored COM and inertia)."
+mass_kg = 0.320297
+mass_basis = "SimReady mass audit decor_candleholder_a01 A: glass insert and steel openwork at 2500 and 7850 kg/m³, not a solid dome. glass 58.939 g, openwork 261.358 g. COM and inertia integrated over existing convex pieces at uniform density within each part."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

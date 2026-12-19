@@ -170,6 +170,10 @@ def _mass(model, raw_mesh, surface, target_mass, *, inertia="volume", about=None
             _generated_diagonal_inertia((in_plane, in_plane, tensor[2, 2])),
             identity,
         )
+    return _principal_mass(target_mass, center, tensor)
+
+
+def _principal_mass(target_mass, center, tensor):
     diagonal, axes = np.linalg.eigh(tensor)
     for i in range(3):
         if axes[np.argmax(np.abs(axes[:, i])), i] < 0:

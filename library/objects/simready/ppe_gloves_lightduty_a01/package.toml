@@ -1,5 +1,5 @@
 id = "objects/simready/ppe_gloves_lightduty_a01"
-version = "0.2.0"
+version = "0.3.0"
 kind = "object"
 
 [metadata]
@@ -66,8 +66,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.9276145994663239
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. leftGlove_01_mesh_00: 0.458758 kg pinned (authored COM and inertia); rightGlove_01_mesh_00: 0.468857 kg pinned (authored COM and inertia)."
+mass_kg = 0.052
+mass_basis = "SimReady mass audit ppe_gloves_lightduty_a01 B: light-duty pair, 0.45 mm wall at 1200 kg/m³, 26 g each. left 26 g, right 26 g. COM and inertia integrated over existing convex pieces at uniform density within each part."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

@@ -242,3 +242,47 @@ def test_long_parts_exempt_only_from_scale(name):
 )
 def test_unreviewed_long_objects_still_blocked(name):
     assert "S" in m.check(replace(package(name=name), dimensions=(1, 1, 7)))
+
+
+def test_reviewed_parts_reintegrate_instead_of_scaling_authored_inertia():
+    from scipy.spatial.transform import Rotation
+
+    # Equal unit cubes but unequal mass. The old moments and COM are deliberately wrong.
+    a = trimesh.creation.box().apply_translation((-1., 0., 0.))
+    b = trimesh.creation.box().apply_translation((1., 0., 0.))
+    old = m.Link(12., 2., moments=(10., 10., 10.), center=(3., 2., 1.),
+                 pieces=(("hull_01", b), ("hull_00", a)))
+    review = m.ReviewedMass((("left", 1, 1000.), ("right", 1, 3000.)), "Test")
+    p = m.Package("example", (3., 1., 1.), old.kg, (old,), ("steel",), "authored")
+    with pytest.warns(UserWarning, match="D-"):
+        body, = m._reviewed_override(p, review, None).links
+    assert body.kg == 4
+    np.testing.assert_allclose(body.center, (.5, 0., 0.))
+    axes = Rotation.from_quat(np.roll(body.axes, -1)).as_matrix()
+    np.testing.assert_allclose(axes @ np.diag(body.moments) @ axes.T, np.diag([2/3, 11/3, 11/3]), atol=1e-6)
+    with pytest.raises(ValueError, match="Collision pieces"):
+        m._reviewed_override(p, replace(review, parts=review.parts[:1]), None)
+
+
+@pytest.mark.parametrize("name,review", m.REVIEWED_MASSES.items())
+def test_reviewed_targets_and_bindings(name, review):
+    import tomllib
+    from pathlib import Path
+    from pxr import Sdf, Usd
+
+    root = Path(m.__file__).parent / name
+    physics = tomllib.loads((root / "package.toml").read_text())["attribution"]["physics"]
+    assert physics["mass_kg"] == review.kg
+    assert review.reason in physics["mass_basis"]
+    layer = Sdf.Layer.OpenAsAnonymous(str(root / "asset.usda"))
+    collision = Usd.Stage.Open(str(root / "collision.usda"))
+    assert len(collision.GetDefaultPrim().GetChildren()) == sum(n for _, n, _ in review.parts)
+    masses = []
+    layer.Traverse("/", lambda path: masses.append(path) if path.name == "physics:mass" else None)
+    path, = masses
+    assert layer.GetAttributeAtPath(path).default == pytest.approx(review.kg)
+    if review.binding_density is not None:
+        group = layer.GetPrimAtPath(path.GetPrimPath()).nameChildren["CollisionPieces"]
+        for hull in group.nameChildren:
+            material, = hull.relationships["material:binding:physics"].targetPathList.GetAppliedItems()
+            assert layer.GetPrimAtPath(material).attributes["physics:density"].default == 7850

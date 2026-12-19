@@ -1,5 +1,5 @@
 id = "objects/simready/bottle_laboratory_b01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [metadata]
@@ -67,8 +67,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", 
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.013327910465369654
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. liquid_01_mesh_00: 0.0013803 kg estimated (liquid oriented solid 1.34005e-06 m³ at 1030 kg/m³; rejected 0.01013 kg at 7560 kg/m³); decal_01_mesh_00: 3.76105e-05 kg pinned (authored COM and inertia); ampule_01_mesh_00: 0.01191 kg estimated (glass oriented solid 4.86124e-06 m³ at 2450 kg/m³; rejected 0.03413 kg at 7021 kg/m³)."
+mass_kg = 0.003234
+mass_basis = "SimReady mass audit bottle_laboratory_b01 A: 0.741434 cm³ glass at 2450 kg/m³ after cavity subtraction, plus liquid and decal. liquid 1.3803 g, decal 0.0376 g, ampule 1.8161 g. COM and inertia integrated over existing convex pieces at uniform density within each part."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

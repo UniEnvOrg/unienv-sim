@@ -1,5 +1,5 @@
 id = "objects/simready/personal_shoppingbag_plastic_a01"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -64,8 +64,8 @@ notices = ["NOTICE.txt", ".metadata/LICENSE.txt", "simready_usd/payloads/materia
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 1.1950504779815674
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_personal_shoppingBag_plastic_a01_mesh_00: 1.19505 kg pinned (authored COM and inertia)."
+mass_kg = 0.099804
+mass_basis = "SimReady mass audit personal_shoppingbag_plastic_a01 B: empty modeled shopping bag shell at 950 kg/m³, no contents. bag 99.804 g. COM and inertia integrated over existing convex pieces at uniform density within each part."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

@@ -1,5 +1,5 @@
 id = "objects/simready/dishware_plastic_bigplate_a01"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -58,8 +58,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.18586775660514832
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. body_01_mesh_00: 0.185868 kg pinned (authored COM and inertia)."
+mass_kg = 0.036745
+mass_basis = "SimReady mass audit dishware_plastic_bigplate_a01 A: polymer plate shell at 950 kg/m³, not its convex fill. plate 36.745 g. COM and inertia integrated over existing convex pieces at uniform density within each part."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

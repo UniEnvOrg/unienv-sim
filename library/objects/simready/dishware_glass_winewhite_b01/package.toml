@@ -1,5 +1,5 @@
 id = "objects/simready/dishware_glass_winewhite_b01"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -61,8 +61,8 @@ notices = ["NOTICE.txt", ".metadata/LICENSE.txt", "simready_usd/payloads/materia
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.700470507144928
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. stemglass_01_mesh_00: 0.700471 kg pinned (authored COM and inertia)."
+mass_kg = 0.148475
+mass_basis = "SimReady mass audit dishware_glass_winewhite_b01 A: empty glass stemware at 2500 kg/m³, no liquid modeled. stemware 148.475 g. COM and inertia integrated over existing convex pieces at uniform density within each part."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

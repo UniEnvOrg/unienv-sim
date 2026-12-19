@@ -6,6 +6,36 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **SimReady mass review:** Reintegrate COM and inertia over the existing collision pieces. A = geometry corrections, B = reviewed material or contents assumptions. No collider changes.
+  - `bottle_laboratory_b01@0.2.0`: 13.328 → 3.234 g. A: 0.741434 cm³ glass at 2450 kg/m³ after cavity subtraction, plus liquid and decal.
+  - `cleaning_dishsoap_a01@0.2.0`: 2033.785 → 1046.638 g. A: count 965.780 cm³ of detergent at 1030 kg/m³ once, not both nested skins.
+  - `decor_candleholder_a01@0.2.0`: 2917.639 → 320.297 g. A: glass insert and steel openwork at 2500 and 7850 kg/m³, not a solid dome.
+    - OvPhysX rest residual over the final 0.5 s: 1.052 mm / 0.0036 rad at 2 ms, 0.792 mm / 0.0027 rad at 1 ms. This reflects solver/contact behavior; collision geometry is unchanged.
+  - `dishware_bowl_plastictransparent_a01@0.2.0`: 205.753 → 21.899 g. A: empty polymer bowl shell at 950 kg/m³.
+  - `dishware_glass_shampagne_b01@0.2.0`: 868.350 → 133.752 g. A: empty glass stemware at 2500 kg/m³, no liquid modeled.
+    - OvPhysX rest residual over the final 0.5 s: 0.284 mm / 0.0328 rad at 2 ms, 1.416 mm / 0.0946 rad at 1 ms. This reflects solver/contact behavior; collision geometry is unchanged.
+  - `dishware_glass_winewhite_b01@0.2.0`: 700.471 → 148.475 g. A: empty glass stemware at 2500 kg/m³, no liquid modeled.
+  - `dishware_plastic_bigplate_a01@0.2.0`: 185.868 → 36.745 g. A: polymer plate shell at 950 kg/m³, not its convex fill.
+  - `dishware_plastic_tray_a01@0.2.0`: 414.876 → 88.165 g. A: empty polymer tray shell at 950 kg/m³.
+  - `hardware_gear_medium_a02@0.2.0`: 50.000 → 550.651 g. A: steelRaw binding, 70.147 cm³ of steel at 7850 kg/m³.
+  - `hardware_gear_small_a02@0.2.0`: 25.683 → 103.042 g. A: locally closed steelRaw mesh, 13.126 cm³ at 7850 kg/m³.
+  - `kitchenware_bowl_j01@0.2.0`: 1773.730 → 515.192 g. A: modeled wooden bowl at 700 kg/m³, not ceramic.
+  - `kitchenware_bowl_k01@0.2.0`: 189.030 → 54.905 g. A: modeled wooden bowl at 700 kg/m³, not ceramic.
+  - `kitchenware_bowl_p01@0.2.0`: 201.120 → 58.417 g. A: modeled wooden bowl at 700 kg/m³, not ceramic.
+  - `ppe_gloves_chemical_a01@0.3.0`: 2156.897 → 134.196 g. A: one empty chemical gauntlet, 111.83 cm³ wall at 1200 kg/m³.
+  - `ppe_gloves_chemical_a01_glove_02@0.3.0`: 2156.897 → 134.196 g. A: one empty chemical gauntlet, 111.83 cm³ wall at 1200 kg/m³.
+  - `factory_bolt_m20_tight@0.2.0`: 10.708 → 204.353 g. B: M20 steel geometry and texture, 7850 rather than 2700 kg/m³.
+  - `factory_nut_m20_loose@0.2.0`: 5.617 → 62.367 g. B: M20 steel geometry and texture, 7850 rather than 2700 kg/m³.
+  - `factory_nut_m20_tight@0.2.0`: 5.659 → 63.382 g. B: M20 steel geometry and texture, 7850 rather than 2700 kg/m³.
+  - `misc_slipper_blueleft_a01@0.3.0`: 1045.000 → 150.000 g. B: foamed EVA slide, half a 300 g pair, not solid rubber.
+  - `misc_slipper_blueright_a01@0.3.0`: 1047.000 → 150.000 g. B: foamed EVA slide, half a 300 g pair, not solid rubber.
+  - `misc_slipper_red_a01@0.3.0`: 1024.000 → 150.000 g. B: foamed EVA slide, half a 300 g pair, not solid rubber.
+  - `misc_slipper_yellow_a01@0.3.0`: 1024.000 → 150.000 g. B: foamed EVA slide, half a 300 g pair, not solid rubber.
+  - `personal_shoppingbag_plastic_a01@0.2.0`: 1195.050 → 99.804 g. B: empty modeled shopping bag shell at 950 kg/m³, no contents.
+  - `ppe_gloves_lightduty_a01@0.3.0`: 927.615 → 52.000 g. B: light-duty pair, 0.45 mm wall at 1200 kg/m³, 26 g each.
+  - `ppe_helmet_hardhat_faceshield_a01@0.2.0`: 2075.177 → 521.000 g. B: 521 g including harness; split by 110.055 cm³ polycarbonate × 1200 and 200.598 cm³ ABS × 1050 kg/m³.
+  - `utensil_jar_large_a01@0.2.0`: 1979.877 → 564.747 g. B: empty glass lid and base, rubber seal and paper label at 2500, 1200 and 900 kg/m³; no fill.
+    - OvPhysX rest residual over the final 0.5 s: 0.722 mm / 0.0142 rad at 2 ms, 0.748 mm / 0.0155 rad at 1 ms. This reflects solver/contact behavior; collision geometry is unchanged.
 - **Grasp-pad contact:** Franka, Robotiq 2F-85, Dex3, Sharpa Wave, Shadow Hand, Wuji 2 (including cover and glove), LEAP v1 and Allegro use MuJoCo `condim=4` at the pads. The torsional coefficient is two-thirds of sliding friction times the estimated pad radius (metres), assuming a uniformly loaded disk. At equal priority the larger coefficient on either geom wins. Short names select the new minor versions. Requalify grasps and regenerate workstation park caches, or pin the previous hands and assemblies for replay.
 - **OVRTX camera visibility:** `ObjectSpec(render_visibility="hidden_from_camera")` hides an object in RGB while retaining depth and segmentation, including on replay. Other renderers warn and keep it visible. An [experimental offline compositor](scripts/shadow_composite/README.md) estimates floor shadows from two replay passes.
 - **MJWarp box contacts:** Default `option.disableflags` to `["nativeccd"]` on MJWarp only. This uses primitive box–box collision to avoid inverted contacts on thin objects. An explicit list replaces the default: include `"nativeccd"` to retain the fix or use `[]` for the previous behavior.

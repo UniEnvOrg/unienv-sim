@@ -1,5 +1,5 @@
 id = "objects/simready/hardware_gear_medium_a02"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -56,8 +56,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.05000000074505806
-mass_basis = "Pinned USD collider: 0.05 kg; 581 kg/m³ over 8.60725e-05 m³ of convex pieces (type range 150–8900 kg/m³). Source COM and inertia."
+mass_kg = 0.550651
+mass_basis = "SimReady mass audit hardware_gear_medium_a02 A: steelRaw binding, 70.147 cm³ of steel at 7850 kg/m³. gear 550.651 g. COM and inertia integrated over existing convex pieces at uniform density within each part."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

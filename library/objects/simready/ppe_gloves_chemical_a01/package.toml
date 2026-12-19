@@ -1,5 +1,5 @@
 id = "objects/simready/ppe_gloves_chemical_a01"
-version = "0.2.0"
+version = "0.3.0"
 kind = "object"
 
 [metadata]
@@ -65,8 +65,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 2.1568968296051025
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. glove_01_obj_00: 2.1569 kg pinned (authored COM and inertia)."
+mass_kg = 0.134196
+mass_basis = "SimReady mass audit ppe_gloves_chemical_a01 A: one empty chemical gauntlet, 111.83 cm³ wall at 1200 kg/m³. glove 134.196 g. COM and inertia integrated over existing convex pieces at uniform density within each part."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

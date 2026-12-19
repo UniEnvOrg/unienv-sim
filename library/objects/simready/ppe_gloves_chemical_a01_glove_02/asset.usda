@@ -12,6 +12,9 @@
 
 over "RootNode"
 {
+    double3 xformOp:translate:splitOrigin = (-1.4901161193847656e-8, -0.1500000134505806, -0.0001807232911232859)
+    uniform token[] xformOpOrder = ["xformOp:translate:splitOrigin"]
+
     over "PhysicsMaterials"
     {
         over "physics_mat_m_opaque__plastic__ppegloveschemical_a01"
@@ -19,9 +22,6 @@ over "RootNode"
             float physics:restitution = 0.1
         }
     }
-
-    double3 xformOp:translate:splitOrigin = (-1.4901161193847656e-8, -0.1500000134505806, -0.0001807232911232859)
-    uniform token[] xformOpOrder = ["xformOp:translate:splitOrigin"]
 
     over "Geometry"
     {
@@ -31,11 +31,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.005053851, 0.00825592, 0.01013646)
-            float3 physics:diagonalInertia = (0.0034809448, 0.03846685, 0.04164507)
+            point3f physics:centerOfMass = (0.006646167, 0.009513029, 0.0099961525)
+            float3 physics:diagonalInertia = (0.00021449587, 0.0015930001, 0.0017925553)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 2.1568966
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            float physics:mass = 0.134196
+            quatf physics:principalAxes = (0.99992025, -0.00089905644, -0.011941854, 0.0040052757)
             bool physics:rigidBodyEnabled = 1
 
             over "glove_02_mesh_00" (

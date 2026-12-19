@@ -1,5 +1,5 @@
 id = "objects/simready/factory_nut_m20_loose"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -57,8 +57,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.005616732873022556
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. factory_nut_m20_loose_mesh_00: 0.00561673 kg pinned (fitted COM and inertia)."
+mass_kg = 0.062367
+mass_basis = "SimReady mass audit factory_nut_m20_loose B: M20 steel geometry and texture, 7850 rather than 2700 kg/m³. nut 62.367 g. COM and inertia integrated over existing convex pieces at uniform density within each part."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

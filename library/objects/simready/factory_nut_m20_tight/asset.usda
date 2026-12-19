@@ -19,11 +19,11 @@ over "RootNode"
             prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
         )
         {
-            point3f physics:centerOfMass = (0.00014257515, 0.0004285929, 0.000002687242)
-            float3 physics:diagonalInertia = (5.967429e-7, 5.968087e-7, 9.559584e-7)
+            point3f physics:centerOfMass = (0.000225112, 0.0004962342, 0.000023680459)
+            float3 physics:diagonalInertia = (0.000006585371, 0.000006675918, 0.000010480821)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 0.0056589455
-            quatf physics:principalAxes = (0.000301855, 0.8083065, 0.5887618, 0.00021604737)
+            float physics:mass = 0.063382
+            quatf physics:principalAxes = (0.9802355, -0.000820409, -0.00041447865, -0.1978319)
             bool physics:rigidBodyEnabled = 1
 
             over "factory_nut_m20_tight_mesh_00" (
@@ -238,6 +238,14 @@ over "RootNode"
                     rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__factory_nut_m20_tight>
                 }
             }
+        }
+    }
+
+    over "PhysicsMaterials"
+    {
+        over "physics_mat_m_opaque__metal__factory_nut_m20_tight"
+        {
+            float physics:density = 7850
         }
     }
 }
