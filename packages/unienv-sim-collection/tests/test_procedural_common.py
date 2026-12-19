@@ -60,3 +60,26 @@ def test_hull_reorders_and_omits_interior_points():
     assert props.inertia == pytest.approx((250., 200., 130., 0., 0., 0.))
     with pytest.raises(ValueError, match="non-degenerate"):
         convex_hull(points[:4])
+
+
+@pytest.mark.parametrize("cylinder", [False, True])
+def test_canonical_planar_fans(cylinder):
+    pytest.importorskip("scipy")
+    if cylinder:
+        points = [(r*np.cos(a), r*np.sin(a), z) for r, a, z in
+                  product((.043, .046), (0., .1, .2), (0., .027))]
+    else:
+        points = list(product((-.02, .02), (-.04, .04), (0., .05)))
+    hull = convex_hull(points)
+    for repeat in range(12):
+        assert convex_hull(np.random.default_rng(repeat).permutation(points)) == hull
+    # Both caps must be fans rooted at their lowest vertex, not arbitrary
+    # triangulations that happen to be stable in this version of Qhull.
+    verts = np.asarray(hull.vertices)
+    edges = []
+    for face in hull.faces:
+        if np.ptp(verts[list(face), 2]) == 0:
+            assert face[0] == np.flatnonzero(verts[:, 2] == verts[face[0], 2])[0]
+        edges.extend(zip(face, face[1:] + face[:1]))
+    assert sorted(edges) == sorted((b, a) for a, b in edges)
+    assert mesh_inertial(hull, 1.).mass > 0

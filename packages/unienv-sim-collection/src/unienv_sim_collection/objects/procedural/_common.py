@@ -74,6 +74,8 @@ class ProceduralInfo:
     scour_friction: float | None = None
     rim_height: float | None = None
     rim_inner_radius: float | None = None
+    floor_height: float | None = None
+    floor_inner_radius: float | None = None
     interior_volume_ml: float | None = None
     handle_axis: Vec3 | None = None
     collider_tolerance: float | None = None
@@ -149,7 +151,10 @@ def composite_inertial(parts: Iterable[Inertial]) -> Inertial:
 
 def convex_hull(points) -> TriangleMesh:
     """Compact outward triangles with stable vertex, winding and face order."""
-    from scipy.spatial import ConvexHull, QhullError
+    try:
+        from scipy.spatial import ConvexHull, QhullError
+    except ImportError as exc:
+        raise ImportError("Convex hulls require pip install 'unienv-sim-collection[procedural]'") from exc
 
     xyz = np.asarray(points, dtype=float)
     if xyz.ndim != 2 or xyz.shape[1] != 3 or not np.isfinite(xyz).all():
@@ -160,11 +165,21 @@ def convex_hull(points) -> TriangleMesh:
         hull = ConvexHull(xyz)
     except QhullError as exc:
         raise ValueError("Expected a non-degenerate 3D hull") from exc
-    faces = hull.simplices.copy()
-    a, b, c = xyz[faces].transpose(1, 0, 2)
-    flip = (np.cross(b - a, c - a) * hull.equations[:, :3]).sum(axis=1) < 0
-    faces[flip] = faces[flip, ::-1]
+    # Qhull may choose different diagonals on planar faces. Ignore those
+    # diagonals: one outward fan per plane, rooted at the lowest kept index.
     keep = np.sort(hull.vertices)
-    faces = np.searchsorted(keep, faces)
-    faces = np.take_along_axis(faces, (faces.argmin(axis=1)[:, None] + np.arange(3)) % 3, axis=1)
-    return TriangleMesh(tuple(map(tuple, xyz[keep].tolist())), tuple(sorted(map(tuple, faces.tolist()))))
+    facets = {}
+    for plane, triangle in zip(np.round(hull.equations, 10), np.searchsorted(keep, hull.simplices)):
+        facets.setdefault(tuple(plane), set()).update(triangle.tolist())
+    xyz = xyz[keep]
+    faces = []
+    for plane, indices in facets.items():
+        ring = sorted(indices)
+        radial = xyz[ring] - xyz[ring].mean(axis=0)
+        u = radial[0]
+        v = np.cross(plane[:3], u)
+        order = np.argsort(np.arctan2(radial @ v, radial @ u))
+        order = np.roll(order, -order.argmin())
+        boundary = [ring[i] for i in order]
+        faces.extend((ring[0], a, b) for a, b in zip(boundary[1:], boundary[2:]))
+    return TriangleMesh(tuple(map(tuple, xyz.tolist())), tuple(sorted(faces)))

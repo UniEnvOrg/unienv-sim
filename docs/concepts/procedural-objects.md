@@ -1,5 +1,7 @@
 # Procedural objects
 
+Install `unienv-sim-collection[procedural]` for pinned assets and convex hulls.
+
 Use `unienv_sim_collection.objects.procedural` to generate inline objects for
 [scene composition](scene-composition.md). A recipe describes a single object
 in SI units. Building its asset resolves the pinned material packages. Sampling,
