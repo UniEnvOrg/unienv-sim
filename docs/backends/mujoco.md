@@ -27,6 +27,12 @@ Components: `Contact` (per-body net contact force, NaN until the first step), `B
 
 **Deformables.** Native point-DOF flexes use the canonical rod edges, cloth triangles or volume tetrahedra unchanged. They support two-way rigid contact, cloth self-collision, link attachments and masked state writes/resets. Rods use native bending and a separate axial edge equality. By default it keeps segments near their rest lengths. Explicit `stretch_stiffness` sets axial rigidity `EA` in newtons (edge spring stiffness is `EA / rest_length`). One equality applies to the whole rod, so the fit is approximate for nonuniform edges. The pinned-rod test measures the extension under distributed gravity at two mesh resolutions and two stiffnesses. Cloth is an isotropic membrane and shell, not a material with three independently tunable moduli. Volumes use the discrete Neo-Hookean model. Use the discrete integrator and a suitably small timestep; no particle families or one-way coupling are declared. See [deformable parity and calibration](../design/index.md#deform).
 
+### Pair-specific friction
+
+The recordable [`contact_pair` native element](../concepts/native-elements.md#pair-specific-friction) works on MuJoCo CPU, MJWarp and MJX; other physics backends ignore it and report `ignored` under `build_report()["native_elements"]`. It adds explicit pairs for **all** mask-compatible geom combinations between the selected bodies, respecting existing body exclusions. A body exclusion suppresses duplicate dynamic contacts. The pairs inherit the compiled contact mix (including priority, compliance, dimension, margin and gap) except for the supplied friction coefficients. A scene-wide MuJoCo contact override still takes precedence.
+
+Multiple elements can share a sponge or a hand link, but cannot cover the same geom pair, even in reverse order or if the pair was authored in MJCF. `BodyProperties` friction and restitution writes and sampled geom overrides of these fields refuse explicitly paired geoms. Set the coefficients at build time. Park slots on CPU and MJWarp suppress and restore these pairs just like native MJCF pairs; reload slots rebuild them for the selected choice.
+
 ### Physical joint speed limits
 
 MuJoCo has no native passive speed constraint. The CPU adapter's default

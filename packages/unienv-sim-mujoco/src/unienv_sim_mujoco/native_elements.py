@@ -1,6 +1,8 @@
 """MuJoCo-family handlers for additions to an assembled MjSpec."""
 
 from dataclasses import dataclass, replace
+from functools import lru_cache
+from itertools import product
 
 import numpy as np
 from unienv_sim.components.contracts import contact_entity_kinds, contact_partner, select_contact_bodies, validate_contact_endpoints
@@ -246,3 +248,109 @@ def collision_range(context, element):
         return tuple(channel.bind(world).address for channel in channels)
 
     return AfterCompile(bind)
+
+
+def _pair_endpoint(world, endpoint):
+    if not isinstance(endpoint, list) or len(endpoint) != 2:
+        raise ValueError("expected [entity, links or null]")
+    entity, links = endpoint
+    if not isinstance(entity, str) or not entity or (links is not None and (
+            not isinstance(links, list) or not links or any(not isinstance(s, str) or not s for s in links))):
+        raise ValueError("expected [entity, links or null]")
+    # A parked slot contributes all its alternatives. A reload slot contributes
+    # only the part present in this build. Accept split choice entity names too.
+    parts = [p for p in world._parts.values() if entity == p.entity or entity == p.slot]
+    if not parts:
+        raise ValueError(f"unknown rigid entity {entity!r}")
+    bodies = dict.fromkeys(body for part in parts if part.present for body in contact_body_names(part, links))
+    return parts[0].slot or entity, tuple(bodies)
+
+
+def _mix_options(opt):
+    return (("timestep", opt.timestep), ("solmix", opt.solmix), ("fricmix", opt.fricmix),
+            ("enableflags", opt.enableflags & int(mj.mjtEnableBit.mjENBL_OVERRIDE)),
+            ("o_margin", opt.o_margin), ("o_solref", tuple(opt.o_solref)),
+            ("o_solimp", tuple(opt.o_solimp)), ("o_friction", tuple(opt.o_friction)))
+
+
+def _mix_inputs(model, i):
+    return (int(model.geom_condim[i]), int(model.geom_priority[i]), tuple(model.geom_friction[i]),
+            tuple(model.geom_solref[i]), tuple(model.geom_solimp[i]), float(model.geom_adhesion[i]))
+
+
+@lru_cache(maxsize=256)
+def _mix_contact(options, a, b):
+    """Let MuJoCo resolve priority, direct solref, SERIES, friction mixing and overrides."""
+    probe = mj.MjSpec()
+    for field, value in options:
+        setattr(probe.option, field, value)
+    for i, (dim, priority, friction, ref, imp, adhesion) in enumerate((a, b)):
+        body = probe.worldbody.add_body(pos=[0, 0, i])
+        body.add_freejoint()
+        body.add_geom(type=mj.mjtGeom.mjGEOM_SPHERE, size=[1, 0, 0], condim=dim, priority=priority,
+                      friction=friction, solref=ref, solimp=imp, adhesion=adhesion)
+    model = probe.compile()
+    data = mj.MjData(model)
+    mj.mj_forward(model, data)
+    c = data.contact[0]
+    return c.dim, tuple(c.friction), tuple(c.solref), tuple(c.solreffriction), tuple(c.solimp), c.adhesion
+
+
+def _add_pair(spec, model, options, g, h, name, friction):
+    for geom in (g, h):
+        if not geom.name:
+            geom.name = f"__unienv_pair_geom:{geom.id}"
+    i, j = g.id, h.id
+    dim, mixed, ref, ref_friction, imp, adhesion = _mix_contact(options, _mix_inputs(model, i), _mix_inputs(model, j))
+    # Sliding and rolling have two axes each. Preserve any unrequested
+    # coefficients (including anisotropic overrides) from the dynamic contact.
+    values = list(mixed)
+    for coefficient, indices in zip(friction, ((0, 1), (2,), (3, 4))):
+        for index in indices:
+            values[index] = coefficient
+    spec.add_pair(name=name, geomname1=g.name, geomname2=h.name, condim=dim, friction=values,
+                  solref=ref, solreffriction=ref_friction, solimp=imp, adhesion=adhesion,
+                  margin=model.geom_margin[i] + model.geom_margin[j], gap=model.geom_gap[i] + model.geom_gap[j])
+
+
+def contact_pair(context, element):
+    """Replace all dynamic contacts between selected bodies, overriding only friction."""
+    data, spec = element.data, context.builder
+    fields(data, required={"a", "b", "friction"})
+    a, left = _pair_endpoint(context.world, data["a"])
+    b, right = _pair_endpoint(context.world, data["b"])
+    if a == b:
+        raise ValueError("contact_pair requires different entities")
+    friction = data["friction"]
+    if not isinstance(friction, list) or not 1 <= len(friction) <= 3 or any(
+            type(v) not in (float, int) or not np.isfinite(v) or v < 0 for v in friction):
+        raise ValueError("friction must be a list of 1 to 3 finite nonnegative numbers")
+
+    # Defaults, attached classes and lengths (including any asset scale) have
+    # already been resolved on the assembled model. Do not scale them again.
+    model = spec.compile()
+    options = _mix_options(model.opt)
+    paired = {frozenset(pair) for pair in zip(model.pair_geom1, model.pair_geom2)}
+    excluded = {frozenset((x.bodyname1, x.bodyname2)) for x in spec.excludes}
+    bodies = {body.name: body for body in spec.bodies}
+    added = []
+    for x, y in product(left, right):
+        if x not in bodies or y not in bodies:  # virtual link
+            continue
+        skip = frozenset((x, y)) in excluded
+        covered = False
+        for g, h in product(bodies[x].geoms, bodies[y].geoms):
+            i, j = g.id, h.id
+            # A previous element also added an exclude; check overlap first.
+            if frozenset((i, j)) in paired:
+                raise ValueError(f"contact_pair overlaps an existing explicit pair on {x!r}, {y!r}")
+            if skip or not (model.geom_contype[i] & model.geom_conaffinity[j] or
+                            model.geom_contype[j] & model.geom_conaffinity[i]):
+                continue
+            name = f"__unienv_pair:{element.name}:{len(added)}"
+            _add_pair(spec, model, options, g, h, name, friction)
+            added.append(name)
+            covered = True
+        if covered:
+            spec.add_exclude(bodyname1=x, bodyname2=y)
+    return tuple(added)

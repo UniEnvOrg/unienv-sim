@@ -25,6 +25,7 @@ where = ["src"]
 
 [project.entry-points."unienv_sim.native_elements"]
 "mujoco.sensor" = "unienv_sim_mujoco.native_elements:sensor"
+"mujoco.contact_pair" = "unienv_sim_mujoco.native_elements:contact_pair"
 "mujoco.joint_effort" = "unienv_sim_mujoco.native_elements:joint_effort"
 "mujoco.collision_range" = "unienv_sim_mujoco.native_elements:collision_range"
 

@@ -23,6 +23,7 @@ where = ["src"]
 
 [project.entry-points."unienv_sim.native_elements"]
 "mjwarp.sensor" = "unienv_sim_mujoco.native_elements:sensor"
+"mjwarp.contact_pair" = "unienv_sim_mujoco.native_elements:contact_pair"
 "mjwarp.joint_effort" = "unienv_sim_mujoco.native_elements:joint_effort"
 "mjwarp.collision_range" = "unienv_sim_mujoco.native_elements:collision_range"
 

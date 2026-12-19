@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **Pair-specific friction:** The recordable [`contact_pair` native element](docs/concepts/native-elements.md#pair-specific-friction) changes friction between selected links of two entities on MuJoCo CPU, MJWarp and MJX without replacing their contact compliance or changing friction against other bodies.
 - **Control:** `RobotSpec.target_interpolation="linear"` ramps joint-position commands over one update on MuJoCo CPU, MJWarp and Isaac Lab Newton, including hand drives. Ramps start at the `CommandLatency` release tick and may continue into the next interval. [Stepped targets remain the default.](docs/concepts/controllers.md#joint-target-interpolation)
 - **Native USD segmentation:** Isaac Lab and Blender now match a mesh to the canonical visuals split from its material subsets. The native mesh uses the lexicographically first visual name, so the entity and link remain exact. `output_metadata(camera, "seg_visual")["merged_visual_ids"]`, when present, maps each representative ID to all visual IDs it covers (including itself). Use canonical export for separate per-material labels.
 - **MuJoCo GL segmentation:** ID and depth passes now use a single sample; RGB keeps its configured antialiasing. At intersecting surfaces, resolving four samples blended IDs on 80 of 76,800 pixels in a two-box test, silently labeling invisible objects. In large rooms it could also exceed the segmentation palette.

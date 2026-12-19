@@ -21,6 +21,25 @@ A plugin registers an entry point under `unienv_sim.native_elements` named `back
 
 MuJoCo, MJWarp, and MJX handlers share an `MjSpec`; a `sensor` contribution can resolve an existing site `[entity, site]`, create a site at a mount `[entity, link]`, or attach a scalar joint sensor to `[entity, joint]`. Genesis adds the sensor to its `Scene` before `Scene.build()`. Consult the handlers for their accepted kinds and data fields; a plugin need not implement unrelated kinds. Use `world.native_element(name)` **after** build and get the handle again after a full reload. With [hosted physics](../guides/remote-hosting.md), the host receives the frozen scene and runs its handlers locally; the client receives the dispositions in `world.build_report()`, not live simulator handles.
 
+## Pair-specific friction
+
+Use `contact_pair` to change the grip between two rigid entities without changing how either contacts the rest of the scene. For example, a compliant sponge can grip the thumb more strongly than the table:
+
+```python
+from unienv_sim import NativeElement
+
+grip = NativeElement("sponge_grip", "mujoco", "contact_pair", {
+    "a": ["sponge_0", None],
+    "b": ["robot", ["l_thumb_tip"]],
+    "friction": [1.1],
+})
+# Include grip in SceneSpec(..., native_elements=[grip]).
+```
+
+Each endpoint is `[entity, links]`. Use canonical link names or `None` for all links. The entities must differ. Supply one to three nonnegative coefficients in order: sliding, torsional, rolling. Omitted coefficients inherit the normal contact mix. This does not raise the contact dimension: for example, a torsional coefficient only acts at `condim` 4 or 6.
+
+The `mujoco` family selector applies to MuJoCo CPU, MJWarp and MJX. Other physics backends ignore the element; check `world.build_report()["native_elements"]["sponge_grip"]["status"]` for `"built"` or `"ignored"`. See [MuJoCo's explicit pair rules](../backends/mujoco.md#pair-specific-friction) for overlap, parking and property-write restrictions.
+
 ## Recording and the escape hatch
 
 `data` is a plain JSON object (tuples such as `mount` are normalized to JSON arrays). `world.scene.to_dict()` records the authored elements plus provenance; `world.build_report()["native_elements"]` records which were built or ignored. Deserializing via `SceneSpec.from_dict` preserves the data and lets the new backend decide whether to apply it. For local prototyping, `NativeElement(..., callback=handler)` replaces the entry-point lookup with an in-process callable. Such an element is explicitly non-recordable; serializing a scene containing one raises rather than silently dropping it.
