@@ -441,7 +441,8 @@ def test_v2_room_and_keep_out(layout, kit):
     b = dress_room(decode_layout(layout, pinned=True), version='v2', keep_out=[])
     assert a.manifest == b.manifest
     assert a.asset.ir.content_hash() == b.asset.ir.content_hash()
-    assert a.manifest['asset_digest'] == 'a8143871310bae4a01456c1d20fbe2a9383e438012ba6600dc304be0f85972d2'
+    assert a.manifest['asset_digest'] == '9b74761abf53c4115219dcf9c115f56e4796e5e1caf04e662ea45515e37b686d'
+    assert a.manifest['baseboard_height'] == pytest.approx(layout['shell']['baseboard'] + .0004)
     link, = a.asset.ir.links
     assert not link.inertial and not link.collisions and not a.asset.ir.joints
     visuals = {v.name: v for v in link.visuals}

@@ -136,7 +136,8 @@ def dress_room(layout, *, version='v1', keep_out=None) -> RoomDressing:
     if version == 'v2':
         reserved = reservations(recipe, keep_out)
         if recipe.shell.baseboard:
-            choices['baseboard_height'] = recipe.shell.baseboard
+            # Keep the top cap off the physical board to avoid coplanar flicker.
+            choices['baseboard_height'] = recipe.shell.baseboard + .0004
         additions = furnish(recipe, choices, rng, reserved)
     rig, photometry = calibrated_lighting(recipe, program)
     visual = Link('base', visuals=_visuals(recipe.shell, choices, reserved) + additions)
