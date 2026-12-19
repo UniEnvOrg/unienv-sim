@@ -34,11 +34,15 @@ class MJCFExporter:
     version = "30"  # cached direct restitution losses carry the mapped category
 
     def cache_tags(self, ir, role):
+        tags = ()
+        if role != "render" and any("compliant_contact_stiffness" in g.contact.backends.get("physx", {})
+                                    for link in ir.links for g in link.collisions):
+            tags = ("compliance-v1",)
         if role != "render" and any(g.mesh_approximation == "convex_decomposition" for link in ir.links for g in link.collisions):
             from ._coacd import cache_inputs
 
-            return cache_inputs()
-        return ()
+            return (*cache_inputs(), *tags)
+        return tags
 
     @quality_export
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
@@ -494,8 +498,11 @@ def contact_params(out, geom, timestep):
     native = geom.contact.backends.get("mujoco", {})
     supported = ("friction", "solref", "solimp", "condim", "margin", "gap", "priority", "solreffriction")
     params = {k: v for k, v in native.items() if k in supported and k != "solreffriction"}
+    compliance = "compliant_contact_stiffness" in geom.contact.backends.get("physx", {}) and "solref" in params
     for backend, values in geom.contact.backends.items():
         for k in values:
+            if compliance and backend == "physx" and k in ("compliant_contact_stiffness", "compliant_contact_damping"):
+                continue
             if backend == "mujoco" and k == "solmix":
                 out.loss("contact_parameter", geom.name,
                          "mujoco.solmix was removed per geom in MuJoCo 4.1; set scene-wide option.solmix instead")
@@ -511,7 +518,7 @@ def contact_params(out, geom, timestep):
             out.loss("contact_parameter", geom.name, "mujoco.solimp replaced by portable restitution impedance")
         params["solimp"] = DIRECT_RESTITUTION_IMPEDANCE
         out.loss("restitution", geom.name, f"direct MuJoCo solref at timestep {timestep:g} s", "approximated")
-    elif r is not None:
+    elif r is not None and not (compliance and r == 0):
         out.loss("restitution", geom.name, "authored solref takes precedence")
     return params
 

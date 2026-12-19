@@ -146,3 +146,88 @@ include=["orm.png"]
 rev="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"'''))
     with pytest.raises(ValueError, match='SHA-pinned'):
         read_spec(path)
+
+
+_COMPLIANCE = dict(stiffness=250., damping=2., priority=2, impedance=.4)
+
+
+@pytest.mark.parametrize('bad', [dict(priority=True), dict(priority=0), dict(stiffness=-1),
+                                 dict(impedance=1), dict(damping=float('nan')), dict(solimp=.5)])
+def test_validate_contact_compliance(bad):
+    from unienv_sim.physics.materials import validate_physics
+
+    with pytest.raises(ValueError, match='compliance'):
+        validate_physics({'compliance': _COMPLIANCE | bad})
+
+
+def test_compliance_conflicts():
+    from unienv_sim.physics.materials import validate_physics
+
+    with pytest.raises(ValueError, match='material_class'):
+        validate_physics({'compliance': _COMPLIANCE, 'material_class': 'rubber'})
+
+
+def test_compliance_package(tmp_path):
+    pytest.importorskip('pxr.UsdPhysics')
+    pytest.importorskip('mujoco')
+    from dataclasses import replace
+    from unienv_sim.physics.materials import ContactCompliance
+    from unienv_sim_assets.publish.parity import (
+        _compliance_evidence, _require_auditable_usd_contact, _verify_compliance,
+    )
+
+    file = tmp_path / 'package.toml'
+    file.write_text('''id="objects/foam"
+kind="object"
+[sources]
+"*"="a.xml"
+[physics.compliance]
+stiffness=250
+damping=2
+priority=2
+impedance=0.4
+[attribution.physics.compliance]
+points=4
+stiffness_N_per_mm=1.0
+''')
+    spec = read_spec(file)
+    assert json.loads(package_json(spec))['physics']['compliance'] == _COMPLIANCE
+    source = tmp_path / 'a.xml'
+    source.write_text('''<mujoco><worldbody><body name="item"><freejoint/>
+      <inertial pos="0 0 0" mass=".02" diaginertia=".00001 .00001 .00001"/>
+      <geom name="main" type="box" size=".05 .03 .01" friction=".7 .003 .0001"/>
+      <geom name="extra" type="box" size=".05 .03 .01" pos="0 0 .02"/>
+    </body></worldbody></mujoco>''')
+    raw = Asset.load(source)
+    (tmp_path/'manifest.json').write_text(json.dumps(manifest_document(spec, {}, {})))
+    asset = Asset.load(tmp_path)
+    handle = asset.handle('mujoco', 'physics')
+    assert handle.file('mjcf') != source and not handle.native
+    assert asset.handle('mujoco', 'render').file('mjcf') == source
+    link = asset.ir.links[0]
+    assert link.inertial == raw.ir.links[0].inertial
+    assert link.visuals == raw.ir.links[0].visuals
+    assert [g.contact.friction for g in link.collisions] == [.7, 1.]
+    c = link.collisions[0].contact
+    assert c.restitution == 0
+    assert c.backends['mujoco']['solref'] == pytest.approx((-7500., -60.))
+    assert c.backends['mujoco']['friction'] == (.7, .003, .0001)
+    assert _compliance_evidence(spec, asset)['declared_calibration']['points'] == 4
+    tuning = ContactCompliance.parse(_COMPLIANCE)
+    with pytest.raises(ValueError, match='restitution'):
+        tuning.apply(replace(c, restitution=.7), .02)
+    with pytest.raises(ValueError, match='native contact tuning'):
+        tuning.apply(c, .02)
+    mjcf = asset.export('mjcf', tmp_path/'mjcf', role='physics').path
+    usd = asset.export('usd', tmp_path/'usd', role='physics').path
+    changed = manifest_document(spec, {}, {})
+    changed['physics'] = {'compliance': _COMPLIANCE | {'damping': 4.}}
+    (tmp_path/'manifest.json').write_text(json.dumps(changed))
+    assert Asset.load(tmp_path).handle('mujoco', 'physics').file('mjcf') != handle.file('mjcf')
+    with pytest.raises(ValueError, match='unverified native'):
+        _require_auditable_usd_contact(usd)
+    usd.write_text(usd.read_text().replace('physxMaterial:compliantContactDamping', 'missing', 1))
+    with pytest.raises(ValueError, match='Damping'):
+        _verify_compliance(mjcf, usd, _COMPLIANCE, .02, 2)
+    with pytest.raises(ValueError, match='MJCF compliance mismatch'):
+        _verify_compliance(mjcf, usd, _COMPLIANCE | {'priority': 1}, .02, 2)

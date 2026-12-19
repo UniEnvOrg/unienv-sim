@@ -23,6 +23,43 @@ Every robot and object format loses something: URDF has no tendons, sites or act
 
 You can author an IR directly and wrap it with `Asset(ir)`; [Getting Started](../getting-started.md) does this for a two-link arm.
 
+### Compliant contact
+
+A single rigid object with positive mass can declare a force spring and damper
+**per contact point** in `package.toml`. This changes every collision on that
+body, including fingertips, not just the support surface. Do not mix it with
+material-class defaults, nonzero restitution or native solver tuning.
+
+```toml
+[physics.compliance]
+stiffness = 250.0  # N/m per point
+damping = 2.0     # N·s/m per point
+priority = 2
+impedance = 0.6
+```
+
+For an unscaled body of mass *m* at constant impedance *d*, the MuJoCo mapping
+uses `solref = -(1-d)/m * (stiffness, damping)` and equal `solimp` endpoints.
+Use the **elliptic** cone on MuJoCo and MJWarp. For friction coefficient μ and
+`condim=3`, a flat, aligned, fixed-table fixture gives a pyramidal/elliptic
+static slope ratio of `2*impratio/(μ²*(1+μ²))`: about 4.08 at μ=0.6 and
+`impratio=1`, ten times that at `impratio=10`. Priority wins against a
+lower-priority table, including for friction. Explicit contact pairs, other
+manifolds, mass overrides and scaling invalidate this calibration.
+
+The sponge packages record the **whole pad** 0–5 mm slope and the number of
+points at 5 mm in `attribution.physics.compliance`. As a scale check, the
+[Recticel Sweepex S 28 EF](https://recticelflexiblefoams.com/consumergoods/products/sweepexr.html)
+40% compression stress of 3.2–4.2 kPa gives 1.44–1.89 N/mm for a 60 × 90 × 30 mm
+pad. This is a secant estimate, not a wet-sponge measurement. The colliders
+represent the uncompressed shape. Around 5–10 N, overlap of several mm
+(roughly 5 mm) models compression; the visual mesh does not deform.
+
+USD exports carry the MuJoCo fields as `mjc:*` for Newton and force-mode
+`PhysxMaterialAPI` stiffness and damping. Parity checks the generated values,
+not equality of the force curves: PhysX manifold counts and effective
+stiffness differ. Recheck the hold and pinch after changing engines.
+
 ### Passive joint springs
 
 A scalar hinge or slide can author `Joint.stiffness` and `Joint.springref`.

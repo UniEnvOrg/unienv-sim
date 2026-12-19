@@ -42,11 +42,18 @@ def _mjc_contact_overrides(native):
     return collider, material
 
 
+_COMPLIANCE = {"compliant_contact_stiffness": "physxMaterial:compliantContactStiffness",
+               "compliant_contact_damping": "physxMaterial:compliantContactDamping"}
+
+
 class USDExporter:
     target = "usd"
     version = "18"  # author sampler addressing on all UsdUVTexture nodes
 
     def cache_tags(self, ir, role):
+        if role != "render" and any(g.contact.backends.get("physx", {}).keys() & _COMPLIANCE.keys()
+                                    for link in ir.links for g in link.collisions):
+            return ("mjc-contact-v2", "physx-compliance-v1")
         # Only physics exports with native contact data changed from v18.
         if role != "render":
             for link in ir.links:
@@ -506,7 +513,9 @@ def _contact_properties(stage, out, prim, geom):
     collider, material = _mjc_contact_overrides(native)
     dynamic = params.friction
     static = params.backends.get("usd", {}).get("static_friction", params.friction)
-    if static is not None or dynamic is not None or params.restitution is not None or material:
+    px = params.backends.get("physx", {})
+    compliance = px.keys() & _COMPLIANCE.keys()
+    if static is not None or dynamic is not None or params.restitution is not None or material or compliance:
         mat = UsdShade.Material.Define(stage, prim.GetPath().AppendChild("PhysicsMaterial"))
         api = UsdPhysics.MaterialAPI.Apply(mat.GetPrim())
         if static is not None:
@@ -515,6 +524,15 @@ def _contact_properties(stage, out, prim, geom):
             api.CreateDynamicFrictionAttr(dynamic)
         if params.restitution is not None:
             api.CreateRestitutionAttr(params.restitution)
+        if compliance:
+            if compliance != _COMPLIANCE.keys() or params.restitution not in (None, 0.):
+                raise ValueError("PhysX compliance requires stiffness and damping without restitution")
+            prim_mat = mat.GetPrim()
+            prim_mat.AddAppliedSchema("PhysxMaterialAPI")
+            prim_mat.CreateAttribute("physxMaterial:compliantContactAccelerationSpring",
+                                     Sdf.ValueTypeNames.Bool, custom=False).Set(False)
+            for key, attr in _COMPLIANCE.items():
+                prim_mat.CreateAttribute(attr, Sdf.ValueTypeNames.Float, custom=False).Set(px[key])
         # Newton reads the two additional coefficients on the bound material.
         for key, value in material.items():
             mat.GetPrim().CreateAttribute(f"mjc:{key}", Sdf.ValueTypeNames.Double, custom=False).Set(value)
@@ -531,6 +549,8 @@ def _contact_properties(stage, out, prim, geom):
     for backend, values in params.backends.items():
         for key in values:
             if backend == "mujoco" and (key in collider or (key == "friction" and material)):
+                continue
+            if backend == "physx" and key in compliance:
                 continue
             if (backend, key) != ("usd", "static_friction"):
                 out.loss("contact_parameter", geom.name, f"{backend}.{key} is not a UsdPhysics property")

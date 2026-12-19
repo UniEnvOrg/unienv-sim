@@ -12,6 +12,14 @@
 
 over "RootNode"
 {
+    over "PhysicsMaterials"
+    {
+        over "physics_mat_m_opaque__foam__sponge_h01"
+        {
+            float physics:restitution = 0
+        }
+    }
+
     over "Geometry"
     {
         over "sm_cleaning_sponge_h01_obj_00" (

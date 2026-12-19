@@ -1,5 +1,5 @@
 id = "objects/ycb/sponge"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [frame]
@@ -35,7 +35,7 @@ include = ["LICENSE"]
 "**" = "MIT"
 
 [attribution]
-text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . UniEnv derives the wrapper to author PBR scalar factors and translate the root datum. Scan texture, mesh geometry, inertia about the COM and contact parameters are unchanged."""
+text = """Yale–CMU–Berkeley YCB Object and Model Set (B. Calli et al.), with scans by Google, https://registry.opendata.aws/ycb-benchmarks/ . Geometry and textures are CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Elpis Lab (Copyright 2025) reoriented the models, generated CoACD hulls and supplies the MIT model definitions at https://github.com/elpis-lab/YCB_Dataset/tree/9e8c6488a2ff673d9aa48a91492fb89423c1b106 . UniEnv derives the wrapper to author PBR scalar factors and translate the root datum. Scan texture, mesh geometry and inertia about the COM are unchanged. UniEnv adds compliant contact."""
 notices = ["LICENSE"]
 modified = ["sponge.xml"]
 source_mjcf_sha256 = "242c58920af5f06ca719a349dc6f457eccfe140b101b4cdae96e2385c50fabae"
@@ -58,3 +58,18 @@ language_annotations = ["sponge", "pale yellow rectangular sponge", "sponge with
 source = "visual-review"
 reviewed = "2026-12-14"
 basis = "The named sponge is a textured rectangular pad."
+
+# Compliant foam: uncompressed collider and unchanged visuals. Zero restitution.
+# Flat pad at 5 mm: 8 points; 0–5 mm fit 1.36 N/mm (MuJoCo/MJWarp, elliptic recommended).
+# Pyramidal / elliptic stiffness = 2*impratio/(mu²*(1+mu²)) = 1*impratio at mu=1.
+[physics.compliance]
+stiffness = 212.5  # N/m per point
+damping = 2.434902  # N·s/m per point
+priority = 2
+impedance = 0.6
+
+[attribution.physics.compliance]
+fixture = "MuJoCo/MJWarp elliptic, flat on a fixed box, 0–5 mm least-squares fit. Collider is uncompressed; visual size unchanged. Restitution set to zero. PhysX manifolds differ; not a stiffness guarantee."
+points_at_5_mm = 8
+stiffness_N_per_mm = 1.364
+damping_ratio = 3

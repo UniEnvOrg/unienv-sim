@@ -96,7 +96,7 @@ def _read(path, *, cached=False, mesh=None, manifest=None):
         from .importers.mjcf import MJCFImporter
 
         if type(importer) is MJCFImporter:
-            if manifest is not None and manifest.physics:
+            if manifest is not None and manifest.physics and 'compliance' not in manifest.physics:
                 return importer.load(path, material_defaults=True)
             from ._import_cache import load_mjcf
 

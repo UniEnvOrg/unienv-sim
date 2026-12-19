@@ -407,6 +407,58 @@ def _collider_pairs(ir):
             and not collision_groups_exclude(filt.group_exclusions, ga, gb)}
 
 
+def _verify_compliance(mjcf, usd, config, mass, count):
+    """Read back *generated* physics artifacts, not supplied native opinions."""
+    import mujoco
+    import numpy as np
+    from pxr import Usd, UsdPhysics, UsdShade
+
+    model = mujoco.MjModel.from_xml_path(str(mjcf))
+    d = config['impedance']
+    scale = -(1 - d) / mass
+    expected = {'priority': config['priority'], 'solimp': (d, d, .001, .5, 2.),
+                'solref': (scale * config['stiffness'], scale * config['damping'])}
+    if not count or model.ngeom != count:
+        raise ValueError('Unexpected compliant MJCF collider count')
+    for key, value in expected.items():
+        # The MJCF writer rounds floating point fields to six significant digits.
+        actual = getattr(model, f'geom_{key}')
+        if not np.allclose(actual, value, rtol=0. if key == 'priority' else 1e-5, atol=0.):
+            raise ValueError(f'Generated MJCF compliance mismatch: {key}')
+    stage = Usd.Stage.Open(str(usd))
+    colliders = [p for p in stage.Traverse() if p.HasAPI(UsdPhysics.CollisionAPI)]
+    if len(colliders) != count:
+        raise ValueError('Unexpected compliant USD collider count')
+    for prim in colliders:
+        for key, value in expected.items():
+            actual = prim.GetAttribute(f'mjc:{key}').Get()
+            if actual is None or not np.allclose(actual, value, rtol=1e-10, atol=0.):
+                raise ValueError(f'Generated USD compliance mismatch: mjc:{key}')
+        mat, _ = UsdShade.MaterialBindingAPI(prim).ComputeBoundMaterial(materialPurpose='physics')
+        schemas = mat.GetPrim().GetMetadata('apiSchemas') if mat else None
+        if not schemas or 'PhysxMaterialAPI' not in schemas.GetAppliedItems():
+            raise ValueError(f'Missing compliant PhysxMaterialAPI at {prim.GetPath()}')
+        for key, value in {'physics:restitution': 0., 'physxMaterial:compliantContactAccelerationSpring': False,
+                           'physxMaterial:compliantContactStiffness': config['stiffness'],
+                           'physxMaterial:compliantContactDamping': config['damping']}.items():
+            attr = mat.GetPrim().GetAttribute(key)
+            if not attr or not attr.HasAuthoredValueOpinion() or not np.isclose(attr.Get(), value, rtol=1e-6, atol=0.):
+                raise ValueError(f'Generated USD compliance mismatch: {key}')
+
+
+def _compliance_evidence(spec, asset):
+    if asset is None:
+        raise ValueError('No canonical asset for compliance readback')
+    config = spec.physics['compliance']
+    link, = [link for link in asset.ir.links if link.collisions]
+    with TemporaryDirectory() as tmp:
+        mjcf = asset.export('mjcf', Path(tmp) / 'mjcf', role='physics')
+        usd = asset.export('usd', Path(tmp) / 'usd', role='physics')
+        _verify_compliance(mjcf.path, usd.path, config, link.inertial.mass, len(link.collisions))
+    return {'verified_per_contact': config,
+            'declared_calibration': spec.attribution.get('physics', {}).get('compliance')}
+
+
 def _require_auditable_usd_contact(path):
     """Refuse vendor-native contact opinions not checked by the portable import."""
     from pxr import Usd, UsdPhysics
@@ -1128,6 +1180,12 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
     """Normalize measured and explicitly bound administrative rows."""
     require_defaults(payload)  # Also applies when publish reopens bound raw evidence.
     variants, errors = _variant_findings(spec.variants, asset, locked or {})
+    compliance = None
+    if 'compliance' in (getattr(spec, 'physics', None) or {}):
+        try:
+            compliance = _compliance_evidence(spec, asset)
+        except (ValueError, RuntimeError) as exc:
+            errors.append(f'Contact compliance readback failed: {exc}')
     package = {"id": spec.id, "version": str(spec.version), "digest": digest}
     reports = {}
     for report in payload.get("reports", []):
@@ -1153,6 +1211,8 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
                     if isinstance(spec.sources.get(key), dict) and spec.sources[key].get("strict") is False and result.problems} if asset else {}
     for backend, report in reports.items():
         evidence = dict(report["evidence"]) if isinstance(report.get("evidence"), dict) else {}
+        if compliance and backend in RELEASE_BACKENDS:
+            evidence['contact_compliance'] = compliance
         selections = evidence.get("asset_selection") or {}
         physics = selections.get(f"{backend}:physics") or selections.get("physics")
         if not physics:

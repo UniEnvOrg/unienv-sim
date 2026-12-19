@@ -1,5 +1,5 @@
 id = "objects/simready/cleaning_sponge_e01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -76,3 +76,18 @@ language_annotations = ["sponge", "rectangular yellow sponge", "porous sponge wi
 source = "visual-review"
 reviewed = "2026-12-14"
 basis = "The porous sponge with a thin dark green scouring layer matches the named sponge."
+
+# Compliant foam: uncompressed collider and unchanged visuals. Zero restitution.
+# Flat pad at 5 mm: 6 points; 0–5 mm fit 1.68 N/mm (MuJoCo/MJWarp, elliptic recommended).
+# Pyramidal / elliptic stiffness = 2*impratio/(mu²*(1+mu²)) = 4.08*impratio at mu=0.6.
+[physics.compliance]
+stiffness = 283.333333  # N/m per point
+damping = 4.820162  # N·s/m per point
+priority = 2
+impedance = 0.6
+
+[attribution.physics.compliance]
+fixture = "MuJoCo/MJWarp elliptic, flat on a fixed box, 0–5 mm least-squares fit. Collider is uncompressed; visual size unchanged. Restitution set to zero. PhysX manifolds differ; not a stiffness guarantee."
+points_at_5_mm = 6
+stiffness_N_per_mm = 1.681
+damping_ratio = 3

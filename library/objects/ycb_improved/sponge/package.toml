@@ -1,5 +1,5 @@
 id = "objects/ycb_improved/sponge"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [frame]
@@ -60,3 +60,18 @@ language_annotations = ["sponge", "pale yellow rectangular sponge", "sponge with
 source = "visual-review"
 reviewed = "2026-12-14"
 basis = "The named sponge is a textured rectangular pad."
+
+# Compliant foam: uncompressed collider and unchanged visuals. Zero restitution.
+# Flat pad at 5 mm: 8 points; 0–5 mm fit 1.36 N/mm (MuJoCo/MJWarp, elliptic recommended).
+# Pyramidal / elliptic stiffness = 2*impratio/(mu²*(1+mu²)) = 1*impratio at mu=1.
+[physics.compliance]
+stiffness = 212.5  # N/m per point
+damping = 2.434902  # N·s/m per point
+priority = 2
+impedance = 0.6
+
+[attribution.physics.compliance]
+fixture = "MuJoCo/MJWarp elliptic, flat on a fixed box, 0–5 mm least-squares fit. Collider is uncompressed; visual size unchanged. Restitution set to zero. PhysX manifolds differ; not a stiffness guarantee."
+points_at_5_mm = 8
+stiffness_N_per_mm = 1.364
+damping_ratio = 3

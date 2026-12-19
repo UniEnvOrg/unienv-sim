@@ -6,7 +6,7 @@ https://openstax.org/books/university-physics-volume-1/pages/6-2-friction).
 Contact values are rounded modelling estimates for dry contact, including
 low-speed restitution, not measured constants for every pair or finish.
 """
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from types import MappingProxyType
 
 
@@ -52,8 +52,47 @@ def material_class(name):
     return MATERIALS[name]
 
 
+@dataclass(frozen=True)
+class ContactCompliance:
+    """Per-contact, force-based normal spring (N/m) and damper (N·s/m)."""
+    stiffness: float
+    damping: float
+    priority: int
+    impedance: float
+
+    @classmethod
+    def parse(cls, data):
+        if not isinstance(data, dict) or data.keys() != {'stiffness', 'damping', 'priority', 'impedance'}:
+            raise ValueError('physics.compliance requires stiffness, damping, priority and impedance')
+        c = cls(**data)
+        # Coefficients must fit normal, positive PhysX float32 values.
+        if (any(type(x) not in (int, float) or not 1.2e-38 <= x <= 3.4e38
+                for x in (c.stiffness, c.damping, c.impedance))
+                or type(c.priority) is not int or not 0 < c.priority <= 2147483647
+                or not .0001 <= c.impedance <= .9999):
+            raise ValueError('Invalid contact compliance: expected positive coefficients, positive integer priority '
+                             'and impedance in [0.0001, 0.9999]')
+        return c
+
+    def apply(self, contact, mass):
+        if contact.restitution not in (None, 0):
+            raise ValueError('Contact compliance requires zero or absent restitution')
+        native = contact.backends.get('mujoco', {})
+        # The MJCF importer also reports compiled defaults for un-authored fields.
+        defaults = {'priority': 0, 'solref': (.02, 1.), 'solimp': (.9, .95, .001, .5, 2.)}
+        if any(native.get(k, v) != v for k, v in defaults.items()) or 'physx' in contact.backends:
+            raise ValueError('Contact compliance conflicts with native contact tuning')
+        # At zero acceleration with constant impedance d, the elliptic normal
+        # row of a free body against a fixed surface has force m*(K*x+B*v)/(1-d).
+        scale = (1 - self.impedance) / mass
+        mj = dict(native, priority=self.priority, solimp=(self.impedance, self.impedance, .001, .5, 2.),
+                  solref=(-scale * self.stiffness, -scale * self.damping))
+        px = {'compliant_contact_stiffness': self.stiffness, 'compliant_contact_damping': self.damping}
+        return replace(contact, restitution=0., backends=dict(contact.backends, mujoco=mj, physx=px))
+
+
 def validate_physics(data):
-    """Validate [physics], [physics.links.NAME], [physics.links.NAME.colliders.NAME]."""
+    """Validate package compliance or hierarchical material-class defaults."""
     def visit(row, children):
         if not isinstance(row, dict) or not row or row.keys() - {'material_class', *children[:1]}:
             raise ValueError('Invalid material_class override')
@@ -65,7 +104,13 @@ def validate_physics(data):
                 raise ValueError('Expected named material_class overrides')
             for entry in entries.values():
                 visit(entry, children[1:])
-    visit(data, ('links', 'colliders'))
+    if isinstance(data, dict) and 'compliance' in data:
+        ContactCompliance.parse(data['compliance'])
+        # This calibration is for a whole pad, not individual link overrides.
+        if len(data) != 1:
+            raise ValueError('Contact compliance cannot be mixed with material_class defaults')
+    else:
+        visit(data, ('links', 'colliders'))
     return data
 
 
@@ -76,12 +121,14 @@ def apply_physics(ir, physics, *, implicit_mass=()):
     friction. Per-collider densities are integrated before combining inertias.
     ``implicit_mass`` identifies importer fallbacks, never user-specified masses.
     """
-    from dataclasses import replace
     from ..assets._resources import replace_ir, resolve
     from ..assets.repair import inertia_from_collisions
     from ..assets.ir import Plane
 
     validate_physics(physics)
+    compliance = ContactCompliance(**physics['compliance']) if 'compliance' in physics else None
+    if compliance and (sum(bool(l.collisions) for l in ir.links) != 1 or ir.joints):
+        raise ValueError('Contact compliance requires a single rigid body with colliders')
     overrides = physics.get('links', {})
     if overrides.keys() - {l.name for l in ir.links}:
         raise ValueError('Unknown physics link')
@@ -105,6 +152,11 @@ def apply_physics(ir, physics, *, implicit_mass=()):
                         provenance[f'{link.name}/{geom.name}/{key}'] = f'derived:material_class:{name}'
                 if changes:
                     geom = replace(geom, contact=replace(geom.contact, **changes))
+            if compliance:
+                if not link.inertial or not link.inertial.mass > 0 or link.name in implicit_mass:
+                    raise ValueError('Contact compliance requires an explicit positive mass')
+                geom = replace(geom, contact=compliance.apply(geom.contact, link.inertial.mass))
+                provenance[f'{link.name}/{geom.name}/compliance'] = 'derived:physics:compliance'
             collisions.append(geom)
         inertial = link.inertial
         solids = [g for g in collisions if not isinstance(g.geometry, Plane)]
