@@ -1,0 +1,30 @@
+id = "material/stoneware_speckle"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "color.png"
+
+[files]
+"color.png" = "repo:color.png"
+"normal.png" = "repo:normal.png"
+"orm.png" = "repo:orm.png"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Original procedural speckled stoneware glaze by UniEnv (CC0-1.0): diffuse, OpenGL normal and ORM. Ceramic tile is the nearest physical class."
+author = "UniEnv"
+generator = "scripts/generate_stoneware.py"
+parameters = {seed = 846, pixels = 1024}
+
+[metadata]
+name = "Speckled stoneware glaze"
+physical_class = "ceramic_tile"
+tile_size_m = 0.18
+
+[metadata.maps]
+base_color = "color.png"
+normal = "normal.png"
+orm = "orm.png"
