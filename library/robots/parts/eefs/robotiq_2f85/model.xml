@@ -86,8 +86,8 @@
             <geom class="visual" mesh="follower" material="black" />
             <geom class="collision" mesh="follower" />
             <body name="right_pad" pos="0 -0.0189 0.01352">
-              <geom class="pad_box1" name="right_pad1" />
-              <geom class="pad_box2" name="right_pad2" />
+              <geom class="pad_box1" name="right_pad1" condim="4" friction="0.7 0.00513333 0.0001" />
+              <geom class="pad_box2" name="right_pad2" condim="4" friction="0.6 0.0044 0.0001" />
               <inertial mass="0.0035" pos="0 -0.0025 0.0185" quat="0.707107 0 0 0.707107" diaginertia="4.73958e-07 3.64583e-07 1.23958e-07" />
               <geom class="visual" mesh="pad" material="metal" />
               <body name="right_silicone_pad">
@@ -120,8 +120,8 @@
             <geom class="visual" mesh="follower" material="black" />
             <geom class="collision" mesh="follower" />
             <body name="left_pad" pos="0 -0.0189 0.01352">
-              <geom class="pad_box1" name="left_pad1" />
-              <geom class="pad_box2" name="left_pad2" />
+              <geom class="pad_box1" name="left_pad1" condim="4" friction="0.7 0.00513333 0.0001" />
+              <geom class="pad_box2" name="left_pad2" condim="4" friction="0.6 0.0044 0.0001" />
               <inertial mass="0.0035" pos="0 -0.0025 0.0185" quat="1 0 0 1" diaginertia="4.73958e-07 3.64583e-07 1.23958e-07" />
               <geom class="visual" mesh="pad" material="metal" />
               <body name="left_silicone_pad">

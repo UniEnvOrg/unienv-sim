@@ -101,7 +101,7 @@
                 <body name="thumb_tip_sensor_frame" pos="0 0 0">
                   <inertial pos="4.48193824504e-06 -0.00146055690403 -0.0167775670121" mass="0.006" quat="0.69860356 0.11231822 0.11402566 -0.69737783" diaginertia="3.78780522e-07 3.03765812e-07 2.24579961e-07" />
                   <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" mesh="thumb_tip_sensor_frame" material="sensor_pad" />
-                  <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="thumb_tip_sensor_frame" group="3" class="hand_collision_hardware" />
+                  <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="thumb_tip_sensor_frame" group="3" class="hand_collision_hardware" condim="4" friction="1 0.00548 0.0001" />
                 </body>
                 <site name="thumb_tip" pos="0.000441885683058085 0.00147203036358472 -0.0298671735300184" group="3" size="0.002" rgba="1 0 0 1" />
               </body>
@@ -143,7 +143,7 @@
                 <body name="index_tip_sensor_frame" pos="0 0 0">
                   <inertial pos="1.03984807133e-06 -0.00116186555165 -0.0149688413653" mass="0.0029" quat="0.14842959 -0.69129693 0.69141198 0.14841391" diaginertia="1.17274461e-07 9.67783228e-08 6.30959730e-08" />
                   <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" mesh="index_tip_sensor_frame" material="sensor_pad" />
-                  <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="index_tip_sensor_frame" group="3" class="hand_collision_hardware" />
+                  <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="index_tip_sensor_frame" group="3" class="hand_collision_hardware" condim="4" friction="1 0.00434 0.0001" />
                 </body>
                 <site name="index_tip" pos="-3.35365900396567E-05 -0.000137600691732409 -0.0245946067668388" group="3" size="0.002" rgba="1 0 0 1" />
               </body>
@@ -190,7 +190,7 @@
                 <body name="middle_tip_sensor_frame" pos="0 0 0">
                   <inertial pos="1.03984807133e-06 -0.00116186555165 -0.0149688413653" mass="0.0029" quat="0.14842959 -0.69129693 0.69141198 0.14841391" diaginertia="1.17274461e-07 9.67783228e-08 6.30959730e-08" />
                   <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" mesh="middle_tip_sensor_frame" material="sensor_pad" />
-                  <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="middle_tip_sensor_frame" group="3" class="hand_collision_hardware" />
+                  <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="middle_tip_sensor_frame" group="3" class="hand_collision_hardware" condim="4" friction="1 0.00434 0.0001" />
                 </body>
                 <site name="middle_tip" pos="-3.35365900397677E-05 -0.000137600691732465 -0.0245946067668388" group="3" size="0.002" rgba="1 0 0 1" />
               </body>
@@ -237,7 +237,7 @@
                 <body name="ring_tip_sensor_frame" pos="0 0 0">
                   <inertial pos="1.03986224821e-06 -0.00116186555187 -0.014968841365" mass="0.0029" quat="0.14842959 -0.69129692 0.69141198 0.14841390" diaginertia="1.17274461e-07 9.67783228e-08 6.30959731e-08" />
                   <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" mesh="ring_tip_sensor_frame" material="sensor_pad" />
-                  <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="ring_tip_sensor_frame" group="3" class="hand_collision_hardware" />
+                  <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="ring_tip_sensor_frame" group="3" class="hand_collision_hardware" condim="4" friction="1 0.00434 0.0001" />
                 </body>
                 <site name="ring_tip" pos="-3.35365634959658E-05 -0.000137600691743345 -0.024594606766875" group="3" size="0.002" rgba="1 0 0 1" />
               </body>
@@ -284,7 +284,7 @@
                 <body name="pinky_tip_sensor_frame" pos="0 0 0">
                   <inertial pos="1.0398450674e-06 -0.00077645839296 -0.014993773827" mass="0.0029" quat="0.15730868 -0.68933067 0.68944591 0.15729447" diaginertia="1.17274461e-07 9.67783235e-08 6.30959734e-08" />
                   <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" mesh="pinky_tip_sensor_frame" material="sensor_pad" />
-                  <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="pinky_tip_sensor_frame" group="3" class="hand_collision_hardware" />
+                  <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="pinky_tip_sensor_frame" group="3" class="hand_collision_hardware" condim="4" friction="1 0.00434 0.0001" />
                 </body>
                 <site name="pinky_tip" pos="-3.35366128460107E-05 0.000495057777001429 -0.0245900088198784" group="3" size="0.002" rgba="1 0 0 1" />
               </body>

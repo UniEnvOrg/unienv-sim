@@ -43,9 +43,9 @@ def _measure(mating_assets, asset, parent, flange_mesh, flange_plane, side, hand
 
 
 @pytest.mark.parametrize('hand,version', [
-    ('wuji2_right', '0.1.1'),
-    ('wuji2_cover_left', '0.1.0'), ('wuji2_cover_right', '0.1.0'),
-    ('wuji2_glove_left', '0.1.0'), ('wuji2_glove_right', '0.1.0'),
+    ('wuji2_right', '0.2.0'),
+    ('wuji2_cover_left', '0.2.0'), ('wuji2_cover_right', '0.2.0'),
+    ('wuji2_glove_left', '0.2.0'), ('wuji2_glove_right', '0.2.0'),
 ])
 def test_fr3_wuji2_hardware_reference(mating_assets, hand, version):
     from unienv_sim import Asset

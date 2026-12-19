@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/wuji2_glove_left"
-version = "0.1.0"
+version = "0.2.0"
 kind = "eef"
 
 [frame]
@@ -111,6 +111,7 @@ include = ["LICENSE"]
 "package.json" = "Apache-2.0"
 
 [attribution]
+pad_contact = "UniEnv: condim 4 at the grasp pads only. Uniform circular pressure patch, torsion = 2/3 * mu * r (fingers r=6.51 mm, mu=1, torsion=0.00434 m; thumb r=8.22 mm, mu=1, torsion=0.00548 m). Estimated radius from the smallest half-span of the compiled collision mesh in its MuJoCo principal frame; not a measured pressure footprint."
 base_color_source = "UniEnv linear colour and finish estimates from the vendor Glove USD preview; no image data included."
 material_reference = "https://raw.githubusercontent.com/wuji-technology/wuji-description/9d718e1f9cec3f2916094d2a53d4abc2240505d9/assets/readme/hand2-2-usd-glove.gif"
 material_variant = "Hand 2.2 Glove: black hardware with separate silver nail caps. The official MJCF adds 21 bodies and 95.8 g to Bare."

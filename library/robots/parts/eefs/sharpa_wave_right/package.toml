@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/sharpa_wave_right"
-version = "0.2.0"
+version = "0.3.0"
 kind = "eef"
 
 [frame]
@@ -44,6 +44,7 @@ include = ["LICENSE", "assets/right/DP_HB1_4F.STL", "assets/right/DP_HB1_TH.STL"
 "**" = "Apache-2.0"
 
 [attribution]
+pad_contact = "UniEnv: condim 4 at the grasp pads only. Uniform circular pressure patch, torsion = 2/3 * mu * r (fingers r=8.06303 mm, mu=1, torsion=0.00537535 m; thumb r=9.43065 mm, mu=1, torsion=0.0062871 m). Estimated radius from the collision capsule radius; not a measured pressure footprint."
 base_color_source = "UniEnv linear colour and finish estimates from product imagery; no image data included."
 material_reference = "https://www.sharpa.com/cdn/shop/files/Codex_2026_8_17_17_57_19.jpg?v=1787034361&width=1200"
 material_note = "Vendor Wave 01 visual material_01 boundaries mapped to existing triangles only: palm insert, pinky metacarpal strip, thumb MC and PP wraps, and the four PP/MP wraps. Dorsal rails, joints and nail shells stay metal; five existing elastomer geoms are rubber. No donor geometry. Contact and mass properties unchanged."

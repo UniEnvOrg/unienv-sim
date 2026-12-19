@@ -72,7 +72,7 @@
                 <body name="thumb_tip_sensor_frame" pos="0 0 0">
                   <inertial pos="4.02788214701e-06 0.00146056672444 -0.0167777201845" mass="0.006" quat="0.11224585 0.69859088 0.69739025 -0.11409861" diaginertia="3.78766017e-07 3.03770810e-07 2.24575266e-07" />
                   <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.012 0.013 0.015 1" mesh="thumb_tip_sensor_frame" material="sensor_pad" />
-                  <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="thumb_tip_sensor_frame" group="3" density="0" />
+                  <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="thumb_tip_sensor_frame" group="3" density="0" condim="4" friction="1 0.00548 0.0001" />
                 </body>
                 <site name="thumb_tip" pos="0.000441885683057919 -0.00147203036358468 -0.0298671735300184" group="3" size="0.002" rgba="1 0 0 1" />
               </body>
@@ -102,7 +102,7 @@
                 <body name="index_tip_sensor_frame" pos="0 0 0">
                   <inertial pos="-1.14914876077e-07 0.00116186637421 -0.0149690623134" mass="0.0029" quat="-0.69130373 0.14844453 0.14838176 0.69140887" diaginertia="1.17280448e-07 9.67777091e-08 6.31005511e-08" />
                   <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.012 0.013 0.015 1" mesh="index_tip_sensor_frame" material="sensor_pad" />
-                  <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="index_tip_sensor_frame" group="3" density="0" />
+                  <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="index_tip_sensor_frame" group="3" density="0" condim="4" friction="1 0.00434 0.0001" />
                 </body>
                 <site name="index_tip" pos="-3.35365900396289E-05 0.000137600691732409 -0.0245946067668387" group="3" size="0.002" rgba="1 0 0 1" />
               </body>
@@ -132,7 +132,7 @@
                 <body name="middle_tip_sensor_frame" pos="0 0 0">
                   <inertial pos="-1.14914876077e-07 0.00116186637421 -0.0149690623134" mass="0.0029" quat="-0.69130373 0.14844453 0.14838176 0.69140887" diaginertia="1.17280448e-07 9.67777091e-08 6.31005511e-08" />
                   <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.012 0.013 0.015 1" mesh="middle_tip_sensor_frame" material="sensor_pad" />
-                  <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="middle_tip_sensor_frame" group="3" density="0" />
+                  <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="middle_tip_sensor_frame" group="3" density="0" condim="4" friction="1 0.00434 0.0001" />
                 </body>
                 <site name="middle_tip" pos="-3.35365900395873E-05 0.00013760069173252 -0.0245946067668388" group="3" size="0.002" rgba="1 0 0 1" />
               </body>
@@ -162,7 +162,7 @@
                 <body name="ring_tip_sensor_frame" pos="0 0 0">
                   <inertial pos="-1.14914876077e-07 0.00116186637421 -0.0149690623134" mass="0.0029" quat="-0.69130373 0.14844453 0.14838176 0.69140887" diaginertia="1.17280448e-07 9.67777091e-08 6.31005511e-08" />
                   <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.012 0.013 0.015 1" mesh="ring_tip_sensor_frame" material="sensor_pad" />
-                  <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="ring_tip_sensor_frame" group="3" density="0" />
+                  <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="ring_tip_sensor_frame" group="3" density="0" condim="4" friction="1 0.00434 0.0001" />
                 </body>
                 <site name="ring_tip" pos="-3.35365900396359E-05 0.000137600691732132 -0.0245946067668389" group="3" size="0.002" rgba="1 0 0 1" />
               </body>
@@ -192,7 +192,7 @@
                 <body name="pinky_tip_sensor_frame" pos="0 0 0">
                   <inertial pos="-1.14918276406e-07 0.000776453523136 -0.0149939947337" mass="0.0029" quat="-0.68933727 0.15732370 0.15726230 0.68944322" diaginertia="1.17280449e-07 9.67777095e-08 6.31005515e-08" />
                   <geom type="mesh" contype="0" conaffinity="0" group="2" density="0" rgba="0.012 0.013 0.015 1" mesh="pinky_tip_sensor_frame" material="sensor_pad" />
-                  <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="pinky_tip_sensor_frame" group="3" density="0" />
+                  <geom type="mesh" rgba="0.8 0.6 1 0.3" mesh="pinky_tip_sensor_frame" group="3" density="0" condim="4" friction="1 0.00434 0.0001" />
                 </body>
                 <site name="pinky_tip" pos="-3.35366128460107E-05 -0.000495057777001373 -0.0245900088198785" group="3" size="0.002" rgba="1 0 0 1" />
               </body>

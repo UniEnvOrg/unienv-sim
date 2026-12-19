@@ -1,5 +1,5 @@
 id = "robots/assembled/unitree_r1_a7_d__dex3"
-version = "0.2.0"
+version = "0.3.0"
 kind = "assembled"
 
 [metadata]
@@ -13,7 +13,7 @@ origin = "base"
 
 [composition]
 root = "body"
-parts = { body = "robots/parts/arms/unitree_r1_a7_d@0.1.2", eef_left = "robots/parts/eefs/dex3_left@0.2.0", eef_right = "robots/parts/eefs/dex3_right@0.2.0" }
+parts = { body = "robots/parts/arms/unitree_r1_a7_d@0.1.2", eef_left = "robots/parts/eefs/dex3_left@0.3.0", eef_right = "robots/parts/eefs/dex3_right@0.3.0" }
 
 [[composition.mounts]]
 parent = "body"

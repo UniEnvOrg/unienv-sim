@@ -545,13 +545,21 @@ def _r1d_locks(lift_height, lock_lift, lock_wheels):
     return AssetOverrides(joints=joints, actuators=drives)
 
 
-# The standalone hand and its FR3 recipe share a compatible drive generation.
-# Bump this range together with the hand minor and its FR3 assembly minor.
+# Bump both selectors when a hand and its FR3 assembly change. The bare
+# Wuji 2 parts had a minor release before their FR3 recipes did.
 _HAND_MINOR = {
-    "franka_hand": "0.3",
-    "dex3_left": "0.2", "dex3_right": "0.2",
-    "sharpa_wave_left": "0.2", "sharpa_wave_right": "0.2",
+    "allegro_right": "0.2",
+    "dex3_left": "0.3", "dex3_right": "0.3",
+    "franka_hand": "0.4",
+    "leap_v1_right": "0.2",
+    "robotiq_2f85": "0.3",
+    "shadow_hand_left": "0.2", "shadow_hand_right": "0.2",
+    "sharpa_wave_left": "0.3", "sharpa_wave_right": "0.3",
+    "wuji2_left": "0.3", "wuji2_right": "0.3",
+    "wuji2_cover_left": "0.2", "wuji2_cover_right": "0.2",
+    "wuji2_glove_left": "0.2", "wuji2_glove_right": "0.2",
 }
+_FR3_MINOR = {**_HAND_MINOR, "wuji2_left": "0.2", "wuji2_right": "0.2"}
 
 
 def r1d(left="dex3_left", right="dex3_right", *, lift_height=0., lock_lift=True, lock_wheels=True,
@@ -584,7 +592,7 @@ def fr3(eef="franka_hand", *, name="robot", render="default") -> Embodiment:
     Pass the full sided hand name, e.g. ``dex3_right``. The ``leap_v2_adv_right``
     hand and its FR3 assembly are published in the gated non-commercial (NC) repo.
     """
-    version = _HAND_MINOR.get(eef, "0.1")
+    version = _FR3_MINOR.get(eef, "0.1")
     package = f"robots/assembled/fr3__{eef}@^{version}"
     if eef == "leap_v2_adv_right":
         package = "hf://UniEnvOrg/unienv-sim-assets-nc/" + package
@@ -946,7 +954,7 @@ def marvin_ccs_696(left: str | None = "wuji2", right: str | None = "wuji2", *, n
             raise ValueError("Tianji Marvin CCS 696 requires a supported hand family name")
     if left is not None and left == right and left in _marvin.PARTS:
         try:
-            minimum = "0.4.0" if left in {"dex3", "sharpa_wave"} else "0.3.0"
+            minimum = "0.5.0" if left in {"dex3", "sharpa_wave"} else "0.4.0"
             packed = _load_package(f"{_MARVIN_BODY}__{left}@^{minimum}", nc=True)
         except PackageNotFound:
             pass
@@ -965,9 +973,10 @@ def marvin_ccs_696(left: str | None = "wuji2", right: str | None = "wuji2", *, n
             hand = _load_package(stem + _marvin.PARTS[family][side == "right"])
         else:
             try:
-                hand = _load_package(f"{stem}{family}_{side}@^0.1.0")
+                sided = f"{family}_{side}"
+                hand = _load_package(f"{stem}{sided}@^{_HAND_MINOR.get(sided, '0.1')}")
             except PackageNotFound:
-                hand = _load_package(f"{stem}{family}@^0.1.0")
+                hand = _load_package(f"{stem}{family}@^{_HAND_MINOR.get(family, '0.1')}")
         if hand.interface is None or hand.interface.role != "eef":
             raise ValueError(f"{hand.name!r} is not an EEF part")
         key, prefix, at = f"eef_{side}", f"{side}_g_", f"flange_{side}"

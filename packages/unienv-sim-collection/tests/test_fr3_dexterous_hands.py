@@ -77,7 +77,7 @@ def test_renamed_right_hand_recipe_and_control(family):
     hand = f"{family}_right"
     recipe = _recipe(hand)
     assert recipe["id"] == f"robots/assembled/fr3__{hand}"
-    assert recipe["version"] == ("0.2.0" if family == "dex3" else "0.1.1")
-    version = {"wuji2": "0.2.1", "dex3": "0.2.0"}.get(family, "0.1.1")
+    assert recipe["version"] == ("0.3.0" if family == "dex3" else "0.2.0")
+    version = "0.3.0" if family in {"wuji2", "dex3"} else "0.2.0"
     assert recipe["composition"]["parts"]["eef_arm"] == f"robots/parts/eefs/{hand}@{version}"
     assert EEFS[hand].hand is not None and family not in EEFS

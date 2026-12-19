@@ -121,7 +121,7 @@
               <geom name="if_ds_collision_2" size="0.007 0.011 0.002" pos="0 -0.006 0.03" type="box" class="leap1_collision" />
               <geom name="if_ds_collision_3" size="0.007 0.011 0.002" pos="0 -0.006 -0.001" type="box" class="leap1_collision" />
               <geom name="if_tip_visual" class="leap1_visual" mesh="leap1_tip" material="leap1_white" />
-              <geom name="if_tip" class="leap1_tip" />
+              <geom name="if_tip" class="leap1_tip" condim="4" friction="0.5 0.00369 0.0001" />
             </body>
           </body>
         </body>
@@ -158,7 +158,7 @@
               <geom name="mf_ds_collision_2" size="0.007 0.011 0.002" pos="0 -0.006 0.03" type="box" class="leap1_collision" />
               <geom name="mf_ds_collision_3" size="0.007 0.011 0.002" pos="0 -0.006 -0.001" type="box" class="leap1_collision" />
               <geom name="mf_tip_visual" class="leap1_visual" mesh="leap1_tip" material="leap1_white" />
-              <geom name="mf_tip" class="leap1_tip" />
+              <geom name="mf_tip" class="leap1_tip" condim="4" friction="0.5 0.00369 0.0001" />
             </body>
           </body>
         </body>
@@ -195,7 +195,7 @@
               <geom name="rf_ds_collision_2" size="0.007 0.011 0.002" pos="0 -0.006 0.03" type="box" class="leap1_collision" />
               <geom name="rf_ds_collision_3" size="0.007 0.011 0.002" pos="0 -0.006 -0.001" type="box" class="leap1_collision" />
               <geom name="rf_tip_visual" class="leap1_visual" mesh="leap1_tip" material="leap1_white" />
-              <geom name="rf_tip" class="leap1_tip" />
+              <geom name="rf_tip" class="leap1_tip" condim="4" friction="0.5 0.00369 0.0001" />
             </body>
           </body>
         </body>
@@ -229,7 +229,7 @@
               <geom name="th_ds_collision_2" size="0.01 0.002 0.015" pos="0 -0.029 -0.014" type="box" class="leap1_collision" />
               <geom name="th_ds_collision_3" size="0.004 0.012 0.009" pos="0.015 -0.0175 -0.0115" type="box" class="leap1_collision" />
               <geom name="th_tip_visual" class="leap1_visual" mesh="leap1_thumb_tip" material="leap1_white" />
-              <geom name="th_tip" class="leap1_thumb_tip" />
+              <geom name="th_tip" class="leap1_thumb_tip" condim="4" friction="0.5 0.0037 0.0001" />
             </body>
           </body>
         </body>

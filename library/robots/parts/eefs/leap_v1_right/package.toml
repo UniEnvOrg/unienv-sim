@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/leap_v1_right"
-version = "0.1.1"
+version = "0.2.0"
 kind = "eef"
 
 [frame]
@@ -72,6 +72,7 @@ include = ["assets/base.obj", "assets/medial.obj", "assets/palm_right.obj", "ass
 "manifest.json" = "Apache-2.0"
 
 [attribution]
+pad_contact = "UniEnv: condim 4 at the grasp pads only. Uniform circular pressure patch, torsion = 2/3 * mu * r (fingers r=11.07 mm, mu=0.5, torsion=0.00369 m; thumb r=11.1 mm, mu=0.5, torsion=0.0037 m). Estimated radius from the smallest half-span of the compiled collision mesh in its MuJoCo principal frame; not a measured pressure footprint."
 base_color_source = "UniEnv linear colour and finish estimates from product imagery; no image data included."
 material_reference = "https://v1.leaphand.com/static/videos/video_segments/leap_side_side.mp4"
 material_reference_seconds = 0.45

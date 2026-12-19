@@ -44,7 +44,7 @@ def test_r1d_profiles_match_packages():
         prefix = mount["prefix"]
         assert mount["exclude"] == [[frame["link"], prefix + link] for link in seat.exclude]
         assert not seat.overrides
-        assert recipe["parts"]["eef_" + side].endswith(f"dex3_{side}@0.2.0")
+        assert recipe["parts"]["eef_" + side].endswith(f"dex3_{side}@0.3.0")
     assert "overrides" not in recipe
 
 
@@ -58,7 +58,7 @@ def test_r1d_unsupported_modes():
 
 @packages
 def test_r1d_assembly_and_seat_precedence():
-    recipe = Embodiment.from_assembled(RECIPE + "@0.2.0")
+    recipe = Embodiment.from_assembled(RECIPE + "@0.3.0")
     default = r1d()
     assert default.arms == recipe.arms and default.eefs == recipe.eefs
     assert default.frames == recipe.frames == {"left": "left_tcp", "right": "right_tcp"}
@@ -66,7 +66,7 @@ def test_r1d_assembly_and_seat_precedence():
     assert recipe.groups["lift"].coupled
     override = AssetOverrides(actuators={"left_g_thumb_0": ActuatorOverride(kp=3.5)},
                               joints={"re:lift_stage[12]_joint": JointOverride(default_position=.1)})
-    one = assemble(PART + "@0.1.2", {"left": "robots/parts/eefs/dex3_left@^0.2"}, overrides=override)
+    one = assemble(PART + "@0.1.2", {"left": "robots/parts/eefs/dex3_left@^0.3"}, overrides=override)
     assert one.frames == {"left": "left_tcp", "right": "flange_right"}
     drive = next(a for a in one.asset.ir.actuators if a.joint == "left_g_thumb_0")
     assert (drive.kp, drive.kd) == (3.5, .1)
@@ -75,7 +75,7 @@ def test_r1d_assembly_and_seat_precedence():
 
 @packages
 def test_r1d_ucma_franka_overlap():
-    # UCMA's open-home reproduction pins 0.2.1, unlike the short name (^0.3).
+    # UCMA's open-home reproduction pins 0.2.1, unlike the short name (^0.4).
     case = json.loads((Path(__file__).parent / "data/r1d_franka_overlap.json").read_text())
     depth_mm = -1000 * min(row["wrist_yaw_visual_m"] for row in case["open_home"].values())
     for hand in (case["hand"], "franka_hand"):

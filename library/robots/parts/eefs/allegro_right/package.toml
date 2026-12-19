@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/allegro_right"
-version = "0.1.1"
+version = "0.2.0"
 kind = "eef"
 
 [frame]
@@ -55,6 +55,7 @@ include = ["assets/base_link.stl", "assets/link_0.0.stl", "assets/link_1.0.stl",
 "manifest.json" = "Apache-2.0"
 
 [attribution]
+pad_contact = "UniEnv: condim 4 at the grasp pads only. Uniform circular pressure patch, torsion = 2/3 * mu * r (r=12 mm, mu=1, torsion=0.008 m). Estimated radius from the collision capsule radius; not a measured pressure footprint."
 base_color_source = "UniEnv linear colour and finish estimates from product imagery; no image data included."
 material_reference = "https://www.allegrohand.com/upload/prod/product_img01_8be55.png"
 "changes" = { "allegro.xml" = "Root-relative mesh filenames, legacy palm orientation and home keyframe; visual RGBA fallback matches each PBR base colour.", "pbr-materials.xml" = "UniEnv linear albedo and metallic-roughness estimates for anodized aluminium and silicone." }

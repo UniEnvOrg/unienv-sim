@@ -22,23 +22,23 @@ ARMS = {
 
 # All eligible tools contribute to the same park search, not one user-selected EEF.
 EEF_VERSIONS = {
-    'robotiq_2f85': '0.2.1',
-    'franka_hand': '0.3.0',
-    'dex3_right': '0.2.0',
+    'robotiq_2f85': '0.3.0',
+    'franka_hand': '0.4.0',
+    'dex3_right': '0.3.0',
     'leap_v2_adv_right': '0.1.0',
     'shadow_dexee_pd': '0.1.1',
-    'shadow_hand_left': '0.1.2',
-    'shadow_hand_right': '0.1.2',
-    'sharpa_wave_left': '0.2.0',
-    'sharpa_wave_right': '0.2.0',
+    'shadow_hand_left': '0.2.0',
+    'shadow_hand_right': '0.2.0',
+    'sharpa_wave_left': '0.3.0',
+    'sharpa_wave_right': '0.3.0',
     'tetheria_aero_hand_open_left': '0.1.1',
     'tetheria_aero_hand_open_right': '0.1.1',
-    'wuji2_cover_left': '0.1.0',
-    'wuji2_cover_right': '0.1.0',
-    'wuji2_glove_left': '0.1.0',
-    'wuji2_glove_right': '0.1.0',
-    'wuji2_left': '0.2.1',
-    'wuji2_right': '0.2.1',
+    'wuji2_cover_left': '0.2.0',
+    'wuji2_cover_right': '0.2.0',
+    'wuji2_glove_left': '0.2.0',
+    'wuji2_glove_right': '0.2.0',
+    'wuji2_left': '0.3.0',
+    'wuji2_right': '0.3.0',
 }
 
 

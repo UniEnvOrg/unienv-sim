@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/dex3_right"
-version = "0.2.0"
+version = "0.3.0"
 kind = "eef"
 
 [frame]
@@ -61,6 +61,7 @@ include = ["LICENSE"]
 "manifest.json" = "Apache-2.0"
 
 [attribution]
+pad_contact = "UniEnv: condim 4 at the grasp pads only. Uniform circular pressure patch, torsion = 2/3 * mu * r (r=8.85 mm, mu=1.3, torsion=0.00767 m). Estimated radius from the smallest half-span of the compiled collision mesh in its MuJoCo principal frame; not a measured pressure footprint."
 base_color_source = "UniEnv linear colour and finish estimates from product imagery; no image data included."
 material_reference = "https://www.unitree.com/images/6eb2888b59084fe5a8d0ac2f09856cb8.mp4"
 material_reference_seconds = 0.8

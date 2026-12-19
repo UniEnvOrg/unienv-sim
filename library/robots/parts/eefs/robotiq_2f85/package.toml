@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/robotiq_2f85"
-version = "0.2.1"
+version = "0.3.0"
 kind = "eef"
 
 [frame]
@@ -28,6 +28,7 @@ close_targets = {left_driver_joint = 0.8}
 "**" = "BSD-2-Clause"
 
 [attribution]
+pad_contact = "UniEnv: condim 4 at the grasp pads only. Uniform circular pressure patch, torsion = 2/3 * mu * r (pad_box1 r=11 mm, mu=0.7, torsion=0.00513333 m; pad_box2 r=11 mm, mu=0.6, torsion=0.0044 m). Estimated radius from the half-width of the 22 x 37.5 mm pad formed by two contiguous boxes; not a measured pressure footprint."
 base_color_source = "UniEnv linear colour and finish estimates from product imagery; no image data included."
 material_reference = "https://blog.robotiq.com/hubfs/2F-85%20&%202F-140%20Adaptive%20Grippers.mp4"
 material_reference_seconds = 21

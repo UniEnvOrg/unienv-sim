@@ -125,7 +125,7 @@
               <inertial mass="0.013" pos="0 0 0.0130769" quat="1 0 0 1" diaginertia="1.28092e-06 1.12092e-06 5.3e-07" />
               <joint name="ff_j1" class="shadow_middle_distal" />
               <geom class="shadow_plastic_visual" mesh="shadow_f_distal_pst" material="shadow_pad" />
-              <geom class="shadow_plastic_collision" type="mesh" mesh="shadow_f_distal_pst" />
+              <geom class="shadow_plastic_collision" type="mesh" mesh="shadow_f_distal_pst" condim="4" friction="1 0.00480667 0.0001" />
             </body>
           </body>
         </body>
@@ -149,7 +149,7 @@
               <inertial mass="0.013" pos="0 0 0.0130769" quat="1 0 0 1" diaginertia="1.28092e-06 1.12092e-06 5.3e-07" />
               <joint name="mf_j1" class="shadow_middle_distal" />
               <geom class="shadow_plastic_visual" mesh="shadow_f_distal_pst" material="shadow_pad" />
-              <geom class="shadow_plastic_collision" type="mesh" mesh="shadow_f_distal_pst" />
+              <geom class="shadow_plastic_collision" type="mesh" mesh="shadow_f_distal_pst" condim="4" friction="1 0.00480667 0.0001" />
             </body>
           </body>
         </body>
@@ -173,7 +173,7 @@
               <inertial mass="0.013" pos="0 0 0.0130769" quat="1 0 0 1" diaginertia="1.28092e-06 1.12092e-06 5.3e-07" />
               <joint name="rf_j1" class="shadow_middle_distal" />
               <geom class="shadow_plastic_visual" mesh="shadow_f_distal_pst" material="shadow_pad" />
-              <geom class="shadow_plastic_collision" type="mesh" mesh="shadow_f_distal_pst" />
+              <geom class="shadow_plastic_collision" type="mesh" mesh="shadow_f_distal_pst" condim="4" friction="1 0.00480667 0.0001" />
             </body>
           </body>
         </body>
@@ -202,7 +202,7 @@
                 <inertial mass="0.013" pos="0 0 0.0130769" quat="1 0 0 1" diaginertia="1.28092e-06 1.12092e-06 5.3e-07" />
                 <joint name="lf_j1" class="shadow_middle_distal" />
                 <geom class="shadow_plastic_visual" mesh="shadow_f_distal_pst" material="shadow_pad" />
-                <geom class="shadow_plastic_collision" type="mesh" mesh="shadow_f_distal_pst" />
+                <geom class="shadow_plastic_collision" type="mesh" mesh="shadow_f_distal_pst" condim="4" friction="1 0.00480667 0.0001" />
               </body>
             </body>
           </body>
@@ -231,7 +231,7 @@
                 <inertial mass="0.017" pos="0 0 0.0145588" quat="1 0 0 1" diaginertia="2.37794e-06 2.27794e-06 1e-06" />
                 <joint name="th_j1" class="shadow_thdistal" />
                 <geom class="shadow_plastic_visual" mesh="shadow_th_distal_pst" material="shadow_pad" />
-                <geom class="shadow_plastic_collision" type="mesh" mesh="shadow_th_distal_pst" />
+                <geom class="shadow_plastic_collision" type="mesh" mesh="shadow_th_distal_pst" condim="4" friction="1 0.00595333 0.0001" />
               </body>
             </body>
           </body>

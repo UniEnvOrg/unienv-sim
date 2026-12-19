@@ -144,7 +144,7 @@
               <geom class="distal_collision" />
               <body name="ff_tip">
                 <geom class="fingertip_visual" />
-                <geom class="fingertip_collision" />
+                <geom class="fingertip_collision" condim="4" friction="1 0.008 0.0001" />
               </body>
             </body>
           </body>
@@ -169,7 +169,7 @@
               <geom class="distal_collision" />
               <body name="mf_tip">
                 <geom class="fingertip_visual" />
-                <geom class="fingertip_collision" />
+                <geom class="fingertip_collision" condim="4" friction="1 0.008 0.0001" />
               </body>
             </body>
           </body>
@@ -194,7 +194,7 @@
               <geom class="distal_collision" />
               <body name="rf_tip">
                 <geom class="fingertip_visual" />
-                <geom class="fingertip_collision" />
+                <geom class="fingertip_collision" condim="4" friction="1 0.008 0.0001" />
               </body>
             </body>
           </body>
@@ -219,7 +219,7 @@
               <geom class="thumb_distal_collision" />
               <body name="th_tip">
                 <geom class="thumbtip_visual" />
-                <geom class="thumbtip_collision" />
+                <geom class="thumbtip_collision" condim="4" friction="1 0.008 0.0001" />
               </body>
             </body>
           </body>
