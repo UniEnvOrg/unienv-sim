@@ -70,13 +70,13 @@
     </body>
   </worldbody>
   <actuator>
-    <position name="dex3_thumb_0" joint="thumb_0" forcelimited="true" forcerange="-0.86 0.86" kp="4" kv="0.1" />
-    <position name="dex3_thumb_1" joint="thumb_1" forcelimited="true" forcerange="-0.49 0.49" kp="4" kv="0.035" />
-    <position name="dex3_thumb_2" joint="thumb_2" forcelimited="true" forcerange="-0.49 0.49" kp="3" kv="0.035" />
-    <position name="dex3_index_0" joint="index_0" forcelimited="true" forcerange="-0.49 0.49" kp="5" kv="0.035" />
-    <position name="dex3_index_1" joint="index_1" forcelimited="true" forcerange="-0.49 0.49" kp="3" kv="0.035" />
-    <position name="dex3_middle_0" joint="middle_0" forcelimited="true" forcerange="-0.49 0.49" kp="5" kv="0.035" />
-    <position name="dex3_middle_1" joint="middle_1" forcelimited="true" forcerange="-0.49 0.49" kp="3" kv="0.035" />
+    <position name="dex3_thumb_0" joint="thumb_0" ctrlrange="-1.04719755 1.04719755" forcelimited="true" forcerange="-0.86 0.86" kp="4" kv="0.1" />
+    <position name="dex3_thumb_1" joint="thumb_1" ctrlrange="-0.61086523 1.04719755" forcelimited="true" forcerange="-0.49 0.49" kp="4" kv="0.035" />
+    <position name="dex3_thumb_2" joint="thumb_2" ctrlrange="0 1.74532925" forcelimited="true" forcerange="-0.49 0.49" kp="3" kv="0.035" />
+    <position name="dex3_index_0" joint="index_0" ctrlrange="-1.57079632 0" forcelimited="true" forcerange="-0.49 0.49" kp="5" kv="0.035" />
+    <position name="dex3_index_1" joint="index_1" ctrlrange="-1.74532925 0" forcelimited="true" forcerange="-0.49 0.49" kp="3" kv="0.035" />
+    <position name="dex3_middle_0" joint="middle_0" ctrlrange="-1.57079632 0" forcelimited="true" forcerange="-0.49 0.49" kp="5" kv="0.035" />
+    <position name="dex3_middle_1" joint="middle_1" ctrlrange="-1.74532925 0" forcelimited="true" forcerange="-0.49 0.49" kp="3" kv="0.035" />
   </actuator>
   <contact>
     <exclude body1="housing" body2="thumb_base" />

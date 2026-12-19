@@ -44,18 +44,22 @@ def test_franka_jaw_governor():
 def test_drive_mirrors(family):
     left, right = (_compile(f'{family}_{side}') for side in ('left', 'right'))
     # Match actuator order by joint name. Anatomical joint stops may be
-    # mirrored in sign; control units, clamps and passive terms must agree.
+    # mirrored in sign; control units, force clamps and passive terms must agree.
     def joints(model, side):
         return [model.joint(j).name.removeprefix(side) for j in model.actuator_trnid[:, 0]]
 
     assert joints(left, 'left_') == joints(right, 'right_')
     for key in ('actuator_gaintype', 'actuator_dyntype', 'actuator_dynprm',
                 'actuator_gainprm', 'actuator_biasprm', 'actuator_gear', 'actuator_ctrllimited',
-                'actuator_ctrlrange', 'actuator_forcerange', 'jnt_actfrclimited', 'jnt_actfrcrange',
+                'actuator_forcerange', 'jnt_actfrclimited', 'jnt_actfrcrange',
                 'dof_damping', 'dof_armature', 'dof_frictionloss'):
         np.testing.assert_array_equal(getattr(left, key), getattr(right, key), err_msg=key)
     if family == 'dex3':
-        assert not left.actuator_ctrllimited.any()
+        # The joint coordinates are mirrored, so the command limits are too.
+        for hand in (left, right):
+            assert hand.nu == 7 and hand.actuator_ctrllimited.all()
+            np.testing.assert_array_equal(hand.actuator_ctrlrange, hand.jnt_range[hand.actuator_trnid[:, 0]])
+        np.testing.assert_array_equal(left.actuator_ctrlrange, -right.actuator_ctrlrange[:, ::-1])
         np.testing.assert_array_equal(left.actuator_gainprm[:, 0], [4, 4, 3, 5, 3, 5, 3])
         np.testing.assert_array_equal(-left.actuator_biasprm[:, 2], [.1] + [.035] * 6)
         np.testing.assert_array_equal(left.dof_damping, [.27] + [.055] * 6)
@@ -64,6 +68,7 @@ def test_drive_mirrors(family):
         np.testing.assert_array_equal(left.jnt_actfrcrange, left.actuator_forcerange)
     else:
         assert left.nu == 22 and left.actuator_ctrllimited.all()
+        np.testing.assert_array_equal(left.actuator_ctrlrange, right.actuator_ctrlrange)
         thumb = [13.9, 26.4, 9.52, 13.24, 1.8]
         finger = [9.52, 13.24, 1.8, 1.8]
         np.testing.assert_array_equal(left.actuator_gainprm[:, 0], thumb + finger * 3 + [2.76] + finger)

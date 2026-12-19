@@ -8,6 +8,7 @@ Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
 - **MuJoCo GL segmentation:** ID and depth passes now use a single sample; RGB keeps its configured antialiasing. At intersecting surfaces, resolving four samples blended IDs on 80 of 76,800 pixels in a two-box test, silently labeling invisible objects. In large rooms it could also exceed the segmentation palette.
 
+- **Dex3 target limits:** Both hands and the FR3 and R1-D pairings move to `0.4.0`; the Marvin pairing moves to `0.6.0`. All seven finger position commands per hand now clamp at the corresponding signed joint limits, in radians. In-range commands, drive gains and force limits are unchanged. Recompute workstation parks for the new hand pins.
 - **SimReady mass review:** Reintegrate COM and inertia over the existing collision pieces. A = geometry corrections, B = reviewed material or contents assumptions. No collider changes.
   - `bottle_laboratory_b01@0.2.0`: 13.328 → 3.234 g. A: 0.741434 cm³ glass at 2450 kg/m³ after cavity subtraction, plus liquid and decal.
   - `cleaning_dishsoap_a01@0.2.0`: 2033.785 → 1046.638 g. A: count 965.780 cm³ of detergent at 1030 kg/m³ once, not both nested skins.
