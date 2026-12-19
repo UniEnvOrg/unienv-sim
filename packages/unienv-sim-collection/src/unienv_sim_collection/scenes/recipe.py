@@ -3,7 +3,7 @@
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from math import cos, radians, sin
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 
 from unienv_sim.scene import CameraOutput, Lighting, ObjectSpec, Pose
 
@@ -12,7 +12,8 @@ from .table import TableHandle, TableRecipe, plane, table
 
 
 class _Embodiment(Protocol):
-    def attach(self, world, *, base_pose: Pose, owner=None) -> Any: ...
+    def attach(self, world, *, base_pose: Pose, owner=None,
+               target_interpolation: Literal["linear"] | None = None) -> Any: ...
 
 
 @dataclass(frozen=True)
@@ -41,13 +42,16 @@ class TabletopRecipe:
     def build(
         self, world, *, owner="base", resolution: ZedResolution = "HD720",
         outputs: Sequence[CameraOutput] | Mapping[CameraOutput, str | None] = ("rgb", "depth"),
+        target_interpolation: Literal["linear"] | None = None,
     ) -> TabletopHandles:
         if self.lighting is not None:
             world.scene.set_lighting(self.lighting, owner=owner)
         floor = plane(world, owner=owner)
         support = table(world, "table", self.table, owner=owner)
+        # Preserve the call signature for custom robots on the default path.
+        options = {} if target_interpolation is None else {"target_interpolation": target_interpolation}
         robot = (None if self.robot is None else
-                 self.robot.attach(world, base_pose=support.edge_pose("south", 0.10), owner=owner))
+                 self.robot.attach(world, base_pose=support.edge_pose("south", 0.10), owner=owner, **options))
         objects = self.objects or ()
         for obj in objects:
             world.scene.add_object(obj, owner=owner)

@@ -412,6 +412,13 @@ with make_env(world, handle.nodes(frame="base"), direct_return=False) as env:
     context, observation, info = env.reset()
 ```
 
+To ramp joint position targets over one control update, pass
+`target_interpolation="linear"` to `robot.attach(world, ...)`,
+`robot.robot_spec(...)` or `TabletopRecipe(robot=robot).build(world, ...)`.
+This applies to the whole robot, including both arms of a bimanual embodiment.
+Velocity and effort commands are unchanged. The default `None` keeps the
+usual step-and-hold behaviour and omits the field from recorded scenes.
+
 `Embodiment.from_assembled(...)` accepts a packaged composition by manifest
 path or resolver reference. `assemble(...)` also accepts a body with named
 side-specific flanges, or a mount with a `child` frame and position drives.

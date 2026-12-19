@@ -29,6 +29,44 @@ from unienv_sim_collection.embodiments import (
 from unienv_sim_collection.embodiments._profiles import A50_ADAPTERS, EEF_SEATS
 
 
+@pytest.mark.parametrize("mode", [None, "linear"])
+def test_recorded_target_interpolation(tmp_path, mode):
+    pytest.importorskip("mujoco")
+    pytest.importorskip("h5py")
+    from unienv_sim.nodes import RecordingNode
+    from unienv_sim.recording import Episode
+
+    robot = Embodiment("arm", Asset(contract_arm()), {}, {}, {})
+    world = make_world(SceneSpec(.02), physics="mujoco", device="cpu")
+    options = {} if mode is None else {"target_interpolation": mode}
+    robot.attach(world, keyframe=None, **options)
+    recorder = RecordingNode(world, directory=tmp_path, level="L0")
+    with make_env(world, [recorder]) as env:
+        env.reset()
+        env.step(None)
+    with Episode(recorder.episodes[0]) as episode:
+        spec, = episode.metadata["scene"]["robots"]["_tuple"]
+        assert ("target_interpolation" in spec) == (mode is not None)
+        assert spec.get("target_interpolation") == mode
+        assert episode.scene().robots[0].target_interpolation == mode
+        decisions = episode.metadata["build_report"]["decisions"]
+        rules = [d["rule_id"] for d in decisions if d["feature"] == "actuator.target_interpolation"]
+        assert rules == ([] if mode is None else ["world.target_interpolation.native"])
+
+
+def test_tabletop_target_interpolation():
+    from unienv_sim_collection.scenes import TabletopRecipe
+
+    robot = Embodiment("arm", Asset(replace(contract_arm(), keyframes={"home": {"q0": .1}})), {}, {}, {})
+    with closing(make_world(SceneSpec(.02), physics="reference")) as world:
+        with pytest.raises(ValueError, match="target_interpolation"):
+            robot.attach(world, target_interpolation="cubic")
+        TabletopRecipe(robot=robot, cameras=()).build(world, target_interpolation="linear")
+        spec, = world.scene.snapshot().robots
+        assert spec.target_interpolation == "linear"
+        assert spec.initial_joint_positions == {"q0": .1}
+
+
 def test_nodes_does_not_forward_home_keyword_to_legacy_override(monkeypatch):
     class LegacyController(EEFPoseController):
         def __init__(self, world, name, entity, links, joints, *, mode, frame, rotation, solver, max_joint_speed):

@@ -301,8 +301,8 @@ class Embodiment:
         return cls(name, asset, arms, eefs, frames, flange_frames, hands, groups)
 
     def robot_spec(self, *, base_pose: Value[Pose] = Pose(), keyframe="home", resample_on="reset",
-                   disable_gravity=False) -> RobotSpec:
-        """Use the assembled keyframe in canonical joint coordinates."""
+                   disable_gravity=False, target_interpolation: Literal["linear"] | None = None) -> RobotSpec:
+        """Use the assembled keyframe; optionally ramp joint position targets over one update."""
         if keyframe is None:
             positions = {}
         else:
@@ -311,12 +311,15 @@ class Embodiment:
             except KeyError:
                 raise ValueError(f"No keyframe {keyframe!r} for {self.asset.name!r}") from None
         return RobotSpec(self.name, self.asset, base_pose=base_pose, initial_joint_positions=positions,
-                         resample_on=resample_on, disable_gravity=disable_gravity)
+                         resample_on=resample_on, disable_gravity=disable_gravity,
+                         target_interpolation=target_interpolation)
 
-    def attach(self, world, *, base_pose=Pose(), keyframe="home", owner=None, disable_gravity=False) -> "EmbodimentHandle":
+    def attach(self, world, *, base_pose=Pose(), keyframe="home", owner=None, disable_gravity=False,
+               target_interpolation: Literal["linear"] | None = None) -> "EmbodimentHandle":
         """Contribute the robot before the scene freezes; does not load the simulator."""
-        world.scene.add_robot(self.robot_spec(base_pose=base_pose, keyframe=keyframe, disable_gravity=disable_gravity),
-                              owner="base" if owner is None else owner)
+        spec = self.robot_spec(base_pose=base_pose, keyframe=keyframe, disable_gravity=disable_gravity,
+                               target_interpolation=target_interpolation)
+        world.scene.add_robot(spec, owner="base" if owner is None else owner)
         return EmbodimentHandle(self.name, self, world, base_pose)
 
 
