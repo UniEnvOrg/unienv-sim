@@ -192,6 +192,7 @@ def test_native_fixed_tendon_actuator_uses_canonical_position_target(tmp_path):
 
 def test_single_row_park_properties_survive_reset_and_masked_reload():
     from unienv_sim import Uniform
+    from unienv_sim_mujoco.contacts import read_restitution
 
     props = dict(friction=Uniform(.3, 1.), restitution=Uniform(.1, .5))
     scene = SceneSpec(.02, slots=[ObjectSlot("s", [ObjectSpec("a", asset("box.urdf"), **props),
@@ -208,8 +209,8 @@ def test_single_row_park_properties_survive_reset_and_masked_reload():
                 gids = part.gids[world._base_collision["geom_contype"][part.gids] != 0]
                 assert len(gids)
                 np.testing.assert_allclose(effective.geom_friction[gids, 0], values["friction"][0])
-                mapped = effective.geom_solref[gids, 1]
-                np.testing.assert_allclose(-mapped * effective.opt.timestep - 1., values["restitution"][0])
+                mapped = read_restitution(effective.geom_solref[gids], effective.opt.timestep, np)
+                np.testing.assert_allclose(mapped, values["restitution"][0])
                 np.testing.assert_allclose(effective.geom_solimp[gids, 0], .995)
             assert not effective.geom_contype[world._slots["s"][1].gids].any()
     finally:
