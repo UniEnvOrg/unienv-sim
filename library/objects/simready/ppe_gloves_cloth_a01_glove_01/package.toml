@@ -1,5 +1,5 @@
 id = "objects/simready/ppe_gloves_cloth_a01_glove_01"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [metadata]
@@ -77,3 +77,10 @@ params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", reso
 source = "visual-review"
 reviewed = "2026-12-16"
 basis = "Fabric work glove with a short cuff and an open palm."
+
+[attribution.physics.restitution]
+material = "physics_mat_m_opaque__fabric__ppeglovescloth_a01"
+scope = "All glove colliders"
+upstream = 0.3
+value = 0.1
+basis = "Modeling prior, not measured. Bending and rubbing in a loose glove dissipate energy missing in this rigid proxy; choose near the fabric prior of 0.08."

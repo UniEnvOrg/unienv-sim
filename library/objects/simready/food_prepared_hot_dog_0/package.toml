@@ -1,5 +1,5 @@
 id = "objects/simready/food_prepared_hot_dog_0"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [metadata]
@@ -85,3 +85,10 @@ params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", reso
 source = "visual-review"
 reviewed = "2026-12-16"
 basis = "Long sausage nestled in a soft sliced bread roll."
+
+[attribution.physics.restitution]
+material = "physics_mat_opaque____hotdog__bunright"
+scope = "Bun only (hulls 00–09); sausage unchanged"
+upstream = 0.7
+value = 0.25
+basis = "Modeling prior, not measured. A soft bun is unlikely to return 49% of normal impact energy; use the sausage value (6.25%) for the welded proxy."

@@ -1,5 +1,5 @@
 id = "objects/simready/ppe_eyeprotection_goggles_a01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [metadata]
@@ -80,3 +80,10 @@ params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", reso
 source = "visual-review"
 reviewed = "2026-12-14"
 basis = "The goggles with a red strap and broad curved lens matches the named safety goggles."
+
+[attribution.physics.restitution]
+material = "physics_mat_m_opaque__rubber__goggles_a01"
+scope = "Rubber strap only; frame and glass unchanged"
+upstream = 0.8
+value = 0.1
+basis = "Modeling prior, not measured. The loose strap bends and rubs on impact unlike solid rubber; choose near the fabric prior of 0.08."

@@ -12,6 +12,14 @@
 
 over "RootNode"
 {
+    over "PhysicsMaterials"
+    {
+        over "physics_mat_m_opaque__fabric__ppeglovescloth_a01"
+        {
+            float physics:restitution = 0.1
+        }
+    }
+
     double3 xformOp:translate:splitOrigin = (0.0046721696853637695, 0.07431098259962221, -0.00004213117063045502)
     uniform token[] xformOpOrder = ["xformOp:translate:splitOrigin"]
 

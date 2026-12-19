@@ -12,6 +12,14 @@
 
 over "RootNode"
 {
+    over "PhysicsMaterials"
+    {
+        over "physics_mat_m_opaque__rubber__miscSlipperBlueRight_a01"
+        {
+            float physics:restitution = 0.25
+        }
+    }
+
     over "Geometry"
     {
         over "misc_slipper_blueRight_a01_obj_00" (

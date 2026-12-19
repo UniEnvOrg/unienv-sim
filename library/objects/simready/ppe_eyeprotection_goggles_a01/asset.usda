@@ -12,6 +12,14 @@
 
 over "RootNode"
 {
+    over "PhysicsMaterials"
+    {
+        over "physics_mat_m_opaque__rubber__goggles_a01"
+        {
+            float physics:restitution = 0.1
+        }
+    }
+
     over Xform "Geometry" (
         prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
     )

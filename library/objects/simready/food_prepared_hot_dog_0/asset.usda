@@ -12,6 +12,14 @@
 
 over "RootNode"
 {
+    over "PhysicsMaterials"
+    {
+        over "physics_mat_opaque____hotdog__bunright"
+        {
+            float physics:restitution = 0.25
+        }
+    }
+
     over Xform "Geometry" (
         prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
     )

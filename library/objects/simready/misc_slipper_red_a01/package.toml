@@ -1,5 +1,5 @@
 id = "objects/simready/misc_slipper_red_a01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -73,3 +73,10 @@ language_annotations = ["slide sandal", "red slide sandal", "sandal with a pale 
 source = "visual-review"
 reviewed = "2026-12-14"
 basis = "The sandal with a pale footbed and cutouts in the strap matches the named slide sandal."
+
+[attribution.physics.restitution]
+material = "physics_mat_m_opaque__rubber__slipperRed_a01"
+scope = "All slipper colliders"
+upstream = 0.8
+value = 0.25
+basis = "Modeling prior, not measured. Flexible straps and a more resilient sole; match the 0.25 prior on the leather flip-flops."
