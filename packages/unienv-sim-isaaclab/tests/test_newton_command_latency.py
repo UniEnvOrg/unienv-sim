@@ -245,3 +245,45 @@ def test_restore_cancels_only_restored_ramp(isaac_backend):
                 world.step()
                 np.testing.assert_array_equal(_targets(world)[0], restored)
         np.testing.assert_array_equal(_targets(world)[1], dest[1])
+
+
+def test_static_position_batch_matches_per_drive_and_goes_idle(isaac_backend, monkeypatch):
+    scene, _ = _dual_arm_scene()
+    robot, = scene.robots
+    ir = robot.asset.ir
+    # Vary bounds across columns. Commands cross both limits during the ramp.
+    drives = tuple(replace(a, ctrl_range=(-.1 - i * .01, .2 + i * .01)) for i, a in enumerate(ir.actuators))
+    robot = replace(robot, asset=Asset(replace(ir, actuators=drives)), target_interpolation="linear")
+    scene = replace(scene, robots=[robot], control_dt=.02)
+
+    def run(batched):
+        world = make_world(scene, physics=isaac_backend, render=False, num_envs=2, options={"timestep": .002})
+        with make_env(world, []) as env:
+            env.reset()
+            binding = world._rigids["arm"]
+            if not batched:
+                monkeypatch.setattr(binding, "static_position_bounds", lambda cache: None)
+            calls = []
+            publish = binding.update_position_ramp
+
+            def record(cache, bounds):
+                calls.append(bounds is not None)
+                publish(cache, bounds)
+
+            monkeypatch.setattr(binding, "update_position_ramp", record)
+            trace, velocities = _trace(monkeypatch, world)
+            switches = np.zeros((2, 16), int)
+            switches[1, :7] = 3
+            for command in (.7, -.65, None, None):
+                with world.control_interval(10, .02):
+                    if command is not None:
+                        world.stage_targets(("arm", "position", None), np.full((2, 16), command), switch_tick=switches)
+                    for _ in range(10):
+                        world.step()
+            # Delayed columns finish in the third interval. No more GPU
+            # target writes, even though the fourth interval is scheduled.
+            assert calls == [batched] * 23
+            return np.array(trace), np.array(velocities)
+
+    for fast, reference in zip(run(True), run(False), strict=True):
+        assert fast.tobytes() == reference.tobytes()

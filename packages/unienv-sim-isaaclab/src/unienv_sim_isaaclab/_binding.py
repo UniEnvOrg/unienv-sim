@@ -423,6 +423,27 @@ class Binding:
         cap = getattr(j.limits, "effort", None)
         return draw.clamp_max(bound(cap)) if draw is not None else bound(a.effort_limit, cap)
 
+    def static_position_bounds(self, cache):
+        """Batched command() is a single clamp only for unit-scale position servos."""
+        if self.explicit or self._tendon_commands or self._servo_groups.keys() != {"position"}:
+            return None
+        batch, _ = self._servo_groups["position"]
+        if len(batch) != cache.shape[1] or any(
+                i != col or a.kind != "position" or a.ctrl_range is None or not a.gear or a.control_scale != a.gear
+                for col, (i, a, _, _) in enumerate(batch)):
+            return None
+        return cache.new_tensor([a.ctrl_range for _, a, _, _ in batch]).unbind(-1)
+
+    def update_position_ramp(self, cache, bounds):
+        # Runtime parameter draws can appear after the first release.
+        if bounds is None or self._actuator_draws:
+            self.update_targets(self.world._all_rows)
+            return
+        _, dofs = self._servo_groups["position"]
+        self.dirty = True
+        self.native.actuators.target_command.set_position_index(
+            value=cache.clamp(*bounds), joint_ids=dofs, env_ids=self.world._all_rows)
+
     def update_targets(self, rows):
         # Includes scheduled switches, masked writes and checkpoint restores.
         self.dirty = bool(self.targets)

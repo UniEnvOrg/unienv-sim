@@ -1239,7 +1239,9 @@ class KitWorld(IsaacWorld):
 class _NewtonRamps:
     """Device state spanning control intervals, outside Lab's physics graph."""
 
-    def __init__(self, cache):
+    def __init__(self, cache, binding):
+        self.remaining = 0
+        self.bounds = binding.static_position_bounds(cache)
         self.start = cache.clone()
         self.target = cache.clone()
         self.step = torch.ones_like(cache, dtype=torch.long)
@@ -1259,8 +1261,14 @@ class _NewtonRamps:
         self.target[index] = torch.as_tensor(values[rows, local], device=cache.device)
         self.step[index] = 0
         self.length[index] = ticks
+        # Conservative host bound: an earlier release in a different row
+        # may have a longer period. No CUDA mask readback, even after reset.
+        self.remaining = max(self.remaining, ticks)
 
     def advance(self, world, entity, cache):
+        if not self.remaining:
+            return
+        self.remaining -= 1
         active = self.step < self.length
         self.step.add_(active)
         value = self.start + (self.target - self.start) * (self.step / self.length)
@@ -1268,7 +1276,7 @@ class _NewtonRamps:
         cache.copy_(torch.where(active, value, cache))
         # Explicit drives read the cache; native servos use the same persistent
         # command buffers as a direct write. Both run before the captured solve.
-        world._rigids[entity].update_targets(world._all_rows)
+        world._rigids[entity].update_position_ramp(cache, self.bounds)
         world._cache = None
 
 
@@ -1280,7 +1288,7 @@ class NewtonWorld(IsaacWorld):
         return self._rigids[entity].targets[f.ACTUATOR_TARGET_POS]
 
     def _make_position_ramp(self, entity, cache):
-        return _NewtonRamps(cache)
+        return _NewtonRamps(cache, self._rigids[entity])
 
     def _finish_build(self, *, full=True):
         if full and "physics" in self.roles and not self.hosted_physics:
