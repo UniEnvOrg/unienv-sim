@@ -62,6 +62,20 @@ def replay_fingerprint(ir, *, version=REPLAY_HASH_VERSION):
     return fingerprint(ir, _document=prefix + _document_bytes(_quantize(data)))
 
 
+def recorded_replay_fingerprint(asset, *, version=REPLAY_HASH_VERSION):
+    """Return the replay hash a recording of this asset would store.
+
+    Pass an Asset (including its overrides) for a fixed object. Like scene
+    composition, finalize programmatic inertia before hashing. For objects
+    with scene-specific changes, e.g. a free root attachment, pass the
+    world's physics AssetHandle instead: it is already finalized.
+    """
+    from ..assets import Asset
+
+    ir = asset._with_programmatic_inertia().ir if isinstance(asset, Asset) else asset.canonical_ir
+    return replay_fingerprint(ir, version=version)
+
+
 def recorded_cache_roots(assets):
     """Only this episode's export paths can anchor a legacy cache relocation."""
     roots = set()

@@ -153,3 +153,28 @@ def test_ranked_explicit_no_backdrop():
     plan = resolve_backdrop(choices, caps, None, backend='fixture', variant='view', keys=(),
                             outputs={'rgb'}, asset_for=lambda _: pytest.fail('unexpected asset load'))
     assert plan.value is None and plan.to_metadata()['kind'] == 'none'
+
+
+def test_composite_backdrop_preserves_rank_and_kind_slots(tmp_path):
+    from unienv_sim import CompositeBackdrop
+    from unienv_sim.scene.spec import with_backdrop
+    from unienv_sim.world.backdrop import instance_backdrop
+
+    sky, file = tmp_path / 'sky.png', tmp_path / 'scene.ply'
+    sky.touch()
+    file.touch()
+    hdri = HDRIBackdrop(Background(texture=str(sky)))
+    splat = SplatBackdrop(SplatSpec('scene', str(file)))
+    choices = with_backdrop(Alternatives(Alternative(1, hdri, 'sky'), Alternative(0, None)), splat)
+    with pytest.raises(ValueError, match='Duplicate'):
+        with_backdrop(choices, splat)
+    assert choices.options[0].value == CompositeBackdrop((hdri, splat))
+    scene = SceneSpec(.02, backdrop=choices)
+    assert SceneSpec.from_dict(json.loads(json.dumps(scene.to_dict()))).backdrop == choices
+    caps = RenderCapabilities(splat_outputs=frozenset({'rgb'}), backdrop_splats=frozenset({'.ply'}),
+                              lighting=LightingCapabilities(background=frozenset({'texture'})))
+    rig = resolve(Lighting(), caps.lighting, consumer='fixture.view')
+    plan = resolve_backdrop(choices, caps, rig, backend='fixture', variant='view', keys=(), outputs={'rgb'},
+                            asset_for=lambda _: pytest.fail('no mesh'))
+    assert instance_backdrop(plan).keys() == {'splat', 'background'}
+    assert plan.to_metadata()['items'] == ['hdri', 'splat']

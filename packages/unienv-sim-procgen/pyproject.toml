@@ -21,3 +21,6 @@ dev = ["pytest"]
 [tool.setuptools.packages.find]
 where = ["src"]
 namespaces = false
+
+[tool.pytest.ini_options]
+markers = ["gpu: requires a live CUDA renderer"]

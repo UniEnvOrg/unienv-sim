@@ -14,7 +14,7 @@ from ..assets.overrides import JointOverride
 from .alternatives import Alternative, Alternatives
 from .dist import Choice, Dist, Fixed, Normal, PlanarPose, Uniform
 from .native import NativeElement
-from .spec import CameraSpec, ContactPairsSpec, DeformableMaterial, DeformableSpec, ObjectSpec, RobotSpec, SceneSpec
+from .spec import CameraSpec, ContactPairsSpec, DeformableMaterial, DeformableSpec, MeshBackdrop, ObjectSpec, RobotSpec, SceneSpec
 
 _DISTS = {cls.__name__: cls for cls in (Fixed, Uniform, Normal, Choice, PlanarPose)}
 _UNIONS = (Union, UnionType)
@@ -133,6 +133,10 @@ def _encode(value, annotation, Asset):
                 del data["uv_offset"]
         if isinstance(value, DeformableMaterial) and value.contact_thickness is None:
             del data["contact_thickness"]
+        if isinstance(value, MeshBackdrop):
+            for key in ("semantic", "visual_layer"):
+                if data[key] is None:
+                    del data[key]
         if isinstance(value, ObjectSpec) and value.render_visibility == "normal":
             del data["render_visibility"]
         if isinstance(value, (RobotSpec, ObjectSpec)):

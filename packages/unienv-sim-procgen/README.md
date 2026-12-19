@@ -182,3 +182,47 @@ free top for the caller. The `generator` block records `removed_furniture`,
 a required station may resample the room size up to eight times. This can
 bias sizes upward. An optional station may be absent; a required one fails
 explicitly if the retry budget runs out.
+
+## Optional room dressing
+
+Pass the same pinned, baked procedural layout to live construction or to a
+renderer for a previously recorded, **undressed** room. No station rebuild or
+re-recording is needed. `build_room` defaults to the original room (`None`).
+
+```python
+from unienv_sim.recording import EpisodeRenderer
+from unienv_sim_collection.scenes import build_room, room_visual_layer
+from unienv_sim_procgen import dress_room
+
+handle = build_room(world, layout, dressing='v1')
+manifest = dress_room(layout, version='v1').manifest
+
+# Alternatively, for an existing undressed Episode:
+layer = room_visual_layer(layout, episode.scene(), version='v1')
+with EpisodeRenderer(episode, 'isaaclab-newton.ovrtx', visual_layer=layer) as reader:
+    frame = reader.seek(0)
+```
+
+A live dressed recording already contains its mesh and lighting: replay it
+without `visual_layer`. An overlay requires the recorded fixed `shell` object's
+v3 replay hash and uses its recorded pose. Batched rows must share this pose
+and hash. Camera edits and physics checks still apply. A renderer must support
+mesh backdrops; an existing sky or splat can coexist where supported, but a
+second mesh is rejected. Dressing pixels have the `room_dressing` label, not
+the physical shell's. Per-output `visual_layer` metadata gives the name,
+version and digest. Changing the dressing requires a new version after release.
+
+V1 uses 1.5 mm offset skins, tonal paper, painted or wood trim, and wood
+wainscot. Prime the pinned public materials in `dressing_palette.FINISHES` as
+well as the room packages for offline use. `keep_out` is reserved for deeper
+fixtures; wall finishes don't use it. V1 balances the lights (20% residual
+mired shift toward 6504 K) and sets a fixed exposure from work-surface lux,
+not from the camera image. The OVRTX 0.7 fit on 12 layouts per program gave
+`EV100 = log2((direct_lux + daylight_lux) / 2.5) - 0.60`, with daylight terms
+20.5 (kitchen), 20.2 (office), 18.2 (living room). Where the free work polygon
+sees direct sun through the window, raise this EV by up to one stop to protect
+a light (80% diffuse) surface. Both EVs are in the manifest. To check the
+18% grey card and highlight protection (UCMA office seeds 2, 3 and 5)
+on GPU, set `UNIENV_TEST_DRESSING_LAYOUTS` to a primed directory containing
+`{kitchen,office,living_room}.{0..11}.json` and run
+`pytest -m gpu tests/test_dressing_photometry.py` in this package.

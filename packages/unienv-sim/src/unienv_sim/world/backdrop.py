@@ -8,7 +8,7 @@ from ..assets.convert import AssetError
 from ..scene.alternatives import choose
 from ..scene.dist import Dist, Fixed
 from ..scene.parity import ParityRule, ParityRules
-from ..scene.spec import HDRIBackdrop, MeshBackdrop, Pose, SplatBackdrop
+from ..scene.spec import CompositeBackdrop, HDRIBackdrop, MeshBackdrop, Pose, SplatBackdrop
 from .lighting import uses_coupled_dome_background
 from .segmentation import BACKDROP, SEG_OUTPUTS
 
@@ -27,6 +27,11 @@ class BackdropPlan:
     value: object
     handle: object = None
 
+    @property
+    def mesh(self):
+        items = self.value.items if isinstance(self.value, CompositeBackdrop) else (self.value,)
+        return next((i for i in items if isinstance(i, MeshBackdrop)), None)
+
     def to_metadata(self):
         metadata = self.selection.to_metadata()
         metadata.update(category="exact", kind=_kind(self.value),
@@ -37,13 +42,15 @@ class BackdropPlan:
                                      "fallback_items": [asdict(item) for item in issues]}
                                     for index, issues in self.selection.considered
                                     for opt in (self.alternatives.options[index],)])
+        if isinstance(self.value, CompositeBackdrop):
+            metadata["items"] = [_kind(i) for i in self.value.items]
         return metadata
 
 
 def _kind(value):
     if value is None:
         return "none"
-    return {MeshBackdrop: "mesh", SplatBackdrop: "splat", HDRIBackdrop: "hdri"}[type(value)]
+    return {CompositeBackdrop: "composite", MeshBackdrop: "mesh", SplatBackdrop: "splat", HDRIBackdrop: "hdri"}[type(value)]
 
 
 def _fixed(value):
@@ -76,6 +83,13 @@ def resolve_backdrop(alternatives, caps, light_plan, *, backend, variant, keys, 
 
     def evaluate(value):
         try:
+            if isinstance(value, CompositeBackdrop):
+                issues = tuple(issue for item in value.items for issue in evaluate(item))
+                if not any(i.category == "refused" for i in issues):
+                    items = tuple(results[id(item)][0] for item in value.items)
+                    handle = next((results[id(i)][1] for i in value.items if isinstance(i, MeshBackdrop)), None)
+                    results[id(value)] = CompositeBackdrop(items), handle
+                return issues
             if value is None:
                 results[id(value)] = None, None
             elif isinstance(value, MeshBackdrop):
@@ -127,6 +141,8 @@ def instance_backdrop(plan):
     if plan is None or plan.value is None:
         return {}
     value = plan.value
+    if isinstance(value, CompositeBackdrop):
+        return {k: v for item in value.items for k, v in instance_backdrop(replace(plan, value=item)).items()}
     if isinstance(value, MeshBackdrop):
         return {"mesh_pose": value.pose}
     if isinstance(value, SplatBackdrop):

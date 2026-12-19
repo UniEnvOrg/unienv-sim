@@ -136,14 +136,38 @@ def baked_asset(asset, physics, *, worktops=()):
     return Asset(replace_ir(asset.ir, links=tuple(links)))
 
 
+def _layer(layout, version, keep_out):
+    from unienv_sim import MeshBackdrop
+    from unienv_sim.recording import VisualLayer
+    from unienv_sim_procgen import dress_room
+
+    dressing = dress_room(layout, version=version, keep_out=keep_out)
+    return VisualLayer(MeshBackdrop(dressing.asset, semantic='room_dressing'), dressing.lighting,
+                       {'shell': 'shell', 'fingerprint': dressing.shell_fingerprint}, dressing.manifest)
+
+
+def room_visual_layer(layout, recorded_scene, *, version='v1', keep_out=None):
+    """Bind the baked recipe to a recorded procedural room for EpisodeRenderer."""
+    from unienv_sim.recording import recorded_replay_fingerprint
+
+    layer = _layer(layout, version, keep_out)
+    shell = next((o for o in recorded_scene.objects if o.name == 'shell' and o.fixed), None)
+    if shell is None or recorded_replay_fingerprint(shell.asset, version=3) != layer.bind['fingerprint']:
+        raise ValueError('Recorded shell fingerprint does not match layout')
+    return replace(layer, backdrop=replace(layer.backdrop, pose=shell.pose))
+
+
 def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_live=(), table_recipes=None,
-               tuned_contact=True) -> RoomHandle:
+               tuned_contact=True, dressing: Literal['v1'] | None = None) -> RoomHandle:
     """Contribute a versioned room before freeze, using SI units and Z-up.
 
     ``offset`` maps the whole room into world coordinates. Each placement's yaw
     acts about room +Z before its authored local orientation. The canonical
     scene reset restores authored open fractions and zero joint velocity only
     on the reset rows; no separate room step or reset hook is needed.
+
+    ``dressing="v1"`` adds render-only wall finishes, trim and calibrated
+    lighting (requires unienv-sim-procgen). None keeps the baked visuals.
 
     ``table_recipes`` maps table-mode station surface names to TableRecipes.
     Overall dimensions and support-box thickness must match the layout.
@@ -202,12 +226,11 @@ def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_liv
     assets, specs = {}, []
     rig = None
     if isinstance(recipe, RoomLayoutV2):
-        from .shell import build_shell, lighting, surface
-        rig = lighting(recipe.lighting, offset)
+        from .shell import lighting, procedural_shell
+        if dressing is None:
+            rig = lighting(recipe.lighting, offset)
         if isinstance(recipe.shell, ProceduralShell):
-            phys = recipe.physics['shell']
-            materials = {k: surface(v, k, phys[k]['class']) for k,v in recipe.materials.items()}
-            specs.append(ObjectSpec('shell', build_shell(recipe.shell, materials, phys), pose=offset, fixed=True))
+            specs.append(ObjectSpec('shell', procedural_shell(recipe), pose=offset, fixed=True))
     for placement in recipe.placements:
         if placement.ref not in assets:
             part = resolve(placement.ref)
@@ -259,6 +282,9 @@ def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_liv
         roots[spec.name] = base.child if base else ir.root
     receptacles = {name: RoomReceptacle(r.entity, r.link or roots[r.entity], r.pose, r.size)
                    for name, r in recipe.receptacles.items()}
+    if dressing is not None:
+        backdrop, rig = _layer(recipe, dressing, None).at_pose(world.scene.backdrop, offset)
+        world.scene.set_backdrop(backdrop, owner=owner)
     if rig is not None:
         world.scene.set_lighting(rig, owner=owner)
     for spec in specs:

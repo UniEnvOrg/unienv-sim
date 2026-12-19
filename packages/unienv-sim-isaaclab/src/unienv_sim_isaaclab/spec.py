@@ -48,7 +48,7 @@ def _renderers(caps, rtx):
     from ._lighting import ovrtx_light_partitions
 
     per_env = _RTX.per_env if ovrtx_light_partitions() else frozenset()
-    ovrtx = replace(caps, renderers=("ovrtx",), lighting=replace(_RTX, per_env=per_env, maps_exposure=True, uniform_dome_shadows="always",
+    ovrtx = replace(caps, renderers=("ovrtx",), backdrop_mesh=True, lighting=replace(_RTX, per_env=per_env, maps_exposure=True, uniform_dome_shadows="always",
                                      dome_background_coupled=False, native_dome_background=True),
                     graphics=(Graphics("ovrtx", ("nvidia:rtx",), ("nvidia:rtx",)),),
                     material_channels=RTX_CHANNELS, material_alpha_test=True,

@@ -187,7 +187,8 @@ def test_tiled_analytic_lights(isaac_backend, kind):
 
 @pytest.mark.ovrtx
 @pytest.mark.gpu
-def test_tiled_table_fused(isaac_backend, isaac_world):
+@pytest.mark.parametrize("backdrop", [False, True])
+def test_tiled_table_fused(isaac_backend, isaac_world, backdrop):
     """The detached clone plan must retain both fixed and simulated geometry."""
     from unienv_sim import Asset, CameraSpec, DistantLight, Intrinsics, Lighting, ObjectSpec, Pose, SceneSpec
     from unienv_sim.assets.ir import AssetIR, Box, Inertial, Link, VisualGeom
@@ -211,11 +212,19 @@ def test_tiled_table_fused(isaac_backend, isaac_world):
                    ObjectSpec("box", asset("box.urdf"), pose=Pose((.1, 0., .95)))]
         scene = SceneSpec(.01, cameras=[cam], objects=objects,
                           lighting=Lighting(lights=[lamp], dome=None, exposure_ev100=8.))
+        if backdrop:
+            from unienv_sim import Alternative, Alternatives, MeshBackdrop
+
+            table = objects.pop(1)
+            scene.backdrop = Alternatives(Alternative(0, MeshBackdrop(table.asset, table.pose, semantic="surface")))
         world = isaac_world(scene, physics=isaac_backend, render=isaac_backend, num_envs=count)
         initialize(world)
         for _ in range(3):
             world.step()
         frame = world.render_pipeline.render(["cam"])["cam"]
+        if backdrop:
+            labels = world.render_pipeline.segmentation_labels("cam", "link")
+            assert labels[host(frame["seg_link"])[0, 96, 96]] == "surface/base"
         images = [host(frame[k]).copy() for k in outputs]
         world.close()
         return images

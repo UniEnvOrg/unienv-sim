@@ -81,16 +81,20 @@ class SegmentationTable:
             link_classes.append("stain")
             visual_links.append(self.links[key, "surface"])
         if backdrops:
-            entity_id = self.entities[BACKDROP] = add("entity", BACKDROP)
+            labels = {plan.mesh.semantic or BACKDROP for plan in backdrops}
+            if len(labels) != 1:
+                raise ValueError("Mesh backdrops must agree on semantics across renderers")
+            semantic = labels.pop()
+            entity_id = self.entities[BACKDROP] = add("entity", semantic)
             links = {}
-            for handle in backdrops:
-                for link in handle.ir.links:
+            for plan in backdrops:
+                for link in plan.handle.ir.links:
                     links.setdefault(link.name, {}).update((geom.name, None) for geom in link.visuals)
             for name, visuals in links.items():
-                label = f"{BACKDROP}/{name}"
+                label = f"{semantic}/{name}"
                 link_id = self.links[BACKDROP, name] = add("link", label)
                 link_entities.append(entity_id)
-                link_classes.append(BACKDROP)
+                link_classes.append(semantic)
                 for visual in visuals:
                     self.visuals[BACKDROP, name, visual] = add("visual", f"{label}/{visual}")
                     visual_links.append(link_id)

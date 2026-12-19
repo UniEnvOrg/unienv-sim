@@ -502,6 +502,12 @@ class MeshBackdrop:
     """A render-only asset placed at a fixed pose, outside the physics tree."""
     asset: AssetSource
     pose: Value[Pose] = field(default_factory=Pose)
+    semantic: str | None = None
+    visual_layer: Mapping[str, str] | None = None
+
+    def __post_init__(self):
+        if self.semantic is not None and (not isinstance(self.semantic, str) or not self.semantic):
+            raise ValueError("Backdrop semantic must be a nonempty string or None")
 
 
 @dataclass(frozen=True)
@@ -514,7 +520,33 @@ class HDRIBackdrop:
             raise ValueError("HDRIBackdrop requires a textured Background")
 
 
-Backdrop = Union[SplatBackdrop, MeshBackdrop, HDRIBackdrop]
+@dataclass(frozen=True)
+class CompositeBackdrop:
+    """Simultaneous backdrops; one static asset per renderer slot."""
+    items: tuple[Union[SplatBackdrop, MeshBackdrop, HDRIBackdrop], ...]
+
+    def __post_init__(self):
+        if not self.items or any(not isinstance(i, (SplatBackdrop, MeshBackdrop, HDRIBackdrop)) for i in self.items):
+            raise ValueError("Expected a nonempty sequence of simple backdrops")
+        if len({type(i) for i in self.items}) != len(self.items):
+            raise ValueError("Duplicate backdrop kind")
+
+
+Backdrop = Union[SplatBackdrop, MeshBackdrop, HDRIBackdrop, CompositeBackdrop]
+
+
+def with_backdrop(existing, item):
+    """Add a simple backdrop to every alternative, preserving ranks and overrides."""
+    from .alternatives import as_alternatives
+
+    def append(value):
+        if value is None:
+            return item
+        items = value.items if isinstance(value, CompositeBackdrop) else (value,)
+        return CompositeBackdrop((*items, item))
+
+    choices = as_alternatives(existing)
+    return replace(choices, options=tuple(replace(o, value=append(o.value)) for o in choices.options))
 
 
 _SCENE_VERSION = 2

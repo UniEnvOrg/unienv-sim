@@ -22,6 +22,8 @@ from unienv_sim.scene import DistantLight, DomeLight, Lighting, Pose, RectLight
 from unienv_sim_assets import resolve
 from unienv_sim_assets.layout import WALLS
 
+WALL_THICKNESS = 0.10
+
 
 def surface(ref, slot, expected_class=None):
     package = resolve(ref)
@@ -86,21 +88,27 @@ def tiled_box(size, center, tile):
 
 
 def shell_boxes(shell):
+    for role, size, pos, _ in oriented_shell_boxes(shell):
+        yield role, size, pos
+
+
+def oriented_shell_boxes(shell):
+    """Shell segmentation with the along-wall axis (including hallway returns)."""
     w, d, h = shell.size
-    t = 0.10
-    yield 'floor', (w, d, t), (0.0, 0.0, -t / 2)
-    yield 'ceiling', (w, d, t), (0.0, 0.0, h + t / 2)
+    t = WALL_THICKNESS
+    yield 'floor', (w, d, t), (0.0, 0.0, -t / 2), None
+    yield 'ceiling', (w, d, t), (0.0, 0.0, h + t / 2), None
     for wall, (axis, sign) in WALLS.items():
         length, span = (w, d) if axis == 0 else (d, w)
         is_door = wall == shell.door_wall and shell.door is not None
         opening = shell.door if is_door else shell.window if wall == shell.window_wall else None
         offset = shell.door_offset if is_door else shell.window_offset
 
-        def box(role, size, pos, *, axis=axis):
+        def box(role, size, pos, *, axis=axis, transverse=False):
             if axis:
                 size = (size[1], size[0], size[2])
                 pos = (pos[1], pos[0], pos[2])
-            return role, size, pos
+            return role, size, pos, 1 - axis if transverse else axis
 
         if is_door and (depth := shell.hallway_depth):
             # Enclose the transverse hall, including the threshold.
@@ -114,6 +122,7 @@ def shell_boxes(shell):
                     'wall',
                     (t, depth, h),
                     (side * (length + t) / 2, back - sign * depth / 2, h / 2),
+                    transverse=True,
                 )
             if shell.baseboard:
                 yield box(
@@ -162,6 +171,13 @@ def shell_boxes(shell):
                 yield segment(hi, length / 2, 0, shell.baseboard, True)
             else:
                 yield segment(-length / 2, length / 2, 0, shell.baseboard, True)
+
+
+def procedural_shell(recipe):
+    """Materialize the exact shell used by live construction and replay binding."""
+    physics = recipe.physics['shell']
+    materials = {k: surface(v, k, physics[k]['class']) for k, v in recipe.materials.items()}
+    return build_shell(recipe.shell, materials, physics)
 
 
 def build_shell(shell, materials, physics):

@@ -65,6 +65,8 @@ class SceneContributions:
         self._locations = {}
         self._edited_by = set()
         self._owners = {name: _owner(scene.owners.get(name, "base")) for name in ("_lighting", "_physics", "_render")}
+        if scene.backdrop is not None:
+            self._owners["_backdrop"] = _owner(scene.owners.get("_backdrop", "base"))
         for group in _GROUPS:
             setattr(self._spec, group, tuple(getattr(self._spec, group)))
             for element in getattr(self._spec, group):
@@ -75,7 +77,7 @@ class SceneContributions:
         return self._frozen
 
     def __getattr__(self, name):
-        if name in {*_GROUPS, "lighting", "physics", "render", "control_dt", "metadata", "fallback_policy", "visual_quality", "collision_quality"}:
+        if name in {*_GROUPS, "backdrop", "lighting", "physics", "render", "control_dt", "metadata", "fallback_policy", "visual_quality", "collision_quality"}:
             return _detach(getattr(self._spec, name))
         raise AttributeError(name)
 
@@ -160,6 +162,11 @@ class SceneContributions:
         self._check("_contact_pairs", owner)
         spec = self._spec.contact_pairs
         self._spec.contact_pairs = ContactPairsSpec(spec.capacity) if spec else ContactPairsSpec()
+
+    def set_backdrop(self, backdrop, *, owner="base"):
+        owner = self._check("_backdrop", owner)
+        self._spec.backdrop = _detach(backdrop)
+        self._owners["_backdrop"] = owner
 
     def set_lighting(self, lighting, *, owner="base"):
         owner = self._check("_lighting", owner)

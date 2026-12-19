@@ -49,7 +49,7 @@ _exports = {
             ObjectSlot DeformableRepresentation ParticleKind Rod ClothGrid VolumeGrid ParticleBlock
             DeformableSource DeformableMaterial Attachment DeformableSpec CameraOutput SegmentationLevel
             Intrinsics Distortion ContactPairsSpec CameraSpec Light DistantLight PointLight SpotLight RectLight DiskLight AnyLight Gradient
-            Background DomeLight Lighting SplatSpec Backdrop SplatBackdrop MeshBackdrop HDRIBackdrop PhysicsSpec
+            Background DomeLight Lighting SplatSpec Backdrop SplatBackdrop MeshBackdrop CompositeBackdrop HDRIBackdrop PhysicsSpec
             RenderSpec SceneSpec SceneSample SceneSampler Alternative Alternatives FallbackItem Selection
             SelectionError as_alternatives choose check_override_keys register_intrinsics_preset NativeElement
             NativeBuildContext AfterCompile SceneContributions SceneOpenError""",

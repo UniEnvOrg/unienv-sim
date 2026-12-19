@@ -327,6 +327,7 @@ class IsaacWorld(SimWorld, Renderer):
             UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
             UsdGeom.SetStageMetersPerUnit(stage, 1.)
             UsdGeom.Xform.Define(stage, _ENV0)
+            self._backdrop = self._mirror.backdrop(visual_assets) if self._cameras else None
             if not self.uses_kit and self._cameras and self._cameras.splats:
                 from isaaclab.assets import RigidObjectCfg
                 from ._splats import author
@@ -612,6 +613,8 @@ class IsaacWorld(SimWorld, Renderer):
                 if spec.representation == "rod" and spec.attachments:
                     author_cable_attachments(self, spec, self._soft_cfgs[spec.name])
         cfgs += list(self._soft_cfgs.values())
+        if self._backdrop is not None:
+            cfgs.append(self._backdrop)
         if self.batch_size > 1 and self._cameras and "ovrtx" in self._cameras.passes:
             from ._ovrtx import route_ovrtx_clones
 

@@ -66,7 +66,7 @@ class RenderPipeline(RuntimeRenderControl, OutputMetadata):
         self._segmentation = (SegmentationTable(world.scene, world.physics_assets,
                                                 (assets for variants in self._asset_variants.values()
                                                  for assets in variants.values()),
-                                                backdrops=tuple(plan.handle for variants in self._backdrops.values()
+                                                backdrops=tuple(plan for variants in self._backdrops.values()
                                                                 for plan in variants.values() if plan.handle is not None))
                               if any(self._seg_sources.values()) else None)
         self._seg_lookups = {}

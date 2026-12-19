@@ -6,6 +6,7 @@ import torch
 from unienv_sim.state import fields as f
 from unienv_sim.state.layout import slot_asset_key, slot_entity
 from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
+from unienv_sim.world.segmentation import BACKDROP
 
 from ._binding import xyzw
 
@@ -60,6 +61,29 @@ class VisualMirror:
             updates.extend((suffix, poses[:, j]) for j, suffix in paths)
         self.write_xforms(self.world._rows(None), updates)
 
+    def backdrop(self, assets):
+        """A static visual subtree: cloned with the env, never a rigid body."""
+        from isaaclab.assets import AssetBaseCfg
+        from pxr import UsdGeom
+        from unienv_sim.state.kinematics import link_pose_map
+        from ._usd import attach_visuals, set_pose
+
+        handle = assets.get(BACKDROP)
+        if handle is None:
+            return None
+        world = self.world
+        root = world.render_plan.backdrop_geometry["mesh_pose"]
+        stage = world._sim.stage
+        suffix = "/backdrop"
+        UsdGeom.Xform.Define(stage, ENV0 + suffix)
+        destinations = {}
+        for j, (name, pose) in enumerate(link_pose_map(handle.ir, root=root).items()):
+            prim = UsdGeom.Xform.Define(stage, ENV0 + suffix + f"/link_{j}").GetPrim()
+            set_pose(prim, (*pose.position, *pose.quat))
+            destinations[name] = prim
+        attach_visuals(stage, handle, destinations, label=partial(world._cameras.label_visual, BACKDROP))
+        return AssetBaseCfg(prim_path=REGEX + suffix, spawn=None)
+
     def spawn(self, scene, assets):
         from isaaclab.assets import AssetBaseCfg, RigidObjectCfg
         from pxr import UsdGeom, UsdPhysics
@@ -77,7 +101,7 @@ class VisualMirror:
                 rest = rest_geometry(assets[spec.name].ir, spec.representation)
                 self.cloths[spec.name] = ClothMirror(world, spec, rest)
         for i, (name, asset) in enumerate(assets.items()):
-            if name in world._soft_visuals or name in self.cloths:
+            if name == BACKDROP or name in world._soft_visuals or name in self.cloths:
                 continue
             handle = world._scale_asset(asset, world._scales.get(name, 1.), name)
             self.irs[name] = handle.ir

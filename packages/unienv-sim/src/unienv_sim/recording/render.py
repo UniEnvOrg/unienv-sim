@@ -2,10 +2,12 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 import numpy as np
 
+from ..assets.importers.primitives import compose_pose
+from ..scene.spec import Lighting, MeshBackdrop, Pose, with_backdrop
 from ..world.capabilities import PhysicsCapabilities
 from ..world.sim_world import SimWorld
 from .episode import NP, Episode, EpisodeRef, singleton_space
@@ -132,6 +134,43 @@ def restore_effective_asset_irs(world):
                 world._built_asset_irs[key] = scale_ir(handle.ir, float(factors[0]), preserve_density=True)
 
 
+@dataclass(frozen=True)
+class VisualLayer:
+    """A render-only mesh and complete light rig in a fixed recorded object's frame."""
+    backdrop: MeshBackdrop
+    lighting: Lighting
+    bind: Mapping[str, str]
+    manifest: Mapping
+
+    def at_pose(self, existing, pose):
+        """Anchor the mesh and direct lights together; keep the world sky fixed."""
+        summary = {key: self.manifest[key] for key in ("name", "version", "digest")}
+        mesh = replace(self.backdrop, pose=pose, visual_layer=summary)
+        lights = [replace(light, pose=compose_pose(pose, light.pose)) for light in self.lighting.lights]
+        return with_backdrop(existing, mesh), replace(self.lighting, lights=lights)
+
+    def _apply(self, scene, episode, rows):
+        name = self.bind["shell"]
+
+        def anchor(spec):
+            obj = next((o for o in spec.objects if o.name == name), None)
+            if obj is None or not obj.fixed or not isinstance(obj.pose, Pose):
+                raise ValueError(f"Visual layer needs a fixed shell {name!r} with an explicit pose")
+            return obj.pose
+
+        pose = anchor(scene)
+        for source in (episode, *(row for row in rows if row is not episode)):
+            record = source.metadata["assets"]["physics"].get(name, {})
+            tag = record.get("replay_hash_version")
+            if (type(tag) is not int or tag != 3 or not record.get("replay_hash")
+                    or record["replay_hash"] != self.bind["fingerprint"]):
+                raise ValueError(f"Visual layer shell {name!r} fingerprint does not match recorded replay hash v3")
+            if source is not episode and anchor(source.scene()) != pose:
+                raise ValueError("A batched visual layer requires a common recorded shell pose")
+        backdrop, lighting = self.at_pose(scene.backdrop, pose)
+        return replace(scene, backdrop=backdrop, lighting=lighting)
+
+
 class EpisodeRenderer:
     """Render a completed episode on a stand-alone renderer (local or hosted).
 
@@ -139,6 +178,10 @@ class EpisodeRenderer:
     on the original RGB cameras; ``outputs`` can explicitly route other passes
     as ``camera -> {output: renderer or None}``. The original scene's native
     elements are not re-instantiated in the render-only role.
+
+    ``visual_layer`` strictly binds a render-only mesh and replacement lighting
+    to a recorded fixed object's v3 replay hash and pose. Recorded camera edits
+    and all canonical physics checks still apply.
 
     ``batch`` optionally supplies aligned episode rows from the same scene.
     ``frame_packet(source, index)`` may provide canonical L0 packets from a
@@ -150,11 +193,12 @@ class EpisodeRenderer:
 
     def __init__(self, episode, renderer, *, outputs=None, render_host=None, render_options=None, device=None,
                  native_replay=None, batch=None, frame_packet=None, fallback_camera=None, local=False,
-                 reset_history="discontinuous"):
+                 reset_history="discontinuous", visual_layer: VisualLayer | None = None):
         from contextlib import ExitStack
 
         if reset_history not in ("discontinuous", "always", "never"):
             raise ValueError("reset_history must be 'discontinuous', 'always' or 'never'")
+        self.visual_layer = visual_layer
         self._reset_history = reset_history
         self._next_frame = None
         with ExitStack() as readers:
@@ -192,6 +236,8 @@ class EpisodeRenderer:
         if frame_packet is None and native_replay is None and episode.metadata.get("canonical") is False:
             raise ValueError("Native-only playback requires a compiled NativeReplay")
         scene = episode.scene()
+        if self.visual_layer is not None:
+            scene = self.visual_layer._apply(scene, episode, self.episodes)
         if not scene.cameras and fallback_camera is not None:
             scene = replace(scene, cameras=(fallback_camera,))
         if outputs is None:
@@ -224,13 +270,18 @@ class EpisodeRenderer:
             world._playback_space = (batch_space(space, len(self.episodes)) if space is not None else
                                      _packet_space(world._packet))
             sampled = world.sampler.sample("build").values
-            rows = [_restore_values({key: _sample_row(value, i) for key, value in sampled.items()},
-                                   source.metadata["sampled_scene"]) for i, source in enumerate(self.episodes)]
+            rows = []
+            for i, source in enumerate(self.episodes):
+                stored = source.metadata["sampled_scene"]
+                if self.visual_layer is not None:
+                    stored = {k: v for k, v in stored.items() if k != "_lighting"}
+                rows.append(_restore_values(_sample_row(sampled, i), stored))
             world._scene_values = _stack_rows(rows)
             if len(self.episodes) == 1:
                 restore_effective_asset_irs(world)
-            world.render_pipeline._bind_replay_lighting(
-                lambda address, built: _check_render_column(self.episodes, frame_packet, address, built))
+            if self.visual_layer is None:
+                world.render_pipeline._bind_replay_lighting(
+                    lambda address, built: _check_render_column(self.episodes, frame_packet, address, built))
             from ..world._stains import reset_masks
 
             reset_masks(world)
@@ -255,6 +306,10 @@ class EpisodeRenderer:
     def prepare(self, index):
         """Install one frame's L0 and runtime render values without drawing."""
         packets = [self._frame_packet(source, index) for source in self.episodes]
+        if self.visual_layer is not None:
+            # Only render.options carries runtime lighting. Preserve camera and stain state.
+            packets = [dict(p, render={k: v for k, v in p["render"].items() if k != "options"})
+                       if "render" in p else p for p in packets]
         # A shared lighting edit must reach the renderer as one uniform batch,
         # never as a series of transient, invalid single-row edits.
         if len(packets) > 1 and "render" in packets[0] and all(

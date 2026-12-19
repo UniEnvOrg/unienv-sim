@@ -18,7 +18,7 @@ class OutputMetadata:
             overlay_mask = np.zeros(self.world.batch_size, dtype=bool)
             overlay_mask[rows] = True
             rgb = self.output_metadata(camera, "rgb", mask=overlay_mask, include_runtime=include_runtime)
-            data = {k: v for k, v in rgb.items() if k in {"lighting", "lighting_dispositions", "backdrop"} or k.startswith("render_")}
+            data = {k: v for k, v in rgb.items() if k in {"lighting", "lighting_dispositions", "backdrop", "visual_layer"} or k.startswith("render_")}
             data["renderer"] = "overlay"
         else:
             backend, variant = route
@@ -51,7 +51,9 @@ class OutputMetadata:
                 data.update(frame="camera", normals_kind="depth_geometric", invalid="nan", facing="camera")
             if plan := self._backdrops.get(backend, {}).get(variant):
                 data["backdrop"] = plan.to_metadata()
-                if data["backdrop"]["kind"] == "splat":
+                if plan.mesh is not None and plan.mesh.visual_layer is not None:
+                    data["visual_layer"] = dict(plan.mesh.visual_layer)
+                if "splat" in data["backdrop"].get("items", (data["backdrop"]["kind"],)):
                     data.setdefault("includes_splats", self.capabilities[backend].for_variant(variant).draws_splats(source))
             if output in {"rgb", "rgb_debug"}:
                 plan = self._lighting[backend][variant]
