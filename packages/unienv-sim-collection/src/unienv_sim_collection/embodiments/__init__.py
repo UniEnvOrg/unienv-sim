@@ -549,7 +549,7 @@ def _r1d_locks(lift_height, lock_lift, lock_wheels):
 # Wuji 2 parts had a minor release before their FR3 recipes did.
 _HAND_MINOR = {
     "allegro_right": "0.2",
-    "dex3_left": "0.4", "dex3_right": "0.4",
+    "dex3_left": "0.5", "dex3_right": "0.5",
     "franka_hand": "0.4",
     "leap_v1_right": "0.2",
     "leap_v2_adv_right": "0.2",
@@ -963,7 +963,7 @@ def marvin_ccs_696(left: str | None = "wuji2", right: str | None = "wuji2", *, n
             raise ValueError("Tianji Marvin CCS 696 requires a supported hand family name")
     if left is not None and left == right and left in _marvin.PARTS:
         try:
-            minimum = {"dex3": "0.6.0", "sharpa_wave": "0.5.0"}.get(left, "0.4.0")
+            minimum = {"dex3": "0.7.0", "sharpa_wave": "0.5.0"}.get(left, "0.4.0")
             packed = _load_package(f"{_MARVIN_BODY}__{left}@^{minimum}", nc=True)
         except PackageNotFound:
             pass

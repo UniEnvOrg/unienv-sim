@@ -62,8 +62,8 @@ def test_drive_mirrors(family):
         np.testing.assert_array_equal(left.actuator_ctrlrange, -right.actuator_ctrlrange[:, ::-1])
         np.testing.assert_array_equal(left.actuator_gainprm[:, 0], [4, 4, 3, 5, 3, 5, 3])
         np.testing.assert_array_equal(-left.actuator_biasprm[:, 2], [.1] + [.035] * 6)
-        np.testing.assert_array_equal(left.dof_damping, [.27] + [.055] * 6)
-        np.testing.assert_array_equal(left.actuator_forcerange, [[-.86, .86]] + [[-.49, .49]] * 6)
+        np.testing.assert_array_equal(left.dof_damping, [.4703] + [.08531] * 6)
+        np.testing.assert_array_equal(left.actuator_forcerange, [[-1.498, 1.498]] + [[-.76, .76]] * 6)
         assert left.jnt_actfrclimited.all()
         np.testing.assert_array_equal(left.jnt_actfrcrange, left.actuator_forcerange)
     else:

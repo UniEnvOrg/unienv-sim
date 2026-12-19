@@ -591,7 +591,7 @@ assemblies no longer inject hand gains or damping. Low-level controls are:
 | --- | --- | --- |
 | `franka_hand@0.3.0` | 0–0.04 m per jaw | ±70 N per jaw, 50 mm/s nominal free speed |
 | `sharpa_wave_{left,right}@0.2.0` | radians, joint-specific ranges | fixed position gains, joint damping instead of inertia-dependent actuator damping |
-| `dex3_{left,right}@0.2.0` | radians, no control clamp | position PD, provisional ±0.86 N·m at the thumb base and ±0.49 N·m elsewhere |
+| `dex3_{left,right}@0.5.0` | radians, clamped to signed joint limits | position PD, provisional ideal torque caps ±1.498 N·m at the thumb base and ±0.76 N·m elsewhere |
 
 The Franka Hand uses a position servo, not a force-controlled grasp. With
 zero targets a centered object thinner than about 7 mm sees less than
@@ -601,7 +601,8 @@ rating or a safety limit. The fitted 5 kg slide armature represents drive
 inertia, not link mass. A near-hard equality couples the jaws to model
 the rigid linkage. Use the `0.2.0` Marvin recipe for legacy gains.
 
-The provisional Dex3 damping fit trades speed for stability. On the six
+Dex3 `0.5.0` scales passive damping with the torque caps to preserve the
+provisional free-closing envelope of `0.4.0`. On the six
 non-base axes we measured a peak of 8.7 rad/s during unloaded closure
 (URDF limit: 12 rad/s). Lower joint damping led to intermittent unloading
 against a stiff block in mounted MJWarp tests at 2 ms.

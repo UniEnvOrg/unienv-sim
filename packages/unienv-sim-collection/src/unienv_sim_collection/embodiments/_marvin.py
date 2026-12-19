@@ -8,7 +8,7 @@ from unienv_sim import Pose
 PARTS = {
     "franka_hand": ("franka_hand@^0.4.0", "franka_hand@^0.4.0"),
     "sharpa_wave": ("sharpa_wave_left@^0.3.0", "sharpa_wave_right@^0.3.0"),
-    "dex3": ("dex3_left@^0.4.0", "dex3_right@^0.4.0"),
+    "dex3": ("dex3_left@^0.5.0", "dex3_right@^0.5.0"),
     "wuji2": ("wuji2_left@^0.3.0", "wuji2_right@^0.3.0"),
     "shadow_hand": ("shadow_hand_left@^0.2.0", "shadow_hand_right@^0.2.0"),
 }

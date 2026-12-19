@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/dex3_right"
-version = "0.4.0"
+version = "0.5.0"
 kind = "eef"
 
 [frame]
@@ -89,6 +89,6 @@ dex3_rubber_pad = { base_color_linear = [0.017, 0.019, 0.024, 1.0], metallic = 0
 provisional = true
 source = "https://support.unitree.com/home/en/dex3-1_hand/about_dex3-1"
 urdf = "https://github.com/unitreerobotics/unitree_ros/blob/de7f712acbe0b9dde77ca4e1c35183396c2a9b82/robots/dexterous_hand_description/dex3_1/dex3_1_r.urdf"
-target = "Dex3-1 URDF free speed envelope: thumb_0 3.14 rad/s, others 12. Position PD with passive damping 0.27 and 0.055 N·m·s/rad respectively; unchanged armature. Provisional trade-off: peak free closing speed on the six faster axes is about 8.7 rad/s rather than 12 to avoid intermittent unloads against a stiff block in mounted MJWarp tests at 2 ms."
-limits = "Provisional symmetric caps: assign F-1515 maximum motoring torques 0.86 N·m to slower thumb_0 and 0.49 to other axes. Unconfirmed motor mapping, not continuous ratings; no larger braking limit."
-control = "Position targets in radians, no ctrl clamp; respect signed joint limits. BREAKING from dex3_right 0.1.1 motor input in N·m: keep that pin for torque policies."
+target = "Position PD with unchanged gains and armature. Scale passive damping by the ideal/motoring torque ratio (thumb_0: 0.27 × 1.498/0.86 → 0.4703 N·m·s/rad; others: 0.055 × 0.76/0.49 → 0.08531). This preserves the approximate 0.4.0 free-closing envelope (3.1 and 8.7 rad/s) for mounted contact stability at 2 ms without reducing static torque. Not a velocity governor."
+limits = "Unitree Dex3-1 https://www.unitree.com/Dex3-1: F-1515-214 (1:214, 11 rad/s) ideal / actual motoring / braking 1.498 / 0.86 / 3.1 N·m; F-1515-108 (1:108, 23 rad/s) 0.76 / 0.49 / 1.37 N·m. Provisional mapping: slower thumb_0 uses the 214, other six axes the 108. MuJoCo forcerange cannot vary with velocity direction, so use the symmetric ideal (stall) torque as a static-hold compromise between motoring and back-driven limits, not a continuous rating."
+control = "Position targets in radians, clamped to signed joint limits. BREAKING from dex3_right 0.1.1 motor input in N·m: keep that pin for torque policies."

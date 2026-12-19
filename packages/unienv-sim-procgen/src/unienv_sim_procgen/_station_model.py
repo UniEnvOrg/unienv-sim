@@ -24,7 +24,7 @@ ARMS = {
 EEF_VERSIONS = {
     'robotiq_2f85': '0.3.0',
     'franka_hand': '0.4.0',
-    'dex3_right': '0.4.0',
+    'dex3_right': '0.5.0',
     'leap_v2_adv_right': '0.2.0',
     'shadow_dexee_pd': '0.1.1',
     'shadow_hand_left': '0.2.0',
