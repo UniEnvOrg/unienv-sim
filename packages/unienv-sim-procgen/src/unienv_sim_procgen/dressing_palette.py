@@ -37,6 +37,9 @@ PAINTS = (
 # Published CC0 wall packages, including the panel and tile options. V1
 # uses natural beadboard or a paintable recessed panel matching the trim.
 _ROOT = 'hf://UniEnvOrg/unienv-sim-assets/material/'
+_KITCHEN_WOOD = _ROOT + 'kitchen_wood@0.1.0#sha256:ae4569312d606ab3b9c3b16771f05f6887773127ff6ccd7a29c6fe431ea1c49c'
+# Kitchen wood has a vertical grain; the oak planks run along texture U.
+VERTICAL_GRAIN = frozenset({_KITCHEN_WOOD})
 FINISHES = {
     'paint': (
         _ROOT + 'paint_knockdown@0.1.0#sha256:ad02fc63ec1168ae7fa8153a094d215ff02b58301a2d6b9b996b440c020dab24',
@@ -61,6 +64,6 @@ FINISHES = {
     ),
     'wood_trim': (
         _ROOT + 'oak_wood_planks@0.1.0#sha256:ad40950c446f6e107a50f4ee5ccfc5d4102e1c0b23bd022e50a0770692bbe19a',
-        _ROOT + 'kitchen_wood@0.1.0#sha256:ae4569312d606ab3b9c3b16771f05f6887773127ff6ccd7a29c6fe431ea1c49c',
+        _KITCHEN_WOOD,
     ),
 }

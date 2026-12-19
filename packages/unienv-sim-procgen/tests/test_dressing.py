@@ -91,7 +91,7 @@ def test_sun_projection_and_highlight_cap(layout):
     (1, 'paint', 'b956d7837f27f28826a5eb50a7a43e1953f0864799e09c567ce20dac5ca7eef6'),
     (9, 'wallpaper', 'ba224d4b950722e742e5c7008b464dacbf370fc265dfd23c57fca38a2a850fd1'),
     (19, 'wainscot', '31deda85a7e349cedd1719fbf3eda6acd778148acadef0d6a69137a55646fc8a'),
-    (25, 'wainscot', '587c0685487e2a3a0bf1fec436b0a2699d28b530ca2105019ce1f333f6200f4e'),
+    (25, 'wainscot', '9a594f53dc8e595d40809752943c115a35bd9c1b54301f1a7021aab2ac6327a2'),
 ])
 def test_determinism_and_apertures(layout, seed, finish, digest):
     layout['generator']['seed'] = seed
@@ -107,7 +107,11 @@ def test_determinism_and_apertures(layout, seed, finish, digest):
     materials = {v.name: v.material for v in link.visuals}
     assert all(m.base_color_texture and m.normal_texture and m.metallic_roughness_texture
                for m in materials.values())
+    trim_ref = a.manifest['materials']['trim']
+    assert trim_ref not in FINISHES['wainscot']
+    assert trim_ref in FINISHES['wood_trim' if a.manifest['trim'] == 'wood' else 'paint']
     if finish == 'wainscot':
+        assert materials['wall_panel'].base_color_texture != materials['trim'].base_color_texture
         assert materials['wall_panel'].base_color == materials['trim'].base_color
         assert a.manifest['materials']['wainscot'] == FINISHES['wainscot'][int(seed == 19)]
     for visual in link.visuals:
@@ -128,6 +132,23 @@ def test_determinism_and_apertures(layout, seed, finish, digest):
                 u, z = faces[:, :, axis], faces[:, :, 2]
                 assert np.all((u.max(1) <= lo+1e-8) | (u.min(1) >= hi-1e-8) |
                               (z.max(1) <= bottom+1e-8) | (z.min(1) >= top-1e-8))
+
+
+@pytest.mark.parametrize(('ref', 'grain'), tuple(zip(FINISHES['wood_trim'], (0, 1), strict=True)))
+def test_wood_trim_grain_follows_jamb_and_sill(layout, ref, grain):
+    from unienv_sim_procgen.dressing import _mesh
+
+    # Oak grain runs along U, kitchen wood along V. Check triangle edges
+    # on the exposed face, including triangles split at repeat seams.
+    for axis, size in [(2, (.055, .021, 2.)), (0, (1.5, .063, .055))]:
+        trim = _mesh('trim', ref)
+        trim.block((0., 0., 0.), size)
+        mesh = trim.visual().geometry
+        faces = np.asarray(mesh.normals)[:, 0, 1] == -1.
+        assert faces.any()
+        points = np.asarray(mesh.vertices)[np.asarray(mesh.faces)[faces], axis]
+        uv = np.asarray(mesh.texcoords)[faces, :, grain]
+        np.testing.assert_allclose(np.abs(np.diff(points)), np.abs(np.diff(uv)) * trim.tile, atol=1e-8)
 
 
 def _camera():

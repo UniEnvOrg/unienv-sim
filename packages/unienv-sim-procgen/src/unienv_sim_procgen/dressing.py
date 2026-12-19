@@ -13,7 +13,7 @@ from unienv_sim_collection.scenes.shell import oriented_shell_boxes, procedural_
 
 from ._dressing_light import calibrated_lighting
 from .catalog import canonical
-from .dressing_palette import FINISHES, PAINTS
+from .dressing_palette import FINISHES, PAINTS, VERTICAL_GRAIN
 
 
 @dataclass(frozen=True)
@@ -44,12 +44,11 @@ def _choices(program, shell, rng):
     if feature:
         refs['wallpaper'] = rng.choice(FINISHES['wallpaper'])
     if wood:
-        # Natural trim and beadboard share a finish. Recessed panels take
-        # the chosen trim pigment over a near-white base texture.
+        # Recessed panels take the trim pigment over a near-white base.
+        # Mouldings always use plain wood or paint, never panel textures.
         beadboard, panel = FINISHES['wainscot']
         refs['wainscot'] = panel if trim else beadboard
-    elif not trim:
-        refs['wood_trim'] = rng.choice(FINISHES['wood_trim'])
+    refs['trim'] = refs['paint'] if trim else rng.choice(FINISHES['wood_trim'])
     return dict(paint=asdict(paint), lrv=paint.lrv, walls=finishes, baseboard_height=height,
                 chair_rail=rail, trim=asdict(trim) if trim else 'wood', materials=refs)
 
@@ -59,6 +58,11 @@ def _mesh(name, ref, pigment=None):
     if pigment:
         color = next(p.linear for p in PAINTS if p.name == pigment['name'])
         mat = replace(mat, base_color=(*color, 1.), metallic=0.)
+    # Mesh.block aligns U with each piece's longest axis; rotate for
+    # V-grain scans. Centre the cut away from the texture's edge seam.
+    if ref in FINISHES['wood_trim']:
+        vertical = ref in VERTICAL_GRAIN
+        return Mesh(name, mat, tile, (.5, 0.) if vertical else (0., .5), vertical=vertical)
     return Mesh(name, mat, tile, (0., 0.))
 
 
@@ -78,9 +82,8 @@ def _visuals(shell, choices):
     refs = choices['materials']
     trim = None if choices['trim'] == 'wood' else choices['trim']
     rail = choices['chair_rail']
-    trim_ref = refs['paint'] if trim else refs['wainscot' if rail else 'wood_trim']
     batches = {'paint': _mesh('wall_paint', refs['paint'], choices['paint']),
-               'trim': _mesh('trim', trim_ref, trim)}
+               'trim': _mesh('trim', refs['trim'], trim)}
     if rail:
         batches['panel'] = _mesh('wall_panel', refs['wainscot'], trim)
     if 'wallpaper' in refs:
