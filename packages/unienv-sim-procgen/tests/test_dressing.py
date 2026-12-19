@@ -85,6 +85,20 @@ def test_sun_projection_and_highlight_cap(layout):
     room.shell = replace(recipe.shell, window_wall='west')
     rig, data = calibrated_lighting(room, 'office')
     assert data['sun_lux'] == 0 and rig.exposure_ev100 == data['grey_ev100']
+    assert calibrated_lighting(room, 'office', luminance=.79)[1] == data
+
+    # In V3 only, allow for OVRTX's sunlit peak. The slab luminance
+    # comes from the layout candidate, with the original 80% floor.
+    room.shell = recipe.shell
+    room.lighting['sun']['illuminance'] = 80.
+    _, old = calibrated_lighting(room, 'office')
+    _, v3 = calibrated_lighting(room, 'office', luminance=.79)
+    assert 'sun_peak_gain' not in old
+    assert v3['highlight_albedo'] == .8 and v3['finish_luminance'] == .79
+    assert v3['sun_peak_gain'] > 1. and v3['grey_ev100'] == old['grey_ev100']
+    assert old['exposure_ev100'] < v3['exposure_ev100'] < old['grey_ev100'] + 1.
+    _, bright = calibrated_lighting(room, 'office', luminance=.95)
+    assert bright['highlight_albedo'] == .95 and bright['exposure_ev100'] > v3['exposure_ev100']
 
 
 @pytest.mark.parametrize(('seed', 'finish', 'digest'), [
@@ -575,7 +589,8 @@ def test_cut_tile_projection():
     assert list(_exposed(.9, 1.45, [(.9, 1.45)])) == []
 
 
-def test_v2_default_table_only(layout, kit):
+@pytest.mark.parametrize('version', ['v2', 'v3'])
+def test_default_table_only(layout, kit, version):
     from unienv_sim import SceneContributions
     from unienv_sim_collection.scenes import table_visual_materials
 
@@ -589,7 +604,7 @@ def test_v2_default_table_only(layout, kit):
         return world.scene.snapshot()
 
     plain = scene()
-    dressed = scene(dressing='v2', keep_out=full)
+    dressed = scene(dressing=version, keep_out=full)
     assert {o.name: recorded_replay_fingerprint(o.asset) for o in plain.objects} == {
         o.name: recorded_replay_fingerprint(o.asset) for o in dressed.objects}
     assert not room_visual_layer(data, plain).visual_materials
@@ -597,7 +612,135 @@ def test_v2_default_table_only(layout, kit):
         sampled = scene(table_finish='sampled')
     except PackageNotFound as exc:
         pytest.skip(str(exc))
-    layer = room_visual_layer(data, plain, version='v2', keep_out=full)
+    layer = room_visual_layer(data, plain, version=version, keep_out=full)
     assert set(layer.visual_materials) == {t.name}
     assert layer.visual_materials == table_visual_materials(data, plain)
-    assert not room_visual_layer(data, sampled, version='v2', keep_out=full).visual_materials
+    assert not room_visual_layer(data, sampled, version=version, keep_out=full).visual_materials
+
+
+@pytest.fixture(scope='module')
+def desk_layout():
+    import json
+    from random import Random
+    from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
+    from unienv_sim_collection.scenes._room_finishes import _DESK_TOPS
+    from unienv_sim_procgen._dressing_v2 import _item
+    from unienv_sim_procgen.placement import Placed
+    from unienv_sim_procgen.workstation import reserve
+
+    ref = next(iter(_DESK_TOPS))
+    try:
+        item = _item(ref, resolve(ref, offline=True).path)
+    except PackageNotFound:
+        pytest.skip(f'Prime public desk cache: {ref}')
+    p = np.array([0., 0., -item.bounds[0][2]])
+    bounds = item.bounds + p
+    desk = Placed('desk_0', item, p, (1., 0., 0., 0.), bounds, bounds)
+    data = recipe()
+    station = reserve(marvin_ccs_696_workstation(), data['shell'], [], [desk], Random(2))
+    data.update(version=3, workstations=[dict(station.row, blocked_articulations={})])
+    data['objects'][desk.name] = desk.row()
+    data['physics'][desk.name] = item.physics
+    return json.loads(json.dumps(data))
+
+
+def test_desk_reservation(desk_layout):
+    from unienv_sim_collection.scenes._room_finishes import desk_finishes
+    from unienv_sim_procgen._dressing_light import surface_luminance
+
+    decoded = decode_layout(desk_layout, pinned=True)
+    assert desk_finishes(decoded) == {'desk_0': 'laminate'}
+    assert surface_luminance(decoded, desk_finishes(decoded)) == .791938
+    assert surface_luminance(decode_layout(_work_table_layout()), {}) == .109462
+    # A fixed desk elsewhere in the room isn't a workstation. No fuzzy
+    # matching of look-alike packages or unreviewed versions either.
+    assert not desk_finishes(replace(decoded, workstations=()))
+    obj, = decoded.objects
+    other = replace(obj, ref=obj.ref.replace('@0.2.1', '@0.2.2'))
+    assert not desk_finishes(replace(decoded, objects=(other,)))
+
+
+def test_desk_finish(layout, kit, desk_layout):
+    from unienv_sim import SceneContributions
+    from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
+    from unienv_sim_procgen._station_cache import physics_digest
+
+    decoded = decode_layout(desk_layout, pinned=True)
+
+    def build(**options):
+        world = SimpleNamespace(scene=SceneContributions(SceneSpec(.01)))
+        handle = build_room(world, desk_layout, **options)
+        # Park records use the baked spec digest, not the desk's appearance.
+        assert handle.workstations == decoded.workstations
+        assert handle.workstations[0].spec_sha256 == marvin_ccs_696_workstation()._digest()
+        scene = world.scene.snapshot()
+        obj = next(o for o in scene.objects if o.name == 'desk_0')
+        return scene, obj.asset.with_overrides(obj.overrides)
+
+    with pytest.raises(ValueError, match='desk_finish'):
+        build(desk_finish='random')
+    plain, old = build()
+    # Recorded desk and room manifests at 6f044b9d0.
+    assert recorded_replay_fingerprint(old) == '8a3d2da1e53cf29e90d3142522a8ecf2132b85ecdb6fb1eed6a20e38c61b6bbc'
+    assert old.ir.content_hash() == build(desk_finish=None)[1].ir.content_hash()
+    v1 = room_visual_layer(decoded, plain, version='v1')
+    v2 = room_visual_layer(decoded, plain, version='v2')
+    assert v1.manifest['digest'] == 'sha256:89177995333c7709a2edfb1ba7c623e5f950f88b8dfeb12a6ff9d36c8110869f'
+    assert v2.manifest['digest'] == 'sha256:049b5acf2c8b7dbc3bdb0276ec9e81219a60617ed049241a6198bd843653ce8e'
+    assert not v1.visual_materials and not v2.visual_materials
+    try:
+        sampled, new = build(desk_finish='sampled')
+    except PackageNotFound as exc:
+        pytest.skip(str(exc))
+    assert physics_digest(old) == physics_digest(new)
+    a, = old.ir.links
+    b, = new.ir.links
+    assert a.collisions == b.collisions and a.inertial == b.inertial
+    top = 'desk_01_mesh_00__m_opaque__plastic__glossy_white_a01'
+    changed = {y.name: y.material for x, y in zip(a.visuals, b.visuals, strict=True) if x.material != y.material}
+    assert set(changed) == {top}
+    assert 'white_laminate' in changed[top].base_color_texture
+    v3 = room_visual_layer(desk_layout, plain, version='v3')
+    assert v3.visual_materials == {'desk_0': changed}
+    assert v3.manifest == dict(v2.manifest, version='v3', digest=v3.manifest['digest'],
+                               desk_finishes={'desk_0': 'laminate'})
+    assert v3.manifest['digest'] != v2.manifest['digest']
+    assert not room_visual_layer(decoded, sampled, version='v3').visual_materials
+
+
+def test_desk_material_replay(layout, kit, desk_layout, tmp_path):
+    from unienv_sim.conformance.scenes import host
+
+    pytest.importorskip('mujoco')
+    pytest.importorskip('h5py')
+    cam = replace(_camera(), pose=Pose((0., 0., 1.8), (0., 1., 0., 0.)), outputs={})
+    world = make_world(SceneSpec(.01, cameras=[cam]), physics='mujoco', device='cpu')
+    build_room(world, desk_layout)
+    node = RecordingNode(world, directory=tmp_path, level='L0')
+    with make_env(world, [node]) as env:
+        env.reset()
+        env.step(None)
+    outputs = dict.fromkeys(['rgb', 'depth', 'seg_entity', 'seg_link', 'seg_visual', 'seg_class'])
+    frames = []
+    with Episode(node.episodes[0]) as ep:
+        scene = ep.scene()
+        desk = next(o for o in scene.objects if o.name == 'desk_0')
+        top = next(v for v in desk.asset.ir.links[0].visuals if 'glossy_white' in v.name)
+        for version in ('v2', 'v3'):
+            try:
+                layer = room_visual_layer(desk_layout, scene, version=version)
+            except PackageNotFound as exc:
+                pytest.skip(str(exc))
+            if version == 'v2':
+                # Compare two canonical exports. Native USD stores a single
+                # material-subset mesh, not the three named IR visuals.
+                layer = replace(layer, visual_materials={desk.name: {top.name: top.material}})
+            with EpisodeRenderer(ep, 'mujoco.gl', visual_layer=layer, outputs={'cam': outputs}, local=True) as replay:
+                assert recorded_replay_fingerprint(replay.world.physics_assets['desk_0']) == (
+                    ep.metadata['assets']['physics']['desk_0']['replay_hash'])
+                info = replay.world.render_pipeline.output_metadata('cam', 'rgb')['visual_layer']
+                assert info['visual_materials_digest'] and info['version'] == version
+                frames.append({k: host(v).copy() for k, v in replay.seek(0)['cam'].items()})
+    assert not np.array_equal(frames[0]['rgb'], frames[1]['rgb'])
+    for key in outputs.keys() - {'rgb'}:
+        np.testing.assert_array_equal(frames[0][key], frames[1][key])

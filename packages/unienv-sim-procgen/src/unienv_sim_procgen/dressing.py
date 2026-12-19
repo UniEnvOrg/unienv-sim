@@ -10,7 +10,7 @@ from unienv_sim.recording import recorded_replay_fingerprint, replay_fingerprint
 from unienv_sim_assets.layout import WALLS, ProceduralShell, RoomLayoutV2, decode_layout, layout_digest
 from unienv_sim_collection.scenes.shell import oriented_shell_boxes, procedural_shell
 
-from ._dressing_light import calibrated_lighting
+from ._dressing_light import calibrated_lighting, surface_luminance
 from ._dressing_mesh import finish_mesh as _mesh, skin as _skin
 from ._dressing_v2 import exposed_wall, furnish, reservations
 from .catalog import canonical
@@ -120,8 +120,11 @@ def dress_room(layout, *, version='v1', keep_out=None) -> RoomDressing:
     is an iterable of ((xmin, ymin, zmin), (xmax, ymax, zmax)) boxes in the
     room frame, in metres, before any scene offset. These supplement baked
     workstation reservations. V1 skins and trim ignore keep-out volumes.
+    V3 keeps V2's room choices, adjusts sunlit exposure and lists desk
+    finish candidates in the manifest.
+    The replay helper applies them only to unmodified desk tops.
     """
-    if version not in ('v1', 'v2'):
+    if version not in ('v1', 'v2', 'v3'):
         raise ValueError(f'Unknown room dressing version: {version!r}')
     recipe = decode_layout(layout, pinned=True) if isinstance(layout, dict) else layout
     if not isinstance(recipe, RoomLayoutV2) or not isinstance(recipe.shell, ProceduralShell):
@@ -129,19 +132,27 @@ def dress_room(layout, *, version='v1', keep_out=None) -> RoomDressing:
     generator = recipe.generator
     program = generator['name'].rsplit('/', 1)[-1]
     digest = layout_digest(recipe)
-    seed = _digest(['room_dressing', generator['name'], program, generator['seed'], digest, version])
+    # The V3 desk finish is seeded separately, never re-roll the room.
+    room_version = 'v2' if version == 'v3' else version
+    seed = _digest(['room_dressing', generator['name'], program, generator['seed'], digest, room_version])
     rng = Random(seed)
     choices = _choices(program, recipe.shell, rng)
     reserved, additions = None, ()
-    if version == 'v2':
+    if room_version == 'v2':
         reserved = reservations(recipe, keep_out)
         if recipe.shell.baseboard:
             # Keep the top cap off the physical board to avoid coplanar flicker.
             choices['baseboard_height'] = recipe.shell.baseboard + .0004
         additions = furnish(recipe, choices, rng, reserved)
-    rig, photometry = calibrated_lighting(recipe, program)
+    luminance = None
+    if version == 'v3':
+        from unienv_sim_collection.scenes._room_finishes import desk_finishes
+
+        choices['desk_finishes'] = desk_finishes(recipe)
+        luminance = surface_luminance(recipe, choices['desk_finishes'])
+    rig, photometry = calibrated_lighting(recipe, program, luminance=luminance)
     visual = Link('base', visuals=_visuals(recipe.shell, choices, reserved) + additions)
-    if version == 'v2':
+    if room_version == 'v2':
         # A single link can only yield one seg_class ID. Supply a finer lookup
         # keyed by the names in seg_visual without changing the renderer contract.
         choices['visual_classes'] = {

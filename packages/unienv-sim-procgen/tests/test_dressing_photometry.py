@@ -40,7 +40,7 @@ def _render(layout, dressing, *, sunlit):
         camera = CameraSpec('cam', (144, 144), Intrinsics(170, 170, 71.5, 71.5),
                             pose=Pose((x, y, z + .33), (0., 1., 0., 0.)), outputs={})
     world = SimpleNamespace(scene=SceneContributions(SceneSpec(.01, cameras=[camera])))
-    build_room(world, layout, dressing=dressing)
+    build_room(world, layout, dressing=dressing, desk_finish='sampled' if dressing == 'v3' else None)
     if not sunlit:
         mat = PBRMaterial('grey', base_color=(.18, .18, .18, 1.), metallic=0., roughness=1.)
         card = VisualGeom('card', Box((.16, .16, .002)), material=mat)
@@ -108,7 +108,7 @@ def test_grey_card(cohort, program, dressing):
 
 
 @pytest.mark.gpu
-@pytest.mark.parametrize('dressing', ['v1', 'v2'])
+@pytest.mark.parametrize('dressing', ['v1', 'v2', 'v3'])
 @pytest.mark.parametrize('seed', [2, 3, 5])
 def test_sunlit_desk(cohort, seed, dressing):
     from unienv_sim_procgen import dress_room

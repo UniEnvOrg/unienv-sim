@@ -176,6 +176,20 @@ placement RNG. The chosen finish sets sliding friction unless `tuned_contact`
 is disabled. Park keys stay unchanged. The default `None` keeps the original
 materials and contacts.
 
+For a furniture desk used as a workstation surface, opt in separately with
+`build_room(world, layout, desk_finish="sampled")`. Only the reviewed slab
+visual of `objects/simready/desk_a01@0.2.1` changes. The frame, black inset,
+package contact class (laminate), station and park keys stay unchanged.
+`None` keeps the package appearance. The layout digest, reservation name
+and `desk_finish_v1` seed the choice of white laminate, oak or white maple
+(weights 3:3:1). Oak and maple follow the slab's long-axis U coordinates;
+the published walnut runs across these UVs and is excluded.
+
+For undressed recordings, `room_visual_layer(layout, scene, version="v3")`
+adds this finish to desks that still have the original slab material. It
+includes V2's room and default-table replacements. Live dressing alone
+does not opt in to either furniture finish.
+
 For a recorded undressed room with default box tables, apply the same look
 without changing the recorded physics or rerunning placement:
 

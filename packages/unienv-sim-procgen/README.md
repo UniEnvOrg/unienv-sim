@@ -236,3 +236,19 @@ a light (80% diffuse) surface. Both EVs are in the manifest. To check the
 on GPU, set `UNIENV_TEST_DRESSING_LAYOUTS` to a primed directory containing
 `{kitchen,office,living_room}.{0..11}.json` and run
 `pytest -m gpu tests/test_dressing_photometry.py` in this package.
+
+V3 reuses the V2 room, keep-outs and table finish choices without
+rerolling them. `room_visual_layer(..., version='v3')` also styles the original
+slab material of reviewed workstation desks. The manifest's `desk_finishes`
+lists the choices for the layout; absent desks and previously finished tops
+are skipped on replay. For a live scene, opt in to furniture independently:
+`build_room(world, layout, dressing='v3', desk_finish='sampled')`. The desk
+finish is visual only, including in live builds.
+
+For sunlit work surfaces only, V3 adds a calibrated peak gain of 1.413 to
+`room_lux + sun_lux` in the highlight calculation, retaining the +1 EV cap.
+In `manifest['lighting']`, `finish_luminance` is the sampled candidate's
+mean linear luminance, `highlight_albedo` is that value floored at 0.8
+(also the fallback), and `sun_peak_gain` is the measured gain. These values
+come from the layout, not camera pixels or live/replay overrides. Rooms without
+direct sun retain V2 photometry unchanged.

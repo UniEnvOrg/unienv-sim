@@ -89,7 +89,34 @@ def _sun_lux(layout, sun):
     return float(sun.illuminance * ray[2])
 
 
-def calibrated_lighting(layout, program):
+# V3 photometry is layout-only. Freeze the measured luminance of the sampled
+# stock rather than resolving extra materials for live rooms with no opt-in.
+# For each _table_parts._batch: decode base_color_texture from sRGB, apply
+# the linear RGB multiplier, take the Rec.709 Y mean. Block uses walnut stock.
+_LUMINANCE = {
+    'laminate': .791938, 'oak': .623362, 'maple': .669519, 'walnut': .109462,
+    'butcher_block': .109462, 'melamine': .770605, 'quartz': .746391,
+    'granite': .014773, 'stainless': .535685,
+}
+# Upper envelope of OVRTX 0.7 slab p99.5 / analytic peak, measured at
+# grey EV + 2 on office.2/.3/.5 (package white) and office.2 (laminate).
+_SUN_PEAK_GAIN = 1.413
+
+
+def surface_luminance(layout, desks):
+    from unienv_sim_collection.scenes._room_finishes import sampled_table
+
+    if not getattr(layout, 'workstations', ()):
+        return .8
+    station = layout.workstations[0]  # Same reserved polygon as _sun_lux.
+    if station.mode == 'table':
+        finish, _ = sampled_table(layout, station.surface.name)
+    else:
+        finish = desks.get(station.surface)
+    return _LUMINANCE[finish] if finish else .8
+
+
+def calibrated_lighting(layout, program, *, luminance=None):
     rig = lighting(layout.lighting, Pose())
     point = work_point(layout)
     direct = sum(_lux(light, point) for light in rig.lights if isinstance(light, (RectLight, PointLight)))
@@ -100,11 +127,15 @@ def calibrated_lighting(layout, program):
     # The grey-card calibration maps 18% to 118 sRGB. Protect a sunlit
     # 80% diffuse surface at 97% of encoded white, within one stop.
     limit = ((.97 + .055) / (118/255 + .055))**2.4
-    raise_ev = max(0., log2((.8/.18) * (room + sun) / room / limit)) if sun else 0.
+    albedo = .8 if luminance is None else max(.8, luminance)
+    gain = 1. if luminance is None else _SUN_PEAK_GAIN
+    raise_ev = max(0., log2((albedo/.18) * (room + sun) * gain / room / limit)) if sun else 0.
     ev = grey_ev + min(raise_ev, 1.)
     lights = [replace(light, temperature_k=_balanced(light.temperature_k)) for light in rig.lights]
     manifest = dict(work_point=point, direct_lux=direct, daylight_lux=daylight, sun_lux=sun,
                     grey_ev100=grey_ev, exposure_ev100=ev, highlight_capped=raise_ev >= 1.,
                     temperature_k={light.name: light.temperature_k for light in rig.lights},
                     effective_k={light.name: light.temperature_k for light in lights})
+    if sun and luminance is not None:
+        manifest.update(sun_peak_gain=gain, finish_luminance=luminance, highlight_albedo=albedo)
     return replace(rig, lights=lights, exposure_ev100=ev), manifest

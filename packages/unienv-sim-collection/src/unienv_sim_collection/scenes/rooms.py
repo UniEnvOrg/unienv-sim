@@ -1,10 +1,7 @@
 """Build fixed room shells and articulated fixtures from pinned layout packages."""
 from dataclasses import dataclass, field, replace
-from hashlib import sha256
-import json
 import logging
 from math import cos, isfinite, sin
-from random import Random
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal, Mapping
 
@@ -12,6 +9,8 @@ from unienv_sim.assets.importers.primitives import compose_pose, inverse, quat_p
 from unienv_sim.assets.manifest import read_local_package
 from unienv_sim.scene import ObjectSpec, Pose, RobotSpec
 from unienv_sim.state.kinematics import compose_pose as batched_compose_pose
+
+from ._room_finishes import desk_finishes, desk_geoms, recorded_desks, sampled_table
 
 if TYPE_CHECKING:
     from unienv_sim_assets.layout import Workstation
@@ -155,7 +154,9 @@ def room_visual_layer(layout, recorded_scene, *, version='v1', keep_out=None):
     V2 ``keep_out`` takes (xyz_min, xyz_max) pairs in the room frame; undo
     the recorded shell pose before supplying world-space reservations.
     V2 also styles recorded default-material work tables, without changing
-    their contacts. Sampled, custom and furniture work surfaces are retained.
+    their contacts. Sampled and custom work surfaces are retained. V3
+    keeps V2's room and additionally styles reviewed desk work surfaces that
+    still have their original package material.
     """
     from unienv_sim.recording import recorded_replay_fingerprint
 
@@ -163,33 +164,21 @@ def room_visual_layer(layout, recorded_scene, *, version='v1', keep_out=None):
     shell = next((o for o in recorded_scene.objects if o.name == 'shell' and o.fixed), None)
     if shell is None or recorded_replay_fingerprint(shell.asset, version=3) != layer.bind['fingerprint']:
         raise ValueError('Recorded shell fingerprint does not match layout')
-    if version == 'v2':
-        layer = replace(layer, visual_materials=table_visual_materials(layout, recorded_scene))
+    if version in ('v2', 'v3'):
+        from unienv_sim_assets.layout import decode_layout
+
+        recipe = decode_layout(layout, pinned=True) if isinstance(layout, dict) else layout
+        materials = table_visual_materials(recipe, recorded_scene)
+        if version == 'v3':
+            materials.update(recorded_desks(recipe, recorded_scene, layer.manifest['desk_finishes']))
+        layer = replace(layer, visual_materials=materials)
     return replace(layer, backdrop=replace(layer.backdrop, pose=shell.pose))
 
 
-# Relative weights, not survey frequencies. The order is part of table_finish_v1.
-_TABLE_PRIORS = {
-    'kitchen': {'laminate': 4, 'quartz': 2, 'granite': 2, 'butcher_block': 3, 'stainless': 1},
-    'office': {'laminate': 4, 'oak': 3, 'walnut': 2, 'melamine': 1},
-    'living_room': {'oak': 4, 'walnut': 4, 'maple': 2, 'granite': 1},
-}
-
-
 def _sampled_finish(layout, name):
-    from unienv_sim_assets.layout import layout_digest
-
     from ._table_parts import _batch
 
-    def digest(data):
-        encoded = json.dumps(data, allow_nan=False, sort_keys=True, separators=(',', ':'))
-        return 'sha256:' + sha256(encoded.encode()).hexdigest()
-
-    rng = Random(digest([layout_digest(layout), name, 'table_finish_v1']))
-    program = layout.generator['name'].rsplit('/', 1)[-1]
-    weights = _TABLE_PRIORS.get(program, _TABLE_PRIORS['living_room'])
-    finish = rng.choices(tuple(weights), weights=tuple(weights.values()))[0]
-    frame = rng.choice(('powder_coat', 'stainless'))
+    finish, frame = sampled_table(layout, name)
     # Use the kitchen block's walnut stock, without the detailed stave geometry.
     grain = 'walnut' if finish == 'butcher_block' else finish
     return finish, {'top': _batch('top', grain, (0., 0.)).material,
@@ -220,8 +209,8 @@ def table_visual_materials(layout, recorded_scene) -> dict:
 
 
 def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_live=(), table_recipes=None,
-               table_finish: Literal['sampled'] | None = None, tuned_contact=True,
-               dressing: Literal['v1', 'v2'] | None = None, keep_out=None) -> RoomHandle:
+               table_finish: Literal['sampled'] | None = None, desk_finish: Literal['sampled'] | None = None,
+               tuned_contact=True, dressing: Literal['v1', 'v2', 'v3'] | None = None, keep_out=None) -> RoomHandle:
     """Contribute a versioned room before freeze, using SI units and Z-up.
 
     ``offset`` maps the whole room into world coordinates. Each placement's yaw
@@ -233,8 +222,13 @@ def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_liv
     lighting (requires unienv-sim-procgen). ``"v2"`` also adds glazing,
     fixtures and kitchen details. Its optional ``keep_out`` boxes are pairs
     of xyz minima and maxima in metres in the room frame, before ``offset``.
-    None keeps the baked visuals. Neither version changes table finishes;
-    request ``table_finish`` separately when building a live room.
+    ``"v3"`` keeps V2's room choices and protects sunlit highlights.
+    None keeps the baked visuals. Request table and desk finishes separately
+    when building a live room.
+
+    ``desk_finish="sampled"`` changes only the slab visual of a reviewed
+    furniture desk used as a workstation surface. Its original contact class
+    and the station reservation are unchanged. None keeps the package look.
 
     ``table_recipes`` maps table-mode station surface names to TableRecipes.
     Overall dimensions and support-box thickness must match the layout.
@@ -256,6 +250,8 @@ def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_liv
     from unienv_sim_assets import load, resolve
     from unienv_sim_assets.layout import LAYOUT_FILE, ProceduralShell, RoomLayoutV2, decode_layout, read_layout
 
+    if desk_finish not in (None, 'sampled'):
+        raise ValueError("desk_finish must be None or 'sampled'")
     if table_finish not in (None, 'sampled'):
         raise ValueError("table_finish must be None or 'sampled'")
     if not isinstance(tuned_contact, bool):
@@ -303,6 +299,7 @@ def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_liv
             rig = lighting(recipe.lighting, offset)
         if isinstance(recipe.shell, ProceduralShell):
             specs.append(ObjectSpec('shell', procedural_shell(recipe), pose=offset, fixed=True))
+    desks = desk_finishes(recipe) if desk_finish else {}
     for placement in recipe.placements:
         if placement.ref not in assets:
             part = resolve(placement.ref)
@@ -323,6 +320,8 @@ def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_liv
                 if geoms := _worktop_overrides(keys, package, physics):
                     overrides = AssetOverrides(collision_geoms=geoms)
             asset = baked_asset(asset, physics, worktops=keys)
+        if placement.name in desks:
+            overrides = replace(overrides or AssetOverrides(), geoms=desk_geoms(placement.ref, desks[placement.name]))
         if kind == 'fixture' and asset.ir.movable_joints:
             if placement.name in frozen:
                 # fixed_base already pins the free placement edge of a standalone USD actor.
