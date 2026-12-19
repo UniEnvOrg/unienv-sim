@@ -776,7 +776,8 @@ def test_native_only_episode_replays_without_portable_recording(tmp_path):
         target.close()
 
 
-def test_replay_fingerprint_quantizes_only_v2():
+@pytest.mark.parametrize("version", [2, 3])
+def test_replay_fingerprint_quantization(version):
     from unienv_sim.assets._resources import fingerprint, portable_fingerprint
     from unienv_sim.recording._asset_fingerprint import matches_recorded_asset, replay_fingerprint
 
@@ -788,11 +789,34 @@ def test_replay_fingerprint_quantizes_only_v2():
     legacy = dict(content_hash=fingerprint(original), portable_hash=portable_fingerprint(original))
     assert matches_recorded_asset(original, legacy)
     assert not matches_recorded_asset(noise, legacy)
-    record = dict(legacy, replay_hash_version=2, replay_hash=replay_fingerprint(original))
+    record = dict(legacy, replay_hash_version=version, replay_hash=replay_fingerprint(original, version=version))
     assert matches_recorded_asset(noise, record)
     assert not matches_recorded_asset(changed, record)
     assert not matches_recorded_asset(original, dict(record, replay_hash='0' * 64))
     assert not matches_recorded_asset(original, dict(record, replay_hash_version=99))
+
+
+@pytest.mark.parametrize("quat, opposite", [
+    ((-.5, .5, -.5, -.5), (.5, -.5, .5, .5)),
+    ((1e-16, 0., -1., 0.), (1e-16, 0., 1., 0.)),
+])
+def test_replay_fingerprint_pose_sign(quat, opposite):
+    from unienv_sim.assets.ir import CollisionGeom
+    from unienv_sim.recording._asset_fingerprint import matches_recorded_asset, replay_fingerprint
+
+    def model(q):
+        geom = CollisionGeom('box', Box((1., 1., 1.)), origin=Pose(quat=q))
+        return AssetIR('asset', 'base', (Link('base', collisions=(geom,)),))
+
+    a, b = model(quat), model(opposite)
+    v2 = dict(replay_hash_version=2, replay_hash=replay_fingerprint(a, version=2))
+    assert matches_recorded_asset(a, v2) and not matches_recorded_asset(b, v2)
+    v3 = dict(replay_hash_version=3, replay_hash=replay_fingerprint(a))
+    assert matches_recorded_asset(b, v3)
+    assert not matches_recorded_asset(model((1., 0., 0., 0.)), v3)
+    # Arbitrary four-vectors are not rotations, even under the same field name.
+    assert replay_fingerprint(replace(a, controllers={'ctrl': {'quat': quat}})) != replay_fingerprint(
+        replace(a, controllers={'ctrl': {'quat': opposite}}))
 
 
 def test_portable_fingerprint_canonicalizes_only_files(tmp_path):
@@ -901,7 +925,7 @@ def test_portable_l0_recording_replays_from_a_copied_cache(tmp_path, monkeypatch
         assert record['content_hash'] != fingerprint(current)
         assert record['portable_hash'] == portable_fingerprint(current)
         assert recorded_cache_roots(assets) == [str(old)]
-        assert record['replay_hash_version'] == 2
+        assert record['replay_hash_version'] == 3
         for basis in ('replay_hash', 'portable_hash', 'rebased content_hash'):
             if basis == 'portable_hash':
                 del record['replay_hash_version'], record['replay_hash']

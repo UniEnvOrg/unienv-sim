@@ -12,21 +12,54 @@ from ..assets.convert import AssetError
 from ..errors import SelectionError
 
 
-REPLAY_HASH_VERSION = 2
+REPLAY_HASH_VERSION = 3
 
 
-def replay_fingerprint(ir):
-    """Portable v2 identity: round canonical float64 values to 1e-9, ties to even.
+def _poses(document):
+    """Only AssetIR Pose fields, never material colours or arbitrary controller data."""
+    for link in document["links"]:
+        for geom in (*link["visuals"], *link["collisions"]):
+            yield geom["origin"]
+            if "reference" in geom["geometry"]:
+                yield geom["geometry"]["reference"]
+    for entry in (*document["joints"], *document["frames"]):
+        yield entry["origin"]
+    for closure in document["loop_closures"]:
+        yield closure["anchor_a"]
+        yield closure["anchor_b"]
 
+
+def _quantize(value):
+    if isinstance(value, float):
+        return round(value, 9) or 0.0  # normalize negative zero
+    if isinstance(value, list):
+        for i, item in enumerate(value):
+            value[i] = _quantize(item)
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            value[key] = _quantize(item)
+    return value
+
+
+def replay_fingerprint(ir, *, version=REPLAY_HASH_VERSION):
+    """Round canonical float64 values to 1e-9, ties to even (v2 and v3).
+
+    V3 first chooses the sign of each pose quaternion by its first significant
+    wxyz component, so opposite representatives of a rotation hash alike.
     Only differing values can straddle a rounding boundary. For ~1e-16
     noise on each side, assuming uniform position within a bin, the risk
     is ~2e-7 per differing value. Resource bytes remain exact.
     """
-    def quantize(value):
-        return round(float(value), 9) or 0.0  # normalize negative zero
-
-    data = json.loads(_ir_document(ir, portable=True), parse_float=quantize)
-    return fingerprint(ir, _document=b"replay-v2\0" + _document_bytes(data))
+    data = json.loads(_ir_document(ir, portable=True))
+    if version == 3:
+        for pose in _poses(data):
+            quat = pose["quat"]
+            if next((c for c in quat if abs(c) > 1e-9), 0) < 0:
+                pose["quat"] = [-c for c in quat]
+    elif version != 2:
+        raise ValueError(f"unsupported replay hash version: {version}")
+    prefix = f"replay-v{version}\0".encode()
+    return fingerprint(ir, _document=prefix + _document_bytes(_quantize(data)))
 
 
 def recorded_cache_roots(assets):
@@ -91,11 +124,12 @@ def matches_recorded_asset(ir, record, *, roots=(), comparisons=None):
         return actual == record[key]
 
     if "replay_hash_version" in record or "replay_hash" in record:
-        if record.get("replay_hash_version") != REPLAY_HASH_VERSION or "replay_hash" not in record:
+        tag = record.get("replay_hash_version")
+        if type(tag) is not int or tag not in (2, 3) or "replay_hash" not in record:
             if comparisons is not None:
                 comparisons.append("unsupported or incomplete replay hash version")
             return False
-        return matches("replay_hash", replay_fingerprint(ir))
+        return matches("replay_hash", replay_fingerprint(ir, version=tag))
 
     document = _ir_document(ir)
     if matches("content_hash", fingerprint(ir, _document=document)):
