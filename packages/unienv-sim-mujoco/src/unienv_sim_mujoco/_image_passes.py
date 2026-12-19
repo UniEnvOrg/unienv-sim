@@ -17,13 +17,24 @@ def classic_geometry(renderer, outputs, model, labels):
     rect, context, geoms = renderer.rect, renderer.context, renderer.geoms
     color = np.empty((rect.height, rect.width, 3), np.uint8) if "seg" in outputs else None
     depth = np.empty((rect.height, rect.width), np.float32) if "depth" in outputs else None
+    # Disabling GL_MULTISAMPLE alone doesn't stop per-sample depth tests
+    # where surfaces intersect. Resolving blends their encoded IDs. Draw
+    # directly into MuJoCo's single-sample resolve target instead, then
+    # restore the multisample buffer for RGB and debug draws.
+    samples, fbo = context.offSamples, context.offFBO
     try:
+        if samples:
+            context.offSamples, context.offFBO = 0, context.offFBO_r
+            mj.mjr_setBuffer(mj.mjtFramebuffer.mjFB_OFFSCREEN, context)
         scene.flags[mj.mjtRndFlag.mjRND_SEGMENT] = True
         scene.flags[mj.mjtRndFlag.mjRND_IDCOLOR] = True
         mj.mjr_render(rect, scene, context)
         mj.mjr_readPixels(color, depth, rect, context)
     finally:
         scene.flags[:] = flags
+        if samples:
+            context.offSamples, context.offFBO = samples, fbo
+            mj.mjr_setBuffer(mj.mjtFramebuffer.mjFB_OFFSCREEN, context)
     result = {}
     if depth is not None:
         n = np.float32(model.vis.map.znear * model.stat.extent)

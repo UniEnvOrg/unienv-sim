@@ -198,7 +198,9 @@ def test_replay_layer(layout, tmp_path, live):
     from unienv_sim.assets import Box, CollisionGeom, Link, VisualGeom
 
     box = Box((.1,) * 3)
-    link = Link('base', visuals=(VisualGeom('box', box),), collisions=(CollisionGeom('box', box),))
+    # Exercise a room + v1 layer with segment IDs that span two bytes.
+    extras = tuple(VisualGeom(f'out_{i}', box, Pose((4., 0., 0.))) for i in range(256)) if not live else ()
+    link = Link('base', visuals=(VisualGeom('box', box), *extras), collisions=(CollisionGeom('box', box),))
     obj = ObjectSpec('cube', Asset(AssetIR('cube', 'base', (link,))), pose=Pose((0., 0., .8)))
     world = make_world(SceneSpec(.01, objects=[obj], cameras=[_camera()]), physics='mujoco', device='cpu')
     offset = Pose((.2, .1, .0))
