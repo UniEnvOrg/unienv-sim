@@ -97,7 +97,8 @@ def test_authored_restitution_retimes_with_enclosing_world():
             np.testing.assert_allclose(props.get('impact', 'restitution'), [[.8]])
             m = world.native_model(0)
             mask = m.geom_contype != 0
-            np.testing.assert_allclose(m.geom_solref[mask], [[-100., -1.2/dt], [-100., -1.8/dt]])
+            np.testing.assert_allclose(m.geom_solref[mask],
+                                       [[-3000., -1.2/dt + 1500*dt], [-3000., -1.8/dt + 1500*dt]])
             np.testing.assert_allclose(m.geom_solimp[mask, :3], [[.995, .995, .001]] * 2)
         finally:
             world.close()
@@ -209,3 +210,59 @@ def check_debug_state(backend, debug):
             assert not np.isfinite(host(world.state()['impact']['root_twist'])[0]).all()
     finally:
         world.close()
+
+
+@pytest.mark.parametrize('compiled', [False, True])
+def test_retime_portable_restitution(compiled):
+    import mujoco as mj
+    from unienv_sim_mujoco.contacts import read_restitution, retime_portable_restitution
+
+    spec = mj.MjSpec.from_string('''<mujoco><worldbody>
+      <geom size=".01" solref="-100 -700" solimp=".995 .995 .001"/>
+      <geom size=".01" solref="-3000 -977" solimp=".995 .995 .001"/>
+      <geom size=".01" solref="-100 -700" solimp=".995 .995 .001 .6 2"/>
+      <geom size=".01" solref="-100 -700" solimp=".995 .995 .001" priority="1"/>
+      <geom size=".01" solref="-3000 -65" solimp=".995 .995 .001"/>
+      <geom size=".01" solref="-9429 -199" solimp=".3 .3 .001" priority="2"/>
+      <geom size=".01"/>
+    </worldbody></mujoco>''')
+    target = spec.compile() if compiled else spec
+
+    def values():
+        return (target if compiled else target.compile()).geom_solref.copy()
+
+    before = values()
+    dt = 1 / 1020
+    assert retime_portable_restitution(target, dt) == 2
+    after = values()
+    np.testing.assert_allclose(after[:2, 0], -3000.)
+    np.testing.assert_allclose(read_restitution(after[:2], dt, np), [.4, 1.])
+    np.testing.assert_array_equal(after[2:], before[2:])
+    assert retime_portable_restitution(target, dt, export_timestep=dt) == 0
+    assert retime_portable_restitution(target, .004, export_timestep=dt) == 2
+    np.testing.assert_allclose(read_restitution(values()[:2], .004, np), [.4, 1.])
+    with pytest.raises(ValueError, match='timestep'):
+        retime_portable_restitution(target, .03, export_timestep=.004)
+
+
+@pytest.mark.parametrize('table', ['', 'solref=".004 1" solimp=".95 .99 .001" friction=".3"'])
+def test_portable_gravity_rest(table):
+    import mujoco as mj
+    from unienv_sim_mujoco.contacts import retime_portable_restitution
+
+    # SimReady-like 188 g collider, portable e=.5, equal-priority native tabletop.
+    spec = mj.MjSpec.from_string(f'''<mujoco><option cone="elliptic" impratio="10" integrator="implicitfast"/>
+      <worldbody>
+        <geom type="box" size=".4 .4 .02" pos="0 0 -.02" {table}/>
+        <body pos="0 0 .025"><freejoint/>
+          <geom type="box" size=".04 .03 .025" mass=".188" friction=".5"
+                solref="-100 -750" solimp=".995 .995 .001"/>
+        </body>
+      </worldbody></mujoco>''')
+    assert retime_portable_restitution(spec, 1 / 1020) == 1
+    spec.option.timestep = 1 / 1020
+    m = spec.compile()
+    d = mj.MjData(m)
+    mj.mj_step(m, d, nstep=3060)
+    assert d.ncon and 0 < -d.contact.dist.min() < .00015
+    assert np.linalg.norm(d.qvel) < 1e-5

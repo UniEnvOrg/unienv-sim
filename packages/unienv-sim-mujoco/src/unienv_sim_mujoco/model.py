@@ -8,7 +8,8 @@ default_gl()
 import mujoco as mj
 from unienv_sim.assets._mujoco_friction import HOLD_SOLIMP, holds_friction
 from unienv_sim.assets.importers.mjcf import is_virtual_link, read_spec
-from unienv_sim.assets.exporters.mjcf import add_position_keyframes, direct_restitution_damping
+from unienv_sim.assets.exporters.mjcf import add_position_keyframes
+from .contacts import _write_portable_solref
 from .segmentation import canonical_geom_name
 import numpy as np
 from unienv_sim.scene.alternatives import SelectionError
@@ -585,8 +586,7 @@ def attach_physics(parent, path, part, pose, handle, *, backend, disable_gravity
                 for geom in body.geoms:
                     name = canonical_geom_name(geom.name, generated=True, collision=True)
                     if name in coefficients:
-                        geom.solref[1] = direct_restitution_damping(
-                            coefficients[name].restitution, parent.option.timestep)
+                        _write_portable_solref(geom.solref, coefficients[name].restitution, parent.option.timestep)
     native_root = part.body_map.get(part.ir.root, part.ir.root)
     root = child.body(native_root)
     part.root_name = part.ir.root if native_root == child.worldbody.name else ""

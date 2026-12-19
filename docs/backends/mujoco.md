@@ -157,8 +157,46 @@ RGB can differ from older recordings. Depth and label passes are unchanged.
 
 ### Restitution across MuJoCo-family solvers
 
-MuJoCo, MJWarp and both MJX implementations use `solref = (-100, -(1+e)/physics_dt)` and
-`solimp = (0.995, 0.995, 0.001, 0.5, 2)` for the portable coefficient `e`.
+MuJoCo, MJWarp and both MJX implementations map a portable coefficient `e`
+to direct `solref = (-K, -B)` with `solimp = (0.995, 0.995, 0.001, 0.5, 2)`.
+For physics substep `h` in seconds (not the control period):
+
+```text
+K = 3000
+g(e) = e - 0.4 max(0, e - 0.9)
+B = (1 + g(e) - K h²/2) / h
+```
+
+The stiffer spring reduces sinking under sustained loads compared with the
+old `K = 100`. Subtracting half a step's spring impulse centres the response
+on a contact detected halfway through a step. The top tenth of the range
+is compressed to leave a stability margin. Property readback inverts the
+map and returns `e`, **not** the observed rebound. First-step overlap is still
+`O(v h)` at approach speed `v`: this is not continuous collision detection
+(CCD). Use smaller substeps for thin objects. Near-elastic impacts against
+legacy positive-format surfaces can gain energy. Requalify pinches: the
+old deeper overlap could mask rotation or change the sustained grip force.
+
+World assembly retimes exported contacts from the asset IR, preserving native
+`solref` values. When attaching standalone MJCF exports yourself, upgrade
+**before** attaching the child or changing its timestep:
+
+```python
+from unienv_sim_mujoco.contacts import retime_portable_restitution
+
+changed = retime_portable_restitution(child, 1 / 1020)
+```
+
+This updates `solref` in place on an `MjSpec` or `MjModel` and returns the
+number of changed geoms. It does not change the simulator timestep or explicit
+pairs. If you already changed the option, pass `export_timestep=0.002` (or
+the actual source substep). For subsequent retimings supply the previous
+step. Only use this on known exports: without the IR a native value identical
+to the reserved marker is indistinguishable. The helper recognises the old
+`K = 100` and current mapping with the full impedance above and an in-range
+coefficient, skipping nonzero priorities and ordinary native contacts.
+Priority-2 compliant sponges keep their own direct contact parameters.
+
 The batched impact probe covers `0.1` through `0.99`, sphere and box faces,
 rotated contacts, oblique box edges and physics substeps of 1, 2 and 4 ms.
 At equal native `priority`, two portable geoms mix as **max(e)** with the default mixing options: the

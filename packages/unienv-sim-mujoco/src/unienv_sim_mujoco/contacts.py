@@ -6,7 +6,9 @@ import numpy as np
 from unienv_sim.components import BodyProperties as BodyPropertiesContract
 from unienv_sim.components import Contact as ContactContract
 from unienv_sim.state.restitution import restitution_coefficient
-from unienv_sim.assets.exporters.mjcf import DIRECT_RESTITUTION_STIFFNESS
+from unienv_sim.assets.exporters.mjcf import (
+    DIRECT_RESTITUTION_IMPEDANCE, DIRECT_RESTITUTION_STIFFNESS, direct_restitution_damping,
+)
 
 
 def body_contact_geoms(model, bid: int, collision=None) -> np.ndarray:
@@ -53,9 +55,52 @@ def ratio_to_restitution(ratio, xp, *, tiny=None):
 
 def direct_restitution_mask(solref, solimp, xp=np):
     """Identify our direct format without treating arbitrary native damping as restitution."""
-    imp = (xp.isclose(solimp[..., 0], .995) & xp.isclose(solimp[..., 1], .995)
-           & xp.isclose(solimp[..., 2], .001))
-    return (solref[..., 0] == -DIRECT_RESTITUTION_STIFFNESS) & imp & (solref[..., 1] < 0)
+    portable = (solref[..., 0] == -DIRECT_RESTITUTION_STIFFNESS) | (solref[..., 0] == -100.)
+    for i, value in enumerate(DIRECT_RESTITUTION_IMPEDANCE):
+        portable = portable & xp.isclose(solimp[..., i], value)
+    return portable & (solref[..., 1] < 0)
+
+
+def _decode_direct(solref, timestep, xp):
+    raw = -solref[..., 1] * timestep - 1.
+    u = raw + .5 * DIRECT_RESTITUTION_STIFFNESS * timestep**2
+    # Invert the 0.6 slope above e=.9. Legacy K=100 has neither correction.
+    excess = u - .9
+    return xp.where(solref[..., 0] == -100., raw, u + (2. / 3.) * excess * (excess > 0.))
+
+
+def _write_portable_solref(solref, coefficient, timestep):
+    damping = direct_restitution_damping(coefficient, timestep)
+    solref[...] = (-DIRECT_RESTITUTION_STIFFNESS, damping)
+
+
+def retime_portable_restitution(spec, timestep, *, export_timestep=None):
+    """Upgrade portable contacts on an exported MjSpec or MjModel in place.
+
+    Pass the actual physics substep in seconds. The source step defaults to
+    the object's timestep option; supply export_timestep if already changed.
+    Does not change options. Returns the number of changed geoms. Only use on
+    known exports: identical native values cannot be distinguished from the
+    reserved marker without the asset IR.
+    """
+    compiled = hasattr(spec, "geom_solref")
+    source = (spec.opt if compiled else spec.option).timestep if export_timestep is None else export_timestep
+    if not (np.isfinite(source) and source > 0 and np.isfinite(timestep) and timestep > 0):
+        raise ValueError("source and target timesteps must be positive and finite")
+    geoms = (spec.geom(i) for i in range(spec.ngeom)) if compiled else spec.geoms
+    changed = 0
+    for geom in geoms:
+        ref = geom.solref
+        if int(np.asarray(geom.priority).item()) or not direct_restitution_mask(ref, geom.solimp):
+            continue
+        coefficient = float(_decode_direct(ref, source, np))
+        if not -1.e-5 <= coefficient <= 1.00001:  # allow MJCF text rounding
+            continue
+        if ref[0] == -DIRECT_RESTITUTION_STIFFNESS and source == timestep:
+            continue
+        _write_portable_solref(ref, np.clip(coefficient, 0., 1.), timestep)
+        changed += 1
+    return changed
 
 
 WARP_CONDITIONING_REMEDIES = "select cone='elliptic', use solver='CG', or tune impratio (lowering it reduces these row weights)"
@@ -147,7 +192,7 @@ def read_restitution(solref, timestep, xp, *, tiny=None):
     direct = solref[..., 0] <= 0
     damping = solref[..., 1]
     old = ratio_to_restitution(xp.where(direct, 1., damping), xp, tiny=tiny)
-    return xp.where(direct, xp.maximum(-damping * timestep - 1., 0.), old)
+    return xp.where(direct, xp.clip(_decode_direct(solref, timestep, xp), 0., 1.), old)
 
 
 PARKED_PAIR_MARGIN = -1e8

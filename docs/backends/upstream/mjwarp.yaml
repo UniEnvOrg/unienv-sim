@@ -20,8 +20,11 @@
   probe: test_mjwarp.py::test_explicit_pair_with_parked_endpoints_filters_solver_per_world
 - feature: contact.rigid_restitution
   rung: mapped
-  fallback: Use the elliptic cone for mapped direct solref; the default pyramidal cone is approximated.
+  fallback: Use the elliptic cone for mapped direct solref `(-3000, -(1+g(e)-1500h²)/h)`; pyramidal is approximated.
   reason: >-
+    Here h is the physics substep and `g(e) = e - 0.4 max(0,e-0.9)`. The spring reduces
+    static overlap; centring the elastic impulse and softening the near-elastic tail
+    limit rebound bias but do not guarantee passivity on mixed native pairs.
     MuJoCo 4.1.0 [direct solref](https://mujoco.readthedocs.io/en/4.1.0/modeling.html#restitution),
     [one-step damping](https://mujoco.readthedocs.io/en/4.1.0/computation/speculative.html) and the
     [changelog](https://mujoco.readthedocs.io/en/4.1.0/changelog.html) describe the underlying constraint model.

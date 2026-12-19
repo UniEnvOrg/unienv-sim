@@ -718,8 +718,10 @@ def test_mjx_portable_direct_restitution(impl, x64, source):
                     params = {k: np.asarray(getattr(native, k)).reshape(1, world.host_model.ngeom, -1)
                               for k in ('geom_solref', 'geom_solimp')}
                 collider = np.flatnonzero(world.host_model.geom_bodyid == world.index['impact'].native_body_ids[0])
-                np.testing.assert_allclose(np.asarray(params['geom_solref'])[:, collider, 0], -100.)
-                np.testing.assert_allclose(np.asarray(params['geom_solref'])[:, collider[0], 1], -(1 + np.asarray(expected)) / dt)
+                np.testing.assert_allclose(np.asarray(params['geom_solref'])[:, collider, 0], -3000.)
+                e = np.asarray(expected)
+                damping = -(1 + e - .4 * np.maximum(e - .9, 0.) - 1500 * dt**2) / dt
+                np.testing.assert_allclose(np.asarray(params['geom_solref'])[:, collider[0], 1], damping, rtol=2e-7)
                 np.testing.assert_allclose(np.asarray(params['geom_solimp'])[:, collider[0], :3],
                                            np.tile([.995, .995, .001], (len(batch), 1)))
                 world.write_state({'impact': {'root_pose': np.tile([0., 0., .101, 1., 0., 0., 0.], (len(batch), 1)),
@@ -728,7 +730,8 @@ def test_mjx_portable_direct_restitution(impl, x64, source):
                 world.step()
                 ratios = host(world.state()['impact']['root_twist'])[:, 2]
                 assert np.isfinite(ratios).all()
-                np.testing.assert_allclose(ratios, expected, atol=.025, rtol=0.)
+                np.testing.assert_allclose(ratios, e - .4 * np.maximum(e - .9, 0.), atol=.025, rtol=0.)
+                np.testing.assert_allclose(ratios, e, atol=.055, rtol=0.)
             finally:
                 world.close()
 

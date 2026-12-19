@@ -31,7 +31,7 @@ def collision_name_pattern(geom_name: str) -> re.Pattern[str]:
 
 class MJCFExporter:
     target = "mjcf"
-    version = "30"  # cached direct restitution losses carry the mapped category
+    version = "31"  # phase-centred portable restitution
 
     def cache_tags(self, ir, role):
         tags = ()
@@ -485,13 +485,21 @@ def add_constraints(spec, out, bodies, joints, prefix, root_offset):
             tendon.wrap_joint(prefix+j, coefficient)
 
 
-DIRECT_RESTITUTION_STIFFNESS = 100.
+DIRECT_RESTITUTION_STIFFNESS = 3000.
 DIRECT_RESTITUTION_IMPEDANCE = (.995, .995, .001, .5, 2.)
 
 
 def direct_restitution_damping(coefficient, timestep):
     """MuJoCo direct solref damping for one-step normal velocity reversal."""
-    return -(1. + coefficient) / timestep
+    # Centre the spring impulse at half a step of overlap. Compress only
+    # the near-elastic tail to leave a margin against numerical energy gain.
+    # Arithmetic must broadcast over NumPy, Torch and JAX as well as scalars.
+    phase = .5 * DIRECT_RESTITUTION_STIFFNESS * timestep**2
+    if not 0 < timestep or not phase < 1.:
+        raise ValueError("portable restitution needs a positive physics timestep below sqrt(2/K)")
+    excess = coefficient - .9
+    guarded = coefficient - .4 * excess * (excess > 0.)
+    return -(1. + guarded - phase) / timestep
 
 
 def contact_params(out, geom, timestep):
