@@ -101,6 +101,7 @@ class TargetSchedule:
         self.device_state = None  # optional backend-owned state, scoped to this interval
         self.pending = []
         self.ramps = []
+        self.ramp_events = {}
         self._claimed = set()
         self.events = {}
 
@@ -153,10 +154,16 @@ class TargetSchedule:
         self.pending.clear()
         for entity, kind, values, ids, mask in self.events.pop(tick, ()):
             world.set_actuator_targets(entity, kind, values, ids, mask=mask)
-        for (entity, _, columns), target, switch in self.ramps:
+        if tick == 0:
+            for entry in self.ramps:
+                switch = entry[2]
+                ticks = np.unique(switch) if switch.any() else (0,)
+                for k in ticks:
+                    self.ramp_events.setdefault(int(k), []).append(entry)
+        for (entity, _, columns), target, switch in self.ramp_events.pop(tick, ()):
             cache = world._position_target_cache(entity)
             if entity not in world._target_ramps:
-                world._target_ramps[entity] = PositionRamps(cache)
+                world._target_ramps[entity] = world._make_position_ramp(entity, cache)
             world._target_ramps[entity].release(cache, columns, target, switch, tick, self.ticks)
         if tick < self.ticks:
             for entity, state in world._target_ramps.items():

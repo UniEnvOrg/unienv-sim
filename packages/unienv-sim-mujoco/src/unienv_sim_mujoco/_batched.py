@@ -125,6 +125,13 @@ class _NativeBatchRows(_Rows):
     def set_controls(self, rows, controls, values):
         self._fields["ctrl"][np.ix_(rows, controls)] = values
 
+    def set_ramp_controls(self, active, addresses, values):
+        if active is None:
+            self._fields["ctrl"][:, addresses] = values
+        else:
+            rows, cols = np.nonzero(active)
+            self._fields["ctrl"][rows, addresses[cols]] = values[rows, cols]
+
     def pack(self, rows, name):
         return self._fields[name][rows]
 
@@ -281,6 +288,17 @@ class _LiveRows(_Rows):
     def set_controls(self, rows, controls, values):
         for row, values_row in zip(rows, values):
             self.data[row].ctrl[controls] = values_row
+
+    def set_ramp_controls(self, active, addresses, values):
+        if active is None:
+            if self.rows == 1:
+                self.data[0].ctrl[addresses] = values[0]
+                return
+            for data, row in zip(self.data, values):
+                data.ctrl[addresses] = row
+        else:
+            for data, mask, row in zip(self.data, active, values):
+                data.ctrl[addresses[mask]] = row[mask]
 
     def pack(self, rows, name):
         selected = self.data[rows] if isinstance(rows, slice) else (self.data[row] for row in rows)

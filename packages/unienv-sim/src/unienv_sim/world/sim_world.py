@@ -54,7 +54,7 @@ from .build_report import (
     build_report,
 )
 from ._controller_state import ControllerState
-from ._target_schedule import TargetSchedule, interpolation_plan
+from ._target_schedule import PositionRamps, TargetSchedule, interpolation_plan
 from ._initial_state import write_initial_state
 from .native_elements import apply_native, bind_native
 from .plans import NativePlan, PhysicsPlan, RenderInputs, Role, _renderer_native_report
@@ -271,6 +271,9 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     _target_schedule = None
     _staging_ticks = 0  # writable only between interval entry and the first tick
     _control_scope = None
+
+    def _make_position_ramp(self, entity, cache):
+        return PositionRamps(cache)
 
     def _begin_target_period(self, ticks):
         # A control step can contain several node updates. Each starts a new

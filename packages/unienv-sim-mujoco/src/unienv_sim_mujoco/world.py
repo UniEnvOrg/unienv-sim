@@ -22,6 +22,7 @@ from unienv_sim.state.slots import assign_active_choices, assign_choice_in_place
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.state.arrays import to_numpy
 from unienv_sim.world import Renderer, SimWorld
+from unienv_sim.world._target_schedule import PositionRamps
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role
 
 from .contacts import PARKED_PAIR_MARGIN, parked_pair_groups
@@ -76,6 +77,60 @@ class _CpuPart(Part):
     body_dest: slice | np.ndarray | None = None
     body_source: slice | np.ndarray | None = None
     parked: np.ndarray | None = None
+
+
+class _CpuRamps(PositionRamps):
+    """Robot targets are ordinary parts, not object slots. Bind gears once."""
+
+    def __init__(self, cache, part):
+        super().__init__(cache)
+        self.addresses = np.asarray(part.control_addresses)
+        self.scales = np.asarray([scale for _, scale in part.control])
+        self.samples = None
+
+    def reset(self, rows, values):
+        self.samples = None
+        super().reset(rows, values)
+
+    def release(self, cache, columns, values, switch, tick, ticks):
+        self.samples = None
+        super().release(cache, columns, values, switch, tick, ticks)
+        # Amortize NumPy dispatch while every column is moving. Stop at the
+        # first completion. A release (even mid-period) or reset invalidates
+        # the block. Keep tick fractions + scaled ctrl + commands under 1 MiB.
+        span = int((self.length - self.step).min())
+        if span <= 0 or (20 * span + 12) * cache.size > 1024**2:
+            return
+        fraction = np.arange(1, span + 1, dtype=np.float64)[:, None, None] + self.step
+        fraction /= self.length
+        ctrl = (self.target - self.start) * fraction
+        ctrl += self.start
+        commands = ctrl.astype(np.float32)
+        np.copyto(commands[-1], self.target, where=fraction[-1] == 1.)
+        np.multiply(commands, self.scales, out=ctrl)
+        self.samples = commands, ctrl
+        self.cursor = 0
+
+    def advance(self, world, entity, cache):
+        if self.samples is not None:
+            commands, ctrl = self.samples
+            cache[:] = commands[self.cursor]
+            world._sim.set_ramp_controls(None, self.addresses, ctrl[self.cursor])
+            self.cursor += 1
+            self.step += 1
+            if self.cursor == len(ctrl):
+                self.samples = None
+            return
+        active = self.step < self.length
+        if not active.any():
+            return
+        self.step += active
+        # Match the generic setter path: interpolate using a float64 ratio,
+        # round to canonical float32, then apply the signed transmission.
+        values = self.start + (self.target - self.start) * (self.step / self.length)
+        values = np.where(self.step == self.length, self.target, values)
+        np.copyto(cache, values, where=active)
+        world._sim.set_ramp_controls(active, self.addresses, cache * self.scales)
 
 
 class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
@@ -767,6 +822,9 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         from ._actuator_actions import write
 
         write(self, entity, kind, tuple(names), values, mask)
+
+    def _make_position_ramp(self, entity, cache):
+        return _CpuRamps(cache, self._ordinary[entity])
 
     def _position_target_cache(self, entity):
         return self._ordinary[entity].values[f.ACTUATOR_TARGET_POS]
