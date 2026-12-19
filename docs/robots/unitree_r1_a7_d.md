@@ -117,11 +117,35 @@ centroids `(47.883, −2.737, 20.090)` and `(47.883, +2.746, 20.147)` mm would
 put the palm about 0.19 mm into the dome. The OEM datum gives a 0.43 mm
 axial gap and no triangle-edge crossings on either side.
 
+## Head cameras
+
 `head_camera_left` and `head_camera_right` are provisional frames only, not
 sensors. They use the left OpenCV orientation and X/Z of the RobotSkills
 [model_estimate](https://github.com/unitreerobotics/unitree_robotskills/blob/f0f3f2eaa9eca4c6fd1eb5389512f521babda6fe/skills/r1d-chess/config/head_camera_calibration.json)
 (Apache-2.0) and assumed Y ±30 mm. No fisheye, camera randomization, Dex1
 wrist cameras or A5 variant are included.
+
+Set **`near=0.04` m** on cameras mounted at either eye, including the
+fallback camera for episode replay. For example, given an existing
+`CameraSpec` named `camera` and the `RobotSpec` named `spec` returned by
+`r1d().robot_spec()`:
+
+```python
+from dataclasses import replace
+
+eye = next(f for f in spec.asset.ir.frames if f.name == "head_camera_left")
+camera = replace(camera, mount=(spec.name, eye.link), pose=eye.origin, near=0.04)
+```
+
+The dark visor sits in front of both optical centres. With a 640 × 360
+pinhole camera at about 267 px focal length, rays to the visor travel up
+to 16 mm even though the hits are less than 10 mm forward along the optical
+axis. With the default 10 mm near plane, MuJoCo GL clips the visor by
+optical depth, but OVRTX can still hit it on oblique rays. The result is a
+dark crescent with infinite depth and background labels. The 40 mm setting
+clears the visor without moving the camera or changing the robot. Objects
+closer than the near plane will not be visible; recheck clearance if you
+change the mount or field of view.
 
 ## Commands and hardware coordinates
 
