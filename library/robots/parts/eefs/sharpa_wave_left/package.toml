@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/sharpa_wave_left"
-version = "0.1.2"
+version = "0.2.0"
 kind = "eef"
 
 [frame]
@@ -80,3 +80,9 @@ notices = ["LICENSE", "NOTICE.txt"]
 silver = { base_color_linear = [0.885, 0.885, 0.885, 1.0], metallic = 0.8, roughness = 0.42, rationale = "Fine satin silver shell." }
 wave_pad = { base_color_linear = [0.18, 0.18, 0.18, 1.0], metallic = 0, roughness = 0.8, rationale = "Mid-grey compliant grip inserts and fingertip elastomer." }
 wave_joint = { base_color_linear = [0.735, 0.735, 0.735, 1.0], metallic = 0.94, roughness = 0.36, rationale = "Polished joint barrels." }
+
+[attribution.drive]
+manual = "https://documentationpdf.sharpa.com/api/pdf/wave"
+product = "https://www.sharpa.com/pages/wave#sa-parameter-comparison"
+target = "Wave W01: 20 N maximum active fingertip, 150 N aggregate grip proxy, 4 Hz cycling (not full travel). Posture dependent, not continuous ratings."
+fit = "Position targets in radians. Twice the Menagerie kp, kv 0; retain effort limits, friction and armature. Passive damping = positive effort cap / 7.5 rad/s sets the free speed envelope outside servo saturation. Simulation fit, not OEM gains."

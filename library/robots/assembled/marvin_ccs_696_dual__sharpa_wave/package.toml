@@ -1,5 +1,5 @@
 id = "robots/assembled/marvin_ccs_696_dual__sharpa_wave"
-version = "0.3.0"
+version = "0.4.0"
 kind = "assembled"
 
 [metadata]
@@ -14,7 +14,7 @@ reason = "The origin is the Marvin dual-arm mounting datum, not floor height."
 
 [composition]
 root = "body"
-parts = { "body" = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/assembled/marvin_ccs_696_dual@0.2.0", "eef_left" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/sharpa_wave_left@0.1.2", "eef_right" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/sharpa_wave_right@0.1.1" }
+parts = { "body" = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/assembled/marvin_ccs_696_dual@0.2.0", "eef_left" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/sharpa_wave_left@0.2.0", "eef_right" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/sharpa_wave_right@0.2.0" }
 mounts = [
     { "parent" = "body", "child" = "eef_left", "at" = "flange_left", "prefix" = "left_g_", "pose" = { "position" = [0.0034650000045093796, -0.0998669, -0.000925001735809182], "quat" = [1.3835968187825287e-07, 1.3835968187825287e-07, -0.707106781186534, 0.707106781186534] }, "exclude" = [["left_Link7_L", "left_g_left_hand_C_MC"], ["left_Link6_L", "left_g_left_hand_C_MC"]] },
     { "parent" = "body", "child" = "eef_right", "at" = "flange_right", "prefix" = "right_g_", "pose" = { "position" = [-0.0034650000045093796, -0.0998669, -0.000925001735809182], "quat" = [0.707106781186534, 0.707106781186534, -1.3835968187825287e-07, 1.3835968187825287e-07] }, "exclude" = [["right_Link7_R", "right_g_right_hand_C_MC"], ["right_Link6_R", "right_g_right_hand_C_MC"]] },
@@ -25,52 +25,6 @@ frames = [
     { "name" = "right_palm", "link" = "right_g_right_hand_C_MC", "origin" = { "position" = [0.003465, 0.000925, 0.09365], "quat" = [1.0, 0.0, 0.0, 0.0] } },
     { "name" = "right_tcp", "link" = "right_g_right_hand_C_MC", "origin" = { "position" = [0.003465, 0.000925, 0.09365], "quat" = [1.0, 0.0, 0.0, 0.0] } },
 ]
-
-[composition.overrides.actuators]
-"left_g_left_thumb_CMC_FE" = { "kind" = "position", "kp" = 20.85, "kd" = 0.34641016151377546 }
-"left_g_left_thumb_CMC_AA" = { "kind" = "position", "kp" = 39.599999999999994, "kd" = 0.34641016151377546 }
-"left_g_left_thumb_MCP_FE" = { "kind" = "position", "kp" = 14.28, "kd" = 0.34641016151377546 }
-"left_g_left_thumb_MCP_AA" = { "kind" = "position", "kp" = 19.86, "kd" = 0.34641016151377546 }
-"left_g_left_thumb_IP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
-"left_g_left_index_MCP_FE" = { "kind" = "position", "kp" = 14.28, "kd" = 0.34641016151377546 }
-"left_g_left_index_MCP_AA" = { "kind" = "position", "kp" = 19.86, "kd" = 0.34641016151377546 }
-"left_g_left_index_PIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
-"left_g_left_index_DIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
-"left_g_left_middle_MCP_FE" = { "kind" = "position", "kp" = 14.28, "kd" = 0.34641016151377546 }
-"left_g_left_middle_MCP_AA" = { "kind" = "position", "kp" = 19.86, "kd" = 0.34641016151377546 }
-"left_g_left_middle_PIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
-"left_g_left_middle_DIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
-"left_g_left_ring_MCP_FE" = { "kind" = "position", "kp" = 14.28, "kd" = 0.34641016151377546 }
-"left_g_left_ring_MCP_AA" = { "kind" = "position", "kp" = 19.86, "kd" = 0.34641016151377546 }
-"left_g_left_ring_PIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
-"left_g_left_ring_DIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
-"left_g_left_pinky_CMC" = { "kind" = "position", "kp" = 4.14, "kd" = 0.08660254037844387 }
-"left_g_left_pinky_MCP_FE" = { "kind" = "position", "kp" = 14.28, "kd" = 0.34641016151377546 }
-"left_g_left_pinky_MCP_AA" = { "kind" = "position", "kp" = 19.86, "kd" = 0.34641016151377546 }
-"left_g_left_pinky_PIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
-"left_g_left_pinky_DIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
-"right_g_right_thumb_CMC_FE" = { "kind" = "position", "kp" = 20.85, "kd" = 0.34641016151377546 }
-"right_g_right_thumb_CMC_AA" = { "kind" = "position", "kp" = 39.599999999999994, "kd" = 0.34641016151377546 }
-"right_g_right_thumb_MCP_FE" = { "kind" = "position", "kp" = 14.28, "kd" = 0.34641016151377546 }
-"right_g_right_thumb_MCP_AA" = { "kind" = "position", "kp" = 19.86, "kd" = 0.34641016151377546 }
-"right_g_right_thumb_IP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
-"right_g_right_index_MCP_FE" = { "kind" = "position", "kp" = 14.28, "kd" = 0.34641016151377546 }
-"right_g_right_index_MCP_AA" = { "kind" = "position", "kp" = 19.86, "kd" = 0.34641016151377546 }
-"right_g_right_index_PIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
-"right_g_right_index_DIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
-"right_g_right_middle_MCP_FE" = { "kind" = "position", "kp" = 14.28, "kd" = 0.34641016151377546 }
-"right_g_right_middle_MCP_AA" = { "kind" = "position", "kp" = 19.86, "kd" = 0.34641016151377546 }
-"right_g_right_middle_PIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
-"right_g_right_middle_DIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
-"right_g_right_ring_MCP_FE" = { "kind" = "position", "kp" = 14.28, "kd" = 0.34641016151377546 }
-"right_g_right_ring_MCP_AA" = { "kind" = "position", "kp" = 19.86, "kd" = 0.34641016151377546 }
-"right_g_right_ring_PIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
-"right_g_right_ring_DIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
-"right_g_right_pinky_CMC" = { "kind" = "position", "kp" = 4.14, "kd" = 0.08660254037844387 }
-"right_g_right_pinky_MCP_FE" = { "kind" = "position", "kp" = 14.28, "kd" = 0.34641016151377546 }
-"right_g_right_pinky_MCP_AA" = { "kind" = "position", "kp" = 19.86, "kd" = 0.34641016151377546 }
-"right_g_right_pinky_PIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
-"right_g_right_pinky_DIP" = { "kind" = "position", "kp" = 2.7, "kd" = 0.08660254037844387 }
 
 [files]
 "LICENSE" = "intake:robots/assembled/marvin_ccs_696_dual/LICENSE-Tianji-Marvin"

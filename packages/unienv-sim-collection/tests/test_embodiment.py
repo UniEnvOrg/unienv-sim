@@ -261,7 +261,7 @@ def test_ur5e_flange_excludes_unseated_box(part, monkeypatch, pose, version, leg
 
 
 @pytest.mark.parametrize("version,legacy", [(None, True), ("0.1.0", True), ("0.2.0", False)])
-def test_dex3_seat_overrides_and_proxy_exclusion_are_side_local(part, version, legacy):
+def test_dex3_seat_keeps_part_drives_and_side_local_proxy_exclusion(part, version, legacy):
     body = part("kuka_iiwa_14", "arm", '<mujoco><worldbody><body name="a"/><body name="b"/></worldbody></mujoco>',
                 {"flange_left": {"link": "a"}, "flange_right": {"link": "b"}}, version)
     fingers = ""
@@ -279,7 +279,7 @@ def test_dex3_seat_overrides_and_proxy_exclusion_are_side_local(part, version, l
     assert not left.exclude and left.pose == Pose()
     thumb = (("b", "right_g_thumb_base"),) if legacy else ()
     assert right.exclude == (("b", "right_g_housing"), *thumb)
-    assert set(asset.overrides.actuators) == {"right_g_" + j for j in EEF_SEATS["dex3_right"].overrides}
+    assert not asset.overrides.actuators and not EEF_SEATS["dex3_right"].overrides
     # No corresponding recipe for the left hand: keep identity, not a mirrored guess.
     unseated = assemble(body, {"left": part("dex3_left", "eef", model, frames)}).asset
     assert unseated.composition.mounts[0].pose == Pose() and not unseated.overrides.actuators

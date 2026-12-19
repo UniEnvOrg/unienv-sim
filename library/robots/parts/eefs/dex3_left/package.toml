@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/dex3_left"
-version = "0.1.2"
+version = "0.2.0"
 kind = "eef"
 
 [frame]
@@ -79,3 +79,11 @@ modified = ["dex3_left.xml", "pbr-materials.xml"]
 dex3_charcoal_anodized = { base_color_linear = [0.083, 0.089, 0.106, 1.0], metallic = 0.76, roughness = 0.38, rationale = "Graphite palm and thumb base." }
 dex3_matte_black = { base_color_linear = [0.032, 0.036, 0.045, 1.0], metallic = 0.17, roughness = 0.52, rationale = "Dark finger shells." }
 dex3_rubber_pad = { base_color_linear = [0.017, 0.019, 0.024, 1.0], metallic = 0, roughness = 0.84, rationale = "Soft tactile ends." }
+
+[attribution.drive]
+provisional = true
+source = "https://support.unitree.com/home/en/dex3-1_hand/about_dex3-1"
+urdf = "https://github.com/unitreerobotics/unitree_ros/blob/de7f712acbe0b9dde77ca4e1c35183396c2a9b82/robots/dexterous_hand_description/dex3_1/dex3_1_r.urdf"
+target = "Dex3-1 URDF free speed envelope: thumb_0 3.14 rad/s, others 12. Position PD with passive damping 0.27 and 0.055 N·m·s/rad respectively; unchanged armature. Provisional trade-off: peak free closing speed on the six faster axes is about 8.7 rad/s rather than 12 to avoid intermittent unloads against a stiff block in mounted MJWarp tests at 2 ms."
+limits = "Provisional symmetric caps: assign F-1515 maximum motoring torques 0.86 N·m to slower thumb_0 and 0.49 to other axes. Unconfirmed motor mapping, not continuous ratings; no larger braking limit."
+control = "Position targets in radians, no ctrl clamp; respect signed joint limits."

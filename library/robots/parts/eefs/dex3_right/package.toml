@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/dex3_right"
-version = "0.1.1"
+version = "0.2.0"
 kind = "eef"
 
 [frame]
@@ -64,7 +64,7 @@ include = ["LICENSE"]
 base_color_source = "UniEnv linear colour and finish estimates from product imagery; no image data included."
 material_reference = "https://www.unitree.com/images/6eb2888b59084fe5a8d0ac2f09856cb8.mp4"
 material_reference_seconds = 0.8
-"unienv" = { "builder" = "scripts/build_fr3_dex3_mjcf.py", "changes" = "Rebased mesh paths; replace legacy motor dispatch with position gains in the assembled recipe.", "rev" = "e8d053069f8bcec5f7e45d248f964576d9ae85f7", "source" = "unienv_genesis_collection/assets/robots/eef/dex3_right.xml", "source_sha256" = "5f3f42b154849b3dfd1f181bb864865f080e48e381cd55c16fce40aaddd2144a" }
+"unienv" = { "builder" = "scripts/build_fr3_dex3_mjcf.py", "changes" = "Rebased mesh paths; replaced legacy motors with position drives in this part.", "rev" = "e8d053069f8bcec5f7e45d248f964576d9ae85f7", "source" = "unienv_genesis_collection/assets/robots/eef/dex3_right.xml", "source_sha256" = "5f3f42b154849b3dfd1f181bb864865f080e48e381cd55c16fce40aaddd2144a" }
 "unitree" = { "files" = { "LICENSE" = "84aac59fd3246e3ddc49d1387644e8fcf43b0def4f0b9fe687f372e90446df2d", "robots/dexterous_hand_description/dex3_1/dex3_1_r.urdf" = "a388e69058ec6b84306ff05a7b2b613548c833c3f8455127ab3488324553da57", "robots/dexterous_hand_description/dex3_1/meshes/right_hand_index_0_link.STL" = "12ab4300c95e437e834f9aef772b3b431c671bf34338930b52ad11aef73bbd0d", "robots/dexterous_hand_description/dex3_1/meshes/right_hand_index_1_link.STL" = "c9c34efce4563cacdcfd29fc838a982976d40f5442c71219811dcbbf3923a33d", "robots/dexterous_hand_description/dex3_1/meshes/right_hand_middle_0_link.STL" = "12ab4300c95e437e834f9aef772b3b431c671bf34338930b52ad11aef73bbd0d", "robots/dexterous_hand_description/dex3_1/meshes/right_hand_middle_1_link.STL" = "c9c34efce4563cacdcfd29fc838a982976d40f5442c71219811dcbbf3923a33d", "robots/dexterous_hand_description/dex3_1/meshes/right_hand_palm_link.STL" = "86c0b231cc44477d64a6493e5a427ba16617a00738112dd187c652675b086fb9", "robots/dexterous_hand_description/dex3_1/meshes/right_hand_thumb_0_link.STL" = "544298d0ea1088f5b276a10cc6a6a9e533efdd91594955fdc956c46211d07f83", "robots/dexterous_hand_description/dex3_1/meshes/right_hand_thumb_1_link.STL" = "0a9a820da8dd10f298778b714f1364216e8a5976f4fd3a05689ea26327d44bf6", "robots/dexterous_hand_description/dex3_1/meshes/right_hand_thumb_2_link.STL" = "3f1bfb37668e8f61801c8d25f171fa1949e08666be86c67acad7e0079937cc45" }, "path" = "robots/dexterous_hand_description/dex3_1", "rev" = "de7f712acbe0b9dde77ca4e1c35183396c2a9b82", "url" = "https://github.com/unitreerobotics/unitree_ros" }
 "text" = "Unitree Robotics; redistributable source meshes from https://github.com/unitreerobotics/unitree_ros/tree/de7f712acbe0b9dde77ca4e1c35183396c2a9b82/robots/dexterous_hand_description/dex3_1. UniEnv supplies the normalized hand description and visual-only PBR finish estimates. See the component notices for model and modification terms."
 "notices" = ["LICENSE", "unienv/LICENSE", "NOTICE"]
@@ -83,3 +83,11 @@ material_reference_seconds = 0.8
 dex3_charcoal_anodized = { base_color_linear = [0.083, 0.089, 0.106, 1.0], metallic = 0.76, roughness = 0.38, rationale = "Graphite palm and thumb base." }
 dex3_matte_black = { base_color_linear = [0.032, 0.036, 0.045, 1.0], metallic = 0.17, roughness = 0.52, rationale = "Dark finger shells." }
 dex3_rubber_pad = { base_color_linear = [0.017, 0.019, 0.024, 1.0], metallic = 0, roughness = 0.84, rationale = "Soft tactile ends." }
+
+[attribution.drive]
+provisional = true
+source = "https://support.unitree.com/home/en/dex3-1_hand/about_dex3-1"
+urdf = "https://github.com/unitreerobotics/unitree_ros/blob/de7f712acbe0b9dde77ca4e1c35183396c2a9b82/robots/dexterous_hand_description/dex3_1/dex3_1_r.urdf"
+target = "Dex3-1 URDF free speed envelope: thumb_0 3.14 rad/s, others 12. Position PD with passive damping 0.27 and 0.055 N·m·s/rad respectively; unchanged armature. Provisional trade-off: peak free closing speed on the six faster axes is about 8.7 rad/s rather than 12 to avoid intermittent unloads against a stiff block in mounted MJWarp tests at 2 ms."
+limits = "Provisional symmetric caps: assign F-1515 maximum motoring torques 0.86 N·m to slower thumb_0 and 0.49 to other axes. Unconfirmed motor mapping, not continuous ratings; no larger braking limit."
+control = "Position targets in radians, no ctrl clamp; respect signed joint limits. BREAKING from dex3_right 0.1.1 motor input in N·m: keep that pin for torque policies."

@@ -1,5 +1,5 @@
 id = "robots/assembled/unitree_r1_a7_d__dex3"
-version = "0.1.2"
+version = "0.2.0"
 kind = "assembled"
 
 [metadata]
@@ -13,7 +13,7 @@ origin = "base"
 
 [composition]
 root = "body"
-parts = { body = "robots/parts/arms/unitree_r1_a7_d@0.1.2", eef_left = "robots/parts/eefs/dex3_left@^0.1", eef_right = "robots/parts/eefs/dex3_right@^0.1" }
+parts = { body = "robots/parts/arms/unitree_r1_a7_d@0.1.2", eef_left = "robots/parts/eefs/dex3_left@0.2.0", eef_right = "robots/parts/eefs/dex3_right@0.2.0" }
 
 [[composition.mounts]]
 parent = "body"
@@ -38,22 +38,6 @@ link = "left_g_palm"
 [[composition.frames]]
 name = "right_tcp"
 link = "right_g_palm"
-
-[composition.overrides.actuators]
-left_g_thumb_0 = { kind = "position", kp = 4.0, kd = 0.1 }
-left_g_thumb_1 = { kind = "position", kp = 4.0, kd = 0.08 }
-left_g_thumb_2 = { kind = "position", kp = 3.0, kd = 0.05 }
-left_g_index_0 = { kind = "position", kp = 5.0, kd = 0.08 }
-left_g_index_1 = { kind = "position", kp = 3.0, kd = 0.05 }
-left_g_middle_0 = { kind = "position", kp = 5.0, kd = 0.08 }
-left_g_middle_1 = { kind = "position", kp = 3.0, kd = 0.05 }
-right_g_thumb_0 = { kind = "position", kp = 4.0, kd = 0.1 }
-right_g_thumb_1 = { kind = "position", kp = 4.0, kd = 0.08 }
-right_g_thumb_2 = { kind = "position", kp = 3.0, kd = 0.05 }
-right_g_index_0 = { kind = "position", kp = 5.0, kd = 0.08 }
-right_g_index_1 = { kind = "position", kp = 3.0, kd = 0.05 }
-right_g_middle_0 = { kind = "position", kp = 5.0, kd = 0.08 }
-right_g_middle_1 = { kind = "position", kp = 3.0, kd = 0.05 }
 
 [files]
 "LICENSE" = "repo:LICENSE"

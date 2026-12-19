@@ -15,9 +15,13 @@ one = r1d(left=None, right="dex3_right", lock_lift=False)
 
 `left` and `right` also accept EEF package selectors, paths or `Asset`s. The
 part `robots/parts/arms/unitree_r1_a7_d@0.1.2` and the recipe
-`robots/assembled/unitree_r1_a7_d__dex3@0.1.2` both start at lift zero, with
+`robots/assembled/unitree_r1_a7_d__dex3@0.2.0` both start at lift zero, with
 full lift travel and continuous wheel and caster joints. Neither models a
 free chassis. `lock_wheels=False` is unsupported in the factory.
+
+Both wrists use the Dex3-1 0.2.0 part drives directly. Command joint positions
+in radians. The torque limits are provisional (±0.86 N·m at the thumb base,
+±0.49 N·m elsewhere). For legacy mounted gains pin the `0.1.2` assembly.
 
 ## Placement and reach
 

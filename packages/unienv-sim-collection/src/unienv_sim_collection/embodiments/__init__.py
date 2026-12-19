@@ -545,6 +545,14 @@ def _r1d_locks(lift_height, lock_lift, lock_wheels):
     return AssetOverrides(joints=joints, actuators=drives)
 
 
+# The standalone hand and its FR3 recipe share a compatible drive generation.
+# Bump this range together with the hand minor and its FR3 assembly minor.
+_HAND_MINOR = {
+    "dex3_left": "0.2", "dex3_right": "0.2",
+    "sharpa_wave_left": "0.2", "sharpa_wave_right": "0.2",
+}
+
+
 def r1d(left="dex3_left", right="dex3_right", *, lift_height=0., lock_lift=True, lock_wheels=True,
         name="robot") -> Embodiment:
     """Floor-mounted Unitree R1-A7-D. Pass None for either bare wrist.
@@ -560,7 +568,8 @@ def r1d(left="dex3_left", right="dex3_right", *, lift_height=0., lock_lift=True,
         if hand is None:
             continue
         if isinstance(hand, str) and "/" not in hand and "@" not in hand:
-            hand = f"robots/parts/eefs/{hand}@^0.1"
+            version = _HAND_MINOR.get(hand, "0.1")
+            hand = f"robots/parts/eefs/{hand}@^{version}"
         hands[side] = hand
     if hands:
         return assemble(body, hands, overrides=locks, name=name)
@@ -574,7 +583,8 @@ def fr3(eef="franka_hand", *, name="robot", render="default") -> Embodiment:
     Pass the full sided hand name, e.g. ``dex3_right``. The ``leap_v2_adv_right``
     hand and its FR3 assembly are published in the gated non-commercial (NC) repo.
     """
-    package = f"robots/assembled/fr3__{eef}@^0.1"
+    version = _HAND_MINOR.get(eef, "0.1")
+    package = f"robots/assembled/fr3__{eef}@^{version}"
     if eef == "leap_v2_adv_right":
         package = "hf://UniEnvOrg/unienv-sim-assets-nc/" + package
     return Embodiment.from_assembled(package, name=name, render=render)
@@ -936,6 +946,8 @@ def marvin_ccs_696(left: str | None = "wuji2", right: str | None = "wuji2", *, n
     if left is not None and left == right and left in _marvin.PARTS:
         try:
             minimum = "0.2.0" if left == "franka_hand" else "0.3.0"
+            if left in {"dex3", "sharpa_wave"}:
+                minimum = "0.4.0"
             packed = _load_package(f"{_MARVIN_BODY}__{left}@^{minimum}", nc=True)
         except PackageNotFound:
             pass

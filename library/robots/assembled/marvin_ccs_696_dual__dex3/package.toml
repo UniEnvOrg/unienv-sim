@@ -1,5 +1,5 @@
 id = "robots/assembled/marvin_ccs_696_dual__dex3"
-version = "0.3.0"
+version = "0.4.0"
 kind = "assembled"
 
 [metadata]
@@ -14,7 +14,7 @@ reason = "The origin is the Marvin dual-arm mounting datum, not floor height."
 
 [composition]
 root = "body"
-parts = { "body" = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/assembled/marvin_ccs_696_dual@0.2.0", "eef_left" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/dex3_left@0.1.2", "eef_right" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/dex3_right@0.1.1" }
+parts = { "body" = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/assembled/marvin_ccs_696_dual@0.2.0", "eef_left" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/dex3_left@0.2.0", "eef_right" = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/eefs/dex3_right@0.2.0" }
 mounts = [
     { "parent" = "body", "child" = "eef_left", "at" = "flange_left", "prefix" = "left_g_", "pose" = { "position" = [0.0, -0.095, 0.0], "quat" = [0.707106781186534, -1.3835968187825287e-07, 1.3835968187825287e-07, -0.707106781186534] }, "exclude" = [["left_Link7_L", "left_g_housing"], ["left_Link6_L", "left_g_housing"]] },
     { "parent" = "body", "child" = "eef_right", "at" = "flange_right", "prefix" = "right_g_", "pose" = { "position" = [0.0, -0.095, 0.0], "quat" = [0.707106781186534, 1.3835968187825287e-07, -1.3835968187825287e-07, -0.707106781186534] }, "exclude" = [["right_Link7_R", "right_g_housing"], ["right_Link6_R", "right_g_housing"]] },
@@ -25,22 +25,6 @@ frames = [
     { "name" = "right_palm", "link" = "right_g_palm", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } },
     { "name" = "right_tcp", "link" = "right_g_palm", "origin" = { "position" = [0.0, 0.0, 0.0], "quat" = [1.0, 0.0, 0.0, 0.0] } },
 ]
-
-[composition.overrides.actuators]
-"left_g_thumb_0" = { "kind" = "position", "kp" = 4.0, "kd" = 0.1 }
-"left_g_thumb_1" = { "kind" = "position", "kp" = 4.0, "kd" = 0.08 }
-"left_g_thumb_2" = { "kind" = "position", "kp" = 3.0, "kd" = 0.05 }
-"left_g_index_0" = { "kind" = "position", "kp" = 5.0, "kd" = 0.08 }
-"left_g_index_1" = { "kind" = "position", "kp" = 3.0, "kd" = 0.05 }
-"left_g_middle_0" = { "kind" = "position", "kp" = 5.0, "kd" = 0.08 }
-"left_g_middle_1" = { "kind" = "position", "kp" = 3.0, "kd" = 0.05 }
-"right_g_thumb_0" = { "kind" = "position", "kp" = 4.0, "kd" = 0.1 }
-"right_g_thumb_1" = { "kind" = "position", "kp" = 4.0, "kd" = 0.08 }
-"right_g_thumb_2" = { "kind" = "position", "kp" = 3.0, "kd" = 0.05 }
-"right_g_index_0" = { "kind" = "position", "kp" = 5.0, "kd" = 0.08 }
-"right_g_index_1" = { "kind" = "position", "kp" = 3.0, "kd" = 0.05 }
-"right_g_middle_0" = { "kind" = "position", "kp" = 5.0, "kd" = 0.08 }
-"right_g_middle_1" = { "kind" = "position", "kp" = 3.0, "kd" = 0.05 }
 
 [files]
 "LICENSE" = "intake:robots/assembled/marvin_ccs_696_dual/LICENSE-Tianji-Marvin"

@@ -31,7 +31,6 @@ def test_r1d_profiles_match_packages():
     assert set(R1D_SLOTS) == {0, 1, 12, 13, *range(15, 31)}
     assert BODY_GROUPS[R1D_ID]["lift"].joints == STAGES
     assert BODY_GROUPS[R1D_ID]["lift"].coupled
-    drives = {}
     for side, start, arm, mount in zip(("left", "right"), (15, 22), ARMS[R1D_ID], recipe["mounts"], strict=True):
         assert arm.flange == "a50_assumed" and arm.flange_frame == mount["at"] == f"flange_{side}"
         assert arm.joints == tuple(R1D_SLOTS[i] for i in range(start, start + 7))
@@ -44,8 +43,9 @@ def test_r1d_profiles_match_packages():
         assert mount["pose"] == {"position": list(seat.pose.position), "quat": list(seat.pose.quat)}
         prefix = mount["prefix"]
         assert mount["exclude"] == [[frame["link"], prefix + link] for link in seat.exclude]
-        drives.update({prefix + name: override for name, override in seat.overrides.items()})
-    assert AssetOverrides(actuators=drives) == AssetOverrides.from_dict(recipe["overrides"])
+        assert not seat.overrides
+        assert recipe["parts"]["eef_" + side].endswith(f"dex3_{side}@0.2.0")
+    assert "overrides" not in recipe
 
 
 def test_r1d_unsupported_modes():
@@ -58,7 +58,7 @@ def test_r1d_unsupported_modes():
 
 @packages
 def test_r1d_assembly_and_seat_precedence():
-    recipe = Embodiment.from_assembled(RECIPE + "@0.1.2")
+    recipe = Embodiment.from_assembled(RECIPE + "@0.2.0")
     default = r1d()
     assert default.arms == recipe.arms and default.eefs == recipe.eefs
     assert default.frames == recipe.frames == {"left": "left_tcp", "right": "right_tcp"}
@@ -66,7 +66,7 @@ def test_r1d_assembly_and_seat_precedence():
     assert recipe.groups["lift"].coupled
     override = AssetOverrides(actuators={"left_g_thumb_0": ActuatorOverride(kp=3.5)},
                               joints={"re:lift_stage[12]_joint": JointOverride(default_position=.1)})
-    one = assemble(PART + "@0.1.2", {"left": "robots/parts/eefs/dex3_left@^0.1"}, overrides=override)
+    one = assemble(PART + "@0.1.2", {"left": "robots/parts/eefs/dex3_left@^0.2"}, overrides=override)
     assert one.frames == {"left": "left_tcp", "right": "flange_right"}
     drive = next(a for a in one.asset.ir.actuators if a.joint == "left_g_thumb_0")
     assert (drive.kp, drive.kd) == (3.5, .1)
@@ -110,7 +110,8 @@ def test_r1d_supported_seat(eef, tmp_path):
     assets = pytest.importorskip("unienv_sim_assets")
     try:
         body = assets.load(PART + "@^0.1", offline=True)
-        hand = assets.load(f"robots/parts/eefs/{eef}@^0.1", offline=True)
+        version = "0.2" if eef.startswith(("dex3_", "sharpa_wave_")) else "0.1"
+        hand = assets.load(f"robots/parts/eefs/{eef}@^{version}", offline=True)
     except (assets.PackageNotFound, assets.GatedAccessRequired, assets.LicensePolicyError) as exc:
         pytest.skip(str(exc))
     robot = assemble(body, {"left": hand, "right": hand})

@@ -139,29 +139,11 @@ class EefSeat:
     overrides: Mapping[str, ActuatorOverride] = field(default_factory=dict)
 
 
-# fr3__dex3_right adds position drives to the hand.
-_DEX3_DRIVES = {
-    joint: ActuatorOverride(kind="position", kp=kp, kd=kd)
-    for joint, kp, kd in (("thumb_0", 4., .1), ("thumb_1", 4., .08), ("thumb_2", 3., .05),
-                          ("index_0", 5., .08), ("index_1", 3., .05), ("middle_0", 5., .08), ("middle_1", 3., .05))
-}
 # Cancel the R1's conventional flange rotation: housing axes match wrist
 # axes at the OEM Dex1 attachment point. Not a vendor-specified Dex3 seat.
 ARM_EEF_SEATS = {
-    (R1D_ID, f"dex3_{side}"): EefSeat(Pose(quat=(0., 2**-.5, 0., 2**-.5)), ("housing",), _DEX3_DRIVES)
+    (R1D_ID, f"dex3_{side}"): EefSeat(Pose(quat=(0., 2**-.5, 0., 2**-.5)), ("housing",))
     for side in ("left", "right")
-}
-# fr3__sharpa_wave_right pins standalone damping: recomputing it from
-# mounted inertia makes MuJoCo's realization disagree with the graft.
-_SHARPA_DRIVES = {
-    f"right_{joint}": ActuatorOverride(kd=kd) for joint, kd in {
-        "thumb_CMC_FE": .332037, "thumb_CMC_AA": .467244, "thumb_MCP_FE": .143264,
-        "thumb_MCP_AA": .168986, "thumb_IP": .034860,
-        **{f"{finger}_{joint}": kd for finger in ("index", "middle", "ring")
-           for joint, kd in (("MCP_FE", .148877), ("MCP_AA", .175751), ("PIP", .035325), ("DIP", .008577))},
-        "pinky_CMC": .028932, "pinky_MCP_FE": .148829, "pinky_MCP_AA": .175551,
-        "pinky_PIP": .035324, "pinky_DIP": .008577,
-    }.items()
 }
 _SHADOW_SEAT = EefSeat(Pose((0, 0, .019523), (.707106781187, 0, 0, .707106781187)))
 _SHARPA_POSE = Pose((0, 0, .00487))
@@ -172,7 +154,7 @@ EEF_SEATS: Mapping[str, EefSeat] = {
     "robotiq_2f85": EefSeat(Pose((0, 0, .007), (.38268343236508984, 0, 0, .9238795325112867)),
                             ("base_mount", "base")),
     "franka_hand": EefSeat(Pose(), ("hand",)),  # fr3__franka_hand
-    "dex3_right": EefSeat(Pose(quat=(.5, -.5, -.5, -.5)), ("housing",), _DEX3_DRIVES),  # fr3__dex3_right
+    "dex3_right": EefSeat(Pose(quat=(.5, -.5, -.5, -.5)), ("housing",)),  # fr3__dex3_right
     # fr3__leap_v2_adv_right
     "leap_v2_adv_right": EefSeat(Pose((0, 0, -.00197),
                                      (-.672272266273, .219203102168, .219203102168, -.672272266273))),
@@ -180,7 +162,7 @@ EEF_SEATS: Mapping[str, EefSeat] = {
     "shadow_hand_left": _SHADOW_SEAT,  # fr3__shadow_hand_left
     "shadow_hand_right": _SHADOW_SEAT,  # fr3__shadow_hand_right
     "sharpa_wave_left": EefSeat(_SHARPA_POSE),  # fr3__sharpa_wave_left
-    "sharpa_wave_right": EefSeat(_SHARPA_POSE, overrides=_SHARPA_DRIVES),  # fr3__sharpa_wave_right
+    "sharpa_wave_right": EefSeat(_SHARPA_POSE),  # fr3__sharpa_wave_right
     "tetheria_aero_hand_open_left": _AERO_SEAT,  # fr3__tetheria_aero_hand_open_left
     "tetheria_aero_hand_open_right": _AERO_SEAT,  # fr3__tetheria_aero_hand_open_right
     "wuji2_cover_left": _WUJI_SEAT,  # fr3__wuji2_cover_left

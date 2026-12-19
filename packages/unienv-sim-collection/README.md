@@ -507,8 +507,30 @@ for simulation-only placements and hardware-fit limitations.
 
 For `marvin_ccs_696()`, keep using family names such as `"dex3"` or
 `"sharpa_wave"`. The helper selects the left and right parts by station;
-matched pairs use the gated `0.1.3` or newer compatible recipes for these
-two families.
+matched pairs use the gated `0.4.0` or compatible recipes for these two
+families.
+
+### Hand drive migration
+
+For Dex3 and Sharpa Wave, the hand package defines the drive on every supported seat. The updated
+assemblies no longer inject hand gains or damping. Low-level controls are:
+
+| Part | Position command | Drive model |
+| --- | --- | --- |
+| `sharpa_wave_{left,right}@0.2.0` | radians, joint-specific ranges | fixed position gains, joint damping instead of inertia-dependent actuator damping |
+| `dex3_{left,right}@0.2.0` | radians, no control clamp | position PD, provisional ±0.86 N·m at the thumb base and ±0.49 N·m elsewhere |
+
+The provisional Dex3 damping fit trades speed for stability. On the six
+non-base axes we measured a peak of 8.7 rad/s during unloaded closure
+(URDF limit: 12 rad/s). Lower joint damping led to intermittent unloading
+against a stiff block in mounted MJWarp tests at 2 ms.
+
+**Breaking:** `dex3_right@0.1.1` took motor torque, not position. Keep that
+exact part for a raw torque policy. To reproduce mounted behaviour, load the
+old **assembly** by exact pin, not old parts on a new dynamic seat. For
+example, the Marvin sweep recipes were `0.3.0` for Dex3/Wave.
+Their gains were not hardware calibrations. Regenerate drive
+descriptors and requalify grasp banks before migrating.
 
 ### FR3 × right Allegro from the audited Menagerie pin
 
@@ -536,7 +558,7 @@ The collection matrix records the native FK against two legacy goldens;
 separate G7 rows in `allegro-parity.json` preserve the raw audit statuses and
 explicit coverage limitations.
 
-### FR3 × right Unitree Dex3-1
+### FR3 × right Unitree Dex3-1 (legacy staging)
 
 Stage `fr3__dex3_right` from a staged audited Menagerie FR3 arm package, a local
 Unitree `unitree_ros` Git object store containing
