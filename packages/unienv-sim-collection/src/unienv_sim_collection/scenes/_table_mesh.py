@@ -85,10 +85,10 @@ class Mesh:
             mesh.patch(part[:, 1:4], part[:, 4:6] + offset, part[:, 6:])
 
     def block(self, center, size, radius=.0015, *, rot=None, edge=None, rounded=False,
-              end_grain=None, strips=(), corner_radius=None):
+              end_grain=None, strips=(), corner_radius=None, axis=None):
         """Eased prism with concentric sections. Longest axis follows grain."""
-        # Work in a cyclic permutation with the thinnest dimension vertical.
-        axis = int(np.argmin(size))
+        # By default work with the thinnest dimension vertical.
+        axis = int(np.argmin(size)) if axis is None else axis
         order = [(axis + i) % 3 for i in (1, 2, 0)]
         basis = (np.eye(3) if rot is None else rot)[:, order].T
         a, b, h = np.asarray(size)[order] / 2
