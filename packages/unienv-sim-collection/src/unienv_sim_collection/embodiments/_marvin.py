@@ -6,7 +6,7 @@ from unienv_sim import Pose
 # Both sides of a handed family are explicit: a missing left package must not
 # silently mount a right hand. Ranges are per part's compatible 0.x minor.
 PARTS = {
-    "franka_hand": ("franka_hand@^0.2.1", "franka_hand@^0.2.1"),
+    "franka_hand": ("franka_hand@^0.3.0", "franka_hand@^0.3.0"),
     "sharpa_wave": ("sharpa_wave_left@^0.2.0", "sharpa_wave_right@^0.2.0"),
     "dex3": ("dex3_left@^0.2.0", "dex3_right@^0.2.0"),
     "wuji2": ("wuji2_left@^0.2.1", "wuji2_right@^0.2.1"),
@@ -65,10 +65,3 @@ def control_frame(hand, family, side):
     if family == "sharpa_wave":
         return hand.interface.frames["mount"].link, Pose((.003465, -.000925 if side == "left" else .000925, .09365))
     return tcp.link, tcp.origin
-
-
-def drive_overrides(hand, family, side):
-    """UCMA sweep gains; force and position limits remain from the source part."""
-    if family == "franka_hand":
-        return {a.joint: dict(kind="position", kp=3000., kd=35.) for a in hand.ir.actuators}
-    return {}

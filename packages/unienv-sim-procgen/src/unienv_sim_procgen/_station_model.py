@@ -23,7 +23,7 @@ ARMS = {
 # All eligible tools contribute to the same park search, not one user-selected EEF.
 EEF_VERSIONS = {
     'robotiq_2f85': '0.2.1',
-    'franka_hand': '0.2.1',
+    'franka_hand': '0.3.0',
     'dex3_right': '0.2.0',
     'leap_v2_adv_right': '0.1.0',
     'shadow_dexee_pd': '0.1.1',

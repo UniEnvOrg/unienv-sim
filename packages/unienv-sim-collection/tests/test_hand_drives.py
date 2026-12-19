@@ -28,6 +28,18 @@ def _compile(part):
     return model
 
 
+def test_franka_jaw_governor():
+    m = _compile('franka_hand')
+    np.testing.assert_array_equal(m.actuator_gainprm[:, 0], [20000., 20000.])
+    np.testing.assert_array_equal(m.actuator_biasprm[:, 2], [0., 0.])
+    assert m.actuator_ctrllimited.all()
+    np.testing.assert_array_equal(m.actuator_ctrlrange, [[0., .04]] * 2)
+    np.testing.assert_array_equal(m.actuator_forcerange, [[-70., 70.]] * 2)
+    np.testing.assert_array_equal(m.dof_armature, [5., 5.])
+    np.testing.assert_array_equal(m.dof_damping, [1400., 1400.])
+    np.testing.assert_array_equal(m.eq_solimp[0, :3], [.999, .999, .001])
+
+
 @pytest.mark.parametrize('family', ['dex3', 'sharpa_wave'])
 def test_drive_mirrors(family):
     left, right = (_compile(f'{family}_{side}') for side in ('left', 'right'))

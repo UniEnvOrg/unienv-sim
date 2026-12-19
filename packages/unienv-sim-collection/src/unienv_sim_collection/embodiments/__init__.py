@@ -548,6 +548,7 @@ def _r1d_locks(lift_height, lock_lift, lock_wheels):
 # The standalone hand and its FR3 recipe share a compatible drive generation.
 # Bump this range together with the hand minor and its FR3 assembly minor.
 _HAND_MINOR = {
+    "franka_hand": "0.3",
     "dex3_left": "0.2", "dex3_right": "0.2",
     "sharpa_wave_left": "0.2", "sharpa_wave_right": "0.2",
 }
@@ -945,9 +946,7 @@ def marvin_ccs_696(left: str | None = "wuji2", right: str | None = "wuji2", *, n
             raise ValueError("Tianji Marvin CCS 696 requires a supported hand family name")
     if left is not None and left == right and left in _marvin.PARTS:
         try:
-            minimum = "0.2.0" if left == "franka_hand" else "0.3.0"
-            if left in {"dex3", "sharpa_wave"}:
-                minimum = "0.4.0"
+            minimum = "0.4.0" if left in {"dex3", "sharpa_wave"} else "0.3.0"
             packed = _load_package(f"{_MARVIN_BODY}__{left}@^{minimum}", nc=True)
         except PackageNotFound:
             pass
@@ -957,7 +956,7 @@ def marvin_ccs_696(left: str | None = "wuji2", right: str | None = "wuji2", *, n
     body = _load_package(f"{_MARVIN_BODY}@^0.2.0", nc=True)
     if left is None and right is None:
         return Embodiment.from_assembled(body, name=name)
-    parts, mounts, frames, drives = {"body": body}, [], [], {}
+    parts, mounts, frames = {"body": body}, [], []
     for side, family in (("left", left), ("right", right)):
         if family is None:
             continue
@@ -979,7 +978,6 @@ def marvin_ccs_696(left: str | None = "wuji2", right: str | None = "wuji2", *, n
                                      (f"{side}_Link6_{side[0].upper()}", prefix + mount.link))))
         link, pose = _marvin.control_frame(hand, family, side)
         frames.extend(Frame(f"{side}_{alias}", prefix + link, pose) for alias in ("palm", "tcp"))
-        drives.update({prefix + j: row for j, row in _marvin.drive_overrides(hand, family, side).items()})
     recipe = Composition("body", parts, tuple(mounts), tuple(frames), interface=body.interface)
-    asset = Asset.compose(recipe, name=name, overrides=AssetOverrides.from_dict({"actuators": drives}))
+    asset = Asset.compose(recipe, name=name)
     return Embodiment.from_assembled(asset, name=name)

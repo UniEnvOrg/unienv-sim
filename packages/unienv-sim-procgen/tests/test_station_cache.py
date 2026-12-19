@@ -77,6 +77,7 @@ def test_tool_bump_and_fast_alias(station, monkeypatch):
             assert search.repark('ur5e', station) == station
             assert (len(loaded), len(searched)) == (loads, searches)
 
+    monkeypatch.setitem(model.EEF_VERSIONS, 'franka_hand', '0.2.1')
     twice(1, 1)
     monkeypatch.setitem(model.EEF_VERSIONS, 'franka_hand', '0.3.0')
     tool = _asset(visual=2.)

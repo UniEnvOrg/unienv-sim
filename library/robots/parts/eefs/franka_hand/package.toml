@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/franka_hand"
-version = "0.2.1"
+version = "0.3.0"
 kind = "eef"
 
 [controllers.gripper]
@@ -55,3 +55,11 @@ white = { base_color_linear = [0.84, 0.84, 0.845, 1.0], metallic = 0, roughness 
 off_white = { base_color_linear = [0.773, 0.782, 0.798, 1.0], metallic = 0, roughness = 0.43, rationale = "Ivory polymer shell." }
 black = { base_color_linear = [0.026, 0.027, 0.03, 1.0], metallic = 0, roughness = 0.68, rationale = "Soft dark pads and inserts." }
 jaw_alloy = { base_color_linear = [0.57, 0.575, 0.584, 1.0], metallic = 0.87, roughness = 0.37, rationale = "Satin finger carriers." }
+
+[attribution.drive]
+source = "https://franka.de/hubfs/Product%20Manual%20Franka%20Hand_R50010_1.2_EN.pdf"
+target = "Franka Hand R50010 v1.2 §5.1: 80 mm aperture, 50 mm/s per finger and 70 N compression (upper continuous setting, not additive)."
+fit = "Per-jaw position target 0–0.04 m; kp 20000 N/m, kv 0, ±70 N. Passive 1400 N·s/m limits free speed outside the saturated servo. Slide armature 5 kg per jaw is fitted reflected drive inertia, not measured rotor inertia or added link mass. At 4 kg a mounted Panda still intermittently unloaded against a stiff 40 mm block at 2 ms in MuJoCo."
+coupling = "The real jaws share a rigid drive. A near-hard equality (solimp 0.999 0.999 0.001) approximates this linkage; the softer fit allowed asymmetric motion in the standalone model under unequal jaw loads."
+limits = "Unlike a force-controlled hardware grasp, this servo at ctrl=0 develops at most kp times half the object width for a centered thin object. Below about 7 mm expect less than 70 N per jaw (about 49–50 N on a 5 mm plate)."
+impact = "Closing at full speed on a stiff 40 mm block gave a transient contact peak of 104.5 N per jaw. This depends on the fixture and impact timing; it is neither a force rating nor a safety limit."

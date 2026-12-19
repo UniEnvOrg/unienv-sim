@@ -75,7 +75,7 @@ def test_r1d_assembly_and_seat_precedence():
 
 @packages
 def test_r1d_ucma_franka_overlap():
-    # UCMA's open-home reproduction pins 0.2.1, unlike the short name (^0.1).
+    # UCMA's open-home reproduction pins 0.2.1, unlike the short name (^0.3).
     case = json.loads((Path(__file__).parent / "data/r1d_franka_overlap.json").read_text())
     depth_mm = -1000 * min(row["wrist_yaw_visual_m"] for row in case["open_home"].values())
     for hand in (case["hand"], "franka_hand"):

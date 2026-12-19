@@ -508,17 +508,26 @@ for simulation-only placements and hardware-fit limitations.
 For `marvin_ccs_696()`, keep using family names such as `"dex3"` or
 `"sharpa_wave"`. The helper selects the left and right parts by station;
 matched pairs use the gated `0.4.0` or compatible recipes for these two
-families.
+families, and `0.3.0` or compatible for the Franka Hand.
 
 ### Hand drive migration
 
-For Dex3 and Sharpa Wave, the hand package defines the drive on every supported seat. The updated
+The hand package defines the drive on every supported seat. The updated
 assemblies no longer inject hand gains or damping. Low-level controls are:
 
 | Part | Position command | Drive model |
 | --- | --- | --- |
+| `franka_hand@0.3.0` | 0–0.04 m per jaw | ±70 N per jaw, 50 mm/s nominal free speed |
 | `sharpa_wave_{left,right}@0.2.0` | radians, joint-specific ranges | fixed position gains, joint damping instead of inertia-dependent actuator damping |
 | `dex3_{left,right}@0.2.0` | radians, no control clamp | position PD, provisional ±0.86 N·m at the thumb base and ±0.49 N·m elsewhere |
+
+The Franka Hand uses a position servo, not a force-controlled grasp. With
+zero targets a centered object thinner than about 7 mm sees less than
+70 N per jaw (about 49–50 N for a 5 mm plate). A full-speed closure on a
+stiff 40 mm fixture peaked at 104.5 N per jaw during impact; this is not a
+rating or a safety limit. The fitted 5 kg slide armature represents drive
+inertia, not link mass. A near-hard equality couples the jaws to model
+the rigid linkage. Use the `0.2.0` Marvin recipe for legacy gains.
 
 The provisional Dex3 damping fit trades speed for stability. On the six
 non-base axes we measured a peak of 8.7 rad/s during unloaded closure
