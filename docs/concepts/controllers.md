@@ -2,6 +2,48 @@
 
 Every physics backend implements **joint targets** (position, velocity, effort) through actuators with the IR's physical gains: that is `world.set_actuator_targets(entity, kind, values, actuator_ids, mask)`, and the `ActuatorTargetNode` action. Above that, a **controller node** turns a higher-level action into joint targets every control step.
 
+## Joint target interpolation
+
+Set `RobotSpec.target_interpolation` to `"linear"` to smooth stepped position
+commands. For example, on a robot assembled with a hand:
+
+```python
+from dataclasses import replace
+
+robot = replace(embodiment.robot_spec(), target_interpolation="linear")
+```
+
+This covers **all joint-position drives** on that robot, including named drives
+and the gripper or fingers. It does not change velocity or effort commands. By
+default (`None`) each command takes effect in one step, as in older recordings.
+The scene in episode metadata records the option; `episode.scene()` restores it.
+
+Stock nodes, including IK controllers, interpolate the **physical target** after
+mapping the action, clipping it to its range and applying any `max_joint_speed`
+limit. At release the start `p` is the last effective target, not the measured
+joint position. For a command `T` and `n` world ticks per update, the target
+before tick `k` (counting from 0 at release) is `p + (T - p) * (k + 1) / n`.
+The last tick writes `T` exactly. The new target then holds until replaced.
+A world tick is the adapter's `timestep × substeps`: the target is constant over
+those native substeps. With multiple updates per control interval, each update
+uses its own period, not the entire interval.
+
+With `CommandLatency`, the recorded switch tick releases the command and starts
+the ramp. For example, at 15 Hz with 68 world ticks per control step, a delay of
+12 ticks starts the ramp at tick 12. It reaches `T` on tick 11 of the next
+interval. An earlier release interrupts a ramp and starts from the value already
+reached. Latency still requires one update per control step. Reset and reload
+apply targets immediately and cancel ramps for the affected environments only.
+Direct `world.set_actuator_targets(...)` calls outside `env.step` are immediate;
+to schedule a ramp from a custom loop, use `world.stage_targets` as below.
+
+MuJoCo CPU and MJWarp support interpolation (`tick_interpolated_targets`). A
+backend without it, or a named position drive on a tendon rather than a joint,
+rejects this request by default. To keep unsupported drives stepped, pass
+`fallback_policy={"*": {"actuator.target_interpolation": ["step_hold"]}}` to
+`make_world`. The build report records the approximation, naming each affected
+tendon drive. Supported joint drives still interpolate.
+
 ## Command latency
 
 `CommandLatency` delays **physical actuator targets**. It adds no policy inputs or outputs.

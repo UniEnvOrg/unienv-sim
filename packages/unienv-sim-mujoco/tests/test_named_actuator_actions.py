@@ -387,3 +387,33 @@ def test_unlabelled_bundled_pid_uses_verified_native_law(tmp_path):
         assert data.ctrl[adr] == .5 and np.count_nonzero(data.ctrl) == 1
         assert data.act[model.actuator_actadr[drive]] != 0.
         assert data.qvel[model.jnt_dofadr[model.joint('__entity0:base').id]] > 0.
+
+
+def test_named_position_interpolation_and_tendon_policy(tmp_path):
+    from unienv_sim import make_env
+
+    robot = RobotSpec('hand', fixture(tmp_path, joint=True), fixed_base=True, target_interpolation='linear')
+    scene = SceneSpec(.02, robots=[robot])
+    with pytest.raises(UnsupportedError, match='hand.*sum_drive'):
+        with make_env(make_world(scene, physics='mujoco'), []) as env:
+            env.reset()
+    policy = {'*': {'actuator.target_interpolation': ['step_hold']}}
+    w = make_world(scene, physics='mujoco', fallback_policy=policy, options={'timestep': .002})
+    node = ActuatorTargetNode(w, 'action', 'hand', actuators=['sum_drive', 'wrist_drive'], normalized=True)
+    with make_env(w, [node]) as env:
+        env.reset()
+        rows = [row for row in w.build_report()['fallbacks'] if row['feature'] == 'actuator.target_interpolation']
+        assert len(rows) == 1 and rows[0]['category'] == 'approximated' and 'sum_drive' in str(rows[0])
+        step = w.step
+        trace = []
+
+        def read():
+            dt = step()
+            m, d = w.native_snapshot(0)
+            trace.append([d.ctrl[m.actuator_ctrladr[m.actuator('__entity0:' + name).id]]
+                          for name in ('sum_drive', 'wrist_drive')])
+            return dt
+
+        w.step = read
+        env.step(np.array([[2., -1.]], np.float32))
+        np.testing.assert_allclose(trace, np.column_stack([np.ones(10), .2 * np.arange(1, 11)]), atol=1e-6)

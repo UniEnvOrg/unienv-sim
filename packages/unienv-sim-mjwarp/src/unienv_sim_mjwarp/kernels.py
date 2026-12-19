@@ -117,3 +117,34 @@ def switch_targets(boundary: bool, clock: wp.array[wp.int64], alias: bool, prese
         cache[row, idx[i]] = value
         if present:
             ctrl[row, aid[i]] = wp.where(active[row], value * scale[i], 0.0)
+
+
+@wp.kernel
+def ramp_targets(boundary: bool, clock: wp.array[wp.int64], alias: bool, present: bool,
+                 command: wp.array2d[float], switch: wp.array2d[wp.int64], idx: wp.array[wp.int64],
+                 active: wp.array[bool], cache: wp.array2d[float], aid: wp.array[wp.int64],
+                 scale: wp.array[float], ctrl: wp.array2d[float], start: wp.array2d[float],
+                 target: wp.array2d[float], step: wp.array2d[wp.int64], length: wp.array2d[wp.int64]):
+    row, i = wp.tid()
+    if alias and not active[row]:
+        return
+    col = idx[i]
+    if boundary and clock[0] != clock[1]:
+        return
+    if clock[0] == switch[row, col]:
+        # A delayed command can preempt a ramp from the previous interval.
+        start[row, col] = cache[row, col]
+        target[row, col] = command[row, col]
+        step[row, col] = wp.int64(0)
+        length[row, col] = clock[1]
+    if boundary or step[row, col] >= length[row, col]:
+        return
+    j = step[row, col] + wp.int64(1)
+    step[row, col] = j
+    value = target[row, col]
+    if j < length[row, col]:
+        p = start[row, col]
+        value = p + (value - p) * (float(j) / float(length[row, col]))
+    cache[row, col] = value
+    if present:
+        ctrl[row, aid[i]] = wp.where(active[row], value * scale[i], 0.0)

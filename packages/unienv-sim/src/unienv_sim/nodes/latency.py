@@ -129,6 +129,18 @@ def _resolve(actuators, embodiment, delays):
 
 def issue_targets(world, entity, kind, values, ids=None, *, names=None):
     """Stock writers call this after mapping to physical command coordinates."""
+    linear = kind == 'position' and entity in getattr(world, '_linear_targets', ()) and world._staging_ticks
+    if linear and names is not None:
+        columns = world._linear_targets[entity]
+        # Named tendon drives admitted with step_hold have no joint columns.
+        stepped = [i for i, name in enumerate(names) if name not in columns]
+        if stepped:
+            world.set_named_actuator_targets(entity, kind, [names[i] for i in stepped], values[:, stepped])
+            joint = [i for i, name in enumerate(names) if name in columns]
+            if not joint:
+                return
+            values, names = values[:, joint], [names[i] for i in joint]
+        ids, names = [columns[name] for name in names], None
     latency = (getattr(world, '_command_latency', None) or {}).get(entity)
     if latency is not None and latency.collecting:
         if names is not None:
@@ -138,7 +150,9 @@ def issue_targets(world, entity, kind, values, ids=None, *, names=None):
         latency.collect(kind, ids, values)
         if latency.enabled:
             return
-    if names is None:
+    if linear:
+        world.stage_targets((entity, kind, ids), values, switch_tick=np.zeros(values.shape, dtype=np.int64))
+    elif names is None:
         world.set_actuator_targets(entity, kind, values, ids)
     else:
         world.set_named_actuator_targets(entity, kind, names, values)

@@ -70,8 +70,12 @@ class RobotSpec:
     #: None imposes no floor; lossless prevents optimization for this role.
     min_visual_quality: Optional[Quality] = None
     min_collision_quality: Optional[Quality] = None
+    #: Ramp stock joint-position commands over one update. Velocity and effort are unchanged.
+    target_interpolation: Literal["linear"] | None = None
 
     def __post_init__(self):
+        if self.target_interpolation not in (None, 'linear'):
+            raise ValueError("target_interpolation must be 'linear' or None")
         validate_floor('min_visual_quality', self.min_visual_quality)
         validate_floor('min_collision_quality', self.min_collision_quality)
 

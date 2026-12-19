@@ -523,9 +523,12 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             return
         if patches.keys() <= (self._ordinary.keys() | self._flexes.keys()):
             self._write_dense(ids, patches)
-            commit_controller()
-            return
-        self._write_slots(ids, patches, choices)
+        else:
+            self._write_slots(ids, patches, choices)
+        if self._target_ramps:
+            for name, ramp in self._target_ramps.items():
+                if f.ACTUATOR_TARGET_POS in patches.get(name, {}):
+                    ramp.reset(ids, self._position_target_cache(name)[ids])
         commit_controller()
 
     def _validate_patch(self, fields, n):
@@ -765,6 +768,9 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
         write(self, entity, kind, tuple(names), values, mask)
 
+    def _position_target_cache(self, entity):
+        return self._ordinary[entity].values[f.ACTUATOR_TARGET_POS]
+
     def set_actuator_targets(self, entity: str, kind: ActuatorTargetKind, values: np.ndarray,
                              actuator_ids: Sequence[int] | None = None, mask: np.ndarray | None = None) -> None:
         ids = self.env_ids(mask)
@@ -774,6 +780,9 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         if values.shape != (len(ids), len(targets)) or not np.isfinite(values).all():
             raise ValueError("mujoco: target shape must match selected environments and actuators, with finite values")
         if targets and len(ids):
+            if (kind == 'position' and self._target_schedule is None
+                    and self._target_ramps and entity in self._target_ramps):
+                self._target_ramps[entity].reset(np.ix_(ids, targets), values)
             parts = self._entity_parts(entity)
             for part in parts:
                 selected = self._choices[entity][ids] == part.choice if entity in self._slots else np.ones(len(ids), bool)
@@ -853,9 +862,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._dirty.fill(True)
         self._cached = None
         if schedule is not None:
-            schedule.tick += 1
-            if schedule.tick == schedule.ticks and schedule.events:
-                schedule.apply(self, schedule.tick)
+            self._finish_target_tick(schedule)
         return self.world_timestep
 
     def _sampled_properties(self, sample):

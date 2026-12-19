@@ -520,7 +520,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 with self._cuda():
                     self._scheduled_step = ScheduledStep(self, controls)
                 self.graph_capture_seconds += time.perf_counter() - start
-            self._scheduled_step.upload(schedule)
+            self._scheduled_step.upload(self, schedule)
             schedule.device_state = self._scheduled_step
         return schedule.device_state.graph
 
@@ -540,6 +540,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 self.graph_capture_seconds += time.perf_counter() - start
             graph = self._graphs["step"]
         self._launch(graph)
+        if self._target_schedule is not None:
+            self._finish_target_tick(self._target_schedule)
         if self._pair_reader is not None:
             self._pair_reader.pending = not self._pair_reader.spec.union
         self._invalidate_render_transforms()
@@ -944,6 +946,11 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 for k in p.values.keys() & patch.keys():
                     p.values[k][rows] = patch[k]
                 self._write_native(p, rows, patch)
+                if f.ACTUATOR_TARGET_POS in patch and self._target_ramps and name in self._target_ramps:
+                    ramp = self._target_ramps[name]
+                    ramp.start[rows] = patch[f.ACTUATOR_TARGET_POS]
+                    ramp.target[rows] = patch[f.ACTUATOR_TARGET_POS]
+                    ramp.step[rows] = ramp.length[rows]
         for name, chosen, values in updates:
             self._choices[name][rows] = chosen
             for p, selected, merged in values:
@@ -1039,6 +1046,11 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             raise ValueError("mjwarp: targets must match selected environment / actuator counts")
         if not count or not n:
             return
+        if kind == 'position' and self._target_ramps and entity in self._target_ramps:
+            ramp = self._target_ramps[entity]
+            self._put(ramp.start, rows, idx, value)
+            self._put(ramp.target, rows, idx, value)
+            self._put(ramp.step, rows, idx, ramp.length[rows].index_select(1, idx))
         for p, aid, scale in parts:
             subset, val = rows, value
             if entity in self._slots:

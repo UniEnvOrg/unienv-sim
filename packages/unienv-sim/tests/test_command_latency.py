@@ -11,10 +11,12 @@ from unienv_sim.nodes import ActuatorTargetNode, CommandLatency, JointStateNode,
 from unienv_sim.state import fields as f
 
 
-def arm(*, rows=2, tick=.002, ticks=10, hosted=False):
+def arm(*, rows=2, tick=.002, ticks=10, hosted=False, linear=False):
     pytest.importorskip('mujoco')
     physics = PhysicsSpec(backends={'mujoco': {'adapter': {'timestep': tick}}})
     scene = replace(arm_scene(), control_dt=tick * ticks, physics=physics)
+    if linear:
+        scene = replace(scene, robots=[replace(scene.robots[0], target_interpolation='linear')])
     return make_world(scene, physics='mujoco', num_envs=rows, seed=12,
                       physics_host=HostConfig() if hosted else None)
 
@@ -258,8 +260,9 @@ def test_unsupported_requires_explicit_quantization():
 
 
 @pytest.mark.hosting
-def test_fused_remote_parity_and_no_early_flush(monkeypatch):
-    local, remote = arm(), arm(hosted=True)
+@pytest.mark.parametrize('linear', [False, True])
+def test_fused_remote_parity_and_no_early_flush(monkeypatch, linear):
+    local, remote = arm(linear=linear), arm(hosted=True, linear=linear)
     specs = {'bus': {'actuators': ['raise', 'bend'], 'delay_s': .023,
                      'jitter': {'ticks': 'uniform', 'width': 2, 'scope': 'independent'}}}
     a, b = (CommandLatency(w, 'arm', specs) for w in (local, remote))
@@ -285,11 +288,18 @@ def test_fused_remote_parity_and_no_early_flush(monkeypatch):
             np.testing.assert_array_equal(target(remote), old)
             for _ in range(4):
                 remote.step()
-        np.testing.assert_array_equal(target(remote), action(.7))
+        if linear:
+            with local.control_interval(4, .008):
+                local.stage_targets(('arm', 'position', None), action(.7), switch_tick=np.full((2, 2), 3))
+                for _ in range(4):
+                    local.step()
+            np.testing.assert_array_equal(target(remote), target(local))
+        else:
+            np.testing.assert_array_equal(target(remote), action(.7))
 
 
 @pytest.mark.parametrize('jitter', [{'ticks': 'uniform', 'width': 4}, {'kind': 'uniform', 'width_s': .008}])
-@pytest.mark.parametrize('layout', ['single', 'split', 'legacy'])
+@pytest.mark.parametrize('layout', ['single', 'split', 'legacy', 'linear'])
 def test_recording_replay_with_different_seed(tmp_path, jitter, layout):
     pytest.importorskip('h5py')
     from unienv_sim.nodes import RecordingNode, TaskNode, TaskSignals
@@ -314,15 +324,18 @@ def test_recording_replay_with_different_seed(tmp_path, jitter, layout):
             return [CommandLatency(world, 'arm', {'bend': 0., **delayed}, name='arm')]
         return [CommandLatency(world, 'arm', {'bend': .004, **delayed})]
 
-    w = arm()
+    w = arm(linear=layout == 'linear')
     original = nodes(w)
     recorder = RecordingNode(w, directory=tmp_path, level='L0')
     with controls(w, *original, PassiveTask(w), recorder) as env:
         env.reset(seed=71)
         for v in (.2, -.1, .4, .3):
             env.step(action(v))
-    replay = arm(rows=1)
+    replay = arm(rows=1, linear=layout == 'linear')
     with controls(replay, *nodes(replay, playback=True), PassiveTask(replay)) as env, Episode(recorder.episodes[1]) as episode:
+        robot = episode.metadata['scene']['robots']['_tuple'][0]
+        assert ('target_interpolation' in robot) == (layout == 'linear')
+        assert episode.scene().robots[0].target_interpolation == ('linear' if layout == 'linear' else None)
         streams = episode.frame(1)['command_latency']
         reports = episode.metadata['build_report']['command_latency']
         assert streams.keys() == reports.keys() == {node.name for node in original}
@@ -343,15 +356,7 @@ def test_recording_replay_with_different_seed(tmp_path, jitter, layout):
 @pytest.mark.parametrize('kind', ['position', 'velocity', 'effort'])
 def test_single_hinge_step_response(kind):
     pytest.importorskip('mujoco')
-    from unienv_sim import Asset, RobotSpec, SceneSpec
-    from unienv_sim.assets import Actuator, AssetIR, Inertial, Joint, JointLimits, Link
-
-    mass = Inertial(.2, inertia=(.01, .01, .01, 0., 0., 0.))
-    gains = {'position': {'kp': 5.}, 'velocity': {'kd': 1.}, 'effort': {}}
-    ir = AssetIR('test', 'base', (Link('base', mass), Link('tip', mass)),
-                 (Joint('hinge', 'revolute', 'base', 'tip', limits=JointLimits(-1., 1.)),),
-                 actuators=(Actuator('drive', 'hinge', kind, **gains[kind]),))
-    w = make_world(SceneSpec(.02, robots=[RobotSpec('arm', Asset(ir))]), physics='mujoco')
+    w = make_world(hinge(kind, None), physics='mujoco')
     latency = CommandLatency(w, 'arm', {0: .005})
     with make_env(w, [ActuatorTargetNode(w, 'action', 'arm', kind=kind), latency]) as env:
         env.reset()
@@ -601,3 +606,124 @@ def test_mixed_kinds_and_zero_delay_member(monkeypatch):
             calls.clear()
             env.step({'p': np.array([[value]], np.float32), 'v': np.array([[-value]], np.float32)})
             assert sorted(calls) == [('position', [0], 0), ('velocity', [1], 3)]
+
+
+def hinge(kind, interpolation):
+    from unienv_sim import Asset, RobotSpec, SceneSpec
+    from unienv_sim.assets import Actuator, AssetIR, Inertial, Joint, JointLimits, Link
+
+    mass = Inertial(.2, inertia=(.01, .01, .01, 0., 0., 0.))
+    gains = {'position': {'kp': 5.}, 'velocity': {'kd': 1.}, 'effort': {}}
+    ir = AssetIR('test', 'base', (Link('base', mass), Link('tip', mass)),
+                 (Joint('hinge', 'revolute', 'base', 'tip', limits=JointLimits(-1., 1.)),),
+                 actuators=(Actuator('drive', 'hinge', kind, **gains[kind]),))
+    return SceneSpec(.02, robots=[RobotSpec('arm', Asset(ir), target_interpolation=interpolation)])
+
+
+def test_target_interpolation_policy():
+    scene = hinge('position', 'linear')
+    with pytest.raises(ValueError, match='target_interpolation'):
+        replace(scene.robots[0], target_interpolation='cubic')
+    with pytest.raises(UnsupportedError, match='interpolate'):
+        with make_env(make_world(scene, physics='reference'), []) as env:
+            env.reset()
+    fallback = {'*': {'actuator.target_interpolation': ['step_hold']}}
+    w = make_world(scene, physics='reference', fallback_policy=fallback)
+    with make_env(w, [ActuatorTargetNode(w, 'action', 'arm')]) as env:
+        env.reset()
+        env.step(np.array([[.25]], np.float32))
+        np.testing.assert_array_equal(target(w), [[.25]])
+        assert any(row['category'] == 'approximated' and row['feature'] == 'actuator.target_interpolation'
+                   for row in w.build_report()['fallbacks'])
+
+
+@pytest.mark.parametrize('backend', ['mujoco', 'mjwarp'])
+@pytest.mark.parametrize('case', ['linear', 'latency', 'fast', 'velocity', 'effort'])
+def test_per_tick_interpolation(backend, case):
+    from unienv_sim.state.arrays import to_numpy
+
+    pytest.importorskip('mujoco')
+    if backend == 'mjwarp':
+        pytest.importorskip('mujoco_warp')
+        if not pytest.importorskip('torch').cuda.is_available():
+            pytest.skip('MJWarp requires CUDA')
+    kind = case if case in ('velocity', 'effort') else 'position'
+    w = make_world(hinge(kind, 'linear'), physics=backend, num_envs=2, options={'timestep': .002})
+    node = ActuatorTargetNode(w, 'action', 'arm', kind=kind)
+    if case == 'fast':
+        node.update_timestep = .01
+    latency = CommandLatency(w, 'arm', {0: .006}) if case == 'latency' else None
+    with make_env(w, [node, latency] if latency else [node]) as env:
+        env.reset()
+        trace = []
+        step = w.step
+
+        measured = []
+
+        def sample():
+            dt = step()
+            if case == 'fast' and len(trace) == 4:
+                measured.append(to_numpy(w.state()['arm'][f.JOINT_POS])[:, 0].copy())
+            if backend == 'mjwarp':
+                trace.append(to_numpy(w.tensor('ctrl'))[:, 0].copy())
+            else:
+                trace.append([w.native_snapshot(i)[1].ctrl[0] for i in range(w.batch_size)])
+            return dt
+
+        w.step = sample
+        p = np.array([-.137, .32], np.float32)
+        a = np.array([.333, -.19], np.float32)
+        b = np.array([.1, .42], np.float32)
+        w.set_actuator_targets('arm', kind, p[:, None])
+        field = f.ACTUATOR_TARGET_FIELDS[kind]
+        np.testing.assert_array_equal(to_numpy(w.state()['arm'][field])[:, 0], p)
+        env.step(a[:, None])
+        if case in ('velocity', 'effort'):
+            np.testing.assert_array_equal(trace, np.tile(a, (10, 1)))
+            return
+
+        def ramp(start, end, n=10):
+            return start + (end - start) * (np.arange(1, n + 1)[:, None] / n)
+
+        if not latency:
+            n = 5 if case == 'fast' else 10
+            np.testing.assert_allclose(trace[:n], ramp(p, a, n), atol=1e-6, rtol=0)
+            np.testing.assert_array_equal(trace[n-1], a)
+            last = a
+            if case == 'fast':
+                # The second update has no new action: stock position hold
+                # uses the measured joint angle at the update boundary.
+                last, = measured
+                np.testing.assert_allclose(trace[n:], ramp(a, last, n), atol=1e-6, rtol=0)
+            np.testing.assert_array_equal(to_numpy(w.state()['arm'][field])[:, 0], last)
+            return
+        # First command spills into the next interval, completing just before release.
+        graph = w._scheduled_step.graph if backend == 'mjwarp' else None
+        env.step(b[:, None])
+        np.testing.assert_allclose(trace, np.vstack([np.tile(p, (3, 1)), ramp(p, a), ramp(a, b)[:7]]),
+                                   atol=1e-6, rtol=0)
+        np.testing.assert_array_equal(trace[12], a)
+        # Reset only lane zero. Simulate an earlier release in lane one so
+        # its second command is preempted with two ticks still to run.
+        env.reset(mask=np.array([True, False]))
+        latency.delay_ticks[1] = 1
+        env.step(p[:, None])
+        got = np.asarray(trace)[20:]
+        np.testing.assert_allclose(got[:, 0], np.r_[np.zeros(3), ramp(0., p[0])[:7, 0]], atol=1e-6, rtol=0)
+        mid = ramp(a, b)[7, 1]
+        np.testing.assert_allclose(got[:, 1], np.r_[mid, ramp(mid, p[1])[:9, 0]], atol=1e-6, rtol=0)
+        if backend == 'mjwarp':
+            assert w._scheduled_step.graph is graph
+
+
+@pytest.mark.hosting
+def test_host_node_interpolation():
+    from unienv_sim import HostNode
+    local, remote = arm(linear=True), arm(hosted=True, linear=True)
+    with controls(local) as left, make_env(remote, [HostNode('actuator_target', 'drive', {'entity': 'arm'})]) as right:
+        left.reset()
+        right.reset()
+        for value in (.27, -.53):
+            left.step(action(value))
+            right.step(action(value))
+            np.testing.assert_array_equal(local.state()['arm'][f.JOINT_POS], remote.state()['arm'][f.JOINT_POS])

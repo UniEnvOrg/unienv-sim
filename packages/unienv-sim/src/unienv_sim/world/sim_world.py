@@ -54,7 +54,7 @@ from .build_report import (
     build_report,
 )
 from ._controller_state import ControllerState
-from ._target_schedule import TargetSchedule
+from ._target_schedule import TargetSchedule, interpolation_plan
 from ._initial_state import write_initial_state
 from .native_elements import apply_native, bind_native
 from .plans import NativePlan, PhysicsPlan, RenderInputs, Role, _renderer_native_report
@@ -84,8 +84,7 @@ class _ControlInterval:
         world = self.world
         self.previous_ticks = world._staging_ticks
         self.previous_schedule = world._target_schedule
-        world._staging_ticks = self.ticks
-        world._target_schedule = None
+        world._begin_target_period(self.ticks)
 
     def __exit__(self, exc_type, exc, tb):
         world = self.world
@@ -267,9 +266,25 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     _record_build_decisions = _record_build_decisions
     build_report = build_report
 
+    _linear_targets = ()
+    _target_ramps = None
     _target_schedule = None
     _staging_ticks = 0  # writable only between interval entry and the first tick
     _control_scope = None
+
+    def _begin_target_period(self, ticks):
+        # A control step can contain several node updates. Each starts a new
+        # schedule, even without writes: a previous ramp may still be running.
+        self._staging_ticks = ticks
+        self._target_schedule = TargetSchedule(ticks) if self._linear_targets else None
+
+    def _finish_target_tick(self, schedule):
+        schedule.tick += 1
+        if schedule.tick == schedule.ticks:
+            if schedule.device_state is None and (schedule.events or schedule.ramps):
+                schedule.apply(self, schedule.tick)
+            if self._linear_targets:
+                self._begin_target_period(schedule.ticks)
 
     def control_interval(self, ticks, dt, *, defer_targets=False, return_state=False):
         """Scope consecutive physics ticks and any staged actuator switches."""
@@ -301,6 +316,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         full = mask is None or not self._compiled
         ids = self.env_ids(mask)
         if full:
+            self._target_ramps = None
             self._parity.begin()
             self._compiled = False
             self._native_objects = {}
@@ -367,6 +383,8 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         self._compiled = True
         if full:
             self._native_build_generation = object()
+            self._linear_targets = interpolation_plan(self)
+            self._target_ramps = {}
         items = self._record_build_decisions(full=full)
         self._parity.status = "built"
         return items

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from concurrent.futures import Future
+from contextlib import nullcontext
 from dataclasses import asdict, replace
 from functools import partial
 from math import isfinite
@@ -188,17 +189,17 @@ class Endpoint(LeasedEndpoint):
             raise ValueError("Expected a positive hosted control interval and tick count")
         for target, options in targets:
             self.obj.set_actuator_targets(*target, **options)
-        if self.nodes is not None:
-            self.nodes.actions(actions)
-            self.nodes.phase("pre_environment_step", dt=dt)
-        if self.sensors is not None:
-            self.sensors.phase("pre", dt)
-        if scheduled:
-            with self.obj.control_interval(ticks, dt):
-                for actuators, values, switch in scheduled:
-                    self.obj.stage_targets(actuators, values, switch_tick=switch)
-                elapsed = [self.obj.step() for _ in range(ticks)]
-        else:
+        # Host-placed stock writers must stage into the same interval as
+        # client-side releases, before any physics tick runs.
+        scope = self.obj.control_interval(ticks, dt) if scheduled or self.obj._linear_targets else nullcontext()
+        with scope:
+            if self.nodes is not None:
+                self.nodes.actions(actions)
+                self.nodes.phase("pre_environment_step", dt=dt)
+            if self.sensors is not None:
+                self.sensors.phase("pre", dt)
+            for actuators, values, switch in scheduled:
+                self.obj.stage_targets(actuators, values, switch_tick=switch)
             elapsed = [self.obj.step() for _ in range(ticks)]
         if self.nodes is not None:
             self.nodes.phase("post_environment_step", dt=dt)

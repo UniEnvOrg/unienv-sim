@@ -71,6 +71,7 @@ BACKEND = BackendSpec(
     physics=PhysicsRole(
         "unienv_sim_mjwarp.world:MjWarpWorld",
         PhysicsCapabilities(contact_pairs=True, contact_partner_filter=True, tick_scheduled_targets=True,
+                            tick_interpolated_targets=True,
                             actuator_kinds=frozenset({"position", "velocity", "effort", "pid"}),
                             tendon_kinds=frozenset({"fixed"}), loop_closure_kinds=frozenset({"point", "weld"}),
                             adapter_rules=(

@@ -139,6 +139,8 @@ def _encode(value, annotation, Asset):
                     del data[key]
         if isinstance(value, ObjectSpec) and value.render_visibility == "normal":
             del data["render_visibility"]
+        if isinstance(value, RobotSpec) and value.target_interpolation is None:
+            del data["target_interpolation"]
         if isinstance(value, (RobotSpec, ObjectSpec)):
             for key in ('visual_quality', 'collision_quality', 'min_visual_quality', 'min_collision_quality'):
                 if data[key] is None:

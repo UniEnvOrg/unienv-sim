@@ -40,6 +40,12 @@ OUTPUT_RULES = ParityRules("output", (
     ParityRule("output.unsupported", "output.route", "refused", "reject output route"),
 ))
 WORLD_RULES = ParityRules("world", (
+    ParityRule("world.target_interpolation.native", "actuator.target_interpolation", "native",
+               "interpolate joint position targets at world ticks"),
+    ParityRule("world.target_interpolation.step_hold", "actuator.target_interpolation", "approximated",
+               "hold each target from its release tick", requires_opt_in=True),
+    ParityRule("world.target_interpolation.reject", "actuator.target_interpolation", "refused",
+               "reject unavailable target interpolation"),
     ParityRule("world.command_latency.native", "actuator.command_latency", "native", "switch at a physics tick"),
     ParityRule("world.command_latency.step_quantized", "actuator.command_latency", "approximated",
                "round to the nearest control boundary", requires_opt_in=True),

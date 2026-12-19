@@ -4,8 +4,11 @@ from collections.abc import Mapping, Sequence
 
 VELOCITY_LIMIT = "joint.velocity_limit"
 COMMAND_LATENCY = "actuator.command_latency"
-DEFAULTS = {COMMAND_LATENCY: ("reject",), VELOCITY_LIMIT: ("device_substep_clamp", "reject")}
-OPTIONS = {COMMAND_LATENCY: frozenset(("step_quantized", "reject")),
+TARGET_INTERPOLATION = "actuator.target_interpolation"
+DEFAULTS = {TARGET_INTERPOLATION: ("reject",), COMMAND_LATENCY: ("reject",),
+            VELOCITY_LIMIT: ("device_substep_clamp", "reject")}
+OPTIONS = {TARGET_INTERPOLATION: frozenset(("step_hold", "reject")),
+           COMMAND_LATENCY: frozenset(("step_quantized", "reject")),
            VELOCITY_LIMIT: frozenset((*DEFAULTS[VELOCITY_LIMIT], "host_substep_clamp"))}
 
 
