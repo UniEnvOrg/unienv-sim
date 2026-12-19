@@ -174,13 +174,16 @@ def convex_hull(points) -> TriangleMesh:
     # Qhull may choose different diagonals on planar faces. Ignore those
     # diagonals: one outward fan per plane, rooted at the lowest kept index.
     keep = np.sort(hull.vertices)
+    # Triangles from one Qhull facet have the exact same equation.
+    # Rounding can join distinct, almost parallel planes at a single vertex.
     facets = {}
-    for plane, triangle in zip(np.round(hull.equations, 10), np.searchsorted(keep, hull.simplices)):
-        facets.setdefault(tuple(plane), set()).update(triangle.tolist())
+    for plane, triangle in zip(hull.equations, np.searchsorted(keep, hull.simplices)):
+        facets.setdefault(tuple(plane), []).append(triangle.tolist())
     xyz = xyz[keep]
     faces = []
-    for plane, indices in facets.items():
-        ring = sorted(indices)
+    group_sizes = []
+    for plane, triangles in facets.items():
+        ring = sorted({index for tri in triangles for index in tri})
         radial = xyz[ring] - xyz[ring].mean(axis=0)
         u = radial[0]
         v = np.cross(plane[:3], u)
@@ -188,6 +191,18 @@ def convex_hull(points) -> TriangleMesh:
         order = np.roll(order, -order.argmin())
         boundary = [ring[i] for i in order]
         faces.extend((ring[0], a, b) for a, b in zip(boundary[1:], boundary[2:]))
+        group_sizes.append(len(ring) - 2)
+
+    def areas(triangles, sizes):
+        # Use a consistent apex to minimise cancellation on thin triangles.
+        corners = xyz[np.sort(triangles, axis=1)]
+        a, b, c = corners.transpose(1, 0, 2)
+        twice_area = np.linalg.norm(np.cross(b - a, c - a), axis=1)
+        return .5 * np.add.reduceat(twice_area, np.cumsum([0, *sizes[:-1]]))
+
+    original = areas([tri for group in facets.values() for tri in group], list(map(len, facets.values())))
+    if not np.allclose(areas(faces, group_sizes), original, rtol=1e-9, atol=1e-18):
+        raise ValueError("Canonical hull fan does not preserve facet area")
     return TriangleMesh(tuple(map(tuple, xyz.tolist())), tuple(sorted(faces)))
 
 

@@ -139,6 +139,18 @@ def test_inline_solids_and_round_trip(category, profile, handle):
         assert np.einsum('fki,fi->fk', pts - a[:, None], normal).max() < 1e-15
 
 
+def test_distinct_almost_coplanar_cup_facets():
+    pytest.importorskip('scipy')
+    # Two pairs of planes differ by ~3e-12. Each pair of triangles
+    # shares just a vertex, so merging their fans creates extra faces.
+    name, r = generate('cup', 1, 148, start=105)[0]
+    link, = procedural_asset(r, name=name).ir.links
+    wall = next(g.geometry for g in link.collisions if g.name == 'wall_1_0')
+    points, a, normal = _solid([wall])
+    assert len(wall.faces) == 2 * len(points) - 4
+    assert np.einsum('fki,fi->fk', points - a[:, None], normal).max() < 1e-15
+
+
 def test_repeated_uv_seams():
     # Force both angular and meridional texture cuts without downloading maps.
     _, r = generate('bowl', 1, 85, diameter=.22, profile='superellipse')[0]
