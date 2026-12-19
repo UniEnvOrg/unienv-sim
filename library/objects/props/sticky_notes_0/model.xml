@@ -10,7 +10,7 @@
     <body name="base">
       <freejoint />
       <inertial mass="0.00092384160646" pos="-2.172756904e-20 4.210517665e-20 0.0004074858741" fullinertia="1.111793488e-07 1.111793488e-07 2.222443767e-07 9.913492249e-25 5.708303643e-25 1.154355212e-10" />
-      <geom name="stack" type="box" pos="0 0 0.0004" size="0.019 0.019 0.0004" group="3" rgba="0 0 0 0" friction="0.28 0.00005 0.00001" />
+      <geom name="stack" type="box" pos="0 0 0.0004" size="0.019 0.019 0.0004" group="3" rgba="0 0 0 0" friction="0.28 0.00005 0.00001" solref="0.004 1" solimp="0.95 0.99 0.001 0.5 2" />
       <geom name="shade_visual" type="mesh" mesh="shade" group="1" contype="0" conaffinity="0" material="shade" />
       <geom name="lemon_visual" type="mesh" mesh="lemon" group="1" contype="0" conaffinity="0" material="lemon" />
     </body>

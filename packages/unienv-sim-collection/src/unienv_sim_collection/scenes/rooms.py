@@ -164,7 +164,7 @@ def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_liv
         if unknown := set(variants) - {t.name for t in tables}:
             raise ValueError(f'Unknown workstation tables: {sorted(unknown)}')
         for t in tables:
-            variant = variants.get(t.name, TableRecipe(t.size, t.top, t.leg))
+            variant = variants.get(t.name, TableRecipe(t.size, t.top, t.leg, tuned_contact=t.tuned_contact))
             if tuple(variant.size) != tuple(t.size) or variant.top != t.top:
                 raise ValueError(f'{t.name}: table recipe changes the baked support box')
             specs.append(_table_spec(t.name, variant, t.pose))

@@ -67,6 +67,18 @@ def test_sweep_manifest_and_mass(prop):
     np.testing.assert_allclose(model.geom_friction[model.geom_group == 3, 0], mu)
 
 
+@pytest.mark.parametrize("name", measure["NAMES"])
+def test_authored_contacts(name):
+    # The tilt gauge deliberately overrides contact softness, so inspect the source.
+    model = mj.MjModel.from_xml_path(str(measure["PROPS"] / name / "model.xml"))
+    collisions = np.flatnonzero(model.geom_contype | model.geom_conaffinity)
+    assert collisions.size
+    for i in collisions:
+        np.testing.assert_allclose(model.geom_solref[i], (0.004, 1))
+        np.testing.assert_allclose(model.geom_solimp[i], (0.95, 0.99, 0.001, 0.5, 2))
+        assert model.geom_priority[i] == 0
+
+
 def test_sweep_envelopes(prop):
     # Compare support distances in axis and diagonal directions. Use actual
     # vertices, not the cached mesh boxes (MuJoCo diagonalises mesh inertia).

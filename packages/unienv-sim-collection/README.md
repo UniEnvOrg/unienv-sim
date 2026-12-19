@@ -120,6 +120,22 @@ first finish below. A low table requires explicit `archetype="coffee"`.
 | `coffee` | .82–1.34 × .48–.78 × .34–.48 | walnut, granite, oak | four angled boxes for splayed legs |
 | `folding` | 1–1.80 × .55–.80 × .70–.76 | melamine, oak | four angled boxes in two X pairs |
 
+`tuned_contact=True` applies to the support boxes as well as the top. It uses
+`unienv_sim.physics.materials.MATERIALS` dry sliding estimates: 0.30 for the
+plain table, wood, laminate (including melamine and linoleum), steel and
+frames; 0.40 for quartz and granite (ceramic tile proxy). Explicit PBR or
+texture overrides are visual only. MuJoCo uses the higher sliding friction
+at equal priority, so a grippy object can still dominate. Torsional and
+rolling friction retain their backend defaults.
+
+MuJoCo contacts use `solref="0.004 1"` and `solimp="0.95 0.99 0.001 0.5 2"`.
+With a default object this mixes to a 12 ms time constant; with a `0.2.0`
+sweep prop the pair stays at 4 ms, subject to MuJoCo's two-step minimum.
+Higher-priority compliant objects keep their own contact settings.
+Set `tuned_contact=False` for the original backend defaults, including when
+replaying a station layout via `build_room(..., table_recipes=...)`. A layout
+without this flag uses the new defaults.
+
 Override `leg_style` with `square`, `turned`, `trestle`, `folding_x`,
 `a_frame` (four inclined boxes) or `pedestal` (a foot box and column box).
 `leg` controls section width. `top` controls thickness; `edge_profile` is

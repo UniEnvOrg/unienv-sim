@@ -1,5 +1,5 @@
 id = "objects/props/washer_1"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [frame]
@@ -23,6 +23,7 @@ text = "Original procedural geometry and finishes by UniEnv, dedicated to the pu
 author = "UniEnv"
 generator = "scripts/generate_sweep_props.py"
 colliders = "Sixteen tangent boxes around the through-hole. Sagitta under 0.36 mm; no hub across the bore."
+contact = "4 ms MuJoCo time constant and 0.95–0.99 impedance match procedural tables to limit impact penetration of thin debris."
 friction = "0.3: Dry wood on metal 0.20–0.60; lower range for smooth finishes. https://www.engineersedge.com/coeffients_of_friction.htm"
 mass_model = "Closed material volumes, including hollows. Aggregate centroid and parallel-axis inertia. Coatings treated as negligible."
 

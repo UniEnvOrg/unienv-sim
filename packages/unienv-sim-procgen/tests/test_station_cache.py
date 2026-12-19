@@ -23,6 +23,15 @@ def _asset(visual=1., radius=1.):
     return Asset(ir.AssetIR('part', 'base', (link,)))
 
 
+def test_table_contact_changes_physics_digest():
+    from unienv_sim_collection.scenes.table import TableRecipe, _table_spec
+
+    def digest(tuned):
+        return cache.physics_digest(_table_spec('table', TableRecipe(tuned_contact=tuned), Pose()).asset)
+
+    assert digest(True) != digest(False)
+
+
 def test_physics_digest(tmp_path):
     original = _asset()
     digest = cache.physics_digest(original)

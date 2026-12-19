@@ -18,10 +18,22 @@ _LOCAL = dict(top_material=PBRMaterial('oak'), frame_material=PBRMaterial('steel
 
 
 def test_legacy_digests():
-    spec = _table_spec('table', TableRecipe(), Pose())
+    spec = _table_spec('table', TableRecipe(tuned_contact=False), Pose())
     scene = json.dumps(SceneSpec(.01, objects=[spec]).to_dict(), sort_keys=True, separators=(',', ':'))
     assert spec.asset.ir.content_hash() == '66250ad2af525cbc435749f65352a3ee4466c630944a40f3cc31dc8f3b883d19'
     assert sha256(scene.encode()).hexdigest() == 'a492bbf06ffed2158b9546f16361692a367b1b270dbbcea2eeb2c42816b516b9'
+
+
+@pytest.mark.parametrize('finish, mu', [(None, .30), ('oak', .30), ('melamine', .30), ('linoleum', .30),
+                                        ('stainless', .30), ('quartz', .40), ('granite', .40)])
+def test_table_contact(finish, mu):
+    recipe = TableRecipe(archetype='lab_bench', finish=finish, **_LOCAL) if finish else TableRecipe()
+    link, = _table_spec('table', recipe, Pose()).asset.ir.links
+    for geom in link.collisions:
+        contact = geom.contact
+        assert contact.friction == (mu if geom.name == 'top' else .30)
+        assert contact.restitution is None
+        assert contact.backends == {'mujoco': {'solref': (.004, 1.), 'solimp': (.95, .99, .001, .5, 2.)}}
 
 
 @pytest.mark.parametrize('kind', _ARCHETYPES)

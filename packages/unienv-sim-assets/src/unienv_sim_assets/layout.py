@@ -457,6 +457,7 @@ class WorkstationTable:
     size: tuple[float, float, float]
     top: float
     leg: float
+    tuned_contact: bool = True
 
 
 @dataclass(frozen=True)
@@ -546,12 +547,16 @@ def _station(row, fixed, names):
     if len(set(supports)) != len(supports) or not set(supports) <= fixed:
         raise ValueError('Expected distinct fixed workstation supports')
     if mode == 'table':
-        _fields(surface, 'workstation table', required=('name', 'pose', 'size', 'top', 'leg'))
+        _fields(surface, 'workstation table', required=('name', 'pose', 'size', 'top', 'leg'),
+                optional=('tuned_contact',))
+        tuned = surface.get('tuned_contact', True)
+        if not isinstance(tuned, bool):
+            raise ValueError('Expected a boolean tuned_contact')
         name = _label(surface['name'], 'table name')
         w, d, h = _vec(surface['size'], 3, 'table size')
         thickness = _positive(surface['top'], 'table thickness')
         leg = _positive(surface['leg'], 'table leg')
-        surface = WorkstationTable(name, pose(surface['pose']), (w, d, h), thickness, leg)
+        surface = WorkstationTable(name, pose(surface['pose']), (w, d, h), thickness, leg, tuned)
         if (name in names or supports or h != top.z or surface.pose.position[2] != 0
                 or thickness >= h or 2*leg >= min(w, d)):
             raise ValueError('Invalid workstation table')

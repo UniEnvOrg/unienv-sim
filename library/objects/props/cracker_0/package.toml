@@ -1,5 +1,5 @@
 id = "objects/props/cracker_0"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [frame]
@@ -23,6 +23,7 @@ text = "Original procedural geometry and finishes by UniEnv, dedicated to the pu
 author = "UniEnv"
 generator = "scripts/generate_sweep_props.py"
 colliders = "A box through the dough, ignoring the shallow scalloped edge, salt and printed docking dimples."
+contact = "4 ms MuJoCo time constant and 0.95–0.99 impedance match procedural tables to limit impact penetration of thin debris."
 friction = "0.367: Dry starch proxy, not measured on this snack: Tabatabaeefar, Moisture-dependent physical properties of wheat, Table 2, wheat on plywood at 0% d.b. https://www.international-agrophysics.org/pdf-106749-37591"
 mass_model = "Closed material volumes, including hollows. Aggregate centroid and parallel-axis inertia. Coatings treated as negligible."
 

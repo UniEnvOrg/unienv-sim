@@ -9,7 +9,7 @@
     <body name="base">
       <freejoint />
       <inertial mass="0.0066928055285" pos="-8.877839903e-20 1.763757107e-19 0.0008347856466" fullinertia="2.443063921e-07 2.443063921e-07 4.855044711e-07 -7.074258216e-24 -1.069370682e-24 1.229942764e-24" />
-      <geom name="rim" type="cylinder" pos="0 0 0.0009" size="0.012 0.0009" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" />
+      <geom name="rim" type="cylinder" pos="0 0 0.0009" size="0.012 0.0009" group="3" rgba="0 0 0 0" friction="0.3 0.00005 0.00001" solref="0.004 1" solimp="0.95 0.99 0.001 0.5 2" />
       <geom name="disc_visual" type="mesh" mesh="disc" group="1" contype="0" conaffinity="0" material="disc" />
     </body>
   </worldbody>

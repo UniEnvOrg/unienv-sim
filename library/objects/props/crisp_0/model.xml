@@ -24,21 +24,21 @@
     <body name="base">
       <freejoint />
       <inertial mass="0.00052530772872" pos="-2.920879717e-05 2.84708782e-05 0.002221915088" fullinertia="3.097974965e-08 5.536584313e-08 8.428232704e-08 -5.105966352e-11 4.226597584e-11 -1.156141592e-11" />
-      <geom name="patch_0_0" type="mesh" mesh="patch_0_0" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" />
-      <geom name="patch_0_1" type="mesh" mesh="patch_0_1" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" />
-      <geom name="patch_0_2" type="mesh" mesh="patch_0_2" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" />
-      <geom name="patch_1_0" type="mesh" mesh="patch_1_0" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" />
-      <geom name="patch_1_1" type="mesh" mesh="patch_1_1" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" />
-      <geom name="patch_1_2" type="mesh" mesh="patch_1_2" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" />
-      <geom name="patch_2_0" type="mesh" mesh="patch_2_0" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" />
-      <geom name="patch_2_1" type="mesh" mesh="patch_2_1" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" />
-      <geom name="patch_2_2" type="mesh" mesh="patch_2_2" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" />
-      <geom name="patch_3_0" type="mesh" mesh="patch_3_0" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" />
-      <geom name="patch_3_1" type="mesh" mesh="patch_3_1" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" />
-      <geom name="patch_3_2" type="mesh" mesh="patch_3_2" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" />
-      <geom name="patch_4_0" type="mesh" mesh="patch_4_0" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" />
-      <geom name="patch_4_1" type="mesh" mesh="patch_4_1" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" />
-      <geom name="patch_4_2" type="mesh" mesh="patch_4_2" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" />
+      <geom name="patch_0_0" type="mesh" mesh="patch_0_0" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" solref="0.004 1" solimp="0.95 0.99 0.001 0.5 2" />
+      <geom name="patch_0_1" type="mesh" mesh="patch_0_1" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" solref="0.004 1" solimp="0.95 0.99 0.001 0.5 2" />
+      <geom name="patch_0_2" type="mesh" mesh="patch_0_2" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" solref="0.004 1" solimp="0.95 0.99 0.001 0.5 2" />
+      <geom name="patch_1_0" type="mesh" mesh="patch_1_0" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" solref="0.004 1" solimp="0.95 0.99 0.001 0.5 2" />
+      <geom name="patch_1_1" type="mesh" mesh="patch_1_1" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" solref="0.004 1" solimp="0.95 0.99 0.001 0.5 2" />
+      <geom name="patch_1_2" type="mesh" mesh="patch_1_2" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" solref="0.004 1" solimp="0.95 0.99 0.001 0.5 2" />
+      <geom name="patch_2_0" type="mesh" mesh="patch_2_0" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" solref="0.004 1" solimp="0.95 0.99 0.001 0.5 2" />
+      <geom name="patch_2_1" type="mesh" mesh="patch_2_1" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" solref="0.004 1" solimp="0.95 0.99 0.001 0.5 2" />
+      <geom name="patch_2_2" type="mesh" mesh="patch_2_2" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" solref="0.004 1" solimp="0.95 0.99 0.001 0.5 2" />
+      <geom name="patch_3_0" type="mesh" mesh="patch_3_0" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" solref="0.004 1" solimp="0.95 0.99 0.001 0.5 2" />
+      <geom name="patch_3_1" type="mesh" mesh="patch_3_1" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" solref="0.004 1" solimp="0.95 0.99 0.001 0.5 2" />
+      <geom name="patch_3_2" type="mesh" mesh="patch_3_2" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" solref="0.004 1" solimp="0.95 0.99 0.001 0.5 2" />
+      <geom name="patch_4_0" type="mesh" mesh="patch_4_0" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" solref="0.004 1" solimp="0.95 0.99 0.001 0.5 2" />
+      <geom name="patch_4_1" type="mesh" mesh="patch_4_1" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" solref="0.004 1" solimp="0.95 0.99 0.001 0.5 2" />
+      <geom name="patch_4_2" type="mesh" mesh="patch_4_2" group="3" rgba="0 0 0 0" friction="0.367 0.00005 0.00001" solref="0.004 1" solimp="0.95 0.99 0.001 0.5 2" />
       <geom name="fried_visual" type="mesh" mesh="fried" group="1" contype="0" conaffinity="0" material="fried" />
     </body>
   </worldbody>

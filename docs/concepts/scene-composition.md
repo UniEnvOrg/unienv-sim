@@ -67,7 +67,7 @@ with `python -m unienv_sim.scene.stains DIRECTORY` (an existing directory).
 
 The CC0 sweep objects are single rigid bodies with their origin at the support
 surface. Add them with `ObjectSpec` at the tabletop height. Each size is a
-separate asset, for example `hf://unienv-sim-assets/objects/props/coin_0@0.1.0`.
+separate asset, for example `hf://unienv-sim-assets/objects/props/coin_0@0.2.0`.
 The index orders variants by nominal size within a family:
 
 | Family under `objects/props/` | `_0` | `_1` | `_2` |
@@ -82,6 +82,19 @@ The other IDs are `nut_0`, `receipt_0`, `crisp_0`, `pen_cap_0`, `eraser_0`
 and `sticky_notes_0`. Each package records the visual bounds in `metadata.size_mm`
 (X, Y, Z), natural-language descriptions, and collider approximations. For example,
 the curled receipt is 0.36 mm thick but has a 1.10 mm collision plate for stability.
+
+Version `0.2.0` matches the procedural table's 4 ms MuJoCo contact time
+constant and 0.95–0.99 impedance. This limits impact penetration without
+changing the prop's friction. Discrete detection still allows about one
+step of travel before contact is resolved: at 0.6 m/s and a 2 ms physics
+step, that's 1.2 mm, nearly the thickness of the smallest coin. For fast
+impacts on thin debris use **1 ms or shorter physics steps**. For the old
+physics use `0.1.0` with `TableRecipe(tuned_contact=False)`.
+
+A rigid 70 × 100 × 25 mm, 20 g pad at 0.10 m/s can ride over `washer_2`
+on a top with sliding friction μ = 0.40. In the same 55 mm sweep, the
+washer moved with the pad at 0.05 m/s, or with the compliant sponge model
+at either speed.
 
 Run `python scripts/measure_sweep_margin.py coin_0 pen_cap_0` for the CPU MuJoCo
 tilt checks. They separate sliding on a pad using the prop's own friction from

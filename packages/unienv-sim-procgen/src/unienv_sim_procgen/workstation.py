@@ -150,7 +150,7 @@ class WorkstationSpec:
     def _digest(self):
         data = asdict(self)
         # Omit optional extensions at their defaults to retain historical hashes.
-        # Layouts store the support specification, not build_room's visual recipe.
+        # Park geometry depends on support dimensions, not tuned_contact or visual details.
         if (table := data['fallback_table']) is not None:
             data['fallback_table'] = {k: table[k] for k in ('size', 'top', 'leg', 'material')}
         for name in ('table_probability', 'table_size_range', 'table_height_range', 'mounts', 'keep_out'):
@@ -261,6 +261,8 @@ def _tables(recipe, scene, rng):
                     'leg': recipe.leg,
                     'pose': [*center, 0.0, *yaw(atan2(front[1], front[0]) + pi / 2)],
                 }
+                if not recipe.tuned_contact:
+                    surface['tuned_contact'] = False
                 yield box, front, surface
 
 

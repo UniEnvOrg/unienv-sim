@@ -1,5 +1,5 @@
 id = "objects/props/receipt_0"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [frame]
@@ -23,6 +23,7 @@ text = "Original procedural geometry and finishes by UniEnv, dedicated to the pu
 author = "UniEnv"
 generator = "scripts/generate_sweep_props.py"
 colliders = "Three boxes, centre flat and both ends sloped up. Rigid 0.36 mm paper scrap; collision thickness 1.10 mm grows upward only to reduce tunnelling."
+contact = "4 ms MuJoCo time constant and 0.95–0.99 impedance match procedural tables to limit impact penetration of thin debris."
 friction = "0.28: Blau, Appendix: Static and Kinetic Friction, Table 5, copier paper / paper static 0.28 as a cellulose surface proxy; not measured on a desk. ASM Handbook 18."
 mass_model = "Closed material volumes, including hollows. Aggregate centroid and parallel-axis inertia. Coatings treated as negligible."
 

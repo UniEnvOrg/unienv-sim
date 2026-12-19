@@ -1314,7 +1314,8 @@ def test_detailed_station_preserves_support(station_catalog):
         assert link.visuals[0].geometry.texcoords
 
 
-def test_workstation_round_trip_and_table(station_catalog):
+@pytest.mark.parametrize('tuned', [False, True])
+def test_workstation_round_trip_and_table(station_catalog, tuned):
     from dataclasses import asdict
 
     from unienv_sim.conformance.scenes import initialize
@@ -1323,12 +1324,16 @@ def test_workstation_round_trip_and_table(station_catalog):
     from unienv_sim_procgen import WorkstationSpec
 
     spec = marvin_ccs_696_workstation(table_probability=0)
+    spec = replace(spec, fallback_table=replace(spec.fallback_table, tuned_contact=tuned))
     assert WorkstationSpec.from_dict(json.loads(canonical(asdict(spec)))) == spec
     program = replace(PROGRAMS['kitchen'], furniture=(), scatter=(), workstation=spec)
     data = room(program, station_catalog, 0)
     assert data['version'] == 3
     recipe = decode_layout(data, pinned=True)
     (ws,) = recipe.workstations
+    assert ws.surface.tuned_contact is tuned
+    if tuned:  # Legacy layouts lack this field and use today's contacts.
+        assert 'tuned_contact' not in data['workstations'][0]['surface']
     assert ws.mode == 'table' and ws.base.z == pytest.approx(1.254573)
     assert ws.top.z == 0.968 and len(ws.swept) == 4
     assert ws.swept[0].pose.position[2] == pytest.approx(0.484)
@@ -1353,7 +1358,9 @@ def test_workstation_round_trip_and_table(station_catalog):
         assert shifted.approach.pose.position[2] == pytest.approx(ws.approach.pose.position[2] + 0.5)
         workstation_stand(world, shifted, name='pedestal')
         initialize(world)
-        assert len(world.asset_ir(ws.surface.name).links[0].collisions) == 5
+        boxes = world.asset_ir(ws.surface.name).links[0].collisions
+        assert len(boxes) == 5
+        assert boxes[0].contact.friction == (.30 if tuned else None)
         foot, column = world.asset_ir('pedestal').links[0].collisions
         assert foot.geometry.radius == 0.2 and column.geometry.radius == 0.076
         assert foot.geometry.length + column.geometry.length == pytest.approx(shifted.base.z - 0.5 - 0.015)

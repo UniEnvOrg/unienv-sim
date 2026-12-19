@@ -244,7 +244,7 @@ class Prop:
             write_mesh(folder / files[-1], mesh)
             ET.SubElement(asset, "mesh", name=name, file=files[-1])
         for collider in self.contact:
-            ET.SubElement(body, "geom", **collider)
+            ET.SubElement(body, "geom", **collider, solref="0.004 1", solimp="0.95 0.99 0.001 0.5 2")
         for name in self.parts:
             ET.SubElement(
                 body,
@@ -261,7 +261,7 @@ class Prop:
         (folder / "model.xml").write_text(ET.tostring(doc, encoding="unicode") + "\n")
         data = [
             f'id = "objects/props/{self.key}"',
-            'version = "0.1.0"',
+            'version = "0.2.0"',
             'kind = "object"',
             "",
             "[frame]",
@@ -286,6 +286,7 @@ class Prop:
                 'author = "UniEnv"',
                 'generator = "scripts/generate_sweep_props.py"',
                 f'colliders = "{self.notes}"',
+                'contact = "4 ms MuJoCo time constant and 0.95–0.99 impedance match procedural tables to limit impact penetration of thin debris."',
                 f'friction = "{self.mu}: {self.friction_source}"',
                 'mass_model = "Closed material volumes, including hollows. Aggregate centroid and parallel-axis inertia. Coatings treated as negligible."',
             ]

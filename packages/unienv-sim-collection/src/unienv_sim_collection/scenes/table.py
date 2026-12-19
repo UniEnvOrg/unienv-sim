@@ -10,6 +10,7 @@ from unienv_sim.assets.ir import (
     AssetIR,
     Box,
     CollisionGeom,
+    ContactParams,
     Link,
     PBRMaterial,
     Plane,
@@ -17,6 +18,7 @@ from unienv_sim.assets.ir import (
     VisualGeom,
 )
 from unienv_sim.assets.overrides import AssetOverrides, GeomOverride
+from unienv_sim.physics.materials import MATERIALS
 from unienv_sim.scene import Alternatives, Dist, ObjectSlot, PlanarPose, Uniform, Value
 
 from ._media import package_media
@@ -116,6 +118,9 @@ class TableRecipe:
 
     No archetype gives the legacy box model. For detailed tables ``finish`` is
     a preset; explicit materials (package refs or PBRMaterial) override it.
+    ``tuned_contact`` uses finish-based sliding friction and a 4 ms MuJoCo
+    contact time constant. Set False for the original backend defaults.
+    Visual overrides do not change contact parameters.
     UV offsets are fractions of a repeat. Drapes and drawers are visual only.
     """
 
@@ -137,8 +142,12 @@ class TableRecipe:
     drawers: int | None = None
     modesty_panel: bool | None = None
     uv_offset: tuple[float, float] = (0., 0.)
+    tuned_contact: bool = True
 
     def __post_init__(self):
+        if not isinstance(self.tuned_contact, bool):
+            raise ValueError('tuned_contact must be a boolean')
+
         def default(key, value):
             if getattr(self, key) is None:
                 object.__setattr__(self, key, value)
@@ -268,10 +277,35 @@ def _table_handle(name, recipe, pose):
     return TableHandle(name, top, Footprint((x, y), (w / 2, d / 2), heading))
 
 
+# Dry sliding priors only: importing restitution would override standard
+# MuJoCo contacts with a direct spring/damper. Visual finish maps are optional.
+_TOP_CLASS = {
+    None: 'wood',
+    'oak': 'hardwood', 'walnut': 'hardwood', 'maple': 'hardwood', 'butcher_block': 'hardwood',
+    'laminate': 'laminate', 'melamine': 'laminate', 'linoleum': 'laminate',
+    'granite': 'ceramic_tile', 'quartz': 'ceramic_tile', 'stainless': 'steel',
+}
+
+
+def _table_asset(name, recipe, link):
+    if recipe.tuned_contact:
+        def tune(geom):
+            # Steel and wood support frames share the same sliding prior.
+            material = _TOP_CLASS[recipe.finish] if geom.name == 'top' else 'steel'
+            contact = ContactParams(
+                friction=MATERIALS[material].dynamic_friction,
+                backends={'mujoco': {'solref': (.004, 1.), 'solimp': (.95, .99, .001, .5, 2.)}},
+            )
+            return replace(geom, contact=contact)
+
+        link = replace(link, collisions=tuple(map(tune, link.collisions)))
+    return Asset(AssetIR(name, 'base', (link,)))
+
+
 def _table_spec(name, recipe, pose):
     if recipe.archetype is not None:
         from ._table_parts import table_link
-        return ObjectSpec(name, Asset(AssetIR(name, 'base', (table_link(recipe),))), pose=pose, fixed=True)
+        return ObjectSpec(name, _table_asset(name, recipe, table_link(recipe)), pose=pose, fixed=True)
 
     w, d, h = recipe.size
     lh, t = h - recipe.top, recipe.leg
@@ -284,7 +318,7 @@ def _table_spec(name, recipe, pose):
             pieces.append((f"leg_{ns}{ew}", Box((t, t, lh)), _LEGS, Pose((sx * (w - t) / 2, sy * (d - t) / 2, lh / 2))))
     link = Link("base", visuals=tuple(VisualGeom(label, shape, origin, finish) for label, shape, finish, origin in pieces),
                 collisions=tuple(CollisionGeom(label, shape, origin) for label, shape, _, origin in pieces))
-    asset = Asset(AssetIR(name, "base", (link,)))
+    asset = _table_asset(name, recipe, link)
     overrides = AssetOverrides(geoms={"base/top": GeomOverride(material=alternatives)}) if alternatives else None
     return ObjectSpec(name, asset, pose=pose, fixed=True, overrides=overrides)
 

@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **Table contact:** Procedural tables now use finish-based sliding friction and stiffer MuJoCo contacts, matched by the 19 sweep props at `0.2.0`. Old layouts without `tuned_contact` replay with the new defaults. For bit-identical legacy physics use `TableRecipe(tuned_contact=False)` (also via `build_room(..., table_recipes=...)`) and retain any `0.1.0` sweep prop pins.
 - **Franka Hand:** `franka_hand@0.3.0` owns the position drive on FR3, Panda and Marvin, replacing Marvin’s sweep override. Nominal 50 mm/s per jaw and 70 N steady compression; thin objects and impact forces differ. Repin assemblies and requalify grasps.
 - **R1-D head cameras:** [Mounting and replay guidance](docs/robots/unitree_r1_a7_d.md#head-cameras) now specifies a 40 mm near plane for either eye to keep the visor out of OVRTX images. The robot package and camera frames are unchanged.
 - **Breaking — sponge collider physics:** At `0.2.0`, six SimReady kitchen sponges, both YCB sponges and the GSO Big O pack use compliant, zero-restitution contacts. Friction, mass, collision shape and visual size are unchanged. Expect several mm of compression; use the elliptic cone and requalify grasps and hand–table clearance. See [contact calibration](docs/concepts/assets.md#compliant-contact).
