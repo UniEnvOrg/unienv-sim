@@ -171,3 +171,77 @@ def test_independent_arm_buses_and_immediate_fingers(isaac_backend, monkeypatch)
         np.testing.assert_array_equal(trace, expected)
         # Check the same solve received the command, not just the state cache.
         np.testing.assert_array_equal(np.abs(velocities) > 1e-7, expected != 0)
+
+
+def _linear_arm(backend):
+    scene = arm_scene()
+    scene = replace(scene, robots=[replace(scene.robots[0], target_interpolation="linear")])
+    return make_world(scene, physics=backend, render=False, num_envs=2, options={"timestep": .002})
+
+
+def test_interpolation_on_release(isaac_backend, monkeypatch):
+    """Delayed elbow and immediate shoulder, including a cross-interval preemption."""
+    p = np.array([[-.137, .17], [.32, -.2]], np.float32)
+    a = np.array([[.333, -.24], [-.19, .45]], np.float32)
+    b = np.array([[.1, .13], [.42, -.31]], np.float32)
+
+    world = _linear_arm(isaac_backend)
+    latency = CommandLatency(world, "arm", {"bend": .006})
+    with _controls(world, latency) as env:
+        env.reset()
+        world.set_actuator_targets("arm", "position", p)
+        trace, velocities = _trace(monkeypatch, world)
+        env.step(a)
+        env.step(b)
+        env.reset(mask=np.array([True, False]))
+        reset = _targets(world)[0]
+        latency.delay_ticks[1] = 1  # earlier release with two ticks left
+        env.step(p)
+        got = np.array(trace)
+        # Check the actual solves against stepping each effective target
+        # directly, not merely the state cache.
+        env.reset()
+        for k, value in enumerate(got[:20]):
+            world.set_actuator_targets("arm", "position", value)
+            world.step()
+            np.testing.assert_allclose(velocities[-1], velocities[k], rtol=0, atol=1e-6)
+
+    def ramp(start, end):
+        return start + (end - start) * (np.arange(1, 11)[:, None] / 10)
+
+    np.testing.assert_allclose(got[:10, :, 1], ramp(p[:, 1], a[:, 1]), rtol=0, atol=1e-6)
+    np.testing.assert_array_equal(got[9, :, 1], a[:, 1])
+    expected = np.vstack([np.tile(p[:, 0], (3, 1)), ramp(p[:, 0], a[:, 0]), ramp(a[:, 0], b[:, 0])[:7]])
+    np.testing.assert_allclose(got[:20, :, 0], expected, rtol=0, atol=1e-6)
+    np.testing.assert_array_equal(got[12, :, 0], a[:, 0])
+    np.testing.assert_array_equal(got[20:23, 0, 0], np.full(3, reset[0]))
+    np.testing.assert_allclose(got[23:, 0, 0], ramp(reset[0], p[0, 0])[:7, 0], rtol=0, atol=1e-6)
+    mid = ramp(a[1, 0], b[1, 0])[7, 0]
+    np.testing.assert_allclose(got[20:, 1, 0], np.r_[mid, ramp(mid, p[1, 0])[:9, 0]], rtol=0, atol=1e-6)
+
+
+def test_restore_cancels_only_restored_ramp(isaac_backend):
+    from unienv_sim_isaaclab._speed import _verified_runtime
+
+    if not _verified_runtime():
+        pytest.skip("Newton solver checkpoints require the verified MJWarp runtime")
+    world = _linear_arm(isaac_backend)
+    with make_env(world, []) as env:
+        env.reset()
+        start = _targets(world)
+        dest = start + .25
+        mask = np.array([True, False])
+        with world.control_interval(4, .008):
+            world.stage_targets(("arm", "position", None), dest, switch_tick=np.full((2, 2), 2))
+            world.step()
+            world.step()
+            world.step()
+            saved = world.native_state(mask)
+            restored = _targets(world)[0]
+            world.step()
+        world.write_native_state(saved, mask)
+        with world.control_interval(4, .008):
+            for _ in range(4):
+                world.step()
+                np.testing.assert_array_equal(_targets(world)[0], restored)
+        np.testing.assert_array_equal(_targets(world)[1], dest[1])

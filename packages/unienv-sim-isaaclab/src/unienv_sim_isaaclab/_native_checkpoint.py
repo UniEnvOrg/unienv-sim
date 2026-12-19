@@ -139,6 +139,8 @@ class NewtonCheckpoint(NativeCheckpoint):
         self.manager.invalidate_body_state(env_ids=wp.from_torch(rows.int()))
         self.manager.forward()
         write(layout, data)
+        for entity, ramp in (w._target_ramps or {}).items():
+            ramp.reset(w._position_target_cache(entity), rows)
         for binding in w._rigids.values():
             binding.update_targets(rows)  # the Lab actuator bridge owns pending target commands
         for flag, _ in _PARAMETERS:

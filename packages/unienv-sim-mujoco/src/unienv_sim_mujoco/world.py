@@ -547,7 +547,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self._sim.set_const(ids[constants])
         self._sim.set_integration_state(ids, payload["integration"])
         # Checkpoints store the effective command, not an in-flight ramp.
-        for name, ramp in self._target_ramps.items():
+        for name, ramp in (self._target_ramps or {}).items():
             ramp.reset(ids, self._position_target_cache(name)[ids])
         self._dirty[ids] = True
         if self._pair_reader is not None:

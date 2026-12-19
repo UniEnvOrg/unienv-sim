@@ -25,6 +25,7 @@ for name, variant in [('isaaclab', 'rtx'), ('isaaclab-newton', 'warp'), ('ovphys
     assert spec.physics.capabilities.seeding == 'none'
     assert spec.physics.capabilities.worlds_per_process == 1
     assert spec.physics.capabilities.tick_scheduled_targets == (name == 'isaaclab-newton')
+    assert spec.physics.capabilities.tick_interpolated_targets == (name == 'isaaclab-newton')
 assert not ({'isaaclab', 'omni', 'torch', 'newton', 'pxr', 'ovphysx', 'ovrtx', 'warp_optix'}.intersection(sys.modules) - before)
 """
     subprocess.run([sys.executable, "-c", code], check=True)

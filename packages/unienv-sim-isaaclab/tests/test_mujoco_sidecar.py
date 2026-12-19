@@ -465,14 +465,19 @@ def test_sidecar_resting_normal_force(isaac_backend, isaac_world):
     np.testing.assert_allclose(forces, 2 * 9.81, rtol=.05)
 
 
-def test_sidecar_preview_limits(isaac_backend, isaac_world):
+@pytest.mark.parametrize('linear', [False, True])
+def test_sidecar_preview_limits(isaac_backend, isaac_world, linear):
     from unienv_sim import make_env
     from unienv_sim.nodes import ActuatorTargetNode, CommandLatency
 
     scene = arm_scene()
+    if linear:
+        scene = replace(scene, robots=[replace(scene.robots[0], target_interpolation='linear')])
     w = isaac_world(scene, physics=isaac_backend, render=False,
                     options={'timestep': .002, 'newton_contact_pipeline': 'newton'})
-    nodes = [ActuatorTargetNode(w, 'drive', 'arm'), CommandLatency(w, 'arm', {'bend': .003, 'raise': 0.})]
+    nodes = [ActuatorTargetNode(w, 'drive', 'arm')]
+    if not linear:
+        nodes.append(CommandLatency(w, 'arm', {'bend': .003, 'raise': 0.}))
     with make_env(w, nodes) as env:
         env.reset()
         with pytest.warns(RuntimeWarning, match='sidecar.differences') as warnings:

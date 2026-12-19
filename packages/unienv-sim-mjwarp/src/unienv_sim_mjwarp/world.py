@@ -872,7 +872,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         if self._pair_reader is not None:
             self._pair_reader.invalidate(self._all_rows if mask is None else rows)
         restore(layout, payload)
-        for name, ramp in self._target_ramps.items():
+        for name, ramp in (self._target_ramps or {}).items():
             ramp.reset(rows, self._ordinary[name].values[f.ACTUATOR_TARGET_POS][rows])
         if mask is None:
             self._native_sensor_rows.fill_(True)

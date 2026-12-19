@@ -184,7 +184,7 @@ class MujocoSidecar:
 
     def _check_preview(self):
         w = self._world
-        if (w._target_schedule is not None or getattr(w, '_command_latency', None)) and not any(
+        if (w._linear_targets or w._target_schedule is not None or getattr(w, '_command_latency', None)) and not any(
                 d.what == 'scheduled_targets' for d in self.differences):
             self.differences.append(Difference('scheduled_targets', 'The adapter schedules or delays commands',
                                                'Preview holds ctrl constant instead of switching targets'))

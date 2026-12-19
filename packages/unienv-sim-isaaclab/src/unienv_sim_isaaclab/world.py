@@ -960,6 +960,8 @@ class IsaacWorld(SimWorld, Renderer):
         if not len(rows) or not patch:
             return
         self._rigids[name].write(rows, patch)
+        if self._target_ramps and name in self._target_ramps and f.ACTUATOR_TARGET_POS in patch:
+            self._target_ramps[name].reset(self._position_target_cache(name), rows)
         suffix = self._mirror.fixed_paths.get(name)
         if suffix is not None and f.ROOT_POSE in patch:
             self._mirror.write_xforms(rows, [(suffix, patch[f.ROOT_POSE])])
@@ -1023,6 +1025,8 @@ class IsaacWorld(SimWorld, Renderer):
                     else:
                         dest[active[:, None], cols] = packed
                 bind.update_targets(active)
+            if kind == "position" and self._target_ramps and entity in self._target_ramps:
+                self._target_ramps[entity].reset(self._position_target_cache(entity), (rows[:, None], cols))
 
     def env_ids(self, mask):
         if self._reset_selection is not None and mask is self._reset_selection[0]:
@@ -1130,9 +1134,7 @@ class IsaacWorld(SimWorld, Renderer):
         if self._cameras:
             self._cameras.invalidate()
         if schedule is not None:
-            schedule.tick += 1
-            if schedule.tick == schedule.ticks and schedule.events:
-                schedule.apply(self, schedule.tick)
+            self._finish_target_tick(schedule)
         return self._dt
 
     def reset_render_history(self):
@@ -1234,9 +1236,51 @@ class KitWorld(IsaacWorld):
     spec = KIT
 
 
+class _NewtonRamps:
+    """Device state spanning control intervals, outside Lab's physics graph."""
+
+    def __init__(self, cache):
+        self.start = cache.clone()
+        self.target = cache.clone()
+        self.step = torch.ones_like(cache, dtype=torch.long)
+        self.length = torch.ones_like(self.step)
+
+    def reset(self, cache, index):
+        self.start[index] = self.target[index] = cache[index]
+        self.step[index] = self.length[index]
+
+    def release(self, cache, columns, values, switch, tick, ticks):
+        # Only the scheduled release touches host data. Preempt at the
+        # current effective value, not at the previous command endpoint.
+        rows, local = np.nonzero(switch == tick)
+        index = (torch.as_tensor(rows, device=cache.device),
+                 torch.as_tensor(np.asarray(columns)[local], device=cache.device))
+        self.start[index] = cache[index]
+        self.target[index] = torch.as_tensor(values[rows, local], device=cache.device)
+        self.step[index] = 0
+        self.length[index] = ticks
+
+    def advance(self, world, entity, cache):
+        active = self.step < self.length
+        self.step.add_(active)
+        value = self.start + (self.target - self.start) * (self.step / self.length)
+        value = torch.where(self.step == self.length, self.target, value)
+        cache.copy_(torch.where(active, value, cache))
+        # Explicit drives read the cache; native servos use the same persistent
+        # command buffers as a direct write. Both run before the captured solve.
+        world._rigids[entity].update_targets(world._all_rows)
+        world._cache = None
+
+
 class NewtonWorld(IsaacWorld):
     uses_newton = True
     physics_options_group = "solver"
+
+    def _position_target_cache(self, entity):
+        return self._rigids[entity].targets[f.ACTUATOR_TARGET_POS]
+
+    def _make_position_ramp(self, entity, cache):
+        return _NewtonRamps(cache)
 
     def _finish_build(self, *, full=True):
         if full and "physics" in self.roles and not self.hosted_physics:

@@ -82,6 +82,7 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
         physics=PhysicsRole(factory, PhysicsCapabilities(
             mujoco_sidecar=world == "NewtonWorld",
             contact_pairs=world == "NewtonWorld", contact_partner_filter=True, tick_scheduled_targets=world == "NewtonWorld",
+            tick_interpolated_targets=world == "NewtonWorld",
             deformables=kinds, deformable_self_collision=kinds, adapter_rules=_deformable_rules(rtx),
             deformable_attachments=kinds,
             deformable_one_way=frozenset() if rtx else frozenset({"volume", "cloth", "rod"}),
