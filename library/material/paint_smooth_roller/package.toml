@@ -1,0 +1,48 @@
+id = "material/paint_smooth_roller"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "base_color.jpg"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"base_color.jpg" = "repo:base_color.jpg"
+
+[[external]]
+name = "poly-haven-normal"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/beige_wall_001/beige_wall_001_nor_gl_2k.jpg"
+path = "beige_wall_001_nor_gl_2k.jpg"
+sha256 = "7f5cbecd6766f44034f3b78b4addb1559e12bdd5a77501bd418a736609e7cedc"
+
+[[external]]
+name = "poly-haven-orm"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/beige_wall_001/beige_wall_001_arm_2k.jpg"
+path = "beige_wall_001_arm_2k.jpg"
+sha256 = "a86cfe132a80195833f7d1e5e330960c9690860ab5b752eeb5623081e71c3431"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Beige Wall 001 by Dimitrios Savva, Rico Cilliers, Poly Haven (CC0 1.0). UniEnv CC0 derivative: Desaturate and lift the diffuse for a neutral tint base over the original smooth painted wall. Physical class is a contact approximation."
+source = "https://polyhaven.com/a/beige_wall_001"
+author = "UniEnv"
+generator = "scripts/generate_wall_finishes.py"
+modified = ["base_color.jpg"]
+
+[attribution.parameters]
+scan = "beige_wall_001"
+diff = "222d4d2e7d5c425c97e5a66790852388cec7706714d773f769fba6bfe08cea4e"
+nor_gl = "7f5cbecd6766f44034f3b78b4addb1559e12bdd5a77501bd418a736609e7cedc"
+arm = "a86cfe132a80195833f7d1e5e330960c9690860ab5b752eeb5623081e71c3431"
+
+[metadata]
+name = "Smooth Roller Paint"
+physical_class = "painted_drywall"
+tile_size_m = 3.0
+
+[metadata.maps]
+base_color = "base_color.jpg"
+normal = "beige_wall_001_nor_gl_2k.jpg"
+orm = "beige_wall_001_arm_2k.jpg"

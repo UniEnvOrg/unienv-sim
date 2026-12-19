@@ -1,0 +1,38 @@
+id = "material/paint_orange_peel"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "base_color.jpg"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"base_color.jpg" = "repo:base_color.jpg"
+"normal.jpg" = "repo:normal.jpg"
+"orm.jpg" = "repo:orm.jpg"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "White Plaster 02 by Rob Tuytel, Poly Haven (CC0 1.0). UniEnv CC0 derivative: Neutral tint base. Form a fine stipple from the plaster scan, retaining micro-relief and matte roughness. Physical class is a contact approximation."
+source = "https://polyhaven.com/a/white_plaster_02"
+author = "UniEnv"
+generator = "scripts/generate_wall_finishes.py"
+modified = ["base_color.jpg", "normal.jpg", "orm.jpg"]
+
+[attribution.parameters]
+scan = "white_plaster_02"
+diff = "0ca5245ba70777d3e41ff4566c9f8d363855461891802c55cb7dc0f6f85f084e"
+nor_gl = "083579b03a8f31ec1886512e5972f3b893610bf26a2098f97910e0f46745cdc9"
+arm = "acdb65bfabb3613812bdad9156021400e518bdf4998c011921ce43695a5e24d4"
+
+[metadata]
+name = "Orange Peel Paint"
+physical_class = "painted_drywall"
+tile_size_m = 1.0
+
+[metadata.maps]
+base_color = "base_color.jpg"
+normal = "normal.jpg"
+orm = "orm.jpg"

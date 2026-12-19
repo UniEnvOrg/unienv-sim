@@ -1,0 +1,38 @@
+id = "material/wallpaper_grasscloth"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "base_color.jpg"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"base_color.jpg" = "repo:base_color.jpg"
+"normal.jpg" = "repo:normal.jpg"
+"orm.jpg" = "repo:orm.jpg"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Hessian 380 by colormass, Rico Cilliers, Poly Haven (CC0 1.0). UniEnv CC0 derivative: Jute weave analogue of natural grasscloth. Use a coarser weave (1.5× scale) and prefilter fine yarns to limit aliasing. Lighten the flax colour, emphasize horizontal slubs and remove the metallic response. Physical class is a contact approximation."
+source = "https://polyhaven.com/a/hessian_380"
+author = "UniEnv"
+generator = "scripts/generate_wall_finishes.py"
+modified = ["base_color.jpg", "normal.jpg", "orm.jpg"]
+
+[attribution.parameters]
+scan = "hessian_380"
+diff = "14a21d84cdd20cb3c64457b070d1ce220496e25652de063709ceed2ab453ee09"
+nor_gl = "822d1e1df6b9d9cf362db09ddc6b99eb31f56215e32dc1afe1a983979e3db982"
+arm = "f37593fcc2e247b360aa8f6244618ca95c87d6b8caf3a6de5a97a5b1fa742b19"
+
+[metadata]
+name = "Jute Grasscloth Wallcovering"
+physical_class = "painted_drywall"
+tile_size_m = 0.411
+
+[metadata.maps]
+base_color = "base_color.jpg"
+normal = "normal.jpg"
+orm = "orm.jpg"

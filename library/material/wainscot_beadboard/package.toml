@@ -1,0 +1,38 @@
+id = "material/wainscot_beadboard"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "base_color.jpg"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"base_color.jpg" = "repo:base_color.jpg"
+"normal.jpg" = "repo:normal.jpg"
+"orm.jpg" = "repo:orm.jpg"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Oak Veneer 01 by Jenelle van Heerden, Poly Haven (CC0 1.0). UniEnv CC0 derivative: Cut 24 vertical bead and groove profiles in the scanned veneer (76.25 mm pitch). Apply a pale limed oak finish. Physical class is a contact approximation."
+source = "https://polyhaven.com/a/oak_veneer_01"
+author = "UniEnv"
+generator = "scripts/generate_wall_finishes.py"
+modified = ["base_color.jpg", "normal.jpg", "orm.jpg"]
+
+[attribution.parameters]
+scan = "oak_veneer_01"
+diff = "0718c2e1a209afe6138ccb41d70e1a18cd825d1e73db33ad7cf80806fa9ce5a4"
+nor_gl = "e74a9d3ddcd86473a21815a28464f4dac4ceb8f86e7f170226dede8ed70d8eb9"
+arm = "c1a3453f517fe566ca01f431c72b0ab29120ffce33922f88f3b1100a720b17ce"
+
+[metadata]
+name = "Oak Beadboard"
+physical_class = "hardwood"
+tile_size_m = 1.83
+
+[metadata.maps]
+base_color = "base_color.jpg"
+normal = "normal.jpg"
+orm = "orm.jpg"

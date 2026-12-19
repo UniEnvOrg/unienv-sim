@@ -1,0 +1,48 @@
+id = "material/wallpaper_stripe"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "base_color.jpg"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"base_color.jpg" = "repo:base_color.jpg"
+
+[[external]]
+name = "poly-haven-normal"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cotton_jersey/cotton_jersey_nor_gl_2k.jpg"
+path = "cotton_jersey_nor_gl_2k.jpg"
+sha256 = "ce2ff297a75638492fb46dae98e628e41e08f604634d04301184751695843b71"
+
+[[external]]
+name = "poly-haven-orm"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/cotton_jersey/cotton_jersey_arm_2k.jpg"
+path = "cotton_jersey_arm_2k.jpg"
+sha256 = "27aa148d26c30789148c8e977a0b711da8a591e1915b38ebcb8e549e26b3fa18"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Cotton Jersey by colormass, Rico Cilliers, Poly Haven (CC0 1.0). UniEnv CC0 derivative: Print three 88 mm double pinstripe repeats on a cotton ground. The weave modulates ink density and the edges. Physical class is a contact approximation."
+source = "https://polyhaven.com/a/cotton_jersey"
+author = "UniEnv"
+generator = "scripts/generate_wall_finishes.py"
+modified = ["base_color.jpg"]
+
+[attribution.parameters]
+scan = "cotton_jersey"
+diff = "ddaedb1e9d7d903eac532f7f8722fbb397a9efb0da82801b97002bada416d2d0"
+nor_gl = "ce2ff297a75638492fb46dae98e628e41e08f604634d04301184751695843b71"
+arm = "27aa148d26c30789148c8e977a0b711da8a591e1915b38ebcb8e549e26b3fa18"
+
+[metadata]
+name = "Sage Pinstripe Wallcovering"
+physical_class = "painted_drywall"
+tile_size_m = 0.264
+
+[metadata.maps]
+base_color = "base_color.jpg"
+normal = "cotton_jersey_nor_gl_2k.jpg"
+orm = "cotton_jersey_arm_2k.jpg"

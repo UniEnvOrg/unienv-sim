@@ -1,0 +1,48 @@
+id = "material/wallpaper_linen"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "base_color.jpg"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"base_color.jpg" = "repo:base_color.jpg"
+
+[[external]]
+name = "poly-haven-normal"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_linen/rough_linen_nor_gl_2k.jpg"
+path = "rough_linen_nor_gl_2k.jpg"
+sha256 = "c5733ad50cfe0f90c546f3d4076590c1c78a4fd1a83c967cc9c92dc8175b99e6"
+
+[[external]]
+name = "poly-haven-orm"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/rough_linen/rough_linen_arm_2k.jpg"
+path = "rough_linen_arm_2k.jpg"
+sha256 = "c5f29705fc1843c15f48ca187bec1d8b61bccb5859cbbf9a8b793eb172f0593b"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Rough Linen by colormass, Rico Cilliers, Poly Haven (CC0 1.0). UniEnv CC0 derivative: Recolour the blue woven linen in a warm flax shade while retaining the yarn variation. Physical class is a contact approximation."
+source = "https://polyhaven.com/a/rough_linen"
+author = "UniEnv"
+generator = "scripts/generate_wall_finishes.py"
+modified = ["base_color.jpg"]
+
+[attribution.parameters]
+scan = "rough_linen"
+diff = "e71016e08dfebea1dd4e8a2a675e3b617a889a782af782f1abb795906f4db1b4"
+nor_gl = "c5733ad50cfe0f90c546f3d4076590c1c78a4fd1a83c967cc9c92dc8175b99e6"
+arm = "c5f29705fc1843c15f48ca187bec1d8b61bccb5859cbbf9a8b793eb172f0593b"
+
+[metadata]
+name = "Natural Linen Wallcovering"
+physical_class = "painted_drywall"
+tile_size_m = 0.271
+
+[metadata.maps]
+base_color = "base_color.jpg"
+normal = "rough_linen_nor_gl_2k.jpg"
+orm = "rough_linen_arm_2k.jpg"

@@ -1,0 +1,48 @@
+id = "material/wainscot_panel"
+version = "0.1.0"
+kind = "material"
+
+[sources]
+"*" = "base_color.jpg"
+
+[files]
+"DERIVATION.md" = "repo:DERIVATION.md"
+"base_color.jpg" = "repo:base_color.jpg"
+
+[[external]]
+name = "poly-haven-normal"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wooden_panels/wooden_panels_nor_gl_2k.jpg"
+path = "wooden_panels_nor_gl_2k.jpg"
+sha256 = "4a71da4330b6a23a8cec28b053c1dd059370990f72e0da7d6af87ef0b288174b"
+
+[[external]]
+name = "poly-haven-orm"
+url = "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/2k/wooden_panels/wooden_panels_arm_2k.jpg"
+path = "wooden_panels_arm_2k.jpg"
+sha256 = "4b53c58cd1c07691ef633a0677fa1763448e19e7dfd4045e3a117c5ad83cff62"
+
+[licenses]
+"**" = "CC0-1.0"
+
+[attribution]
+text = "Wooden Panels by Dimitrios Savva, Poly Haven (CC0 1.0). UniEnv CC0 derivative: Replace the dark stain with a neutral base for tinting; keep the real recessed panel grooves, grain and recess shadows, two across by five high (1.05 × 0.42 m per panel). Physical class is a contact approximation."
+source = "https://polyhaven.com/a/wooden_panels"
+author = "UniEnv"
+generator = "scripts/generate_wall_finishes.py"
+modified = ["base_color.jpg"]
+
+[attribution.parameters]
+scan = "wooden_panels"
+diff = "9dc35cb40aef132d26d92ead6393ba2c95e98fc6c1a309cf5ee91bb1d21c5a6d"
+nor_gl = "4a71da4330b6a23a8cec28b053c1dd059370990f72e0da7d6af87ef0b288174b"
+arm = "4b53c58cd1c07691ef633a0677fa1763448e19e7dfd4045e3a117c5ad83cff62"
+
+[metadata]
+name = "Paintable Recessed Panels"
+physical_class = "hardwood"
+tile_size_m = 2.1
+
+[metadata.maps]
+base_color = "base_color.jpg"
+normal = "wooden_panels_nor_gl_2k.jpg"
+orm = "wooden_panels_arm_2k.jpg"
