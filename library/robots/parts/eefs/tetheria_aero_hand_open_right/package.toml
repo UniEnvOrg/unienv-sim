@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/tetheria_aero_hand_open_right"
-version = "0.1.1"
+version = "0.2.0"
 kind = "eef"
 
 [metadata]
@@ -39,6 +39,7 @@ include = ["LICENSE", "assets/base_link.STL", "assets/right_index_distal_link.ST
 "**" = "Apache-2.0"
 
 [attribution]
+pad_contact = "UniEnv: condim 4 at the grasp pads only. Uniform circular pressure patch, torsion = 2/3 * mu * r (fingers: r=5 mm, mu=0.2, torsion=0.00066666667 m; thumb: r=6 mm, mu=0.2, torsion=0.0008 m). Estimated radius from the smallest half-size of each fingertip collision box (5 x 5 x 10 mm fingers, 8 x 6 x 12 mm thumb); not a measured pressure footprint."
 base_color_source = "UniEnv linear colour and finish estimates from product imagery; no image data included."
 material_reference = "https://chestnut-robotics.github.io/aero-hand-open/static/videos/m5_screw.mp4"
 material_reference_seconds = 0.5

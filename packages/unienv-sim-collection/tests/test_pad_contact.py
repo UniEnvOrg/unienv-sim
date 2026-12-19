@@ -25,13 +25,16 @@ def test_short_name_matches_contact_generation(hand, minor):
 
 
 # (geom attribute, suffix, count, patch radius in mm, sliding friction).
+# LEAP v2 Adv uses gated XML; its pad patch is checked at intake.
 _FINGERS = {
     "allegro_right": [("class", "tip_collision", 4, 12, 1)],
     "franka_hand": [("class", f"fingertip_pad_collision_{i}", 2, 8.5, 1) for i in range(1, 6)],
     "leap_v1_right": [("class", "leap1_tip", 3, 11.07, .5), ("class", "leap1_thumb_tip", 1, 11.1, .5)],
     "robotiq_2f85": [("class", "pad_box1", 2, 11, .7), ("class", "pad_box2", 2, 11, .6)],
+    "umi_gripper": [("name", "_finray_collision", 2, 12.6, 1)],
 }
 for side in ("left", "right"):
+    _FINGERS[f"tetheria_aero_hand_open_{side}"] = [("name", "f_tip", 4, 5, .2), ("name", "th_tip", 1, 6, .2)]
     _FINGERS[f"dex3_{side}"] = [("name", "_distal_collision0", 3, 8.85, 1.3)]
     _FINGERS[f"shadow_hand_{side}"] = [("mesh", "_f_distal_pst", 4, 7.21, 1), ("mesh", "_th_distal_pst", 1, 8.93, 1)]
     _FINGERS[f"sharpa_wave_{side}"] = [

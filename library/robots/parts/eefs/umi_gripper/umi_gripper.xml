@@ -57,7 +57,7 @@
         <geom name="left_finray" pos="0 .0129 .0349" quat="0 0 1 0" mesh="left_finray" type="mesh" material="cap_orange" class="umi_visual" />
         <!-- Thin black contact-face tape seen on the robot; visual only. -->
         <geom name="left_grip_tape" type="box" pos=".00013 0 .1085" size=".00016 .0126 .0485" material="grip_tape" class="umi_visual" />
-        <geom name="left_finray_collision" pos="0 .0129 .0349" quat="0 0 1 0" mesh="left_finray" type="mesh" class="umi_collision" />
+        <geom name="left_finray_collision" pos="0 .0129 .0349" quat="0 0 1 0" mesh="left_finray" type="mesh" class="umi_collision" condim="4" friction="1 0.0084 0.0001" />
       </body>
       <body name="right_finger_holder" pos=".041722 0 .073">
         <inertial mass=".105" pos=".017 0 .064" diaginertia=".00012 .000125 .000018" />
@@ -70,7 +70,7 @@
         <geom name="right_finray" pos="0 -.0129 .0349" quat="0 1 0 0" mesh="right_finray" type="mesh" material="cap_orange" class="umi_visual" />
         <!-- Thin black contact-face tape seen on the robot; visual only. -->
         <geom name="right_grip_tape" type="box" pos="-.00013 0 .1085" size=".00016 .0126 .0485" material="grip_tape" class="umi_visual" />
-        <geom name="right_finray_collision" pos="0 -.0129 .0349" quat="0 1 0 0" mesh="right_finray" type="mesh" class="umi_collision" />
+        <geom name="right_finray_collision" pos="0 -.0129 .0349" quat="0 1 0 0" mesh="right_finray" type="mesh" class="umi_collision" condim="4" friction="1 0.0084 0.0001" />
       </body>
       <body name="palm" pos="0 0 .2313" quat="0.7071067811865476 0 0 -0.7071067811865476">
         <site name="palm_site" size=".005" rgba="1 .5 0 .5" group="4" />

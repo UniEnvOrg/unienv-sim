@@ -151,7 +151,7 @@
                 <joint name="index_dip" pos="0 0 0" axis="-1 -0 -0" range="0 1.5708" class="aero_dip" />
                 <geom type="mesh" mesh="aero_left_index_distal_link" class="aero_visual" />
                 <geom pos="0 -0.0033789 0.024944" quat="0.9999987472 0.0015828996 0 0" type="mesh" mesh="aero_left_index_tip_link" class="aero_visual" material="aero_tip" />
-                <geom name="if_tip" size="0.005 0.005 0.01" pos="0 0.003 0.014" type="box" />
+                <geom name="if_tip" size="0.005 0.005 0.01" pos="0 0.003 0.014" type="box" condim="4" friction="0.2 0.00066666667 0.0001" />
                 <site name="if_tip" pos="0 0.003 0.023" group="4" />
                 <site name="if_dip_tendon0_s0" pos="0 0.0086 0.003" group="4" size="0.0001" />
                 <geom name="if_dip_tendon0_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 0.006 0.002" quat="0.7071067812 0 -0.7071067812 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
@@ -198,7 +198,7 @@
                 <joint name="middle_dip" pos="0 0 0" axis="-1 -0 -0" range="0 1.5708" class="aero_dip" />
                 <geom type="mesh" mesh="aero_left_middle_distal_link" class="aero_visual" />
                 <geom pos="0 -0.0033789 0.024944" quat="0.9999987472 0.0015828996 0 0" type="mesh" mesh="aero_left_middle_tip_link" class="aero_visual" material="aero_tip" />
-                <geom name="mf_tip" size="0.005 0.005 0.01" pos="0 0.003 0.014" type="box" />
+                <geom name="mf_tip" size="0.005 0.005 0.01" pos="0 0.003 0.014" type="box" condim="4" friction="0.2 0.00066666667 0.0001" />
                 <site name="mf_tip" pos="0 0.003 0.023" group="4" />
                 <site name="mf_dip_tendon0_s0" pos="0 0.0086 0.003" group="4" size="0.0001" />
                 <geom name="mf_dip_tendon0_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 0.006 0.002" quat="0.7071067812 0 -0.7071067812 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
@@ -245,7 +245,7 @@
                 <joint name="ring_dip" pos="0 0 0" axis="-1 -0 -0" range="0 1.5708" class="aero_dip" />
                 <geom type="mesh" mesh="aero_left_ring_distal_link" class="aero_visual" />
                 <geom pos="0 -0.0033789 0.024944" quat="0.9999987472 0.0015828996 0 0" type="mesh" mesh="aero_left_ring_tip_link" class="aero_visual" material="aero_tip" />
-                <geom name="rf_tip" size="0.005 0.005 0.01" pos="0 0.003 0.014" type="box" />
+                <geom name="rf_tip" size="0.005 0.005 0.01" pos="0 0.003 0.014" type="box" condim="4" friction="0.2 0.00066666667 0.0001" />
                 <site name="rf_tip" pos="0 0.003 0.023" group="4" />
                 <site name="rf_dip_tendon0_s0" pos="0 0.0086 0.003" group="4" size="0.0001" />
                 <geom name="rf_dip_tendon0_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 0.006 0.002" quat="0.7071067812 0 -0.7071067812 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
@@ -292,7 +292,7 @@
                 <joint name="pinky_dip" pos="0 0 0" axis="-1 -0 -0" range="0 1.5708" class="aero_dip" />
                 <geom type="mesh" mesh="aero_left_pinky_distal_link" class="aero_visual" />
                 <geom pos="0 -0.0033789 0.024944" quat="0.9999987472 0.0015828996 0 0" type="mesh" mesh="aero_left_pinky_tip_link" class="aero_visual" material="aero_tip" />
-                <geom name="pf_tip" size="0.005 0.005 0.01" pos="0 0.003 0.014" type="box" />
+                <geom name="pf_tip" size="0.005 0.005 0.01" pos="0 0.003 0.014" type="box" condim="4" friction="0.2 0.00066666667 0.0001" />
                 <site name="pf_tip" pos="0 0.003 0.023" group="4" />
                 <site name="pf_dip_tendon0_s0" pos="0 0.0086 0.003" group="4" size="0.002" />
                 <geom name="pf_dip_tendon0_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 0.006 0.002" quat="0.7071067812 0 -0.7071067812 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />
@@ -347,7 +347,7 @@
                 <joint name="thumb_ip" pos="0 0 0" axis="-1 -0 -0" range="0 1.5708" class="aero_thumb_ipl" />
                 <geom type="mesh" mesh="aero_left_thumb_distal_link" class="aero_visual" />
                 <geom pos="0 -0.0024685 0.029987" quat="0.9999824413 -0.005925972615 0 0" type="mesh" mesh="aero_left_thumb_tip_link" class="aero_visual" material="aero_tip" />
-                <geom name="th_tip" size="0.008 0.006 0.012" pos="0 0.002 0.015" type="box" />
+                <geom name="th_tip" size="0.008 0.006 0.012" pos="0 0.002 0.015" type="box" condim="4" friction="0.2 0.0008 0.0001" />
                 <site name="th_tip" pos="0 0.005 0.027" group="4" />
                 <site name="th_tendon1_ip_s0" pos="0 0.0106 0.002" group="4" size="0.001" />
                 <geom name="th_tendon1_ip_g0" rgba="0.247 0.255 0.261 1" size="0.0025 0.005" pos="0 0.008 0.002" quat="0.7071067812 0 -0.7071067812 0" type="cylinder" class="aero_visual" group="2" material="aero_pin" />

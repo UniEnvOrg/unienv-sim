@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/umi_gripper"
-version = "0.1.1"
+version = "0.2.0"
 kind = "eef"
 
 [frame]
@@ -50,6 +50,7 @@ include = ["LICENSE", "meshes/wsg_body.obj"]
 "**" = "MIT"
 
 [attribution]
+pad_contact = "UniEnv: condim 4 at the grasp pads only. Uniform circular pressure patch, torsion = 2/3 * mu * r (grip tape: r=12.6 mm, mu=1, torsion=0.0084 m). Estimated radius from the grip tape boxes on the Fin Ray fingers (12.6 x 48.5 mm face half-sizes, smaller half-size); not a measured pressure footprint."
 base_color_source = "UniEnv linear colour and finish estimates from product imagery; no image data included."
 material_reference = "https://umi-gripper.github.io/images/UMI_hardware.jpg"
 text = "Universal Manipulation Interface robot deployment gripper, not the hand-held rig. The WSG 50-110 housing is the BSD-3-Clause TRI drawing-based model (no CADENAS or vendor mesh); the GoPro and fingers come from the MIT model carried in unienv-genesis. UniEnv authors the WSG jaw brackets, port details, textures-free finishes, and rigid mount."

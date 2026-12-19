@@ -1,5 +1,5 @@
 id = "robots/assembled/fr3__leap_v2_adv_right"
-version = "0.1.0"
+version = "0.2.0"
 kind = "assembled"
 
 [metadata]
@@ -15,7 +15,7 @@ origin = "base"
 
 [composition]
 root = "body"
-parts = { body = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.2.0", eef_arm = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/parts/eefs/leap_v2_adv_right@0.1.0" }
+parts = { body = "hf://UniEnvOrg/unienv-sim-assets/robots/parts/arms/fr3@0.2.0", eef_arm = "hf://UniEnvOrg/unienv-sim-assets-nc/robots/parts/eefs/leap_v2_adv_right@0.2.0" }
 mounts = [{ parent = "body", child = "eef_arm", at = "flange", prefix = "g_", pose = { position = [0, 0, -0.00197], quat = [-0.672272266273, 0.219203102168, 0.219203102168, -0.672272266273] }, keyframes = "source" }]
 frames = [{ name = "tcp", link = "g_4_finger_frame", origin = { position = [0, 0, -0.213], quat = [0, 1.0, 0, 0] } }, { name = "wrist_seat", link = "g_4_finger_frame", origin = { position = [0, 0, -0.00197], quat = [0, 0.707106781187, 0.707106781187, 0] } }]
 

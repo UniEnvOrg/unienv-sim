@@ -68,14 +68,18 @@ def test_adding_a_card_keeps_existing_media_pins():
     assert revised['media']['frame'] == previous[0]['media']['frame']
 
 
-@pytest.mark.parametrize('pid,kind,digest', [
-    ('robots/parts/eefs/leap_v2_adv_right', 'eef', '620d52b8763d5b5beb67f0661e3a273f1cc3c2185f2b1dd2fbb76e6a666bf5e3'),
-    ('robots/assembled/fr3__leap_v2_adv_right', 'assembled', 'f9c6daa62c5c6e94551621977d92288b54aaa6899ce61ba7b3987164430e4d8e'),
+@pytest.mark.parametrize('pid,kind,version,digest', [
+    ('robots/parts/eefs/leap_v2_adv_right', 'eef', '0.1.0', '620d52b8763d5b5beb67f0661e3a273f1cc3c2185f2b1dd2fbb76e6a666bf5e3'),
+    ('robots/assembled/fr3__leap_v2_adv_right', 'assembled', '0.1.0', 'f9c6daa62c5c6e94551621977d92288b54aaa6899ce61ba7b3987164430e4d8e'),
+    ('robots/parts/eefs/leap_v2_adv_right', 'eef', '0.2.0', '3878030cb29ad1e6dc2e328a23d5132777eace40dfd80f8548b2c43c01ec1c2e'),
+    ('robots/assembled/fr3__leap_v2_adv_right', 'assembled', '0.2.0', '17d91830f65634b9a634ceeb5123b0ef2afa61cbf2374ff0bf481df4a6b2f6b4'),
 ])
-def test_leap_right_no_public_preview_is_digest_bound(pid, kind, digest):
-    c = card(pid, version='0.1.0', kind=kind)
+def test_leap_right_no_public_preview_is_digest_bound(pid, kind, version, digest):
+    c = card(pid, version=version, kind=kind)
     c.update(tier='nc', digest=digest)
     assert 'all 59' in cat.gated_preview_note(c)
+    other = '0.1.0' if version == '0.2.0' else '0.2.0'
+    assert cat.gated_preview_note(dict(c, version=other)) is None
     assert cat.gated_preview_note(dict(c, digest=KEY)) is None
     assert cat.gated_preview_note(dict(c, published=False)) is None
 

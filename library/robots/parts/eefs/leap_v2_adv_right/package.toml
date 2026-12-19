@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/leap_v2_adv_right"
-version = "0.1.0"
+version = "0.2.0"
 kind = "eef"
 
 [frame]
@@ -35,6 +35,7 @@ frames = { "mount" = { link = "4_finger_frame", pose = [0, 0, 0, 0.31, 0.9507365
 "**" = "LicenseRef-LEAP-BY-NC-SA"
 
 [attribution]
+pad_contact = "UniEnv: condim 4 at the grasp pads only. Uniform circular pressure patch, torsion = 2/3 * mu * r (fingers r=4.94 mm, mu=1, torsion=0.00329333 m; thumb r=6 mm, mu=1, torsion=0.004 m). Estimated radius from the smallest half-span of the compiled collision mesh in its MuJoCo principal frame; not a measured pressure footprint."
 text = "LEAP Hand v2 Advanced official vendor right-hand MJCF (non-commercial ShareAlike as announced by the CAD page). "
 url = "https://v2-adv.leaphand.com/static/cad/leap_v2_adv_right.zip"
 source_sha256 = "3f349c7c81cb7fa0c2cc27b10290a81d924cb2e15b9f29859a39b9712c0f3975"
