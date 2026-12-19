@@ -484,6 +484,7 @@ class Workstation:
     surface_support_fraction: float | None = None
     random_table: bool = False
     mounts: tuple[WorkstationMount, ...] = ()
+    flush_neighbors: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -501,7 +502,7 @@ def _station(row, fixed, names):
     _fields(row, 'workstation', required=('mode', 'surface', 'top', 'base', 'footprint', 'swept',
                                          'approach', 'spec_sha256'),
             optional=('supports', 'blocked_articulations', 'clip', 'surface_compliance', 'surface_support_fraction',
-                      'random_table', 'mounts'))
+                      'random_table', 'mounts', 'flush_neighbors'))
 
     def pose(value):
         xyz = _vec(value, 7, 'workstation pose')
@@ -546,6 +547,11 @@ def _station(row, fixed, names):
         row.get('supports', default), 'supports', minimum=0))
     if len(set(supports)) != len(supports) or not set(supports) <= fixed:
         raise ValueError('Expected distinct fixed workstation supports')
+    neighbors = tuple(_label(s, 'flush neighbor') for s in _rows(
+        row.get('flush_neighbors', []), 'flush_neighbors', minimum=0))
+    if (len(set(neighbors)) != len(neighbors) or not set(neighbors) <= fixed - set(supports)
+            or neighbors and not supports):
+        raise ValueError('Expected distinct fixed flush_neighbors separate from workstation supports')
     if mode == 'table':
         _fields(surface, 'workstation table', required=('name', 'pose', 'size', 'top', 'leg'),
                 optional=('tuned_contact',))
@@ -597,7 +603,8 @@ def _station(row, fixed, names):
     return Workstation(mode, surface, top, station_base, points(row['footprint']),
                        tuple(map(volume, _rows(row['swept'], 'swept'))), volume(row['approach']),
                        digest, supports, blocked, clip, surface_compliance=compliance,
-                       surface_support_fraction=fraction, random_table=random_table, mounts=tuple(mounts))
+                       surface_support_fraction=fraction, random_table=random_table, mounts=tuple(mounts),
+                       flush_neighbors=neighbors)
 
 
 def decode_layout(data, *, pinned=False):

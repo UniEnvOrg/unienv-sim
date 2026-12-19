@@ -92,8 +92,14 @@ class WorkstationSpec:
     table_height_range: tuple[float, float] | None = None
     mounts: tuple[Mount, ...] = ()
     keep_out: tuple[KeepOut, ...] = ()
+    flush_neighbors: float | None = None  # counter clearance tolerance in metres
 
     def __post_init__(self):
+        if self.flush_neighbors is not None and (
+            type(self.flush_neighbors) not in (float, int)
+            or not isfinite(self.flush_neighbors) or self.flush_neighbors < 0
+        ):
+            raise ValueError('Expected a finite non-negative flush_neighbors tolerance')
         if not isinstance(self.keep_out, tuple) or any(not isinstance(v, KeepOut) for v in self.keep_out):
             raise ValueError('Expected a tuple of keep_out volumes')
         if len({m.name for m in self.mounts}) != len(self.mounts):
@@ -153,7 +159,9 @@ class WorkstationSpec:
         # Park geometry depends on support dimensions, not tuned_contact or visual details.
         if (table := data['fallback_table']) is not None:
             data['fallback_table'] = {k: table[k] for k in ('size', 'top', 'leg', 'material')}
-        for name in ('table_probability', 'table_size_range', 'table_height_range', 'mounts', 'keep_out'):
+        for name in (
+            'table_probability', 'table_size_range', 'table_height_range', 'mounts', 'keep_out', 'flush_neighbors'
+        ):
             if data[name] == self.__dataclass_fields__[name].default:
                 del data[name]
         return sha256(canonical(data).encode()).hexdigest()
@@ -204,6 +212,10 @@ def _front(piece):
     return np.round(rotation(piece.quat)[:2, :2] @ rotation(yaw(FRONT[piece.item.front]))[:2, 0])
 
 
+_WORKTOPS = {'base_60', 'drawers_60', 'countertop'}
+_COUNTERS = _WORKTOPS | {'corner_120', 'sink_80', 'dishwasher_under_counter'}
+
+
 def _surfaces(kind, placed):
     if kind != 'counter':
         tag = 'coffee_tables' if kind == 'coffee_table' else kind
@@ -223,7 +235,7 @@ def _surfaces(kind, placed):
         return
     # Join only coplanar, contiguous worktops on the same run. Never span
     # a sink, a corner, the gap between two runs or an appliance.
-    pieces = [p for p in placed if {'base_60', 'drawers_60', 'countertop'} & set(p.item.tags)]
+    pieces = [p for p in placed if _WORKTOPS.intersection(p.item.tags)]
     # Run assembly order may be increasing *or* decreasing in world XY.
     pieces.sort(key=lambda p: tuple(p.bounds[0, :2].round(6)))
     while pieces:
@@ -326,7 +338,74 @@ def _bed_top(ref, rect):
     return float(h), softness, fraction
 
 
-def _candidate(spec, scene, blocked, placed, box, front, support, table=None, shift=0.0, bed=None):
+@lru_cache(maxsize=32)
+def _counter_boxes(ref, initial_open):
+    """Exact package-local collision boxes at the layout's joint positions.
+
+    The fitted modules use orthogonal boxes. Don't grant an exemption on
+    the strength of an approximate envelope for a different construction.
+    """
+    from unienv_sim import Pose
+    from unienv_sim.assets import Box as CollisionBox
+    from unienv_sim.assets.importers.primitives import compose_pose
+    from unienv_sim.state.kinematics import link_pose_map
+    from unienv_sim_assets import load
+    from unienv_sim_assets.layout import Placement
+
+    ir = load(ref, offline=True).ir
+    positions = Placement('counter', ref, Pose(), 0., dict(initial_open)).initial_positions(ir)
+    poses = link_pose_map(ir, positions)
+    boxes = []
+    for link in ir.links:
+        for collision in link.collisions:
+            if not isinstance(collision.geometry, CollisionBox):
+                return None
+            pose = compose_pose(poses[link.name], collision.origin)
+            axes = abs(rotation(pose.quat))
+            if not np.allclose(axes, axes.round(), atol=1e-7, rtol=0.):
+                return None
+            boxes.append((pose.position, axes @ collision.geometry.size / 2))
+    return np.asarray(boxes) if boxes else None
+
+
+def _flush_neighbor(piece, run, front, swept, tolerance):
+    if not piece.item.fixed or not _COUNTERS.intersection(piece.item.tags):
+        return False
+    axis = int(np.argmax(abs(front)))
+    along = 1 - axis
+    end = int(front[axis] > 0)
+    side = int(piece.bounds[0, along] >= run[1, along] - 1e-6)
+    seam = run[side, along]
+    gap = (piece.bounds[1 - side, along] - seam) * (1 if side else -1)
+    if not -1e-6 <= gap <= SEAM + 1e-6:
+        return False
+    boxes = _counter_boxes(piece.item.ref, tuple(sorted((piece.initial_open or {}).items())))
+    axes = rotation(piece.quat)
+    if boxes is None or not np.allclose(axes, axes.round(), atol=1e-7, rtol=0.):
+        return False
+    centers = boxes[:, 0] @ axes.T + piece.position
+    radii = boxes[:, 1] @ abs(axes.T)
+    lo, hi = centers - radii, centers + radii
+    # The L-shaped corner has two different front edges. Only the top at
+    # this seam must match the run; the whole-piece AABB has neither edge.
+    h = run[1, 2]
+    at_seam = abs((lo, hi)[1 - side][:, along] - seam) <= SEAM + 1e-6
+    tops = at_seam & (abs(hi[:, 2] - h) <= tolerance + 1e-7)
+    if not tops.any():
+        return False
+    face = (lo, hi)[end][tops, axis] * front[axis]
+    if abs(face.max() - run[end, axis] * front[axis]) > .020 + 1e-7:
+        return False
+    # Test the union of the actual swept footprints, not their enclosing
+    # rectangle. A tap outside the sweep must not disqualify the whole sink.
+    high = hi[:, 2] > h + tolerance + 1e-7
+    for lower, upper in zip(lo[high, :2], hi[high, :2]):
+        if any(np.all((lower < b[1, :2]) & (upper > b[0, :2])) for b in swept):
+            return False
+    return True
+
+
+def _candidate(spec, scene, blocked, placed, box, front, support, table=None, shift=0.0, bed=None, counter=False):
     side = np.array([-front[1], front[0]])
     width, depth = spec.min_free
     span = np.ptp(box[:, :2], axis=0)
@@ -423,8 +502,22 @@ def _candidate(spec, scene, blocked, placed, box, front, support, table=None, sh
     if any(not separated(b, o, 0.0) for b in blocks for o in blocked):
         return None
     removed = []
+    neighbors = []
+    run = None
+    if counter and spec.flush_neighbors is not None:
+        # A long run may have been trimmed to just the actual supports.
+        bounds = np.concatenate([p.bounds for p in placed if p.name in support])
+        run = np.array([bounds.min(0), bounds.max(0)])
     for p in placed:
         if p.name in support or all(separated(p.clearance, b, 0.0) for b in blocks):
+            continue
+        if (
+            run is not None
+            and separated(p.clearance, foot, 0.)
+            and separated(p.clearance, clear, 0.)
+            and _flush_neighbor(p, run, front, swept, spec.flush_neighbors)
+        ):
+            neighbors.append(p.name)
             continue
         if set(p.item.tags) & {'wall_60', 'dining_chair', 'chair'} or (
             'rug' in p.item.tags and any(not separated(p.clearance, b, 0.0) for b in (foot, approach, *swept))
@@ -444,6 +537,8 @@ def _candidate(spec, scene, blocked, placed, box, front, support, table=None, sh
         'approach': approach.tolist(),
         'spec_sha256': spec._digest(),
     }
+    if spec.flush_neighbors is not None:
+        row['flush_neighbors'] = neighbors
     if bed is not None:
         row['surface_support_fraction'] = fraction
         row['surface_compliance'] = {
@@ -511,6 +606,7 @@ def reserve(spec, scene, blocked, placed, rng):
                     [p.name for p in pieces],
                     shift=shift,
                     bed=pieces[0] if kind == 'bed' else None,
+                    counter=kind == 'counter',
                 )
                 if result:
                     return result

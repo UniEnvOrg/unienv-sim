@@ -173,6 +173,15 @@ misses, p90−p10 >4 cm or peaks >8 cm above p90 reject the patch. On bed rows,
 `ws.surface_compliance` reports the contact model (catalogue mattresses can
 be rigid). Intruding rugs can be removed, but not nightstands.
 
+Pass `flush_neighbors=0.010` to a workstation helper to allow adjacent fixed
+counter modules in the arm sweep and approach. The adjoining top must meet
+the run at the seam, match its front within 20 mm and its height within the
+specified tolerance (metres). No collision box in the swept XY footprint may
+rise above that tolerance. Non-box or oblique colliders get no exemption.
+`ws.flush_neighbors` lists these neighbors separately: they never enlarge
+`top.free` or become supports. The default `None` keeps the legacy search,
+layout and hash. The option does not affect arm park search or its cache.
+
 `ws.surface` names the supporting
 piece or contains the table parameters; `ws.supports` lists all modules
 under a shared worktop. Treat `ws.blocked_articulations` on these modules

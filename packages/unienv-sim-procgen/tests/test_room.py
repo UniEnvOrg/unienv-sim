@@ -1328,6 +1328,9 @@ def test_workstation_round_trip_and_table(station_catalog, tuned):
     assert WorkstationSpec.from_dict(json.loads(canonical(asdict(spec)))) == spec
     program = replace(PROGRAMS['kitchen'], furniture=(), scatter=(), workstation=spec)
     data = room(program, station_catalog, 0)
+    assert 'flush_neighbors' not in data['workstations'][0]
+    explicit = replace(program, workstation=replace(spec, flush_neighbors=None))
+    assert canonical(room(explicit, station_catalog, 0)) == canonical(data)
     assert data['version'] == 3
     recipe = decode_layout(data, pinned=True)
     (ws,) = recipe.workstations
@@ -1477,6 +1480,107 @@ def test_contiguous_worktop_omits_wall_units_but_never_sink(catalog):
         reserve(spec, scene, [], modules, Random(0))
 
 
+def test_flush_neighbor_options():
+    from unienv_sim_collection.embodiments import marvin_ccs_696_workstation, r1d_workstation
+
+    for factory in (marvin_ccs_696_workstation, r1d_workstation, ur5e_workstation, xarm7_workstation,
+                    gen3_workstation, iiwa14_workstation):
+        assert factory(flush_neighbors=.010) == replace(factory(), flush_neighbors=.010)
+    for tolerance in (-.01, float('nan'), float('inf'), True):
+        with pytest.raises(ValueError, match='flush_neighbors'):
+            marvin_ccs_696_workstation(flush_neighbors=tolerance)
+
+
+def test_flush_neighbor_clearance(catalog, monkeypatch):
+    from unienv_sim.assets import Sphere
+    from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
+    from unienv_sim_procgen.placement import NoFit, floor_piece
+    from unienv_sim_procgen.workstation import reserve
+
+    scene = {'size': [4., 4., 3.]}
+    spec = replace(marvin_ccs_696_workstation(table_probability=0, flush_neighbors=.010),
+                   fallback_table=None, min_free=(1.202, .55))  # no lateral slack
+    base = furnishing(catalog, 'base_60', (.682, 1.202, .901))
+    support = floor_piece('base', base, 0., np.zeros(2))
+    top = CollisionGeom('top', Box((.682, .8, .03)), origin=Pose((0., 0., .886)))
+    assets = {}
+    monkeypatch.setattr('unienv_sim_assets.load', lambda ref, *, offline: assets[ref])
+
+    def piece(height=.008, y=-.35, x=0., gap=.002, tag='sink_80', shape=None, tilted=False):
+        item = furnishing(catalog, tag, (.682, .8, .901 + height), pid=f'mock_{len(assets)}')
+        quat = (np.cos(.1), 0., 0., np.sin(.1)) if tilted else (1., 0., 0., 0.)
+        bump = CollisionGeom('rim', shape or Box((.04, .04, height)), origin=Pose((0., y, .901 + height / 2), quat))
+        link = Link('base', collisions=(top, bump))
+        assets[item.ref] = Asset(AssetIR('sink', 'base', (link,)))
+        return floor_piece('neighbor', item, 0., np.array([x, 1.001 + gap]))
+
+    def fit(neighbor, policy=spec, blocked=()):
+        return reserve(policy, scene, blocked, [support, neighbor], Random(0)).row
+
+    sink = piece()
+    row = fit(sink)
+    assert row['supports'] == ['base'] and row['flush_neighbors'] == ['neighbor']
+    assert row['top'] == reserve(spec, scene, [], [support], Random(0)).row['top']
+    with pytest.raises(NoFit):
+        fit(sink, replace(spec, flush_neighbors=None))
+    with pytest.raises(NoFit):
+        fit(sink, blocked=[sink.bounds])  # opening in the same location
+    for other in (piece(.015), piece(x=.021), piece(gap=.005), piece(tag='refrigerator'),
+                  piece(shape=Sphere(.004)), piece(tilted=True)):
+        with pytest.raises(NoFit):
+            fit(other)
+    # Same tall AABB, but the protrusion lies entirely outside the arm sweep.
+    assert fit(piece(.015, y=.25))['flush_neighbors'] == ['neighbor']
+
+
+@pytest.mark.parametrize('seed', [0, 1, 3, 4])
+def test_marvin_counter_recovery(seed, monkeypatch):
+    """Opt-in integration with the pinned Marvin kitchen pilot catalogue and cached packages."""
+    import os
+    from pathlib import Path
+
+    from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
+    from unienv_sim_procgen import workstation
+    from unienv_sim_procgen.room import _plan
+
+    path = os.getenv('UNIENV_TEST_COUNTER_CATALOG')
+    if not path:
+        pytest.skip('set UNIENV_TEST_COUNTER_CATALOG to the Marvin kitchen pilot pinned.json')
+    raw = json.loads(Path(path).read_text())
+    catalog = RoomCatalog(raw['snapshot'], tuple(Item(**i) for i in raw['items']), raw['media'])
+    legacy = replace(PROGRAMS['kitchen'], workstation=marvin_ccs_696_workstation())
+    spec = marvin_ccs_696_workstation(flush_neighbors=.010)
+    candidate = workstation._candidate
+    recovered = []
+
+    def trace(policy, scene, blocked, placed, box, front, support, *args, **kwargs):
+        inputs = (scene, blocked, placed, box, front, support, *args)
+        if kwargs.get('counter') and candidate(spec, *inputs, **kwargs):
+            recovered.append((tuple(support), round(kwargs['shift'] * 1000)))
+        return candidate(policy, *inputs, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(workstation, '_candidate', trace)
+        assert _plan(legacy, catalog, Random(seed), seed)[4][0].row['mode'] == 'table'
+    # All and only the flush-only shifts: exclude the window (0), door (4),
+    # fridge (all seeds) and the approach into the adjacent perpendicular run.
+    pair = ('drawers_60_1', 'base_60_1') if seed != 1 else ('base_60_1', 'drawers_60_1')
+    if seed == 4:
+        assert recovered == [(('drawers_60_0', 'base_60_0'), 126), (('drawers_60_1', 'base_60_2'), 0),
+                             (('drawers_60_1', 'base_60_2'), -126)]
+    else:
+        assert recovered == [(pair, 0), (pair, 126)]
+    layout = room(replace(legacy, workstation=spec), catalog, seed)
+    station, = decode_layout(layout, pinned=True).workstations
+    assert station.mode == 'furniture' and station.supports == recovered[0][0]
+    assert station.flush_neighbors == (('corner_120_0',) if seed == 4 else ('corner_120_0', 'sink_80_0'))
+    row = layout['workstations'][0]
+    assert set(row['blocked_articulations']) <= set(station.supports)
+    for invalid in (['unknown'], [station.supports[0]], [station.flush_neighbors[0]] * 2):
+        with pytest.raises(ValueError, match='flush_neighbors'):
+            decode_layout({**layout, 'workstations': [{**row, 'flush_neighbors': invalid}]})
+
+
 def test_low_surfaces_and_calibrated_fallback(catalog):
     from unienv_sim_collection.embodiments import marvin_ccs_696_workstation
     from unienv_sim_procgen.placement import floor_piece
@@ -1537,6 +1641,7 @@ def test_random_station_and_legacy_hash(station_catalog):
     assert legacy._digest() == '24346fe58fe778e15f6e70780ba39e730236d485a2b26d299716cbc26d47feb4'
     assert legacy.table_size_range is legacy.table_height_range is None
     old = asdict(legacy)
+    assert old.pop('flush_neighbors') is None
     for key in ('table_probability', 'table_size_range', 'table_height_range'):
         del old[key]
     assert WorkstationSpec.from_dict(old) == legacy

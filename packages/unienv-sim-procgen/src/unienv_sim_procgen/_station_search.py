@@ -167,7 +167,7 @@ def report(spec, keep_out):
     else:
         raise ValueError('Report requires a catalogue workstation')
     if spec.mounts and keep_out is not None:
-        spec = replace(spec, mounts=original.mounts, swept=original.swept)
+        spec = replace(spec, mounts=original.mounts, swept=original.swept, flush_neighbors=None)
         if keep_out:
             spec = repark(family, spec)
     result['station'] = family

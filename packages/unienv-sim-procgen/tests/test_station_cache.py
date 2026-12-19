@@ -68,6 +68,26 @@ def station(tmp_path, monkeypatch):
     return spec
 
 
+def test_flush_neighbors_does_not_invalidate_park(station, tmp_path, monkeypatch):
+    path = tmp_path / 'cached.json'
+    cache.write(path, {'spec': asdict(station), 'digest': station._digest()})
+    requests = []
+
+    def follow(alias, records, name):
+        requests.append((alias.name, name))
+        return path
+
+    monkeypatch.setattr(cache, 'follow', follow)
+    monkeypatch.setattr(search, 'Model', lambda *args: SimpleNamespace(count=0))
+    for tolerance in (None, .010):
+        spec = embodiments.ur5e_workstation(dual=True, keep_out=station.keep_out, flush_neighbors=tolerance)
+        assert spec == replace(station, flush_neighbors=tolerance)
+        search.report(spec, keep_out=station.keep_out)  # explicit override also reparks
+    alias = cache._alias_key('ur5e', station, search.tools_for('ur5e'))
+    assert requests == [(alias + '.json', station._digest() + '.json')] * 4
+    assert spec._digest() != station._digest()  # room policy does enter the reservation hash
+
+
 def test_tool_bump_and_fast_alias(station, monkeypatch):
     loaded, searched = [], []
     tool = _asset()
