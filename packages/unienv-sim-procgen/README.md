@@ -212,9 +212,10 @@ second mesh is rejected. Dressing pixels have the `room_dressing` label, not
 the physical shell's. Per-output `visual_layer` metadata gives the name,
 version and digest. Changing the dressing requires a new version after release.
 
-V1 uses 1.5 mm offset skins, tonal paper, painted or wood trim, and wood
-wainscot. Prime the pinned public materials in `dressing_palette.FINISHES` as
-well as the room packages for offline use. `keep_out` is reserved for deeper
+V1 uses 1.5 mm offset skins, pigment-tinted paint, patterned papers,
+painted or wood trim, and either beadboard or painted recessed panels.
+Prime the pinned public materials in `dressing_palette.FINISHES` as well as
+the room packages for offline use. `keep_out` is reserved for deeper
 fixtures; wall finishes don't use it. V1 balances the lights (20% residual
 mired shift toward 6504 K) and sets a fixed exposure from work-surface lux,
 not from the camera image. The OVRTX 0.7 fit on 12 layouts per program gave

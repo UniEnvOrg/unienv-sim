@@ -2,7 +2,6 @@
 
 from dataclasses import asdict, dataclass, replace
 from hashlib import sha256
-from math import floor
 from random import Random
 
 from unienv_sim import Asset, AssetIR, Lighting
@@ -40,22 +39,26 @@ def _choices(program, shell, rng):
     # the eased top edge. It never changes the shell's physical envelope.
     height = max(shell.baseboard + .004, rng.randint(70, 140) / 1000)
     trim = None if rng.random() >= .6 else rng.choice(PAINTS[:4])
-    slots = ['paint']
+    rail = rng.randint(850, 1000) / 1000 if wood else None
+    refs = {'paint': rng.choice(FINISHES['paint'])}
     if feature:
-        slots.append('wallpaper')
-    if wood or not trim:
-        slots.append('wainscot')
-    return dict(paint=asdict(paint), lrv=paint.lrv, walls=finishes,
-                baseboard_height=height, chair_rail=rng.randint(850, 1000) / 1000 if wood else None,
-                trim=asdict(trim) if trim else 'wood', materials={k: rng.choice(FINISHES[k]) for k in slots})
+        refs['wallpaper'] = rng.choice(FINISHES['wallpaper'])
+    if wood:
+        # Natural trim and beadboard share a finish. Recessed panels take
+        # the chosen trim pigment over a near-white base texture.
+        beadboard, panel = FINISHES['wainscot']
+        refs['wainscot'] = panel if trim else beadboard
+    elif not trim:
+        refs['wood_trim'] = rng.choice(FINISHES['wood_trim'])
+    return dict(paint=asdict(paint), lrv=paint.lrv, walls=finishes, baseboard_height=height,
+                chair_rail=rail, trim=asdict(trim) if trim else 'wood', materials=refs)
 
 
-def _mesh(name, ref, pigment=None, gain=1.):
+def _mesh(name, ref, pigment=None):
     mat, tile = surface(ref, name)
     if pigment:
         color = next(p.linear for p in PAINTS if p.name == pigment['name'])
-        mat = replace(mat, base_color=(*(gain * c for c in color), 1.), metallic=0.,
-                      base_color_texture=None, occlusion_texture=None)
+        mat = replace(mat, base_color=(*color, 1.), metallic=0.)
     return Mesh(name, mat, tile, (0., 0.))
 
 
@@ -73,19 +76,15 @@ def _skin(mesh, axis, sign, face, lo, hi, bottom, top):
 
 def _visuals(shell, choices):
     refs = choices['materials']
-    trim = choices['trim']
-    batches = {'paint': _mesh('wall_paint', refs['paint'], choices['paint']),
-               'trim': (_mesh('trim', refs['wainscot']) if trim == 'wood'
-                        else _mesh('trim', refs['paint'], trim))}
+    trim = None if choices['trim'] == 'wood' else choices['trim']
     rail = choices['chair_rail']
+    trim_ref = refs['paint'] if trim else refs['wainscot' if rail else 'wood_trim']
+    batches = {'paint': _mesh('wall_paint', refs['paint'], choices['paint']),
+               'trim': _mesh('trim', trim_ref, trim)}
     if rail:
-        batches['panel'] = _mesh('wall_panel', refs['wainscot'])
+        batches['panel'] = _mesh('wall_panel', refs['wainscot'], trim)
     if 'wallpaper' in refs:
-        if refs['wallpaper'] in FINISHES['paint']:
-            for i, gain in enumerate((.92, .76)):
-                batches[i] = _mesh(f'wall_paper_{i}', refs['wallpaper'], choices['paint'], gain)
-        else:
-            batches['paper'] = _mesh('wall_paper', refs['wallpaper'])
+        batches['paper'] = _mesh('wall_paper', refs['wallpaper'])
     height = choices['baseboard_height']
     # For rooms authored without boards use the same opening segmentation
     # to add trim; this copy is never passed to the physical shell builder.
@@ -123,12 +122,7 @@ def _visuals(shell, choices):
                 batches['trim'].block(center, extent, radius=.0015)
             bottom = max(rail, bottom)
         if choices['walls'][wall] == 'wallpaper' and abs(abs(face) - shell.size[1-axis]/2) < 1e-8:
-            if 'paper' in batches:
-                _skin(batches['paper'], axis, sign, face, lo, hi, bottom, top)
-                continue
-            # Tonal, 144 mm repeat. Cut, don't stack coplanar strips.
-            for i in range(floor(lo / .072), floor(hi / .072) + 1):
-                _skin(batches[i % 2], axis, sign, face, max(lo, i * .072), min(hi, (i + 1) * .072), bottom, top)
+            _skin(batches['paper'], axis, sign, face, lo, hi, bottom, top)
         else:
             _skin(batches['paint'], axis, sign, face, lo, hi, bottom, top)
     return tuple(batch.visual() for batch in batches.values() if batch.faces)

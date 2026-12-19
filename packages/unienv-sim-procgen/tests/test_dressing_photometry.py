@@ -100,6 +100,7 @@ def test_grey_card(cohort, program):
         if params['sun_lux']:
             continue  # direct sun prioritises highlights over middle grey
         y, a, b = _grey_card(layout)
+        print('grey_card', path.stem, y, a, b)
         assert abs(y - 118) <= 12 and max(abs(a), abs(b)) <= 4, (path.name, y, a, b)
         values.append(y)
     assert values and abs(np.mean(values) - 118) <= 6
@@ -117,4 +118,5 @@ def test_sunlit_desk(cohort, seed):
     assert 0 < delta <= 1
     rgb = _render(layout, sunlit=True)
     clipped = np.any(rgb == 255, axis=2).mean()
+    print('sunlit_desk', seed, delta, clipped)
     assert clipped <= .01 or delta == pytest.approx(1.), (seed, clipped, delta)

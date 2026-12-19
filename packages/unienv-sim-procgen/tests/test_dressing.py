@@ -25,7 +25,8 @@ SKY = ('hf://UniEnvOrg/unienv-sim-assets/hdri/kloofendal_48d_partly_cloudy@0.1.0
 
 
 def recipe(seed=1):
-    plaster = FINISHES['paint'][0]
+    plaster = ('hf://UniEnvOrg/unienv-sim-assets/material/white_plaster_02@0.1.0'
+               '#sha256:2840bf79b6ec9cdd0aa32255193b65fe7f041104b5a0a5ad68a1f41eb2ad1196')
     contact = dict(static_friction=.55, dynamic_friction=.4, restitution=.15,
                    source='derived:material_class:painted_drywall', **{'class': 'painted_drywall'})
     slots = ('wall', 'floor', 'ceiling')
@@ -43,7 +44,8 @@ def recipe(seed=1):
 
 @pytest.fixture
 def layout():
-    for ref in (SKY, *FINISHES['paint'], *FINISHES['wainscot']):
+    refs = (ref for kind, options in FINISHES.items() if kind != 'tile' for ref in options)
+    for ref in (SKY, recipe()['materials']['wall'], *refs):
         try:
             resolve(ref, offline=True)
         except PackageNotFound:
@@ -86,9 +88,10 @@ def test_sun_projection_and_highlight_cap(layout):
 
 
 @pytest.mark.parametrize(('seed', 'finish', 'digest'), [
-    (1, 'paint', '1ffb979af99d92c53fcc93f7ff4413bdd81bd3be7a69ff0e99c2ed7f2539b301'),
-    (9, 'wallpaper', '121c4486711777b5b4bf25cf28f5498c1cda9f9ca3d204562ee670c8cb656e8d'),
-    (19, 'wainscot', 'ee9865ce1488902ad7eb46329088a9ddf08c5568944c96bc70493afa8e97fad5'),
+    (1, 'paint', 'b956d7837f27f28826a5eb50a7a43e1953f0864799e09c567ce20dac5ca7eef6'),
+    (9, 'wallpaper', 'ba224d4b950722e742e5c7008b464dacbf370fc265dfd23c57fca38a2a850fd1'),
+    (19, 'wainscot', '31deda85a7e349cedd1719fbf3eda6acd778148acadef0d6a69137a55646fc8a'),
+    (25, 'wainscot', '587c0685487e2a3a0bf1fec436b0a2699d28b530ca2105019ce1f333f6200f4e'),
 ])
 def test_determinism_and_apertures(layout, seed, finish, digest):
     layout['generator']['seed'] = seed
@@ -101,6 +104,12 @@ def test_determinism_and_apertures(layout, seed, finish, digest):
     assert dress_room(recipe(2)).manifest['digest'] != a.manifest['digest']
     link, = a.asset.ir.links
     assert link.inertial is None and not link.collisions and not a.asset.ir.joints
+    materials = {v.name: v.material for v in link.visuals}
+    assert all(m.base_color_texture and m.normal_texture and m.metallic_roughness_texture
+               for m in materials.values())
+    if finish == 'wainscot':
+        assert materials['wall_panel'].base_color == materials['trim'].base_color
+        assert a.manifest['materials']['wainscot'] == FINISHES['wainscot'][int(seed == 19)]
     for visual in link.visuals:
         if not visual.name.startswith('wall_'):
             continue
