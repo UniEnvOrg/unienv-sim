@@ -150,7 +150,11 @@ def _layer(layout, version, keep_out):
 
 
 def room_visual_layer(layout, recorded_scene, *, version='v1', keep_out=None):
-    """Bind the baked recipe to a recorded procedural room for EpisodeRenderer."""
+    """Bind the baked recipe to a recorded procedural room for EpisodeRenderer.
+
+    V2 ``keep_out`` takes (xyz_min, xyz_max) pairs in the room frame; undo
+    the recorded shell pose before supplying world-space reservations.
+    """
     from unienv_sim.recording import recorded_replay_fingerprint
 
     layer = _layer(layout, version, keep_out)
@@ -212,7 +216,8 @@ def table_visual_materials(layout, recorded_scene) -> dict:
 
 
 def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_live=(), table_recipes=None,
-               table_finish: Literal['sampled'] | None = None, tuned_contact=True, dressing: Literal['v1'] | None = None) -> RoomHandle:
+               table_finish: Literal['sampled'] | None = None, tuned_contact=True,
+               dressing: Literal['v1', 'v2'] | None = None, keep_out=None) -> RoomHandle:
     """Contribute a versioned room before freeze, using SI units and Z-up.
 
     ``offset`` maps the whole room into world coordinates. Each placement's yaw
@@ -221,7 +226,10 @@ def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_liv
     on the reset rows; no separate room step or reset hook is needed.
 
     ``dressing="v1"`` adds render-only wall finishes, trim and calibrated
-    lighting (requires unienv-sim-procgen). None keeps the baked visuals.
+    lighting (requires unienv-sim-procgen). ``"v2"`` also adds glazing,
+    fixtures and kitchen details. Its optional ``keep_out`` boxes are pairs
+    of xyz minima and maxima in metres in the room frame, before ``offset``.
+    None keeps the baked visuals.
 
     ``table_recipes`` maps table-mode station surface names to TableRecipes.
     Overall dimensions and support-box thickness must match the layout.
@@ -343,7 +351,7 @@ def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_liv
     receptacles = {name: RoomReceptacle(r.entity, r.link or roots[r.entity], r.pose, r.size)
                    for name, r in recipe.receptacles.items()}
     if dressing is not None:
-        backdrop, rig = _layer(recipe, dressing, None).at_pose(world.scene.backdrop, offset)
+        backdrop, rig = _layer(recipe, dressing, keep_out).at_pose(world.scene.backdrop, offset)
         world.scene.set_backdrop(backdrop, owner=owner)
     if rig is not None:
         world.scene.set_lighting(rig, owner=owner)

@@ -1,4 +1,4 @@
-"""V1 contract. Asset integration runs with the public material/HDRI cache primed."""
+"""Room dressing contract. Asset integration runs with the public material/HDRI cache primed."""
 
 from contextlib import closing
 from copy import deepcopy
@@ -157,8 +157,26 @@ def _camera():
                       runtime_control=True, outputs={'rgb': 'mujoco.gl', 'seg_link': 'mujoco.gl'})
 
 
+@pytest.fixture(scope='module')
+def kit():
+    from unienv_sim_procgen._dressing_fixtures import FIXTURES
+
+    for entry in FIXTURES:
+        try:
+            resolve(entry.ref, offline=True)
+        except PackageNotFound:
+            pytest.skip(f'Prime public fixture cache: {entry.ref}')
+
+
+@pytest.fixture(params=['v1', 'v2'])
+def dressing(request):
+    if request.param == 'v2':
+        request.getfixturevalue('kit')
+    return request.param
+
+
 @pytest.mark.parametrize('render', [False, 'mujoco'])
-def test_dressing_no_physics_change(layout, render):
+def test_dressing_no_physics_change(layout, render, dressing):
     pytest.importorskip('mujoco')
 
     def tables(version):
@@ -183,15 +201,15 @@ def test_dressing_no_physics_change(layout, render):
             return hashes, rows
 
     base, plain = tables(None)
-    dressed, extra = tables('v1')
+    dressed, extra = tables(dressing)
     assert base == dressed
-    assert base['shell'] == dress_room(layout).shell_fingerprint
+    assert base['shell'] == dress_room(layout, version=dressing).shell_fingerprint
     assert plain.keys() == extra.keys()
     assert [k for k, v in plain.items() if extra[k] != v] == []
 
 
-@pytest.mark.parametrize('live', [None, 'v1'])
-def test_replay_layer(layout, tmp_path, live):
+@pytest.mark.parametrize('live', [False, True])
+def test_replay_layer(layout, tmp_path, live, dressing):
     pytest.importorskip('mujoco')
     pytest.importorskip('h5py')
     from unienv_sim import Asset, AssetIR, ObjectSpec
@@ -204,7 +222,7 @@ def test_replay_layer(layout, tmp_path, live):
     obj = ObjectSpec('cube', Asset(AssetIR('cube', 'base', (link,))), pose=Pose((0., 0., .8)))
     world = make_world(SceneSpec(.01, objects=[obj], cameras=[_camera()]), physics='mujoco', device='cpu')
     offset = Pose((.2, .1, .0))
-    build_room(world, layout, offset=offset, dressing=live)
+    build_room(world, layout, offset=offset, dressing=dressing if live else None)
     node = RecordingNode(world, directory=tmp_path, level='L0')
     with make_env(world, [node]) as env:
         env.reset()
@@ -214,7 +232,7 @@ def test_replay_layer(layout, tmp_path, live):
         recorded = episode.scene()
         for obj in recorded.objects:
             assert recorded_replay_fingerprint(obj.asset) == episode.metadata['assets']['physics'][obj.name]['replay_hash']
-        layer = room_visual_layer(layout, recorded)
+        layer = room_visual_layer(layout, recorded, version=dressing)
         if not live:
             assert recorded.backdrop is None
             bad = replace(layer, bind=dict(layer.bind, fingerprint='0' * 64))
@@ -416,3 +434,121 @@ def test_table_material_replay(layout, tmp_path):
 if __name__ == '__main__':
     import sys
     _compare_table_render(sys.argv[1], 'isaaclab-newton.ovrtx')
+
+
+def test_v2_room_and_keep_out(layout, kit):
+    a = dress_room(layout, version='v2')
+    b = dress_room(decode_layout(layout, pinned=True), version='v2', keep_out=[])
+    assert a.manifest == b.manifest
+    assert a.asset.ir.content_hash() == b.asset.ir.content_hash()
+    assert a.manifest['asset_digest'] == 'a8143871310bae4a01456c1d20fbe2a9383e438012ba6600dc304be0f85972d2'
+    link, = a.asset.ir.links
+    assert not link.inertial and not link.collisions and not a.asset.ir.joints
+    visuals = {v.name: v for v in link.visuals}
+    assert len(visuals) == len(link.visuals)
+    assert {'window', 'outlet', 'switch', 'art', 'shelf'} <= set(a.manifest['visual_classes'].values())
+    assert visuals['window_glass'].material.transmission == .97
+    assert visuals['window_frame'].material.base_color == visuals['trim'].material.base_color
+    assert visuals['window_frame'].material.base_color_texture == visuals['trim'].material.base_color_texture
+    fixtures = a.manifest['fixtures']
+    for kind, z in (('outlet', .3), ('switch', 1.2), ('art', 1.64)):
+        entry = next(i for i in fixtures if i['kind'] == kind)
+        assert entry['pose']['position'][2] == z
+        assert '#sha256:' in entry['ref']
+    shelf, = [np.asarray(i['clearance']) for i in fixtures if i['kind'] == 'shelf']
+    items = [np.asarray(i['clearance']) for i in fixtures if i['kind'] == 'shelf_decor']
+    assert len(items) == 3
+    for item in items:
+        assert (item[0] >= shelf[0]).all() and (item[1] <= shelf[1]).all()
+    blocked = dress_room(layout, version='v2', keep_out=[((-2., -2., 0.), (2., 2., 2.8))])
+    assert not blocked.manifest['fixtures']
+    assert {r['kind'] for r in blocked.manifest['drops']} == {'shelf', 'sill'}
+    assert not any(v.name.startswith('shelf') for v in blocked.asset.ir.links[0].visuals)
+    assert a.shell_fingerprint == blocked.shell_fingerprint == dress_room(layout).shell_fingerprint
+    assert a.manifest['digest'] != blocked.manifest['digest']
+
+
+@pytest.mark.parametrize('bad', [[(1, 2)], [(0, 0, 0), (0, 1, 1)], [(0, 0, 0), (1, 1, np.nan)]])
+def test_bad_keep_out(bad):
+    with pytest.raises(ValueError, match='keep_out'):
+        dress_room(recipe(), version='v2', keep_out=[bad])
+
+
+def test_station_reservations():
+    from unienv_sim_assets.layout import ReservedBox, WorkstationTable
+    from unienv_sim_procgen._dressing_v2 import reservations
+
+    ws = SimpleNamespace(footprint=((1., 1.), (1.1, 1.1)), base=SimpleNamespace(z=.8),
+                         top=SimpleNamespace(free=((0., 1.), (.4, 1.4)), z=.9),
+                         approach=ReservedBox(Pose((0., 0., .2)), (.5, .5, .4)),
+                         swept=(ReservedBox(Pose((0., -.8, 1.)), (1., .4, .5)),), mode='table',
+                         surface=WorkstationTable('table', Pose((-1., 0., 0.), (sqrt(.5), 0., 0., sqrt(.5))),
+                                                  (1.2, .5, .9), .03, .05))
+    blocks = reservations(SimpleNamespace(workstations=(ws,), shell=SimpleNamespace(size=(4., 4., 2.8))), None)
+    for center in ((1., 1., .2), (.1, 1.1, 2.6), (.1, 0., .2), (.4, -.8, 1.), (-1., .5, .8)):
+        assert blocks.intersects(center, (.02,)*3)
+    for center in ((1., 1., 1.), (.1, 1.1, .8), (-1.5, 0., .8)):
+        assert not blocks.intersects(center, (.02,)*3)
+
+
+def test_kitchen_slots_and_swing_clearance(layout, kit):
+    from random import Random
+
+    from unienv_sim_assets.layout import Placement
+    from unienv_sim_procgen._dressing_fixtures import by_kind
+    from unienv_sim_procgen._dressing_v2 import _Plan, _runs, reservations
+
+    root = 'hf://UniEnvOrg/unienv-sim-assets/fixtures/molmospaces/cabinet_'
+    base = root + 'base_60@0.1.1#sha256:6cfaf7bdeff4d7b0d3c9f44f4af95ac228ea9bfd779546b21f9273e3c167c82b'
+    corner = root + 'corner_120@0.1.1#sha256:264cfd88b5eade5f8c8f5671c7a58d208c36c5fae8d463e49ac0ab22d1ee6137'
+    sink = root + 'sink_80@0.1.1#sha256:290453e318266bf6189d35ed400a29231f931f7ef92e2acff60738da3036c031'
+    upper = by_kind('wall_cabinet')[0].ref
+    for ref in (base, corner, sink, *FINISHES['tile']):
+        try:
+            resolve(ref, offline=True)
+        except PackageNotFound:
+            pytest.skip(f'Prime kitchen modules: {ref}')
+    # Small L with one occupied slot, two vacant slots and a rear sink deck.
+    parts = (Placement('corner', corner, Pose((-1.376, 1.376, 0.)), 0., {}),
+             Placement('one', base, Pose((-.474, 1.635, 0.)), -pi/2, {}),
+             Placement('occupied', upper, Pose((-.474, 1.7955, 1.45)), -pi/2, {}),
+             Placement('two', base, Pose((.128, 1.635, 0.)), -pi/2, {}),
+             Placement('sink', sink, Pose((.830, 1.635, 0.)), -pi/2, {}))
+    room = replace(decode_layout(layout, pinned=True), fixtures=parts)
+
+    def kitchen(keep_out=(), *, station=False):
+        blocks = reservations(room, keep_out)
+        if station:
+            blocks.station, blocks.caller = blocks.caller, []
+        plan = _Plan(room, {'materials': {}}, Random(1), blocks)
+        plan.kitchen(list(_runs(room.shell, plan.pieces)))
+        return plan
+
+    plan = kitchen()
+    assert not plan.choices['drops']
+    assert plan.choices['materials']['backsplash'] in FINISHES['tile']
+    assert {'backsplash', 'backsplash_edge'} <= {v.name for v in plan.visuals}
+    patches = plan.choices['backsplash']
+    assert {r['wall'] for r in patches if r['slot'] == 'corner'} == {'north', 'west'}
+    assert all(r['rect'][2:] == pytest.approx((.901, 1.45)) for r in patches)
+    assert all(r['rect'][0] == -2. or r['rect'][1] == 2. for r in patches if r['slot'] == 'corner')
+    fixtures = plan.choices['fixtures']
+    assert [f['pose']['position'][0] for f in fixtures if f['kind'] == 'cabinet'] == pytest.approx([.128, .830])
+    assert next(f for f in fixtures if f['kind'] == 'faucet')['pose']['position'][2] == pytest.approx(.901)
+    assert next(f for f in fixtures if f['kind'] == 'outlet')['pose']['position'][2] == 1.1
+    # 50 cm from wall, beyond the *closed* .361 m cabinet but in its sweep.
+    swing = ((.10, 1.49, 1.6), (.15, 1.51, 1.7))
+    for station, reason in ((False, 'keep_out'), (True, 'workstation')):
+        guarded = kitchen([swing], station=station)
+        assert guarded.choices['drops'] == [dict(kind='cabinet', wall='north', slot='two', reason=reason)]
+        assert guarded.choices['backsplash'] == patches
+
+
+def test_cut_tile_projection():
+    from unienv_sim_procgen._dressing_v2 import _cut, _exposed
+
+    # A sill or appliance splits a run. Finish only the external seam.
+    assert list(_cut((-1., 1., .9, 1.45), ((-.5, 1.), (.5, 2.)))) == [
+        (-1., -.5, .9, 1.45), (.5, 1., .9, 1.45), (-.5, .5, .9, 1.)]
+    assert list(_exposed(.9, 1.45, [(.9, 1.)])) == [(1., 1.45)]
+    assert list(_exposed(.9, 1.45, [(.9, 1.45)])) == []

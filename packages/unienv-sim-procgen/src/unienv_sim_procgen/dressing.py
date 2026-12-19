@@ -8,12 +8,13 @@ from unienv_sim import Asset, AssetIR, Lighting
 from unienv_sim.assets import Link
 from unienv_sim.recording import recorded_replay_fingerprint, replay_fingerprint
 from unienv_sim_assets.layout import WALLS, ProceduralShell, RoomLayoutV2, decode_layout, layout_digest
-from unienv_sim_collection.scenes._table_mesh import Mesh
-from unienv_sim_collection.scenes.shell import oriented_shell_boxes, procedural_shell, surface
+from unienv_sim_collection.scenes.shell import oriented_shell_boxes, procedural_shell
 
 from ._dressing_light import calibrated_lighting
+from ._dressing_mesh import finish_mesh as _mesh, skin as _skin
+from ._dressing_v2 import furnish, reservations
 from .catalog import canonical
-from .dressing_palette import FINISHES, PAINTS, VERTICAL_GRAIN
+from .dressing_palette import FINISHES, PAINTS
 
 
 @dataclass(frozen=True)
@@ -53,32 +54,7 @@ def _choices(program, shell, rng):
                 chair_rail=rail, trim=asdict(trim) if trim else 'wood', materials=refs)
 
 
-def _mesh(name, ref, pigment=None):
-    mat, tile = surface(ref, name)
-    if pigment:
-        color = next(p.linear for p in PAINTS if p.name == pigment['name'])
-        mat = replace(mat, base_color=(*color, 1.), metallic=0.)
-    # Mesh.block aligns U with each piece's longest axis; rotate for
-    # V-grain scans. Centre the cut away from the texture's edge seam.
-    if ref in FINISHES['wood_trim']:
-        vertical = ref in VERTICAL_GRAIN
-        return Mesh(name, mat, tile, (.5, 0.) if vertical else (0., .5), vertical=vertical)
-    return Mesh(name, mat, tile, (0., 0.))
-
-
-def _skin(mesh, axis, sign, face, lo, hi, bottom, top):
-    """Same increasing along-wall/Z coordinates and tile seams as tiled_box."""
-    if top - bottom < 1e-8 or hi - lo < 1e-8:
-        return
-    uv = [(lo, bottom), (hi, bottom), (hi, top), (lo, top)]
-    if (axis == 0) != (sign > 0):
-        uv.reverse()
-    across = face - sign * .0015
-    points = [(x, across, z) if axis == 0 else (across, x, z) for x, z in uv]
-    mesh.patch(points, uv, (0., -sign, 0.) if axis == 0 else (-sign, 0., 0.))
-
-
-def _visuals(shell, choices):
+def _visuals(shell, choices, reserved=None):
     refs = choices['materials']
     trim = None if choices['trim'] == 'wood' else choices['trim']
     rail = choices['chair_rail']
@@ -97,11 +73,14 @@ def _visuals(shell, choices):
             continue
         if role == 'baseboard':
             extent, center = list(size), list(pos)
-            # Keep the sill and casing clear of the aperture. Extend only
-            # the inward face by 3 mm; keep the shell's back plane intact.
+            # V2 hugs the physical profile and leaves a reserved sill bare.
+            extra = .003 if reserved is None else .0005
             inward = -1 if pos[1-axis] > 0 else 1
-            extent[1-axis] += .003
-            center[1-axis] += inward * .0015
+            extent[1-axis] += extra
+            center[1-axis] += inward * extra / 2
+            if reserved is not None and extent[1-axis] > .04 and reserved.intersects(center, extent):
+                choices['drops'].append(dict(kind='sill', reason='reserved'))
+                continue
             if abs(pos[2] - size[2]/2) < 1e-8:
                 extent[2], center[2] = height, height / 2
             elif abs(pos[2] - size[2]/2 - trimmed.baseboard) < 1e-8:
@@ -109,7 +88,7 @@ def _visuals(shell, choices):
                 delta = height - trimmed.baseboard
                 extent[2] -= delta
                 center[2] += delta / 2
-            batches['trim'].block(center, extent, radius=.001)
+            batches['trim'].block(center, extent, radius=min(extra, .001))
             continue
         sign = 1 if pos[1-axis] > 0 else -1
         face = pos[1-axis] - sign * size[1-axis]/2
@@ -132,8 +111,14 @@ def _visuals(shell, choices):
 
 
 def dress_room(layout, *, version='v1', keep_out=None) -> RoomDressing:
-    """Dress a pinned procedural layout. V1 skins and trim need no keep-out volumes."""
-    if version != 'v1':
+    """Dress a pinned procedural layout from the primed local asset cache.
+
+    V2 adds glazing, fixtures, shelves and fitted kitchen details. ``keep_out``
+    is an iterable of ((xmin, ymin, zmin), (xmax, ymax, zmax)) boxes in the
+    room frame, in metres, before any scene offset. These supplement baked
+    workstation reservations. V1 skins and trim ignore keep-out volumes.
+    """
+    if version not in ('v1', 'v2'):
         raise ValueError(f'Unknown room dressing version: {version!r}')
     recipe = decode_layout(layout, pinned=True) if isinstance(layout, dict) else layout
     if not isinstance(recipe, RoomLayoutV2) or not isinstance(recipe.shell, ProceduralShell):
@@ -142,9 +127,23 @@ def dress_room(layout, *, version='v1', keep_out=None) -> RoomDressing:
     program = generator['name'].rsplit('/', 1)[-1]
     digest = layout_digest(recipe)
     seed = _digest(['room_dressing', generator['name'], program, generator['seed'], digest, version])
-    choices = _choices(program, recipe.shell, Random(seed))
+    rng = Random(seed)
+    choices = _choices(program, recipe.shell, rng)
+    reserved, additions = None, ()
+    if version == 'v2':
+        reserved = reservations(recipe, keep_out)
+        if recipe.shell.baseboard:
+            choices['baseboard_height'] = recipe.shell.baseboard
+        additions = furnish(recipe, choices, rng, reserved)
     rig, photometry = calibrated_lighting(recipe, program)
-    visual = Link('base', visuals=_visuals(recipe.shell, choices))
+    visual = Link('base', visuals=_visuals(recipe.shell, choices, reserved) + additions)
+    if version == 'v2':
+        # A single link can only yield one seg_class ID. Supply a finer lookup
+        # keyed by the names in seg_visual without changing the renderer contract.
+        choices['visual_classes'] = {
+            geom.name: ('cabinet' if geom.name.startswith('wall_cabinet_') else geom.name.partition('_')[0])
+            for geom in visual.visuals
+        }
     asset = Asset(AssetIR('room_dressing', 'base', (visual,)))
     fingerprint = recorded_replay_fingerprint(procedural_shell(recipe), version=3)
     manifest = dict(name='room_dressing', version=version, layout_digest=digest, program=program,

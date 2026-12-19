@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 
 
-def _render(layout, *, sunlit):
+def _render(layout, dressing, *, sunlit):
     from unienv_sim import Asset, AssetIR, CameraSpec, Intrinsics, ObjectSpec, Pose, SceneContributions, SceneSpec
     from unienv_sim.assets import Box, Link, PBRMaterial, VisualGeom
     from unienv_sim.conformance.scenes import host
@@ -40,7 +40,7 @@ def _render(layout, *, sunlit):
         camera = CameraSpec('cam', (144, 144), Intrinsics(170, 170, 71.5, 71.5),
                             pose=Pose((x, y, z + .33), (0., 1., 0., 0.)), outputs={})
     world = SimpleNamespace(scene=SceneContributions(SceneSpec(.01, cameras=[camera])))
-    build_room(world, layout, dressing='v1')
+    build_room(world, layout, dressing=dressing)
     if not sunlit:
         mat = PBRMaterial('grey', base_color=(.18, .18, .18, 1.), metallic=0., roughness=1.)
         card = VisualGeom('card', Box((.16, .16, .002)), material=mat)
@@ -64,8 +64,8 @@ def _render(layout, *, sunlit):
         return host(replay.seek(None)['cam']['rgb'])[0, :, :, :3].copy()
 
 
-def _grey_card(layout):
-    rgb = _render(layout, sunlit=False)[48:96, 48:96].mean(axis=(0, 1))
+def _grey_card(layout, dressing):
+    rgb = _render(layout, dressing, sunlit=False)[48:96, 48:96].mean(axis=(0, 1))
 
     # sRGB luma and CIELAB chroma of the central swatch, D65 reference.
     encoded = rgb / 255
@@ -87,8 +87,9 @@ def cohort():
 
 
 @pytest.mark.gpu
+@pytest.mark.parametrize('dressing', ['v1', 'v2'])
 @pytest.mark.parametrize('program', ['kitchen', 'office', 'living_room'])
-def test_grey_card(cohort, program):
+def test_grey_card(cohort, program, dressing):
     from unienv_sim_assets.layout import decode_layout
     from unienv_sim_procgen._dressing_light import calibrated_lighting
 
@@ -99,7 +100,7 @@ def test_grey_card(cohort, program):
         _, params = calibrated_lighting(decode_layout(layout, pinned=True), program)
         if params['sun_lux']:
             continue  # direct sun prioritises highlights over middle grey
-        y, a, b = _grey_card(layout)
+        y, a, b = _grey_card(layout, dressing)
         print('grey_card', path.stem, y, a, b)
         assert abs(y - 118) <= 12 and max(abs(a), abs(b)) <= 4, (path.name, y, a, b)
         values.append(y)
@@ -107,16 +108,21 @@ def test_grey_card(cohort, program):
 
 
 @pytest.mark.gpu
+@pytest.mark.parametrize('dressing', ['v1', 'v2'])
 @pytest.mark.parametrize('seed', [2, 3, 5])
-def test_sunlit_desk(cohort, seed):
+def test_sunlit_desk(cohort, seed, dressing):
     from unienv_sim_procgen import dress_room
 
     layout = json.loads((cohort / f'office.{seed}.json').read_text())
-    params = dress_room(layout).manifest['lighting']
+    params = dress_room(layout, version=dressing).manifest['lighting']
     assert params['sun_lux'] > 0
     delta = params['exposure_ev100'] - params['grey_ev100']
     assert 0 < delta <= 1
-    rgb = _render(layout, sunlit=True)
+    rgb = _render(layout, dressing, sunlit=True)
+    if seed == 2:
+        # Fixed pilot framing: the left patch of the white desktop is in
+        # direct sun; right is shaded. Opaque window shadows lose this contrast.
+        assert rgb[236:269, 245:295].mean() > rgb[236:269, 440:490].mean() + 40
     clipped = np.any(rgb == 255, axis=2).mean()
     print('sunlit_desk', seed, delta, clipped)
     assert clipped <= .01 or delta == pytest.approx(1.), (seed, clipped, delta)

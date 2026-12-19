@@ -64,7 +64,7 @@ class VisualMirror:
     def backdrop(self, assets):
         """A static visual subtree: cloned with the env, never a rigid body."""
         from isaaclab.assets import AssetBaseCfg
-        from pxr import UsdGeom
+        from pxr import Sdf, UsdGeom
         from unienv_sim.state.kinematics import link_pose_map
         from ._usd import attach_visuals, set_pose
 
@@ -81,7 +81,20 @@ class VisualMirror:
             prim = UsdGeom.Xform.Define(stage, ENV0 + suffix + f"/link_{j}").GetPrim()
             set_pose(prim, (*pose.position, *pose.quat))
             destinations[name] = prim
-        attach_visuals(stage, handle, destinations, label=partial(world._cameras.label_visual, BACKDROP))
+
+        # PreviewSurface's alpha proxy is visible through the camera but
+        # opaque to OVRTX shadow rays. Clear backdrop glazing must transmit
+        # daylight; mark just these Gprims before detached-stage cloning.
+        clear = {(link.name, v.name) for link in handle.ir.links for v in link.visuals
+                 if v.material and v.material.transmission >= .95}
+
+        def label(prim, link, visual):
+            if (link, visual) in clear:
+                UsdGeom.PrimvarsAPI(prim).CreatePrimvar(
+                    "doNotCastShadows", Sdf.ValueTypeNames.Bool, UsdGeom.Tokens.constant).Set(True)
+            world._cameras.label_visual(BACKDROP, prim, link, visual)
+
+        attach_visuals(stage, handle, destinations, label=label)
         return AssetBaseCfg(prim_path=REGEX + suffix, spawn=None)
 
     def spawn(self, scene, assets):
