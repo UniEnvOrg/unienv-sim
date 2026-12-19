@@ -18,7 +18,7 @@ from unienv_sim.world.segmentation import GEOMETRIC_LEVELS
 
 from ._binding import xyzw
 from ._lens import ftheta_coefficients
-from ._lighting import dome_strategy
+from ._lighting import dome_strategy, ovrtx_light_partitions
 from ._usd import set_pose
 
 _SEG = "semantic_segmentation"
@@ -91,11 +91,12 @@ def kit_direct_lights(rigs):
     return authored
 
 
-def author_direct_lights(stage, rig, row, *, partitioned, ovrtx=False):
+def author_direct_lights(stage, rig, row, *, partitioned, ovrtx=False, origin=None):
+    from ._ovrtx import light_root
     from ._upstream import partition_light
 
     exposure = _rtx_light_gain(rig.exposure_ev100)
-    root_path = "/World/UniEnvOvrtxLights" if ovrtx else _direct_light_path(row)
+    root_path = light_root(row if partitioned else None) if ovrtx else _direct_light_path(row)
     root = UsdGeom.Scope.Define(stage, root_path)
     previous = {child.GetPath() for child in root.GetPrim().GetChildren()}
     for spec in rig.lights:
@@ -143,7 +144,13 @@ def author_direct_lights(stage, rig, row, *, partitioned, ovrtx=False):
         UsdLux.ShadowAPI.Apply(light.GetPrim()).CreateShadowEnableAttr(spec.cast_shadows)
         if partitioned:
             partition_light(light.GetPrim(), row)
-        set_pose(light.GetPrim(), (*spec.pose.position, *spec.pose.quat))
+            if ovrtx:
+                # OVRTX 0.7 documents this primvar for lights. Lab's plain
+                # selector above is also essential: primvar alone leaks.
+                pv = UsdGeom.PrimvarsAPI(light.GetPrim()).CreatePrimvar("omni:scenePartition", Sdf.ValueTypeNames.Token)
+                pv.Set(f"env_{row}")
+        position = spec.pose.position if origin is None else origin + spec.pose.position
+        set_pose(light.GetPrim(), (*position, *spec.pose.quat))
     for path in previous:
         stage.RemovePrim(path)
 
@@ -288,6 +295,7 @@ class CameraPass:
         self._authored_dome = None
         self._authored_direct = {}
         self._authored_ovrtx_rigs = ()
+        self._ovrtx_origins = None
         self._set_rig(sample)
         routes = {name: {key for key, renderer in outputs if renderer == variant and key in _OUTPUTS}
                   for name, outputs in owner.render_plan.routes.items()}
@@ -352,16 +360,24 @@ class CameraPass:
             author_dome(stage, self._rig, self._dome_texture)
             self._authored_dome = dome_key
         if self.variant == "ovrtx":
-            previous = self._authored_direct.get(0)
-            if previous is None or (self._rig.lights, self._rig.exposure_ev100) != (previous.lights, previous.exposure_ev100):
-                author_direct_lights(stage, self._rig, 0, partitioned=False, ovrtx=True)
-            self._authored_direct[0] = self._rig
-            if self._authored_ovrtx_rigs and self._authored_ovrtx_rigs != self._kit_rigs:
+            partitioned = len(self._kit_rigs) > 1 and ovrtx_light_partitions()
+            rigs = self._kit_rigs if partitioned else (self._rig,)
+            if partitioned and self._ovrtx_origins is None:
+                # Lights are outside Lab's replicated subtree, so they need
+                # the same world offsets as the cloned cameras and meshes.
+                self._ovrtx_origins = self.world._origins.cpu().numpy()
+            for row, rig in enumerate(rigs):
+                previous = self._authored_direct.get(row)
+                if previous is None or (rig.lights, rig.exposure_ev100) != (previous.lights, previous.exposure_ev100):
+                    author_direct_lights(stage, rig, row, partitioned=partitioned, ovrtx=True,
+                                         origin=self._ovrtx_origins[row] if partitioned else None)
+                self._authored_direct[row] = rig
+            if self._authored_ovrtx_rigs and self._authored_ovrtx_rigs != rigs:
                 from ._ovrtx import update_lights
 
-                update_lights(self.world.native, self.ovrtx_renderer, self._kit_rigs,
+                update_lights(self.world.native, self.ovrtx_renderer, rigs,
                               reset=self._has_capture and not self.ovrtx_async)
-            self._authored_ovrtx_rigs = self._kit_rigs
+            self._authored_ovrtx_rigs = rigs
             return
         direct = kit_direct_lights(self._kit_rigs)
         for row in self._authored_direct.keys() - direct.keys():
@@ -380,6 +396,13 @@ class CameraPass:
         if self.is_rtx:
             self._kit_rigs = plan.batch(sample)
             self._rig = self._kit_rigs[0] if self._kit_rigs else None
+            if self.variant == "ovrtx" and any(rig.dome != self._rig.dome for rig in self._kit_rigs[1:]):
+                # Restored per-episode values can differ even for a fixed template.
+                from unienv_sim.errors import unsupported
+                from ._parity import RENDER_RULES
+
+                raise unsupported(RENDER_RULES, "output.isaac.ovrtx_shared_lighting", "dome",
+                                  "OVRTX requires the same dome across all clones.", role="render")
             return
         rigs = plan.batch(sample)
         count = len(rigs)

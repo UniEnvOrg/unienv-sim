@@ -95,11 +95,11 @@
   probe: test_isaaclab.py::test_physx_refuses_unverified_tendon_forms_at_freeze
 - feature: render.ovrtx.per_env_lighting
   rung: refused
-  fallback: Use uniform shared distant lights or a single environment. Batched local emitters and varying distant emitters are refused.
+  fallback: On OVRTX 0.5.1, use uniform shared distant lights or a single environment. Batched local emitters and varying distant emitters are refused.
   reason: Lab 3.0.0 renderer documentation and release notes describe camera partitions, not clone-local lights. The installed OVRTXRenderer clone path updates camera and geometry transforms. The shared OVRTX path fails point and tagged distant photometry with and without a dome; see the measured render.ovrtx.per_env_lighting ledger under isaaclab-newton.
   checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
   recheck_when: An OVRTX build passes clone-local sphere and distant light probes with independent masked updates.
-  probe: test_isaaclab.py::test_rtx_sampled_dome_refuses_per_clone_lights
+  probe: test_isaaclab.py::test_ovrtx_batched_light_selection
 - feature: render.ovrtx.ovstage_override
   rung: refused
   fallback: Leave ISAAC_LAB_OVRTX_USE_OVSTAGE unset. Physics still uses its own OVStage through Isaac Lab.

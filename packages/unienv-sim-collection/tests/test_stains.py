@@ -271,5 +271,12 @@ def test_tiled_stains_shared_lighting():
                 assert labels[seg[96, 96]] == ("spot/surface" if expected.any() else "table/base")
             rgb = host(frame["rgb"])
             assert np.abs(rgb[0].astype(float) - rgb[1])[55:135, 55:135].mean() > 4
-        with pytest.raises(UnsupportedError, match="shared distant light"):
+        from unienv_sim.plugins import get_backend
+
+        caps = get_backend(backend).render.capabilities.for_variant("ovrtx")
+        if "lights" in caps.lighting.per_env:
             replay.prepare(2)
+            np.testing.assert_array_equal(pipe.light("key")["illuminance"], [775., 825., 825., 825.])
+        else:
+            with pytest.raises(UnsupportedError, match="shared distant light"):
+                replay.prepare(2)

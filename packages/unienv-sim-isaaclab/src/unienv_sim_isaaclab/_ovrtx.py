@@ -143,13 +143,19 @@ def _renderer(sim, configs):
     return sim.get_or_create_backend(configs[0][1].renderer_cfg).backend.renderer
 
 
+def light_root(row):
+    root = "/World/UniEnvOvrtxLights"
+    return root if row is None else f"{root}/env_{row}"
+
+
 def update_lights(sim, renderer, rigs, *, reset):
     """Copy changed USD Lux opinions into the detached legacy OVRTX scene."""
     import numpy as np
     from pxr import UsdGeom, UsdLux
 
     stage = sim.stage
-    paths = [f"/World/UniEnvOvrtxLights/light_{spec.name.encode().hex()}" for spec in rigs[0].lights]
+    paths = [f"{light_root(row if len(rigs) > 1 else None)}/light_{spec.name.encode().hex()}"
+             for row, rig in enumerate(rigs) for spec in rig.lights]
     if rigs[0].dome is not None:
         paths.append("/World/UniEnvDome")
     lights = [UsdLux.LightAPI(stage.GetPrimAtPath(path)) for path in paths]

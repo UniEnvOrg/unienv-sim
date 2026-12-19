@@ -138,3 +138,48 @@ def test_hidden_from_camera_fused(isaac_backend, isaac_world):
     assert np.isfinite(host(frame["depth"])[0, 48, [48, 144]]).all()
     labels = world.render_pipeline.segmentation_labels("cam", "link")
     assert [labels[i] for i in host(frame["seg_link"])[0, 48, [48, 144]]] == ["left/base", "right/base"]
+
+
+@pytest.mark.ovrtx
+@pytest.mark.gpu
+@pytest.mark.parametrize("kind", ["rect", "point", "spot", "disk", "distant"])
+def test_tiled_analytic_lights(isaac_backend, kind):
+    """A single lit row must not illuminate its neighbours, including after a masked edit."""
+    from unienv_sim import CameraSpec, DiskLight, DistantLight, Intrinsics, Lighting, PointLight, Pose, RectLight, SpotLight
+    from unienv_sim.conformance.scenes import host
+    from unienv_sim.recording import EpisodeRenderer
+    from unienv_sim_isaaclab._lighting import ovrtx_light_partitions
+
+    if not ovrtx_light_partitions():
+        pytest.skip("requires OVRTX 0.7 light partitions")
+    # Deliberately overlap the 14 m floors and put the light off-axis.
+    # A shared light, or a missing clone offset, fails this.
+    source = _table_episode(wide=True)
+    scene = source.scene()
+    scene.cameras = [CameraSpec("cam", (192, 192), Intrinsics(192, 192, 95.5, 95.5),
+                                pose=Pose((0., 0., 2.), (0., 1., 0., 0.)), outputs={})]
+    lamp = {"rect": RectLight("key", size=(.15, .15)), "point": PointLight("key", radius=.025),
+            "spot": SpotLight("key", radius=.025, cone_angle=70.), "disk": DiskLight("key", radius=.1),
+            "distant": DistantLight("key")}[kind]
+    lamp.pose = Pose((-.9, 0., 1.5), (np.cos(.25), 0., -np.sin(.25), 0.))
+    scene.lighting = Lighting(lights=[lamp], dome=None, exposure_ev100=8.)
+    key = "illuminance" if kind == "distant" else "power"
+    value = {"distant": 800., "point": 6500.}.get(kind, 2400.)
+    rows = []
+    for color in np.vstack((np.eye(3), np.ones(3))):
+        lights = {"key": {"color": color.tolist(), key: value}}
+        meta = dict(source.metadata, sampled_scene={"_lighting": {"options": {"0": {"lights": lights}}}})
+        rows.append(SimpleNamespace(scene=source.scene, initial=source.initial, metadata=meta))
+    with EpisodeRenderer(rows[0], isaac_backend + ".ovrtx", batch=rows, outputs={"cam": {"rgb": None}},
+                         local=True, frame_packet=lambda row, index: row.initial) as replay:
+        pipe = replay.world.render_pipeline
+        rgb = host(replay.seek(None)["cam"]["rgb"])
+        means = rgb.mean(axis=(1, 2))
+        assert np.all(means[:3].diagonal() > 20)
+        off_channel = rgb[:3].max(axis=(1, 2))[~np.eye(3, dtype=bool)]
+        assert off_channel.max() <= 1
+        assert np.all(means[3] > 20)
+        pipe.set_light("key", mask=[True, True, True, False], **{key: 0.})
+        only_last = host(replay.seek(None)["cam"]["rgb"])
+        assert not np.any(only_last[:3])
+        assert only_last[3].mean() > 20

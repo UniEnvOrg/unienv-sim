@@ -590,10 +590,16 @@ invalidates native temporal history. Cameras requested in the same pass are
 prepared and captured together. A first capture after a rebuild starts with
 fresh history, including when a light snapshot is restored before any capture.
 
-**Lighting:** with more than one environment OVRTX supports one shared rig of
-uniform distant lights. Point, spot, rectangle and disk emitters are refused even
-with identical authored values, and varying distant lights (including per-row edits)
-are refused whether or not a dome is present. Use one environment for local emitters,
+**Lighting:** with OVRTX 0.7, batched cameras support per-environment distant,
+point, spot, rectangle and disk lights. The adapter places one light per clone
+at its world offset and sets both the camera's `omni:scenePartition` token and
+[the light primvar](https://nvidia-omniverse.github.io/ovrtx/0.7.0/sensors/cameras/scene_partitions.html#lighting).
+The primvar alone does not isolate illumination. All clones share one dome.
+Tiled RGB is not bit-identical to separate captures. A close-up mixed-colour
+rectangle/disk test showed up to 2/255 in a nominally dark colour channel;
+the wide-room test showed zero on unlit tiles.
+With OVRTX 0.5.1 or an unknown SDK version, a batch still requires uniform
+distant lights. Use one environment for local emitters on that version,
 or select Warp for per-environment *distant* lights. OVRTX uses the native dome as
 its sky when no separate background is requested. A fixed solid background uses
 Lab's camera setting and leaves the dome light intact. Independent texture and

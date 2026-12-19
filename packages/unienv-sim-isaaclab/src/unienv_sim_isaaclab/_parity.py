@@ -84,7 +84,7 @@ RENDER_RULES = ParityRules("output", (
                "draw updated USD meshes with incomplete coverage on curved surfaces"),
     ParityRule("output.isaac.deformable_ovrtx_rod", "deformable.surface", "mapped", "draw native capsules"),
     ParityRule("output.isaac.ovrtx_shared_lighting", "lighting.ovrtx.per_clone", "refused",
-               "reject clone-local emitters or changing distant lights because OVRTX does not isolate them"),
+               "reject differing domes and, without OVRTX 0.7, clone-local analytic lights"),
     ParityRule("output.isaac.ovrtx_rgb_device", "render.ovrtx.rgb_rtx3080", "refused",
                "reject RGB on the measured multi-GPU configuration that returns black frames"),
     ParityRule("output.isaac.deformable_mirror", "deformable.surface", "exact", "draw canonical boundary from nodal state"),

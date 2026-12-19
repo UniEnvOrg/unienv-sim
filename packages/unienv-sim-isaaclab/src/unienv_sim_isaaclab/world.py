@@ -735,12 +735,13 @@ class IsaacWorld(SimWorld, Renderer):
         if self._cameras and "ovrtx" in self._cameras.passes:
             from unienv_sim.world.native_options import publish
 
+            from ._lighting import ovrtx_light_partitions
             from ._ovrtx import tune_products
 
             capture = self._cameras.passes["ovrtx"]
             capture.ovrtx_renderer = tune_products(
                 self._sim, capture.configs, self.backend_name,
-                isolate_clones="physics" not in self.roles and self.batch_size > 1)
+                isolate_clones=self.batch_size > 1 and ("physics" not in self.roles or ovrtx_light_partitions()))
             for mirror in (*self._mirror.cloths.values(), *self._mirror.stains.values()):
                 mirror.bind(capture.ovrtx_renderer)
             if self._native_visual_plans:
