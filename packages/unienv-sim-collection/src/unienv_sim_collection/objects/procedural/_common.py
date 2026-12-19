@@ -194,14 +194,15 @@ def quantize(vertices, grid=1e-7):
 
 
 def _significant(x):
-    # Signed-mesh integration can leave a symmetry residue in otherwise zero
-    # products of inertia and COM coordinates. This is far below our SI scale.
-    return 0. if abs(x) < 1e-16 else float(f'{x:.10g}')
+    return float(f'{x:.10g}')
 
 
 def _mass_properties(row):
-    return dict(mass=_significant(row.mass), com=tuple(map(_significant, row.com)),
-                inertia=tuple(map(_significant, row.inertia)))
+    # Symmetry residues from signed tetrahedra scale with the body. Compare
+    # products of inertia to the diagonal, not a fixed SI cutoff.
+    threshold = 1e-9 * max(row.inertia[:3])
+    return dict(mass=_significant(row.mass), com=quantize((row.com,))[0],
+                inertia=tuple(0. if abs(x) < threshold else _significant(x) for x in row.inertia))
 
 
 def quantize_info(info: ProceduralInfo) -> ProceduralInfo:

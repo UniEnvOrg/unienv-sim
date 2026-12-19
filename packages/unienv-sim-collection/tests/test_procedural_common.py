@@ -119,3 +119,14 @@ def test_quantization_after_meshing():
         return quantize_ir(AssetIR('test', 'base', (link,), frames=(frame,)))
 
     assert ir(1e-15).content_hash() == ir(-1e-15).content_hash()
+
+
+def test_symmetric_inertia_residues_scale_with_the_solid():
+    from unienv_sim_collection.objects.procedural import ProceduralInfo
+    from unienv_sim_collection.objects.procedural._common import quantize_info
+
+    info = ProceduralInfo('cup', 'cup', .125, (3e-15, 0., .045), (4e-5, 4e-5, 2e-5, -3e-15, 2e-12, 0.),
+                          ((-.04, -.04, 0.), (.04, .04, .09)), 17)
+    result = quantize_info(info)
+    assert result.com == (0., 0., .045)
+    assert result.inertia[3:] == (0., 2e-12, 0.)
