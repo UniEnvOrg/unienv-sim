@@ -2,13 +2,13 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from math import isfinite
 from typing import ClassVar
 
 import numpy as np
 
-from unienv_sim.assets import Inertial, TriangleMesh
+from unienv_sim.assets import AssetIR, Box, Capsule, Inertial, TriangleMesh
 
 GENERATOR_VERSION = "1"
 # Never renumber an existing stream when adding categories.
@@ -185,3 +185,66 @@ def convex_hull(points) -> TriangleMesh:
         boundary = [ring[i] for i in order]
         faces.extend((ring[0], a, b) for a, b in zip(boundary[1:], boundary[2:]))
     return TriangleMesh(tuple(map(tuple, xyz.tolist())), tuple(sorted(faces)))
+
+
+def quantize(vertices, grid=1e-7):
+    """Snap final coordinates, not construction inputs. Normalize signed zero."""
+    values = np.rint(np.asarray(vertices, dtype=float) / grid) * grid + 0.
+    return tuple(map(tuple, values.tolist()))
+
+
+def _significant(x):
+    # Signed-mesh integration can leave a symmetry residue in otherwise zero
+    # products of inertia and COM coordinates. This is far below our SI scale.
+    return 0. if abs(x) < 1e-16 else float(f'{x:.10g}')
+
+
+def _mass_properties(row):
+    return dict(mass=_significant(row.mass), com=tuple(map(_significant, row.com)),
+                inertia=tuple(map(_significant, row.inertia)))
+
+
+def quantize_info(info: ProceduralInfo) -> ProceduralInfo:
+    """Report the same final coordinates and inertial as the inline IR."""
+    heights = {key: quantize(((value,),))[0][0] for key in ('thickness', 'rim_height', 'floor_height')
+               if (value := getattr(info, key)) is not None}
+    return replace(info, **_mass_properties(info), aabb=quantize(info.aabb), **heights)
+
+
+def _pose(pose):
+    q = np.asarray(pose.quat)
+    return replace(pose, position=quantize((pose.position,))[0],
+                   quat=quantize((q / np.linalg.norm(q),), 1e-9)[0])
+
+
+def _corners(rows):
+    if not rows:
+        return ()
+    values = quantize(np.asarray(rows).reshape(-1, len(rows[0][0])))
+    return tuple(zip(values[::3], values[1::3], values[2::3]))
+
+
+def _geom(geom):
+    shape = geom.geometry
+    if isinstance(shape, TriangleMesh):
+        shape = replace(shape, vertices=quantize(shape.vertices), normals=_corners(shape.normals),
+                        texcoords=_corners(shape.texcoords))
+    elif isinstance(shape, Capsule):
+        shape = replace(shape, radius=_significant(shape.radius), length=_significant(shape.length))
+    elif isinstance(shape, Box):
+        shape = replace(shape, size=tuple(map(_significant, shape.size)))
+    return replace(geom, geometry=shape, origin=_pose(geom.origin))
+
+
+def quantize_ir(ir: AssetIR) -> AssetIR:
+    """Canonicalize final generated geometry after meshing and mass integration.
+
+    Vectorized trigonometry can vary by a few ulps between CPU dispatch paths.
+    All per-corner attributes must use the same precision contract as vertices.
+    """
+    links = []
+    for link in ir.links:
+        inertial = replace(link.inertial, **_mass_properties(link.inertial))
+        links.append(replace(link, inertial=inertial, visuals=tuple(map(_geom, link.visuals)),
+                             collisions=tuple(map(_geom, link.collisions))))
+    return replace(ir, links=tuple(links), frames=tuple(replace(f, origin=_pose(f.origin)) for f in ir.frames))

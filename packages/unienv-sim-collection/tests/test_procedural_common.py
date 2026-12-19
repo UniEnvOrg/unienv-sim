@@ -103,3 +103,19 @@ def test_cup_wall_patch_has_no_interior_fan_vertices():
     assert set(edges) == {(b, a) for a, b in edges}
     for a, b, c in np.asarray(hull.vertices)[np.asarray(hull.faces)]:
         assert np.max((points - a) @ np.cross(b - a, c - a)) < 1e-15
+
+
+def test_quantization_after_meshing():
+    from unienv_sim import Pose
+    from unienv_sim.assets import AssetIR, Frame, Link, VisualGeom
+    from unienv_sim_collection.objects.procedural._common import quantize_ir
+
+    def ir(epsilon):
+        mesh = TriangleMesh(((epsilon, 0., 0.), (1., 0., 0.), (0., 1., 0.)), ((0, 1, 2),),
+                            normals=(((epsilon, 0., 1.),) * 3,), texcoords=(((epsilon, .9),) * 3,))
+        body = box_inertial((1., 2., 3.), 1. + epsilon, (epsilon / 1000, 0., 0.))
+        link = Link('base', body, (VisualGeom('test', mesh),))
+        frame = Frame('top', 'base', Pose((epsilon, 0., 1.), (1., 0., epsilon, 0.)))
+        return quantize_ir(AssetIR('test', 'base', (link,), frames=(frame,)))
+
+    assert ir(1e-15).content_hash() == ir(-1e-15).content_hash()
