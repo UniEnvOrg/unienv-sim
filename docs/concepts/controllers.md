@@ -49,6 +49,31 @@ rejects this request by default. To keep unsupported drives stepped, pass
 `make_world`. The build report records the approximation, naming each affected
 tendon drive. Supported joint drives still interpolate.
 
+### Grasped objects in fast swings (MuJoCo family)
+
+Interpolation removes the jerks that stepped targets put into a grasp. A
+separate, smaller effect remains on MuJoCo CPU, MJWarp and MJX: an object held
+firmly in a gripper that swings quickly slides slowly **outward**, away from the
+pivot. This is not a weak grip. MuJoCo's friction rows damp the relative
+sliding velocity but do not supply the centripetal acceleration of a rotating
+contact frame, and nothing pulls back drift that has already happened. The
+drift grows with the square of the swing speed and with the friction rows'
+time constant, and gets *worse* at smaller timesteps:
+
+    drift ≈ (1/B − h/2) ∫ r ω² dt,   B = 2 / (max(timeconst, 2h) × solimp[1])
+
+with `h` the timestep, `r` the object's distance from the pivot and `ω` the
+swing rate. In a test with a 40 mm cube held 0.5 m from a yaw joint swinging at
+up to 3.75 rad/s, at 2 ms with stiff pads, the cube moved about 11 mm per two
+swings while every contact used less than 4% of its friction limit. More
+friction, `noslip` iterations, more contact points or more solver iterations do
+not remove it. Softer contacts reduce it (about 4 mm); pad-specific
+direct-reference damping on the finger pads (for example
+`solref="-40000 -752" solimp=".8 .8 .001 .5 2"`) or an explicit MJCF `<pair>`
+with `solreffriction="-1 -720"` can bring it under 1 mm. Those settings are timestep-specific
+numerical compensation, not measured material properties, so they are not
+defaults; validate approach, impacts and other payloads before using them.
+
 ## Command latency
 
 `CommandLatency` delays **physical actuator targets**. It adds no policy inputs or outputs.
