@@ -2018,6 +2018,30 @@ def test_newton_floating_state(isaac_backend, isaac_world, newton_floating_asset
     assert half_turn[0] >= 0. and abs(half_turn[2]) == pytest.approx(1., abs=1e-6)
 
 
+@pytest.mark.parametrize("backend,sdk", [("ovphysx", "0.5.1.385782"), ("isaaclab-newton", "0.7.0.1794596436")])
+def test_ovrtx_rgb_device_visibility(monkeypatch, backend, sdk):
+    from unienv_sim.errors import UnsupportedError
+    from unienv_sim_isaaclab import _ovrtx
+
+    torch = pytest.importorskip("torch")
+    card = "NVIDIA GeForce RTX 3080"
+    other = "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition"
+    monkeypatch.setattr(_ovrtx.sys, "platform", "linux")
+    monkeypatch.setattr(_ovrtx, "version", lambda name: sdk)
+    monkeypatch.setattr(torch.cuda, "get_device_name", lambda device: device)
+    # Simulate separate launches: never cache the mock NVML result in the test process.
+    monkeypatch.setattr(_ovrtx, "_rtpt_conflicting_gpu", _ovrtx._rtpt_conflicting_gpu.__wrapped__)
+    output = f"{card}, 595.99.02\n{other}, 595.99.02\n"
+    monkeypatch.setattr(_ovrtx.subprocess, "check_output", lambda *a, **kw: output)
+    with pytest.raises(UnsupportedError) as error:
+        _ovrtx.require_rgb(card, backend)
+    assert sdk in str(error.value)
+    assert error.value.items[0].rule_id == "output.isaac.ovrtx_rgb_device"
+    _ovrtx.require_rgb(other, backend)
+    output = f"{card}, 595.99.02\n"
+    _ovrtx.require_rgb(card, backend)
+
+
 def test_ovrtx_missing_is_typed_and_warp_is_explicit(monkeypatch):
     from unienv_sim import CameraSpec, Intrinsics, SceneSpec, make_world
     from unienv_sim.errors import UnsupportedError

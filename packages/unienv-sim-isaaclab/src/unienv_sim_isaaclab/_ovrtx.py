@@ -53,10 +53,10 @@ def require_rgb(device, backend):
     from ._parity import RENDER_RULES
 
     if (sys.platform != "linux" or torch.cuda.get_device_name(device) != "NVIDIA GeForce RTX 3080"
-            or version("ovrtx") != "0.5.1.385782" or not _rtpt_conflicting_gpu()):
+            or not _rtpt_conflicting_gpu()):
         return
     route = f"{backend}.ovrtx"
-    message = (f"{route}: OVRTX 0.5.1.385782 real-time path tracing returns black RGB on the RTX 3080 "
+    message = (f"{route}: OVRTX {version('ovrtx')} real-time path tracing can return black RGB on the RTX 3080 "
                "with driver 595.99.02 and the RTX PRO 6000 Blackwell still visible to graphics. "
                "Select the Blackwell GPU or isolate the RTX 3080 by physical UUID (e.g. NVIDIA CDI); "
                "CUDA_VISIBLE_DEVICES alone is not sufficient.")

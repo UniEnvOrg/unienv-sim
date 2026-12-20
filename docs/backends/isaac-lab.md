@@ -726,11 +726,12 @@ workaround is single-device visibility and consistent device selection; the
 original failing condition has not been isolated to one driver or SDK setting.
 
 Both `ovphysx.ovrtx` and `isaaclab-newton.ovrtx` refuse RGB with a typed
-`UnsupportedError` on the measured Linux configuration (OVRTX 0.5.1.385782,
-driver 595.99.02, RTX 3080 selected with an RTX PRO 6000 Blackwell Max-Q still
-visible to graphics). Geometry-only outputs are not refused. A standalone
-OVRTX SDK probe with no physics or Lab also returned black LDR and near-zero
-HDR from `RealTimePathTracing`, with correct depth and albedo. The same scene
+`UnsupportedError` on the measured Linux configuration: driver 595.99.02,
+RTX 3080 selected and an RTX PRO 6000 Blackwell Max-Q still visible to NVML
+(`nvidia-smi`). The guard is independent of the SDK version: the failure was
+also observed on OVRTX 0.7.0.1794596436. It does not refuse geometry-only
+outputs. A standalone OVRTX SDK probe with no physics or Lab also returned
+black LDR and near-zero HDR from `RealTimePathTracing`, with correct depth and albedo. The same scene
 rendered correctly on Blackwell, and in standalone `PathTracing` on the 3080.
 The adapter does not silently switch render modes.
 
