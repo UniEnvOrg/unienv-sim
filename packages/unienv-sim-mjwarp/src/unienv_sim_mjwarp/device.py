@@ -1,12 +1,33 @@
 """Use the caller's Torch CUDA stream for all Warp launches and captures."""
 
 from contextlib import contextmanager
+import gc
+from threading import RLock
 
 import numpy as np
 import torch
 import warp as wp
 
 from unienv_sim.scene.sample import mask_ids
+
+
+# Automatic GC is interpreter-wide. Overlapping captures must not restore it
+# while another thread is still recording. Graph replay never takes this lock.
+_capture_lock = RLock()
+
+
+@contextmanager
+def _defer_cyclic_gc():
+    # Unrelated finalizers (e.g. JAX unloading CUDA modules) can invalidate
+    # a capture on this thread. Defer automatic collection until capture ends.
+    with _capture_lock:
+        enabled = gc.isenabled()
+        gc.disable()
+        try:
+            yield
+        finally:
+            if enabled:
+                gc.enable()
 
 
 class Cuda:
@@ -60,9 +81,11 @@ class Cuda:
     def _capture(self, fn):
         # Warp does not own Torch's default CUDA stream and cannot capture it.
         # Record on an owned stream and replay in the caller's Torch ordering.
-        with wp.ScopedStream(self._capture_stream, sync_enter=False), wp.ScopedCapture(
-            stream=self._capture_stream, force_module_load=False
-        ) as capture:
+        with (
+            _defer_cyclic_gc(),
+            wp.ScopedStream(self._capture_stream, sync_enter=False),
+            wp.ScopedCapture(stream=self._capture_stream, force_module_load=False) as capture,
+        ):
             fn()
         return capture.graph
 

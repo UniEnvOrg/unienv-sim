@@ -46,6 +46,35 @@ assert GLContext.__module__ == 'mujoco.' + {explicit or 'egl'!r}
 
 
 @needs_gpu
+@pytest.mark.parametrize("enabled", [True, False])
+def test_capture_defers_automatic_gc_and_restores_caller_state(enabled):
+    import gc
+    from unienv_sim_mjwarp.device import Cuda
+
+    cuda = Cuda()
+    cuda._init_cuda("cuda")
+    original = gc.isenabled()
+
+    def record():
+        assert cuda._capture_stream.is_capturing
+        assert not gc.isenabled()
+
+    def fail():
+        record()
+        raise RuntimeError("capture body failed")
+
+    try:
+        (gc.enable if enabled else gc.disable)()
+        with pytest.raises(RuntimeError, match="capture body failed"):
+            cuda._capture(fail)
+        assert gc.isenabled() is enabled
+        cuda._capture(record)
+        assert gc.isenabled() is enabled
+    finally:
+        (gc.enable if original else gc.disable)()
+
+
+@needs_gpu
 def test_graphs_and_native_views_on_nondefault_torch_stream():
     import warp as wp
 

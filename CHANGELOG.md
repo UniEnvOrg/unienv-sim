@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **MJWarp:** Defer automatic Python cyclic garbage collection during CUDA graph capture so unrelated GPU finalizers cannot interrupt physics or ray-tracing capture.
 - **Procedural sponges:** Generate [seeded kitchen sponges](docs/concepts/procedural-objects.md#sponges) with optional scour pads, metric pore textures, analytic mass properties and calibrated compliant contacts.
 - **Procedural vessels:** Generate replayable open [cups, mugs and bowls](docs/concepts/procedural-objects.md#cups-mugs-and-bowls), with explicit mass properties, rim and floor dimensions, bounded convex colliders and a tintable speckled stoneware finish.
 - **Pair-specific friction:** The recordable [`contact_pair` native element](docs/concepts/native-elements.md#pair-specific-friction) changes friction between selected links of two entities on MuJoCo CPU, MJWarp and MJX without replacing their contact compliance or changing friction against other bodies.
