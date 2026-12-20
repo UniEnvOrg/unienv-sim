@@ -60,6 +60,8 @@ class StainMirror:
         from PIL import Image
         from pxr import Sdf, UsdGeom, UsdShade, Vt
 
+        from ._ovrtx import partition_mesh
+
         self.grid = grid = StainGrid(spec)
         self.paths, self.bindings = [], []
         self.masks = np.full((world.batch_size, *spec.shape), 255, dtype=np.uint8)
@@ -77,6 +79,8 @@ class StainMirror:
             path = f"{root}/env_{row}/surface"
             self.paths.append(path)
             mesh = UsdGeom.Mesh.Define(stage, path)
+            if world.batch_size > 1:
+                partition_mesh(mesh, row)
             mesh.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(vertices))
             mesh.CreateFaceVertexCountsAttr([3] * len(grid.faces))
             mesh.CreateFaceVertexIndicesAttr(grid.faces.ravel().tolist())
@@ -89,11 +93,8 @@ class StainMirror:
             world._cameras.label_visual(spec.name, mesh.GetPrim(), "surface", "surface")
 
     def bind(self, renderer):
-        from ovrtx import BindingFlag, PrimMode, Semantic
+        from ovrtx import BindingFlag, PrimMode
 
-        if len(self.paths) > 1:
-            renderer.write_attribute(self.paths, "primvars:omni:scenePartition",
-                                     [f"env_{j}" for j in range(len(self.paths))], semantic=Semantic.TOKEN_STRING)
         for path in self.paths:
             self.bindings.append(renderer.bind_array_attribute(
                 prim_paths=[path], attribute_name="points", dtype=np.float32, shape=(3,),

@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **OVRTX:** Keep stains and both faces of cloth in their own clone during tiled rendering. Neighbouring meshes could appear in RGB, depth and segmentation.
 - **MJWarp:** Defer automatic Python cyclic garbage collection during CUDA graph capture so unrelated GPU finalizers cannot interrupt physics or ray-tracing capture.
 - **OVRTX RGB:** Refuse the [known black-frame configuration](docs/backends/isaac-lab.md#ovrtx-rgb-on-rtx-3080) based on GPU visibility and driver, including on OVRTX 0.7. Isolated RTX 3080 rendering and geometry-only requests remain available.
 - **Procedural sponges:** Generate [seeded kitchen sponges](docs/concepts/procedural-objects.md#sponges) with optional scour pads, metric pore textures, analytic mass properties and calibrated compliant contacts.

@@ -54,6 +54,8 @@ class ClothMirror:
 
         from unienv_sim.assets import initial_deformable_state
 
+        from ._ovrtx import partition_mesh
+
         self.name = spec.name
         self.paths = []
         self.bindings = {}
@@ -91,6 +93,8 @@ class ClothMirror:
                 path = root + "/" + side
                 self.paths.append(path)
                 mesh = UsdGeom.Mesh.Define(stage, path)
+                if world.batch_size > 1:
+                    partition_mesh(mesh, row)
                 mesh.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(initial[row].astype(np.float32)))
                 mesh.CreateFaceVertexCountsAttr([3] * len(faces))
                 mesh.CreateFaceVertexIndicesAttr(faces.ravel().tolist())
@@ -105,13 +109,8 @@ class ClothMirror:
                 world._cameras.label_visual(spec.name, mesh.GetPrim(), "surface", "surface")
 
     def bind(self, renderer):
-        from ovrtx import BindingFlag, PrimMode, Semantic
+        from ovrtx import BindingFlag, PrimMode
 
-        if len(self.paths) > 2:
-            # Match Lab's per-camera partitions without cloning the mesh.
-            partitions = [f"env_{j // 2}" for j in range(len(self.paths))]
-            renderer.write_attribute(self.paths, "primvars:omni:scenePartition", partitions,
-                                     semantic=Semantic.TOKEN_STRING)
         for field in ("points", "normals"):
             self.bindings[field] = renderer.bind_array_attribute(
                 prim_paths=self.paths, attribute_name=field, dtype=np.float32, shape=(3,),

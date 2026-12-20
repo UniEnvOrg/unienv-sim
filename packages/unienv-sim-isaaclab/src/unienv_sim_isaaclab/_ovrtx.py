@@ -109,6 +109,20 @@ def route_ovrtx_clones(configs, *, newton):
             cfg.cloning_contexts = (physics, cloner.OvrtxReplicateContext)
 
 
+def partition_mesh(mesh, row):
+    """Assign a world-space mirror to Lab's clone before OVRTX loads the USD.
+
+    These meshes are outside the partitioned env roots. A default
+    write_attribute on the detached stage skips a missing primvar.
+    """
+    from pxr import Sdf, UsdGeom
+
+    partition = UsdGeom.PrimvarsAPI(mesh).CreatePrimvar(
+        "omni:scenePartition", Sdf.ValueTypeNames.Token, UsdGeom.Tokens.constant)
+    if not partition.Set(f"env_{row}"):
+        raise RuntimeError(f"Could not set OVRTX scene partition on {mesh.GetPath()}")
+
+
 def tune_products(sim, configs, backend, *, isolate_clones):
     """Set stable scene exposure and isolate cloned cameras."""
     import numpy as np

@@ -83,6 +83,63 @@ def test_tiled_room_isolation(isaac_backend):
 
 @pytest.mark.ovrtx
 @pytest.mark.gpu
+def test_tiled_world_space_mesh_partitions(isaac_backend):
+    """A neighbouring clone's active stain and two-sided cloth project onto sky."""
+    from unienv_sim import CameraSpec, ClothGrid, DeformableSpec, Intrinsics, Pose, SceneSpec
+    from unienv_sim.assets import rest_geometry
+    from unienv_sim.assets.deformables import prepare_deformable_asset
+    from unienv_sim.conformance.scenes import host
+    from unienv_sim.recording import EpisodeRenderer
+    from unienv_sim.scene.spec import StainSpec
+
+    pytest.importorskip("ovrtx")
+    # At 48 pixels/m the local meshes project to x=32, their neighbours to x=224.
+    camera = CameraSpec("cam", (256, 128), Intrinsics(144, 144, 128, 64),
+                        pose=Pose((2., 0., 3.), (0., 1., 0., 0.)), outputs={})
+    stain = StainSpec("mark", Pose((0., -.5, 0.)), "water_spill", (.35, .35), 5, (1., 1., 1.))
+    cloth = DeformableSpec("sheet", "cloth", ClothGrid((.35, .35), (3, 3)), pose=Pose((0., .5, 0.)))
+    vertices = rest_geometry(prepare_deformable_asset(cloth).ir, "cloth").vertices + np.float32([0., .5, 0.])
+    scene = SceneSpec(.01, cameras=[camera], stains=[stain], deformables=[cloth])
+    metadata = {"seed": {"world": 0}, "slot_modes": {}, "sampled_scene": {},
+                "assets": {"physics": {}}, "backends": {"physics": "mjwarp"}}
+    source = SimpleNamespace(scene=lambda: scene, metadata=metadata,
+                             initial={"physics": {"sheet": {"vertex_pos": vertices}}})
+    outputs = {"cam": dict.fromkeys(("rgb", "seg_link", "depth"))}
+
+    def render(count):
+        with EpisodeRenderer(source, isaac_backend + ".ovrtx", batch=[source]*count, outputs=outputs, local=True,
+                             frame_packet=lambda row, index: row.initial) as replay:
+            pipe = replay.world.render_pipeline
+            mask = np.zeros((count, *stain.shape), dtype=np.uint8)
+            mask[1:] = 255
+            pipe.write_render_state({"mark": {"mask": mask}})
+            frame = {k: host(v).copy() for k, v in replay.seek(None)["cam"].items()}
+            ids = {v: k for k, v in pipe.segmentation_labels("cam", "link").items()}
+            assert np.all(frame["seg_link"][:, 40, 32] == ids["sheet/surface"])
+            if count > 1:
+                assert np.any(frame["seg_link"][1, :, :128] == ids["mark/surface"])
+                world = pipe.renderer_for_route((isaac_backend, "ovrtx"))
+                renderer = world._cameras.passes["ovrtx"].ovrtx_renderer
+                paths = world._mirror.stains["mark"].paths + world._mirror.cloths["sheet"].paths
+                roots = [f"/World/envs/env_{row}" for row in range(count)]
+                attr = "primvars:omni:scenePartition"
+                tokens = np.from_dlpack(renderer.read_attribute(attr, roots + paths)).copy()
+                assert tokens[:2].all() and tokens[0] != tokens[1]
+                # One stain and two cloth faces per env, on OVRTX's detached stage.
+                np.testing.assert_array_equal(tokens[2:], tokens[[0, 1, 0, 0, 1, 1]])
+            return {key: value[0] for key, value in frame.items()}
+
+    serial, tiled = render(1), render(2)
+    np.testing.assert_array_equal(tiled["seg_link"], serial["seg_link"])
+    assert np.isinf(tiled["depth"][:, 128:]).all()
+    np.testing.assert_allclose(tiled["depth"], serial["depth"], atol=1e-5)
+    # Check RGB over both projected meshes, away from the outer tile seam.
+    patch = np.s_[24:104, 192:248]
+    np.testing.assert_allclose(tiled["rgb"][patch], serial["rgb"][patch], atol=2)
+
+
+@pytest.mark.ovrtx
+@pytest.mark.gpu
 def test_hidden_from_camera_tiled_replay(isaac_backend):
     """Only primary RGB hits disappear; a room-sized floor still labels every tile."""
     from unienv_sim.conformance.scenes import host
