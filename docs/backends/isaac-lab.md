@@ -731,13 +731,14 @@ RTX 3080 selected and an RTX PRO 6000 Blackwell Max-Q still visible to NVML
 (`nvidia-smi`). The guard is independent of the SDK version: the failure was
 also observed on OVRTX 0.7.0.1794596436. It does not refuse geometry-only
 outputs. A standalone OVRTX SDK probe with no physics or Lab also returned
-black LDR and near-zero HDR from `RealTimePathTracing`, with correct depth and albedo. The same scene
-rendered correctly on Blackwell, and in standalone `PathTracing` on the 3080.
+black LDR and near-zero HDR from `RealTimePathTracing`, with correct depth
+and albedo. The same scene rendered correctly on Blackwell, and in standalone
+`PathTracing` on the 3080.
 The adapter does not silently switch render modes.
 
 Reproduce with `unienv_sim.conformance.scenes.grey_card(path)` at the origin,
 a camera at `(0, 0, 2)` with wxyz `(0, 1, 0, 0)`, and `Intrinsics(160, 160, 80, 80)`.
-Use a downward distant light at 1,800 lux and a solid RGB background
+Keep the default dome. Use a downward distant light at 1,800 lux and a solid RGB background
 `(0.05, 0.1, 0.2)` at 614.4 nits. With `ovphysx.ovrtx`, the isolated 3080 gave
 RGB max 192 in both the RGB-only camera request and the RGB, depth, and
 `seg_link` request. The latter returned 1,296 card pixels at 1.99 m. Both
@@ -754,6 +755,37 @@ and the USD render product's `deviceIds` to the same visible CUDA ordinal
 (`"0"` and `[0]` when only one GPU is visible). Verify OVRTX's CUDA-to-Vulkan
 mapping and active physical GPU before relying on RGB. An unrestricted host
 with only the environment variable is not a verified substitute.
+
+**Without a container on Linux x86-64**, launch a fresh renderer process
+from the checkout. First identify the card by name; the example assumes
+`nvidia-smi` index 1 is the 3080. The first wrapped command should list
+only that card. Replace the second command with your renderer invocation.
+
+```sh
+nvidia-smi --query-gpu=index,name,uuid --format=csv,noheader
+uuid=$(nvidia-smi -i 1 --query-gpu=uuid --format=csv,noheader)
+python3 scripts/ovrtx_gpu.py "$uuid" nvidia-smi -L
+python3 scripts/ovrtx_gpu.py "$uuid" python render.py
+```
+
+The launcher uses the physical UUID to find `/dev/nvidiaN`, sets
+`CUDA_VISIBLE_DEVICES` to the UUID, and uses Linux Landlock to deny opens of
+other numbered NVIDIA devices in the command and its descendants. No root,
+Docker or user namespaces are needed. Use `cuda:0` inside the process.
+On the test host NVML and CUDA then saw only the 3080, and Vulkan listed the
+3080 and a software renderer. The 160×160 card returned RGB max 192 with
+OvPhysX on OVRTX 0.5.1 and 191 with Newton on 0.7.0. Under the same launcher
+on both GPUs, 640×360 Newton 0.7.0 frames differed by a mean absolute 0.02
+RGB levels on the card and 0.77 on a procedural sponge on an oak table
+(0–255 scale).
+
+This is a headless device-selection aid, **not a security boundary**.
+It needs `/proc/driver/nvidia/gpus` and Landlock ABI ≥1; use ABI ≥2 for
+cross-directory renames such as USD export cache writes. It does not hide
+`/proc/driver/nvidia` entries, filter DRM nodes or revoke already open file
+descriptors. Landlock grants file access under existing top-level directories
+and `/dev` entries, not new siblings. The process cannot gain privileges via
+exec. Run the wrapper on the renderer host, not just the client.
 
 ## Deformables
 
