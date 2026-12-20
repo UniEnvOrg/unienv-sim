@@ -156,7 +156,8 @@ def room_visual_layer(layout, recorded_scene, *, version='v1', keep_out=None):
     V2 also styles recorded default-material work tables, without changing
     their contacts. Sampled and custom work surfaces are retained. V3
     keeps V2's room and additionally styles reviewed desk work surfaces that
-    still have their original package material.
+    still have their original package material. V4 also covers shell trim
+    to avoid coplanar faces. Replay defaults to V1 for legacy recordings.
     """
     from unienv_sim.recording import recorded_replay_fingerprint
 
@@ -164,12 +165,12 @@ def room_visual_layer(layout, recorded_scene, *, version='v1', keep_out=None):
     shell = next((o for o in recorded_scene.objects if o.name == 'shell' and o.fixed), None)
     if shell is None or recorded_replay_fingerprint(shell.asset, version=3) != layer.bind['fingerprint']:
         raise ValueError('Recorded shell fingerprint does not match layout')
-    if version in ('v2', 'v3'):
+    if version in ('v2', 'v3', 'v4'):
         from unienv_sim_assets.layout import decode_layout
 
         recipe = decode_layout(layout, pinned=True) if isinstance(layout, dict) else layout
         materials = table_visual_materials(recipe, recorded_scene)
-        if version == 'v3':
+        if version in ('v3', 'v4'):
             materials.update(recorded_desks(recipe, recorded_scene, layer.manifest['desk_finishes']))
         layer = replace(layer, visual_materials=materials)
     return replace(layer, backdrop=replace(layer.backdrop, pose=shell.pose))
@@ -210,7 +211,7 @@ def table_visual_materials(layout, recorded_scene) -> dict:
 
 def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_live=(), table_recipes=None,
                table_finish: Literal['sampled'] | None = None, desk_finish: Literal['sampled'] | None = None,
-               tuned_contact=True, dressing: Literal['v1', 'v2', 'v3'] | None = None, keep_out=None) -> RoomHandle:
+               tuned_contact=True, dressing: Literal['v1', 'v2', 'v3', 'v4'] | None = None, keep_out=None) -> RoomHandle:
     """Contribute a versioned room before freeze, using SI units and Z-up.
 
     ``offset`` maps the whole room into world coordinates. Each placement's yaw
@@ -223,6 +224,7 @@ def build_room(world, layout_ref, *, offset=Pose(), freeze_fixtures=(), keep_liv
     fixtures and kitchen details. Its optional ``keep_out`` boxes are pairs
     of xyz minima and maxima in metres in the room frame, before ``offset``.
     ``"v3"`` keeps V2's room choices and protects sunlit highlights.
+    ``"v4"`` adds trim clearance without changing the physical shell.
     None keeps the baked visuals. Request table and desk finishes separately
     when building a live room.
 

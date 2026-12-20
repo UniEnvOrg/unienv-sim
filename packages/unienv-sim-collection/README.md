@@ -190,6 +190,11 @@ adds this finish to desks that still have the original slab material. It
 includes V2's room and default-table replacements. Live dressing alone
 does not opt in to either furniture finish.
 
+`dressing="v4"` keeps V3's lighting and avoids coincident shell and
+visual trim faces. `build_room` still defaults to no dressing. Replay with
+`room_visual_layer(..., version="v4")` or pass the recorded version (e.g.
+`"v3"` for the previous trim). Omitting the version here still means V1.
+
 For a recorded undressed room with default box tables, apply the same look
 without changing the recorded physics or rerunning placement:
 

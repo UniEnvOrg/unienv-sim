@@ -54,7 +54,34 @@ def _choices(program, shell, rng):
                 chair_rail=rail, trim=asdict(trim) if trim else 'wood', materials=refs)
 
 
-def _visuals(shell, choices, reserved=None):
+_COVER = .0005  # metres beyond every exposed shell trim face
+
+
+def _cover_trim(shell, size, pos, axis, height):
+    """Enclose the shell profile without growing the back through the wall."""
+    center, extent = list(pos), list(size)
+    normal = 1 - axis
+    sign = 1 if pos[normal] > 0 else -1
+    gap = .0001  # hidden faces against the floor and behind the wall skin
+    extent[normal] += _COVER - gap
+    center[normal] -= sign * (_COVER + gap) / 2
+    extent[axis] += 2 * _COVER
+    bottom, top = (pos[2] + s * size[2] / 2 for s in (-1, 1))
+    opening = shell.window if WALLS[shell.window_wall] == (axis, sign) and shell.window else shell.door
+    if abs(bottom) < 1e-8 and abs(top - shell.baseboard) < 1e-8:
+        bottom, top = gap, height
+    elif opening and abs(top - sum(opening[1:])) < 1e-8:
+        # Jamb: butt against the enlarged sill/board and head. Growing
+        # both sides of a joint would leave two overlapping front faces.
+        bottom = height if abs(bottom - shell.baseboard) < 1e-8 else bottom + _COVER
+        top -= _COVER
+    else:  # sill or head
+        bottom, top = max(gap, bottom - _COVER), top + _COVER
+    center[2], extent[2] = (top + bottom) / 2, top - bottom
+    return center, extent
+
+
+def _visuals(shell, choices, reserved=None, *, cover_trim=False):
     refs = choices['materials']
     trim = None if choices['trim'] == 'wood' else choices['trim']
     rail = choices['chair_rail']
@@ -72,6 +99,14 @@ def _visuals(shell, choices, reserved=None):
         if role not in ('wall', 'baseboard'):
             continue
         if role == 'baseboard':
+            if cover_trim:
+                center, extent = _cover_trim(trimmed, size, pos, axis, height)
+                if extent[1-axis] > .04 and reserved.intersects(center, extent):
+                    choices['drops'].append(dict(kind='sill', reason='reserved'))
+                elif extent[2] > 0:
+                    # The bevel and its 1.5× corner cut stay inside the allowance.
+                    batches['trim'].block(center, extent, radius=.0002)
+                continue
             extent, center = list(size), list(pos)
             # V2 hugs the physical profile and leaves a reserved sill bare.
             extra = .003 if reserved is None else .0005
@@ -113,7 +148,7 @@ def _visuals(shell, choices, reserved=None):
     return tuple(batch.visual() for batch in batches.values() if batch.faces)
 
 
-def dress_room(layout, *, version='v1', keep_out=None) -> RoomDressing:
+def dress_room(layout, *, version='v4', keep_out=None) -> RoomDressing:
     """Dress a pinned procedural layout from the primed local asset cache.
 
     V2 adds glazing, fixtures, shelves and fitted kitchen details. ``keep_out``
@@ -123,8 +158,10 @@ def dress_room(layout, *, version='v1', keep_out=None) -> RoomDressing:
     V3 keeps V2's room choices, adjusts sunlit exposure and lists desk
     finish candidates in the manifest.
     The replay helper applies them only to unmodified desk tops.
+    V4 (default) retains V3's choices and covers the shell trim on all
+    exposed faces. Specify ``version='v3'`` for the original geometry.
     """
-    if version not in ('v1', 'v2', 'v3'):
+    if version not in ('v1', 'v2', 'v3', 'v4'):
         raise ValueError(f'Unknown room dressing version: {version!r}')
     recipe = decode_layout(layout, pinned=True) if isinstance(layout, dict) else layout
     if not isinstance(recipe, RoomLayoutV2) or not isinstance(recipe.shell, ProceduralShell):
@@ -133,7 +170,7 @@ def dress_room(layout, *, version='v1', keep_out=None) -> RoomDressing:
     program = generator['name'].rsplit('/', 1)[-1]
     digest = layout_digest(recipe)
     # The V3 desk finish is seeded separately, never re-roll the room.
-    room_version = 'v2' if version == 'v3' else version
+    room_version = 'v2' if version in ('v3', 'v4') else version
     seed = _digest(['room_dressing', generator['name'], program, generator['seed'], digest, room_version])
     rng = Random(seed)
     choices = _choices(program, recipe.shell, rng)
@@ -142,16 +179,17 @@ def dress_room(layout, *, version='v1', keep_out=None) -> RoomDressing:
         reserved = reservations(recipe, keep_out)
         if recipe.shell.baseboard:
             # Keep the top cap off the physical board to avoid coplanar flicker.
-            choices['baseboard_height'] = recipe.shell.baseboard + .0004
+            choices['baseboard_height'] = recipe.shell.baseboard + (_COVER if version == 'v4' else .0004)
         additions = furnish(recipe, choices, rng, reserved)
     luminance = None
-    if version == 'v3':
+    if version in ('v3', 'v4'):
         from unienv_sim_collection.scenes._room_finishes import desk_finishes
 
         choices['desk_finishes'] = desk_finishes(recipe)
         luminance = surface_luminance(recipe, choices['desk_finishes'])
     rig, photometry = calibrated_lighting(recipe, program, luminance=luminance)
-    visual = Link('base', visuals=_visuals(recipe.shell, choices, reserved) + additions)
+    skins = _visuals(recipe.shell, choices, reserved, cover_trim=version == 'v4')
+    visual = Link('base', visuals=skins + additions)
     if room_version == 'v2':
         # A single link can only yield one seg_class ID. Supply a finer lookup
         # keyed by the names in seg_visual without changing the renderer contract.

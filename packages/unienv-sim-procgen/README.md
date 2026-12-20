@@ -245,6 +245,15 @@ are skipped on replay. For a live scene, opt in to furniture independently:
 `build_room(world, layout, dressing='v3', desk_finish='sampled')`. The desk
 finish is visual only, including in live builds.
 
+V4 is the default for `dress_room(layout)`. It preserves V3's choices and
+lighting but extends the visual trim 0.5 mm past the shell's exposed faces,
+including sill tops and jamb sides. This avoids flickering segmentation
+and shading without changing collisions. Select `dressing='v4'` in
+`build_room` or `version='v4'` in `room_visual_layer` to use it there.
+Live rooms remain undressed by default; the replay helper still defaults
+to V1. Pass the saved manifest version on replay, e.g. `version='v3'`
+to retain the previous trim geometry.
+
 For sunlit work surfaces only, V3 adds a calibrated peak gain of 1.413 to
 `room_lux + sun_lux` in the highlight calculation, retaining the +1 EV cap.
 In `manifest['lighting']`, `finish_luminance` is the sampled candidate's

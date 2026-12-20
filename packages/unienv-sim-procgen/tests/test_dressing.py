@@ -109,13 +109,13 @@ def test_sun_projection_and_highlight_cap(layout):
 ])
 def test_determinism_and_apertures(layout, seed, finish, digest):
     layout['generator']['seed'] = seed
-    a = dress_room(layout)
-    b = dress_room(decode_layout(layout, pinned=True))
+    a = dress_room(layout, version='v1')
+    b = dress_room(decode_layout(layout, pinned=True), version='v1')
     assert a.asset.ir.content_hash() == b.asset.ir.content_hash()
     assert a.manifest == b.manifest
     assert a.manifest['asset_digest'] == digest
     assert finish in a.manifest['walls'].values()
-    assert dress_room(recipe(2)).manifest['digest'] != a.manifest['digest']
+    assert dress_room(recipe(2), version='v1').manifest['digest'] != a.manifest['digest']
     link, = a.asset.ir.links
     assert link.inertial is None and not link.collisions and not a.asset.ir.joints
     materials = {v.name: v.material for v in link.visuals}
@@ -182,9 +182,63 @@ def kit():
             pytest.skip(f'Prime public fixture cache: {entry.ref}')
 
 
-@pytest.fixture(params=['v1', 'v2'])
+def test_v4_trim_profile():
+    from unienv_sim_collection.scenes.shell import oriented_shell_boxes
+    from unienv_sim_procgen.dressing import _cover_trim
+
+    shell = decode_layout(recipe(), pinned=True).shell
+    spans = []
+    for role, size, pos, axis in oriented_shell_boxes(shell):
+        if role != 'baseboard':
+            continue
+        center, extent = _cover_trim(shell, size, pos, axis, .0955)
+        normal = 1 - axis
+        assert center[axis] == pos[axis] and extent[axis] == pytest.approx(size[axis] + .001)
+        back = abs(pos[normal]) + size[normal] / 2
+        assert abs(center[normal]) + extent[normal] / 2 == pytest.approx(back - .0001)
+        assert abs(center[normal]) - extent[normal] / 2 == pytest.approx(back - size[normal] - .0005)
+        spans.append(tuple(round(center[2] + s * extent[2] / 2, 6) for s in (-1, 1)))
+    assert set(spans) == {(.0001, .0955), (.0955, 2.0995), (.9445, 1.0005), (1.0005, 2.0995), (2.0995, 2.1555)}
+
+
+def test_v4_trim_clearance(layout, kit):
+    from unienv_sim_collection.scenes.shell import oriented_shell_boxes
+
+    current = dress_room(layout)
+    assert current.manifest['version'] == 'v4'
+    prev = dress_room(layout, version='v3')
+    assert current.shell_fingerprint == prev.shell_fingerprint
+    for key in ('materials', 'walls', 'lighting', 'desk_finishes'):
+        assert current.manifest[key] == prev.manifest[key]
+    shell = decode_layout(layout, pinned=True).shell
+
+    def overlaps(asset):
+        link, = asset.ir.links
+        assert not link.collisions
+        mesh = next(v.geometry for v in link.visuals if v.name == 'trim')
+        triangles = np.asarray(mesh.vertices)[np.asarray(mesh.faces)]
+        # A triangle coplanar with a box face must be flat on its axis
+        # and overlap the open intervals on the other two axes.
+        low, high = triangles.min(1), triangles.max(1)
+        for role, size, pos, _ in oriented_shell_boxes(shell):
+            if role != 'baseboard':
+                continue
+            lo, hi = np.asarray(pos) - np.asarray(size) / 2, np.asarray(pos) + np.asarray(size) / 2
+            for axis in range(3):
+                other = [i for i in range(3) if i != axis]
+                inside = ((high > lo + 1e-8) & (low < hi - 1e-8))[:, other].all(1)
+                for plane in (lo[axis], hi[axis]):
+                    flat = (abs(triangles[:, :, axis] - plane) < 1e-8).all(1)
+                    if (inside & flat).any():
+                        yield axis, plane
+
+    assert list(overlaps(prev.asset))  # positive control
+    assert not list(overlaps(current.asset))
+
+
+@pytest.fixture(params=['v1', 'v2', 'v4'])
 def dressing(request):
-    if request.param == 'v2':
+    if request.param != 'v1':
         request.getfixturevalue('kit')
     return request.param
 
@@ -589,7 +643,7 @@ def test_cut_tile_projection():
     assert list(_exposed(.9, 1.45, [(.9, 1.45)])) == []
 
 
-@pytest.mark.parametrize('version', ['v2', 'v3'])
+@pytest.mark.parametrize('version', ['v2', 'v3', 'v4'])
 def test_default_table_only(layout, kit, version):
     from unienv_sim import SceneContributions
     from unienv_sim_collection.scenes import table_visual_materials
