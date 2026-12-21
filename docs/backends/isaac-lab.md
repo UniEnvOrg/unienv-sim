@@ -614,6 +614,23 @@ still run natively. The source HDRI is not modified, even when another renderer
 uses it in the same scene. The Kit and OVRTX installation extras include
 `unienv-sim[hdr]` for the conversion. This change does not alter cubemap handling.
 
+#### OVRTX ray offset
+
+UniEnv sets `omni:rtx:geometry:rayOffset` to **30 µm** on every OVRTX
+render product and checks the value at setup. With the automatic offset (`0`),
+OVRTX 0.7.0 can darken surfaces near the first camera in a tiled submission.
+Large partition bounds trigger this even if the objects expanding the bounds
+are outside the view. Two identical views of white boxes under a dome gave
+mean RGB 166 and 188 out of 255 after adding four 0.1 mm cubes at the corners
+of an 18 m square in each partition. Both views gave 188 with the explicit
+offset. OVRTX 0.5.1 did not show that discrepancy.
+
+Single-view RGB can change slightly too. The offset is larger than the
+float32 spacing at 100 m but small enough to preserve contact shadows on
+sub-millimetre details. It does not change camera clipping, depth or IDs.
+Revisit this workaround when the automatic setting passes the large-partition
+shading regression on all supported SDKs, including at large world offsets.
+
 ### Experimental: `isaaclab-newton.optix`
 
 Use a separate Python 3.12 environment, an RTX GPU and an OptiX-capable driver

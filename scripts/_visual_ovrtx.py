@@ -135,7 +135,7 @@ def capture(directory, ir, floor, positions, camera_pose, intrinsics, lift, reso
     from unienv_sim.world.light_texture import linear_to_srgb
     from unienv_sim.world.lighting import resolve
     from unienv_sim_isaaclab._lighting import rules
-    from unienv_sim_isaaclab._ovrtx import check_available
+    from unienv_sim_isaaclab._ovrtx import check_available, set_ray_offset
     from unienv_sim_isaaclab.spec import NEWTON
 
     check_available()
@@ -150,6 +150,7 @@ def capture(directory, ir, floor, positions, camera_pose, intrinsics, lift, reso
     renderer = Renderer(cfg)
     try:
         renderer.open_usd(str(path))
+        set_ray_offset(renderer, [product])
         # The result set owns the native output handles. Keep it alive until
         # mapping and copying are complete, and release it before the renderer.
         results = renderer.step(render_products={product}, delta_time=.02)

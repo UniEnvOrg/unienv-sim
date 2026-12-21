@@ -293,3 +293,66 @@ def test_tiled_table_fused(isaac_backend, isaac_world, backdrop):
         assert np.abs(tiled[i].astype(float) - rgb[0]).mean() < 3
         np.testing.assert_array_equal(labels[i], seg[0])
         np.testing.assert_allclose(z[i], depth[0], atol=1e-4)
+
+
+@pytest.mark.ovrtx
+@pytest.mark.gpu
+def test_tiled_large_partition_shading(isaac_backend):
+    """The same white boxes under a uniform dome should not darken in tile zero."""
+    from unienv_sim import Asset, CameraSpec, DomeLight, Intrinsics, Lighting, ObjectSpec, Pose, SceneSpec
+    from unienv_sim.assets.ir import AssetIR, Box, Link, PBRMaterial, Plane, VisualGeom
+    from unienv_sim.conformance.scenes import host
+    from unienv_sim.recording import EpisodeRenderer
+
+    pytest.importorskip("ovrtx")
+    objects, poses = [], {}
+
+    def add(name, shape, position, color, roughness):
+        material = PBRMaterial(base_color=(color, color, color, 1.), roughness=roughness)
+        visual = VisualGeom("vis", shape, material=material)
+        asset = Asset(AssetIR(name, "base", (Link("base", visuals=(visual,)),)))
+        objects.append(ObjectSpec(name, asset, fixed=True, pose=Pose(position),
+                                  render_visibility="hidden_from_camera" if name == "floor" else "normal"))
+        pose = np.array([*position, 1., 0., 0., 0.], dtype=np.float32)
+        poses[name] = {"root_pose": pose, "body_pose": pose[None]}
+
+    add("left", Box((.15, .15, .52)), (0., .18, 0.), .89, .285)
+    add("right", Box((.15, .15, .52)), (0., -.18, 0.), .89, .285)
+    add("floor", Plane((18., 18.)), (0., 0., -1.), .5, .8)
+    # Look along +X, pitched down 20 degrees.
+    pose = Pose((-.25, 0., 0.), (.40557978767, -.57922796534, .57922796534, -.40557978767))
+    camera = CameraSpec("cam", (640, 360), Intrinsics(300., 300., 320., 180.), pose=pose, outputs={}, near=.01, far=20.)
+    scene = SceneSpec(.02, objects=objects, cameras=[camera],
+                      lighting=Lighting(dome=DomeLight(intensity=350.), lights=(), exposure_ev100=9.))
+    metadata = {"seed": {"world": 0}, "slot_modes": {}, "sampled_scene": {},
+                "assets": {"physics": {}}, "backends": {"physics": "mjwarp"}}
+    source = SimpleNamespace(scene=lambda: scene, metadata=metadata, initial={"physics": poses})
+    with EpisodeRenderer(source, isaac_backend + ".ovrtx", batch=[source]*2, outputs={"cam": {"rgb": None}},
+                         local=True, frame_packet=lambda row, index: row.initial) as replay:
+        a, b = host(replay.seek(None)["cam"]["rgb"]).astype(float)
+        assert a.std() > 10 and b.std() > 10
+        assert np.abs(a - b).mean() < 2
+
+
+def test_ray_offset_requires_readback_per_product():
+    ovrtx = pytest.importorskip("ovrtx")
+    from unienv_sim_isaaclab._ovrtx import RAY_OFFSET, set_ray_offset
+
+    key = "omni:rtx:geometry:rayOffset"
+    products = {"/first": np.zeros(1, dtype=np.float32)}
+
+    def write(paths, name, value, *, prim_mode):
+        path, = paths
+        assert name == key
+        assert prim_mode == (ovrtx.PrimMode.MUST_EXIST if path in products else ovrtx.PrimMode.CREATE_NEW)
+        products[path] = value.copy()
+
+    renderer = SimpleNamespace(query_prims=lambda **kw: list(products), write_attribute=write,
+                               read_attribute=lambda name, paths: products[paths[0]])
+    set_ray_offset(renderer, ["/first", "/second"])
+    np.testing.assert_array_equal(products["/first"], [np.float32(RAY_OFFSET)])
+    np.testing.assert_array_equal(products["/second"], products["/first"])
+    renderer.write_attribute = lambda *args, **kwargs: None
+    products["/second"].fill(0.)
+    with pytest.raises(RuntimeError, match="rayOffset on /second"):
+        set_ray_offset(renderer, ["/first", "/second"])
