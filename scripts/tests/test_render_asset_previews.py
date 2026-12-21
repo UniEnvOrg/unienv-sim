@@ -1976,3 +1976,66 @@ def test_listed_stills_require_both_exact_pins_and_provenance(tmp_path):
             assert item['rerender'] == pins.marker and importer.items() <= item.items()
         assert rap._remote_identity(record, DIGEST, route, 'object', None).items() <= record.items()
         assert rap.render_epoch(route, 'object') == old['render_epoch']
+
+
+@pytest.mark.parametrize('change', [None, 'unpaired', 'download', 'no_revision', 'unknown_commit', 'tree',
+                                    'missing_record', 'wrong_key', 'digest', 'size', 'not_lfs', 'malformed'])
+def test_parent_git_snapshot(tmp_path, monkeypatch, change):
+    from hashlib import sha256
+    import subprocess
+    import huggingface_hub
+
+    ref, row, store = _still_pair(tmp_path, monkeypatch)
+    repo = tmp_path / 'renders'
+    repo.mkdir()
+
+    def git(*args):
+        return subprocess.check_output(['git', '-C', str(repo), *args], text=True).strip()
+
+    git('init', '-q')
+    path = 'renders/objects/abo/example/0.1.0/ray-traced-pbr'
+    folder = repo / path
+    folder.mkdir(parents=True)
+    card = dict(rap._identity(row['render_key'], OVRTX, 'object'), motion=False)
+    if change == 'wrong_key':
+        card['render_key'] = '0' * 64
+    if change != 'missing_record':
+        (folder / 'render.json').write_text(json.dumps(card))
+    image = rap.render_dir(store / row['render_key'], OVRTX) / 'still.webp'
+    payload = image.read_bytes()
+    digest = '0' * 64 if change == 'digest' else sha256(payload).hexdigest()
+    size = len(payload) + int(change == 'size')
+    pointer = f'version https://git-lfs.github.com/spec/v1\noid sha256:{digest}\nsize {size}\n'
+    if change == 'malformed':
+        pointer += 'extra line\n'
+    (folder / 'still.webp').write_bytes(payload if change == 'not_lfs' else pointer.encode())
+    git('add', '.')
+    git('-c', 'user.name=Test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'parent')
+    revision = {'no_revision': None, 'unknown_commit': 'a' * 40,
+                'tree': git('rev-parse', 'HEAD^{tree}')}.get(change, git('rev-parse', 'HEAD'))
+    if change == 'unpaired':
+        image.with_suffix('.json').unlink()
+    calls = []
+
+    class Hub:
+        def hf_hub_download(self, name, file, **kwargs):
+            assert name == rap.RENDERS_REPO and file == path + '/still.webp'
+            assert kwargs == dict(repo_type='dataset', revision=revision)
+            calls.append(file)
+            return image
+
+    monkeypatch.setattr(huggingface_hub, 'HfApi', Hub)
+    options = dict(parent_git=repo / '.git', revision=revision, routes=(OVRTX,))
+    if change == 'download':
+        options['parent_store'] = tmp_path / 'empty'
+    key = row['published'].split(':')[-1]
+    if change not in (None, 'unpaired', 'download'):
+        with pytest.raises(ValueError):
+            rap.reuse_stills_from_parent(ref, row, store, **options)
+        assert not (store / key).exists()
+    else:
+        rap.reuse_stills_from_parent(ref, row, store, **options)
+        still = rap.render_dir(store / key, OVRTX) / 'still.webp'
+        assert still.read_bytes() == payload
+        assert json.loads(still.with_suffix('.json').read_bytes())['reused_from']['still_sha256'] == digest
+    assert calls == ([path + '/still.webp'] if change == 'download' else [])

@@ -3753,7 +3753,30 @@ def _parent_proof(ref, row):
     return parent, new, ir_hash, current.metadata["kind"], after
 
 
-def _parent_media(root, pin, route, identity, revision, expected):
+def _git_parent(git_dir, revision, folder):
+    """Read the same immutable record and LFS proof as the Hub, without expanding LFS."""
+    from unienv_sim_assets.store import parse_json
+
+    def cat(*args):
+        try:
+            return subprocess.check_output(
+                ["git", "--no-replace-objects", "--git-dir", str(git_dir), "cat-file", *args],
+                env={**os.environ, "GIT_NO_LAZY_FETCH": "1"}, stderr=subprocess.PIPE)
+        except subprocess.CalledProcessError as exc:
+            raise ValueError(f"Missing parent render object {args[-1]}") from exc
+
+    if cat("-t", revision).strip() != b"commit":
+        raise ValueError("Parent renders require a pinned commit")
+    record = parse_json(cat("blob", f"{revision}:{folder}/{RECORD}"))
+    pointer = cat("blob", f"{revision}:{folder}/still.webp")
+    match = re.fullmatch(rb"version https://git-lfs.github.com/spec/v1\noid sha256:([a-f0-9]{64})\n"
+                         rb"size ([1-9][0-9]*)\n", pointer)
+    if not match:
+        raise ValueError(f"{folder}: invalid still LFS pointer")
+    return record, match[1].decode(), int(match[2])
+
+
+def _parent_media(root, pin, route, identity, revision, expected, parent_git=None):
     """Prefer committed local bytes, but bind even those to the pinned LFS object for live parents."""
     from unienv_sim_assets.store import read_json
 
@@ -3769,36 +3792,49 @@ def _parent_media(root, pin, route, identity, revision, expected):
                 or record.get("render_key", key) != key or record.get("env", identity["env"]) != identity["env"]
                 or record.get("studio", {}).get("hdri", {}).get("sha256", HDRI["sha256"]) != HDRI["sha256"]):
             raise ValueError(f"{pin}/{route}: wrong local parent receipt")
-    if revision:
+    size = None
+    if revision or parent_git is not None:
         from huggingface_hub import HfApi
 
-        if not re.fullmatch("[0-9a-f]{40}", revision):
+        if not re.fullmatch("[0-9a-f]{40}", revision or ""):
             raise ValueError("Parent renders require a pinned commit")
         tab = render_realization.ROUTE if route == OVPHYSX_STILL else route
         folder = f"{MEDIA}/{pin.id}/{pin.spec}/{class_key(RENDERERS[tab])}"
-        api = HfApi()
         args = {"repo_type": "dataset", "revision": revision}
         still = f"{folder}/still.webp"
-        remote = read_json(Path(api.hf_hub_download(RENDERS_REPO, f"{folder}/{RECORD}", **args)))
+        if parent_git is not None:
+            remote, digest, size = _git_parent(parent_git, revision, folder)
+        else:
+            api = HfApi()
+            remote = read_json(Path(api.hf_hub_download(RENDERS_REPO, f"{folder}/{RECORD}", **args)))
+            item, = api.get_paths_info(RENDERS_REPO, [still], **args)
+            if item.path != still or not item.lfs:
+                raise ValueError(f"{pin}/{route}: missing or conflicting LFS proof")
+            digest = item.lfs.sha256
         if remote.get("motion") is not False or any(remote.get(k) != v for k, v in identity.items()):
             raise ValueError(f"{pin}/{route}: wrong published parent receipt")
-        item, = api.get_paths_info(RENDERS_REPO, [still], **args)
-        if item.path != still or not item.lfs or (expected and item.lfs.sha256 != expected):
+        if expected and digest != expected:
             raise ValueError(f"{pin}/{route}: missing or conflicting LFS proof")
-        expected = item.lfs.sha256
+        expected = digest
         if record is None:
-            media = Path(api.hf_hub_download(RENDERS_REPO, still, **args))
+            # A Git snapshot can bind a local image without a store receipt:
+            # the pinned record and LFS pointer are the evidence in this case.
+            if parent_git is None or not media.is_file():
+                media = Path(HfApi().hf_hub_download(RENDERS_REPO, still, **args))
             record = remote
     if record is None:
         raise ValueError(f"{pin}/{route}: no committed parent still")
     data = media.read_bytes()
     digest = sha256(data).hexdigest()
+    if size is not None and len(data) != size:
+        raise ValueError(f"{pin}/{route}: wrong still size")
     if not data or (expected is not None and digest != expected):
         raise ValueError(f"{pin}/{route}: wrong still SHA-256")
     return data, record, digest
 
 
-def reuse_stills_from_parent(ref, row, store, *, parent_store=None, revision=None, routes=PARENT_STILL_ROUTES):
+def reuse_stills_from_parent(ref, row, store, *, parent_store=None, revision=None, parent_git=None,
+                             routes=PARENT_STILL_ROUTES):
     """Copy only verified static route pairs. Frame is versioned and always drawn afresh."""
     if not routes or not set(routes) <= {*PARENT_STILL_ROUTES, OVPHYSX_STILL}:
         raise ValueError("Only GL, Filament and OVRTX stills can be reused")
@@ -3812,7 +3848,7 @@ def reuse_stills_from_parent(ref, row, store, *, parent_store=None, revision=Non
             if identity != _identity(key, route, kind, transformed=transformed) | {"render_key": previous}:
                 raise ValueError(f"{ref}/{route}: different render recipe")
             data, record, digest = _parent_media(parent_store or store, parent, route, identity, revision,
-                                                 row.get("still_sha256", {}).get(route))
+                                                 row.get("still_sha256", {}).get(route), parent_git)
             epoch = identity["render_epoch"]
             final = render_dir(store / key, route, kind, epoch=epoch) / "still.webp"
             image = Path(scratch) / f"{route}.webp"
@@ -3865,6 +3901,8 @@ def main(argv=None):
                              "--ref local://id@new (both versions staged); render g13.frame separately")
     parser.add_argument("--parent-store", type=Path, help="committed parent stills (defaults to --store)")
     parser.add_argument("--parent-renders-revision", help="pinned renders commit; omit only for local-only parents")
+    parser.add_argument("--parent-renders-git", type=Path,
+                        help="bare renders repo containing --parent-renders-revision and its LFS pointers")
     what = parser.add_mutually_exclusive_group(required=True)
     what.add_argument("--ref", action="append",
                       help="exact local ref of a staged package (repeatable: rendered in order in this process, "
@@ -3943,15 +3981,17 @@ def main(argv=None):
 
         if not args.ref or not store or args.dry_run or args.physics or args.hdri:
             parser.error("parent reuse requires --ref and a render store; no export or rendering overrides")
+        if args.parent_renders_git and not args.parent_renders_revision:
+            parser.error("--parent-renders-git needs --parent-renders-revision")
         rows = read_json(args.reuse_stills_from_parent)
         store.mkdir(parents=True, exist_ok=True)
         for ref in args.ref:
             result = reuse_stills_from_parent(ref, rows[parse_ref(ref).id], store, parent_store=args.parent_store,
-                                              revision=args.parent_renders_revision,
+                                              revision=args.parent_renders_revision, parent_git=args.parent_renders_git,
                                               routes=(args.renderer,) if args.renderer else PARENT_STILL_ROUTES)
             print(json.dumps(result), flush=True)
         return 0
-    if args.parent_store or args.parent_renders_revision:
+    if args.parent_store or args.parent_renders_revision or args.parent_renders_git:
         parser.error("parent options require --reuse-stills-from-parent")
     if args.export_docs:
         value = args.published or os.environ.get("UNIENV_SIM_ASSETS_PUBLISHED", "")

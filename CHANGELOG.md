@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **Asset catalogue:** `--parent-renders-git` verifies metadata-only parent stills against a pinned Git snapshot instead of fetching each render record and pointer from the Hub.
 - **Asset publishing:** `verify --published-renders DIR` can reuse the immediate parent’s published OVRTX card for a descriptive-only patch when its local store still is missing.
 - **OVRTX RGB:** Set and verify a [30 µm secondary-ray offset](docs/backends/isaac-lab.md#ovrtx-ray-offset) on each render product. This prevents dark shading near the first camera in large OVRTX 0.7 partitions. Single-view RGB may also change slightly.
 - **Room dressing:** V4 separates visual trim from the shell to prevent flickering at sills and jambs. `dress_room(layout)` now defaults to V4; pin `version='v3'` for V3 geometry. `build_room` remains undressed by default and `room_visual_layer` still defaults to V1.
