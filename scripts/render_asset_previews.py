@@ -2750,7 +2750,7 @@ def _remote(api, repo):
     except RepositoryNotFoundError:
         return None, {}
     files = {item.path: ((item.lfs or {}).get("sha256"), item.blob_id)
-             for item in api.list_repo_tree(repo, repo_type="dataset", recursive=True, expand=True, revision=head)
+             for item in api.list_repo_tree(repo, repo_type="dataset", recursive=True, expand=False, revision=head)
              if hasattr(item, "blob_id")}
     return head, files
 

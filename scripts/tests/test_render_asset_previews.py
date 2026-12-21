@@ -2039,3 +2039,25 @@ def test_parent_git_snapshot(tmp_path, monkeypatch, change):
         assert still.read_bytes() == payload
         assert json.loads(still.with_suffix('.json').read_bytes())['reused_from']['still_sha256'] == digest
     assert calls == ([path + '/still.webp'] if change == 'download' else [])
+
+
+def test_render_inventory_uses_pinned_unexpanded_tree():
+    from types import SimpleNamespace
+
+    head = 'e' * 40
+
+    class Repo:
+        def repo_info(self, repo, **kwargs):
+            assert repo == rap.RENDERS_REPO and kwargs == {'repo_type': 'dataset'}
+            return SimpleNamespace(sha=head)
+
+        def list_repo_tree(self, repo, **kwargs):
+            assert repo == rap.RENDERS_REPO
+            assert kwargs == dict(repo_type='dataset', recursive=True, expand=False, revision=head)
+            yield SimpleNamespace(path='renders')
+            yield SimpleNamespace(path='renders/still.webp', blob_id='a' * 40, lfs={'sha256': DIGEST})
+            yield SimpleNamespace(path='renders/render.json', blob_id='b' * 40, lfs=None)
+
+    assert rap._remote(Repo(), rap.RENDERS_REPO) == (head, {
+        'renders/still.webp': (DIGEST, 'a' * 40), 'renders/render.json': (None, 'b' * 40),
+    })
