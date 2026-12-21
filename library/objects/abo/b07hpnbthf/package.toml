@@ -1,5 +1,5 @@
 id = "objects/abo/b07hpnbthf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand - alkove porto hand-crafted leather sofa, 3 seater, mineral", "thanks to its classic style, this sofa is the perfect match for any home. it features elegant piping, polished steel feet and a streamlined design, with soft arms and generously padded cushions for", "features a solid frame made from certified timber and steel bars", "seats generously cushioned with high-density polyurethane foam. seat and back cushions are detachable"]
+"language_annotations" = ["sofa", "grey sofa with two seat cushions"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -82,5 +82,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Two grey seat cushions sit between narrow arms."
+reviewed = "2026-12-21"

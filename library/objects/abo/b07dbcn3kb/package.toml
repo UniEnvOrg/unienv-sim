@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbcn3kb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 [metadata]
 noun = "floor lamp"
 noun_aliases = ["standing lamp", "lamp"]
-"language_annotations" = ["lamp", "floor lamps", "amazon brand – ravenna home torchiere living room standing floor lamp with led light bulbs, dark bronze with frosted glass shade", "traditional style and frosted glass give it a vintage look", "painted bronze floor lamp with frosted glass shade", "led bulb included"]
+"language_annotations" = ["floor lamp", "dark floor lamp with an upturned shade"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -80,5 +80,5 @@ noun_aliases = ["standing lamp", "lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a light held high on a tall upright stand."
-reviewed = "2026-12-15"
+basis = "A shallow white bowl tops a dark pole and round base."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwdsdk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 [metadata]
 noun = "bowl"
 noun_aliases = ["serving bowl"]
-"language_annotations" = ["dishware bowl", "decorative bowls", "amazon brand – stone & beam modern stoneware decorative bowl decor, height, beige", "this handsome bowl is a great decorative piece for a kitchen table, counter, or console. each piece is unique so allow for color variances in exposed clay stripes. neutral colors allow it to blend", "clean, simple lines and neutral colors blend with your existing décor.", "100% stoneware", "diameter"]
+"language_annotations" = ["bowl", "ceramic bowl", "white bowl with a narrow foot"]
 "tags" = ["decorative_bowls", "dishware_bowl"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -100,5 +100,5 @@ noun_aliases = ["serving bowl"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a bowl."
-reviewed = "2026-12-15"
+basis = "The plain white bowl tapers to a small circular foot."
+reviewed = "2026-12-21"

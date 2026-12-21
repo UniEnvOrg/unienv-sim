@@ -1,5 +1,5 @@
 id = "objects/abo/b07hslg6wr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 [metadata]
 noun = "vase"
 noun_aliases = ["decorative vase", "flower vase"]
-"language_annotations" = ["vase", "vases", "amazon brand – rivet westline modern indoor outdoor hand-painted stoneware flower vase, red white blue black", "this stoneware vase is great for dried or freshly cut flowers. each vase's reactive glaze and speckle finish ensures that you'll get a unique product. the hand-painted rings at the bottom, shading", "diameter; opening 1.875 diameter", "100% stoneware"]
+"language_annotations" = ["vase", "ceramic vase", "white vase with red and blue stripes"]
 "tags" = ["vase", "vases"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -100,5 +100,5 @@ noun_aliases = ["decorative vase", "flower vase"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a hollow decorative vessel with a narrow opening at the top."
-reviewed = "2026-12-15"
+basis = "Red and blue bands wrap around the vase above a dark base."
+reviewed = "2026-12-21"

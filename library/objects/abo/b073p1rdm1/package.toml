@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1rdm1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern gold/white and white print wall art of statue of liberty, white frame", "bring historic flair to your home with this reprint of an 1875 sketch of lady liberty. gold ink on white paper adds a bit of glam, too. this vintage-inspired piece arrives in a simple white frame for", "modern reprint of vintage statue of liberty drawing", "gold ink on white paper, behind glass in wood frame with white finish"]
+"language_annotations" = ["framed print", "framed print of the statue of liberty"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "The line drawing shows a statue holding a torch overhead."
+reviewed = "2026-12-21"

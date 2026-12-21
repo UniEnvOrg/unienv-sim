@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4n3j5"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -44,7 +44,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet villain mid-century modern leather metal leg accent lounge chair, black", "sturdy hardwood frame with soft leather and steel.", "sturdy construction and padded foam seat cushion.", "no assembly required. vacuum or wipe with a soft dry cloth.", "free returns for 30 days. 1-year warranty."]
+"language_annotations" = ["armchair", "lounge chair", "black leather armchair with thin metal legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -75,5 +75,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "The black seat curves into low arms above thin metal legs."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075hr7ld2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -30,7 +30,7 @@ kind = "object"
 [metadata]
 noun = "candle holder"
 noun_aliases = ["candlestick"]
-"language_annotations" = ["candle holder", "candlestick holders", "amazon brand – stone & beam rustic-look stoneware decorative candle holder, height, white and clay", "different glazing techniques are used to create the two-tone effect of this candle holder. with classic and rustic touches, it holds diameter candles or simply serves as a decorative piece. allow for", "off-white with blue speckles on the top, earth-tone clay color on base", "100% stoneware. glazing techniques produce a variegated color effect."]
+"language_annotations" = ["candle holder", "white candle holder with a square brown base"]
 "tags" = ["candle_holder", "candlestick_holders"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -62,5 +62,5 @@ noun_aliases = ["candlestick"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a candle holder."
-reviewed = "2026-12-15"
+basis = "A white speckled stem rises from a square brown base."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1j9g1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "map print"
 noun_aliases = ["map", "wall art", "print"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern print of 1879 san francisco map wall art, black frame", "add a sophisticated, historic vibe to your home with this black and white reprint of a vintage 1879 map of san francisco. it is housed in a simple black wood frame, ready to add a modern industrial", "modern reprint of vintage city map", "printed on paper, behind glass in wood frame with black finish"]
+"language_annotations" = ["map print", "city map print", "dark map print with a black frame"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["map", "wall art", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a flat wall panel displaying a map."
-reviewed = "2026-12-15"
+basis = "Pale street lines cover a dark map in a black frame."
+reviewed = "2026-12-21"
