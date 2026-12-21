@@ -2,7 +2,6 @@
 import os
 import subprocess
 import sys
-import warnings
 from functools import lru_cache
 from importlib.metadata import version
 from importlib.util import find_spec
@@ -126,29 +125,20 @@ def partition_mesh(mesh, row):
 
 # OVRTX 0.7 auto bias darkens secondary rays near the first camera in
 # large partitions. See docs/backends/isaac-lab.md#ovrtx-ray-offset.
-# Metres; above float32 spacing at 100 m but below thin contact details.
+# Lab and detached stills both use metres (metersPerUnit = 1). This is
+# above float32 spacing at 100 m but below thin contact details.
 RAY_OFFSET = 3e-5
-
-
-@lru_cache(maxsize=1)
-def _warn_missing_offset():
-    warnings.warn(f"OVRTX {version('ovrtx')} does not expose rayOffset; using automatic secondary-ray bias",
-                  RuntimeWarning, stacklevel=3)
 
 
 def set_ray_offset(renderer, paths):
     """Configure each detached product once at build, never on the draw path."""
     import numpy as np
     from ovrtx import FilterKind, PrimMode
-    from packaging.version import Version
 
     key = "omni:rtx:geometry:rayOffset"
     existing = set(renderer.query_prims(require_all=[(FilterKind.HAS_ATTRIBUTE, key)]))
     # Both verified SDKs (0.5.1 and 0.7.0) have the float in their schema.
     # A product without an authored value still needs it created explicitly.
-    if not existing and Version(version("ovrtx")) < Version("0.5.1"):
-        _warn_missing_offset()
-        return
     value = np.array([RAY_OFFSET], dtype=np.float32)
     for path in paths:
         mode = PrimMode.MUST_EXIST if path in existing else PrimMode.CREATE_NEW

@@ -150,6 +150,7 @@ def test_detached_usd_keeps_authored_pose_and_material_without_physics(tmp_path)
     visual._stage(stage_path, a.ir, rap._studio_floor(), {'joint': .7}, Pose((0., -2., 1.)),
                   Intrinsics(400., 400., 320., 240.), 0., (640, 480), Lighting())
     stage = Usd.Stage.Open(str(stage_path))
+    assert UsdGeom.GetStageMetersPerUnit(stage) == 1.
     assert not any(p.IsA(UsdPhysics.Joint) or p.HasAPI(UsdPhysics.RigidBodyAPI) for p in stage.Traverse())
     mesh = next(p for p in stage.Traverse() if p.IsA(UsdGeom.Mesh) and p.GetDisplayName() == 'marker')
     xyz = UsdGeom.XformCache().GetLocalToWorldTransform(mesh).ExtractTranslation()
