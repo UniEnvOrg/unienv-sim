@@ -190,7 +190,12 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   A descriptive-only version (G8 `descriptive_only`: every file except the
   descriptive metadata is byte-identical to the latest published parent)
   reuses that parent's G7 rows and binds the parent's OVRTX still from the
-  render store instead of rerunning the simulators. The report records
+  render store instead of rerunning the simulators. If the still is missing,
+  `verify --published-renders DIR` can instead bind that exact parent's
+  published card. Mirror `renders/<id>/<version>/ray-traced-pbr/{render.json,still.webp}`
+  from `UniEnvOrg/unienv-sim-asset-renders` under `DIR` and put its 40-character
+  commit hash in `DIR/REVISION`. Corrected or native-aligned visuals still
+  require the full store. The report records
   `gates.G7.reused_from`. Publish refuses reuse if a newer version has been
   published since, if the change is no longer descriptive-only, or if the
   rows differ from the parent's published rows. Rows that need raw evidence

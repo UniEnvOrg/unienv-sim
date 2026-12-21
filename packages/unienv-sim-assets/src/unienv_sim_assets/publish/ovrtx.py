@@ -2,6 +2,7 @@
 from hashlib import sha256
 import json
 from pathlib import Path
+import re
 import shutil
 from tempfile import TemporaryDirectory
 
@@ -9,6 +10,7 @@ from unienv_sim.assets import render_realization
 
 from .. import store
 from ._render_corrections import NATIVE_VISUAL_CORRECTIONS, NESTED_VISUAL_CORRECTIONS, nested_still
+from .common import write
 from .pack import record
 
 ROUTE, PHYSICS = render_realization.ROUTE, render_realization.PHYSICS
@@ -78,6 +80,49 @@ def _check_still(image, metadata, key, *, expected_route=None, expected_visual=N
             raise ValueError('OVRTX rendered a blank frame')
 
 
+class MissingStill(ValueError):
+    """The store has no completed still. Invalid receipts must not trigger fallback."""
+
+
+def bind_published(root, envelope, parent, catalog, work, *, asset):
+    """Bind the immediate parent's published OVRTX card for a descriptive-only patch."""
+    from PIL import Image
+
+    key = render_key(parent, catalog, work)
+    if (key in NATIVE_VISUAL_CORRECTIONS or key in NESTED_VISUAL_CORRECTIONS
+            or render_realization.expected(asset) is not None):
+        raise ValueError('This visual requires the full OVRTX store receipt')
+    root = Path(root)
+    path = Path('renders') / parent['id'] / parent['version'] / 'ray-traced-pbr'
+    image, card = root / path / 'still.webp', root / path / 'render.json'
+    pin = root / 'REVISION'
+    for source in (pin, card, image):
+        if not store._regular(source) or not source.resolve().is_relative_to(root.resolve()):
+            raise ValueError('Expected regular files in the published renders mirror')
+    revision = pin.read_text(encoding='ascii').strip()
+    if not re.fullmatch(r'[0-9a-f]{40}', revision):
+        raise ValueError('Expected the published renders commit in REVISION')
+    info = store.read_json(card)
+    route = info.get('renderer')
+    if (info.get('render_key') != key or route not in ROUTES
+            or any(type(info.get(k)) is not int for k in ('render_epoch', 'motion_version'))):
+        raise ValueError('Published OVRTX card does not match the parent render key or route')
+    with TemporaryDirectory(dir=work, prefix='published-ovrtx-') as tmp:
+        still, meta = Path(tmp) / 'still.webp', Path(tmp) / 'still.json'
+        shutil.copyfile(image, still)
+        with Image.open(still) as frame:
+            size = list(frame.size)
+        source = {'repo': 'UniEnvOrg/unienv-sim-asset-renders', 'path': (path / 'still.webp').as_posix(),
+                  'revision': revision, 'sha256': record(still)['sha256']}
+        write(meta, {'content_hash': key, 'renderer': route, 'physics': ROUTES[route], 'frames': 1,
+                     'resolution': size, 'render_epoch': info['render_epoch'],
+                     'motion_version': info['motion_version'], 'source': source})
+        _check_still(still, meta, key, expected_route=route, source_required=True)
+        shutil.copyfile(still, envelope / STILL)
+        shutil.copyfile(meta, envelope / METADATA)
+    return {name: record(envelope / name) for name in INPUTS}
+
+
 def bind(render_store, envelope, sidecar, catalog, work, *, asset=None):
     key = render_key(sidecar, catalog, work)
     expected = render_realization.expected(asset)
@@ -107,7 +152,7 @@ def bind(render_store, envelope, sidecar, catalog, work, *, asset=None):
                 for name in INPUTS:
                     shutil.copyfile(target / Path(name).name, envelope / name)
             return {name: record(envelope / name) for name in INPUTS}
-    raise ValueError(f'No OVRTX still in the render store for render key {key}')
+    raise MissingStill(f'No OVRTX still in the render store for render key {key}')
 
 
 def check_inputs(envelope, inputs):

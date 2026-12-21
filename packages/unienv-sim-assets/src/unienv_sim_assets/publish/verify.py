@@ -232,7 +232,7 @@ def _dispositions(envelopes, rows, backends):
 
 @lossless_exports()
 def verify(staging, *, catalog, backends=parity.RELEASE_BACKENDS, host_env=(), library=None, frame_sheets=False,
-           supervisor=None, disposition_rows=(), ovrtx_store=None, support_hold=False):
+           supervisor=None, disposition_rows=(), ovrtx_store=None, published_renders=None, support_hold=False):
     backends = tuple(backends)
     if len(set(backends)) != len(backends) or not set(backends) <= set(parity.BACKENDS):
         raise ValueError("Expected all, none, or a comma-separated list of distinct B7 backends")
@@ -266,7 +266,7 @@ def verify(staging, *, catalog, backends=parity.RELEASE_BACKENDS, host_env=(), l
                 catalog.add(work, sidecar)
             copies.append((envelope, sidecar, work, inventory, error))
         reports = [_one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error,
-                        frame_sheets, supervisor, dispositions.get(envelope, {}), ovrtx_store, support_hold)
+                        frame_sheets, supervisor, dispositions.get(envelope, {}), ovrtx_store, published_renders, support_hold)
                    for envelope, sidecar, copy, inventory, error in copies]
         catalog.local.clear()  # Do not leave scratch entries in a caller's catalog.
     if staging not in {p for p, _ in envelopes}:
@@ -276,7 +276,7 @@ def verify(staging, *, catalog, backends=parity.RELEASE_BACKENDS, host_env=(), l
 
 
 def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error,
-         frame_sheets, supervisor, dispositions, ovrtx_store, support_hold):
+         frame_sheets, supervisor, dispositions, ovrtx_store, published_renders, support_hold):
     run = parity.run if supervisor is None else supervisor.run
     gates = {key: {"status": "blocked"} for key in GATES}
     rows = {}
@@ -499,11 +499,26 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                         # the latest published parent, so its physics rows and still stand.
                         rows = deepcopy(parent["parity"])
                         previous = gates["G8"]["evidence"]["previous"]
-                        if ovrtx_store is None:
+                        if ovrtx_store is None and published_renders is None:
                             gates["G7"] = {"status": "deferred", "detail": "Physics reused; rerun with --ovrtx-store to bind the parent's OVRTX still"}
                             pending_ovrtx = True
                         else:
-                            render_records = gate("G7", lambda: ovrtx.bind(ovrtx_store, envelope, parent, catalog, work, asset=asset))
+                            used_card = False
+
+                            def bind_parent():
+                                nonlocal used_card
+                                if ovrtx_store is not None:
+                                    try:
+                                        return ovrtx.bind(ovrtx_store, envelope, parent, catalog, work, asset=asset)
+                                    except ovrtx.MissingStill:
+                                        if published_renders is None:
+                                            raise
+                                used_card = True
+                                return ovrtx.bind_published(published_renders, envelope, parent, catalog, work, asset=asset)
+
+                            render_records = gate("G7", bind_parent)
+                            if render_records and used_card:
+                                gates["G7"]["still_source"] = "published_card"
                         gates["G7"].update(reused_from=previous)
                     elif ready_for_g7:
                         evaluate = _loaded_evaluator(spec, asset, sidecar, inventory, catalog, work, backends)

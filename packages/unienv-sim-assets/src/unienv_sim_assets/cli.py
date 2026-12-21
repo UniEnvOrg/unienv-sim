@@ -26,6 +26,7 @@ def _parser():
     v.add_argument("--library", type=Path, default=Path("library"), help="also consult this library's denylist.toml")
     v.add_argument("--backends", default="release", help="release (MuJoCo + OvPhysX), all for full diagnostics, or none")
     v.add_argument("--ovrtx-store", type=Path, help="A8 render store containing digest-matched OVRTX stills")
+    v.add_argument("--published-renders", type=Path, help="Pinned card mirror for descriptive-only parent stills")
     v.add_argument("--frame-sheets", action="store_true", help="also generate CPU orthographic frame sheets for advisory versions")
     v.add_argument("--disposition-row", type=Path, action="append", default=[], metavar="FILE",
                    help="use a digest-bound administrative gave_up JSON row instead of running that backend")
@@ -95,7 +96,7 @@ def main(argv=None, *, supervisor=None):
             reports = verify.verify(args.staging.resolve(), catalog=catalog, backends=backends,
                                     host_env=args.host_env, library=args.library, frame_sheets=args.frame_sheets,
                                     supervisor=supervisor, disposition_rows=rows, ovrtx_store=args.ovrtx_store,
-                                    support_hold=args.support_hold)
+                                    published_renders=args.published_renders, support_hold=args.support_hold)
             for report in reports:
                 for gate, result in report["gates"].items():
                     if result["status"] == "failed":

@@ -101,7 +101,8 @@ def project(tmp_path, monkeypatch):
     stock_bind = ovrtx.bind
 
     def fake_render(render_store, envelope, sidecar, catalog, work, *, asset=None):
-        _write_ovrtx(render_store, ovrtx.render_key(sidecar, catalog, work))
+        if getattr(prj, "auto_render", True):
+            _write_ovrtx(render_store, ovrtx.render_key(sidecar, catalog, work))
         return stock_bind(render_store, envelope, sidecar, catalog, work, asset=asset)
 
     monkeypatch.setattr(ovrtx, 'bind', fake_render)
@@ -3379,6 +3380,102 @@ def test_descriptive_only_patch_reuses_parent_g7_and_still(project, monkeypatch)
     write(envelope / REPORT, report)
     with pytest.raises(ValueError):
         p.publish(second, dry_run=True)
+
+
+def _published_card(root, parent):
+    folder = root / 'renders' / parent['id'] / parent['version'] / 'ray-traced-pbr'
+    folder.mkdir(parents=True)
+    (root / 'REVISION').write_text(REV + '\n')
+    write(folder / 'render.json', dict(render_key=parent['digest'][7:], renderer=ovrtx.ROUTE,
+                                       render_epoch=3, motion_version=1))
+    return folder
+
+
+def test_second_patch_binds_immediate_parent_card(project):
+    p = project
+    first, second, cards = p.base / 'first', p.base / 'second', p.base / 'cards'
+    p.author()
+    p.stage(out=first)
+    assert p.verify(first)[0]['ok']
+    p.publish(first)
+    p.author(version='0.1.1', extra='[metadata]\nnoun = "cup"')
+    previous, = p.stage(out=second)
+    assert p.verify(second)[0]['ok']
+    p.publish(second)
+    parent = store.read_json(previous / SIDECAR)
+    folder = _published_card(cards, parent)
+    image = folder / 'still.webp'
+    shutil.copyfile(previous / ovrtx.STILL, image)
+    p.author(version='0.1.2', extra='[metadata]\nnoun = "mug"')
+    envelope, = p.stage()
+    # The project's synthetic store normally produces a still on demand.
+    # This time use the stock store lookup, with an empty directory.
+    p.auto_render = False
+    assert main(['verify', str(envelope), '--target', p.uri, '--backends', 'all',
+                 '--ovrtx-store', str(p.base / 'empty'), '--published-renders', str(cards)]) == 0
+    gate = store.read_json(envelope / REPORT)['gates']['G7']
+    assert gate['reused_from'] == exact(parent) and gate['still_source'] == 'published_card'
+    evidence = store.read_json(envelope / ovrtx.METADATA)
+    assert evidence['content_hash'] == parent['digest'][7:]
+    assert evidence['source'] == {'repo': 'UniEnvOrg/unienv-sim-asset-renders', 'revision': REV,
+                                  'path': image.relative_to(cards).as_posix(), 'sha256': record(image)['sha256']}
+    assert (envelope / ovrtx.STILL).read_bytes() == image.read_bytes()
+    p.publish(dry_run=True)
+    # A corrupt store receipt cannot silently fall back to the card.
+    local = _write_ovrtx(p.base / 'renders', parent['digest'][7:])
+    write(local.with_suffix('.json'), {})
+    row, = p.verify(published_renders=cards)
+    assert row['gates']['G7']['status'] == 'failed'
+
+
+@pytest.mark.parametrize('problem', ['wrong_key', 'missing', 'blank', 'symlink', 'wrong_route', 'missing_revision'])
+def test_published_card_rejects_bad_evidence(tmp_path, problem):
+    from PIL import Image
+
+    parent = dict(id=ID, digest='sha256:' + 'a' * 64, parts={}, version='0.1.0')
+    folder = _published_card(tmp_path, parent)
+    image = folder / 'still.webp'
+    source = _write_ovrtx(tmp_path / 'store', 'a' * 64)
+    if problem == 'symlink':
+        image.symlink_to(source)
+    elif problem == 'blank':
+        Image.new('RGB', (2, 2)).save(image, lossless=True)
+    elif problem != 'missing':
+        shutil.copyfile(source, image)
+    if problem in ('wrong_key', 'wrong_route'):
+        card = store.read_json(folder / 'render.json')
+        card['render_key' if problem == 'wrong_key' else 'renderer'] = 'wrong'
+        write(folder / 'render.json', card)
+    if problem == 'missing_revision':
+        (tmp_path / 'REVISION').unlink()
+    (tmp_path / 'reports').mkdir()
+    with pytest.raises((ValueError, FileNotFoundError)):
+        ovrtx.bind_published(tmp_path, tmp_path, parent, None, tmp_path, asset=None)
+    assert not (tmp_path / ovrtx.STILL).exists()
+
+
+@pytest.mark.parametrize('keys', [ovrtx.NATIVE_VISUAL_CORRECTIONS, ovrtx.NESTED_VISUAL_CORRECTIONS])
+def test_published_card_refuses_corrected_visual(tmp_path, keys):
+    parent = dict(id=ID, digest='sha256:' + next(iter(keys)), parts={}, version='0.1.0')
+    with pytest.raises(ValueError, match='full OVRTX store'):
+        ovrtx.bind_published(tmp_path, tmp_path, parent, None, tmp_path, asset=None)
+
+
+def test_published_card_cannot_supply_fresh_g7(project):
+    p = project
+    p.author()
+    previous, = p.stage(out=p.base / 'first')
+    assert p.verify(previous)[0]['ok']
+    p.publish(previous)
+    cards = p.base / 'cards'
+    folder = _published_card(cards, store.read_json(previous / SIDECAR))
+    shutil.copyfile(previous / ovrtx.STILL, folder / 'still.webp')
+    p.author(version='0.2.0', xml=XML.replace('mass="1"', 'mass="1.1"'))
+    p.stage()
+    result, = p.verify(ovrtx_store=None, published_renders=cards)
+    assert result['gates']['G7']['status'] == 'deferred'
+    with pytest.raises(ValueError, match='G7 is deferred'):
+        p.publish(dry_run=True)
 
 
 def test_physics_change_does_not_reuse_parent_g7(project):
