@@ -56,8 +56,15 @@ method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, cla
 inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
 
 [metadata]
+noun = "ink cartridge box"
+noun_aliases = ["printer ink box", "ink cartridge pack"]
 source_id = "Office_Depot_HP_920XL_920_High_Yield_Black_and_Standard_CMY_Color_Ink_Cartridges"
-language_annotations = ["household item", "office depot hp 920xl /920 high yield black and standard c/m/y color ink cartridges"]
+language_annotations = ["household item", "office depot hp 920xl and 920 high yield black and standard cyan, magenta and yellow color ink cartridges"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
 mass = 0.16078745982738188
+
+[metadata.language_provenance]
+source = "visual-review"
+reviewed = "2026-12-21"
+basis = "The Office Depot carton shows four ink cartridges and identifies the HP 920XL and 920 models."
