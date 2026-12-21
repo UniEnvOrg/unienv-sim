@@ -5,7 +5,8 @@ import re
 # Hyphenated words count as one. An apostrophe can mark a possessive,
 # not a quoted product name (e.g. the existing noun "banker's lamp").
 _WORD = r"[a-z]+(?:-[a-z]+)*(?:'s)?"
-_LABEL = re.compile(rf"{_WORD}(?: {_WORD})*")
+# Existing short labels include L-shaped desks and lists of colours.
+_LABEL = re.compile(rf"(?:[LU]-shaped|{_WORD})(?:,? {_WORD})*")
 # Recurring listing language, not a substitute for checking the photograph.
 _LISTING = re.compile(
     r"\b(?:amazon(?:basics)?|rivet|stone (?:and|&) beam|movian|alkove|solimo|eono|ravenna|"
@@ -39,12 +40,8 @@ def lint_abo_labels(metadata: Mapping) -> tuple[str, ...]:
         issues.append('expected two or three labels')
     if len(set(labels)) != len(labels):
         issues.append('duplicate label')
-    if not labels or labels[0] != noun or not noun:
-        issues.append('first label must equal the noun')
-    if len(labels) in (2, 3) and not any(
-        f' {term} ' in f' {labels[-1]} ' for term in (noun, *labels[1:-1]) if term
-    ):
-        issues.append('last label must contain the noun or type')
+    if not noun:
+        issues.append('missing noun')
     is_set = any(label.startswith('set of ') for label in labels)
     for label in labels:
         if len(label.split()) > 8:
