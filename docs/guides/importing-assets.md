@@ -209,3 +209,20 @@ exports the canonical IR; it does not run backend source selection.
 ## Many assets at once
 
 To see how an importer change affects hundreds of published assets, run the [asset corpus](asset-corpus.md); its report groups outcomes by stage and diagnostic code.
+
+## Short labels for public ABO objects
+
+Write `metadata.language_annotations` as two or three distinct instruction
+labels: the exact `noun`, optionally a more specific everyday type, then a
+visible description containing the noun or type. For example:
+`["rug", "area rug", "grey and teal lattice rug"]`. Use one to eight lowercase
+ASCII words per label. Hyphens and possessives are fine; omit quotes, trailing
+punctuation, digits, dimensions, brands, model names and sales copy. Use the
+singular unless the scan really shows a set.
+
+Check every description against the catalogue still. Prefer the picture over
+the listing and only name materials that are evident or documented. Record
+`source = "visual-review"`, the review date (`reviewed`), and one sentence
+about what you saw (`basis`) in `[metadata.language_provenance]`.
+`unienv_sim_assets.abo_labels.lint_abo_labels(metadata)` checks the format
+and common listing terms; it cannot replace the picture check.
