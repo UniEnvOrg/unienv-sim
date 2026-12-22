@@ -1,5 +1,5 @@
 id = "objects/abo/b0853jvbvf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b0853jvbvf/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["bed", "white bed", "bed with two pillows and a curved gray headboard"]
+"language_annotations" = ["bed", "white bed with a studded grey headboard"]
 "tags" = ["headboard", "headboards"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.63499999], [1.99873805, 1.5580026, 1.26999998], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.2671154144477688
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: bed with two pillows and a curved gray headboard." }
+"language_provenance" = { source = "visual-review", basis = "Fine studs trace the low curved grey edge.", reviewed = "2026-12-21" }
 "noun_aliases" = ["double bed"]
 
 [licenses]

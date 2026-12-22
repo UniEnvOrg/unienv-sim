@@ -1,5 +1,5 @@
 id = "objects/abo/b07lc84zyv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -36,7 +36,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["bed", "beds", "amazon brand - solimo optima manual box storage queen bed", "queen size bed with dimensions of", "premium quality engineered wood structure which has had more than 20 safety and quality tests performed", "smooth edges for protection against accidental scrapes and cuts", "underwent dynamic loading tests for 21000 cycles for durability and for 10,000 cycles for edge stability"]
+"language_annotations" = ["bed", "storage bed", "reddish brown bed with a curved headboard"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -67,5 +67,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "The reddish back arches over a solid box base."
+reviewed = "2026-12-21"

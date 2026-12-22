@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4scb6t"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -36,7 +36,7 @@ kind = "object"
 "collision/hull_15.obj" = "intake:objects/abo/b07b4scb6t/collision/hull_15.obj"
 
 [metadata]
-"language_annotations" = ["bed", "light taupe bed", "bed with a tall padded headboard and two pillows"]
+"language_annotations" = ["bed", "upholstered bed", "beige bed with a studded headboard"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -47,7 +47,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.72143048], [2.37217391, 1.7127519800000002, 1.44286096], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.4629361233730105
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: bed with a tall padded headboard and two pillows." }
+"language_provenance" = { source = "visual-review", basis = "Small studs outline the notched beige panel.", reviewed = "2026-12-21" }
 "noun_aliases" = ["double bed"]
 "variant_of" = "objects/abo/b07b4w2pjg"
 

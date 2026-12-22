@@ -1,5 +1,5 @@
 id = "objects/abo/b07h8v7mqs"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["bed frame", "bettrahmen", "movian moselle."]
+"language_annotations" = ["bed", "pale wooden bed with a low central support"]
 "tags" = ["bed_frame", "bettrahmen"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -77,5 +77,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "A long panel runs under the pale side rail."
+reviewed = "2026-12-21"

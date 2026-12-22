@@ -1,5 +1,5 @@
 id = "objects/abo/b084t7bp46"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -72,7 +72,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07tc2mbrl"
-"language_annotations" = ["chair", "dining chair", "dark grey fabric dining chair with angled wooden legs"]
+"language_annotations" = ["chair", "dining chair", "dark grey chair with light wooden legs"]
 "tags" = ["dining_chairs", "home_furniture_and_decor", "chair"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -83,7 +83,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.42499998], [0.54999996, 0.48499998, 0.84999996], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.36664865218625925
 "noun" = "chair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Listing sold as a pack of two. This scan is one intact chair. Legacy department label “home furniture and decor” narrowed to chair by visual review: one seat with raised back." }
+"language_provenance" = { source = "visual-review", basis = "A curved charcoal seat sits above pale legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["dining chair"]
 
 [licenses]

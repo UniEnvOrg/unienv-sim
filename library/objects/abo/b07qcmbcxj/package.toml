@@ -1,5 +1,5 @@
 id = "objects/abo/b07qcmbcxj"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet slade contemporary living room accent swivel chair, canary", "the comfortable curved shape and cutout design give this swivel chair a modern look that coordinates with a variety of decor styles. the solid hardwood frame creates a sturdy base and foam cushions", "solid hardwood frame, wood swivel base, and 100% polyester fabric", "this swivel chair adds a pop of style to a living room, bedroom or home office equally well."]
+"language_annotations" = ["chair", "swivel chair", "round yellow chair with an open back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single upholstered seat and backrest."
-reviewed = "2026-12-15"
+basis = "A curved yellow rail tops a drum-shaped seat."
+reviewed = "2026-12-21"

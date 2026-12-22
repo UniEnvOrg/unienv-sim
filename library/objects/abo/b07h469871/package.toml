@@ -1,5 +1,5 @@
 id = "objects/abo/b07h469871"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -42,7 +42,7 @@ kind = "object"
 [metadata]
 noun = "cabinet"
 noun_aliases = ["storage cabinet"]
-language_annotations = ["cabinet", "kommoden & sideboards", "movian moselle."]
+language_annotations = ["cabinet", "black cabinet with light wood trim"]
 "tags" = ["kommoden_sideboards", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -73,5 +73,5 @@ language_annotations = ["cabinet", "kommoden & sideboards", "movian moselle."]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an enclosed storage unit."
-reviewed = "2026-12-15"
+basis = "Pale strips divide four dark door panels."
+reviewed = "2026-12-21"

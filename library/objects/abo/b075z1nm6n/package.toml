@@ -1,5 +1,5 @@
 id = "objects/abo/b075z1nm6n"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -42,7 +42,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["bed", "beds", "amazon brand – rivet stark modern wood starburst stitch queen bed with headboard, antique espresso", "starburst stitching on the upholstered headboard brings visual interest to this modern bed. warm antique espresso finish enhances the sustainably-sourced wood. neutral fabric and classic finish help", "fsc-certified solid pine with natural fabric.", "modern design with warm finish and neutral-color fabric to blend with most styles"]
+"language_annotations" = ["bed", "wooden bed", "reddish wooden bed with a starburst headboard"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -73,5 +73,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Diagonal lines meet at the grey panel's centre."
+reviewed = "2026-12-21"

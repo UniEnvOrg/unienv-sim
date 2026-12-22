@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4zm56c"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 "collision/hull_25.obj" = "intake:objects/abo/b07b4zm56c/collision/hull_25.obj"
 
 [metadata]
-"language_annotations" = ["bed", "beds", "complete bed frame"]
+"language_annotations" = ["bed", "upholstered bed", "pale beige bed with a buttoned headboard"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -58,7 +58,7 @@ kind = "object"
 "radius" = 1.401969075081587
 "variant_of" = "objects/abo/b07b4yxwny"
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Deep dimples dot the pale beige panel.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

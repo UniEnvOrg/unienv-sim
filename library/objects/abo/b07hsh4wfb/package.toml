@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsh4wfb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "chest of drawers"
 noun_aliases = ["dresser", "drawer unit"]
-"language_annotations" = ["dresser", "dressers", "amazon brand – rivet modern chest of drawers with diamond pattern, width, natural", "the diamond-pattern woodwork in this solid-hardwood cabinet gives it a bold, modern look. gold metal legs and drawer pulls complement the natural warmth of the birch, and the smooth ball-bearing", "solid hardwood cabinet with birch ply concave diamond designs in drawer fronts; gold metal legs and drawer pulls", "the clean styling and diamond pattern woodwork on drawer fronts give this a modern look."]
+"language_annotations" = ["chest of drawers", "dresser", "dark wooden dresser with a tan diamond pattern"]
 "tags" = ["dresser", "dressers"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -93,5 +93,5 @@ noun_aliases = ["dresser", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "Raised triangles cover the front above gold legs."
+reviewed = "2026-12-21"

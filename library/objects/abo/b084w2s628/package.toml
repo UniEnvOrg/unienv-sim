@@ -1,5 +1,5 @@
 id = "objects/abo/b084w2s628"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b084w2s628/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "dark gray bar stool", "stool with a curved tufted back and black legs"]
+"language_annotations" = ["bar stool", "swivel stool", "black bar stool with a tufted back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.4853628], [0.59299346, 0.52831999, 0.9707256], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.39710302675639847
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: stool with a curved tufted back and black legs." }
+"language_provenance" = { source = "visual-review", basis = "Deep buttons cover the curved black back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 
 [licenses]

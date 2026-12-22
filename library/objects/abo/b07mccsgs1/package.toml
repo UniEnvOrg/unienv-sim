@@ -1,5 +1,5 @@
 id = "objects/abo/b07mccsgs1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -44,10 +44,10 @@ kind = "object"
 "collision/hull_23.obj" = "intake:objects/abo/b07mccsgs1/collision/hull_23.obj"
 
 [metadata]
-"language_annotations" = ["bed", "beds", "ravenna home upholstered bed with nailhead trim, flax tan"]
+"language_annotations" = ["bed", "white bed with a curved brown headboard"]
 "tags" = ["bed"]
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "basis" = "listing describes headboard; scan is a complete bed" }
+"language_provenance" = { source = "visual-review", basis = "A dark brown hump rises behind two pillows.", reviewed = "2026-12-21" }
 "category" = "floor_furniture"
 "material_class" = "fabric"
 "fixed" = true

@@ -1,5 +1,5 @@
 id = "objects/abo/b0853l224z"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -55,7 +55,7 @@ kind = "object"
 "collision/seat_fill_02.obj" = "intake:objects/abo/b0853l224z/collision/seat_fill_02.obj"
 
 [metadata]
-"language_annotations" = ["chair", "chairs", "chair with a raised back"]
+"language_annotations" = ["chair", "dining chair", "charcoal dining chair with an arched back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -67,7 +67,7 @@ kind = "object"
 "radius" = 0.38340577550287275
 "variant_of" = "objects/abo/b0853kr33b"
 "noun" = "chair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "The dark back curves above reddish legs.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

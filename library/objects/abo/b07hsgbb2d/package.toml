@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsgbb2d"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -53,7 +53,7 @@ kind = "object"
 [metadata]
 noun = "bookcase"
 noun_aliases = ["bookshelf", "shelving unit"]
-"language_annotations" = ["shelf", "bookcases", "stone & beam rylee modern bookcase ”h, mixed gray", "classic style with a modern flair make this bookcase unique. a mixed-gray finish adorns the 4 spacious niches, and the built-in drawer makes for extra storage capacity. the slim profile is ideal for", "27.6”w x 13.8”d x 76.8”h", "wood", "mixed gray finish adds a modern flair to this sturdy wood bookcase"]
+"language_annotations" = ["bookcase", "wooden bookcase with angled legs"]
 "tags" = ["bookcases", "shelf"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -84,5 +84,5 @@ noun_aliases = ["bookshelf", "shelving unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a vertical case divided into open shelves."
-reviewed = "2026-12-15"
+basis = "A centre drawer divides four brown compartments."
+reviewed = "2026-12-21"

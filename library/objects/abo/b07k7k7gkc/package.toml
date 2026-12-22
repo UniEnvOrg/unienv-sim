@@ -1,5 +1,5 @@
 id = "objects/abo/b07k7k7gkc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -64,7 +64,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07k7k91wk"
-"language_annotations" = ["chair", "dining chair", "wooden dining chair with a cream seat and cantilever frame"]
+"language_annotations" = ["chair", "dining chair", "wooden chair with white sled legs"]
 "tags" = ["chair", "esszimmerst_hle"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -75,7 +75,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.477392985], [0.56083196, 0.4569460000000001, 0.95478597], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3617084925300489
 "noun" = "chair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Listing sold as a pack of two. This scan is one intact chair." }
+"language_provenance" = { source = "visual-review", basis = "White rails support a cream seat below wooden slats.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

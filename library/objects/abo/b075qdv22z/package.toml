@@ -1,5 +1,5 @@
 id = "objects/abo/b075qdv22z"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -52,7 +52,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["bed", "beds", "rivet payton mid-century modern tufted queen bed with headboard, natural", "with its tall tufted headboard and low-profile footboard, this bed is elegant and impactful. both, along with the side rails, are upholstered in a neutral herringbone fabric. this bed will provide a", "100% polyester fabric", "mid-century modern-inspired design with subtle tufting"]
+"language_annotations" = ["bed", "upholstered bed", "beige bed with a square-tufted headboard"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -83,5 +83,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Rows of buttons form squares between straight beige wings."
+reviewed = "2026-12-21"

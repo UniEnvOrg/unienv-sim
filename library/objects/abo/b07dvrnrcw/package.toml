@@ -1,5 +1,5 @@
 id = "objects/abo/b07dvrnrcw"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -47,10 +47,10 @@ kind = "object"
 "collision/hull_26.obj" = "intake:objects/abo/b07dvrnrcw/collision/hull_26.obj"
 
 [metadata]
-"language_annotations" = ["bed", "beds", "ravenna home wolcott bed with arched tufted upholstery"]
+"language_annotations" = ["bed", "white bed with a peaked cream headboard"]
 "tags" = ["bed"]
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "basis" = "listing describes headboard; scan is a complete bed" }
+"language_provenance" = { source = "visual-review", basis = "A buttoned cream arch rises above a bare mattress.", reviewed = "2026-12-21" }
 "category" = "floor_furniture"
 "material_class" = "fabric"
 "fixed" = true

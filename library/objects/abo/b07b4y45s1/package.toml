@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4y45s1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["bed", "beds", "amazon brand – rivet brecken modern wood king bed frame platform with headboard, brown", "multi-slat mattress support means no additional box spring required", "assemble in 30 minutes-1 hour with two people", "free returns for 30 days. 1-year warranty."]
+"language_annotations" = ["bed", "platform bed", "wooden bed with a diamond-patterned headboard"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -101,5 +101,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Brown diagonal boards form nested diamonds."
+reviewed = "2026-12-21"

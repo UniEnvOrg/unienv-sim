@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7bx336"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -69,7 +69,7 @@ kind = "object"
 [metadata]
 noun = "bench"
 noun_aliases = ["dining bench"]
-language_annotations = ["bench", "amazon brand – rivet boundary mid-century modern dining kitchen wood bench, height, brown", "made of hardwood comprised of 100% reclaimed fir", "a simple, natural style that works with modern farmhouse décor", "a bench that can be used at the kitchen table or used for extra seating"]
+language_annotations = ["bench", "wooden bench with two slab legs"]
 "tags" = ["table", "tables"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -100,5 +100,5 @@ language_annotations = ["bench", "amazon brand – rivet boundary mid-century mo
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long narrow seat on raised supports."
-reviewed = "2026-12-15"
+basis = "Broad wooden panels support a thick brown plank."
+reviewed = "2026-12-21"

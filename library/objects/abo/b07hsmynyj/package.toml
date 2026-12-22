@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsmynyj"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -56,7 +56,7 @@ kind = "object"
 [metadata]
 noun = "bookcase"
 noun_aliases = ["bookshelf", "shelving unit"]
-"language_annotations" = ["shelf", "bookcases", "amazon brand – rivet stevens modern 2-drawer bookcase, brushed tundra gray", "update your home décor with this gorgeous modern-style bookcase. made from solid acacia, this bookcase is highly durable, and its brushed tundra-gray finish blends well with most home-décor themes.", "solid acacia with mdf acacia veneer", "clean lines and rich gray finish create a modern design that's perfect for any contemporary-style home."]
+"language_annotations" = ["bookcase", "dark brown bookcase with staggered cubbies"]
 "tags" = ["bookcases", "shelf"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -87,5 +87,5 @@ noun_aliases = ["bookshelf", "shelving unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a vertical case divided into open shelves."
-reviewed = "2026-12-15"
+basis = "Alternating dividers sit above two dark drawers."
+reviewed = "2026-12-21"

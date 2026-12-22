@@ -1,5 +1,5 @@
 id = "objects/abo/b0857jwwws"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b0857jwwws/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "light wood bar stool", "tall stool with a curved back and woven seat"]
+"language_annotations" = ["bar stool", "blond wooden bar stool with a wishbone back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.45944884500000005], [0.57526996, 0.53580001, 0.92252445], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.39307034281232717
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: tall stool with a curved back and woven seat." }
+"language_provenance" = { source = "visual-review", basis = "Pale golden rails frame a cream woven seat.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 "variant_of" = "objects/abo/b0857jzkyb"
 

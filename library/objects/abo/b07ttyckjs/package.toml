@@ -1,5 +1,5 @@
 id = "objects/abo/b07ttyckjs"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -67,7 +67,7 @@ kind = "object"
 [metadata]
 noun = "clothes rack"
 noun_aliases = ["garment rack", "clothing rack"]
-"language_annotations" = ["clothes rack", "iris ohyama 530469 perchero/espacio de almacenaje con zapatero de metálico y mdf madera-garment rack pi-b1-roble claro y blanco", "armario en el vestíbulo ideal para embellecer su hogar mientras proporciona espacio de almacenamiento en un dormitorio o un hall de entrada"]
+"language_annotations" = ["clothes rack", "white clothes rack with a wooden shelf"]
 "tags" = ["clothes_rack"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -103,5 +103,5 @@ noun_aliases = ["garment rack", "clothing rack"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a clothes rack."
-reviewed = "2026-12-15"
+basis = "A silver rod connects two white loops above a low shelf."
+reviewed = "2026-12-21"

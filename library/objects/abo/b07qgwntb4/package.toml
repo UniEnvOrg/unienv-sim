@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgwntb4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,7 +84,7 @@ kind = "object"
 "collision/hull_63.obj" = "intake:objects/abo/b07qgwntb4/collision/hull_63.obj"
 
 [metadata]
-"language_annotations" = ["bed", "beds", "complete bed frame"]
+"language_annotations" = ["bed", "white bed with a buttoned navy headboard"]
 "tags" = ["bed"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -95,7 +95,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.785714445], [1.9967410499999998, 1.2611656200000003, 1.57142889], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.180838001360166
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry. Listing describes headboard; scan is a complete bed." }
+"language_provenance" = { source = "visual-review", basis = "Two rows of buttons sit above one pillow.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

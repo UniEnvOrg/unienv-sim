@@ -1,5 +1,5 @@
 id = "objects/abo/b0861srj8t"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -59,7 +59,7 @@ kind = "object"
 "collision/hull_38.obj" = "intake:objects/abo/b0861srj8t/collision/hull_38.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "white and brown bar stool", "stool with a round wooden seat and white metal legs"]
+"language_annotations" = ["bar stool", "backless bar stool", "white bar stool with a round wooden seat"]
 "tags" = ["furniture", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -70,7 +70,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.304800035], [0.45466, 0.45466, 0.60960007], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3214931691342757
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: stool with a round wooden seat and white metal legs." }
+"language_provenance" = { source = "visual-review", basis = "Two white rings connect the legs below a brown disc.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 
 [licenses]

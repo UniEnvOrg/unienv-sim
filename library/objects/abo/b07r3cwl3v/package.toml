@@ -1,5 +1,5 @@
 id = "objects/abo/b07r3cwl3v"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["accent chair"]
-"language_annotations" = ["chair", "poltrone sacco", "poltrone", "sedie pieghevoli", "poltrone reclinabili", "amazonbasics - poltrona letto, grigio chiaro", "dimensioni:."]
+"language_annotations" = ["chair", "floor chair", "grey floor chair with plump cushions"]
 "tags" = ["chair", "poltrone", "poltrone_reclinabili", "poltrone_sacco", "sedie_pieghevoli"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -68,5 +68,5 @@ noun_aliases = ["accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single upholstered seat and backrest."
-reviewed = "2026-12-15"
+basis = "Thick grey pillows rest on a folded base."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07p7vbmkp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "bookcase"
 noun_aliases = ["bookshelf", "shelving unit"]
-"language_annotations" = ["home furniture and decor", "television stands & entertainment centers", "amazonbasics modern wood tv console and cube organizer - solid black", "tv console and storage solution for the modern home", "perfect for placing televisions, media players, gaming consoles, decor, and more", "sturdy wood construction that’s built to last", "open-faced cubby hole storage makes it easy to access essentials"]
+"language_annotations" = ["bookcase", "low black bookcase with seven cubbies"]
 "tags" = ["home_furniture_and_decor", "television_stands_entertainment_centers"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -70,5 +70,5 @@ noun_aliases = ["bookshelf", "shelving unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a vertical case divided into open shelves."
-reviewed = "2026-12-15"
+basis = "Three central openings sit between two pairs."
+reviewed = "2026-12-21"

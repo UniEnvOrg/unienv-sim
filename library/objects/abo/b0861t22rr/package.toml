@@ -1,5 +1,5 @@
 id = "objects/abo/b0861t22rr"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -59,7 +59,7 @@ kind = "object"
 "collision/hull_38.obj" = "intake:objects/abo/b0861t22rr/collision/hull_38.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "brown and black bar stool", "stool with a round wooden seat and two black rings"]
+"language_annotations" = ["bar stool", "backless bar stool", "black bar stool with a round wooden seat"]
 "tags" = ["barhocker", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -70,7 +70,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.304800035], [0.45466, 0.45466, 0.60960007], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3214931691342757
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: stool with a round wooden seat and two black rings." }
+"language_provenance" = { source = "visual-review", basis = "Two black rings connect the legs below a brown disc.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 
 [licenses]

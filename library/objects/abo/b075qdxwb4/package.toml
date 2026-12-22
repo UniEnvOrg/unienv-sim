@@ -1,5 +1,5 @@
 id = "objects/abo/b075qdxwb4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -69,9 +69,9 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b075qdtydf"
-"language_annotations" = ["bed", "beds", "stone & beam clifton modern upholstered queen bed with storage drawers, cream", "this bed is as functional as it is lovely. it features a simple modern design with classic fabric upholstery. side rails feature two drawers on each side that are perfect for hiding holiday gifts or", "hardwood frame coverd by polyester fabric", "modern design with classic fabric upholstery helps it blend with most styles"]
+"language_annotations" = ["bed", "storage bed", "cream storage bed with two side drawers"]
 "noun" = "bed"
-"language_provenance" = { source = "visual-review", basis = "The listing and scan show a complete bed, not only a headboard." }
+"language_provenance" = { source = "visual-review", basis = "Two recessed drawers line the cream base.", reviewed = "2026-12-21" }
 "tags" = ["bed"]
 "category" = "floor_furniture"
 "material_class" = "fabric"

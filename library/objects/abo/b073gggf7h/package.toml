@@ -1,5 +1,5 @@
 id = "objects/abo/b073gggf7h"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b073g7bvbp"
-"language_annotations" = ["bench", "storage benches", "black and cream patterned bench"]
+"language_annotations" = ["bench", "storage bench", "cream storage bench with black diamonds"]
 "tags" = ["bench", "storage_benches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,7 +65,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.238349585], [1.01594746, 0.49183536, 0.47669917], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5643693965008161
 "noun" = "bench"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Angular black shapes cover the padded lid and sides.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

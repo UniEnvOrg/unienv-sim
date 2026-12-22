@@ -1,5 +1,5 @@
 id = "objects/abo/b07p6jtvzv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ kind = "object"
 "collision/seat_fill_12.obj" = "intake:objects/abo/b07p6jtvzv/collision/seat_fill_12.obj"
 
 [metadata]
-"language_annotations" = ["chair", "chairs", "chair with a raised back"]
+"language_annotations" = ["chair", "armchair", "tan armchair with a buttoned back cushion"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -60,7 +60,7 @@ kind = "object"
 "radius" = 0.6005514754478455
 "variant_of" = "objects/abo/b071w5vjfk"
 "noun" = "chair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Four dimples mark a tan pillow between square arms.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

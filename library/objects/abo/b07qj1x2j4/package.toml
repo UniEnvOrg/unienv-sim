@@ -1,5 +1,5 @@
 id = "objects/abo/b07qj1x2j4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -30,7 +30,7 @@ kind = "object"
 [metadata]
 noun = "bench"
 noun_aliases = ["dining bench"]
-"language_annotations" = ["bench", "entryway furniture", "amazon brand – rivet modern haraden upholstered button-tufted bench, navy", "this charming, sophisticated-looking bench would be equally at home at the foot of your bed or under a spacious window. the navy-blue button-tufted upholstery makes this as classy as it is", "durable polyester fabric over wood frame; solid wood legs in a walnut finish", "contemporary design with wood frame upholstered in navy-colored fabric; solid wood legs"]
+"language_annotations" = ["bench", "blue tufted bench with angled wooden legs"]
 "tags" = ["bench", "entryway_furniture"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -61,5 +61,5 @@ noun_aliases = ["dining bench"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long narrow seat on raised supports."
-reviewed = "2026-12-15"
+basis = "Buttons dot a blue cushion above splayed brown legs."
+reviewed = "2026-12-21"

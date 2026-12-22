@@ -1,5 +1,5 @@
 id = "objects/abo/b07gfrnj61"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-language_annotations = ["bed", "bed frames", "amazon brand - movian idro lift-up double bed frame with headboard & storage, white", "minimalist matt white melamine finish", "designed to include exceptional storage", "includes headboard and two rounded legs"]
+language_annotations = ["bed", "storage bed", "white bed with a rounded solid base"]
 "tags" = ["bed_frames", "desk"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -106,5 +106,5 @@ language_annotations = ["bed", "bed frames", "amazon brand - movian idro lift-up
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "A dark seam runs around the white base."
+reviewed = "2026-12-21"

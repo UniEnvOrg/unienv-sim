@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsnqw37"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 [metadata]
 noun = "chest of drawers"
 noun_aliases = ["dresser", "drawer unit"]
-"language_annotations" = ["dresser", "dressers", "amazon brand – stone & beam rylee modern acacia wood 6-drawer bedroom dresser, gray-wash acacia", "add a modern flair to your home with this beautiful dresser. made from solid acacia with a subtle gray-wash finish, this dresser perfectly complements most home-décor styles. its 4 elegant but strong", "subtle gray-washed distressed finish and clean lines create an attractive modern look.", "this dresser has 6 soft-closing drawers."]
+"language_annotations" = ["chest of drawers", "dresser", "wide wooden dresser with six drawers"]
 "tags" = ["dresser", "dressers"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -77,5 +77,5 @@ noun_aliases = ["dresser", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "Two columns of brown drawers sit above angled legs."
+reviewed = "2026-12-21"

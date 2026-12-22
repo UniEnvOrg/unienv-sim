@@ -1,5 +1,5 @@
 id = "objects/abo/b073gcwsth"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 "collision/hull_30.obj" = "intake:objects/abo/b073gcwsth/collision/hull_30.obj"
 
 [metadata]
-"language_annotations" = ["bench", "benchs", "upholstered bench"]
+"language_annotations" = ["bench", "storage bench", "blue storage bench with a buttoned lid"]
 "tags" = ["bench", "storage_benches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -63,7 +63,7 @@ kind = "object"
 "radius" = 0.5612734212332717
 "variant_of" = "objects/abo/b073g7bvbp"
 "noun" = "bench"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Two rows of buttons dot the blue cushion.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

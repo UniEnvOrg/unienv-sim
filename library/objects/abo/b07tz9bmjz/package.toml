@@ -1,5 +1,5 @@
 id = "objects/abo/b07tz9bmjz"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 [metadata]
 noun = "bookcase"
 noun_aliases = ["bookshelf", "shelving unit"]
-"language_annotations" = ["shelf", "iris ohyama, 3 lockers mdf wood shelf/storage furniture/cube bookcase cx-3, brown, compartments", "storage furniture with clean and modern design for dining room, living room, kitchen and bedroom", "removable and modular shelves to adapt the height of the lockers according to the objects you put there", "high quality conception in mdf wood fibre board, easy daily maintenance", "to be arranged vertically or horizontally, or to hang on the wall"]
+"language_annotations" = ["bookcase", "reddish brown bookcase with three cubbies"]
 "tags" = ["shelf"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -62,5 +62,5 @@ noun_aliases = ["bookshelf", "shelving unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a vertical case divided into open shelves."
-reviewed = "2026-12-15"
+basis = "Two thin boards divide the reddish box."
+reviewed = "2026-12-21"

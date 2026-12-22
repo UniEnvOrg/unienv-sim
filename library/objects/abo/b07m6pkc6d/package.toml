@@ -1,5 +1,5 @@
 id = "objects/abo/b07m6pkc6d"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -42,7 +42,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07m6pkcqr"
-"language_annotations" = ["bench", "storage bench", "dark brown wooden bench with a light seat cushion"]
+"language_annotations" = ["bench", "storage bench", "dark wooden bench with drawers and cream cushion"]
 "tags" = ["bench", "storage_benches"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -53,7 +53,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.250458925], [1.18457878, 0.40237168, 0.50091785], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6255257498481399
 "noun" = "bench"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Listing colour omitted from description: contradicts the dark brown scan texture." }
+"language_provenance" = { source = "visual-review", basis = "Two drawer fronts sit beneath pale padding.", reviewed = "2026-12-21" }
 "noun_aliases" = ["storage bench"]
 
 [licenses]

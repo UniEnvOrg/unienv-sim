@@ -1,5 +1,5 @@
 id = "objects/abo/b075x467qg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam hillsboro modern wingback living room accent chair with nailhead trim, beige", "streamlined, gently curving \"wings\" and arms give a refined, modern refresh to the mid-century wingback chair. hand-applied nailhead trim with brass finish adds an air of sophistication, while the", "rayon/linen/polyester blend fabric; metal nailhead trim with brass finish; wood legs.", "a modernized silhouette of the mid-century wingback style with removable seat cushion"]
+"language_annotations" = ["chair", "wingback chair", "cream wingback chair with dark studs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -70,5 +70,5 @@ noun_aliases = ["accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single upholstered seat and backrest."
-reviewed = "2026-12-14"
+basis = "Dark dots follow the cream wings."
+reviewed = "2026-12-21"

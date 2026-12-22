@@ -1,5 +1,5 @@
 id = "objects/abo/b07h8t8zt1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 [metadata]
 noun = "bookcase"
 noun_aliases = ["bookshelf", "shelving unit"]
-"language_annotations" = ["shelf", "bookcases", "amazon brand - movian moselle bookcase/shelving unit with 4-shelves and 1-storage compartment, white/oak-effect", "bright and modern design", "universal style suits any sort of home", "sturdy solid wood legs"]
+"language_annotations" = ["bookcase", "pale wooden bookcase with a white drawer"]
 "tags" = ["bookcases", "shelf"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -68,5 +68,5 @@ noun_aliases = ["bookshelf", "shelving unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a vertical case divided into open shelves."
-reviewed = "2026-12-15"
+basis = "A white panel sits below four open shelves."
+reviewed = "2026-12-21"

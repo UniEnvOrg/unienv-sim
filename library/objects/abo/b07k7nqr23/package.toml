@@ -1,5 +1,5 @@
 id = "objects/abo/b07k7nqr23"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "bench"
 noun_aliases = ["dining bench"]
-"language_annotations" = ["bench", "bancos", "marca amazon - alkove - hayes - banco de madera maciza con asiento tapizado"]
+"language_annotations" = ["bench", "light wooden bench with a brown cushion"]
 "tags" = ["bancos", "bench"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -74,5 +74,5 @@ noun_aliases = ["dining bench"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long narrow seat on raised supports."
-reviewed = "2026-12-15"
+basis = "Side rungs connect pale legs below brown padding."
+reviewed = "2026-12-21"

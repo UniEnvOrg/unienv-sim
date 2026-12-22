@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbjxg8d"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – ravenna home jase slope tufted accent chair, cream", "wood frame; polyester; foam padding; wood legs with black painted finish", "mid-century inspired, with low sloping arms and button tufting", "this comfy chair blends with traditional and transitional rooms", "easy to assemble, just attach legs"]
+"language_annotations" = ["chair", "white chair with tufted seat and back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -80,5 +80,5 @@ noun_aliases = ["accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single upholstered seat and backrest."
-reviewed = "2026-12-14"
+basis = "Buttons cover the white seat between low sides."
+reviewed = "2026-12-21"

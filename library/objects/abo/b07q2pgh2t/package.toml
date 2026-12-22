@@ -1,5 +1,5 @@
 id = "objects/abo/b07q2pgh2t"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -47,7 +47,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["accent chair"]
-"language_annotations" = ["chair", "chairs", "amazonbasics swivel foam lounge chair - with headrest, adjustable, denim", "adjustable, swiveling floor lounge chair with metal frame for gaming, reading, watching movies, and more", "memory foam construction provides ultimate comfort and support", "multiple adjustable positions; sized for small adults, kids, or teenagers", "folds down for easy storage"]
+"language_annotations" = ["chair", "floor chair", "dark blue tufted floor chair"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -78,5 +78,5 @@ noun_aliases = ["accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single upholstered seat and backrest."
-reviewed = "2026-12-15"
+basis = "Square padded sections curve over a low round base."
+reviewed = "2026-12-21"

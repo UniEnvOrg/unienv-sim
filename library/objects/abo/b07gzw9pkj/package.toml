@@ -1,5 +1,5 @@
 id = "objects/abo/b07gzw9pkj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07gzmsrnf"
-"language_annotations" = ["bench", "benches", "black tufted bench with a slatted lower shelf"]
+"language_annotations" = ["bench", "storage bench", "black tufted bench with a slatted shelf"]
 "tags" = ["bench", "benches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -59,7 +59,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.230123995], [1.10489988, 0.4318, 0.46024799], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5931388928455152
 "noun" = "bench"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Legacy ottoman remapped to bench: long padded seat with a slatted lower shelf. Seat-only grid, accessible top 81/81." }
+"language_provenance" = { source = "visual-review", basis = "Black slats span the space below the padded seat.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

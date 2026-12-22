@@ -1,5 +1,5 @@
 id = "objects/abo/b075ql8kbl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b075ql8kbl/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["bed", "black metal bed", "bed with a white mattress and slim arched details"]
+"language_annotations" = ["bed", "metal bed", "black metal bed with rows of arches"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.63817499], [2.20344972, 1.66369988, 1.27634998], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.3804970082618881
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: bed with a white mattress and slim arched details." }
+"language_provenance" = { source = "visual-review", basis = "Little arches repeat across both black ends.", reviewed = "2026-12-21" }
 "noun_aliases" = ["metal bed"]
 
 [licenses]

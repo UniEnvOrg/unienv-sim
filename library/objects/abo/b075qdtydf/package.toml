@@ -1,5 +1,5 @@
 id = "objects/abo/b075qdtydf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -51,10 +51,10 @@ kind = "object"
 "collision/hull_30.obj" = "intake:objects/abo/b075qdtydf/collision/hull_30.obj"
 
 [metadata]
-"language_annotations" = ["bed", "beds", "stone & beam clifton modern upholstered queen bed, cream"]
+"language_annotations" = ["bed", "upholstered bed", "cream bed with a winged headboard"]
 "tags" = ["bed"]
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "basis" = "legacy category describes headboard; listing and scan show a complete bed" }
+"language_provenance" = { source = "visual-review", basis = "Narrow cream wings flank two white pillows.", reviewed = "2026-12-21" }
 "category" = "floor_furniture"
 "material_class" = "fabric"
 "fixed" = true

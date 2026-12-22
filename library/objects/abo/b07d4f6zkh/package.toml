@@ -1,5 +1,5 @@
 id = "objects/abo/b07d4f6zkh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -59,7 +59,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["accent chair"]
-"language_annotations" = ["chair", "red hook martina contemporary upholstered armless accent chair - grey chevron", "armless accent chair adds striking, modern aesthetics to any space; ideal for small- to mid-size rooms", "high-density foam padding in the seat and backrest for plush comfort", "polyester-cotton fabric upholstery with grey-and-white chevron pattern", "kiln-dried hardwood frame creates a long-lasting sturdy foundation; post-style legs with deep espresso finish and floor protectors"]
+"language_annotations" = ["chair", "armless chair", "black and white zigzag chair"]
 "tags" = ["chair"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -90,5 +90,5 @@ noun_aliases = ["accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single upholstered seat and backrest."
-reviewed = "2026-12-14"
+basis = "Dark chevrons cover the white seat and back."
+reviewed = "2026-12-21"

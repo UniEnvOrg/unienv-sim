@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7gztnr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -69,7 +69,7 @@ kind = "object"
 [metadata]
 noun = "bookcase"
 noun_aliases = ["bookshelf", "shelving unit"]
-"language_annotations" = ["shelf", "bookcases", "amazon brand – stone & beam alan casual wood bookcase, navy and gold", "with its lovely washed navy finish and gold hardware, this vertical piece will add beauty to your room as well as a way to keep organized. two self-close drawers offer roomy storage. use alone or", "hardwood and fiberboard; metal pulls with gold finish", "casual transitional style"]
+"language_annotations" = ["bookcase", "navy bookcase with gold ring pulls"]
 "tags" = ["bookcases", "shelf"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -100,5 +100,5 @@ noun_aliases = ["bookshelf", "shelving unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a vertical case divided into open shelves."
-reviewed = "2026-12-15"
+basis = "Two gold rings hang below open-sided blue shelves."
+reviewed = "2026-12-21"

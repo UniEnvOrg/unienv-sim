@@ -1,5 +1,5 @@
 id = "objects/abo/b071shbtm5"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ kind = "object"
 [metadata]
 noun = "chest of drawers"
 noun_aliases = ["dresser", "drawer unit"]
-"language_annotations" = ["dresser", "dressers", "amazon brand – rivet west, mid-century, oak distinct grain chest bedroom dresser, dark oak finish", "add the perfect touch of originality to your bedroom with this mid-century dresser. the brass pulls and concealed drawer glides provide a modern style, while veneer made from hand-selected", "solid hardwoods with finish of wire-brushed matte dark oak", "modern and simple yet distinctive design"]
+"language_annotations" = ["chest of drawers", "dresser", "dark wooden dresser with six gold handles"]
 "tags" = ["dresser", "dressers"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -85,5 +85,5 @@ noun_aliases = ["dresser", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "Six slim gold pulls form one vertical row."
+reviewed = "2026-12-21"

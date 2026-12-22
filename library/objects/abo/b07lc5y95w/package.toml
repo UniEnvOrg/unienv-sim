@@ -1,5 +1,5 @@
 id = "objects/abo/b07lc5y95w"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["bed", "beds", "amazon brand - solimo vega engineered wood hydraulic half lift-on queen bed", "built from high-quality european standard engineered wood for strength and durability; humidity resistant design to ensure longevity", "spacious under-the-bed compartments for convenient storage of clothes, toys, bags, etc.; hydraulic half lift for quick lifting and easy access to stored items", "underwent 20+ safety and quality tests to ensure a sturdy and secure structure", "underwent dynamic loading tests over 21,000 cycles for durability and 10,000 cycles for edge stability"]
+"language_annotations" = ["bed", "storage bed", "dark brown bed with two white stripes"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -69,5 +69,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Two fine stripes cross each dark panel."
+reviewed = "2026-12-21"

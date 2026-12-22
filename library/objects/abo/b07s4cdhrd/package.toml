@@ -1,5 +1,5 @@
 id = "objects/abo/b07s4cdhrd"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "cabinet"
 noun_aliases = ["storage cabinet"]
-"language_annotations" = ["home furniture and decor", "amazonbasics 2-door 2-drawer bathroom storage cabinet, white/light brown oak-effect", "materials: chipboard with melamine finish", "with 2 drawers and 2 doors", "streamlined, space-saving design"]
+"language_annotations" = ["cabinet", "white cabinet with wooden doors and four knobs"]
 "tags" = ["home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -69,5 +69,5 @@ noun_aliases = ["storage cabinet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an enclosed storage unit."
-reviewed = "2026-12-15"
+basis = "Two small drawers sit above paired wood-grain doors."
+reviewed = "2026-12-21"

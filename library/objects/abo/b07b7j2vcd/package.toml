@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7j2vcd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07b7j2vcd/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["bookcase", "brown wooden bookcase", "tall bookcase with a two-door cupboard at the bottom"]
+"language_annotations" = ["bookcase", "brown bookcase with two bottom doors"]
 "tags" = ["bookcases", "shelf"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.965200125], [0.45284864, 0.86360002, 1.93040025], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.48756458169504324
 "noun" = "bookcase"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: tall bookcase with a two-door cupboard at the bottom." }
+"language_provenance" = { source = "visual-review", basis = "Panelled doors sit below four open shelves.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bookshelf"]
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qvrtt6j"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -59,7 +59,7 @@ kind = "object"
 [metadata]
 noun = "bookshelf"
 noun_aliases = ["bookcase", "shelving unit"]
-language_annotations = ["bookshelf", "movian martin bookshelf", "rozměry:."]
+language_annotations = ["bookshelf", "wide bookshelf with staggered brown shelves"]
 "tags" = ["satztische", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -90,5 +90,5 @@ language_annotations = ["bookshelf", "movian martin bookshelf", "rozměry:."]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a bookshelf."
-reviewed = "2026-12-15"
+basis = "Long and short boards share a black frame."
+reviewed = "2026-12-21"

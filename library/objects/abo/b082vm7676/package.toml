@@ -1,5 +1,5 @@
 id = "objects/abo/b082vm7676"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -76,7 +76,7 @@ kind = "object"
 "collision/seat_fill_16.obj" = "intake:objects/abo/b082vm7676/collision/seat_fill_16.obj"
 
 [metadata]
-"language_annotations" = ["chair", "chairs", "chair with a raised back"]
+"language_annotations" = ["chair", "armchair", "black leather armchair with low angled arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -88,7 +88,7 @@ kind = "object"
 "radius" = 0.5690852605589163
 "variant_of" = "objects/abo/b075x4f3r5"
 "noun" = "chair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Short black arms flare above wooden legs.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

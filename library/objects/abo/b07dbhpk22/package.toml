@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbhpk22"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -30,7 +30,7 @@ kind = "object"
 [metadata]
 noun = "bench"
 noun_aliases = ["dining bench"]
-"language_annotations" = ["bench", "storage benches", "amazon brand – ravenna home galer tufted nailhead lift top storage bedroom and entryway bench, charcoal grey", "wood frame and legs; polyester with subtle washed look; foam padding; nailhead trim", "traditional and mid-century touches with plush diamond tufting and nailhead trim", "hinged lift top opens to reveal interior storage compartment; ideal for hallway or bedroom", "easy to assemble, just attach legs"]
+"language_annotations" = ["bench", "storage bench", "charcoal tufted bench with wooden legs"]
 "tags" = ["bench", "storage_benches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -66,5 +66,5 @@ noun_aliases = ["dining bench"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long narrow seat on raised supports."
-reviewed = "2026-12-15"
+basis = "Deep buttons cover the grey lid above brown legs."
+reviewed = "2026-12-21"

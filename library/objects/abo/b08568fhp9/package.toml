@@ -1,5 +1,5 @@
 id = "objects/abo/b08568fhp9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 "collision/seat_fill_16.obj" = "intake:objects/abo/b08568fhp9/collision/seat_fill_16.obj"
 
 [metadata]
-"language_annotations" = ["chair", "chairs", "chair with a raised back"]
+"language_annotations" = ["chair", "dining chair", "dark teal ribbed chair with black sled legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -77,7 +77,7 @@ kind = "object"
 "radius" = 0.4099593648248896
 "variant_of" = "objects/abo/b085686p5n"
 "noun" = "chair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Black rails support a ribbed dark blue-green seat.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

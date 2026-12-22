@@ -1,5 +1,5 @@
 id = "objects/abo/b075x2cvqk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -54,10 +54,10 @@ kind = "object"
 "collision/hull_33.obj" = "intake:objects/abo/b075x2cvqk/collision/hull_33.obj"
 
 [metadata]
-"language_annotations" = ["bed", "beds", "rivet mid-century queen platform wood bed, mahogany"]
+"language_annotations" = ["bed", "platform bed", "wooden bed with a slanted leather headboard"]
 "tags" = ["bed"]
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "basis" = "legacy category describes headboard; listing and scan show a complete bed" }
+"language_provenance" = { source = "visual-review", basis = "Angled braces support the tan padded panel.", reviewed = "2026-12-21" }
 "category" = "floor_furniture"
 "material_class" = "leather"
 "fixed" = true

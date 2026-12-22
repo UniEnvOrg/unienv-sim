@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4z9q56"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,7 +84,7 @@ kind = "object"
 "collision/hull_63.obj" = "intake:objects/abo/b07b4z9q56/collision/hull_63.obj"
 
 [metadata]
-"language_annotations" = ["bed", "beds", "complete bed frame"]
+"language_annotations" = ["bed", "white bed with a scalloped blue-grey headboard"]
 "tags" = ["bed"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -96,7 +96,7 @@ kind = "object"
 "radius" = 1.5794849193496612
 "variant_of" = "objects/abo/b07b4scppx"
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry. Listing describes headboard; scan is a complete bed." }
+"language_provenance" = { source = "visual-review", basis = "The blue-grey panel curves inward at both upper corners.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07tc2mbrl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["side chair"]
-"language_annotations" = ["chair", "sedie", "amazon brand - movian arendsee - set da 2 sedie sala da pranzo, nero/ gambe in rubberwood verniciate di nero"]
+"language_annotations" = ["chair", "dining chair", "black dining chair with splayed black legs"]
 "tags" = ["chair", "sedie"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -64,5 +64,5 @@ noun_aliases = ["side chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat with a backrest."
-reviewed = "2026-12-14"
+basis = "A curved black seat matches four angled legs."
+reviewed = "2026-12-21"

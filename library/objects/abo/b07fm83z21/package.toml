@@ -1,5 +1,5 @@
 id = "objects/abo/b07fm83z21"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 [metadata]
 noun = "chest of drawers"
 noun_aliases = ["dresser", "drawer unit"]
-"language_annotations" = ["dresser", "cómodas y cajoneras", "artum hill be6-563 laurel dresser, 6-drawer, modern gray", "the laurel dresser is a nod to palm springs and mid century modern design, bringing a fresh look to your home"]
+"language_annotations" = ["chest of drawers", "dresser", "wide pale wooden dresser with six black pulls"]
 "tags" = ["c_modas_y_cajoneras", "dresser"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -82,5 +82,5 @@ noun_aliases = ["dresser", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "Two columns of three drawers sit above angled legs."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b01ddqmqo0"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 [metadata]
 noun = "bookcase"
 noun_aliases = ["bookshelf", "shelving unit"]
-"language_annotations" = ["shelf", "vida designs corona low bookcase, solid pine wood, small", "product colour: pine", "product size: h 107 x w 75 x d approx.", "product material: distressed waxed pine", "product brand: vida designs"]
+"language_annotations" = ["bookcase", "short brown bookcase with a curved base"]
 "tags" = ["shelf"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -71,5 +71,5 @@ noun_aliases = ["bookshelf", "shelving unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a vertical case divided into open shelves."
-reviewed = "2026-12-15"
+basis = "A scalloped board sits below three open compartments."
+reviewed = "2026-12-21"

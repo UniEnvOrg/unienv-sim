@@ -1,5 +1,5 @@
 id = "objects/abo/b075x2lmtc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -58,7 +58,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["bed", "beds", "amazon brand – rivet subtle mid-century arch fabric queen bed frame with wood trim, walnut", "a subtly arched headboard features light grey upholstery with wood trim in a warm walnut finish. the matching wood footboard and side rails continue the clean, modern look, while the padded headboard", "hardwood with warm walnut finish and polyester fabric upholstery on front of headboard", "modern with classic touches for a look that will blend with any décor"]
+"language_annotations" = ["bed", "wooden bed", "dark wooden bed with a grey headboard"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -99,5 +99,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Dark brown trim frames the plain grey panel."
+reviewed = "2026-12-21"

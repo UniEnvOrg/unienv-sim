@@ -1,5 +1,5 @@
 id = "objects/abo/b07f4d1tdw"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["accent chair"]
-"language_annotations" = ["chair", "homepop k6908-b269 miller modern swoop arm velvet accent chair, gray", "miller is about modern form and livable style with medium firm cushion for comfort and durability", "the swoop arm design and rich dark gray velvet fabric are smart additions to your home statement", "wood legs in a dark walnut finish with a weight capacity to support up to 250 lbs", "designed to enrich your living space with premium, ageless style. use as a singular accent chair or pair two together to make a functional vignette for guests"]
+"language_annotations" = ["chair", "mottled grey chair with steeply curved arms"]
 "tags" = ["chair"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -68,5 +68,5 @@ noun_aliases = ["accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single upholstered seat and backrest."
-reviewed = "2026-12-14"
+basis = "Pale cloudy patches cover the narrow curving sides."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07td46r6r"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -74,7 +74,7 @@ kind = "object"
 "collision/seat_fill_02.obj" = "intake:objects/abo/b07td46r6r/collision/seat_fill_02.obj"
 
 [metadata]
-"language_annotations" = ["chair", "chairs", "chair with a raised back"]
+"language_annotations" = ["chair", "dining chair", "white chair with a dark grey seat"]
 "tags" = ["chair", "sedie"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -86,7 +86,7 @@ kind = "object"
 "radius" = 0.36664863807193027
 "variant_of" = "objects/abo/b07tc2mbrl"
 "noun" = "chair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "A charcoal pad contrasts with the white shell.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

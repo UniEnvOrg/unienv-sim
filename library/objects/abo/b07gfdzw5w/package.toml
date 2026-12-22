@@ -1,5 +1,5 @@
 id = "objects/abo/b07gfdzw5w"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["bed frame", "bettrahmen", "movian havel", "minimalistic matt grey melamine finish", "features four drawers for even more storage space", "offers a modern, simple and stylish design"]
+"language_annotations" = ["bed", "storage bed", "charcoal storage bed with silver drawer pulls"]
 "tags" = ["bed_frame", "bettrahmen"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -96,5 +96,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Two silver rectangles mark the dark base."
+reviewed = "2026-12-21"

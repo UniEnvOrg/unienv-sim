@@ -1,5 +1,5 @@
 id = "objects/abo/b074kkxlk1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b074kkxlk1/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["bookcase", "dark wood bookcase", "narrow bookcase with two lower drawers and a metal base"]
+"language_annotations" = ["bookcase", "tall dark brown bookcase with two drawers"]
 "tags" = ["bookcases", "shelf"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.86613959], [0.39505416, 0.53879064, 1.73227918], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3340520704489478
 "noun" = "bookcase"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: narrow bookcase with two lower drawers and a metal base." }
+"language_provenance" = { source = "visual-review", basis = "Two bright pulls sit below three shelves.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bookshelf"]
 
 [licenses]

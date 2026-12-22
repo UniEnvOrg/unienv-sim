@@ -1,5 +1,5 @@
 id = "objects/abo/b07jwp2y5k"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -24,7 +24,7 @@ kind = "object"
 [metadata]
 noun = "chest of drawers"
 noun_aliases = ["dresser", "drawer unit"]
-"language_annotations" = ["dresser", "chest of drawers", "amazon brand - movian loue chest of 4 drawers, white/light brown oak-effect", "minimalist, functional and streamlined design", "four-drawer design for easy organisation", "sturdy, lightweight chipboard construction"]
+"language_annotations" = ["chest of drawers", "dresser", "white dresser with one wood-grain drawer"]
 "tags" = ["chest_of_drawers", "dresser"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -55,5 +55,5 @@ noun_aliases = ["dresser", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "A single tan panel contrasts with three white drawers."
+reviewed = "2026-12-21"

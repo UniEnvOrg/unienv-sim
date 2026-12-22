@@ -1,5 +1,5 @@
 id = "objects/abo/b075xzn7nv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -66,7 +66,7 @@ kind = "object"
 [metadata]
 noun = "bed frame"
 noun_aliases = ["slatted bed frame", "bed"]
-"language_annotations" = ["bed", "beds", "amazonbasics faux leather upholstered platform bed frame with wooden slats, full", "full platform bed with faux-leather upholstery adds modern style and comfort to any bedroom", "rectangular-shaped headboard and 4-sided framing with gently curved corners", "sturdy wood construction; supportive wooden slats across the center; no box spring needed", "post-style legs provide stability and structure; simple assembly required"]
+"language_annotations" = ["bed frame", "platform bed frame", "black bed frame with pale wooden slats"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -97,5 +97,5 @@ noun_aliases = ["slatted bed frame", "bed"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a headboard with a rectangular frame and exposed slats."
-reviewed = "2026-12-15"
+basis = "Pale slats span black rails below a solid headboard."
+reviewed = "2026-12-21"

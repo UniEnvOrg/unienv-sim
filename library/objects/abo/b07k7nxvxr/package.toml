@@ -1,5 +1,5 @@
 id = "objects/abo/b07k7nxvxr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -53,7 +53,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["bed frame", "bed frames", "amazon brand - alkove hayes solid wood double bed frame, 4 mattress levels, wild oak", "made from solid wild oak with a durable, natural oiled finish", "adjustable slat support", "modern yet timeless, practical design"]
+"language_annotations" = ["bed", "golden wooden bed with rounded legs"]
 "tags" = ["bed_frame", "bed_frames"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -84,5 +84,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Thick curved corners continue into short wooden legs."
+reviewed = "2026-12-21"

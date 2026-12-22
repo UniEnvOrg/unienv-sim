@@ -1,5 +1,5 @@
 id = "objects/abo/b075qbl1v8"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 "collision/hull_30.obj" = "intake:objects/abo/b075qbl1v8/collision/hull_30.obj"
 
 [metadata]
-"language_annotations" = ["bed", "beige upholstered bed", "bed with a wide rectangular headboard and dark feet"]
+"language_annotations" = ["bed", "upholstered bed", "cream bed with a winged headboard"]
 "tags" = ["headboard", "headboards"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -62,7 +62,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.73553884], [2.29286432, 2.14471399, 1.47107768], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.5697949618366391
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: bed with a wide rectangular headboard and dark feet." }
+"language_provenance" = { source = "visual-review", basis = "Narrow cream wings flank two white pillows.", reviewed = "2026-12-21" }
 "noun_aliases" = ["double bed"]
 
 [licenses]

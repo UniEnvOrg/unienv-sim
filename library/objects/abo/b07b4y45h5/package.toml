@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4y45h5"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 "collision/hull_44.obj" = "intake:objects/abo/b07b4y45h5/collision/hull_44.obj"
 
 [metadata]
-"language_annotations" = ["bed", "wide wood-framed bed", "bed with a plank headboard and two white pillows"]
+"language_annotations" = ["bed", "wooden bed", "wooden bed with multicoloured brown planks"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -76,7 +76,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.647658885], [2.18366074, 2.01255488, 1.29531777], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.4848191280783296
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: bed with a plank headboard and two white pillows." }
+"language_provenance" = { source = "visual-review", basis = "Light and reddish boards alternate across both ends.", reviewed = "2026-12-21" }
 "noun_aliases" = ["double bed"]
 
 [licenses]

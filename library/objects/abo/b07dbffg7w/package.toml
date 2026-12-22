@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbffg7w"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – ravenna home jacobsen contemporary nailhead sloped arm accent chair, grey", "sturdy wooden frame and legs; cotton fabric; foam padding; nailhead trim", "generous padding and solid frame keep back and seat firm and comfortable", "a modern refresh of mid-century inspired sloped arms and nailhead trim", "less than 15 minutes assembly required"]
+"language_annotations" = ["chair", "dark grey chair with studded seat trim"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single upholstered seat and backrest."
-reviewed = "2026-12-14"
+basis = "Tiny studs edge the dark seat below sloping arms."
+reviewed = "2026-12-21"

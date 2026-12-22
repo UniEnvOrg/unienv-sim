@@ -1,5 +1,5 @@
 id = "objects/abo/b075qdv39j"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["bed", "beds", "amazon brand – stone & beam barrett french country metal twin daybed frame, antiqued white", "antiqued ivory finished metal", "french country with a distressed finish", "requires twin mattress"]
+"language_annotations" = ["bed", "daybed", "cream metal daybed with curled rails"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -106,5 +106,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Slender cream rods curl outward at both ends."
+reviewed = "2026-12-21"

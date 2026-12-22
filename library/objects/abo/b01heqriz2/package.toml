@@ -1,5 +1,5 @@
 id = "objects/abo/b01heqriz2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "cabinet"
 noun_aliases = ["storage cabinet"]
-"language_annotations" = ["cabinet", "germania wardrobe panel", "dimensions: approximately", "1 door and 1 double doors, each, 5 shelves, of which are adjustable 4; holds approximately 36 pairs of shoes", "mdf fronts deep drawn in white high gloss with grooved rout; body made of coated in white plastic handles", "matches the the sideboard 3580 84, the mirror 3515 84, the wardrobe panel 3255 84 and the wardrobe cupboard with 3577 84"]
+"language_annotations" = ["cabinet", "wide white cabinet with three silver handles"]
 "tags" = ["cabinet"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -69,5 +69,5 @@ noun_aliases = ["storage cabinet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an enclosed storage unit."
-reviewed = "2026-12-15"
+basis = "Three slim handles sit near the top of grooved doors."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07rgr6xyt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "bunk bed"
 noun_aliases = ["bunk beds", "bed"]
-"language_annotations" = ["bed", "max & finn twin floor bunk bed, gray", "transitional design twin floor bunk bed with a gender neutral gray finish", "solid wood construction, converts into two separate twin beds", "each bed accommodates a standard size twin mattress, bed slats included, no box spring needed", "safety features included stepladder and full length guardrails"]
+"language_annotations" = ["bunk bed", "grey bunk bed with horizontal rails"]
 "tags" = ["bed"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -101,5 +101,5 @@ noun_aliases = ["bunk beds", "bed"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a bunk bed."
-reviewed = "2026-12-15"
+basis = "Grey boards enclose two stacked mattresses."
+reviewed = "2026-12-21"

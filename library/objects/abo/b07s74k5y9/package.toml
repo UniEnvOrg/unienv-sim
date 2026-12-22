@@ -1,5 +1,5 @@
 id = "objects/abo/b07s74k5y9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -53,7 +53,7 @@ kind = "object"
 [metadata]
 noun = "cabinet"
 noun_aliases = ["storage cabinet"]
-"language_annotations" = ["cabinet", "buffets, crédences et vaisseliers", "marque amazon - movian - armoire à 2 portes, blanc"]
+"language_annotations" = ["cabinet", "white cabinet with two low gold handles"]
 "tags" = ["buffets_cr_dences_et_vaisseliers", "cabinet"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -89,5 +89,5 @@ noun_aliases = ["storage cabinet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an enclosed storage unit."
-reviewed = "2026-12-15"
+basis = "Two slim gold pulls line up below the middle."
+reviewed = "2026-12-21"

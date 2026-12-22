@@ -1,5 +1,5 @@
 id = "objects/abo/b072pwgszl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -57,7 +57,7 @@ kind = "object"
 "collision/hull_36.obj" = "intake:objects/abo/b072pwgszl/collision/hull_36.obj"
 
 [metadata]
-"language_annotations" = ["bed", "dark wood bed", "simple bed with a tall headboard and white mattress"]
+"language_annotations" = ["bed", "wooden bed", "reddish brown bed with a framed headboard"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -68,7 +68,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.635], [2.18440008, 1.60020004, 1.27], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.3539058199815828
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: simple bed with a tall headboard and white mattress." }
+"language_provenance" = { source = "visual-review", basis = "Dark trim borders the reddish rectangular panels.", reviewed = "2026-12-21" }
 "noun_aliases" = ["double bed"]
 
 [licenses]

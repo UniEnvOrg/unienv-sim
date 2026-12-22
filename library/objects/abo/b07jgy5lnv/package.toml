@@ -1,5 +1,5 @@
 id = "objects/abo/b07jgy5lnv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 [metadata]
 noun = "bookcase"
 noun_aliases = ["bookshelf", "shelving unit"]
-"language_annotations" = ["home furniture and decor", "bookcases", "amazon brand - alkove velle bookcase, oiled honey oak", "a timeless combination of classic and contemporary style", "easy-to-organise shelves", "compact yet spacious design"]
+"language_annotations" = ["bookcase", "golden wooden bookcase with staggered dividers"]
 "tags" = ["bookcases", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -77,5 +77,5 @@ noun_aliases = ["bookshelf", "shelving unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a vertical case divided into open shelves."
-reviewed = "2026-12-15"
+basis = "Short uprights alternate across five shelves."
+reviewed = "2026-12-21"

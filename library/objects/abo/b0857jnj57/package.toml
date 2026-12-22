@@ -1,5 +1,5 @@
 id = "objects/abo/b0857jnj57"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "bar stool"
 noun_aliases = ["counter stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam beech wishbone counter-height barstool, black", "the graceful curves of this black beech barstool mask its everyday durability. it's light, portable, and perfect for any place in the house where there's a countertop. the soft, comfortable woven", "beech frame with a woven seat", "the sturdy beech frame will stand the test of time, while the soft woven paper-rope seat is easy to sink into."]
+"language_annotations" = ["bar stool", "tall black bar stool with a wishbone back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -106,5 +106,5 @@ noun_aliases = ["counter stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a narrow seat on tall supports with a footrest."
-reviewed = "2026-12-15"
+basis = "Long black legs support a forked back."
+reviewed = "2026-12-21"

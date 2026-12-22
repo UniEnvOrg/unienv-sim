@@ -1,5 +1,5 @@
 id = "objects/abo/b07bbwmpjm"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -67,7 +67,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["bed frame", "amazon brand - movian corona double bed, 6, high foot end bed frame, solid pine wood", "colour: pine", "size: h 110 x w 149 x d approx.", "material: distressed waxed pine", "cleaning instructions: wipe with a dry cloth"]
+"language_annotations" = ["bed", "wooden bed", "wooden bed with four pointed posts"]
 "tags" = ["bed_frame"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -103,5 +103,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Thick pine posts rise above both panelled ends."
+reviewed = "2026-12-21"

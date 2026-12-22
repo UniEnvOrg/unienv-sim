@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4scpnm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -60,7 +60,7 @@ kind = "object"
 "collision/hull_39.obj" = "intake:objects/abo/b07b4scpnm/collision/hull_39.obj"
 
 [metadata]
-"language_annotations" = ["bed", "bed with a dark headboard", "bed with a scalloped headboard and plain white mattress"]
+"language_annotations" = ["bed", "white bed with a scalloped dark brown headboard"]
 "tags" = ["headboard", "headboards"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -71,7 +71,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.6485703], [2.1814748, 1.83069252, 1.2971406], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.4239265611170921
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: bed with a scalloped headboard and plain white mattress." }
+"language_provenance" = { source = "visual-review", basis = "Dark brown trim curves inward above a bare mattress.", reviewed = "2026-12-21" }
 "noun_aliases" = ["double bed"]
 "variant_of" = "objects/abo/b07b4w239w"
 

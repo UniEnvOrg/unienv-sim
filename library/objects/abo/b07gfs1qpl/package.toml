@@ -1,5 +1,5 @@
 id = "objects/abo/b07gfs1qpl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -45,7 +45,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["bed frame", "armarios", "marca amazon - movian indre modern - base para cama de matrimonio con cabecero"]
+"language_annotations" = ["bed", "light wood-grain bed with a rectangular headboard"]
 "tags" = ["armarios", "bed_frame"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -76,5 +76,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Greyish grain runs across the headboard and legs."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsflqkq"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07hsbrv6w"
-"language_annotations" = ["chair", "chairs", "grey high back dining chair"]
+"language_annotations" = ["chair", "dining chair", "grey-beige dining chair with pale wooden legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -61,7 +61,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.51067537], [0.6110351700000001, 0.5753684299999999, 1.02135074], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.4196465206628055
 "noun" = "chair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "The high greyish back slopes down to slim pale legs.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

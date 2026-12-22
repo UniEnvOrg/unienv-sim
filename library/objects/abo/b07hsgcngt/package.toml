@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsgcngt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "cabinet"
 noun_aliases = ["storage cabinet"]
-"language_annotations" = ["cabinet", "bar cabinets", "amazon brand – rivet industrial wood bar cabinet, mango, french honey gray", "upgrade your home décor with this captivating industrial-style bar cabinet. the interior space includes wine-bottle storage on one side and shelves for glassware on the other, and the geometric", "modern styling that will blend well with most home décor", "assemble in 15 minutes or less"]
+"language_annotations" = ["cabinet", "bar cabinet", "brown wooden cabinet with a honeycomb front"]
 "tags" = ["bar_cabinets", "cabinet"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -96,5 +96,5 @@ noun_aliases = ["storage cabinet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an enclosed storage unit."
-reviewed = "2026-12-15"
+basis = "Raised hexagons cover the brown doors."
+reviewed = "2026-12-21"

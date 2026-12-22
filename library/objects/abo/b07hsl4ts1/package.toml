@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsl4ts1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -47,7 +47,7 @@ kind = "object"
 [metadata]
 noun = "chest of drawers"
 noun_aliases = ["dresser", "drawer unit"]
-"language_annotations" = ["dresser", "dressers", "amazon brand – rivet kingston modern chest of drawers, white", "the engineered geometric texture rendered in pure white puts this hardwood chest of drawers on the cusp of classic and modern. the gold accents on the drawer handles and feet add pops of color, and", "engineered hardwood and fiberboard; metal legs", "features textured detailing on front of drawers with gold accents on handles and feet."]
+"language_annotations" = ["chest of drawers", "dresser", "white dresser with six gold pulls"]
 "tags" = ["dresser", "dressers"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -78,5 +78,5 @@ noun_aliases = ["dresser", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "Two gold tabs edge each textured drawer."
+reviewed = "2026-12-21"

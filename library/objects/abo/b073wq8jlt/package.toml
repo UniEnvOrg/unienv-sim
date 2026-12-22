@@ -1,5 +1,5 @@
 id = "objects/abo/b073wq8jlt"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b073wq8jlt/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["bed frame", "narrow black bed frame", "open bed frame with thin crossbars and six legs"]
+"language_annotations" = ["bed frame", "folding bed frame", "black metal bed frame with a wire grid"]
 "tags" = ["bed_frame", "bed_frames"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.178705425], [1.01002598, 2.0153985, 0.35741085], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.1271627648744003
 "noun" = "bed frame"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: open bed frame with thin crossbars and six legs." }
+"language_provenance" = { source = "visual-review", basis = "Two black wire panels meet above folding supports.", reviewed = "2026-12-21" }
 "noun_aliases" = ["platform bed frame"]
 "variant_of" = "objects/abo/b073wrf565"
 

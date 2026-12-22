@@ -1,5 +1,5 @@
 id = "objects/abo/b07ns3qcjh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["accent chair"]
-"language_annotations" = ["chair", "chairs", "amazonbasics small low-back swivel adjustable memory foam floor chair, light brown, micro fiber", "adjustable, swiveling plush floor chair with metal frame for gaming, reading, watching movies, and more", "memory foam construction provides ultimate comfort and support", "multiple adjustable positions; sized for small adults, kids, or teenagers", "folds down for easy storage"]
+"language_annotations" = ["chair", "floor chair", "low brown floor chair with a rounded back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -85,5 +85,5 @@ noun_aliases = ["accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single upholstered seat and backrest."
-reviewed = "2026-12-15"
+basis = "Brown cushions sit on a black disc."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07tn2rrdg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["accent chair"]
-"language_annotations" = ["chair", "sedie", "marchio amazon - movian basento - sedia classica, colore marrone invecchiato", "dimensioni:. altezza seduta:. peso: 9,5 kg. capacità massima: 120 kg"]
+"language_annotations" = ["chair", "dining chair", "mottled brown chair with a ribbed back"]
 "tags" = ["chair", "sedie"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single upholstered seat and backrest."
-reviewed = "2026-12-15"
+basis = "Three broad padded bands cross the brown back."
+reviewed = "2026-12-21"

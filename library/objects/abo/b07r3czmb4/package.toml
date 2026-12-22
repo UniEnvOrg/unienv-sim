@@ -1,5 +1,5 @@
 id = "objects/abo/b07r3czmb4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["accent chair"]
-"language_annotations" = ["chair", "ohren- & armlehnensessel", "amazonbasics bed chair - blue", "dimensions:.", "materials: fabric, foam, metal frame.", "ideal for accommodating guests in limited spaces, quickly and easily converts from an armchair to a bed.", "more comfortable than an air mattress."]
+"language_annotations" = ["chair", "floor chair", "bright blue floor chair with plump cushions"]
 "tags" = ["chair", "ohren_armlehnensessel"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -68,5 +68,5 @@ noun_aliases = ["accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single upholstered seat and backrest."
-reviewed = "2026-12-15"
+basis = "Thick blue pillows rest on a folded base."
+reviewed = "2026-12-21"

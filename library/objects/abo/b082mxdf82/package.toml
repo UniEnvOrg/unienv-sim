@@ -1,5 +1,5 @@
 id = "objects/abo/b082mxdf82"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b082mxdf82/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["box fan", "black box fan", "square fan with rounded corners and two short feet"]
+"language_annotations" = ["box fan", "black box fan with rounded corners"]
 "tags" = ["box_fans", "electric_fan"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.26668611], [0.14201545, 0.52578005, 0.53337222], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.2723109660924001
 "noun" = "box fan"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: square fan with rounded corners and two short feet." }
+"language_provenance" = { source = "visual-review", basis = "A round grille fills a nearly square black case.", reviewed = "2026-12-21" }
 "noun_aliases" = ["fan"]
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b0853kzw8b"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -72,7 +72,7 @@ kind = "object"
 [metadata]
 noun = "bar stool"
 noun_aliases = ["counter stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – rivet lundberg contemporary upholstered counter-height barstool with brass legs, flannel", "comfort and style meet in this modern counter-height barstool. feather-filled cushions and open sides provide maximum comfort, while the flannel-colored upholstery and brass legs display a spare", "solid wood frame; feather-filled upholstered cushions; brass base", "classic brass legs and footrest, plus the open sides, allow for maximum freedom of movement."]
+"language_annotations" = ["bar stool", "grey bar stool with thin brass legs"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -113,5 +113,5 @@ noun_aliases = ["counter stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a narrow seat on tall supports with a footrest."
-reviewed = "2026-12-15"
+basis = "Thin gold rails support two grey cushions."
+reviewed = "2026-12-21"

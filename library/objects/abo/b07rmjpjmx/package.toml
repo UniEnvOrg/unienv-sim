@@ -1,5 +1,5 @@
 id = "objects/abo/b07rmjpjmx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 [metadata]
 noun = "cabinet"
 noun_aliases = ["storage cabinet"]
-"language_annotations" = ["cabinet", "mobiletti con lavabo", "marchio amazon - movian argenton - colonna da bagno, colore marrone"]
+"language_annotations" = ["cabinet", "narrow white cabinet with wood-grain sides"]
 "tags" = ["cabinet", "mobiletti_con_lavabo"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -63,5 +63,5 @@ noun_aliases = ["storage cabinet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an enclosed storage unit."
-reviewed = "2026-12-15"
+basis = "A dark gap separates two stacked white doors."
+reviewed = "2026-12-21"

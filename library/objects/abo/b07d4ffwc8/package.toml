@@ -1,5 +1,5 @@
 id = "objects/abo/b07d4ffwc8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -29,7 +29,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["accent chair"]
-"language_annotations" = ["chair", "red hook martina contemporary upholstered armless accent chair with back pillow - caribbean blue", "armless accent chair brings fresh contemporary style to any living space", "high-density foam padding on the seat and backrest for plush comfort", "chenille fabric upholstery in a vibrant greenish-blue hue; matching pillow included", "solid-wood frame for stability; tapered legs include a dark espresso finish and floor protectors"]
+"language_annotations" = ["chair", "armless chair", "turquoise chair with a small matching pillow"]
 "tags" = ["chair"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -60,5 +60,5 @@ noun_aliases = ["accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single upholstered seat and backrest."
-reviewed = "2026-12-14"
+basis = "A blue-green rectangle rests against the tall back."
+reviewed = "2026-12-21"

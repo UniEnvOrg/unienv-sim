@@ -1,5 +1,5 @@
 id = "objects/abo/b07b78m186"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -76,7 +76,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b084rzbthx"
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam alaina upholstered dining room kitchen chair, navy blue", "clean, compact design helps you fit more of these chairs around the table for those special family dinners. simple low-slung armrests and straight legs combine with classic performance cotton fabric", "hardwood legs and frame; performance fabric", "modern design with classic solid fabric provides a transitional look"]
+"language_annotations" = ["chair", "dining chair", "navy dining chair with a separate seat cushion"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -87,7 +87,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.47614622], [0.6547953200000001, 0.50776166, 0.95229244], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.41430025780219415
 "noun" = "chair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Listing sold as a pack of two. This scan is one intact item." }
+"language_provenance" = { source = "visual-review", basis = "A curved blue pad sits above reddish legs.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

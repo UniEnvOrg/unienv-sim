@@ -1,5 +1,5 @@
 id = "objects/abo/b07mfxp3x9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "chaise longue"
 noun_aliases = ["chaise lounge", "chaise", "lounge chair"]
-language_annotations = ["chaise longue", "chaise lounges", "amazon brand – ravenna home classic tufted chaise lounge, length, soft cream", "wood; foam; polyester", "elegant upholstered chaise lounge features a dramatic rolled chesterfield back and button tufting along the back and side for an upscale look and feel.", "plush cushioning and soft fabric over a sturdy wooden frame."]
+language_annotations = ["chaise longue", "cream chaise longue with a tufted back"]
 "tags" = ["chair", "chaise_lounges"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ language_annotations = ["chaise longue", "chaise lounges", "amazon brand – rav
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an upholstered seat extended to support the legs."
-reviewed = "2026-12-14"
+basis = "Deep buttons dot the cream back beside one arm."
+reviewed = "2026-12-21"

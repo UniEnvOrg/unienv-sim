@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4zgb6k"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07b4zgb6k/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["bed", "beds", "complete bed frame"]
+"language_annotations" = ["bed", "white bed with an arched cream headboard"]
 "tags" = ["bed"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -80,7 +80,7 @@ kind = "object"
 "radius" = 1.4009672375889577
 "variant_of" = "objects/abo/b07b4scppx"
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry. Listing describes headboard; scan is a complete bed." }
+"language_provenance" = { source = "visual-review", basis = "A raised cream border follows the arch.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

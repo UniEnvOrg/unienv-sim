@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4zfc5s"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07b4zfc5s/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["bed", "light gray bed", "bed with a tall gray headboard and two white pillows"]
+"language_annotations" = ["bed", "storage bed", "light grey bed with two side drawers"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.745670975], [2.22198475, 1.77406048, 1.49134195], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.4216633581768217
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: bed with a tall gray headboard and two white pillows." }
+"language_provenance" = { source = "visual-review", basis = "Two rectangular drawer fronts line the grey base.", reviewed = "2026-12-21" }
 "noun_aliases" = ["double bed"]
 "variant_of" = "objects/abo/b07b4ynhpq"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b075yp32xy"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b075ymn1wh"
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam sophia modern accent dining chair, slate blue", "regardless of your style, these clean, simple chairs will look handsome at your dining room table, in a living room or at a desk. the comfortable backs and seats are anchored by wood left in a light", "95% polyester/5% nylon performance fabric on hardwood frame; solid rubberwood legs in natural finish", "foam padding and elastic suspension system keeps upholstery firm and resilient"]
+"language_annotations" = ["chair", "dining chair", "dark blue dining chair with light wooden legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -61,7 +61,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.455304415], [0.58586377, 0.50656954, 0.91060883], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3872496145428761
 "noun" = "chair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Listing sold as a pack of two. This scan is one intact item." }
+"language_provenance" = { source = "visual-review", basis = "Blue padding covers the rectangular seat and back.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

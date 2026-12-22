@@ -1,5 +1,5 @@
 id = "objects/abo/b075x65r4n"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -57,7 +57,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam elmore pillow-top armless chair, smoky teal", "this armless pillow-top chair will add comfort and elegance to any modern or classic style space. assembled in the u.s., it features a sturdy wood frame, reversible seat and back cushions. metal", "this item is made to order just for you", "sturdy wood frame and legs; 100% cotton fabric."]
+"language_annotations" = ["chair", "armless chair", "teal armless chair with a back pillow"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -88,5 +88,5 @@ noun_aliases = ["accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single upholstered seat and backrest."
-reviewed = "2026-12-14"
+basis = "A muted teal pillow sits above turned feet."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b0856gfh76"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -83,7 +83,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b0856g64w7"
-"language_annotations" = ["chair", "dining chair", "white chair with a curved open back and arms"]
+"language_annotations" = ["chair", "dining chair", "white dining chair with curved open arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -94,7 +94,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.3804906], [0.52650058, 0.55883496, 0.7609812], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.38389431268857643
 "noun" = "chair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Listing sold as a pack of two. This scan is one intact chair." }
+"language_provenance" = { source = "visual-review", basis = "Two curved white rails wrap around the seat.", reviewed = "2026-12-21" }
 "noun_aliases" = ["dining chair"]
 
 [licenses]

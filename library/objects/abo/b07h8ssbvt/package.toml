@@ -1,5 +1,5 @@
 id = "objects/abo/b07h8ssbvt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -47,7 +47,7 @@ kind = "object"
 [metadata]
 noun = "bookcase"
 noun_aliases = ["bookshelf", "shelving unit"]
-"language_annotations" = ["shelf", "bücherregale", "movian douro"]
+"language_annotations" = ["bookcase", "wooden bookcase with staggered grey cubes"]
 "tags" = ["b_cherregale", "shelf"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -78,5 +78,5 @@ noun_aliases = ["bookshelf", "shelving unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a vertical case divided into open shelves."
-reviewed = "2026-12-15"
+basis = "Three grey boxes project from the golden frame."
+reviewed = "2026-12-21"

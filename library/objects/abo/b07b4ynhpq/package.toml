@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4ynhpq"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["bed", "beds", "amazon brand – stone & beam dorffel bed, king, gray", "100% polyester fabric and wood", "simple contemporary design", "high performance fabric that will last"]
+"language_annotations" = ["bed", "upholstered bed", "speckled grey bed with a winged headboard"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -96,5 +96,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Straight grey wings frame a textured panel."
+reviewed = "2026-12-21"

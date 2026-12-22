@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4w2h78"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07b4w2h78/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["bed", "dark brown bed", "bed with a flat woodgrain headboard and two pillows"]
+"language_annotations" = ["bed", "wooden bed", "reddish brown bed with horizontal headboard slats"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.74599999], [2.80267, 2.039541, 1.49199998], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.7331103989346004
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: bed with a flat woodgrain headboard and two pillows." }
+"language_provenance" = { source = "visual-review", basis = "Thin dark lines separate the reddish boards.", reviewed = "2026-12-21" }
 "noun_aliases" = ["double bed"]
 
 [licenses]

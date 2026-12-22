@@ -1,5 +1,5 @@
 id = "objects/abo/b07qts7bwk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 [metadata]
 noun = "bookshelf"
 noun_aliases = ["bookcase", "shelving unit"]
-language_annotations = ["bookshelf", "amazon brand - movian martin geometric bookcase/shelving unit with 3-shelves, oak effect/black metal frame", "material: paper wild oak, powder coated metal base in matt black", "ideal for the home office or living room; offers both storage and organisation for books, toys, ornaments, etc.", "matt powder-coated black metal frame with wooden shelves; paper wild oak surface is easy to maintain"]
+language_annotations = ["bookshelf", "tall bookshelf with two offset wooden shelves"]
 "tags" = ["nesting_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -99,5 +99,5 @@ language_annotations = ["bookshelf", "amazon brand - movian martin geometric boo
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a bookshelf."
-reviewed = "2026-12-15"
+basis = "Two brown boards alternate inside a black frame."
+reviewed = "2026-12-21"

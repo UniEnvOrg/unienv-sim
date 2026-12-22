@@ -1,5 +1,5 @@
 id = "objects/abo/b07pykjylq"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 [metadata]
 noun = "chest of drawers"
 noun_aliases = ["dresser", "drawer unit"]
-"language_annotations" = ["dresser", "commodes", "ameriwood commode classique 4 tiroirs commode à 5 tiroirs. noir"]
+"language_annotations" = ["chest of drawers", "dresser", "tall black dresser with five curved handles"]
 "tags" = ["commodes", "dresser"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -74,5 +74,5 @@ noun_aliases = ["dresser", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "Five short pulls line the black front."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgsz4yj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -79,7 +79,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07qcmbcxj"
-"language_annotations" = ["chair", "chairs", "dark teal round armless chair with a back cutout"]
+"language_annotations" = ["chair", "swivel chair", "round teal chair with an open back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -90,7 +90,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.355733395], [0.66031819, 0.68403614, 0.71146679], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.4753749974680452
 "noun" = "chair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "A curved teal rail tops a drum-shaped seat.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

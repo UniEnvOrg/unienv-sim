@@ -1,5 +1,5 @@
 id = "objects/abo/b07mbfg1ly"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 "collision/hull_30.obj" = "intake:objects/abo/b07mbfg1ly/collision/hull_30.obj"
 
 [metadata]
-"language_annotations" = ["chair", "chairs", "chair with a raised back"]
+"language_annotations" = ["chair", "dining chair", "wooden dining chair with a crossed back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -63,7 +63,7 @@ kind = "object"
 "radius" = 0.3636796069163388
 "variant_of" = "objects/abo/b07mbfdl34"
 "noun" = "chair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Two brown braces form an X.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

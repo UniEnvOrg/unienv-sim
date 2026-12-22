@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7ll5ln"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -66,7 +66,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["side chair"]
-"language_annotations" = ["chair", "home office desk chairs", "amazon brand – rivet contemporary leather office desk chair, curved base, brown", "a distressed brown leather seat rests on a metal curved frame that includes armrests. the low back completes this prime example of mid-century retro design that will blend with today's modern or", "leather; iron frame with dark grey finish; hardwood", "mid-century minimalist style"]
+"language_annotations" = ["chair", "desk chair", "brown leather chair with a curved metal base"]
 "tags" = ["chair", "home_office_desk_chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -97,5 +97,5 @@ noun_aliases = ["side chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat with a backrest."
-reviewed = "2026-12-14"
+basis = "Dark tubing loops beneath the brown seat."
+reviewed = "2026-12-21"

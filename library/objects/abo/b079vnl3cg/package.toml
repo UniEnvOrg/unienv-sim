@@ -1,5 +1,5 @@
 id = "objects/abo/b079vnl3cg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "chest of drawers"
 noun_aliases = ["dresser", "drawer unit"]
-"language_annotations" = ["dresser", "chest of drawers", "amazon brand - movian high gloss 3 drawer bedside cabinet, black", "colour: black", "size: h 56 x w 40 x d approx.", "material: composite wood", "product cleaning instructions: wipe with a dry cloth"]
+"language_annotations" = ["chest of drawers", "nightstand", "black nightstand with three curved silver handles"]
 "tags" = ["chest_of_drawers", "dresser"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["dresser", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "Three wide pulls curve across black drawers."
+reviewed = "2026-12-21"

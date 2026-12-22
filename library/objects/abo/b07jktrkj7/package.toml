@@ -1,5 +1,5 @@
 id = "objects/abo/b07jktrkj7"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 "collision/seat_fill_03.obj" = "intake:objects/abo/b07jktrkj7/collision/seat_fill_03.obj"
 
 [metadata]
-"language_annotations" = ["chair", "chairs", "chair with a raised back"]
+"language_annotations" = ["chair", "armchair", "turquoise chair with two back buttons"]
 "tags" = ["chair", "sillas"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -62,7 +62,7 @@ kind = "object"
 "radius" = 0.39249290112234647
 "variant_of" = "objects/abo/b07jj8xdlc"
 "noun" = "chair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Two dimples mark the rounded blue back.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

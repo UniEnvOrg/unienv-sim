@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbln3vg"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – ravenna home tufted armless english roll traditional accent chair, caribbean blue", "wood frame; velvet fabric; foam padding; wood legs with black painted finish", "mid-century inspired button tufting with traditional curved legs and rolled back", "this chair adds a touch of glam to a mid-century or traditional room", "easy to assemble, just attach legs"]
+"language_annotations" = ["chair", "armless chair", "turquoise tufted chair with curved black legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single upholstered seat and backrest."
-reviewed = "2026-12-14"
+basis = "Buttons dot a bright blue flared back."
+reviewed = "2026-12-21"

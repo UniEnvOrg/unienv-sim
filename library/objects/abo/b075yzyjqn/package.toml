@@ -1,5 +1,5 @@
 id = "objects/abo/b075yzyjqn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -67,7 +67,7 @@ kind = "object"
 [metadata]
 noun = "chest of drawers"
 noun_aliases = ["dresser", "drawer unit"]
-"language_annotations" = ["dresser", "dressers", "amazon brand – rivet eastport industrial wood dresser, oak finish", "this rustic planked pine chest of drawers with an oak veneer will be a perfect addition to your master suite or any bedroom. four drawers of storage space plus an open shelf in a modern industrial", "handcrafted from solid wood.", "modern industrial design of natural pine to blend with modern and rustic styles"]
+"language_annotations" = ["chest of drawers", "dresser", "narrow wooden dresser with an open shelf"]
 "tags" = ["dresser", "dressers"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -98,5 +98,5 @@ noun_aliases = ["dresser", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "An open cubby sits above four black handles."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07h93gtmn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["bed frame", "bettrahmen", "movian cinca", "afmetingen:."]
+"language_annotations" = ["bed", "white panelled bed with wood trim"]
 "tags" = ["bed_frame", "bettrahmen"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -80,5 +80,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Golden strips cap both white ends."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075qfchlb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["bed", "beds", "rivet kyler tufted mid-century upholstered king bed with headboard, charcoal", "this thoughtfully design bed will bring streamlined sophistication to your modern room. the headboard features simple tufting and a subtle wingback, while low-profile side rails and footboard", "charcoal fabric", "mid-century modern-inspired tufting and low-profile side rails and footboard; simple tapered legs"]
+"language_annotations" = ["bed", "upholstered bed", "charcoal bed with a ribbed headboard"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -93,5 +93,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Vertical seams divide the dark padded back."
+reviewed = "2026-12-21"

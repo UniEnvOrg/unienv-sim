@@ -1,5 +1,5 @@
 id = "objects/abo/b075z96kx3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -74,7 +74,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["side chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet mid-century industrial canvas set of 2 dining room kitchen chairs, height, grey", "this industrial chair features canvas stretched across a steel frame. tough fabric and strong construction combine to make this sturdy piece useful at a dining table, in the living area or at a desk.", "canvas fabric and metal frame with black finish", "no assembly required. wipe with soft dry cloth."]
+"language_annotations" = ["chair", "sling chair", "beige sling chair with black sled legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -116,5 +116,5 @@ noun_aliases = ["side chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat with a backrest."
-reviewed = "2026-12-14"
+basis = "Beige canvas stretches between bent black rails."
+reviewed = "2026-12-21"

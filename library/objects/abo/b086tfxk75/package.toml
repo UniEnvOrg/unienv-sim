@@ -1,5 +1,5 @@
 id = "objects/abo/b086tfxk75"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["bed", "beds", "amazonbasics metal bed with modern industrial design headboard - height for under-bed storage - wood slats - easy assemble, twin", "contemporary style: twin-size metal bed frame with modern headboard combines strength and sleek style for ultimate sleeping comfort; note: mattress not included; no box spring needed", "durable noise-free design: steel frame with 10 wood slats provides reliable support; non-slip tape on slats to keep mattress in place; plastic feet for floor protection; foam-padded tape and", "adjustable-height headboard: easily raise or lower the headboard, using the intuitive hook-and-loop configuration, to accommodate different size mattresses and different user heights", "under-bed storage space: with a vertical clearance of, the bed frame provides convenient out-of-the-way storage space"]
+"language_annotations" = ["bed", "metal bed", "black metal bed with a ladder-style headboard"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -98,5 +98,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Thick horizontal rails leave two long openings."
+reviewed = "2026-12-21"

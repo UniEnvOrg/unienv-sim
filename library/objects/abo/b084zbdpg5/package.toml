@@ -1,5 +1,5 @@
 id = "objects/abo/b084zbdpg5"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["bed", "beds", "amazon brand – stone & beam rustic solid pine bed with headboard, king, gray", "this traditional bed complete with headboard has true rustic charm. perfect for any bedroom in your home, this pine bed can stand alone as a centerpiece or blend with your existing furniture, adding", "made of pine, plywood, and metal", "this bed needs no box spring."]
+"language_annotations" = ["bed", "grey bed with a crisscross headboard"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -96,5 +96,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Three large crosses span the open grey back."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b084s1dm72"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b084s12myc"
-"language_annotations" = ["chair", "dining chair", "blue grey dining chair with wooden legs and an open back"]
+"language_annotations" = ["chair", "dining chair", "blue-grey dining chair with an open back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -61,7 +61,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.415924965], [0.5715000100000001, 0.50799996, 0.83184993], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.38232061832642567
 "noun" = "chair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Listing sold as a pack of two. This scan is one intact chair." }
+"language_provenance" = { source = "visual-review", basis = "Pale wooden posts separate the blue-grey cushions.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

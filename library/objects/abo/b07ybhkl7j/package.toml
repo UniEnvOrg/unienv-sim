@@ -1,5 +1,5 @@
 id = "objects/abo/b07ybhkl7j"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07ybh2sr3"
-"language_annotations" = ["chair", "child chair", "small dark brown wooden chair with a rectangular open back"]
+"language_annotations" = ["chair", "child's chair", "small dark brown chair with square seat"]
 "tags" = ["home_furniture_and_decor", "kids_furniture", "kids_furniture_d_cor", "chair"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -50,7 +50,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.33396828], [0.3608482300000001, 0.36668094000000007, 0.66793656], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.25722867105623
 "noun" = "chair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Listing sold as a pack of two. This scan is one intact chair. Legacy department label “home furniture and decor” narrowed to chair by visual review: one seat with raised back." }
+"language_provenance" = { source = "visual-review", basis = "One wooden slat crosses the open back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["child chair"]
 
 [licenses]

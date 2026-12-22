@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsf15fw"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "cabinet"
 noun_aliases = ["storage cabinet"]
-"language_annotations" = ["cabinet", "buffets & sideboards", "amazon brand – rivet solid wood buffet with wine rack and iron base, brushed natural, black, gold", "on the outside of this transitional buffet, deep brushed texture on natural fir doors combine with an antique black top and sides for a mid-century feel, while an iron base in a golden hue touts an", "90% solid fir, 10% iron", "this buffet has 2 doors with a shelf and wine rack inside."]
+"language_annotations" = ["cabinet", "buffet cabinet", "black cabinet with pale doors and gold legs"]
 "tags" = ["buffets_sideboards", "cabinet"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -93,5 +93,5 @@ noun_aliases = ["storage cabinet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an enclosed storage unit."
-reviewed = "2026-12-15"
+basis = "Light wood grain fills the dark frame."
+reviewed = "2026-12-21"

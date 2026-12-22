@@ -1,5 +1,5 @@
 id = "objects/abo/b07qdnqmqv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 [metadata]
 noun = "bench"
 noun_aliases = ["dining bench"]
-"language_annotations" = ["home furniture and decor", "bedroom furniture", "amazon brand – ravenna home haraden modern bench with nailhead trim, beige", "durable polyester fabric on wood frame; solid wood legs with a dark finish", "contemporary design with a wood frame upholstered in beige fabric; solid wood legs", "foam padding and an elastic suspension system keep the seat firm and springy."]
+"language_annotations" = ["bench", "beige padded bench with studded trim"]
 "tags" = ["bedroom_furniture", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -68,5 +68,5 @@ noun_aliases = ["dining bench"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long narrow seat on raised supports."
-reviewed = "2026-12-15"
+basis = "Dark studs run along the beige cushion."
+reviewed = "2026-12-21"

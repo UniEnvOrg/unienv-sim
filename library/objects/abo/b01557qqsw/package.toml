@@ -1,5 +1,5 @@
 id = "objects/abo/b01557qqsw"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 [metadata]
 noun = "chest of drawers"
 noun_aliases = ["dresser", "drawer unit"]
-"language_annotations" = ["dresser", "comò e cassettiere", "marchio amazon - movian, credenze modello minho, quercia sanremo", "4 drawer sideboards"]
+"language_annotations" = ["chest of drawers", "dresser", "pale wooden dresser with one white drawer"]
 "tags" = ["com_e_cassettiere", "dresser"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -82,5 +82,5 @@ noun_aliases = ["dresser", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "The white top drawer contrasts with three wood-grain fronts."
+reviewed = "2026-12-21"

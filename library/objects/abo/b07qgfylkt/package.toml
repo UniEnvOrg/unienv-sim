@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgfylkt"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07qgfylkt/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["chair", "charcoal gray chair", "upholstered chair with a cutout back and tapered wooden legs"]
+"language_annotations" = ["chair", "dining chair", "dark grey chair with a studded open back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.43135848499999996], [0.58081812, 0.5949297, 0.8627169699999999], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.41571956787671915
 "noun" = "chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: upholstered chair with a cutout back and tapered wooden legs." }
+"language_provenance" = { source = "visual-review", basis = "Bright studs edge the curved charcoal wings.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

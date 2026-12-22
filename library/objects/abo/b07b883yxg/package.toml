@@ -1,5 +1,5 @@
 id = "objects/abo/b07b883yxg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 [metadata]
 noun = "cabinet"
 noun_aliases = ["storage cabinet"]
-"language_annotations" = ["home furniture and decor", "categories", "amazon brand – stone & beam chevron bar cabinet, light gray wood", "deliver a serving of style to your guests along with the beverages and snacks. they're sure to be impressed by the beautiful gray distressed wood of this bar cart.", "item dimensions: 31.1”h x13.8”dx30.5”w", "assembly in 30 minutes or less; just screw on legs", "compartments for storing wine bottle and wine glasses"]
+"language_annotations" = ["cabinet", "bar cabinet", "pale grey cabinet with chevron doors"]
 "tags" = ["categories", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -72,5 +72,5 @@ noun_aliases = ["storage cabinet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an enclosed storage unit."
-reviewed = "2026-12-15"
+basis = "Zigzag boards meet beside dark handles."
+reviewed = "2026-12-21"

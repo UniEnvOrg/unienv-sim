@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4yxnr3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -54,10 +54,10 @@ kind = "object"
 "collision/hull_33.obj" = "intake:objects/abo/b07b4yxnr3/collision/hull_33.obj"
 
 [metadata]
-"language_annotations" = ["bed", "beds", "rivet hillmoor mid-century queen bed, light gray"]
+"language_annotations" = ["bed", "upholstered bed", "grey bed with a ribbed headboard"]
 "tags" = ["bed"]
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "basis" = "legacy category describes headboard; listing and scan show a complete bed" }
+"language_provenance" = { source = "visual-review", basis = "Vertical seams divide the padded grey back.", reviewed = "2026-12-21" }
 "category" = "floor_furniture"
 "material_class" = "mixed"
 "fixed" = true

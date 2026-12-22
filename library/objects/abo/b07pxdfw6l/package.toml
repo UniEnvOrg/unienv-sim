@@ -1,5 +1,5 @@
 id = "objects/abo/b07pxdfw6l"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 "collision/hull_22.obj" = "intake:objects/abo/b07pxdfw6l/collision/hull_22.obj"
 
 [metadata]
-"language_annotations" = ["chaise lounge", "black chaise lounge", "long armless seat with a raised back and silver legs"]
+"language_annotations" = ["chaise lounge", "black tufted chaise lounge with silver legs"]
 "tags" = ["chair"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -54,7 +54,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.41000002], [1.56, 0.76000004, 0.82000004], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.8676404872987431
 "noun" = "chaise lounge"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a long armless seat with a raised back and silver legs." }
+"language_provenance" = { source = "visual-review", basis = "Stitched channels cross the black seat above angled legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["lounger"]
 
 [licenses]

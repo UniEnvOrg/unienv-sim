@@ -1,5 +1,5 @@
 id = "objects/abo/b085w6v8cn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["furniture", "beds", "amazon brand - solimo draco solid sheesham wood king bed", "material: sheesham solid wood with a premium teak finish. mattress support is mdf board", "requires assembly: the product will require carpenter for assembly and will be provided by the seller", "warranty: 5-year warranty on manufacturing defects"]
+"language_annotations" = ["bed", "brown wooden bed with vertical slats"]
 "tags" = ["beds", "furniture"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -80,5 +80,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Narrow upright slats span the dark brown headboard."
+reviewed = "2026-12-21"

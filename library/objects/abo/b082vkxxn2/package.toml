@@ -1,5 +1,5 @@
 id = "objects/abo/b082vkxxn2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam shorebrook deep upholstered accent chair, grey", "this upholstered chair, with its clean lines and classy look, is well suited for any room in your home. sturdy, easy to clean, and faintly retro in design while at the same time embracing a", "solid wood frame with brass nailhead trim", "this sturdy chair possesses a classy, timeless look, perfect as occasional seating or to add a touch of style to your living room."]
+"language_annotations" = ["chair", "grey chair with a tall sloping back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -65,5 +65,5 @@ noun_aliases = ["accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single upholstered seat and backrest."
-reviewed = "2026-12-15"
+basis = "The high grey back slopes into low sides."
+reviewed = "2026-12-21"

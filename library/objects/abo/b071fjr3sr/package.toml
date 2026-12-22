@@ -1,5 +1,5 @@
 id = "objects/abo/b071fjr3sr"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 "collision/hull_22.obj" = "intake:objects/abo/b071fjr3sr/collision/hull_22.obj"
 
 [metadata]
-"language_annotations" = ["chest of drawers", "tall brown chest of drawers", "five-drawer chest with silver pulls and a metal base"]
+"language_annotations" = ["chest of drawers", "dresser", "tall brown dresser with five silver handles"]
 "tags" = ["dresser", "dressers"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -54,7 +54,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.66073555], [0.50834033, 0.96517134, 1.3214711], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5454277235944981
 "noun" = "chest of drawers"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: five-drawer chest with silver pulls and a metal base." }
+"language_provenance" = { source = "visual-review", basis = "Five drawers sit above a silver base.", reviewed = "2026-12-21" }
 "noun_aliases" = ["dresser"]
 
 [licenses]

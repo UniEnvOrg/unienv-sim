@@ -1,5 +1,5 @@
 id = "objects/abo/b0718wyq8d"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["bed frame", "bed frames", "amazon brand - movian aveyron single bed frame, pink", "pretty pink melamine finish", "features a fresh, youthful design", "a colourful addition to your teen's bedroom"]
+"language_annotations" = ["bed", "pink bed with rounded corners"]
 "tags" = ["bed_frame", "bed_frames"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -64,5 +64,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Both pink end panels curve at the top."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b072c8q4sg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam lummi modern armless slipper accent chair, chianti", "let your unique style shine through with this modern accent slipper chair. the soft brushed fabric blends well in your master suite or living room.", "beech wood frame covered in polyester fabric", "modern"]
+"language_annotations" = ["chair", "armless chair", "red armless chair with a curved back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -63,5 +63,5 @@ noun_aliases = ["accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single upholstered seat and backrest."
-reviewed = "2026-12-14"
+basis = "A red cushion curls over at the top."
+reviewed = "2026-12-21"

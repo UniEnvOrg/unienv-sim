@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgwpjxx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -51,10 +51,10 @@ kind = "object"
 "collision/hull_30.obj" = "intake:objects/abo/b07qgwpjxx/collision/hull_30.obj"
 
 [metadata]
-"language_annotations" = ["bed", "beds", "stone & beam seahurst bed, gray taupe"]
+"language_annotations" = ["bed", "wooden bed", "brown bed with a shutter-style wooden headboard"]
 "tags" = ["bed"]
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "basis" = "listing describes footboard and side rails; scan is a complete bed" }
+"language_provenance" = { source = "visual-review", basis = "Two uprights divide the horizontal slats.", reviewed = "2026-12-21" }
 "category" = "floor_furniture"
 "material_class" = "mixed"
 "fixed" = true

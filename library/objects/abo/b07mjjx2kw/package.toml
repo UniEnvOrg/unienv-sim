@@ -1,5 +1,5 @@
 id = "objects/abo/b07mjjx2kw"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,7 +84,7 @@ kind = "object"
 "collision/hull_63.obj" = "intake:objects/abo/b07mjjx2kw/collision/hull_63.obj"
 
 [metadata]
-"language_annotations" = ["chair", "chairs", "chair with a raised back"]
+"language_annotations" = ["chair", "dining chair", "cream dining chair with gold studs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -96,7 +96,7 @@ kind = "object"
 "radius" = 0.3920061019100247
 "variant_of" = "objects/abo/b07m6pj656"
 "noun" = "chair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Gold dots outline the cream seat and back.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07mqd17dm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,7 +84,7 @@ kind = "object"
 "collision/hull_63.obj" = "intake:objects/abo/b07mqd17dm/collision/hull_63.obj"
 
 [metadata]
-"language_annotations" = ["bed", "beds", "complete bed frame"]
+"language_annotations" = ["bed", "white bed with a black panelled headboard"]
 "tags" = ["bed"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -96,7 +96,7 @@ kind = "object"
 "radius" = 1.6034571297837679
 "variant_of" = "objects/abo/b07mcbl19z"
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry. Listing describes headboard; scan is a complete bed." }
+"language_provenance" = { source = "visual-review", basis = "Three black panels rise above white pillows.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

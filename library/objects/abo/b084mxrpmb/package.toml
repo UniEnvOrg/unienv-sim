@@ -1,5 +1,5 @@
 id = "objects/abo/b084mxrpmb"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 "collision/hull_16.obj" = "intake:objects/abo/b084mxrpmb/collision/hull_16.obj"
 
 [metadata]
-"language_annotations" = ["bed", "bed with a brown wooden headboard", "bed with a patterned wood headboard and white skirt"]
+"language_annotations" = ["bed", "white bed with a chevron wood headboard"]
 "tags" = ["headboard", "headboards"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -48,7 +48,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.57581089], [2.16485786, 2.25455452, 1.15784168], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.562820018240761
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: bed with a patterned wood headboard and white skirt." }
+"language_provenance" = { source = "visual-review", basis = "Angled planks meet behind two white pillows.", reviewed = "2026-12-21" }
 "noun_aliases" = ["double bed"]
 "variant_of" = "objects/abo/b084mxq7bv"
 

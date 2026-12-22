@@ -1,5 +1,5 @@
 id = "objects/abo/b07gfrp9ry"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -30,7 +30,7 @@ kind = "object"
 [metadata]
 noun = "chest of drawers"
 noun_aliases = ["dresser", "drawer unit"]
-"language_annotations" = ["dresser", "chest of drawers", "amazon brand - movian belaya chest of 3 drawers with extendable dresser top, 83/, light brown oak-effect/white", "stylish oak foil and white melamine finish", "includes sliding top, optional desk and three large-capacity drawers", "trendy, modern and innovative design"]
+"language_annotations" = ["chest of drawers", "dresser", "wooden dresser with three plain white drawers"]
 "tags" = ["chest_of_drawers", "dresser"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -61,5 +61,5 @@ noun_aliases = ["dresser", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "Pale wood grain frames three flat white fronts."
+reviewed = "2026-12-21"

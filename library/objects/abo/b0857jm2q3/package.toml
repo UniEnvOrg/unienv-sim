@@ -1,5 +1,5 @@
 id = "objects/abo/b0857jm2q3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 "collision/hull_44.obj" = "intake:objects/abo/b0857jm2q3/collision/hull_44.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "black wooden bar stool", "stool with a curved wishbone back and woven seat"]
+"language_annotations" = ["bar stool", "black bar stool with a wishbone back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -76,7 +76,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.485139995], [0.57911997, 0.56896002, 0.97027999], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.4059234669279424
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: stool with a curved wishbone back and woven seat." }
+"language_provenance" = { source = "visual-review", basis = "A black forked support meets the curved top rail.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 "variant_of" = "objects/abo/b0857jnj57"
 

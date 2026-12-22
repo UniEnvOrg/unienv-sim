@@ -1,5 +1,5 @@
 id = "objects/abo/b07qf9x1lh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 [metadata]
 noun = "bookcase"
 noun_aliases = ["bookshelf", "shelving unit"]
-language_annotations = ["bookcase", "amazon brand – ravenna home sullivan modern bookcase, white", "solid pine and mdf", "this sturdy bookcase provides ample space for your favorite books and art objects.", "this modern white bookcase has clean lines and a distinctive look. it fits perfectly with any interior design style."]
+language_annotations = ["bookcase", "tall white bookcase with five shelves"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -74,5 +74,5 @@ language_annotations = ["bookcase", "amazon brand – ravenna home sullivan mode
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a vertical case divided into open shelves."
-reviewed = "2026-12-15"
+basis = "A projecting top caps five equal openings."
+reviewed = "2026-12-21"

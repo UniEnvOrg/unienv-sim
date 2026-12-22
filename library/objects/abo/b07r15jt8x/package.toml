@@ -1,5 +1,5 @@
 id = "objects/abo/b07r15jt8x"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["accent chair"]
-"language_annotations" = ["chair", "sitzsäcke", "lehnstühle", "ohren- & armlehnensessel", "amazon basics chair-bed", "afmetingen:."]
+"language_annotations" = ["chair", "floor chair", "pale grey floor chair with stacked cushions"]
 "tags" = ["chair", "lehnst_hle", "ohren_armlehnensessel", "sitzs_cke"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -77,5 +77,5 @@ noun_aliases = ["accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single upholstered seat and backrest."
-reviewed = "2026-12-15"
+basis = "Two flat cushions sit below a broad pale pillow."
+reviewed = "2026-12-21"

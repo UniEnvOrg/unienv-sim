@@ -1,5 +1,5 @@
 id = "objects/abo/b075qgd5hs"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -66,7 +66,7 @@ kind = "object"
 noun = "bed"
 noun_aliases = ["bed frame"]
 "variant_of" = "objects/abo/b075qdgzx9"
-"language_annotations" = ["bed", "beds", "amazon brand – rivet gwyneth mid-century velvet king bed with headboard, jade green", "this bed's sumptuous upholstery will have you feeling like royalty. both headboard and footboard have channel tufting, while the plush velvet fabric exudes glamour. wooden legs with warm dark finish", "velvet upholstery; wood legs.", "mid-century modern style with glam detailing and fabric"]
+"language_annotations" = ["bed", "upholstered bed", "dark green bed with a scalloped padded headboard"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -109,5 +109,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Vertical green panels form stepped curves at both ends."
+reviewed = "2026-12-21"

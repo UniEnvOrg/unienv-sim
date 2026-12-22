@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4zfc5h"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "chest of drawers"
 noun_aliases = ["dresser", "drawer unit"]
-language_annotations = ["chest of drawers", "amazon brand – stone & beam chase casual wood bedroom dresser, natural", "five self-closing drawers", "assembly in 30 minutes or less; screw legs on", "free returns for 30 days. 3-year warranty."]
+language_annotations = ["chest of drawers", "dresser", "tall wooden dresser with turned feet"]
 "tags" = ["storage_box", "under_bed_storage"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -65,5 +65,5 @@ language_annotations = ["chest of drawers", "amazon brand – stone & beam chase
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "Small round knobs dot five brown drawers."
+reviewed = "2026-12-21"

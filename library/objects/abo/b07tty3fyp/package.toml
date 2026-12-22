@@ -1,5 +1,5 @@
 id = "objects/abo/b07tty3fyp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -29,7 +29,7 @@ kind = "object"
 [metadata]
 noun = "bookcase"
 noun_aliases = ["bookshelf", "shelving unit"]
-"language_annotations" = ["shelf", "iris ohyama basic storage shelf cx-3, ripiani 3 nicchie/3 scaffali in legno, marrone", "mobili di archiviazione con un design elegante e moderno per sala da pranzo, soggiorno, cucina e camera da letto."]
+"language_annotations" = ["bookcase", "pale wooden bookcase with three cubbies"]
 "tags" = ["shelf"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -60,5 +60,5 @@ noun_aliases = ["bookshelf", "shelving unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a vertical case divided into open shelves."
-reviewed = "2026-12-15"
+basis = "Two thin boards divide the pale box."
+reviewed = "2026-12-21"

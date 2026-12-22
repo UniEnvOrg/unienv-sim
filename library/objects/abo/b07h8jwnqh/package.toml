@@ -1,5 +1,5 @@
 id = "objects/abo/b07h8jwnqh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 [metadata]
 noun = "chest of drawers"
 noun_aliases = ["dresser", "drawer unit"]
-"language_annotations" = ["cabinet", "armadi", "marchio amazon - movian, cassettiera modello saale, 3 cassetti, quercia wellington"]
+"language_annotations" = ["chest of drawers", "dresser", "pale wood-grain dresser with three deep drawers"]
 "tags" = ["armadi", "cabinet"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -68,5 +68,5 @@ noun_aliases = ["dresser", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "Wide gaps separate the streaky drawer fronts."
+reviewed = "2026-12-21"

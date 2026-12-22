@@ -1,5 +1,5 @@
 id = "objects/abo/b07q3wm678"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["accent chair"]
-"language_annotations" = ["chair", "chairs", "amazonbasics swivel compact adjustable foam floor chair, blue/white/grey", "adjustable swiveling floor chair that can recline or sit upright; durable metal frame", "great for dorm rooms, watching tv, family night, playing video games, and more", "ergonomic design constructed with high-density foam", "linen upholstery offers breathability and comfort"]
+"language_annotations" = ["chair", "floor chair", "blue floor chair with a white stripe"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,5 +79,5 @@ noun_aliases = ["accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single upholstered seat and backrest."
-reviewed = "2026-12-15"
+basis = "A white cushion separates grey and blue pads."
+reviewed = "2026-12-21"

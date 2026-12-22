@@ -1,5 +1,5 @@
 id = "objects/abo/b075ql8kcm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b075ql8kcm/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["bed", "bed with a light gray headboard", "bed with a curved padded headboard and white pillows"]
+"language_annotations" = ["bed", "white bed with an arched pale blue headboard"]
 "tags" = ["headboard", "headboards"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.80374104], [2.18001556, 1.81343472, 1.60748208], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.4178340281520607
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: bed with a curved padded headboard and white pillows." }
+"language_provenance" = { source = "visual-review", basis = "Studs trace the pale blue arch above a white skirt.", reviewed = "2026-12-21" }
 "noun_aliases" = ["double bed"]
 
 [licenses]

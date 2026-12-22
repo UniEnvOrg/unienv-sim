@@ -1,5 +1,5 @@
 id = "objects/abo/b07h8sq2nz"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "bookcase"
 noun_aliases = ["bookshelf", "shelving unit"]
-"language_annotations" = ["shelf", "bookcases", "amazon brand - movian oker 2-door cabinet/bookcase with 8 shelves, light brown oak-effect/white", "bright and modern design", "versatile, stylish and functional", "sturdy solid wood legs"]
+"language_annotations" = ["bookcase", "pale bookcase with two white handled doors"]
 "tags" = ["bookcases", "shelf"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -70,5 +70,5 @@ noun_aliases = ["bookshelf", "shelving unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a vertical case divided into open shelves."
-reviewed = "2026-12-15"
+basis = "Handles face inward on opposite white panels."
+reviewed = "2026-12-21"

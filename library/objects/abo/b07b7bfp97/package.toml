@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7bfp97"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -76,7 +76,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07b78m186"
-"language_annotations" = ["chair", "dining chair", "dark grey upholstered chair with a tall back and dark wooden legs"]
+"language_annotations" = ["chair", "dining chair", "grey dining chair with a separate seat cushion"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -87,7 +87,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.47614622], [0.6547953200000001, 0.50776166, 0.95229244], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.41430025780219415
 "noun" = "chair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Listing sold as a pack of two. This scan is one intact chair." }
+"language_provenance" = { source = "visual-review", basis = "A curved grey pad sits above reddish legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["dining chair"]
 
 [licenses]

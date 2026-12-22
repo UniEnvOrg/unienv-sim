@@ -1,5 +1,5 @@
 id = "objects/abo/b07r3cyq37"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "chair"
 noun_aliases = ["accent chair"]
-"language_annotations" = ["chair", "sillones", "marca amazon - movian scutari - sofá cama, azul oscuro"]
+"language_annotations" = ["chair", "sleeper chair", "navy sleeper chair with a matching pillow"]
 "tags" = ["chair", "sillones"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -70,5 +70,5 @@ noun_aliases = ["accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single upholstered seat and backrest."
-reviewed = "2026-12-15"
+basis = "The blue seat doubles over above short legs."
+reviewed = "2026-12-21"

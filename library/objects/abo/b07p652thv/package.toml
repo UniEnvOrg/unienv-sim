@@ -1,5 +1,5 @@
 id = "objects/abo/b07p652thv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07p64zjqg"
-"language_annotations" = ["bench", "storage benches", "white shoe bench with a dark seat and three open cubbies"]
+"language_annotations" = ["bench", "shoe bench", "white shoe bench with a black cushion"]
 "tags" = ["bench", "storage_benches"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -49,7 +49,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.2502027], [0.8992105800000001, 0.40129461, 0.5004054], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.4923456690169491
 "noun" = "bench"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Three white cubbies sit below black padding.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

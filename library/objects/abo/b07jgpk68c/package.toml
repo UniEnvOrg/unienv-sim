@@ -1,5 +1,5 @@
 id = "objects/abo/b07jgpk68c"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "cabinet"
 noun_aliases = ["storage cabinet"]
-"language_annotations" = ["cabinet", "credenze e buffet", "marchio amazon - movian, credenza a 2 sportelli e 2 cassetti modello lek, colore bianco"]
+"language_annotations" = ["cabinet", "plain white cabinet with staggered silver handles"]
 "tags" = ["cabinet", "credenze_e_buffet"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -74,5 +74,5 @@ noun_aliases = ["storage cabinet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an enclosed storage unit."
-reviewed = "2026-12-15"
+basis = "Three silver pulls sit at different heights."
+reviewed = "2026-12-21"

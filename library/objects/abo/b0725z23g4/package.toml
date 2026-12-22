@@ -1,5 +1,5 @@
 id = "objects/abo/b0725z23g4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "chest of drawers"
 noun_aliases = ["dresser", "drawer unit"]
-"language_annotations" = ["dresser", "dressers", "amazon brand – rivet ventura mid-century louvered dresser, cherry", "solid hardwoods with mid-tone cherry finish", "a clean mid-century modern style", "no assembly needed. wipe with soft dry cloth."]
+"language_annotations" = ["chest of drawers", "dresser", "wide reddish brown dresser without handles"]
 "tags" = ["dresser", "dressers"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -106,5 +106,5 @@ noun_aliases = ["dresser", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "Flat dark panels sit above short angled feet."
+reviewed = "2026-12-21"

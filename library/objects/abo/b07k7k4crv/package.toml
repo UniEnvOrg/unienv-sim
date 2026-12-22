@@ -1,5 +1,5 @@
 id = "objects/abo/b07k7k4crv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "cabinet"
 noun_aliases = ["storage cabinet"]
-language_annotations = ["cabinet", "amazon brand - alkove hayes solid wood 2-door 1-drawer storage cabinet with 2-shelves, wild oak", "made from solid wild oak with a durable, natural oiled finish", "range includes a dresser, shoe cabinet, hanger and mirror for easy décor matching", "classic and timeless"]
+language_annotations = ["cabinet", "wooden cabinet with one top drawer"]
 "tags" = ["home_mirror"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -65,5 +65,5 @@ language_annotations = ["cabinet", "amazon brand - alkove hayes solid wood 2-doo
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an enclosed storage unit."
-reviewed = "2026-12-15"
+basis = "A long golden drawer sits above double doors."
+reviewed = "2026-12-21"

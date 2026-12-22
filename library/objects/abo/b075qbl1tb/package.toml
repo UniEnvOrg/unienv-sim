@@ -1,5 +1,5 @@
 id = "objects/abo/b075qbl1tb"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b075qbl1tb/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["bed", "bed with a gold-colored frame", "bed with an arched metal headboard and thin vertical bars"]
+"language_annotations" = ["bed", "metal bed", "gold metal bed with two white pillows"]
 "tags" = ["headboard", "headboards"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.58727765], [2.15230274, 1.61179162, 1.1745553], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.3444589349356986
 "noun" = "bed"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: bed with an arched metal headboard and thin vertical bars." }
+"language_provenance" = { source = "visual-review", basis = "Two white pillows rest under an arched gold rail.", reviewed = "2026-12-21" }
 "noun_aliases" = ["double bed"]
 
 [licenses]

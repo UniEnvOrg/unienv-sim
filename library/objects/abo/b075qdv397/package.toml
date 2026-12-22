@@ -1,5 +1,5 @@
 id = "objects/abo/b075qdv397"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["bed", "beds", "amazon brand – rivet nova modern king bed frame with arched headboard, gold finished metal", "elevate your bedroom with this distinctive gold-finished metal platform bed. it can be played up or down to either be a focal point of an otherwise neutral room or paired with glam-inspired", "king size", "sturdy metal with elegant gold finish. 15-slat wood mattress support", "modern elegance with an arched headboard, simple rounded spindles and beautifully-tapered legs in a brushed gold finish."]
+"language_annotations" = ["bed", "metal bed", "gold metal bed with an arched headboard"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -106,5 +106,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Thin gold rods meet a curved rail."
+reviewed = "2026-12-21"

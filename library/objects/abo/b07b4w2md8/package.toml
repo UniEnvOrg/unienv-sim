@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4w2md8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["bed", "beds", "amazon brand – rivet catelyn brushed brass king bed with headboard, blue", "create the classic minimalist mid-century look in your bedroom with the catelyn platform bed. featuring simple lines and sophisticated brushed gold legs, it's upholstered in durable navy fabric for a", "highly durable fabric", "assemble in 30 minutes-1 hour with two people"]
+"language_annotations" = ["bed", "upholstered bed", "navy bed with gold legs"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Thin gold legs support straight dark blue sides."
+reviewed = "2026-12-21"

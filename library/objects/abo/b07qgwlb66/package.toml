@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgwlb66"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 [metadata]
 noun = "bench"
 noun_aliases = ["dining bench"]
-"language_annotations" = ["bench", "vanity benches", "amazon brand – ravenna home haraden modern upholstered bench, beige", "durable polyester fabric on wood frame; solid wood legs with a black finish", "contemporary design with a wood frame upholstered in beige fabric; solid wood legs", "foam padding and an elastic suspension system keep the seat firm and springy."]
+"language_annotations" = ["bench", "plain beige bench with dark legs"]
 "tags" = ["bench", "vanity_benches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -62,5 +62,5 @@ noun_aliases = ["dining bench"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long narrow seat on raised supports."
-reviewed = "2026-12-15"
+basis = "A smooth tan cushion rests on straight dark legs."
+reviewed = "2026-12-21"

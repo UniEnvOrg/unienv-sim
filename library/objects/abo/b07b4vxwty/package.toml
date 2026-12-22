@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4vxwty"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -47,7 +47,7 @@ kind = "object"
 [metadata]
 noun = "bed"
 noun_aliases = ["bed frame"]
-"language_annotations" = ["home furniture and decor", "beds, frames & bases", "amazon brand – rivet jonathan mid-century modern wood king bed frame platform with headboard, walnut", "multi-slat mattress support means no additional box spring required", "assemble in 30 minutes-1 hour with two people", "free returns for 30 days. 1-year warranty."]
+"language_annotations" = ["bed", "wooden bed", "reddish wooden bed with open horizontal slats"]
 "tags" = ["beds_frames_bases", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -78,5 +78,5 @@ noun_aliases = ["bed frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a raised sleeping platform with a headboard."
-reviewed = "2026-12-15"
+basis = "Wide gaps separate the brown headboard slats."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07h8p1n9t"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 [metadata]
 noun = "bookcase"
 noun_aliases = ["bookshelf", "shelving unit"]
-"language_annotations" = ["shelf", "bookcases", "amazon brand - movian moselle 2-door cabinet/bookcase with 8 shelves, light brown oak-effect/white", "bright and modern design", "universal style suits any sort of home", "sturdy solid wood legs"]
+"language_annotations" = ["bookcase", "light wooden bookcase with offset white doors"]
 "tags" = ["bookcases", "shelf"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -71,5 +71,5 @@ noun_aliases = ["bookshelf", "shelving unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a vertical case divided into open shelves."
-reviewed = "2026-12-15"
+basis = "White framed panels cover opposite corners."
+reviewed = "2026-12-21"

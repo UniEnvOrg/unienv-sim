@@ -1,5 +1,5 @@
 id = "objects/abo/b0857jphnf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b0857jphnf/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "black bar stool", "stool with a pale seat and a curved wishbone back"]
+"language_annotations" = ["bar stool", "black bar stool with a beige woven seat"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.481953905], [0.57912, 0.5689600100000001, 0.97027999], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.4059234741238797
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: stool with a pale seat and a curved wishbone back." }
+"language_provenance" = { source = "visual-review", basis = "Beige weaving contrasts with the black curved back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 "variant_of" = "objects/abo/b0857jnj57"
 
