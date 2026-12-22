@@ -1,5 +1,5 @@
 id = "objects/abo/b0842l5dz8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -86,7 +86,7 @@ kind = "object"
 [metadata]
 noun = "planter"
 noun_aliases = ["plant pot", "flowerpot", "pot"]
-"language_annotations" = ["planter", "planters", "amazon brand – stone & beam medium windowpane footed stoneware planter, arabesque", "this beautiful arabesque-colored planter with a large hand-stenciled pattern will brighten any room. slight variations from one pot to the next truly make each pot unique. durable and easily cleaned", "diameter; interior diameter", "made of ceramic stoneware for durability", "equipped with a drainage hole, this pot is suitable for direct or indirect planting."]
+"language_annotations" = ["planter", "coral planter with a thin tan lattice"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -131,5 +131,5 @@ noun_aliases = ["plant pot", "flowerpot", "pot"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a pot with a wide open top and deep hollow interior."
-reviewed = "2026-12-15"
+basis = "Thin diagonal lines form large diamonds."
+reviewed = "2026-12-21"

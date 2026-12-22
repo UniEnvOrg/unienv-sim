@@ -1,5 +1,5 @@
 id = "objects/abo/b017dos5c0"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "monitor stand"
 noun_aliases = ["screen riser"]
-"language_annotations" = ["computer add on", "monitor arms & stands", "amazonbasics metal monitor stand - black", "monitor stand raises monitor up, improving ergonomics", "made of durable metal with black enamel coating", "holds up to 18 kg to hold even the largest monitors", "store game consoles, laptops or other items underneath"]
+"language_annotations" = ["monitor stand", "black monitor stand with curved tubular legs"]
 "tags" = ["computer_add_on", "monitor_arms_stands"]
 "category" = "tabletop_object"
 "material_class" = "metal"
@@ -70,5 +70,5 @@ noun_aliases = ["screen riser"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a monitor stand."
-reviewed = "2026-12-15"
+basis = "Two black tubes bend beneath a flat platform."
+reviewed = "2026-12-21"

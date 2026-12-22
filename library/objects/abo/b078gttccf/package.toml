@@ -1,5 +1,5 @@
 id = "objects/abo/b078gttccf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "planner"
 noun_aliases = ["daily planner", "journal"]
-"language_annotations" = ["paper product", "diaries", "amazonbasics daily planner and journal - - soft cover", "stay on task and organized with daily, weekly and monthly calendars", "includes task, goal and review sections for extra productivity", "features sturdy paper that can be written on with pencil, ink or permanent marker without bleeding", "improves peace of mind and personal organization"]
+"language_annotations" = ["planner", "black planner with rounded corners"]
 "tags" = ["box_gripper_graspable", "diaries", "paper_product"]
 "category" = "tabletop_object"
 "material_class" = "paper"
@@ -53,6 +53,6 @@ noun_aliases = ["daily planner", "journal"]
 "simulation_model" = "Dynamic: 0.902529 kg from 650 kg/m³ and uniform effective density integrated over the notebook envelope (cover, pages and elastic band together). Explicit COM and inertia tensor are estimates, not measurements. One fitted box; fine edge/trim features omitted."
 
 [metadata.language_provenance]
-source = "source-metadata"
-reviewed = "2026-12-13"
-basis = "Package describes a daily planner and journal; the still shows a dark bound book."
+source = "visual-review"
+basis = "The dark cover curves over white page edges."
+reviewed = "2026-12-21"

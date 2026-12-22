@@ -1,5 +1,5 @@
 id = "objects/abo/b082dp8455"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -61,7 +61,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – rivet modern ultrathin led-integrated table lamp, matte brass", "with a stunning contemporary design, this integrated led lamp is the perfect task light when you want to add style to any table or room. an ultrathin body combines with a matte-brass finish to create", "metal shade and base in a matte-brass finish", "bring great light and style to any space with this sleek table lamp."]
+"language_annotations" = ["table lamp", "slim gold table lamp with flat top"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -92,5 +92,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "A gold disc sits atop a thin stem."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b076yjfgcn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [alias]
@@ -20,7 +20,7 @@ kind = "object"
 [metadata]
 noun = "usb hub"
 noun_aliases = ["multiport hub"]
-"language_annotations" = ["multiport hub", "AmazonBasics USB-A 3.1 10-Port Hub, silver", "Hub body only. No power adapter, accessories or electrical function."]
+"language_annotations" = ["usb hub", "black and white usb hub with ten ports"]
 "tags" = ["box_gripper_graspable", "categories", "multiport_hub", "products"]
 "category" = "tabletop_object"
 "material_class" = "plastic"
@@ -52,5 +52,5 @@ noun_aliases = ["multiport hub"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as an usb hub."
-reviewed = "2026-12-15"
+basis = "Ten sockets line a dark panel above white sides."
+reviewed = "2026-12-21"

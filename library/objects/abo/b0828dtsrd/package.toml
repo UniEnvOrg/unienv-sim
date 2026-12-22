@@ -1,5 +1,5 @@
 id = "objects/abo/b0828dtsrd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 "category" = "wall_mounted"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["wall sconce", "wall sconce with a drum shade and curved arm", "light gray wall sconce with a drum shade and curved arm"]
+"language_annotations" = ["wall sconce", "swing-arm wall sconce", "silver swing-arm wall sconce with white drum shade"]
 "material_class" = "mixed"
 "mount" = { "normal" = "-x", "position_m" = [-0.11086508056720175, -0.007585430660611375, 0.08373579553300566], "surface" = "wall" }
 "noun" = "wall sconce"
@@ -80,7 +80,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["light_fixture", "wall_lamps_sconces", "wall_sconce"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "A cord hangs from a round mount beside two rods.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

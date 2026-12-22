@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwdt12"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -55,7 +55,7 @@ kind = "object"
 [metadata]
 noun = "vase"
 noun_aliases = ["decorative vase", "flower vase"]
-"language_annotations" = ["vase", "vases", "amazon brand – stone & beam modern oval pattern decorative stoneware vase, height, off-white", "with or without flowers, this vase adds a sophisticated touch to a table top or window sill. a reactive glaze gives it a variegated finish. geometric oval patterns add a modern twist to a classic jug", "neutral color, modern patterns, classic shape blend in any style room", "100% stoneware. reactive glazing makes each piece one of a kind.", "5 diameter"]
+"language_annotations" = ["vase", "rounded cream vase with large dimples"]
 "tags" = ["vase", "vases"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -87,5 +87,5 @@ noun_aliases = ["decorative vase", "flower vase"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a hollow decorative vessel with a narrow opening at the top."
-reviewed = "2026-12-15"
+basis = "Wide shallow marks cover the egg-shaped body."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b0825dnrxl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -77,7 +77,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – rivet scandinavian striped table lamp, led bulb included, black and blond wood", "this bold table lamp is made of sustainably harvested real wood with a painted black stripe and a black metal base. the drum shade in off-white linen provides ambient light to living room or family", "real wood stem with dramatic painted black stripe, off-white linen drum shade, black metal base", "this table lamp has an easy-to-use on/off rotary switch located on the socket."]
+"language_annotations" = ["table lamp", "white table lamp with black and wooden stem"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -121,5 +121,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "A pale wooden shaft meets a black round foot."
+reviewed = "2026-12-21"

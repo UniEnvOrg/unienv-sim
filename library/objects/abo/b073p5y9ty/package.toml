@@ -1,5 +1,5 @@
 id = "objects/abo/b073p5y9ty"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [alias]
@@ -17,7 +17,7 @@ kind = "object"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
 
 [metadata]
-"language_annotations" = ["wall art", "wood print", "framed print on wood depicting an abstract topographic design"]
+"language_annotations" = ["wall art", "map print", "tan map print in a black frame"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "wood"
@@ -29,7 +29,7 @@ kind = "object"
 "radius" = 0.3821680555748935
 "mount" = { "surface" = "wall", "position_m" = [-0.018728788138662356, 1.255345492281054e-08, 0.3809604876107124], "normal" = "-x" }
 "noun" = "wall art"
-"language_provenance" = { "source" = "visual-review", "basis" = "ABO listing and uniform match to the pinned wood print." }
+"language_provenance" = { source = "visual-review", basis = "An earth-toned United States outline sits inside black trim.", reviewed = "2026-12-21" }
 
 [licenses]
 "LICENSE-ABO.txt" = "CC-BY-4.0"

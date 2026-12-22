@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwmc6s"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 [metadata]
 noun = "vase"
 noun_aliases = ["decorative vase", "flower vase"]
-"language_annotations" = ["vase", "vases", "amazon brand – stone & beam modern ceramic home decor flower vase with geometric pattern, brown and grey", "this round stoneware vase features earth-tone geometric patterns fired in a reactive glaze, giving each piece a one-of-a-kind variegated finish. whether used to hold flowers or simply as a display", "modern patterns on classic ceramic", "100% stoneware with reactive glaze", "diameter"]
+"language_annotations" = ["vase", "dark grey vase with brown geometric lines"]
 "tags" = ["box_gripper_graspable", "vase", "vases"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -103,5 +103,5 @@ noun_aliases = ["decorative vase", "flower vase"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a hollow decorative vessel with a narrow opening at the top."
-reviewed = "2026-12-15"
+basis = "Brown lines form diamonds across a rounded body."
+reviewed = "2026-12-21"

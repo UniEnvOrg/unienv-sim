@@ -1,5 +1,5 @@
 id = "objects/abo/b07bl7h8n5"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ kind = "object"
 "collision/piece_33.obj" = "intake:objects/abo/b07bl7h8n5/collision/piece_33.obj"
 
 [metadata]
-"language_annotations" = ["frying pan", "silver frying pan", "shallow pan with a fitted lid and a long straight handle"]
+"language_annotations" = ["frying pan", "silver frying pan with a matching lid"]
 "tags" = ["cookware", "saute_fry_pan"]
 "category" = "tabletop_object"
 "material_class" = "metal"
@@ -66,7 +66,7 @@ kind = "object"
 "radius" = 0.2801017005385237
 "mass" = 1.896016
 "noun" = "frying pan"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: shallow pan with a fitted lid and a long straight handle." }
+"language_provenance" = { source = "visual-review", basis = "A small curved handle tops the round lid.", reviewed = "2026-12-21" }
 "noun_aliases" = ["skillet", "fry pan"]
 
 [licenses]

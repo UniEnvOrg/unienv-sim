@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1gb8k"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,7 +20,7 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b073p1gb8k/LICENSE-ABO.txt"
 
 [metadata]
-"language_annotations" = ["landscape print", "wide landscape print", "panoramic print with a turquoise sky and a sandy foreground"]
+"language_annotations" = ["landscape print", "desert landscape print with a turquoise sky"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -31,7 +31,7 @@ kind = "object"
 "obb" = [[1.734723475976807e-18, 0.0, 0.25708784500000004], [0.05219482000000018, 1.53827262, 0.5141756900000001], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7695789356324173
 "noun" = "landscape print"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: panoramic print with a turquoise sky and a sandy foreground." }
+"language_provenance" = { source = "visual-review", basis = "Sparse trees dot a long sandy horizon.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wall art", "art print"]
 "variant_of" = "objects/abo/b073p1n3ft"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b083yfr99m"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -87,7 +87,7 @@ kind = "object"
 noun = "planter"
 noun_aliases = ["plant pot", "flowerpot", "pot"]
 "variant_of" = "objects/abo/b083yfp9dh"
-"language_annotations" = ["planter", "planters", "amazon brand – stone & beam small fan-embossed planter, cloud dancer white", "this eye-catching planter is the perfect vessel for a plant, flower, or other greenery of your choice, or you can choose to keep it empty or use it to display other items in your home. the white", "diameter; interior diameter", "100% ceramic stoneware", "this natural stoneware pot is perfect for showing off your favorite flower or plant and includes a drainage hole."]
+"language_annotations" = ["planter", "plain white planter with gently tapered sides"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -132,5 +132,5 @@ noun_aliases = ["plant pot", "flowerpot", "pot"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a pot with a wide open top and deep hollow interior."
-reviewed = "2026-12-15"
+basis = "The sides narrow slightly toward a flat white base."
+reviewed = "2026-12-21"

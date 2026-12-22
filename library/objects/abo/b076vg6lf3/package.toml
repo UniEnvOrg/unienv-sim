@@ -1,5 +1,5 @@
 id = "objects/abo/b076vg6lf3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -57,7 +57,7 @@ kind = "object"
 "collision/hull_36.obj" = "intake:objects/abo/b076vg6lf3/collision/hull_36.obj"
 
 [metadata]
-"language_annotations" = ["wall clock", "round black wall clock", "clock with white hands and a brightly striped face"]
+"language_annotations" = ["wall clock", "black wall clock with colourful horizontal stripes"]
 "tags" = ["box_gripper_graspable", "clock", "wall_clocks"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -69,7 +69,7 @@ kind = "object"
 "radius" = 0.15293822638241886
 "mount" = { "surface" = "wall", "normal" = "-x", "position_m" = [-0.030000000000000023, 0.0, 0.14745599] }
 "noun" = "wall clock"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: clock with white hands and a brightly striped face." }
+"language_provenance" = { source = "visual-review", basis = "White hands cross bright red and orange bands.", reviewed = "2026-12-21" }
 "noun_aliases" = ["clock"]
 
 [licenses]

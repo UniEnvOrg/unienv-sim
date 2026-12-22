@@ -1,5 +1,5 @@
 id = "objects/abo/b073wh6n3r"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 "collision/hull_01.obj" = "intake:objects/abo/b073wh6n3r/collision/hull_01.obj"
 
 [metadata]
-"language_annotations" = ["wall mirror", "square wooden wall mirror", "mirror with a thick ridged frame in pale distressed wood"]
+"language_annotations" = ["wall mirror", "square wall mirror with layered wooden frame"]
 "tags" = ["box_gripper_graspable", "home_mirror"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -34,7 +34,7 @@ kind = "object"
 "radius" = 0.4033255125103048
 "mount" = { "surface" = "wall", "position_m" = [-0.03058446000000007, 3.0130000000017088e-05, 0.402422965], "normal" = "-x" }
 "noun" = "wall mirror"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: mirror with a thick ridged frame in pale distressed wood." }
+"language_provenance" = { source = "visual-review", basis = "Concentric wooden ridges alternate tan and white.", reviewed = "2026-12-21" }
 "noun_aliases" = ["mirror"]
 
 [licenses]

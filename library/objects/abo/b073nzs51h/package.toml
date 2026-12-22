@@ -1,5 +1,5 @@
 id = "objects/abo/b073nzs51h"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,7 +20,7 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b073nzs51h/LICENSE-ABO.txt"
 
 [metadata]
-"language_annotations" = ["wall art", "wood print", "framed print on wood depicting a grid of succulents"]
+"language_annotations" = ["wall art", "framed print", "framed print of nine succulents"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "wood"
@@ -32,7 +32,7 @@ kind = "object"
 "radius" = 0.48108875209718643
 "mount" = { "surface" = "wall", "position_m" = [-0.006594725000000105, 0.1593664, 0.95278149], "normal" = "-x" }
 "noun" = "wall art"
-"language_provenance" = { "source" = "visual-review", "basis" = "Source texture, model and English ABO listing for this ASIN." }
+"language_provenance" = { source = "visual-review", basis = "Three rows of three rosettes fill a gold-edged square.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

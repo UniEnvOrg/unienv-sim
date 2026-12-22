@@ -1,5 +1,5 @@
 id = "objects/abo/b07qhjpnqb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [alias]
@@ -20,7 +20,7 @@ kind = "object"
 [metadata]
 noun = "planter"
 noun_aliases = ["plant pot", "flowerpot", "pot"]
-"language_annotations" = ["planter", "Amazon Brand – Rivet Rustic Stoneware Crosshatch Indoor Outdoor Flower Plant Pot, Silver", "Rigid planter without contents. Dimensions follow the uniformly scaled scan."]
+"language_annotations" = ["planter", "silver planter with a crosshatched surface"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -52,5 +52,5 @@ noun_aliases = ["plant pot", "flowerpot", "pot"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a pot with a wide open top and deep hollow interior."
-reviewed = "2026-12-15"
+basis = "Fine lines crisscross the straight silver sides."
+reviewed = "2026-12-21"

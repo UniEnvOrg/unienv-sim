@@ -1,5 +1,5 @@
 id = "objects/abo/b071nhxgfy"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 "collision/hull_14.obj" = "intake:objects/abo/b071nhxgfy/collision/hull_14.obj"
 
 [metadata]
-"language_annotations" = ["wall mirror", "round wall mirror", "mirror with a pale rim and a small hanging ring"]
+"language_annotations" = ["wall mirror", "round silver wall mirror with hanging ring"]
 "tags" = ["box_gripper_graspable", "home"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -47,7 +47,7 @@ kind = "object"
 "radius" = 0.29735340517174397
 "mount" = { "surface" = "wall", "position_m" = [-0.010197970000000061, 0.0, 0.29717846], "normal" = "-x" }
 "noun" = "wall mirror"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: mirror with a pale rim and a small hanging ring." }
+"language_provenance" = { source = "visual-review", basis = "A small loop sits above the thin rim.", reviewed = "2026-12-21" }
 "noun_aliases" = ["mirror"]
 
 [licenses]

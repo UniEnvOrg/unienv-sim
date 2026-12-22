@@ -1,5 +1,5 @@
 id = "objects/abo/b07xjb28c7"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07xjb28c7/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["desk fan", "black desk fan", "fan with a silver center ring and looped power cord"]
+"language_annotations" = ["desk fan", "black desk fan with a thin wire rim"]
 "tags" = ["electric_fan", "usb_fans"]
 "category" = "tabletop_object"
 "material_class" = "mixed"
@@ -44,7 +44,7 @@ kind = "object"
 "radius" = 0.15431558291424013
 "mass" = 0.26152769788972524
 "noun" = "desk fan"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: fan with a silver center ring and looped power cord." }
+"language_provenance" = { source = "visual-review", basis = "A thin wire ring surrounds three broad blades.", reviewed = "2026-12-21" }
 "noun_aliases" = ["table fan", "fan"]
 "variant_of" = "objects/abo/b07xgq9qjf"
 

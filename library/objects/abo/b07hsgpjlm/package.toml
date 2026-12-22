@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsgpjlm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -25,7 +25,7 @@ kind = "object"
 "collision/hull_04.obj" = "intake:objects/abo/b07hsgpjlm/collision/hull_04.obj"
 
 [metadata]
-"language_annotations" = ["wall mirror", "window-style wall mirror", "mirror divided into four panes by dark metal strips"]
+"language_annotations" = ["wall mirror", "grey wall mirror with four panes"]
 "tags" = ["box_gripper_graspable", "home_mirror"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -37,7 +37,7 @@ kind = "object"
 "radius" = 0.2308746955063887
 "mount" = { "surface" = "wall", "position_m" = [-0.012152110000000044, 0.0, 0.35635257], "normal" = "-x" }
 "noun" = "wall mirror"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: mirror divided into four panes by dark metal strips." }
+"language_provenance" = { source = "visual-review", basis = "Crossbars divide the rounded rectangle into quarters.", reviewed = "2026-12-21" }
 "noun_aliases" = ["mirror"]
 
 [licenses]

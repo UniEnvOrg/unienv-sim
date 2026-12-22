@@ -1,5 +1,5 @@
 id = "objects/abo/b082xlffcg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -45,7 +45,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – rivet globe stick table lamp, white marble", "this table lamp is sleek and subtle in design, the slim metal upright rising from a solid, sturdy cylindrical base to end in a globe shade that will shed diffused light. as much sculpture as lamp", "this table lamp is made out of metal, marble and acrylic.", "this table lamp will help light your living space, providing a warm ambiance.", "the stylish combination of metal and acrylic gives this lamp structural appeal."]
+"language_annotations" = ["table lamp", "globe lamp", "white globe lamp with a white base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -76,5 +76,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "A thin gold rod joins two white shapes."
+reviewed = "2026-12-21"

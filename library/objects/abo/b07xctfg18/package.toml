@@ -1,5 +1,5 @@
 id = "objects/abo/b07xctfg18"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 [metadata]
 noun = "picture frame"
 noun_aliases = ["photo frame", "frame"]
-"language_annotations" = ["home", "marcos de pared y mesa", "eono by amazon - marco de fotos de madera maciza y cristal de alta definición para pared o sobremesa 13x marrón", "la ventaja de los marcos de fotos eono: diseño clásico y sencillo de gran resistencia gracias a la madera maciza y al cristal de alta definición; viene embalado para evitar roturas. para nosotros, la"]
+"language_annotations" = ["picture frame", "narrow brown wooden picture frame"]
 "tags" = ["home", "marcos_de_pared_y_mesa"]
 "category" = "tabletop_object"
 "material_class" = "mixed"
@@ -75,5 +75,5 @@ noun_aliases = ["photo frame", "frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a picture frame."
-reviewed = "2026-12-15"
+basis = "Dark wood borders a tall white insert."
+reviewed = "2026-12-21"

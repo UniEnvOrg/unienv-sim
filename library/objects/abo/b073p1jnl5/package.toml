@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1jnl5"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,7 +21,7 @@ kind = "object"
 "collision/outline.obj" = "intake:objects/abo/b073p1jnl5/collision/outline.obj"
 
 [metadata]
-"language_annotations" = ["mandala print", "blue and white mandala print", "wide print with a circular pattern in the center"]
+"language_annotations" = ["mandala print", "blue and white patchwork mandala print"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -33,7 +33,7 @@ kind = "object"
 "radius" = 0.456604020403743
 "mount" = { "surface" = "wall", "normal" = "-x", "position_m" = [-0.028740360000000086, 0.0, 0.30410996] }
 "noun" = "mandala print"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: wide print with a circular pattern in the center." }
+"language_provenance" = { source = "visual-review", basis = "Blue patterned squares surround a central rosette.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wall art", "print"]
 "variant_of" = "objects/abo/b073p1d981"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b078jh73f4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -55,7 +55,7 @@ kind = "object"
 [metadata]
 noun = "planter"
 noun_aliases = ["plant pot", "flowerpot", "pot"]
-"language_annotations" = ["planter", "planters", "categories", "amazon brand – rivet mid-century modern ceramic stoneware indoor planter flower pot, red and orange", "the striking red and orange coloring of this beautiful planter will add a global touch and a pop of color to your room. this ceramic stoneware piece is fired with a reactive sand glazing process", "designed to hold house plants; does not have drainage holes", "ceramic stoneware"]
+"language_annotations" = ["planter", "red planter with vertical orange stripes"]
 "tags" = ["categories", "planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -87,5 +87,5 @@ noun_aliases = ["plant pot", "flowerpot", "pot"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a pot with a wide open top and deep hollow interior."
-reviewed = "2026-12-15"
+basis = "Long and short bars rise from the base."
+reviewed = "2026-12-21"

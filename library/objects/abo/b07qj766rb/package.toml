@@ -1,5 +1,5 @@
 id = "objects/abo/b07qj766rb"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -47,7 +47,7 @@ kind = "object"
 "collision/hull_26.obj" = "intake:objects/abo/b07qj766rb/collision/hull_26.obj"
 
 [metadata]
-"language_annotations" = ["vanity light", "pale metal vanity light", "three white bell shades under a bar with a round mounting plate"]
+"language_annotations" = ["vanity light", "beige vanity light with three white bells"]
 "tags" = ["light_fixture", "wall_lamps_sconces"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -59,7 +59,7 @@ kind = "object"
 "radius" = 0.30166564239599597
 "mount" = { "surface" = "wall", "position_m" = [-0.09910233000000003, -8.861999999994208e-05, 0.152025315], "normal" = "-x" }
 "noun" = "vanity light"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: three white bell shades under a bar with a round mounting plate." }
+"language_provenance" = { source = "visual-review", basis = "Three flared shades hang below a pale bar.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wall light"]
 
 [licenses]

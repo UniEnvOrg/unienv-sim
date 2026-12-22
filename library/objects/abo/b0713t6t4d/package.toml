@@ -1,5 +1,5 @@
 id = "objects/abo/b0713t6t4d"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -25,7 +25,7 @@ kind = "object"
 "collision/hull_04.obj" = "intake:objects/abo/b0713t6t4d/collision/hull_04.obj"
 
 [metadata]
-"language_annotations" = ["wall mirror", "rectangular wall mirror", "mirror covered by a dark metal lattice of circles"]
+"language_annotations" = ["wall mirror", "rectangular wall mirror with dark circular lattice"]
 "tags" = ["box_gripper_graspable", "home"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -37,7 +37,7 @@ kind = "object"
 "radius" = 0.3836088541231126
 "mount" = { "surface" = "wall", "position_m" = [-0.014844705000000081, -0.34659776000000003, 0.3349167133333333], "normal" = "-x" }
 "noun" = "wall mirror"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: mirror covered by a dark metal lattice of circles." }
+"language_provenance" = { source = "visual-review", basis = "Interlocking rings cover a rectangular surface.", reviewed = "2026-12-21" }
 "noun_aliases" = ["mirror"]
 
 [licenses]

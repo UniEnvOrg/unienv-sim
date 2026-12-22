@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgg6bht"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -87,7 +87,7 @@ kind = "object"
 noun = "planter"
 noun_aliases = ["plant pot", "flowerpot", "pot"]
 "variant_of" = "objects/abo/b07qc8cfbj"
-"language_annotations" = ["planter", "planters", "amazon brand – stone & beam mid-century 100% stoneware planter, pale gray", "this beautiful 100% stoneware pot provides dimension and beauty whether holding a plant or not. the small size easily fits on a windowsill, desk, or bookshelf, helping bring style to any room in the", "diameter", "100% stoneware", "this mid-century 100% stoneware planter fits nicely on a side table, desk, or bookshelf."]
+"language_annotations" = ["planter", "pale grey planter with a dark interior"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -132,5 +132,5 @@ noun_aliases = ["plant pot", "flowerpot", "pot"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a pot with a wide open top and deep hollow interior."
-reviewed = "2026-12-15"
+basis = "Grey crosshatching surrounds a dark rim."
+reviewed = "2026-12-21"

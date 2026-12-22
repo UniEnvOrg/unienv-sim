@@ -1,5 +1,5 @@
 id = "objects/abo/b0825dwb3w"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -42,7 +42,7 @@ kind = "object"
 "collision/hull_21.obj" = "intake:objects/abo/b0825dwb3w/collision/hull_21.obj"
 
 [metadata]
-"language_annotations" = ["wall sconce", "black and white wall sconce", "tapered white shade above a round black wall plate"]
+"language_annotations" = ["wall sconce", "white wall sconce with round black mount"]
 "tags" = ["light_fixture", "wall_lamps_sconces"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -54,7 +54,7 @@ kind = "object"
 "radius" = 0.12587585406941684
 "mount" = { "surface" = "wall", "position_m" = [-0.093853585, -2.4809999999972354e-05, 0.07339656], "normal" = "-x" }
 "noun" = "wall sconce"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: tapered white shade above a round black wall plate." }
+"language_provenance" = { source = "visual-review", basis = "A tapered shade sits above a curved dark arm.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wall light"]
 
 [licenses]

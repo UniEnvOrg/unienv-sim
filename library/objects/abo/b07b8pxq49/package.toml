@@ -1,5 +1,5 @@
 id = "objects/abo/b07b8pxq49"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 [metadata]
 noun = "jewelry box"
 noun_aliases = ["trinket box", "storage box"]
-"language_annotations" = ["storage box", "decorative boxes", "amazon brand – rivet mid century modern decorative marble jewelry box, blue", "romantic swirls in this green porcelain jewelry box give it the look of marble. it's beautiful for displaying in your living space -- or you may choose to keep it just for yourself, to hold your most", "diameter", "a charming decorative item that stores jewelry or other small items", "100% stoneware"]
+"language_annotations" = ["jewelry box", "round turquoise jewelry box with gold trim"]
 "tags" = ["box_gripper_graspable", "decorative_boxes", "storage_box"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -78,5 +78,5 @@ noun_aliases = ["trinket box", "storage box"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a jewelry box."
-reviewed = "2026-12-15"
+basis = "Gold edging circles a marbled blue-green lid."
+reviewed = "2026-12-21"

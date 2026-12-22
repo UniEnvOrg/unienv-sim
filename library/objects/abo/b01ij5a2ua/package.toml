@@ -1,5 +1,5 @@
 id = "objects/abo/b01ij5a2ua"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -57,7 +57,7 @@ kind = "object"
 [metadata]
 noun = "tablet stand"
 noun_aliases = ["device stand"]
-"language_annotations" = ["portable electronic device stand", "stands", "amazonbasics multi-angle portable stand for tablets, e-readers and phones - black", "portable stand for comfortable, hands-free viewing of a 4- to tablet, e-reader, or smartphone", "easily adjusts to multiple viewing angles using convenient side button; holds device in either portrait or landscape position", "compatible with kindle, iphone, ipad, samsung galaxy / tab, google nexus, htc, lg, nokia lumia, oneplus, and more", "removable rubber pad for slip and scratch-resistant performance"]
+"language_annotations" = ["tablet stand", "folding tablet stand", "dark grey tablet stand with a folded lip"]
 "tags" = ["box_gripper_graspable", "portable_electronic_device_stand", "stands"]
 "category" = "tabletop_object"
 "material_class" = "metal"
@@ -89,5 +89,5 @@ noun_aliases = ["device stand"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a tablet stand."
-reviewed = "2026-12-15"
+basis = "Two dark bars support a curved lower ledge."
+reviewed = "2026-12-21"

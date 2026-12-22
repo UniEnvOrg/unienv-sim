@@ -1,5 +1,5 @@
 id = "objects/abo/b078jm52vn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 [metadata]
 noun = "serving tray"
 noun_aliases = ["tray"]
-"language_annotations" = ["home", "serving trays", "amazon brand – rivet mid century modern glam serving tray, gold and blue", "this tray is dressed to impress at your next party, or to serve a luxurious breakfast in bed. the gold-finished frame and handles are accented by a vivid blue cystal glue surface. even empty, it will", "metal tray with gold finish; flannelette bottom", "wipe with soft dry cloth."]
+"language_annotations" = ["serving tray", "blue serving tray with gold rails"]
 "tags" = ["box_gripper_graspable", "home", "serving_trays"]
 "category" = "tabletop_object"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["tray"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a serving tray."
-reviewed = "2026-12-15"
+basis = "Straight gold bars rise above the marbled blue surface."
+reviewed = "2026-12-21"

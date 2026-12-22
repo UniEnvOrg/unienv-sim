@@ -1,5 +1,5 @@
 id = "objects/abo/b07b8nv9tk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -42,7 +42,7 @@ kind = "object"
 "collision/piece_21.obj" = "intake:objects/abo/b07b8nv9tk/collision/piece_21.obj"
 
 [metadata]
-"language_annotations" = ["serving tray", "round serving tray", "tray with a dark center and two gold-colored loop handles"]
+"language_annotations" = ["serving tray", "round dark serving tray with gold rim"]
 "tags" = ["box_gripper_graspable", "decorative_trays", "home"]
 "category" = "tabletop_object"
 "material_class" = "metal"
@@ -54,7 +54,7 @@ kind = "object"
 "radius" = 0.34875661128356894
 "mass" = 1.32
 "noun" = "serving tray"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: tray with a dark center and two gold-colored loop handles." }
+"language_provenance" = { source = "visual-review", basis = "Gold loops extend from the low circular edge.", reviewed = "2026-12-21" }
 "noun_aliases" = ["tray"]
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qb8l7yc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 [metadata]
 noun = "planter"
 noun_aliases = ["plant pot", "flowerpot", "pot"]
-"language_annotations" = ["planter", "planters", "amazon brand – rivet rustic chevron-patterned stoneware planter, white and gray", "bring your favorite plant into your home with this visually engaging ceramic planter. made of 100% stoneware, this planter is designed to last through years of use, and its unique pattern and subtle", "diameter", "100% stoneware", "bring this durable stoneware planter to life with colorful flowers, or use it as a simple home-decor piece."]
+"language_annotations" = ["planter", "grey planter with white chevrons"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -100,5 +100,5 @@ noun_aliases = ["plant pot", "flowerpot", "pot"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a pot with a wide open top and deep hollow interior."
-reviewed = "2026-12-15"
+basis = "Pale arrow shapes repeat in vertical rows."
+reviewed = "2026-12-21"

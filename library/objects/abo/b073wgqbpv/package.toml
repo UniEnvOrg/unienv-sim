@@ -1,5 +1,5 @@
 id = "objects/abo/b073wgqbpv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -59,7 +59,7 @@ kind = "object"
 "collision/hull_38.obj" = "intake:objects/abo/b073wgqbpv/collision/hull_38.obj"
 
 [metadata]
-"language_annotations" = ["wall mirror", "gold-colored wall mirror", "mirror with clipped corners and an open lattice frame"]
+"language_annotations" = ["wall mirror", "gold wall mirror with angular wire frame"]
 "tags" = ["box_gripper_graspable", "home_mirror"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -71,7 +71,7 @@ kind = "object"
 "radius" = 0.20956644629012017
 "mount" = { "surface" = "wall", "position_m" = [-0.021239739999999986, 0.20378088833333333, 0.24781816], "normal" = "-x" }
 "noun" = "wall mirror"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: mirror with clipped corners and an open lattice frame." }
+"language_provenance" = { source = "visual-review", basis = "Gold triangles surround eight straight edges.", reviewed = "2026-12-21" }
 "noun_aliases" = ["mirror"]
 
 [licenses]

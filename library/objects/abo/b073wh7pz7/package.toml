@@ -1,5 +1,5 @@
 id = "objects/abo/b073wh7pz7"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 "collision/hull_29.obj" = "intake:objects/abo/b073wh7pz7/collision/hull_29.obj"
 
 [metadata]
-"language_annotations" = ["wall mirror", "dark metal wall mirror", "tall mirror with curved corners and a double border"]
+"language_annotations" = ["wall mirror", "dark brown wall mirror with curved corners"]
 "tags" = ["box_gripper_graspable", "home_mirror"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -62,7 +62,7 @@ kind = "object"
 "radius" = 0.2332013238128249
 "mount" = { "surface" = "wall", "position_m" = [-0.032857845000000024, 0.21763691666666665, 0.46175827666666663], "normal" = "-x" }
 "noun" = "wall mirror"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: tall mirror with curved corners and a double border." }
+"language_provenance" = { source = "visual-review", basis = "Two thin frames curve inward at the corners.", reviewed = "2026-12-21" }
 "noun_aliases" = ["mirror"]
 
 [licenses]

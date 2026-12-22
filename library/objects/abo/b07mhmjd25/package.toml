@@ -1,5 +1,5 @@
 id = "objects/abo/b07mhmjd25"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -85,7 +85,7 @@ noun_aliases = ["canister", "storage jar"]
 "category" = "tabletop_object"
 "fixed" = false
 "graspable" = false
-"language_annotations" = ["jar", "canisters", "ravenna classic stoneware labeled canister, white with red lid", "one closed stoneware canister with lid"]
+"language_annotations" = ["jar", "flour jar", "cream flour jar with a red lid"]
 "mass" = 1.6970322461654062
 "material_class" = "ceramic"
 "obb" = [[0.0, 0.0, 0.103964165], [0.181914, 0.18191402, 0.20792833], [1.0, 0.0, 0.0, 0.0]]
@@ -129,5 +129,5 @@ noun_aliases = ["canister", "storage jar"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a jar."
-reviewed = "2026-12-15"
+basis = "A red knob sits above cursive lettering."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qhl59f1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07qhl59f1/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["planter", "deep blue planter", "round pot with a black and white patterned base"]
+"language_annotations" = ["planter", "navy planter with black and white triangles"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -44,7 +44,7 @@ kind = "object"
 "radius" = 0.13762263718741913
 "mass" = 1.8342090508360545
 "noun" = "planter"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: round pot with a black and white patterned base." }
+"language_provenance" = { source = "visual-review", basis = "Bold triangles sit below mottled navy sides.", reviewed = "2026-12-21" }
 "noun_aliases" = ["plant pot", "flowerpot"]
 "variant_of" = "objects/abo/b07qb8l1tk"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b078jmjc46"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 [metadata]
 noun = "vase"
 noun_aliases = ["decorative vase", "flower vase"]
-"language_annotations" = ["vase", "vases", "amazon brand – stone & beam modern ceramic spotted decor planter pot, white and terra cotta", "this attractive vase is ready to add a touch of earthiness to your room while serving as a home for your flowers. reactive glazing on this ceramic stoneware piece means that no two are alike.", "designed as a flower vase", "ceramic stoneware"]
+"language_annotations" = ["vase", "tall white vase with small orange rings"]
 "tags" = ["vase", "vases"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -100,5 +100,5 @@ noun_aliases = ["decorative vase", "flower vase"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a hollow decorative vessel with a narrow opening at the top."
-reviewed = "2026-12-15"
+basis = "Orange circles repeat below a narrow orange rim."
+reviewed = "2026-12-21"

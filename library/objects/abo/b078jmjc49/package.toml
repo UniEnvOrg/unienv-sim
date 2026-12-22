@@ -1,5 +1,5 @@
 id = "objects/abo/b078jmjc49"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "vase"
 noun_aliases = ["decorative vase", "flower vase"]
-"language_annotations" = ["vase", "vases", "amazon brand – rivet mid century modern ceramic home decor flower vase, blue and green", "varying shades of green and blue accentuate this ceramic vase, which acts as a lovely display piece with or without cut flowers. each is fired with reactive glaze, so no two are alike. this vase will", "designed to hold cut flowers", "ceramic stoneware"]
+"language_annotations" = ["vase", "tall blue and green vase"]
 "tags" = ["vase", "vases"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -70,5 +70,5 @@ noun_aliases = ["decorative vase", "flower vase"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a hollow decorative vessel with a narrow opening at the top."
-reviewed = "2026-12-15"
+basis = "A dark blue stripe separates olive and turquoise."
+reviewed = "2026-12-21"

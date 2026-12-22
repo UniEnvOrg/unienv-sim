@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwdt2z"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -69,7 +69,7 @@ kind = "object"
 "category" = "tabletop_object"
 "fixed" = false
 "graspable" = false
-"language_annotations" = ["vase", "patterned flower vessel", "white vase with a raised chevron pattern and a broad lower body"]
+"language_annotations" = ["vase", "white vase with raised chevrons"]
 "mass" = 1.1581758494634677
 "material_class" = "ceramic"
 "noun" = "vase"
@@ -78,7 +78,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["vase", "vases"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Folded zigzags climb from a diamond-shaped base.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

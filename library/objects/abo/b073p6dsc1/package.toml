@@ -1,5 +1,5 @@
 id = "objects/abo/b073p6dsc1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,7 +20,7 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b073p6dsc1/LICENSE-ABO.txt"
 
 [metadata]
-"language_annotations" = ["wall art", "wood print", "framed print on wood depicting a turquoise and orange palm"]
+"language_annotations" = ["wall art", "palm print", "palm print in a thin brown frame"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "wood"
@@ -32,7 +32,7 @@ kind = "object"
 "radius" = 0.38121666585294645
 "mount" = { "surface" = "wall", "normal" = "-x", "position_m" = [-0.019056175, 0.37974008, 0.37906483] }
 "noun" = "wall art"
-"language_provenance" = { "source" = "visual-review", "basis" = "Source texture, model and English ABO listing for this ASIN." }
+"language_provenance" = { source = "visual-review", basis = "A thin brown border surrounds teal and orange fronds.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b073p58bz8"
 
 [licenses]

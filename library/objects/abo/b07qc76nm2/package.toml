@@ -1,5 +1,5 @@
 id = "objects/abo/b07qc76nm2"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 "collision/hull_20.obj" = "intake:objects/abo/b07qc76nm2/collision/hull_20.obj"
 
 [metadata]
-"language_annotations" = ["wall sconce", "black and white wall sconce", "round white globe suspended from a dark round wall plate"]
+"language_annotations" = ["wall sconce", "black wall sconce with a white globe"]
 "tags" = ["light_fixture", "wall_lamps_sconces"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,7 +53,7 @@ kind = "object"
 "radius" = 0.15160884120723336
 "mount" = { "surface" = "wall", "position_m" = [-0.11520376, -9.999999980858654e-09, 0.262730165], "normal" = "-x" }
 "noun" = "wall sconce"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: round white globe suspended from a dark round wall plate." }
+"language_provenance" = { source = "visual-review", basis = "A round white globe hangs beneath a dark cap.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wall light"]
 
 [licenses]

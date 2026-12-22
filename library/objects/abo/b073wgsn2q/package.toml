@@ -1,5 +1,5 @@
 id = "objects/abo/b073wgsn2q"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,7 +21,7 @@ kind = "object"
 "collision/outline.obj" = "intake:objects/abo/b073wgsn2q/collision/outline.obj"
 
 [metadata]
-"language_annotations" = ["wall mirror", "tall arched wall mirror", "narrow mirror with a pointed arch and segmented frame"]
+"language_annotations" = ["wall mirror", "narrow wall mirror with a pointed arch"]
 "tags" = ["box_gripper_graspable", "home_mirror"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -33,7 +33,7 @@ kind = "object"
 "radius" = 0.23212267444069332
 "mount" = { "surface" = "wall", "normal" = "-x", "position_m" = [-0.012700000000000043, 0.0, 0.58737499] }
 "noun" = "wall mirror"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: narrow mirror with a pointed arch and segmented frame." }
+"language_provenance" = { source = "visual-review", basis = "The tall segmented border meets at a point.", reviewed = "2026-12-21" }
 "noun_aliases" = ["mirror"]
 
 [licenses]

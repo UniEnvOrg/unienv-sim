@@ -1,5 +1,5 @@
 id = "objects/abo/b07qhkqmy6"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -82,7 +82,7 @@ kind = "object"
 [metadata]
 noun = "planter"
 noun_aliases = ["plant pot", "flowerpot", "pot"]
-"language_annotations" = ["planter", "planters", "amazon brand – stone & beam mid-century two-toned planter, aqua blue", "the reactive aqua glazes used on this 100% stoneware planter makeseach item unique. placed inside or outside, this modern pot looks fantastic holding anything from succulents to budding flowers. the", "diameter", "100% stoneware", "this mid-century stoneware planter comes with a drainage hole on the bottom."]
+"language_annotations" = ["planter", "muted green planter with tiny triangles"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -121,5 +121,5 @@ noun_aliases = ["plant pot", "flowerpot", "pot"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a pot with a wide open top and deep hollow interior."
-reviewed = "2026-12-15"
+basis = "Small black triangles circle the rounded bottom."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07m6pk8qn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -85,7 +85,7 @@ noun_aliases = ["canister", "storage jar"]
 "category" = "tabletop_object"
 "fixed" = false
 "graspable" = false
-"language_annotations" = ["jar", "canisters", "ravenna classic stoneware filigree canister, red with wood lid", "one closed stoneware canister with lid"]
+"language_annotations" = ["jar", "red jar with a wooden lid"]
 "mass" = 0.8576074070054327
 "material_class" = "ceramic"
 "obb" = [[0.0, 0.0, 0.08824748], [0.13000931999999998, 0.12971198, 0.17649496], [1.0, 0.0, 0.0, 0.0]]
@@ -128,5 +128,5 @@ noun_aliases = ["canister", "storage jar"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a jar."
-reviewed = "2026-12-15"
+basis = "A blond wooden knob tops a ridged red cylinder."
+reviewed = "2026-12-21"

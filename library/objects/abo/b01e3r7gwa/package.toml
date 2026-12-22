@@ -1,5 +1,5 @@
 id = "objects/abo/b01e3r7gwa"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -67,7 +67,7 @@ kind = "object"
 [metadata]
 noun = "paper shredder"
 noun_aliases = ["shredder"]
-"language_annotations" = ["office products", "shredders", "amazonbasics 8 sheet strip cut shredder with cd shred", "strip-cut paper shredder with 8-sheet capacity; destroys credit cards, cds, and dvds", "shreds paper into strips at a rate of 3 meters per minute; overload/overheat protection", "2 minute continuous run time with 15 minute cool down time; auto start and manual reverse to clear paper jams", "wide paper feed; 12-litre wastebasket; thermal protection"]
+"language_annotations" = ["paper shredder", "black paper shredder with a tall narrow bin"]
 "tags" = ["office_products", "shredders"]
 "category" = "tabletop_object"
 "material_class" = "plastic"
@@ -99,5 +99,5 @@ noun_aliases = ["shredder"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a paper shredder."
-reviewed = "2026-12-15"
+basis = "A slotted top sits above tapered black sides."
+reviewed = "2026-12-21"

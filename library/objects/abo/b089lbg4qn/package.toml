@@ -1,5 +1,5 @@
 id = "objects/abo/b089lbg4qn"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b089lbg4qn/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["wall light", "dark gray wall light", "curved light with a small round sensor near the base"]
+"language_annotations" = ["wall light", "curved black wall light with a round sensor"]
 "tags" = ["light_fixture", "outdoor_lighting"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -44,7 +44,7 @@ kind = "object"
 "radius" = 0.1024010500161307
 "mount" = { "surface" = "wall", "normal" = "-x", "position_m" = [-0.08687675, 0.0, 0.1215227] }
 "noun" = "wall light"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: curved light with a small round sensor near the base." }
+"language_provenance" = { source = "visual-review", basis = "A dark dot sits below the curved white panel.", reviewed = "2026-12-21" }
 "noun_aliases" = ["sconce"]
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b076ykyhcb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "usb hub"
 noun_aliases = ["multiport hub"]
-"language_annotations" = ["multiport hub", "categories", "products", "amazonbasics usb-a 3.1 7-port hub with power adapter, black, eu"]
+"language_annotations" = ["usb hub", "black usb hub with seven ports"]
 "tags" = ["box_gripper_graspable", "categories", "multiport_hub", "products"]
 "category" = "tabletop_object"
 "material_class" = "plastic"
@@ -55,5 +55,5 @@ noun_aliases = ["multiport hub"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as an usb hub."
-reviewed = "2026-12-15"
+basis = "Seven sockets line the black block."
+reviewed = "2026-12-21"

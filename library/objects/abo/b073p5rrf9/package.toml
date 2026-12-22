@@ -1,5 +1,5 @@
 id = "objects/abo/b073p5rrf9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 "collision/hull_02.obj" = "intake:objects/abo/b073p5rrf9/collision/hull_02.obj"
 
 [metadata]
-"language_annotations" = ["framed print", "blue abstract framed print", "print with sweeping blue shapes inside a narrow frame"]
+"language_annotations" = ["framed print", "framed print of a blue flower"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -35,7 +35,7 @@ kind = "object"
 "radius" = 0.5843385410641685
 "mount" = { "surface" = "wall", "position_m" = [-0.012725000000000127, 0.19408055000000002, 0.03160420999999999], "normal" = "-x" }
 "noun" = "framed print"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: print with sweeping blue shapes inside a narrow frame." }
+"language_provenance" = { source = "visual-review", basis = "Flowing blue petals fill a gold-edged frame.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wall art", "art print"]
 
 [licenses]

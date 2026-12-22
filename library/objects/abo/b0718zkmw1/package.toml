@@ -1,5 +1,5 @@
 id = "objects/abo/b0718zkmw1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -26,7 +26,7 @@ kind = "object"
 "collision/hull_05.obj" = "intake:objects/abo/b0718zkmw1/collision/hull_05.obj"
 
 [metadata]
-"language_annotations" = ["wall mirror", "rectangular wall mirror", "mirror with a pale geometric frame around an oval motif"]
+"language_annotations" = ["wall mirror", "gold wall mirror with an oval pattern"]
 "tags" = ["box_gripper_graspable", "home"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -38,7 +38,7 @@ kind = "object"
 "radius" = 0.37823583426326834
 "mount" = { "surface" = "wall", "position_m" = [-0.005885385000000005, 0.00014999500000001387, 0.5045156450000001], "normal" = "-x" }
 "noun" = "wall mirror"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: mirror with a pale geometric frame around an oval motif." }
+"language_provenance" = { source = "visual-review", basis = "A gold oval encloses a stepped rectangular outline.", reviewed = "2026-12-21" }
 "noun_aliases" = ["mirror"]
 
 [licenses]

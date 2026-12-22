@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwdthp"
-version = "0.2.1"
+version = "0.2.2"
 kind = "object"
 
 [sources]
@@ -64,7 +64,7 @@ kind = "object"
 [metadata]
 noun = "planter"
 noun_aliases = ["plant pot", "flowerpot"]
-"language_annotations" = ["planter", "planters", "amazon brand – rivet geometric ceramic planter, white and grey", "with or without a plant, this beautiful stoneware pot will add a stylish touch to your office or any room in your home. its compact size makes it fit a window sill or desk top. white geometric", "neutral colors allow this planter to fit any style.", "planter is 100% stoneware.", "diameter; interior diameter"]
+"language_annotations" = ["planter", "grey planter with white diamonds"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -95,6 +95,6 @@ noun_aliases = ["plant pot", "flowerpot"]
 "simulation_model" = "Dynamic: 2.938116 kg from 1900 kg/m³ and uniform effective density integrated over the closed visual shell (not overlapping collision hulls). Explicit COM and inertia tensor are estimates, not measurements. Version 0.2.0 replaces the CoACD proxy with 42 scan-derived convex pieces: 40 wall sectors, a cavity floor and a level foot. The foot flattens the shallow crown to resist rocking. This is an approximation, not a guarantee of grasp or insertion clearance."
 
 [metadata.language_provenance]
-source = "source-metadata"
-reviewed = "2026-12-13"
-basis = "Package identifies a ceramic planter; the still shows a wide pot with a diamond pattern."
+source = "visual-review"
+basis = "Three rows of white diamonds circle the pot."
+reviewed = "2026-12-21"

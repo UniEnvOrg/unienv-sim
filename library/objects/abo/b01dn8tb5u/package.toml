@@ -1,5 +1,5 @@
 id = "objects/abo/b01dn8tb5u"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "notebook"
 noun_aliases = []
-"language_annotations" = ["paper product", "subject notebooks", "amazonbasics classic blank notebook, 240 pages, hardcover - plain", "large classic notebook with 240 blank pages for notes, sketches, musings, and more", "archival-quality pages made from acid-free paper—resists damage from light and air", "cardboard bound cover with rounded corners for a finished look", "integrated bookmark; elastic closure helps keep notebook securely closed"]
+"language_annotations" = ["notebook", "hardcover notebook", "black notebook with an elastic band"]
 "tags" = ["box_gripper_graspable", "paper_product", "subject_notebooks"]
 "category" = "tabletop_object"
 "material_class" = "paper"
@@ -53,6 +53,6 @@ noun_aliases = []
 "simulation_model" = "Dynamic: 0.276648 kg from 650 kg/m³ and uniform effective density integrated over the notebook envelope (cover, pages and elastic band together). Explicit COM and inertia tensor are estimates, not measurements. One fitted box; fine edge/trim features omitted."
 
 [metadata.language_provenance]
-source = "source-metadata"
-reviewed = "2026-12-13"
-basis = "Package describes a blank hardcover notebook; the still shows an elastic closure."
+source = "visual-review"
+basis = "A dark band crosses a closed rectangular cover."
+reviewed = "2026-12-21"

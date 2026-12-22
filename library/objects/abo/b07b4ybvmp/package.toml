@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4ybvmp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "category" = "wall_mounted"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["wall sconce", "wall sconce with a jointed arm and a flared shade", "black wall sconce with a jointed arm and a flared shade"]
+"language_annotations" = ["wall sconce", "black wall sconce with a wide cone shade"]
 "material_class" = "mixed"
 "mount" = { "normal" = "-x", "position_m" = [-0.336981985, 0.049501495000000124, 0.11666603], "surface" = "wall" }
 "noun" = "wall sconce"
@@ -77,7 +77,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["desk_lamps", "lamp", "wall_sconce"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Two hinged rods support a flared black shade.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

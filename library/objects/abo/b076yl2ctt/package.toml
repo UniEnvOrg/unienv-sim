@@ -1,5 +1,5 @@
 id = "objects/abo/b076yl2ctt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "usb hub"
 noun_aliases = ["multiport hub"]
-"language_annotations" = ["multiport hub", "usb hubs", "amazonbasics usb-a 3,1 7-port hub with power adapter, silver", "7-port hub turns 1 usb-a 3,1 port into 7; ideal for charging and syncing smartphones and tablets; supports apple charging", "consists of 6 usb 3,1 ports with data transfer speeds up to 5 gbps, plus 1 additional fast-charging port that can also be used to transfer data", "includes power adapter for safe, high-speed syncing; compact size for convenient portability; available in black or silver", "works with usb 3,1, 3,0, and 2,0; compatible with mac os and windows 10; no software or installation needed"]
+"language_annotations" = ["usb hub", "black and white usb hub with seven ports"]
 "tags" = ["box_gripper_graspable", "multiport_hub", "usb_hubs"]
 "category" = "tabletop_object"
 "material_class" = "plastic"
@@ -55,5 +55,5 @@ noun_aliases = ["multiport hub"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as an usb hub."
-reviewed = "2026-12-15"
+basis = "Seven sockets line a dark panel above white sides."
+reviewed = "2026-12-21"

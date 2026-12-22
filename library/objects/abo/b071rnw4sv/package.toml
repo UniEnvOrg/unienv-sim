@@ -1,5 +1,5 @@
 id = "objects/abo/b071rnw4sv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 "collision/hull_10.obj" = "intake:objects/abo/b071rnw4sv/collision/hull_10.obj"
 
 [metadata]
-"language_annotations" = ["wall mirror", "round wall mirror", "mirror with a wide sunburst frame of pale wood"]
+"language_annotations" = ["wall mirror", "round wall mirror with white wooden rays"]
 "tags" = ["box_gripper_graspable", "home"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -43,7 +43,7 @@ kind = "object"
 "radius" = 0.4575966929032596
 "mount" = { "surface" = "wall", "position_m" = [-0.01905000000000002, -0.25482060666666667, 0.6197151500000001], "normal" = "-x" }
 "noun" = "wall mirror"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: mirror with a wide sunburst frame of pale wood." }
+"language_provenance" = { source = "visual-review", basis = "White slats radiate from a circular centre.", reviewed = "2026-12-21" }
 "noun_aliases" = ["mirror"]
 
 [licenses]

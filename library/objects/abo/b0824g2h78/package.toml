@@ -1,5 +1,5 @@
 id = "objects/abo/b0824g2h78"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 "collision/hull_22.obj" = "intake:objects/abo/b0824g2h78/collision/hull_22.obj"
 
 [metadata]
-"language_annotations" = ["wall sconce", "black and white wall sconce", "tall white shade on a black arm with a square wall plate"]
+"language_annotations" = ["wall sconce", "white cylindrical wall sconce with black bracket"]
 "tags" = ["light_fixture", "vanity_lights"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -55,7 +55,7 @@ kind = "object"
 "radius" = 0.12197763518561794
 "mount" = { "surface" = "wall", "position_m" = [-0.10390354, 0.00010041500000002729, 0.1252734], "normal" = "-x" }
 "noun" = "wall sconce"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: tall white shade on a black arm with a square wall plate." }
+"language_provenance" = { source = "visual-review", basis = "A tall shade sits above a thin black rod.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wall light"]
 "variant_of" = "objects/abo/b0824flnhn"
 

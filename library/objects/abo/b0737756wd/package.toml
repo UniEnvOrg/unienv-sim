@@ -1,5 +1,5 @@
 id = "objects/abo/b0737756wd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -67,7 +67,7 @@ kind = "object"
 "collision/hull_46.obj" = "intake:objects/abo/b0737756wd/collision/hull_46.obj"
 
 [metadata]
-"language_annotations" = ["wall sconce", "dark metal wall sconce", "jointed reading light with a small cone shade and an accordion arm"]
+"language_annotations" = ["wall sconce", "dark brown wall sconce with accordion arm"]
 "tags" = ["light_fixture", "wall_lamps_sconces"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "radius" = 0.2624704423911121
 "mount" = { "surface" = "wall", "position_m" = [-0.24962719, 2.5000000097863406e-08, 0.44262764499999996], "normal" = "-x" }
 "noun" = "wall sconce"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: jointed reading light with a small cone shade and an accordion arm." }
+"language_provenance" = { source = "visual-review", basis = "Folding bars support a dark shade with orange accents.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wall light"]
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b075hx4d73"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,7 +20,7 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b075hx4d73/LICENSE-ABO.txt"
 
 [metadata]
-"language_annotations" = ["art print", "geometric art print", "white print with a green circle and a black bar"]
+"language_annotations" = ["art print", "abstract art print", "art print with a red semicircle"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -31,7 +31,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.45112577], [0.048210810000000076, 0.60239338, 0.90225154], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3021597534701968
 "noun" = "art print"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: white print with a green circle and a black bar." }
+"language_provenance" = { source = "visual-review", basis = "A turquoise ring surrounds red above a black bar.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wall art"]
 
 [licenses]

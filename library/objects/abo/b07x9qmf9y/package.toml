@@ -1,5 +1,5 @@
 id = "objects/abo/b07x9qmf9y"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 [metadata]
 noun = "picture frame"
 noun_aliases = ["photo frame", "frame"]
-"language_annotations" = ["home", "cadres muraux et à chevalet", "eono by amazon - cadre en bois massif pour photos de 10x et 15x avec verre haute définition à accrocher au mur blanc", "l'avantage des cadres photo eono:design épuré et intemporel, durabilité exceptionnelle, bois massif, verre haute définition et emballage sécurisé: pour nous, la qualité est un élément clé."]
+"language_annotations" = ["picture frame", "upright white picture frame"]
 "tags" = ["box_gripper_graspable", "cadres_muraux_et_chevalet", "home"]
 "category" = "tabletop_object"
 "material_class" = "mixed"
@@ -64,5 +64,5 @@ noun_aliases = ["photo frame", "frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a picture frame."
-reviewed = "2026-12-15"
+basis = "A thick white rectangle surrounds a recessed insert."
+reviewed = "2026-12-21"

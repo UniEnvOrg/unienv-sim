@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwdtmm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -24,7 +24,7 @@ kind = "object"
 "category" = "tabletop_object"
 "fixed" = false
 "graspable" = false
-"language_annotations" = ["vase", "faceted flower vessel", "white vase with vertical facets and a narrow base"]
+"language_annotations" = ["vase", "tall white vase with vertical pleats"]
 "mass" = 0.4246397724754156
 "material_class" = "ceramic"
 "noun" = "vase"
@@ -33,7 +33,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["vase", "vases"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Sharp folds narrow toward the foot.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b075hr7dm7"
 
 [licenses]

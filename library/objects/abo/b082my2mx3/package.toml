@@ -1,5 +1,5 @@
 id = "objects/abo/b082my2mx3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/piece_11.obj" = "intake:objects/abo/b082my2mx3/collision/piece_11.obj"
 
 [metadata]
-"language_annotations" = ["desk fan", "black desk fan", "round fan with a perforated grille and a curved stand"]
+"language_annotations" = ["desk fan", "black desk fan with a solid stand"]
 "tags" = ["electric_fan", "personal_fans"]
 "category" = "tabletop_object"
 "material_class" = "plastic"
@@ -44,7 +44,7 @@ kind = "object"
 "radius" = 0.18721590848785027
 "mass" = 1.360777
 "noun" = "desk fan"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: round fan with a perforated grille and a curved stand." }
+"language_provenance" = { source = "visual-review", basis = "A curved stand supports a spiral grille.", reviewed = "2026-12-21" }
 "noun_aliases" = ["table fan", "fan"]
 
 [licenses]

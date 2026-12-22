@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwj4k7"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,7 +20,7 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b075hwj4k7/LICENSE-ABO.txt"
 
 [metadata]
-"language_annotations" = ["art print", "abstract art print", "white print with black strokes and a small red dot"]
+"language_annotations" = ["art print", "abstract art print", "art print with black strokes and red dot"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -31,7 +31,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.45818433], [0.048210810000000076, 0.60239338, 0.91636866], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3021597534701968
 "noun" = "art print"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: white print with black strokes and a small red dot." }
+"language_provenance" = { source = "visual-review", basis = "Crossed black strokes sit beside a curved line.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wall art"]
 "variant_of" = "objects/abo/b075hxmh4h"
 

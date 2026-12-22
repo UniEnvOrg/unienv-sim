@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgg6bjy"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 [metadata]
 noun = "planter"
 noun_aliases = ["plant pot", "flowerpot", "pot"]
-"language_annotations" = ["planter", "planters", "amazon brand – rivet mid-century 2-toned stoneware planter, pink", "engage that empty space in your interior decorating with this gorgeous stoneware planter. whether holding your favorite plant or displayed on its own as a home-decor piece, this planter is", "diameter", "100% stoneware", "bring this durable stoneware planter to life with colorful flowers, or use it as a simple home-decor piece."]
+"language_annotations" = ["planter", "speckled brown planter with a cream rim"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -100,5 +100,5 @@ noun_aliases = ["plant pot", "flowerpot", "pot"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a pot with a wide open top and deep hollow interior."
-reviewed = "2026-12-15"
+basis = "A broad cream band tops the mottled brown cylinder."
+reviewed = "2026-12-21"

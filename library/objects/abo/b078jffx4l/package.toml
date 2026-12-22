@@ -1,5 +1,5 @@
 id = "objects/abo/b078jffx4l"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 [metadata]
 noun = "vase"
 noun_aliases = ["decorative vase", "flower vase"]
-"language_annotations" = ["vase", "vases", "amazon brand – stone & beam modern round ceramic home decor flower vase, coral white tan", "this uniquely beautiful vase will add a pop of color to your room, with or without a flower added. bright coral is accented by drips of white. the bottom is left in an unfinished tan. reactive", "designed as a flower vase", "ceramic porcelain"]
+"language_annotations" = ["vase", "round coral vase with a white neck"]
 "tags" = ["vase", "vases"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -103,5 +103,5 @@ noun_aliases = ["decorative vase", "flower vase"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a hollow decorative vessel with a narrow opening at the top."
-reviewed = "2026-12-15"
+basis = "Coral pink surrounds the round middle above a tan base."
+reviewed = "2026-12-21"

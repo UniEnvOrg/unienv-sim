@@ -1,5 +1,5 @@
 id = "objects/abo/b07b8vjbcl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -82,7 +82,7 @@ kind = "object"
 [metadata]
 noun = "vase"
 noun_aliases = ["decorative vase", "flower vase"]
-"language_annotations" = ["vase", "vases", "amazon brand – stone & beam modern ombre stoneware home decor flower vase, dark brown red white", "glazing techniques are used to create the beautiful multi-colored effect of this stoneware vase. with or without silk or fresh flowers, it will bring a warm rustic touch to your room. allow for", "diameter", "can serve as a vase for silk or cut fresh flowers, or simply as a decorative piece", "100% stoneware"]
+"language_annotations" = ["vase", "round dark red vase with a yellow band"]
 "tags" = ["vase", "vases"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -119,5 +119,5 @@ noun_aliases = ["decorative vase", "flower vase"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a hollow decorative vessel with a narrow opening at the top."
-reviewed = "2026-12-15"
+basis = "A bright stripe crosses the bulbous middle."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b01e3r7t9k"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [alias]
@@ -20,7 +20,7 @@ kind = "object"
 [metadata]
 noun = "paper shredder"
 noun_aliases = ["shredder"]
-"language_annotations" = ["office products", "AmazonBasics 8-sheet strip-cut shredder exterior", "Rigid exterior only. No moving parts or shredding function."]
+"language_annotations" = ["paper shredder", "black paper shredder with a tall narrow bin"]
 "tags" = ["accessories", "office_products", "shredders"]
 "category" = "tabletop_object"
 "material_class" = "plastic"
@@ -52,5 +52,5 @@ noun_aliases = ["shredder"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a paper shredder."
-reviewed = "2026-12-15"
+basis = "A slotted top sits above tapered black sides."
+reviewed = "2026-12-21"

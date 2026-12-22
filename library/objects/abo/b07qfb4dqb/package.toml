@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfb4dqb"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/piece_11.obj" = "intake:objects/abo/b07qfb4dqb/collision/piece_11.obj"
 
 [metadata]
-"language_annotations" = ["ceramic jar", "beige and white ceramic jar", "wide-mouthed jar with a white lattice pattern and a rope handle"]
+"language_annotations" = ["ceramic jar", "white lattice ceramic jar with rope handle"]
 "tags" = ["decorative_candle_lanterns", "home"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -44,7 +44,7 @@ kind = "object"
 "radius" = 0.13639388961362933
 "mass" = 1.814369
 "noun" = "ceramic jar"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: wide-mouthed jar with a white lattice pattern and a rope handle." }
+"language_provenance" = { source = "visual-review", basis = "A pale cord hangs across diamond openings.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stoneware container"]
 
 [licenses]

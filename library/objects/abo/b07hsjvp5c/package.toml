@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsjvp5c"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/piece_11.obj" = "intake:objects/abo/b07hsjvp5c/collision/piece_11.obj"
 
 [metadata]
-"language_annotations" = ["jug", "gray and white jug", "mottled jug with a short neck and a curved handle"]
+"language_annotations" = ["jug", "tall white jug with grey patches"]
 "tags" = ["vase", "vases"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -44,7 +44,7 @@ kind = "object"
 "radius" = 0.13746805825195393
 "mass" = 3.230306734982341
 "noun" = "jug"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: mottled jug with a short neck and a curved handle." }
+"language_provenance" = { source = "visual-review", basis = "Irregular grey bands wrap around a narrow handled bottle.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stoneware jug"]
 
 [licenses]

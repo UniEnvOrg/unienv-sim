@@ -1,5 +1,5 @@
 id = "objects/abo/b07b8nw6gg"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 "collision/hull_29.obj" = "intake:objects/abo/b07b8nw6gg/collision/hull_29.obj"
 
 [metadata]
-"language_annotations" = ["wall mirror", "round hanging wall mirror", "mirror with a dark beaded rim and a hanging strap"]
+"language_annotations" = ["wall mirror", "round wall mirror with a dark strap"]
 "tags" = ["box_gripper_graspable", "home_mirror"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -62,7 +62,7 @@ kind = "object"
 "radius" = 0.17869421564148208
 "mount" = { "surface" = "wall", "position_m" = [-0.021166930000000035, -0.17272027, 0.17825216666666663], "normal" = "-x" }
 "noun" = "wall mirror"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: mirror with a dark beaded rim and a hanging strap." }
+"language_provenance" = { source = "visual-review", basis = "A long strap rises above a ridged rim.", reviewed = "2026-12-21" }
 "noun_aliases" = ["mirror"]
 
 [licenses]

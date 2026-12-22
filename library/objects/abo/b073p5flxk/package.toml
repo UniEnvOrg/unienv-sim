@@ -1,5 +1,5 @@
 id = "objects/abo/b073p5flxk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,7 +20,7 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b073p5flxk/LICENSE-ABO.txt"
 
 [metadata]
-"language_annotations" = ["wall art", "wood print", "framed print on wood depicting pink blossoms at a villa"]
+"language_annotations" = ["wall art", "framed photo", "white framed photo of blue shutters and blossoms"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "wood"
@@ -32,7 +32,7 @@ kind = "object"
 "radius" = 0.38155823036874686
 "mount" = { "surface" = "wall", "position_m" = [-0.019080790000000035, -4.355000000011433e-06, 0.38123756999999997], "normal" = "-x" }
 "noun" = "wall art"
-"language_provenance" = { "source" = "visual-review", "basis" = "Source texture, model and English ABO listing for this ASIN." }
+"language_provenance" = { source = "visual-review", basis = "White trim surrounds pink flowers beside blue shutters.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b073p5pnz5"
 
 [licenses]

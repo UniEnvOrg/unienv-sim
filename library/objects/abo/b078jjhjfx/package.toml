@@ -1,5 +1,5 @@
 id = "objects/abo/b078jjhjfx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 [metadata]
 noun = "window box"
 noun_aliases = ["trough planter", "planter"]
-"language_annotations" = ["planter", "planters", "amazon brand – rivet modern ceramic indoor window sill planter box pot, green and blue", "this crisp, cool green and grey planter will add a beautiful touch of color to your window sill. the bottom of the piece is hand-painted, while the main body is fired with a reactive glaze, making", "designed to hold plants; does not have drainage", "ceramic stoneware"]
+"language_annotations" = ["window box", "long green window box with blue base"]
 "tags" = ["box_gripper_graspable", "planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -69,5 +69,5 @@ noun_aliases = ["trough planter", "planter"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a window box."
-reviewed = "2026-12-15"
+basis = "A dark blue band runs around the trough."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b073wggxgk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b073wggxgk/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["wall mirror", "barn-door style wall mirror", "mirror with crossed wooden bars and a central divider"]
+"language_annotations" = ["wall mirror", "wooden wall mirror with crossed barn doors"]
 "tags" = ["box_gripper_graspable", "home_mirror"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -44,7 +44,7 @@ kind = "object"
 "radius" = 0.2598643447221973
 "mount" = { "surface" = "wall", "position_m" = [-0.026263030000000027, 6.00000000239298e-08, 0.38043172500000005], "normal" = "-x" }
 "noun" = "wall mirror"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: mirror with crossed wooden bars and a central divider." }
+"language_provenance" = { source = "visual-review", basis = "Two brown panels meet between diagonal braces.", reviewed = "2026-12-21" }
 "noun_aliases" = ["mirror"]
 
 [licenses]

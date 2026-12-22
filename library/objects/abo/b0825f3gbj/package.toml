@@ -1,5 +1,5 @@
 id = "objects/abo/b0825f3gbj"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -58,7 +58,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – rivet scandinavian real gray-wood table lamp with marble bottom, led bulb included, grey", "this bold, modern table lamp is made from sustainably harvested real wood in a gray finish with a black-marble base. the gray-linen drum shade provides ambient light for your living room, family", "gray real wood with black-marble base, gray linen drum shade", "sophisticated yet subtle, this lamp would suit a desk or side table with equal ease."]
+"language_annotations" = ["table lamp", "dark grey table lamp with short wooden base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -89,5 +89,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "A slim black stem rises from a wooden cylinder."
+reviewed = "2026-12-21"

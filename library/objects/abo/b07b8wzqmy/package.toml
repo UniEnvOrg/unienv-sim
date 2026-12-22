@@ -1,5 +1,5 @@
 id = "objects/abo/b07b8wzqmy"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 "collision/hull_16.obj" = "intake:objects/abo/b07b8wzqmy/collision/hull_16.obj"
 
 [metadata]
-"language_annotations" = ["wall mirror", "wooden wall mirror", "wide mirror with a row of hooks along the bottom"]
+"language_annotations" = ["wall mirror", "wooden wall mirror with five black hooks"]
 "tags" = ["box_gripper_graspable", "home_mirror"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -49,7 +49,7 @@ kind = "object"
 "radius" = 0.38129322597806115
 "mount" = { "surface" = "wall", "position_m" = [-0.041789280000000074, -0.11157783, 0.09503885333333333], "normal" = "-x" }
 "noun" = "wall mirror"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: wide mirror with a row of hooks along the bottom." }
+"language_provenance" = { source = "visual-review", basis = "Five loops hang beneath a broad brown frame.", reviewed = "2026-12-21" }
 "noun_aliases" = ["mirror"]
 
 [licenses]

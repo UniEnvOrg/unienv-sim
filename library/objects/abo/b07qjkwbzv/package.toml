@@ -1,5 +1,5 @@
 id = "objects/abo/b07qjkwbzv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -86,7 +86,7 @@ kind = "object"
 [metadata]
 noun = "planter"
 noun_aliases = ["plant pot", "flowerpot", "pot"]
-"language_annotations" = ["planter", "planters", "amazon brand – rivet rustic stoneware crosshatch indoor outdoor flower plant pot, coral", "planter is 100% stoneware with coral colored crosshatch textured look.", "diameter x high", "durable stoneware pot great for display or holding a plant. clean, simple design and neutral colors will blend anywhere.", "wipes clean with soft, dry cloth. pot includes a drainage hole."]
+"language_annotations" = ["planter", "cream planter fading to rusty red"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -130,5 +130,5 @@ noun_aliases = ["plant pot", "flowerpot", "pot"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a pot with a wide open top and deep hollow interior."
-reviewed = "2026-12-15"
+basis = "Fine pale streaks cross the reddish base."
+reviewed = "2026-12-21"

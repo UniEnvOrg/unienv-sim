@@ -1,5 +1,5 @@
 id = "objects/abo/b07qd6zddh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 [metadata]
 noun = "planter"
 noun_aliases = ["plant pot", "flowerpot", "pot"]
-"language_annotations" = ["planter", "planters", "amazon brand – rivet modern lattice-patterned stoneware planter, gray and white", "display your favorite plant in style with this visually engaging stoneware planter. perfect for houseplants and succulents, this planter will provide the perfect finishing touch to your modern-style", "diameter", "100% stoneware", "bring this durable stoneware planter to life with colorful flowers, or use it as a simple home-decor piece."]
+"language_annotations" = ["planter", "white planter with a grey triangular lattice"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -103,5 +103,5 @@ noun_aliases = ["plant pot", "flowerpot", "pot"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a pot with a wide open top and deep hollow interior."
-reviewed = "2026-12-15"
+basis = "Thin grey diagonals cross between vertical lines."
+reviewed = "2026-12-21"

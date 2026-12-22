@@ -1,5 +1,5 @@
 id = "objects/abo/b0842lhlxb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -87,7 +87,7 @@ kind = "object"
 noun = "planter"
 noun_aliases = ["plant pot", "flowerpot", "pot"]
 "variant_of" = "objects/abo/b0842lgpb5"
-"language_annotations" = ["planter", "planters", "amazon brand – stone & beam textured stoneware planter, black", "with its stylish woven pattern, this black-glazed pot will set off any kind of plant or flower arrangement, whether indoors or out. use it as a coffee-table centerpiece, or set it on the steps", "diameter; interior diameter", "made from 100% stoneware for long-lasting durability", "with a drainage hole in the bottom, this pot is perfect for direct or indirect planting."]
+"language_annotations" = ["planter", "black planter with rows of grey scallops"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -132,5 +132,5 @@ noun_aliases = ["plant pot", "flowerpot", "pot"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a pot with a wide open top and deep hollow interior."
-reviewed = "2026-12-15"
+basis = "Small curved marks repeat above a narrow foot."
+reviewed = "2026-12-21"

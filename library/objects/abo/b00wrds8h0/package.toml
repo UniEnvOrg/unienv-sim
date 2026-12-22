@@ -1,5 +1,5 @@
 id = "objects/abo/b00wrds8h0"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "laptop stand"
 noun_aliases = ["computer stand"]
-"language_annotations" = ["portable electronic device stand", "carts & stands", "stands", "amazonbasics ventilated adjustable laptop computer holder desk stand", "ventilated laptop stand helps keep laptops running cooler to help reduce crashes", "metal-mesh platform draws heat away from laptop", "adjustable height for increased airflow and comfortable reading and typing; adjustable from 12 to 35 degrees", "cord organizer with 6 slots promotes a tidier desktop"]
+"language_annotations" = ["laptop stand", "black laptop stand with a slanted panel"]
 "tags" = ["carts_stands", "portable_electronic_device_stand", "stands"]
 "category" = "tabletop_object"
 "material_class" = "metal"
@@ -66,5 +66,5 @@ noun_aliases = ["computer stand"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a laptop stand."
-reviewed = "2026-12-15"
+basis = "A rectangular plate tilts above a flat base."
+reviewed = "2026-12-21"

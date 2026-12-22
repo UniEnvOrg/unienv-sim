@@ -1,5 +1,5 @@
 id = "objects/abo/b0722l1n3x"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 "collision/hull_12.obj" = "intake:objects/abo/b0722l1n3x/collision/hull_12.obj"
 
 [metadata]
-"language_annotations" = ["wall mirror", "round metal wall mirror", "mirror with a broad dark rim and bronze-colored edges"]
+"language_annotations" = ["wall mirror", "round wall mirror with thick bronze rim"]
 "tags" = ["home_mirror"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -45,7 +45,7 @@ kind = "object"
 "radius" = 0.4570559206468969
 "mount" = { "surface" = "wall", "position_m" = [-0.055535240000000076, 0.13184254, 0.23793564999999997], "normal" = "-x" }
 "noun" = "wall mirror"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: mirror with a broad dark rim and bronze-colored edges." }
+"language_provenance" = { source = "visual-review", basis = "Rusty gold edges surround a wide dark band.", reviewed = "2026-12-21" }
 "noun_aliases" = ["mirror"]
 
 [licenses]

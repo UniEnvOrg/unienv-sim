@@ -1,5 +1,5 @@
 id = "objects/abo/b073p6bgcs"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,7 +20,7 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b073p6bgcs/LICENSE-ABO.txt"
 
 [metadata]
-"language_annotations" = ["hanging print", "brown hanging print", "photo of a wooden doorway between two hanging rails"]
+"language_annotations" = ["hanging print", "hanging print of an open wooden door"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -31,7 +31,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.50637382], [0.019746620000000166, 0.7580102, 1.01274764], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.37913368101022904
 "noun" = "hanging print"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: photo of a wooden doorway between two hanging rails." }
+"language_provenance" = { source = "visual-review", basis = "Red slats show through the gap beside a dark wooden door.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wall art", "photograph"]
 "variant_of" = "objects/abo/b073p5qj3v"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qjl75kj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -45,7 +45,7 @@ kind = "object"
 "collision/hull_24.obj" = "intake:objects/abo/b07qjl75kj/collision/hull_24.obj"
 
 [metadata]
-"language_annotations" = ["vanity light", "silver vanity light", "three cylindrical shades above a horizontal metal wall plate"]
+"language_annotations" = ["vanity light", "pale grey vanity light with three upright cylinders"]
 "tags" = ["light_fixture", "vanity_lights"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -57,7 +57,7 @@ kind = "object"
 "radius" = 0.23699487773725958
 "mount" = { "surface" = "wall", "position_m" = [-0.07242635000000004, 0.0, 0.08341253000000001], "normal" = "-x" }
 "noun" = "vanity light"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: three cylindrical shades above a horizontal metal wall plate." }
+"language_provenance" = { source = "visual-review", basis = "A pale backplate supports three white tubes.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wall light"]
 
 [licenses]

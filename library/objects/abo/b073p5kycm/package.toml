@@ -1,5 +1,5 @@
 id = "objects/abo/b073p5kycm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,7 +20,7 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b073p5kycm/LICENSE-ABO.txt"
 
 [metadata]
-"language_annotations" = ["wall art", "wood print", "nine-panel set printed on Baltic birch wood depicting Radio City"]
+"language_annotations" = ["wall art", "city print", "black and peach nine-panel city print"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "wood"
@@ -32,7 +32,7 @@ kind = "object"
 "radius" = 0.7636494756808646
 "mount" = { "surface" = "wall", "position_m" = [-0.008308145000000164, 0.0, 0.760472655], "normal" = "-x" }
 "noun" = "wall art"
-"language_provenance" = { "source" = "visual-review", "basis" = "Source texture, model and English ABO listing for this ASIN." }
+"language_provenance" = { source = "visual-review", basis = "Dark buildings and peach highlights cross nine squares.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

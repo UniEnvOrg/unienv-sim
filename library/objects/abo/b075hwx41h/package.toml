@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwx41h"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -55,7 +55,7 @@ kind = "object"
 [metadata]
 noun = "planter"
 noun_aliases = ["plant pot", "flowerpot", "pot"]
-"language_annotations" = ["planter", "planters", "amazon brand – stone & beam modern ceramic floral embossed decorative planter flower pot, blue", "this stoneware planter is ready to hold flowers or plants, or just stand alone as a beautiful display piece. the vivid, solid blue glaze finish and floral embossing make this a perfect accent for any", "timeless pattern, color and ceramic material", "100% stoneware with solid color glaze", "diameter; interior diameter"]
+"language_annotations" = ["planter", "wide dark blue planter with dotted flowers"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -87,5 +87,5 @@ noun_aliases = ["plant pot", "flowerpot", "pot"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a pot with a wide open top and deep hollow interior."
-reviewed = "2026-12-15"
+basis = "Light dots form flowers around a broad pot."
+reviewed = "2026-12-21"

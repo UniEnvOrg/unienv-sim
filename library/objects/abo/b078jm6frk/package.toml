@@ -1,5 +1,5 @@
 id = "objects/abo/b078jm6frk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 "collision/piece_17.obj" = "intake:objects/abo/b078jm6frk/collision/piece_17.obj"
 
 [metadata]
-"language_annotations" = ["milk can planter", "white metal milk can planter", "tall ribbed can with side handles and a flared rim"]
+"language_annotations" = ["milk can planter", "slim white milk can planter with brown trim"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "metal"
@@ -50,7 +50,7 @@ kind = "object"
 "radius" = 0.1625432067519935
 "mass" = 0.95708
 "noun" = "milk can planter"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: tall ribbed can with side handles and a flared rim." }
+"language_provenance" = { source = "visual-review", basis = "Brown bands ring a narrow ribbed can.", reviewed = "2026-12-21" }
 "noun_aliases" = ["planter", "milk jug"]
 "variant_of" = "objects/abo/b078jg4n1n"
 

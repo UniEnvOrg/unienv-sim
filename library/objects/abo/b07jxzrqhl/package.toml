@@ -1,5 +1,5 @@
 id = "objects/abo/b07jxzrqhl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/piece_11.obj" = "intake:objects/abo/b07jxzrqhl/collision/piece_11.obj"
 
 [metadata]
-"language_annotations" = ["lantern", "dark lantern", "tall lantern with a rope handle and a small hanging ring"]
+"language_annotations" = ["lantern", "black lantern with white panels and rope handle"]
 "tags" = ["decorative_candle_lanterns", "home_lighting_and_lamps"]
 "category" = "tabletop_object"
 "material_class" = "mixed"
@@ -44,7 +44,7 @@ kind = "object"
 "radius" = 0.11264576662832963
 "mass" = 0.453592
 "noun" = "lantern"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: tall lantern with a rope handle and a small hanging ring." }
+"language_provenance" = { source = "visual-review", basis = "Brown rope hangs across tall white panels.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

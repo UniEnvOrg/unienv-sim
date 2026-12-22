@@ -1,5 +1,5 @@
 id = "objects/abo/b075hxqjt1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -36,7 +36,7 @@ kind = "object"
 [metadata]
 noun = "lidded bowl"
 noun_aliases = ["storage bowl", "bowl"]
-"language_annotations" = ["home", "storage & organization", "amazon brand – stone & beam rustic acorn shaped stoneware box, white and clay", "base is speckled off-white; lid is earth-tone clay color", "100% stoneware. glazing techniques produce a variegated color effect.", "5 diameter", "durable piece for display or storing small items"]
+"language_annotations" = ["lidded bowl", "white lidded bowl with a brown knob"]
 "tags" = ["home", "storage_organization"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -68,5 +68,5 @@ noun_aliases = ["storage bowl", "bowl"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a lidded bowl."
-reviewed = "2026-12-15"
+basis = "A short peg rises from the textured tan lid."
+reviewed = "2026-12-21"

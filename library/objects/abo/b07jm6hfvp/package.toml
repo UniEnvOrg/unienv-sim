@@ -1,5 +1,5 @@
 id = "objects/abo/b07jm6hfvp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -82,7 +82,7 @@ kind = "object"
 [metadata]
 noun = "planter"
 noun_aliases = ["plant pot", "flowerpot", "pot"]
-"language_annotations" = ["planter", "planters", "amazon brand – rivet westline modern indoor outdoor hand-painted stoneware planter flower pot, teal white blue black", "enjoy your favorite plant in this trendy new pot. this planter has colorful hand-painted rings that shade from teal through green to blue, and it looks great with succulent plants, house plants, and", "exterior: diameter; interior: diameter", "100% stoneware", "designed for indoor or artificial plants; no drainage hole"]
+"language_annotations" = ["planter", "white planter with teal and blue stripes"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -119,5 +119,5 @@ noun_aliases = ["plant pot", "flowerpot", "pot"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a pot with a wide open top and deep hollow interior."
-reviewed = "2026-12-15"
+basis = "Teal and blue bands circle a black base."
+reviewed = "2026-12-21"

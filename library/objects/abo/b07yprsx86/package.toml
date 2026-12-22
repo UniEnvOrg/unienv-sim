@@ -1,5 +1,5 @@
 id = "objects/abo/b07yprsx86"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/piece_11.obj" = "intake:objects/abo/b07yprsx86/collision/piece_11.obj"
 
 [metadata]
-"language_annotations" = ["wastebasket", "black wastebasket", "tall open bin with a rectangular rim and tapered sides"]
+"language_annotations" = ["wastebasket", "black rectangular wastebasket with a flared rim"]
 "tags" = ["janitorial_supply", "trash_cans", "trash_recycling_compost"]
 "category" = "tabletop_object"
 "material_class" = "plastic"
@@ -44,7 +44,7 @@ kind = "object"
 "radius" = 0.24363084062333532
 "mass" = 0.907185
 "noun" = "wastebasket"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: tall open bin with a rectangular rim and tapered sides." }
+"language_provenance" = { source = "visual-review", basis = "The open top is wider than the base.", reviewed = "2026-12-21" }
 "noun_aliases" = ["trash can", "waste bin"]
 
 [licenses]

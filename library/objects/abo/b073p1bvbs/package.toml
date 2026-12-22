@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1bvbs"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,7 +20,7 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b073p1bvbs/LICENSE-ABO.txt"
 
 [metadata]
-"language_annotations" = ["floral print", "black and white floral print", "side view of a white flower on a black background"]
+"language_annotations" = ["floral print", "black floral print with a gold stem"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -31,7 +31,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.30556923], [0.04267054000000003, 0.6103512, 0.61113846], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.30592048081377765
 "noun" = "floral print"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: side view of a white flower on a black background." }
+"language_provenance" = { source = "visual-review", basis = "A stem extends below a white and gold flower.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wall art", "art print"]
 "variant_of" = "objects/abo/b073p1hzpf"
 

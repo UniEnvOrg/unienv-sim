@@ -1,5 +1,5 @@
 id = "objects/abo/b073p66tyg"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,7 +20,7 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b073p66tyg/LICENSE-ABO.txt"
 
 [metadata]
-"language_annotations" = ["wall art", "wood print", "framed print on wood depicting a geometric gold pyramid"]
+"language_annotations" = ["wall art", "triangle print", "tan triangle print in a gold frame"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "wood"
@@ -32,7 +32,7 @@ kind = "object"
 "radius" = 0.2571534885696394
 "mount" = { "surface" = "wall", "position_m" = [-0.019110525000000052, 0.0, 0.255352305], "normal" = "-x" }
 "noun" = "wall art"
-"language_provenance" = { "source" = "visual-review", "basis" = "Source texture, model and English ABO listing for this ASIN." }
+"language_provenance" = { source = "visual-review", basis = "A gold border surrounds a triangle with a yellow tip.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b073p54pyl"
 
 [licenses]

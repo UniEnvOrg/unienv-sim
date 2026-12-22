@@ -1,5 +1,5 @@
 id = "objects/abo/b01dn8tceu"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "notebook"
 noun_aliases = ["journal"]
-"language_annotations" = ["paper product", "subject notebooks", "amazonbasics classic lined notebook, 240 pages, hardcover - ruled", "large classic notebook with 240 ruled pages for notes, lists, musings, and more", "archival-quality pages made from acid-free paper—resists damage from light and air", "cardboard bound cover with rounded corners for a finished look", "integrated bookmark; elastic closure helps keep notebook securely closed"]
+"language_annotations" = ["notebook", "hardcover notebook", "black notebook with an elastic band"]
 "tags" = ["box_gripper_graspable", "paper_product", "subject_notebooks"]
 "category" = "tabletop_object"
 "material_class" = "paper"
@@ -54,5 +54,5 @@ noun_aliases = ["journal"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a notebook."
-reviewed = "2026-12-15"
+basis = "A dark band crosses a closed rectangular cover."
+reviewed = "2026-12-21"

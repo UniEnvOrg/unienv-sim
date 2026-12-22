@@ -1,5 +1,5 @@
 id = "objects/abo/b010qzd6i6"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 "collision/piece_28.obj" = "intake:objects/abo/b010qzd6i6/collision/piece_28.obj"
 
 [metadata]
-"language_annotations" = ["laptop tray", "dark gray laptop tray", "flat tray with a wide cutout and two raised tabs"]
+"language_annotations" = ["laptop tray", "dark grey laptop tray with a front cutout"]
 "tags" = ["monitor_arms_stands", "portable_electronic_device_stand", "stands"]
 "category" = "tabletop_object"
 "material_class" = "metal"
@@ -61,7 +61,7 @@ kind = "object"
 "radius" = 0.16272224091377369
 "mass" = 0.997903
 "noun" = "laptop tray"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: flat tray with a wide cutout and two raised tabs." }
+"language_provenance" = { source = "visual-review", basis = "Two pegs flank a deep U-shaped opening.", reviewed = "2026-12-21" }
 "noun_aliases" = ["laptop stand"]
 
 [licenses]

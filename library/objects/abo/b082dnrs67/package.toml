@@ -1,5 +1,5 @@
 id = "objects/abo/b082dnrs67"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -44,7 +44,7 @@ kind = "object"
 "collision/hull_23.obj" = "intake:objects/abo/b082dnrs67/collision/hull_23.obj"
 
 [metadata]
-"language_annotations" = ["vanity light", "gold and white vanity light", "three rounded white shades below a rectangular gold-colored bar"]
+"language_annotations" = ["vanity light", "gold vanity light with three white shades"]
 "tags" = ["light_fixture", "vanity_lights"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -56,7 +56,7 @@ kind = "object"
 "radius" = 0.31897251753359696
 "mount" = { "surface" = "wall", "position_m" = [-0.09488168500000005, -0.0001756850000000365, 0.223116895], "normal" = "-x" }
 "noun" = "vanity light"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: three rounded white shades below a rectangular gold-colored bar." }
+"language_provenance" = { source = "visual-review", basis = "Three angular shades hang from a gold plate.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wall light"]
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwx46n"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 [metadata]
 noun = "vase"
 noun_aliases = ["decorative vase", "flower vase"]
-"language_annotations" = ["vase", "vases", "amazon brand – stone & beam modern crosshatch home decor flower vase, blue", "a modern take on a classic jug shape, this ceramic vase makes a handsome display piece. its neutral color allows it to blend with your existing style as well as highlight any brightly colored flowers", "neutral color, modern pattern and classic shape fit any style room. item made by reactive glazing due to which different, vibrant colors come naturally.", "100% stoneware. reactive glazing makes each piece one of a kind.", "4.9 diameter"]
+"language_annotations" = ["vase", "blue-grey bottle vase with dark zigzags"]
 "tags" = ["vase", "vases"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -100,5 +100,5 @@ noun_aliases = ["decorative vase", "flower vase"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a hollow decorative vessel with a narrow opening at the top."
-reviewed = "2026-12-15"
+basis = "Fine diagonal marks cross a speckled cylinder."
+reviewed = "2026-12-21"

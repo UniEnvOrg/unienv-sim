@@ -1,5 +1,5 @@
 id = "objects/abo/b0842l2d5n"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "vase"
 noun_aliases = ["decorative vase", "flower vase"]
-"language_annotations" = ["vase", "vases", "amazon brand – stone & beam shibori inspired stoneware vase, blue and white", "match this beautiful vase with a bright purple iris or a white rose and place it as a centerpiece on any table. the base diameter of just over gives way to a thin decorative pillar, making this the", "diameter", "made from 100% stoneware for long-lasting durability", "suitable for cloth flowers or blossoms straight from the garden"]
+"language_annotations" = ["vase", "narrow-necked navy vase with white dashes"]
 "tags" = ["vase", "vases"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -70,5 +70,5 @@ noun_aliases = ["decorative vase", "flower vase"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a hollow decorative vessel with a narrow opening at the top."
-reviewed = "2026-12-15"
+basis = "Three rows of pale brushstrokes circle the round bottom."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b01lr5rg08"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -26,7 +26,7 @@ kind = "object"
 [metadata]
 noun = "dumbbell"
 noun_aliases = ["hand weight"]
-"language_annotations" = ["sporting goods", "dumbbells", "amazonbasics neoprene dumbbell hand weights, 3 pound each, purple - set of 2", "set of 2 dumbbells for resistance training; each dumbbell weighs 3 pounds", "easy-grip neoprene coating for a secure hold", "printed weight number on each end cap and color-coded for quick identification", "hexagonal shape prevents dumbbells from rolling away"]
+"language_annotations" = ["dumbbell", "pink dumbbell with hexagonal ends"]
 "tags" = ["box_gripper_graspable", "dumbbells", "sporting_goods"]
 "category" = "tabletop_object"
 "material_class" = "rubber"
@@ -58,5 +58,5 @@ noun_aliases = ["hand weight"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a dumbbell."
-reviewed = "2026-12-15"
+basis = "A short pink grip connects two six-sided weights."
+reviewed = "2026-12-21"

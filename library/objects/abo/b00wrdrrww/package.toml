@@ -1,5 +1,5 @@
 id = "objects/abo/b00wrdrrww"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 "collision/piece_13.obj" = "intake:objects/abo/b00wrdrrww/collision/piece_13.obj"
 
 [metadata]
-"language_annotations" = ["laptop stand", "black laptop stand", "curved stand with a cable hole and an angled top"]
+"language_annotations" = ["laptop stand", "curved black laptop stand with a round hole"]
 "tags" = ["laptop_accessories", "portable_electronic_device_stand"]
 "category" = "tabletop_object"
 "material_class" = "metal"
@@ -46,7 +46,7 @@ kind = "object"
 "radius" = 0.174008695632385
 "mass" = 2.000342
 "noun" = "laptop stand"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: curved stand with a cable hole and an angled top." }
+"language_provenance" = { source = "visual-review", basis = "The black back curves around an open space.", reviewed = "2026-12-21" }
 "noun_aliases" = ["computer stand"]
 "variant_of" = "objects/abo/b00wrds0au"
 

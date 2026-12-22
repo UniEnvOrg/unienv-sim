@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwx46k"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "vase"
 noun_aliases = ["flower vase"]
-"language_annotations" = ["vase", "vases", "amazon brand – stone & beam modern farmhouse triangle pattern stoneware home decor flower vase, ecru white", "with or without flowers, this vase adds a sophisticated touch to a table top or window sill. a reactive glaze gives it an off-white, variegated finish. geometric triangle patterns add a modern twist", "neutral color, modern patterns, classic shape blend in any style room", "100% stoneware. reactive glazing makes each piece one of a kind.", "6.6 diameter"]
+"language_annotations" = ["vase", "cream vase with a faint triangle pattern"]
 "tags" = ["vase", "vases"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -70,6 +70,6 @@ noun_aliases = ["flower vase"]
 "simulation_model" = "Dynamic: 4.653271 kg from 1900 kg/m³ and uniform effective density integrated over the closed visual shell (not overlapping collision hulls). Explicit COM and inertia tensor are estimates, not measurements. Support-sole collider recipe (0.2.0): 16 CoACD pieces retained above Z=5 mm; a single scan-derived convex sole replaces the multi-piece foot below. Small rim details can be smoothed. These are an approximation, not a guarantee of grasp or insertion clearance."
 
 [metadata.language_provenance]
-source = "source-metadata"
-reviewed = "2026-12-13"
-basis = "Package identifies a flower vase; the still shows a tapered vessel with a narrow opening."
+source = "visual-review"
+basis = "Pale triangles cover the angular cream surface."
+reviewed = "2026-12-21"

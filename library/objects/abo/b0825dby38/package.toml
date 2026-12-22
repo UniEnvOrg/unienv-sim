@@ -1,5 +1,5 @@
 id = "objects/abo/b0825dby38"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 "collision/hull_20.obj" = "intake:objects/abo/b0825dby38/collision/hull_20.obj"
 
 [metadata]
-"language_annotations" = ["wall sconce", "pale metal wall sconce", "dome shade on a jointed arm with a rectangular base"]
+"language_annotations" = ["wall sconce", "white wall sconce with a jointed arm"]
 "tags" = ["light_fixture", "wall_lamps_sconces"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,7 +53,7 @@ kind = "object"
 "radius" = 0.24381373320909883
 "mount" = { "surface" = "wall", "position_m" = [-0.234823795, -2.499999991051327e-08, 0.09265449], "normal" = "-x" }
 "noun" = "wall sconce"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: dome shade on a jointed arm with a rectangular base." }
+"language_provenance" = { source = "visual-review", basis = "Two white rods support a small dome.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wall light"]
 
 [licenses]

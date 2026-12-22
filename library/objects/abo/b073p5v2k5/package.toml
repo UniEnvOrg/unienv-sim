@@ -1,5 +1,5 @@
 id = "objects/abo/b073p5v2k5"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,7 +20,7 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b073p5v2k5/LICENSE-ABO.txt"
 
 [metadata]
-"language_annotations" = ["wall art", "wood print", "nine-panel set printed on Baltic birch wood depicting a red and green floral design"]
+"language_annotations" = ["wall art", "floral print", "nine-panel floral print in red and green"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "wood"
@@ -32,7 +32,7 @@ kind = "object"
 "radius" = 0.7595582497437778
 "mount" = { "surface" = "wall", "position_m" = [-0.006331540000000168, 0.22429854666666668, 0.8504673466666667], "normal" = "-x" }
 "noun" = "wall art"
-"language_provenance" = { "source" = "visual-review", "basis" = "Source texture, model and English ABO listing for this ASIN." }
+"language_provenance" = { source = "visual-review", basis = "Red and olive flowers spread across nine squares.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b073p5kyb2"
 
 [licenses]

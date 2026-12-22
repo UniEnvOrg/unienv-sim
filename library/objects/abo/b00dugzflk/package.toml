@@ -1,5 +1,5 @@
 id = "objects/abo/b00dugzflk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 "collision/piece_41.obj" = "intake:objects/abo/b00dugzflk/collision/piece_41.obj"
 
 [metadata]
-"language_annotations" = ["laptop bag", "black laptop bag", "padded bag with a short handle and a front zip pocket"]
+"language_annotations" = ["laptop bag", "black laptop bag with a shoulder strap"]
 "tags" = ["handbag", "messenger_shoulder_bags"]
 "category" = "tabletop_object"
 "material_class" = "fabric"
@@ -74,7 +74,7 @@ kind = "object"
 "radius" = 0.2705828353775612
 "mass" = 0.399161
 "noun" = "laptop bag"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: padded bag with a short handle and a front zip pocket." }
+"language_provenance" = { source = "visual-review", basis = "A black strap wraps around a padded case.", reviewed = "2026-12-21" }
 "noun_aliases" = ["carrying case"]
 "variant_of" = "objects/abo/b00dugzfa6"
 

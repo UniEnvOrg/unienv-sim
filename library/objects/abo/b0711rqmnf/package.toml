@@ -1,5 +1,5 @@
 id = "objects/abo/b0711rqmnf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -27,7 +27,7 @@ kind = "object"
 [metadata]
 noun = "storage bin"
 noun_aliases = ["storage box", "storage cube"]
-"language_annotations" = ["storage box", "craft & sewing supplies storage", "storage boxes & organizers", "amazonbasics collapsible fabric storage cubes organizer with handles, beige - pack of 6", "set of 6 cloth storage cubes for organizing and reducing home or office clutter", "made of stylish, sturdy, breathable fabric with sewn-in, easy-to-grab handles", "function as open-top bins or as drawers when used with a storage-cube organizer", "lightweight and easy to carry; collapsible for compact storage; beige color"]
+"language_annotations" = ["storage bin", "storage cube", "cream storage cube with a side handle"]
 "tags" = ["craft_sewing_supplies_storage", "storage_box", "storage_boxes_organizers"]
 "category" = "tabletop_object"
 "material_class" = "fabric"
@@ -59,5 +59,5 @@ noun_aliases = ["storage box", "storage cube"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a box with an open top and a side handhold."
-reviewed = "2026-12-15"
+basis = "A fabric loop sits below the square opening."
+reviewed = "2026-12-21"

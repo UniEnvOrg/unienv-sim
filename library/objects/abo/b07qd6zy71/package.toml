@@ -1,5 +1,5 @@
 id = "objects/abo/b07qd6zy71"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -80,7 +80,7 @@ kind = "object"
 "collision/piece_59.obj" = "intake:objects/abo/b07qd6zy71/collision/piece_59.obj"
 
 [metadata]
-"language_annotations" = ["planter", "green planter", "pot with a black and white triangle pattern around its base"]
+"language_annotations" = ["planter", "muted green planter with black and white triangles"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -92,7 +92,7 @@ kind = "object"
 "radius" = 0.14008005952621236
 "mass" = 2.000043771344123
 "noun" = "planter"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: pot with a black and white triangle pattern around its base." }
+"language_provenance" = { source = "visual-review", basis = "Bold triangles circle the pale green pot.", reviewed = "2026-12-21" }
 "noun_aliases" = ["plant pot", "flowerpot"]
 "variant_of" = "objects/abo/b07qb8l1tk"
 

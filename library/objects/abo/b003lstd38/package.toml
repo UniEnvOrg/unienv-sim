@@ -1,5 +1,5 @@
 id = "objects/abo/b003lstd38"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,7 +21,7 @@ kind = "object"
 "collision/piece_00.obj" = "intake:objects/abo/b003lstd38/collision/piece_00.obj"
 
 [metadata]
-"language_annotations" = ["carrying case", "black carrying case", "rounded rectangular case with a zipper around the edge"]
+"language_annotations" = ["carrying case", "black carrying case with rounded corners"]
 "tags" = ["hard_drive_bags_cases", "portable_electronic_device_cover"]
 "category" = "tabletop_object"
 "material_class" = "fabric"
@@ -33,7 +33,7 @@ kind = "object"
 "radius" = 0.08423565127879125
 "mass" = 0.1
 "noun" = "carrying case"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: rounded rectangular case with a zipper around the edge." }
+"language_provenance" = { source = "visual-review", basis = "A zipper circles the smooth rectangular shell.", reviewed = "2026-12-21" }
 "noun_aliases" = ["hard drive case"]
 
 [licenses]

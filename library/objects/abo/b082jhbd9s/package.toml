@@ -1,5 +1,5 @@
 id = "objects/abo/b082jhbd9s"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b082jhbd9s/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["wall sconce", "dark metal wall sconce", "cylindrical lantern with a cage and a wide cap"]
+"language_annotations" = ["wall sconce", "wall lantern", "black wall lantern with a wire cage"]
 "tags" = ["light_fixture", "wall_lamps_sconces"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -44,7 +44,7 @@ kind = "object"
 "radius" = 0.16791346898972995
 "mount" = { "surface" = "wall", "position_m" = [-0.12588157, -0.00010888499999997525, 0.217039215], "normal" = "-x" }
 "noun" = "wall sconce"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: cylindrical lantern with a cage and a wide cap." }
+"language_provenance" = { source = "visual-review", basis = "Dark rings encircle a white tube below a broad cap.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wall light"]
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b07xdmynt1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -47,7 +47,7 @@ kind = "object"
 [metadata]
 noun = "picture frame"
 noun_aliases = ["photo frame", "frame"]
-"language_annotations" = ["home", "marcos de pared y mesa", "eono by amazon - marco de fotos de madera maciza y cristal de alta definición para sobremesa o pared fotos de 10x con paspartú y de 20x sin paspartú marrón", "la ventaja de los marcos para pósteres eono: diseño clásico y sencillo de gran resistencia gracias a la madera maciza y al cristal de alta definición; viene embalado para evitar roturas. para"]
+"language_annotations" = ["picture frame", "reddish wooden picture frame with white mat"]
 "tags" = ["home", "marcos_de_pared_y_mesa"]
 "category" = "tabletop_object"
 "material_class" = "mixed"
@@ -79,5 +79,5 @@ noun_aliases = ["photo frame", "frame"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a picture frame."
-reviewed = "2026-12-15"
+basis = "A wide white mat surrounds a small central rectangle."
+reviewed = "2026-12-21"

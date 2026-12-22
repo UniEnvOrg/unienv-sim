@@ -1,5 +1,5 @@
 id = "objects/abo/b07b8nzq68"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "vase"
 noun_aliases = ["decorative vase", "flower vase"]
-"language_annotations" = ["vase", "vases", "amazon brand – stone & beam modern farmhouse milk jug stoneware home decor flower vase, cream and clay", "at first glance it looks like an antique milk jug, but it's actually a stoneware piece sized to hold silk or freshly cut flowers or greenery. the earth-tone clay of the base also shows through the", "diameter", "can serve as a vase for fresh cut flowers or greenery", "100% stoneware. glazing techniques produce a variegated color effect."]
+"language_annotations" = ["vase", "cream vase with a patchy tan base"]
 "tags" = ["vase", "vases"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -70,5 +70,5 @@ noun_aliases = ["decorative vase", "flower vase"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a hollow decorative vessel with a narrow opening at the top."
-reviewed = "2026-12-15"
+basis = "Uneven tan patches interrupt the cream surface."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07v4fnhcd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 "category" = "tabletop_object"
 "fixed" = false
 "graspable" = false
-"language_annotations" = ["heater", "portable space heater", "white heater with a black front grille and a white cord"]
+"language_annotations" = ["heater", "space heater", "white space heater with a black grille"]
 "mass" = 1.1493831693734635
 "material_class" = "plastic"
 "noun" = "heater"
@@ -80,7 +80,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["electric_space_heaters", "home", "heater"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "A dark oval grille sits above a white base.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hskbhbt"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -53,7 +53,7 @@ kind = "object"
 "collision/piece_32.obj" = "intake:objects/abo/b07hskbhbt/collision/piece_32.obj"
 
 [metadata]
-"language_annotations" = ["planter", "white ceramic planter", "pot with red and blue bands around a rounded base"]
+"language_annotations" = ["planter", "white planter with red and blue stripes"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -65,7 +65,7 @@ kind = "object"
 "radius" = 0.18976266537118736
 "mass" = 5.082566515542592
 "noun" = "planter"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: pot with red and blue bands around a rounded base." }
+"language_provenance" = { source = "visual-review", basis = "Broad red and blue bands circle the dark base.", reviewed = "2026-12-21" }
 "noun_aliases" = ["plant pot", "flowerpot"]
 "variant_of" = "objects/abo/b07hsgsg47"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b06vvxmj1s"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "mouse pad"
 noun_aliases = ["mouse mat"]
-"language_annotations" = ["mouse pad", "mouse pads", "amazonbasics xxl gaming mouse pad", "xxl gaming mouse pad—ideal for gamers, graphic designers, or anyone who uses a mouse", "high-quality cloth surface promotes smooth mouse gliding and enhanced precision", "steady, thick, rubberized base keeps mouse pad in place", "machine washable for easy cleaning; large size for optimal gaming"]
+"language_annotations" = ["mouse pad", "black rectangular mouse pad with tiny white lettering"]
 "tags" = ["box_gripper_graspable", "mouse_pad", "mouse_pads"]
 "category" = "tabletop_object"
 "material_class" = "rubber"
@@ -65,5 +65,5 @@ tolerances = { thin_m = 0.0001, planar_min_m = 0.001, planar_fraction = 0.02 }
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a mouse pad."
-reviewed = "2026-12-15"
+basis = "A small pale mark sits near one corner."
+reviewed = "2026-12-21"

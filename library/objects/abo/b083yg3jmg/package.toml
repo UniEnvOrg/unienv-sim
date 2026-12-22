@@ -1,5 +1,5 @@
 id = "objects/abo/b083yg3jmg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -55,7 +55,7 @@ kind = "object"
 [metadata]
 noun = "planter"
 noun_aliases = ["plant pot", "flowerpot", "pot"]
-"language_annotations" = ["planter", "planters", "amazon brand – stone & beam medium floral-embossed planter, seafoam green", "this eye-catching planter is the perfect vessel for a plant, flower, or other greenery of your choice, or you can choose to keep it empty or use it to display other items in your home. the green", "diameter; interior diameter", "100% ceramic stoneware", "this natural stoneware pot is perfect for showing off your favorite flower or plant and includes a drainage hole."]
+"language_annotations" = ["planter", "pale green planter with large dotted flowers"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -87,5 +87,5 @@ noun_aliases = ["plant pot", "flowerpot", "pot"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a pot with a wide open top and deep hollow interior."
-reviewed = "2026-12-15"
+basis = "Large rosettes wrap around the pale green pot."
+reviewed = "2026-12-21"

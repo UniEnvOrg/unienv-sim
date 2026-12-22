@@ -1,5 +1,5 @@
 id = "objects/abo/b073p117fz"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 "collision/hull_01.obj" = "intake:objects/abo/b073p117fz/collision/hull_01.obj"
 
 [metadata]
-"language_annotations" = ["framed print", "geometric framed print", "print with sharp black and turquoise shapes in a gray frame"]
+"language_annotations" = ["framed print", "framed print with turquoise and black triangles"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -34,7 +34,7 @@ kind = "object"
 "radius" = 0.1759911350153059
 "mount" = { "surface" = "wall", "position_m" = [-0.019037020000000036, 0.00014843500000000232, 0.17512331500000003], "normal" = "-x" }
 "noun" = "framed print"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: print with sharp black and turquoise shapes in a gray frame." }
+"language_provenance" = { source = "visual-review", basis = "Angular fragments fill a thin silver frame.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wall art", "art print"]
 
 [licenses]

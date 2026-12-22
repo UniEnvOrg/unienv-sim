@@ -1,5 +1,5 @@
 id = "objects/abo/b07cbp6gzt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "planter"
 noun_aliases = ["plant pot", "flowerpot", "pot"]
-"language_annotations" = ["planter", "planters", "amazon brand – rivet modern geometric ceramic planter, rose", "with or without a plant, this beautiful stoneware pot brings a stylish touch to your office or any room in your home. its compact size makes it great for a window sill or desk top. white geometric", "diameter", "ideal for a house plant, or simply for décor"]
+"language_annotations" = ["planter", "coral planter with white diamonds"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -70,5 +70,5 @@ noun_aliases = ["plant pot", "flowerpot", "pot"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a pot with a wide open top and deep hollow interior."
-reviewed = "2026-12-15"
+basis = "Three rows of white diamonds circle the pinkish pot."
+reviewed = "2026-12-21"

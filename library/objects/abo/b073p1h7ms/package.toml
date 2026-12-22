@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1h7ms"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,7 +20,7 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b073p1h7ms/LICENSE-ABO.txt"
 
 [metadata]
-"language_annotations" = ["mandala print", "multicolored mandala print", "square print with a central star and repeating curved shapes"]
+"language_annotations" = ["mandala print", "square gold mandala print with turquoise accents"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -31,7 +31,7 @@ kind = "object"
 "obb" = [[-8.673617379884035e-19, 0.0, 0.38085723], [0.02844414000000016, 0.756585, 0.76171446], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3785597480336953
 "noun" = "mandala print"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: square print with a central star and repeating curved shapes." }
+"language_provenance" = { source = "visual-review", basis = "Gold and white lines weave around turquoise spots.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wall art", "art print"]
 
 [licenses]

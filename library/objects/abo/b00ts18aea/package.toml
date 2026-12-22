@@ -1,5 +1,5 @@
 id = "objects/abo/b00ts18aea"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,7 +21,7 @@ kind = "object"
 "collision/piece_00.obj" = "intake:objects/abo/b00ts18aea/collision/piece_00.obj"
 
 [metadata]
-"language_annotations" = ["battery charger", "black battery charger", "four-slot charger with a white stripe along the base"]
+"language_annotations" = ["battery charger", "black battery charger with four slots"]
 "tags" = ["battery", "battery_chargers", "box_gripper_graspable"]
 "category" = "tabletop_object"
 "material_class" = "plastic"
@@ -33,7 +33,7 @@ kind = "object"
 "radius" = 0.06697669837338953
 "mass" = 0.113398
 "noun" = "battery charger"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: four-slot charger with a white stripe along the base." }
+"language_provenance" = { source = "visual-review", basis = "Four silver contacts sit above a white stripe.", reviewed = "2026-12-21" }
 "noun_aliases" = ["charger"]
 
 [licenses]

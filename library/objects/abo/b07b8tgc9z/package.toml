@@ -1,5 +1,5 @@
 id = "objects/abo/b07b8tgc9z"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 [metadata]
 noun = "vase"
 noun_aliases = ["decorative vase", "flower vase"]
-"language_annotations" = ["vase", "vases", "amazon brand – rivet modern stoneware home decor flower vase, cement and gold", "at first glance, this vase appears to be concrete, but it's actually stoneware accented by gold electroplate. use as a vase for flowers or simply as a decorative item. either way, it will bring a", "diameter", "can be used as a vase or simply as a display item", "stoneware with gold electroplate"]
+"language_annotations" = ["vase", "pale grey vase with a gold base"]
 "tags" = ["vase", "vases"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -100,5 +100,5 @@ noun_aliases = ["decorative vase", "flower vase"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a hollow decorative vessel with a narrow opening at the top."
-reviewed = "2026-12-15"
+basis = "A solid gold band circles a mottled bottle."
+reviewed = "2026-12-21"

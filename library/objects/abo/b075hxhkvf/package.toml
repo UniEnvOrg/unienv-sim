@@ -1,5 +1,5 @@
 id = "objects/abo/b075hxhkvf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 [metadata]
 noun = "storage jar"
 noun_aliases = ["canister", "jar"]
-"language_annotations" = ["storage box", "decorative boxes", "amazon brand – stone & beam stoneware round decorative jewelry box, sage", "different glazing techniques are used to create this multi-toned ceramic box. it's ready to hold jewelry in a bedroom or keys in an entryway -- or simply serve as a decorative piece. allow for", "this rustic-look piece features various hues of brown and green.", "100% stoneware. glazing techniques produce a variegated color effect.", "diameter"]
+"language_annotations" = ["storage jar", "short greenish grey storage jar with brown trim"]
 "tags" = ["decorative_boxes", "storage_box"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -78,5 +78,5 @@ noun_aliases = ["canister", "jar"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a storage jar."
-reviewed = "2026-12-15"
+basis = "Rusty rings edge the wide lid."
+reviewed = "2026-12-21"

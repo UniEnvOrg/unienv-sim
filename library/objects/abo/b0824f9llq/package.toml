@@ -1,5 +1,5 @@
 id = "objects/abo/b0824f9llq"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 "category" = "wall_mounted"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["wall sconce", "wall sconce with a drum shade and dark backplate", "white wall sconce with a drum shade and dark backplate"]
+"language_annotations" = ["wall sconce", "white wall sconce with hanging black cord"]
 "material_class" = "mixed"
 "mount" = { "normal" = "-x", "position_m" = [-0.12394926, 0.01780156000000003, 0.00357267], "surface" = "wall" }
 "noun" = "wall sconce"
@@ -50,7 +50,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["light_fixture", "vanity_lights", "wall_sconce"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "A black cord hangs below a white drum shade.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b0824f2d7y"
 
 [licenses]

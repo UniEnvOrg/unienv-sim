@@ -1,5 +1,5 @@
 id = "objects/abo/b082jhq5qr"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -61,7 +61,7 @@ kind = "object"
 "category" = "tabletop_lighting"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["table lamp", "table lamp with a rectangular shade and square base", "taupe table lamp with a rectangular shade and square base"]
+"language_annotations" = ["table lamp", "brown table lamp with a square cream shade"]
 "material_class" = "mixed"
 "noun" = "table lamp"
 "obb" = [[0.0, 0.0, 0.2539999782730597], [0.38802676396790486, 0.30741689187866467, 0.5079999565461194], [1.0, 0.0, 0.0, 0.0]]
@@ -69,7 +69,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["lamp", "table_lamps", "table_lamp"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "A boxy shade sits above a dark rectangular foot.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

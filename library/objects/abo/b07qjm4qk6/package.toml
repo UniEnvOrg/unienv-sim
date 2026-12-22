@@ -1,5 +1,5 @@
 id = "objects/abo/b07qjm4qk6"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 "collision/hull_20.obj" = "intake:objects/abo/b07qjm4qk6/collision/hull_20.obj"
 
 [metadata]
-"language_annotations" = ["wall light", "brass-colored wall light", "three round globes mounted under a pale metal bar"]
+"language_annotations" = ["wall light", "gold wall light with three white globes"]
 "tags" = ["light_fixture", "vanity_lights"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,7 +53,7 @@ kind = "object"
 "radius" = 0.3768829731915573
 "mount" = { "surface" = "wall", "position_m" = [-0.10921616000000008, 0.0, 0.19700918500000003], "normal" = "-x" }
 "noun" = "wall light"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: three round globes mounted under a pale metal bar." }
+"language_provenance" = { source = "visual-review", basis = "Three spheres hang beneath a gold bar.", reviewed = "2026-12-21" }
 "noun_aliases" = ["vanity light"]
 
 [licenses]

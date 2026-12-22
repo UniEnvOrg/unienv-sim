@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsjp5n9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "planter"
 noun_aliases = ["plant pot", "flowerpot", "pot"]
-"language_annotations" = ["planter", "planters", "amazon brand – rivet industrial hexagonal planter, gold", "this beautiful industrial-style metal planter comes in a gold tone. a hexagonal shape brings visual interest to this piece that is sure to draw some attention. its compact size makes it a great", "diameter", "100% iron", "this metal planter is made of 100% iron and comes in a gold tone."]
+"language_annotations" = ["planter", "faceted bronze planter with dark patches"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "metal"
@@ -70,5 +70,5 @@ noun_aliases = ["plant pot", "flowerpot", "pot"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a pot with a wide open top and deep hollow interior."
-reviewed = "2026-12-15"
+basis = "Flat angular panels surround a hexagonal opening."
+reviewed = "2026-12-21"
