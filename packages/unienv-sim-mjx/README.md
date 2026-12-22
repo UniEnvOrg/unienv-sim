@@ -9,15 +9,15 @@ thread the `MjxState` pytree through `jax.jit` and `jax.lax.scan`.
 
 ## Install
 
-Python ≥3.12 (required by JAX 0.12.1); MuJoCo / `mujoco-mjx` 4.1.0. From a checkout:
+Python ≥3.12 (required by JAX 0.12.1–0.12.2); MuJoCo / `mujoco-mjx` 4.1.0. From a checkout:
 
 ```sh
 pip install -e packages/unienv-sim -e packages/unienv-sim-mujoco -e 'packages/unienv-sim-mjx[sim]'
 ```
 
 Use the current UniEnvPy checkout for masked functional adapters. For NVIDIA
-CUDA, install a matching JAX CUDA build separately (the tested build is
-`jax[cuda13]==0.12.1`). Select a single GPU on mixed-generation machines:
+CUDA, install a matching JAX CUDA build separately with
+`pip install 'jax[cuda13]>=0.12.1,<=0.12.2'`. Select a single GPU on mixed-generation machines:
 
 ```sh
 CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false python examples/first_scene_mjx.py

@@ -14,8 +14,10 @@ pip install -e packages/unienv-sim -e packages/unienv-sim-mujoco -e 'packages/un
 
 Install the JAX build for your target device separately. The validated NVIDIA
 stack uses matching MuJoCo and MJX major.minor versions (`>=4.1.0,<4.3`),
-Python 3.12 and JAX 0.12.1 with CUDA 13. On
-machines with different GPU architectures, expose only the GPU being used:
+Python 3.12 and CUDA 13, and supports JAX 0.12.1–0.12.2. JAX 0.12.2 changes
+float32 GPU results slightly: in a 0.6 s box drop, the maximum position error
+relative to CPU MuJoCo was 4.55 µm on 0.12.2 versus 3.92 µm on 0.12.1.
+On machines with different GPU architectures, expose only the GPU being used:
 `CUDA_VISIBLE_DEVICES=0 XLA_PYTHON_CLIENT_PREALLOCATE=false`. Use the current
 UniEnvPy checkout for masked functional adapters. The package can be discovered
 without importing the simulator or JAX. The Warp option additionally needs the
