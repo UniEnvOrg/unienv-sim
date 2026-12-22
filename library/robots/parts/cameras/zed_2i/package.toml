@@ -1,5 +1,5 @@
 id = "robots/parts/cameras/zed_2i"
-version = "0.1.1"
+version = "0.1.2"
 kind = "camera"
 
 [metadata]

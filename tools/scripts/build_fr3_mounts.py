@@ -8,6 +8,7 @@ The optional evidence folder receives editable .blend snapshots and CPU renders.
 # SPDX-License-Identifier: Apache-2.0
 
 import argparse
+import sys
 from itertools import pairwise
 from math import cos, radians, sin
 from pathlib import Path
@@ -18,6 +19,10 @@ import bmesh
 from mathutils import Vector
 import numpy as np
 import trimesh
+
+# cip-render has no unienv-sim install; share the NumPy-only helper straight from the repo.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'scripts'))
+from _mesh_normals import corner_normals
 
 
 ROOT = Path(__file__).resolve().parents[2] / 'library/robots/parts/mounts'
@@ -178,10 +183,10 @@ def umi():
 
 
 DESIGNS = {
-    'allegro': ('0.2.0', allegro, 'Inria-pattern 50 mm wrist riser: Ø75 base, Ø63 rim register, 6×M3 on Ø30 and Ø22 bore.'),
-    'aloha': ('0.2.0', aloha, 'A50 to measured ViperX prop: Ø16 eight-hole circle and Ø12.2 centring recess.'),
-    'leap_v1': ('0.1.0', leap, 'A50 to LEAP v1 proximal end cap; proposed non-OEM four-insert pattern.'),
-    'umi_gripper': ('0.1.0', umi, 'FR3 A50 to the four WSG 50-110 rear M3 holes from Weiss WPG-0000, with an original GoPro shelf.'),
+    'allegro': ('0.2.1', allegro, 'Inria-pattern 50 mm wrist riser: Ø75 base, Ø63 rim register, 6×M3 on Ø30 and Ø22 bore.'),
+    'aloha': ('0.2.1', aloha, 'A50 to measured ViperX prop: Ø16 eight-hole circle and Ø12.2 centring recess.'),
+    'leap_v1': ('0.1.1', leap, 'A50 to LEAP v1 proximal end cap; proposed non-OEM four-insert pattern.'),
+    'umi_gripper': ('0.1.1', umi, 'FR3 A50 to the four WSG 50-110 rear M3 holes from Weiss WPG-0000, with an original GoPro shelf.'),
 }
 # Existing ALOHA mount ID is aloha_fr3_adapter, not aloha_gripper_fr3_adapter.
 
@@ -211,10 +216,17 @@ def fmt(xs):
     return ' '.join(f'{x+0.:.9g}' for x in xs)
 
 
-def obj_text(solid):
-    return '\n'.join(['# UniEnv, Apache-2.0; Blender model exported in metres, +Z towards EEF',
-                      *(f'v {fmt(v)}' for v in solid.vertices),
-                      *('f %d %d %d' % tuple(f + 1) for f in solid.faces), ''])
+def obj_text(solid, *, collision=False):
+    lines = ['# UniEnv, Apache-2.0; Blender model exported in metres, +Z towards EEF']
+    lines.extend(f'v {fmt(v)}' for v in solid.vertices)
+    if collision:
+        lines.extend('f %d %d %d' % tuple(f + 1) for f in solid.faces)
+    else:
+        lines.extend(f'vn {fmt(n)}' for n in corner_normals(solid).reshape(-1, 3))
+        for i, face in enumerate(solid.faces):
+            corners = enumerate(face, start=3 * i + 1)
+            lines.append('f ' + ' '.join(f'{v + 1}//{k}' for k, v in corners))
+    return '\n'.join(lines) + '\n'
 
 
 def emit(name, version, note, blank, hulls, child):
@@ -240,7 +252,7 @@ def emit(name, version, note, blank, hulls, child):
         collision = triangulated(obj)
         assert collision.is_convex and len(collision.vertices) <= 64
         file = f'hull_{i}.obj'
-        (dst / file).write_text(obj_text(collision))
+        (dst / file).write_text(obj_text(collision, collision=True))
         files.append(file)
         mesh.append(f'<mesh name="hull_{i}" file="{file}" />')
         geoms.append(f'<geom name="adapter_collision_{i}" type="mesh" mesh="hull_{i}" group="3" rgba="0 0 0 0" />')

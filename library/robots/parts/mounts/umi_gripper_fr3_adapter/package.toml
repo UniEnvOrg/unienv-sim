@@ -1,5 +1,5 @@
 id = "robots/parts/mounts/umi_gripper_fr3_adapter"
-version = "0.1.0"
+version = "0.1.1"
 kind = "mount"
 
 [frame]

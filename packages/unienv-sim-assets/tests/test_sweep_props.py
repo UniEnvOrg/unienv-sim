@@ -1,4 +1,5 @@
 """Check both the authored OBJ corner normals and MuJoCo's compiled result."""
+import sys
 from pathlib import Path
 from runpy import run_path
 
@@ -19,7 +20,11 @@ def _alignment(triangles, normals):
 def test_hollow_mesh_corner_normals(tmp_path, texture_size):
     pytest.importorskip("scipy")
     pytest.importorskip("PIL")
-    props = run_path(str(ROOT / "scripts/generate_sweep_props.py"))
+    sys.path.insert(0, str(ROOT / "scripts"))
+    try:
+        props = run_path(str(ROOT / "scripts/generate_sweep_props.py"))
+    finally:
+        sys.path.pop(0)
     mesh = props["tube"](7, 2, 4)
     path = tmp_path / "tube.obj"
     props["write_mesh"](path, mesh, texture_size)

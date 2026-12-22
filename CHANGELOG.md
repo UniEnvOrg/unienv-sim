@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **Wrist mounts and ZED cameras:** Explicit shading normals on nine parts; geometry, UVs and colliders are unchanged.
 - **Sweep props 0.2.1:** Explicit shading normals restore the threads and rims in MuJoCo renders. Geometry, UVs and colliders are unchanged.
 - **Asset catalogue:** `--parent-renders-git` verifies metadata-only parent stills against a pinned Git snapshot instead of fetching each render record and pointer from the Hub.
 - **Asset publishing:** `verify --published-renders DIR` can reuse the immediate parent’s published OVRTX card for a descriptive-only patch when its local store still is missing.

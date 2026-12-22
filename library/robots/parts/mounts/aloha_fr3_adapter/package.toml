@@ -1,5 +1,5 @@
 id = "robots/parts/mounts/aloha_fr3_adapter"
-version = "0.2.0"
+version = "0.2.1"
 kind = "mount"
 
 [frame]

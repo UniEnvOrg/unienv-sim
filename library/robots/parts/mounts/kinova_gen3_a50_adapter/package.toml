@@ -1,5 +1,5 @@
 id = "robots/parts/mounts/kinova_gen3_a50_adapter"
-version = "0.1.2"
+version = "0.1.3"
 kind = "mount"
 
 [metadata]
@@ -32,7 +32,7 @@ frames = { parent = { link = "plate" }, child = { link = "plate", pose = [0, 0, 
 "**" = "Apache-2.0"
 
 [attribution]
-text = "Original simplified model of the Kinova KR13890 ISO 9409-1-50 flange reference design; dimensions from published drawings; no vendor CAD or logo. Finish follows common anodised A50 adapters. Visual triangles partitioned by radius and height into bore interiors, machined chamfers and black anodised shell."
+text = "Original simplified model of the Kinova KR13890 ISO 9409-1-50 flange reference design; dimensions from published drawings; no vendor CAD or logo. Finish follows common anodised A50 adapters. Visual triangles partitioned by radius and height into bore interiors, machined chamfers and black anodised shell. Base geometry: tools/scripts/build_gen3_a50_adapter.py; shading normals added to the three 0.1.2 partitions with scripts/add_obj_normals.py."
 notices = ["LICENSE"]
 
 [attribution.materials]

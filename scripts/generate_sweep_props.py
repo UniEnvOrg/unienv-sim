@@ -17,6 +17,8 @@ import trimesh
 from PIL import Image
 from scipy.ndimage import gaussian_filter
 
+from _mesh_normals import corner_normals
+
 METALS = (
     "Engineering ToolBox, Metals - Densities, https://www.engineeringtoolbox.com/metal-alloys-densities-d_50.html"
 )
@@ -117,22 +119,6 @@ def tube(r, thickness, h, z=0.0, n=48):
 
 def number(values):
     return " ".join(f"{x:.10g}" for x in values)
-
-
-# Smooth segmented walls without rounding the thread ridges, chamfers or rims.
-CREASE_ANGLE_DEG = 30
-
-
-def corner_normals(mesh):
-    """Area-weighted normal of the local smooth faces at each triangle corner."""
-    normals = mesh.face_normals
-    adjacent = mesh.vertex_faces[mesh.faces]  # face, corner, neighbour; padded with -1
-    dots = np.einsum("fi,fcni->fcn", normals, normals[adjacent])
-    smooth = (adjacent >= 0) & (dots >= cos(CREASE_ANGLE_DEG * pi / 180))
-    smooth |= adjacent == np.arange(len(normals))[:, None, None]
-    weighted = normals * mesh.area_faces[:, None]
-    total = np.einsum("fcn,fcni->fci", smooth, weighted[adjacent])
-    return total / np.linalg.norm(total, axis=2, keepdims=True)
 
 
 def write_mesh(path, mesh, size=None, *, collision=False):

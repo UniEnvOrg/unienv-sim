@@ -45,13 +45,13 @@ def rounded_x(name, xmin, xmax, width, height, radius, *, scale_back=1.):
                   *((i, (i+1) % n, n+(i+1) % n, n+i) for i in range(n))])
 
 
-def save(obj, package, filename):
+def save(obj, package, filename, *, collision=False):
     solid = triangulated(obj)
     if not solid.is_volume:
         raise ValueError(f'Degenerate or open generated solid: {filename}')
     dst = ROOT / package
     dst.mkdir(parents=True, exist_ok=True)
-    (dst / filename).write_text(obj_text(solid).replace(", +Z towards EEF", ""))
+    (dst / filename).write_text(obj_text(solid, collision=collision).replace(", +Z towards EEF", ""))
     bpy.data.objects.remove(obj, do_unlink=True)
     return solid
 
@@ -118,7 +118,7 @@ def bracket():
     poses = [(42.6, 0., 1.5, 5., 21.5, 1.5), (57., 0., 4.8, 10., 16., 4.),
              (69., 0., 1., 10., 48., 4.)]
     for i, (x, y, z, hx, hy, hz) in enumerate(poses):
-        save(box(x-hx, x+hx, y-hy, y+hy, z-hz, z+hz), dst, f'hull_{i}.obj')
+        save(box(x-hx, x+hx, y-hy, y+hy, z-hz, z+hz), dst, f'hull_{i}.obj', collision=True)
     # Print a reproducible mass datum for the authoring XML (printed polymer).
     print('Bracket @ 1240 kg/m³:', solid.mass * 1240, solid.center_mass.tolist(),
           (solid.moment_inertia * 1240).tolist())
