@@ -1,5 +1,5 @@
 id = "objects/abo/b07hslkkxg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -41,9 +41,9 @@ kind = "object"
 "collision/hull_20.obj" = "intake:objects/abo/b07hslkkxg/collision/hull_20.obj"
 
 [metadata]
-noun = "counter stool"
-noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam leon modern farmhouse dining room kitchen chairs, set of 2, dove grey", "an amazon brand - a solid wooden frame adorned with an h-shaped stretcher bar and dove gray saddle-style padded seating are accentuated by decorative bronze nailheads studding the lower edge of the", "solid wood frame, fabric, nailheads", "h-shaped stretcher bar for added stability", "2pcs/ctn"]
+noun = "dining chair"
+noun_aliases = ["chair"]
+"language_annotations" = ["dining chair", "grey dining chair with light wooden legs"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -87,5 +87,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "A tall rectangular back rises above a grey seat on short legs."
+reviewed = "2026-12-21"

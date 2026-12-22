@@ -1,5 +1,5 @@
 id = "objects/abo/b07jwpm3kx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,9 +38,9 @@ kind = "object"
 "collision/hull_17.obj" = "intake:objects/abo/b07jwpm3kx/collision/hull_17.obj"
 
 [metadata]
-noun = "media console"
-noun_aliases = ["tv stand", "television stand"]
-"language_annotations" = ["table", "coffee tables", "amazon brand - movian coffee table, oak/timber/high gloss white", "contemporary yet subtle style", "open shelf underneath for out-of-sight storage", "sturdy, lightweight mdf construction"]
+noun = "coffee table"
+noun_aliases = ["cocktail table", "table"]
+"language_annotations" = ["coffee table", "white coffee table with a wooden shelf"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -71,5 +71,5 @@ noun_aliases = ["tv stand", "television stand"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long low cabinet with a broad top and storage underneath."
-reviewed = "2026-12-15"
+basis = "A broad low top covers open shelves beside a square inset."
+reviewed = "2026-12-21"

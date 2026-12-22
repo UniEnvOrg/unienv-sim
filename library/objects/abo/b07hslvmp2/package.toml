@@ -1,5 +1,5 @@
 id = "objects/abo/b07hslvmp2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -49,9 +49,9 @@ kind = "object"
 "collision/hull_28.obj" = "intake:objects/abo/b07hslvmp2/collision/hull_28.obj"
 
 [metadata]
-noun = "chest of drawers"
-noun_aliases = ["dresser", "drawer unit"]
-"language_annotations" = ["dresser", "dressers", "amazon brand – stone & beam rylee modern acacia wood 3-drawer sideboard buffet, acacia, gray-wash acacia", "add a contemporary touch to your home with this beautiful sideboard console cabinet. made from solid acacia with a subtle gray-washed finish, this sideboard perfectly complements most home décor", "solid acacia, with acacia veneer on back panel, shelves, and drawer bottoms", "subtle, cool gray-washed distressed finish and clean lines create an attractive modern look."]
+noun = "sideboard"
+noun_aliases = ["buffet cabinet", "credenza"]
+"language_annotations" = ["sideboard", "wooden sideboard with three top drawers"]
 "tags" = ["dresser", "dressers"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -82,5 +82,5 @@ noun_aliases = ["dresser", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "Three shallow drawers sit above tall wood-grain panels."
+reviewed = "2026-12-21"

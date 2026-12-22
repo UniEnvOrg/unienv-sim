@@ -1,5 +1,5 @@
 id = "objects/abo/b084t7p7hw"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,9 +48,9 @@ kind = "object"
 "collision/hull_27.obj" = "intake:objects/abo/b084t7p7hw/collision/hull_27.obj"
 
 [metadata]
-noun = "dining chair"
-noun_aliases = ["chair"]
-"language_annotations" = ["chair", "dining chairs", "stone & beam classic wishbone dining chair, set of 2, white"]
+noun = "bar stool"
+noun_aliases = ["stool"]
+"language_annotations" = ["bar stool", "tall white spindle-back bar stool"]
 "tags" = ["chair", "dining_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -89,5 +89,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "Long legs and foot rails support a high seat."
+reviewed = "2026-12-21"

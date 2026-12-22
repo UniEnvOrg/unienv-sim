@@ -1,5 +1,5 @@
 id = "objects/abo/b07h8v7nxn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,9 +34,9 @@ kind = "object"
 "collision/hull_13.obj" = "intake:objects/abo/b07h8v7nxn/collision/hull_13.obj"
 
 [metadata]
-noun = "chest of drawers"
-noun_aliases = ["dresser", "drawer unit"]
-"language_annotations" = ["cabinet", "sideboards", "movian atran 4-drawer chest, high gloss white colour", "modern and sophisticated design", "universal style suits any sort of home", "white high gloss finish"]
+noun = "sideboard"
+noun_aliases = ["buffet cabinet", "credenza"]
+"language_annotations" = ["sideboard", "long white sideboard with recessed handles"]
 "tags" = ["cabinet", "sideboards"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -67,5 +67,5 @@ noun_aliases = ["dresser", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "A horizontal groove runs above three tall panels."
+reviewed = "2026-12-21"

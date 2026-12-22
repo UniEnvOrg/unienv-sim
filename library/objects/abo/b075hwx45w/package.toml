@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwx45w"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -84,9 +84,9 @@ kind = "object"
 "collision/piece_63.obj" = "intake:objects/abo/b075hwx45w/collision/piece_63.obj"
 
 [metadata]
-noun = "tall planter"
-noun_aliases = ["vase", "planter", "plant pot"]
-"language_annotations" = ["planter", "planters", "amazon brand – rivet rustic stoneware indoor outdoor flower plant home decor cylinder vase, bronze", "with or without flowers, this vase will add class and sophistication to any room. the exterior is white with an electroplated bronze finish, and the interior is a darker grey. this piece will bridge", "clean, simple design and neutral colors will blend anywhere", "vase is 100% stoneware with electroplated silver finish", "diameter x high"]
+noun = "vase"
+noun_aliases = ["decorative vase", "flower vase"]
+"language_annotations" = ["vase", "tall cream and peach cylinder vase"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -130,5 +130,5 @@ noun_aliases = ["vase", "planter", "plant pot"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a tall planter."
-reviewed = "2026-12-15"
+basis = "Cream stripes fade into a peach base."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qd6v13m"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -50,9 +50,9 @@ kind = "object"
 "collision/hull_29.obj" = "intake:objects/abo/b07qd6v13m/collision/hull_29.obj"
 
 [metadata]
-noun = "chest of drawers"
-noun_aliases = ["dresser", "drawer unit"]
-"language_annotations" = ["home furniture and decor", "media storage", "amazon brand – rivet modern media storage cabinet, white", "英寸（约 厘米）（长 x 宽 x 高）"]
+noun = "cabinet"
+noun_aliases = ["storage cabinet"]
+"language_annotations" = ["cabinet", "white cabinet with three drawers and black handles"]
 "tags" = ["home_furniture_and_decor", "media_storage"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -83,5 +83,5 @@ noun_aliases = ["dresser", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "Three knobs sit beside a long vertical pull."
+reviewed = "2026-12-21"

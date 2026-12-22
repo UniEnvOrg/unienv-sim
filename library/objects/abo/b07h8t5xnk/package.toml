@@ -1,5 +1,5 @@
 id = "objects/abo/b07h8t5xnk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -44,10 +44,10 @@ kind = "object"
 "collision/hull_23.obj" = "intake:objects/abo/b07h8t5xnk/collision/hull_23.obj"
 
 [metadata]
-noun = "chest of drawers"
-noun_aliases = ["dresser", "drawer unit"]
-language_annotations = ["chest of drawers", "marque amazon - movian - commode cinca, blanc alpin / chêne wotan couleur"]
-"tags" = ["bed_frame", "cadres_de_lit"]
+noun = "sideboard"
+noun_aliases = ["buffet cabinet", "credenza"]
+language_annotations = ["sideboard", "white sideboard with a golden wooden top"]
+"tags" = ["buffets_sideboards", "cabinet"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
 "fixed" = true
@@ -77,5 +77,5 @@ language_annotations = ["chest of drawers", "marque amazon - movian - commode ci
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "Four small central drawers sit between two doors."
+reviewed = "2026-12-21"

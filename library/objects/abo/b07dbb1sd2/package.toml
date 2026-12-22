@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbb1sd2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -60,9 +60,9 @@ kind = "object"
 "collision/hull_39.obj" = "intake:objects/abo/b07dbb1sd2/collision/hull_39.obj"
 
 [metadata]
-noun = "nightstand"
-noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["table", "television stands & entertainment centers", "amazon brand – ravenna home rustic small tv media entertainment console table stand, espresso", "plywood with espresso walnut laminate", "simply designed media console with storage and opening in back for cords", "simple transitional silhouette with rustic look", "15-30 minutes assembly required"]
+noun = "tv stand"
+noun_aliases = ["media console"]
+"language_annotations" = ["tv stand", "small brown tv stand with double doors"]
 "tags" = ["table", "television_stands_entertainment_centers"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -93,5 +93,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "A long open shelf sits above paired cupboard doors."
+reviewed = "2026-12-21"

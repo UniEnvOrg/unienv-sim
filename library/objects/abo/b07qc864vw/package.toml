@@ -1,5 +1,5 @@
 id = "objects/abo/b07qc864vw"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -58,9 +58,9 @@ kind = "object"
 "collision/hull_37.obj" = "intake:objects/abo/b07qc864vw/collision/hull_37.obj"
 
 [metadata]
-noun = "chest of drawers"
-noun_aliases = ["dresser", "drawer unit"]
-"language_annotations" = ["home furniture and decor", "media storage", "amazon brand – rivet mid-century console with self-closing drawers", "the solid wood construction of this console’s body and legs will help keep all your media needs secure and in place. self-close cabinet drawers allow you to avoid damage and injury. the light finish", "mdf and solid wood", "the wood finish will match any decor."]
+noun = "media console"
+noun_aliases = ["tv stand", "television stand"]
+"language_annotations" = ["media console", "long dark brown media console with slim legs"]
 "tags" = ["home_furniture_and_decor", "media_storage"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -96,5 +96,5 @@ noun_aliases = ["dresser", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "Two wide drawers sit beside a plain left panel."
+reviewed = "2026-12-21"

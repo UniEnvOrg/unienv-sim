@@ -1,5 +1,5 @@
 id = "objects/abo/b07b78lzqc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -40,9 +40,9 @@ kind = "object"
 "collision/hull_19.obj" = "intake:objects/abo/b07b78lzqc/collision/hull_19.obj"
 
 [metadata]
-noun = "side table"
-noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "tables", "amazon brand – rivet ian modern wood round dining room kitchen table, brown", "retro style meets practicality in this round kitchen table with inward slanted legs and a warm butterscotch finish. the minimalist silhouette is the epitome of mid-century modern style and perfect", "sturdy hardwoods with acacia veneer", "a casual transitional table for a small space or kitchen nook"]
+noun = "dining table"
+noun_aliases = ["kitchen table", "table"]
+"language_annotations" = ["dining table", "round wooden dining table with splayed legs"]
 "tags" = ["table", "tables"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -73,5 +73,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Four legs angle out beneath a broad circular top."
+reviewed = "2026-12-21"

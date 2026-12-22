@@ -1,5 +1,5 @@
 id = "objects/abo/b07mk6lhg2"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,15 +71,16 @@ kind = "object"
 "category" = "floor_furniture"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["chair", "reclining chair pair with a folding side table", "black reclining chair pair with a folding side table"]
+"language_annotations" = ["folding chair set", "black folding chair set with a side table"]
 "material_class" = "mixed"
-"noun" = "chair"
+"noun" = "folding chair set"
+noun_aliases = ["folding chairs", "reclining chairs"]
 "obb" = [[0.0, 0.0, 0.52331686], [0.8890154100000003, 2.19025516, 1.04663372], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.181901652541794
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["chair"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Two laced recliners flank a small folding table.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b07mk6kh9q"
 
 [licenses]

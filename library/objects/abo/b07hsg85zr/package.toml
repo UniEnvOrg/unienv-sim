@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsg85zr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -52,9 +52,9 @@ kind = "object"
 "collision/hull_31.obj" = "intake:objects/abo/b07hsg85zr/collision/hull_31.obj"
 
 [metadata]
-noun = "media console"
-noun_aliases = ["tv stand", "television stand"]
-"language_annotations" = ["home furniture and decor", "media storage", "amazon brand – stone & beam arlington contemporary bookcase, wood and dark metal", "enhance your contemporary-style home décor with this beautiful media table. the natural finish brings out the grain in the solid mango, and the steel frame adds stability. with 5 sturdy shelves and 2", "the table is made of solid mango with a natural finish. the steel frame adds a contemporary industrial look to the cabinet.", "modern styling that can blend with industrial-themed home décor as well"]
+noun = "bookcase"
+noun_aliases = ["bookshelf", "shelving unit"]
+"language_annotations" = ["bookcase", "wooden bookcase with black metal sides"]
 "tags" = ["home_furniture_and_decor", "media_storage"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -85,5 +85,5 @@ noun_aliases = ["tv stand", "television stand"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long low cabinet with a broad top and storage underneath."
-reviewed = "2026-12-15"
+basis = "Long open shelves sit above two wood panels."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qjljrww"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07qjljrww/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["media console", "white and wood media console", "small cabinet with a natural wood drawer front and tapered legs"]
+"language_annotations" = ["nightstand", "white nightstand with one wooden drawer"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -42,9 +42,9 @@ kind = "object"
 "graspable" = false
 "obb" = [[-0.0, 0.0, 0.279535205], [0.40526637, 0.50824812, 0.55907041], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3250219154674463
-"noun" = "media console"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: small cabinet with a natural wood drawer front and tapered legs." }
-"noun_aliases" = ["side table"]
+"noun" = "nightstand"
+"language_provenance" = { source = "visual-review", basis = "A small square cabinet stands on four tapered legs.", reviewed = "2026-12-21" }
+"noun_aliases" = ["bedside table", "side table"]
 "variant_of" = "objects/abo/b07qf9zfqz"
 
 [licenses]

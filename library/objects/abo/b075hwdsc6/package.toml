@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwdsc6"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -53,9 +53,9 @@ kind = "object"
 "collision/piece_32.obj" = "intake:objects/abo/b075hwdsc6/collision/piece_32.obj"
 
 [metadata]
-noun = "tall planter"
-noun_aliases = ["vase", "planter", "plant pot"]
-"language_annotations" = ["planter", "planters", "amazon brand – rivet rustic stoneware indoor outdoor flower plant home decor tall cylinder vase, silver", "with or without flowers, this vase will add class and sophistication to any table top. the exterior is white with an electroplated silver finish, and the interior is a darker grey. this piece will", "clean, simple design and neutral colors will blend anywhere", "vase is 100% stoneware with electroplated silver finish", "diameter x high"]
+noun = "vase"
+noun_aliases = ["decorative vase", "flower vase"]
+"language_annotations" = ["vase", "tall silver cylinder vase"]
 "tags" = ["planter", "planters"]
 "category" = "tabletop_object"
 "material_class" = "ceramic"
@@ -87,5 +87,5 @@ noun_aliases = ["vase", "planter", "plant pot"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a tall planter."
-reviewed = "2026-12-15"
+basis = "A slim textured cylinder has a dark opening."
+reviewed = "2026-12-21"

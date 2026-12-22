@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsdp2cp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -41,9 +41,9 @@ kind = "object"
 "collision/hull_20.obj" = "intake:objects/abo/b07hsdp2cp/collision/hull_20.obj"
 
 [metadata]
-noun = "chest of drawers"
-noun_aliases = ["dresser", "drawer unit"]
-"language_annotations" = ["dresser", "dressers", "amazon brand – rivet modern chest of drawers with diamond pattern, walnut & gray wash", "a convex diamond pattern adorns the door fronts of this sophisticated hardwood cabinet. the top and sides—honey-colored with a wire-brushed finish—complete this piece’s contemporary look. inside the", "solid hardwood with french honey and dark coffee finish; splayed metal legs in a dark gunmetal finish", "this clean-lined cabinet is inspired by modern design, but the unique door fronts give it a glam or sophisticated appeal."]
+noun = "cabinet"
+noun_aliases = ["storage cabinet"]
+"language_annotations" = ["cabinet", "wooden cabinet with black geometric doors"]
 "tags" = ["dresser", "dressers"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -74,5 +74,5 @@ noun_aliases = ["dresser", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "Side hinges flank two textured black panels."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07h3sy51v"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,9 +38,9 @@ kind = "object"
 "collision/hull_17.obj" = "intake:objects/abo/b07h3sy51v/collision/hull_17.obj"
 
 [metadata]
-noun = "chest of drawers"
-noun_aliases = ["dresser", "drawer unit"]
-"language_annotations" = ["dresser", "commodes", "lits", "movian - commode morava, chêne sonoma couleur"]
+noun = "cabinet"
+noun_aliases = ["storage cabinet"]
+"language_annotations" = ["cabinet", "light wooden cabinet with two top drawers"]
 "tags" = ["commodes", "dresser", "lits"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -71,5 +71,5 @@ noun_aliases = ["dresser", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a case with a stack of drawers."
-reviewed = "2026-12-15"
+basis = "Two shallow drawers sit above tall double doors."
+reviewed = "2026-12-21"
