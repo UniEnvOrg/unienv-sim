@@ -1,5 +1,5 @@
 id = "objects/abo/b07k94m78y"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -60,7 +60,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b075np5k3l"
-"language_annotations" = ["sofa", "sofas & couches", "light grey sofa with a rounded back"]
+"language_annotations" = ["sofa", "white sofa with rounded back and arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -71,7 +71,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.389889985], [0.8801359800000002, 2.25741983, 0.77977997], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.2114643651556356
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Curving white sides enclose two seats above thin black legs.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

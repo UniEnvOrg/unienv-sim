@@ -1,5 +1,5 @@
 id = "objects/abo/b07hskxdtk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -69,7 +69,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07hsk7y5m"
-"language_annotations" = ["stool seating", "barstools", "dark teal bar stool with an open back"]
+"language_annotations" = ["stool", "bar stool", "dark teal bar stool with gold-tipped legs"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -80,7 +80,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.516155065], [0.5220121600000001, 0.53639996, 1.03231013], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3742397668193037
 "noun" = "stool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "The curved open back sits above tall legs with gold feet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bar stool"]
 
 [licenses]

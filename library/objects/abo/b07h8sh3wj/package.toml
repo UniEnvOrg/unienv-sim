@@ -1,5 +1,5 @@
 id = "objects/abo/b07h8sh3wj"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 [metadata]
 noun = "sideboard"
 noun_aliases = ["buffet cabinet", "credenza"]
-"language_annotations" = ["cabinet", "armarios y aparadores", "marca amazon - movian moselle - cómoda pequeña"]
+"language_annotations" = ["sideboard", "small pale wooden sideboard with white fronts"]
 "tags" = ["armarios_y_aparadores", "cabinet"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -72,5 +72,5 @@ noun_aliases = ["buffet cabinet", "credenza"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a wide storage cabinet with a serving surface."
-reviewed = "2026-12-15"
+basis = "Three white drawers sit beside one white door."
+reviewed = "2026-12-21"

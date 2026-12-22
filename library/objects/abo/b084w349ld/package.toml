@@ -1,5 +1,5 @@
 id = "objects/abo/b084w349ld"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -82,7 +82,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b084w2wjgl"
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam esme memory-swivel counter-height barstool, cadet blue", "this cadet-blue-colored counter-height barstool features a memory swivel, so it will always look polished and poised at your bar or kitchen counter. the very slightly winged high back makes a refined", "solid hardwood frame with moisture-repellent, stain-resistant fabric", "a memory-swivel mechanism means this barstool always looks tidy."]
+"language_annotations" = ["stool", "counter stool", "blue counter stool with flared back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -93,7 +93,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.499919355], [0.57426864, 0.51434994, 0.99983871], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3854673564860756
 "noun" = "stool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "A narrow blue back widens at the top above dark legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["counter stool"]
 
 [licenses]

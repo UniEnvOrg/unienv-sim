@@ -1,5 +1,5 @@
 id = "objects/abo/b07p8st9ty"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -85,7 +85,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b075x4r6ct"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam charles classic oversized upholstered sofa, dove", "let yourself be wrapped in comfort by this generously plush sofa. traditional rolled arms and turned wood legs are combined with modern upholstery for a welcome update on a classic piece.", "solid hardwood frame; upholstery: 95% polyester, 5% nylon", "removable back and seat cushions make upkeep a breeze."]
+"language_annotations" = ["sofa", "beige three-seat sofa with rolled arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -96,7 +96,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.473966805], [0.9657814500000002, 2.35376906, 0.94793361], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.2721008801366134
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Original listing, scan geometry and paired OVRTX / MuJoCo GL review of the native scan." }
+"language_provenance" = { source = "visual-review", basis = "Three beige seat cushions sit between rounded arms above small feet.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

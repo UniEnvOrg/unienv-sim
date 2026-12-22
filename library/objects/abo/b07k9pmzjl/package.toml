@@ -1,5 +1,5 @@
 id = "objects/abo/b07k9pmzjl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -82,7 +82,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b075nnm243"
-"language_annotations" = ["sofa", "sofas & couches", "dusty blue tufted sofa"]
+"language_annotations" = ["sofa", "pale blue sofa with buttoned back"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -93,7 +93,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.414908815], [0.8298173400000004, 1.96976996, 0.82981763], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.0687130710676134
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Small buttons dot the sloped back above one long seat.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

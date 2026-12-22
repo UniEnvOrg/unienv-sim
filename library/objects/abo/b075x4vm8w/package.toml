@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4vm8w"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b075x4vm8w/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "black sofa", "sofa with a sloping back and short brown legs"]
+"language_annotations" = ["sofa", "charcoal leather sofa with angled back"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.47370234], [0.8049235300000003, 2.05284166, 0.94740468], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.1025040555684158
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: sofa with a sloping back and short brown legs." }
+"language_provenance" = { source = "visual-review", basis = "A seam splits the dark sloping back above two wide cushions.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b075x4vw4d"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hg8m97z"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -72,7 +72,7 @@ kind = "object"
 [metadata]
 noun = "swivel stool"
 noun_aliases = ["rolling stool", "stool"]
-language_annotations = ["swivel stool", "amazonbasics multi-purpose adjustable office drafting spa stool with back cushion and wheels - beige", "drafting stool with black bonded leather upholstery—ideal for home or workplace", "250-pound weight capacity; adjustable seat height", "360-degree swivel; chrome arched base with heavy-duty, dual-wheel casters for smooth maneuverability", "supportive back cushion measures 16.5 by"]
+language_annotations = ["swivel stool", "cream swivel stool with backrest and wheels"]
 "tags" = ["chair", "step_stools"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -111,5 +111,5 @@ language_annotations = ["swivel stool", "amazonbasics multi-purpose adjustable o
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a round seat and a low back on a rolling base."
-reviewed = "2026-12-14"
+basis = "A round cream seat rests on a white base with black casters."
+reviewed = "2026-12-21"

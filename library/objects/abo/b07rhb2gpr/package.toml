@@ -1,5 +1,5 @@
 id = "objects/abo/b07rhb2gpr"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07rhb2gpr/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "black sofa", "dark sofa with a curved back and rolled arms"]
+"language_annotations" = ["sofa", "black sofa with rounded padded back"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.40560442], [0.80009997, 1.82880002, 0.81120884], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9980818447334369
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: dark sofa with a curved back and rolled arms." }
+"language_provenance" = { source = "visual-review", basis = "A thick roll caps the black back above curved arms.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b07rd7627c"
 

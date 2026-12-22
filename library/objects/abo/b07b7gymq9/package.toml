@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7gymq9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -30,7 +30,7 @@ kind = "object"
 "collision/hull_09.obj" = "intake:objects/abo/b07b7gymq9/collision/hull_09.obj"
 
 [metadata]
-"language_annotations" = ["tv stand", "dark blue tv stand", "wide wooden console with six ring pulls and tapered legs"]
+"language_annotations" = ["tv stand", "navy tv stand with six gold ring pulls"]
 "tags" = ["bookcases", "shelf"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -41,7 +41,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.357720015], [0.47072849, 1.87827694, 0.71544003], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9681825208391034
 "noun" = "tv stand"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: wide wooden console with six ring pulls and tapered legs." }
+"language_provenance" = { source = "visual-review", basis = "Two rows of three rings line a long dark blue cabinet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["media console"]
 "variant_of" = "objects/abo/b07b7j5bc2"
 

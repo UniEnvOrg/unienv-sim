@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz1rynt"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07hz1rynt/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["sleeper chair", "dark brown sleeper chair", "wide chair with low arms and a tufted back"]
+"language_annotations" = ["sleeper chair", "dark brown leather sleeper chair with square arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.478118895], [1.0000332600000001, 1.41326779, 0.95623779], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.8656489426086235
 "noun" = "sleeper chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a wide chair with low arms and a tufted back." }
+"language_provenance" = { source = "visual-review", basis = "A smooth deep brown cushion fills the space between straight sides.", reviewed = "2026-12-21" }
 "noun_aliases" = ["armchair"]
 "variant_of" = "objects/abo/b07hz7k2tz"
 

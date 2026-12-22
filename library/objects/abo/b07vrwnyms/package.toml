@@ -1,5 +1,5 @@
 id = "objects/abo/b07vrwnyms"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "sofa bed"
 noun_aliases = ["sleeper sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "an amazon brand - movian stavis - sofa bed - - grey", "dimensions:.", "material: grey fabric.", "functional living room furniture available in a range of calm grey tones to suit every style and comes with a mattress measuring.", "the mattress is connected to the sofa bed to prevent it from slipping during transport, especially designed for smaller rooms."]
+"language_annotations" = ["sofa bed", "charcoal sofa bed with rolled arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -66,5 +66,5 @@ noun_aliases = ["sleeper sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded sofa with a convertible seat and back."
-reviewed = "2026-12-15"
+basis = "Two dark back pillows rest between narrow rounded arms."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7gb7bz"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -47,7 +47,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "amazon brand – rivet mid-century modern white marble and metal side end table, black & marble", "two iron trapezoids form a sturdy base for the lovely white marble top. this side table will be a handsome conversation piece along with providing a place for a small lamp or a few favorite photos.", "marble top with iron base", "stark contrasting colors and geometric design give this a totally modern flair"]
+"language_annotations" = ["side table", "white marble side table with black hourglass base"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -78,5 +78,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Angled black bars narrow midway below a square white slab."
+reviewed = "2026-12-21"

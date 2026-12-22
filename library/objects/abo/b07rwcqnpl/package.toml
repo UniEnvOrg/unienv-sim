@@ -1,5 +1,5 @@
 id = "objects/abo/b07rwcqnpl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -56,7 +56,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "auxiliares", "mesas para lámparas", "marca amazon - movian kyyvesi - mesa auxiliar, superficie de cristal"]
+"language_annotations" = ["side table", "black side table with rectangular wire base"]
 "tags" = ["auxiliares", "mesas_para_l_mparas", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -87,5 +87,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Two skinny black uprights join a dark top to a loop."
+reviewed = "2026-12-21"

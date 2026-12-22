@@ -1,5 +1,5 @@
 id = "objects/abo/b0728nvxwl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -30,7 +30,7 @@ kind = "object"
 "collision/hull_09.obj" = "intake:objects/abo/b0728nvxwl/collision/hull_09.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "beige sofa", "low sofa with two loose back cushions and wide arms"]
+"language_annotations" = ["sofa", "low beige sofa with broad square arms"]
 "tags" = ["accent_furniture", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -41,7 +41,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.46124926], [1.0397352899999999, 2.298895, 0.92249852], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.261543468761222
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: low sofa with two loose back cushions and wide arms." }
+"language_provenance" = { source = "visual-review", basis = "Two loose cushions sit between thick beige sides.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b072635g2p"
 

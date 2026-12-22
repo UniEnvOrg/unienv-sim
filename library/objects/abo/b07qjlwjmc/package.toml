@@ -1,5 +1,5 @@
 id = "objects/abo/b07qjlwjmc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -56,7 +56,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "sofa & console tables", "amazon brand – stone & beam industrial side table with metal base, gold", "this industrial-inspired side table touts an open, gold-finished metal base with a round marble top. the light and airy feel it adds to any room takes nothing away from its durability. use it next to", "a marble round top and an open metal base in a gold finish", "this industrial side table with a marble top and metal base with gold finish fits well with most modern decor."]
+"language_annotations" = ["side table", "round white side table with angled gold rods"]
 "tags" = ["sofa_console_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -87,5 +87,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Slanted golden bars form triangles above a circular base."
+reviewed = "2026-12-21"

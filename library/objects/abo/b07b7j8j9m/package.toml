@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7j8j9m"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "amazon brand – rivet mid-century modern round end or side table, metal and glass", "a distressed glass top is paired with black matte-finished metal pedestals for a thoroughly modern flair.", "dimensions: diameter", "metal stand with glass top and fiberboard backing", "chic modern design"]
+"language_annotations" = ["side table", "round black side table with speckled top"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -81,5 +81,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Thin black rods join a pale textured circle to a black ring."
+reviewed = "2026-12-21"

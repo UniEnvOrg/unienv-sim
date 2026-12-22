@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz72l2h"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -82,7 +82,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07hz61dwg"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam bagley sectional component, right-facing sofa, fabric, linen", "this sectional sofa boasts a smooth polyester-nylon blend that’s a dream to sit or lie on. this is the right-facing sofa component—put several pieces together to arrange your seating in a way that", "sturdy wood frame with stain-resistant fabric", "attached back and reversible seat cushions add lasting style.", "no assembly required"]
+"language_annotations" = ["sofa", "cream sofa with only a right arm"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -93,7 +93,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.47302535], [1.0339054499999998, 1.96280772, 0.9460507], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.1092311104128953
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Original listing, scan geometry and paired OVRTX / MuJoCo GL review of the native scan." }
+"language_provenance" = { source = "visual-review", basis = "Three seats extend leftward from one arm and a small pillow.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

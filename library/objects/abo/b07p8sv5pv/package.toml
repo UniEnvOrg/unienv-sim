@@ -1,5 +1,5 @@
 id = "objects/abo/b07p8sv5pv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07bkkd52q"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet aiden mid-century leather sofa with tapered wood legs, dark brown", "this sofa features easy-care leather with removable cushions that will help keep cleaning simple, and the attractive brown color will blend in with the decor of almost any room. foam padding offers", "solid hardwood frame with tapered wood legs and top grain leather", "removable and reversible back cushions"]
+"language_annotations" = ["sofa", "compact brown leather sofa with two bolsters"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -48,7 +48,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.37999671500000004], [0.9100057500000003, 1.86999892, 0.7599934300000001], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.0398324896148212
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Original listing, scan geometry and paired OVRTX / MuJoCo GL review of the native scan." }
+"language_provenance" = { source = "visual-review", basis = "A brown roll rests at each end of the short tufted seat.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

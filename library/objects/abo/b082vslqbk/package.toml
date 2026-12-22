@@ -1,5 +1,5 @@
 id = "objects/abo/b082vslqbk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "side tables", "amazon brand - ravenna home archer outdoor patio c-shaped steel side table with panel top, gray", "powder-coated, rust- and weather-resistant steel frame", "durable, sturdy construction makes this table a great addition to your outdoor seating area.", "a c-shaped design in a classic color scheme brings modern and traditional design together in a side table that will match any outdoor decor."]
+"language_annotations" = ["side table", "grey c-shaped side table with solid side"]
 "tags" = ["side_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -74,5 +74,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Three grey panels join a square top to a hollow base."
+reviewed = "2026-12-21"

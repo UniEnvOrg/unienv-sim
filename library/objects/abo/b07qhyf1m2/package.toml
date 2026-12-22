@@ -1,5 +1,5 @@
 id = "objects/abo/b07qhyf1m2"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07qhyf1m2/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "light gray sofa", "two-cushion sofa with a tufted back and short tapered legs"]
+"language_annotations" = ["sofa", "grey sofa with tufted seats and sloping arms"]
 "tags" = ["home_furniture_and_decor", "living_room_furniture"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.448295475], [0.97571975, 1.93031782, 0.89659095], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.081452254696158
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: two-cushion sofa with a tufted back and short tapered legs." }
+"language_provenance" = { source = "visual-review", basis = "Deep dimples mark two plump seats inside a curved frame.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b07qfp4zxw"
 

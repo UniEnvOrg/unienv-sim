@@ -1,5 +1,5 @@
 id = "objects/abo/b07qhyddlp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07qjwxmst"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet damien mid-century modern channel-backed loveseat sofa, felt grey", "a channeled back brings elegance to this mid-century sofa with tapered wood legs. the solid hardwood frame combines with the durable upholstery, decreasing the wear and tear that comes with daily", "solid hardwood frame, 100% polyester fabric, bench seat cushion with high-density foam, tapered wood legs, brass metal cap", "removable and reversible seat cushion"]
+"language_annotations" = ["sofa", "loveseat", "light grey loveseat with vertically ribbed back"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -61,7 +61,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.400476245], [0.9504627800000002, 1.58538163, 0.80095249], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9242313575218579
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Legacy ottoman label corrected: the scan and listing show a sofa. No change to scan size." }
+"language_provenance" = { source = "visual-review", basis = "Vertical channels run above one pale seat.", reviewed = "2026-12-21" }
 "noun_aliases" = ["loveseat"]
 
 [licenses]

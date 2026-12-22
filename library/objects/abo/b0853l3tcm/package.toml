@@ -1,5 +1,5 @@
 id = "objects/abo/b0853l3tcm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -60,7 +60,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b0853kmnvt"
-"language_annotations" = ["stool seating", "barstools", "grey counter stool"]
+"language_annotations" = ["stool", "counter stool", "charcoal counter stool with curved back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -71,7 +71,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.483950915], [0.56800952, 0.47937973, 0.96790183], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.37163145061522423
 "noun" = "stool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Dark grey padding arches above a deep brown frame.", reviewed = "2026-12-21" }
 "noun_aliases" = ["counter stool"]
 
 [licenses]

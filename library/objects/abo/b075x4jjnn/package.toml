@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4jjnn"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -85,7 +85,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b075x4qfk2"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam st. cloud modern armless straight back settee, bear", "this item is made to order just for you", "sturdy wood frame, durable polyester fabric, wood legs with walnut finish.", "a mid-century inspired design that will add elegance to a modern or transitional room"]
+"language_annotations" = ["sofa", "settee", "dark grey settee with sloping sides"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -96,7 +96,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.510361255], [0.8701518800000001, 1.24192846, 1.02072251], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7582134584049379
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Narrow sides taper down from a tall textured back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["settee"]
 
 [licenses]

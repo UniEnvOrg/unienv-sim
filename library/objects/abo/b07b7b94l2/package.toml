@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7b94l2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -47,7 +47,7 @@ kind = "object"
 [metadata]
 noun = "sideboard"
 noun_aliases = ["buffet cabinet", "credenza"]
-language_annotations = ["sideboard", "amazon brand – stone & beam hughes modern casual wood buffet bar, cabinet credenza, brown", "with its warm wood tones and crossed-leg metal base, this head-turning buffet has touches of rustic, mid-century modern and industrial. it's as functional as it is eye-catching, with an adjustable", "hardwood frame, doors and drawers; steel base", "a casual transitional piece with elements of many styles"]
+language_annotations = ["sideboard", "wooden sideboard with central drawers and metal legs"]
 "tags" = ["table", "tables"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -78,5 +78,5 @@ language_annotations = ["sideboard", "amazon brand – stone & beam hughes moder
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a wide storage cabinet with a serving surface."
-reviewed = "2026-12-15"
+basis = "Three long horizontal handles sit above angled metal supports."
+reviewed = "2026-12-21"

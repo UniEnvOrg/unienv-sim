@@ -1,5 +1,5 @@
 id = "objects/abo/b075x5lxyj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,7 +84,7 @@ kind = "object"
 "collision/seat_fill_31.obj" = "intake:objects/abo/b075x5lxyj/collision/seat_fill_31.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "sofas", "upholstered seating"]
+"language_annotations" = ["sofa", "charcoal leather sofa with rolled arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -96,7 +96,7 @@ kind = "object"
 "radius" = 1.2888472957790529
 "variant_of" = "objects/abo/b075x4r6ct"
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Three dark cushions sit between curled arms above round feet.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

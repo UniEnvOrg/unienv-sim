@@ -1,5 +1,5 @@
 id = "objects/abo/b086b68mgz"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "sofa bed"
 noun_aliases = ["sleeper sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "solimo sofa cum bed", "product dimensions: length, width, height", "primary material: wood, upholstery material: fabric", "color: brown, style: modern", "seating capacity: three seat"]
+"language_annotations" = ["sofa bed", "brown buttoned sofa bed with black legs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -106,5 +106,5 @@ noun_aliases = ["sleeper sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded sofa with a convertible seat and back."
-reviewed = "2026-12-15"
+basis = "Two rows of dimples cross the brown back above slim black legs."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b0861ykm8s"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "umi. by amazon gold sofa side table c shaped table nightstand modern with metal frame for living room bedroom", "high quality material: made of thick baking finish metal iron tubes&faux marble top, offer remarkable durability and a total load capacity up to 50 lb.", "product specifications: the overall dimension of the c table is ). product weight 15 lbs", "easy to assemble: the package contains installation instructions and required accessory, you can quickly install your gold c side table under the instructions.", "multi-purpose: can be used in living room, bedside sofa or bed, as a laptop table, coffee table for eating, reading, writing, drawing, board games, models, etc"]
+"language_annotations" = ["side table", "round marbled side table with gold ring base"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -96,5 +96,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Gold rods support a white disc along one side."
+reviewed = "2026-12-21"

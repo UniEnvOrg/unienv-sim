@@ -1,5 +1,5 @@
 id = "objects/abo/b07p6jtz1k"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,7 +84,7 @@ kind = "object"
 "collision/seat_fill_15.obj" = "intake:objects/abo/b07p6jtz1k/collision/seat_fill_15.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "sofas", "upholstered seating"]
+"language_annotations" = ["sofa", "grey three-seat sofa with rolled arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -96,7 +96,7 @@ kind = "object"
 "radius" = 1.2717656404585693
 "variant_of" = "objects/abo/b075x4r6ct"
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Three grey seat cushions sit between rounded arms above small feet.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

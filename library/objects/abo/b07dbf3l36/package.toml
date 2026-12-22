@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbf3l36"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -85,7 +85,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07dbdx1h5"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – ravenna home kristopher modern flared arm sofa, cream", "this item is made to order just for you", "sturdy hardwood frame with 100% polyester upholstery and wood legs", "transitional flared arms and soft modern details help this piece blend with any décor", "removable and reversible seat cushions add durability and keep it looking fresh"]
+"language_annotations" = ["sofa", "cream two-seat sofa with flared arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -96,7 +96,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.482305855], [0.9802643999999996, 2.269557, 0.96461171], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.2361034817275978
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Pale rounded arms flare outward beside two cushions.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07jk8gf1x"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "stool"
 noun_aliases = ["backless stool"]
-language_annotations = ["stool", "movian arno – taburete, gris oscuro"]
+language_annotations = ["stool", "round grey stool with black hairpin legs"]
 "tags" = ["chair", "sillas"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ language_annotations = ["stool", "movian arno – taburete, gris oscuro"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised seat with no backrest."
-reviewed = "2026-12-14"
+basis = "Narrow black loops support a circular grey pad."
+reviewed = "2026-12-21"

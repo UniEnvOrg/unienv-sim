@@ -1,5 +1,5 @@
 id = "objects/abo/b07b8j8lxh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -59,7 +59,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "amazon brand – stone & beam bruckner casual wood side table, brown", "this handsome side table features simple lines and a warm finish that's ideal for any casual room next to your favorite chair or sofa. it's the perfect perch for your lamp and page-turner book.", "rubber and poplar hardwoods; birch veneer", "a transitional piece with touches of modern, rustic and global styles"]
+"language_annotations" = ["side table", "wooden side table with v-shaped side braces"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -90,5 +90,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Pairs of sloping bars meet at the lower shelf."
+reviewed = "2026-12-21"

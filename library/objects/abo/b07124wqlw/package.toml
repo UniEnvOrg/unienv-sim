@@ -1,5 +1,5 @@
 id = "objects/abo/b07124wqlw"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07124wqlw/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "gray sofa", "low sofa with a black rail around the base"]
+"language_annotations" = ["sofa", "grey two-seat sofa with exposed black frame"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.351433425], [0.9854008800000003, 2.1250677099999997, 0.70286685], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.171209595502596
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: low sofa with a black rail around the base." }
+"language_provenance" = { source = "visual-review", basis = "Black rails wrap around the wide grey arms and seats.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b071pdyxrq"
 

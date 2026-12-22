@@ -1,5 +1,5 @@
 id = "objects/abo/b07qcq3d7f"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -72,7 +72,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b075yp394b"
-"language_annotations" = ["stool seating", "barstools", "amazon brand – rivet julian mid-century barstool, grey", "these low-back barstools feature a minimalist mid-century design with padded seats and backs. sturdy steel construction includes geometric open-style legs.", "fabric upholstery on wood frame with steel legs", "the fabric seat and powder-coated finish on the metal legs make for easy care and durability."]
+"language_annotations" = ["stool", "bar stool", "grey bar stool with black wire legs"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -83,7 +83,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.48005998], [0.4902199800000001, 0.49021998, 0.96011996], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.34663787213113373
 "noun" = "stool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Listing sold as a pack of two. This scan is one intact item." }
+"language_provenance" = { source = "visual-review", basis = "Horizontal seams cross the grey back above long black loops.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bar stool"]
 
 [licenses]

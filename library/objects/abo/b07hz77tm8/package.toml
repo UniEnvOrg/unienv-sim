@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz77tm8"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -85,7 +85,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07hz8lnns"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam bagley sectional component, right-facing loveseat, fabric, stone", "this sectional sofa boasts a smooth polyester-nylon blend that’s a dream to sit or lie on. this is the right-facing loveseat component—put several pieces together to arrange your seating in a way", "sturdy wood frame with stain-resistant fabric", "attached back and reversible seat cushions add lasting style.", "no assembly required"]
+"language_annotations" = ["sofa", "loveseat", "grey loveseat with only a right arm"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -96,7 +96,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.49462089], [0.9907128799999997, 1.3883449399999999, 0.98924178], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.8527915458981604
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Legacy chair label corrected: the scan and listing show a sofa. No change to scan size." }
+"language_provenance" = { source = "visual-review", basis = "A grey pillow rests by the right arm above two seats.", reviewed = "2026-12-21" }
 "noun_aliases" = ["loveseat"]
 
 [licenses]

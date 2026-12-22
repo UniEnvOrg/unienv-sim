@@ -1,5 +1,5 @@
 id = "objects/abo/b082q9c9yj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -82,7 +82,7 @@ kind = "object"
 "collision/hull_61.obj" = "intake:objects/abo/b082q9c9yj/collision/hull_61.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "pale gray sofa", "wide sofa with loose pillows and short tapered legs"]
+"language_annotations" = ["sofa", "light grey three-seat sofa with throw pillows"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -93,7 +93,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.457227885], [0.8652752600000002, 2.0305994800000002, 0.91445577], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.103634396408559
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: wide sofa with loose pillows and short tapered legs." }
+"language_provenance" = { source = "visual-review", basis = "Two small pillows nestle at either end above brown tapered feet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b082q981gl"
 

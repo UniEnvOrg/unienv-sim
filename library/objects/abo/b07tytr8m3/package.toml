@@ -1,5 +1,5 @@
 id = "objects/abo/b07tytr8m3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -81,7 +81,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07tytnn3w"
-"language_annotations" = ["stool seating", "barstools", "amazon brand – rivet whit contemporary leather bar stool with gold accents, light brown", "the dual-height stretcher bars that lend this high-rise barstool additional support double as a comfort-enhancing footrest. the rounded, open-backed design, upholstered in gorgeous light brown", "solid wood frame & legs with dark brown finish with gold accents", "dual-height stretcher bars add stability and double as a convenient footrest"]
+"language_annotations" = ["stool", "bar stool", "brown bar stool with gold-tipped legs"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -92,7 +92,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.518600465], [0.50912662, 0.49446338, 1.03720093], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.35486051814538655
 "noun" = "stool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "An open brown back curves above tall black legs with gold feet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bar stool"]
 
 [licenses]

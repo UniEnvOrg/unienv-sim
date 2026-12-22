@@ -1,5 +1,5 @@
 id = "objects/abo/b07jbb5phh"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07jd47npd"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet thomas modern leather sofa couch, caramel", "this top-grain leather sofa can bring natural warmth to your living room. the simple, angular design has air of modernity to it, and the solid-wood frame ensures that this sofa will last for years to", "solid-wood frame and legs with full top-grain leather upholstery", "the seat cushions ensure durability and comfort."]
+"language_annotations" = ["sofa", "low tan leather sofa with block arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -60,7 +60,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.350507735], [1.1023864200000004, 2.58121634, 0.70101547], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.403382842712869
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Original listing, scan geometry and paired OVRTX / MuJoCo GL review of the native scan." }
+"language_provenance" = { source = "visual-review", basis = "Thick rectangular arms rise level with a long low back.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

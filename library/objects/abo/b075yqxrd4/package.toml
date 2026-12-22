@@ -1,5 +1,5 @@
 id = "objects/abo/b075yqxrd4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -72,7 +72,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b075yp394b"
-"language_annotations" = ["stool seating", "counter stool", "red channel stitched stool with a thin metal frame"]
+"language_annotations" = ["stool", "bar stool", "red bar stool with black wire legs"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -83,7 +83,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.46832058], [0.5237367800000001, 0.48917512, 0.93664116], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.35832684547483423
 "noun" = "stool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Seat height 697 mm from visual seat grid. Listing sold as a pack of two. This scan is one intact stool." }
+"language_provenance" = { source = "visual-review", basis = "Horizontal seams cross the red back above long black loops.", reviewed = "2026-12-21" }
 "noun_aliases" = ["counter stool"]
 
 [licenses]

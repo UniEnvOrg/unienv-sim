@@ -1,5 +1,5 @@
 id = "objects/abo/b07b79wskt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "sideboard"
 noun_aliases = ["buffet cabinet", "credenza"]
-"language_annotations" = ["cabinet", "buffets & sideboards", "amazon brand – rivet federal mid-century modern wood dining buffet sideboard, cabinet credenza, storage, brown", "this mid-century modern buffet will add stylish storage to your dining room but can be used in other rooms as well. four drawers and adjustable shelves are flexible for silverware and dishes -- or", "sturdy construction and durable hardwoods", "mid-century modern retro style"]
+"language_annotations" = ["sideboard", "dark brown sideboard with four drawers"]
 "tags" = ["buffets_sideboards", "cabinet"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -101,5 +101,5 @@ noun_aliases = ["buffet cabinet", "credenza"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a wide storage cabinet with a serving surface."
-reviewed = "2026-12-15"
+basis = "Four small round pulls line the right side above tapered feet."
+reviewed = "2026-12-21"

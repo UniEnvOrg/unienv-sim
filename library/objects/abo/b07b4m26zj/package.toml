@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4m26zj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,7 +84,7 @@ kind = "object"
 "collision/seat_fill_15.obj" = "intake:objects/abo/b07b4m26zj/collision/seat_fill_15.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "sofas", "upholstered seating"]
+"language_annotations" = ["sofa", "grey two-seat sofa with thin square arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -96,7 +96,7 @@ kind = "object"
 "radius" = 1.2029047332907465
 "variant_of" = "objects/abo/b07b4gq7mn"
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Two grey back cushions lean between narrow arms above short brown feet.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

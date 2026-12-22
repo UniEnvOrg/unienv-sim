@@ -1,5 +1,5 @@
 id = "objects/abo/b082vmzgdg"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b082vmdfxn"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet alonzo contemporary velvet loveseat sofa, blue", "a single bench cushion brings visual unity and gently sloping armrests give it a sleek, comfortable style. with a solid-wood frame and strong brass legs, this love seat offers durability and elegance.", "solid-wood frame with brass metal legs and velvet upholstery.", "bench seat cushion with removable back cushions"]
+"language_annotations" = ["sofa", "loveseat", "blue loveseat with sloping arms and gold legs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -81,7 +81,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.451210885], [0.9600003400000001, 1.61921221, 0.90242177], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9412025331740772
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Original listing, scan geometry and paired OVRTX / MuJoCo GL review of the native scan." }
+"language_provenance" = { source = "visual-review", basis = "Two square blue cushions sit above a short seat and gold feet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["loveseat"]
 
 [licenses]

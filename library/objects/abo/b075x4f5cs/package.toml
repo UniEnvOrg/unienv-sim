@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4f5cs"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b075x4f5cs/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "dark brown sofa", "sofa with a sloping back and short brown legs"]
+"language_annotations" = ["sofa", "dark grey two-seat sofa with angled back"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.45337668], [0.8430578400000004, 2.00178307, 0.90675336], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.086034297446919
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: sofa with a sloping back and short brown legs." }
+"language_provenance" = { source = "visual-review", basis = "One centre seam divides the grey slanted back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b075x4pt3t"
 

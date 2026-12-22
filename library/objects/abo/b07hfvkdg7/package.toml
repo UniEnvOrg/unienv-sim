@@ -1,5 +1,5 @@
 id = "objects/abo/b07hfvkdg7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "turntable stand"
 noun_aliases = ["record player stand", "stand"]
-language_annotations = ["turntable stand", "novogratz concord turntable stand, brown oak/white", "assembled dimensions: | weight limit: stand - 30 lbs; large cubby - 25 lbs; smaller cubbies - 5 lbs", "made of laminated mdf and particleboard, the dark brown woodgrain chassis and gray with brown undertones record dividers pairs with the mid-century inspired black metal hairpin legs for a fun, retro", "the stand is the perfect size to place your record player and keep your albums organized in the 4 lower cubbies or keep your favorites at the top in the large upper cubby", "the novogratz concord turntable stand ships flat to your door and 2 adults are recommended for assembly"]
+language_annotations = ["turntable stand", "brown turntable stand with black hairpin legs"]
 "tags" = ["table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -66,5 +66,5 @@ language_annotations = ["turntable stand", "novogratz concord turntable stand, b
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a turntable stand."
-reviewed = "2026-12-15"
+basis = "Thin wire legs support a wood-grain cabinet with upright dividers."
+reviewed = "2026-12-21"

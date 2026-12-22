@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4t472"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b075x4t472/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "ivory sofa", "long sofa with three seat cushions and a tufted back"]
+"language_annotations" = ["sofa", "ivory three-seat sofa with buttoned back"]
 "tags" = ["accent_furniture", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.4273805], [0.94135419, 2.27814066, 0.854761], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.232484541259625
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: long sofa with three seat cushions and a tufted back." }
+"language_provenance" = { source = "visual-review", basis = "Two rows of buttons mark the curved ivory back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b07pc11rs2"
 

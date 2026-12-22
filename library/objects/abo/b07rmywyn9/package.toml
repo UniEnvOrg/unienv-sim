@@ -1,5 +1,5 @@
 id = "objects/abo/b07rmywyn9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 [metadata]
 noun = "sideboard"
 noun_aliases = ["buffet cabinet", "credenza"]
-"language_annotations" = ["table", "audio-vidéo", "movian semme - buffet, marron"]
+"language_annotations" = ["sideboard", "black sideboard with lettering on wooden doors"]
 "tags" = ["audio_vid_o", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -71,5 +71,5 @@ noun_aliases = ["buffet cabinet", "credenza"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a wide storage cabinet with a serving surface."
-reviewed = "2026-12-15"
+basis = "Stencilled letters sit at opposite corners of two pale wood doors."
+reviewed = "2026-12-21"

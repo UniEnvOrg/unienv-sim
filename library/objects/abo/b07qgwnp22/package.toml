@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgwnp22"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07qdnrfgs"
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam barstool with brass nailhead trim, beige", "brushed-brass nailheads add elegance to this transitional barstool. the solid hardwood frame and moisture-repellent fabric with stain resistance are durable and help this stool resist the daily wear", "98% polyester, 2% nylon, solid wood frame", "moisture-repellent and stain-resistant fabric with a solid hardwood frame helps keep this barstool looking like new."]
+"language_annotations" = ["stool", "bar stool", "beige bar stool with studded wingback"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -82,7 +82,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.54581338], [0.56349921, 0.5262019099999999, 1.09162676], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.38549312891356186
 "noun" = "stool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Dark studs edge a flared beige back above gold-tipped legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bar stool"]
 
 [licenses]

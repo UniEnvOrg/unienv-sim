@@ -1,5 +1,5 @@
 id = "objects/abo/b07bwmqqdr"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 "collision/hull_30.obj" = "intake:objects/abo/b07bwmqqdr/collision/hull_30.obj"
 
 [metadata]
-"language_annotations" = ["sofa bed", "off-white sofa bed", "compact sofa with narrow square arms and slim legs"]
+"language_annotations" = ["sofa bed", "cream sofa bed with square arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -62,7 +62,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.446398945], [0.9403996800000001, 1.71282495, 0.89279789], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9770006227590907
 "noun" = "sofa bed"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: compact sofa with narrow square arms and slim legs." }
+"language_provenance" = { source = "visual-review", basis = "Two ivory cushions lean between narrow sides above brown legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["sleeper sofa", "sofa"]
 "variant_of" = "objects/abo/b071j7q6kb"
 

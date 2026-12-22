@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4msp96"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -74,7 +74,7 @@ kind = "object"
 "collision/seat_fill_18.obj" = "intake:objects/abo/b07b4msp96/collision/seat_fill_18.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "sofas", "upholstered seating"]
+"language_annotations" = ["sofa", "pale mint sofa with two wide seats"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -86,7 +86,7 @@ kind = "object"
 "radius" = 1.3058205768311473
 "variant_of" = "objects/abo/b07b4gncrt"
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Slim square arms flank two pale green seat cushions.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07bldhk7w"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "storage ottoman"
 noun_aliases = ["ottoman", "footrest"]
-"language_annotations" = ["ottoman", "amazon basics rectangular storage ottoman bench with fabric upholstery, large - anchor grey", "this product was previously sold as first hill and now as amazon basics", "rectangular ottoman bench with lift-open lid and roomy interior storage", "durable wood construction with rubberwood feet for strength and stability", "linen-look fabric upholstery with a dramatic tufted finish for timeless, sophisticated style"]
+"language_annotations" = ["storage ottoman", "long grey storage ottoman with tufted lid"]
 "tags" = ["ottoman"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -70,5 +70,5 @@ noun_aliases = ["ottoman", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an upholstered box with a padded lid."
-reviewed = "2026-12-15"
+basis = "Textured grey end panels frame a dimpled seat."
+reviewed = "2026-12-21"

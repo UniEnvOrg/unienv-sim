@@ -1,5 +1,5 @@
 id = "objects/abo/b07p9y6whb"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -47,7 +47,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07bkjxrtq"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet aiden mid-century leather sofa with tapered wood legs, dark brown", "this sofa features easy-care leather with removable cushions that will help keep cleaning simple, and the attractive brown color will blend in with the decor of almost any room. foam padding offers", "solid hardwood frame with tapered wood legs and top grain leather", "removable and reversible back cushions"]
+"language_annotations" = ["sofa", "brown leather sofa with two bolsters"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -58,7 +58,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.38099996999999997], [0.91439997, 2.21000292, 0.7619999399999999], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.195851183419631
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Cylindrical brown pillows flank a long tufted bench seat.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

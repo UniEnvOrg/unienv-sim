@@ -1,5 +1,5 @@
 id = "objects/abo/b074kn35mv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b074kn35mv/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["side table", "gold-colored side table", "round table with a glass top and an open geometric metal base"]
+"language_annotations" = ["side table", "round glass side table with gold lattice base"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.292106045], [0.39345024, 0.39345023, 0.58421209], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.27821132922794073
 "noun" = "side table"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: round table with a glass top and an open geometric metal base." }
+"language_provenance" = { source = "visual-review", basis = "Gold rods form diamonds around a tall cylinder.", reviewed = "2026-12-21" }
 "noun_aliases" = ["end table"]
 
 [licenses]

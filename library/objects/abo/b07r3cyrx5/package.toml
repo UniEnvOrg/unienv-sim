@@ -1,5 +1,5 @@
 id = "objects/abo/b07r3cyrx5"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -59,7 +59,7 @@ kind = "object"
 [metadata]
 noun = "sofa bed"
 noun_aliases = ["sleeper sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand - movian scutari - 3 seater sofa bed, dark grey", "dimensions:.", "material: fabric, foam, metal, plastic, rubber, frame and feet made of wood.", "ideal for living room, can be quickly and easily transformed into a comfortable bed", "switch between sitting, relaxing and sleeping."]
+"language_annotations" = ["sofa bed", "armless grey sofa bed with thin tufted seat"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -95,5 +95,5 @@ noun_aliases = ["sleeper sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded sofa with a convertible seat and back."
-reviewed = "2026-12-15"
+basis = "Long seams cross the grey back above a thin dimpled cushion."
+reviewed = "2026-12-21"

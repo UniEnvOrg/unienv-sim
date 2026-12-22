@@ -1,5 +1,5 @@
 id = "objects/abo/b072zlcb32"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "amazon brand – rivet axel lid storage wood and metal side end table nightstand, walnut", "an modern wooden box appears to float in a metal frame on this clever, multi-tasking piece. use the top as a display area, or a place to park a tray of snacks -- but voila, open the lid and it's", "engineered wood with walnut veneer", "contemporary"]
+"language_annotations" = ["side table", "boxy wooden side table with black frame"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Thin black rails hold a wooden box with a rimmed lid."
+reviewed = "2026-12-21"

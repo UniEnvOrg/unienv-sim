@@ -1,5 +1,5 @@
 id = "objects/abo/b07tx2d39d"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 [metadata]
 noun = "storage cube"
 noun_aliases = ["cubby"]
-language_annotations = ["storage cube", "cajas de almacenaje", "marca amazon - movian cubo de almacenamiento modular de madera mdf, marrón", "modular los cubos para crear nuevos espacios de almacenamiento dentro de su interior: organiza cajas versátiles en línea horizontal o apila hasta 3 cubos verticalmente con los lápices de estabilidad"]
+language_annotations = ["storage cube", "dark brown storage cube with open front"]
 "tags" = ["cajas_de_almacenaje", "storage_drawer"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -62,5 +62,5 @@ language_annotations = ["storage cube", "cajas de almacenaje", "marca amazon - m
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a storage cube."
-reviewed = "2026-12-15"
+basis = "Red-brown wood grain surrounds a square cubby."
+reviewed = "2026-12-21"

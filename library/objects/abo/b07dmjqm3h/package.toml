@@ -1,5 +1,5 @@
 id = "objects/abo/b07dmjqm3h"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "lifestyle ashland square dinning pub table, small, brown", "square legs and table for contemporary look", "made of high-grade mdf top and solid wooden legs", "antique espresso color with quality lacquer finish", "dimension of 29.5” l x 29.5” w x 30.3”h"]
+"language_annotations" = ["side table", "plain dark brown side table with straight legs"]
 "tags" = ["table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -66,5 +66,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Four slim dark posts support a thin square top."
+reviewed = "2026-12-21"

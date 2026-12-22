@@ -1,5 +1,5 @@
 id = "objects/abo/b07hscn55v"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -27,7 +27,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "amazon brand – rivet geometric elm wood side end accent table, dark grey finish", "side tables have never been so stylish! the hexagonal construction, with a narrower base tapering up to a wide top, makes this table an objet d'art as well as a useful addition to your living room", "elm wood construction with a sturdy base and raised rim to help keep tabletop items in place.", "contemporary six-sided wood top and base with brushed dark natural finish."]
+"language_annotations" = ["side table", "dark grey hexagonal pedestal side table"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -58,5 +58,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "A faceted wooden column flares into a shallow hexagonal tray."
+reviewed = "2026-12-21"

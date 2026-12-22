@@ -1,5 +1,5 @@
 id = "objects/abo/b07vnl9j39"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07vst144l"
-"language_annotations" = ["sofa", "divani", "amazon brand - movian morat - divano a 2 posti, marrone"]
+"language_annotations" = ["sofa", "loveseat", "brown fabric loveseat with square arms"]
 "tags" = ["divani", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -60,7 +60,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.39999996499999996], [0.8999998200000003, 1.5199999800000001, 0.7999999299999999], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.8832326442110303
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Two brown cushions sit between broad sides above short feet.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

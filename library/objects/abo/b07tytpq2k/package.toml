@@ -1,5 +1,5 @@
 id = "objects/abo/b07tytpq2k"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -73,7 +73,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07txpygvw"
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam carson woven tufted kitchen counter bar stool, chalk", "modern tufting on the back, along with substantial padding in the back and seat, make this bar stool stylish and comfortable. the seat rests upon classic tall wooden legs. performance fabric makes it", ". base height is.", "woven polyester; solid poplar legs", "foam padding and elastic suspension system keeps the seat firm and resilient"]
+"language_annotations" = ["stool", "bar stool", "pale grey bar stool with buttoned back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -84,7 +84,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.569978], [0.6007891, 0.49275301000000005, 1.139956], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.38850774494946366
 "noun" = "stool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Deep diamond tufts cover a high back above dark legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["counter stool"]
 
 [licenses]

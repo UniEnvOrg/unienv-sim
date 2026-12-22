@@ -1,5 +1,5 @@
 id = "objects/abo/b07gf5dcj2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "beistelltische", "rivet round side table with drawer and black metal frame, walnut and stone matt lacquer.", "dimensions:.", "sturdy black metal legs", "high gloss finish with drawer in walnut veneer.", "practical drawer for additional storage space"]
+"language_annotations" = ["side table", "round pink side table with wooden drawer"]
 "tags" = ["beistelltische", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -74,5 +74,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "A curved wood-grain panel interrupts a pink rim above a black hoop."
+reviewed = "2026-12-21"

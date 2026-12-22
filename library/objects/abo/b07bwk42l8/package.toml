@@ -1,5 +1,5 @@
 id = "objects/abo/b07bwk42l8"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07bwk42l8/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "white sofa", "sofa with three seat cushions and tall slim feet"]
+"language_annotations" = ["sofa", "cream three-seat sofa with slender wooden legs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.45581004], [0.8016942200000002, 2.02888465, 0.91162008], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.0907665361326218
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: sofa with three seat cushions and tall slim feet." }
+"language_provenance" = { source = "visual-review", basis = "Three cream back cushions rise above thin square arms.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b071zly1br"
 

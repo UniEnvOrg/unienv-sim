@@ -1,5 +1,5 @@
 id = "objects/abo/b07tthfzfr"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07tvj1hl4"
-"language_annotations" = ["stool seating", "barstools", "cream low back counter stool"]
+"language_annotations" = ["stool", "counter stool", "ivory counter stool with low back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -60,7 +60,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.46832344], [0.50004086, 0.51068395, 0.93664688], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.35736499494814195
 "noun" = "stool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "A pale seat curves up above four reddish legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["counter stool"]
 
 [licenses]

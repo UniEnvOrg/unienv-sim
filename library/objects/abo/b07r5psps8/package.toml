@@ -1,5 +1,5 @@
 id = "objects/abo/b07r5psps8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "mesas para lámparas", "artum hill empire square end table in cement gray with ceramic tile top and open wood shelf", "the empire square end table will transform your home into your personal seaside retreat"]
+"language_annotations" = ["side table", "grey wooden side table with tiled top"]
 "tags" = ["mesas_para_l_mparas", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -71,5 +71,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Muted rectangular tiles sit above a plank shelf."
+reviewed = "2026-12-21"

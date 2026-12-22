@@ -1,5 +1,5 @@
 id = "objects/abo/b075z9kxz1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -60,7 +60,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "amazon brand – stone & beam miramar elm wood cutout side end table, natural", "beautiful texture and grain, combined with clever modern side openings, give this end table the appearance of a hollowed-out log. it's the perfect place for a houseplant, lamp, or cup of coffee, and", "diameter", "elm wood shows natural grain", "a modern rustic piece that works with modern and modern farmhouse décor"]
+"language_annotations" = ["side table", "round wooden side table with oval cutout"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -99,5 +99,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "A curved opening passes through a thick brown cylinder."
+reviewed = "2026-12-21"

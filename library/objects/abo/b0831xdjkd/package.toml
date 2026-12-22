@@ -1,5 +1,5 @@
 id = "objects/abo/b0831xdjkd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b0831xdjkd/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "gray-brown sofa", "long sofa with square arms and a tufted back"]
+"language_annotations" = ["sofa", "long grey sofa with buttoned square back"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.38099998], [0.7746999900000004, 2.15899992, 0.76199996], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.1468915302967853
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: long sofa with square arms and a tufted back." }
+"language_provenance" = { source = "visual-review", basis = "Rows of buttons continue along high grey arms above wide seats.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b0831x3864"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hscrg8t"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "amazon brand – stone & beam industrial round end pedestal table, gunmetal", "thrill your home décor with this unique industrial-style accent table. made from solid steel, this table is highly durable, and its clean gunmetal finish complements the colors in any room. the", "this accent table is made of steel and metal and finished in dark gunmetal tone.", "a classic design that can be used chairside to hold your favorite book or cocktail."]
+"language_annotations" = ["side table", "round grey side table on thin tripod base"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "A narrow pole connects a rimmed tray and three curved feet."
+reviewed = "2026-12-21"

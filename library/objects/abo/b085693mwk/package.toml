@@ -1,5 +1,5 @@
 id = "objects/abo/b085693mwk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -79,7 +79,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07hsbj5ch"
-"language_annotations" = ["stool seating", "bar stool", "tan brown channel stitched stool with a dark metal frame"]
+"language_annotations" = ["stool", "bar stool", "tan ribbed bar stool with black frame"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -90,7 +90,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.52024156], [0.55573598, 0.45841509999999996, 1.04048312], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3602037213073216
 "noun" = "stool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Seat height 754 mm from visual seat grid." }
+"language_provenance" = { source = "visual-review", basis = "Horizontal channels cross tan padding above tall rectangular supports.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bar stool"]
 
 [licenses]

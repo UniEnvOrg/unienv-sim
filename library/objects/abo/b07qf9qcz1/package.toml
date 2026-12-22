@@ -1,5 +1,5 @@
 id = "objects/abo/b07qf9qcz1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ kind = "object"
 [metadata]
 noun = "sideboard"
 noun_aliases = ["buffet cabinet", "credenza"]
-"language_annotations" = ["home furniture and decor", "media storage", "amazon brand – rivet corban contemporary media cabinet, gray", "this contemporary media cabinet with clean lines and sturdy metal legs brings a modern flair into any room. the 2 cabinet doors open easily using the pocket pulls, while the cabinet offers plenty of", "80% mdf, 20% metal", "sleek lines with sturdy metal legs bring a contemporary look to this media cabinet, making it a great match for modern decor."]
+"language_annotations" = ["sideboard", "grey sideboard with chevron doors"]
 "tags" = ["home_furniture_and_decor", "media_storage"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,5 +79,5 @@ noun_aliases = ["buffet cabinet", "credenza"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a wide storage cabinet with a serving surface."
-reviewed = "2026-12-15"
+basis = "Fine diagonal lines meet in vertical rows of V shapes."
+reviewed = "2026-12-21"

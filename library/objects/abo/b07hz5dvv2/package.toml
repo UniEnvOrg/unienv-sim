@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz5dvv2"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07hz5dvv2/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["sleeper sofa", "gray-brown sleeper sofa", "wide sofa with loose pillows and short brown feet"]
+"language_annotations" = ["sleeper sofa", "taupe sleeper sofa with matching throw pillows"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.47883028], [0.9974136400000002, 2.02381146, 0.95766056], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.1281230866892786
 "noun" = "sleeper sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: wide sofa with loose pillows and short brown feet." }
+"language_provenance" = { source = "visual-review", basis = "Two greyish brown pillows sit above three seat cushions.", reviewed = "2026-12-21" }
 "noun_aliases" = ["sofa bed", "sofa"]
 "variant_of" = "objects/abo/b07hz7k2tz"
 

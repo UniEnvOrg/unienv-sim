@@ -1,5 +1,5 @@
 id = "objects/abo/b07p5lm42y"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -72,7 +72,7 @@ kind = "object"
 "collision/seat_fill_03.obj" = "intake:objects/abo/b07p5lm42y/collision/seat_fill_03.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "sofas", "upholstered seating"]
+"language_annotations" = ["sofa", "light grey sofa with two bolsters"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -84,7 +84,7 @@ kind = "object"
 "radius" = 1.1961312066915288
 "variant_of" = "objects/abo/b07bkjxrtq"
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "A cylindrical pillow rests at each end of one grey seat.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

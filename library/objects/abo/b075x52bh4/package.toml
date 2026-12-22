@@ -1,5 +1,5 @@
 id = "objects/abo/b075x52bh4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -85,7 +85,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07p5lm5d3"
-"language_annotations" = ["sofa", "couch", "warm grey sofa with a tufted back and tapered legs"]
+"language_annotations" = ["sofa", "grey three-seat sofa with diamond-tufted back"]
 "tags" = ["accent_furniture", "home_furniture_and_decor", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -96,7 +96,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.402852], [0.91722069, 2.24741853, 0.805704], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.213691048326492
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Legacy department label “home furniture and decor” narrowed to sofa by visual review: broad cushion span and raised back." }
+"language_provenance" = { source = "visual-review", basis = "Deep buttons form diamonds around three plain grey seats.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07tq8wk61"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -47,7 +47,7 @@ kind = "object"
 [metadata]
 noun = "sideboard"
 noun_aliases = ["buffet cabinet", "credenza"]
-"language_annotations" = ["cabinet", "credenze e buffet", "marchio amazon - movian ems- mobile con 3 cassetti e 2 ante, effetto quercia invecchiata", "dimensioni:. peso: 48 kg. capacità di carico massima: 40 kg. capacità cassetto: 5 kg"]
+"language_annotations" = ["sideboard", "dark wood sideboard with black loop legs"]
 "tags" = ["cabinet", "credenze_e_buffet"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -78,5 +78,5 @@ noun_aliases = ["buffet cabinet", "credenza"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a wide storage cabinet with a serving surface."
-reviewed = "2026-12-15"
+basis = "Two rectangular black legs frame streaky brown planks."
+reviewed = "2026-12-21"

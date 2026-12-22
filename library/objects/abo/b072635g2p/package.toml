@@ -1,5 +1,5 @@
 id = "objects/abo/b072635g2p"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -30,7 +30,7 @@ kind = "object"
 "collision/hull_09.obj" = "intake:objects/abo/b072635g2p/collision/hull_09.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "gray-brown sofa", "broad sofa with two loose back cushions and square arms"]
+"language_annotations" = ["sofa", "low grey sofa with broad square arms"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -41,7 +41,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.46124926], [1.0397352899999999, 2.298895, 0.92249852], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.261543468761222
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: broad sofa with two loose back cushions and square arms." }
+"language_provenance" = { source = "visual-review", basis = "Two loose cushions sit between thick grey sides.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 
 [licenses]

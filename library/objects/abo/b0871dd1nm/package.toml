@@ -1,5 +1,5 @@
 id = "objects/abo/b0871dd1nm"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "storage ottoman"
 noun_aliases = ["ottoman", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazonbasics storage bench ottoman, charcoal", "bench-style storage ottoman for discreetly storing a variety of items", "sturdy construction with a hard wood frame, plastic legs, fabric upholstery, and medium-density fiberboard", "can be used as a foot rest, extra seating, or simply as a stylish storage option", "organize and hide books, magazines, craft supplies, toys, shoes, seasonal gear, and more"]
+"language_annotations" = ["storage ottoman", "rectangular charcoal storage ottoman with black feet"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -72,5 +72,5 @@ noun_aliases = ["ottoman", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an upholstered box with a padded lid."
-reviewed = "2026-12-15"
+basis = "Plain dark grey fabric covers a slim lid and deep box."
+reviewed = "2026-12-21"

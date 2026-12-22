@@ -1,5 +1,5 @@
 id = "objects/abo/b075x33t32"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b075x33t32/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "dark brown sofa", "compact sofa with a tufted back and silver feet"]
+"language_annotations" = ["sofa", "loveseat", "dark grey tufted loveseat with silver legs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.404809355], [0.9094126799999998, 1.58297635, 0.80961871], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9128041338649964
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: compact sofa with a tufted back and silver feet." }
+"language_provenance" = { source = "visual-review", basis = "Buttoned grey sides frame one seat above slim silver legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b075x4jb3k"
 

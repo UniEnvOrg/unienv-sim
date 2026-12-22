@@ -1,5 +1,5 @@
 id = "objects/abo/b072m1wjhp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "storage ottoman"
 noun_aliases = ["ottoman", "footrest"]
-"language_annotations" = ["ottoman", "bancos de tocador", "salón", "marca amazon - rivet ross - otomana de tweed con tapa para almacenaje, de ancho", "sirve como reposapiés, baúl para guardar cosas, mesa auxiliar y asiento adicional. da la vuelta a la tapa y... tendrás una bandeja para aperitivos. no encontrarás una otomana más versátil y"]
+"language_annotations" = ["storage ottoman", "square charcoal storage ottoman with raised cushion"]
 "tags" = ["bancos_de_tocador", "ottoman", "sal_n"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -70,5 +70,5 @@ noun_aliases = ["ottoman", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an upholstered box with a padded lid."
-reviewed = "2026-12-15"
+basis = "A smaller padded square tops a dark speckled cube."
+reviewed = "2026-12-21"

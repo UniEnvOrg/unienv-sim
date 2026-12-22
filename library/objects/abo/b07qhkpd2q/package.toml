@@ -1,5 +1,5 @@
 id = "objects/abo/b07qhkpd2q"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "amazon brand – stone & beam industrial marble side table with metal base, charcoal finish with a white top", "this industrial-inspired side table touts an open, charcoal finished metal base with a round marble top. the light and airy feel it adds to any room takes nothing away from its durability. use it", "this industrial side table with a round marble top and metal base in charcoal finish fits well with most modern decor.", "this side table looks great next to a couch or chair."]
+"language_annotations" = ["side table", "round white side table with dark ring base"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Thin straight posts join a white disc to a dark metal ring."
+reviewed = "2026-12-21"

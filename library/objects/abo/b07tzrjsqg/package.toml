@@ -1,5 +1,5 @@
 id = "objects/abo/b07tzrjsqg"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -81,7 +81,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07tytp8sg"
-"language_annotations" = ["stool seating", "counter stool", "cream upholstered stool with an open back and gold accents"]
+"language_annotations" = ["stool", "counter stool", "cream counter stool with gold-tipped legs"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -92,7 +92,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.47016594], [0.50912662, 0.49446338, 0.94033188], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.35486051814538655
 "noun" = "stool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Seat height 656 mm from visual seat grid." }
+"language_provenance" = { source = "visual-review", basis = "An open cream back curves above black legs with gold feet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["counter stool"]
 
 [licenses]

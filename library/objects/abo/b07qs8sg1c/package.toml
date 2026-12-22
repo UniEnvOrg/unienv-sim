@@ -1,5 +1,5 @@
 id = "objects/abo/b07qs8sg1c"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "tables basses", "marque amazon - movian rom - table de chevet, blanc"]
+"language_annotations" = ["side table", "round marbled side table with crossed gold base"]
 "tags" = ["table", "tables_basses"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -77,5 +77,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Thin golden bars cross underneath a pale veined disc."
+reviewed = "2026-12-21"

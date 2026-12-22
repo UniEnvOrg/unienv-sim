@@ -1,5 +1,5 @@
 id = "objects/abo/b07p8sv57z"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07p8sv57z/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "charcoal gray sofa", "wide sofa with two loose back cushions and low arms"]
+"language_annotations" = ["sofa", "charcoal sofa with short cushioned arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.474954575], [1.1404090699999998, 2.27070918, 0.94990915], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.2704972478398504
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: wide sofa with two loose back cushions and low arms." }
+"language_provenance" = { source = "visual-review", basis = "Two thick dark seats extend past low padded arms.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b07p5lm3lt"
 

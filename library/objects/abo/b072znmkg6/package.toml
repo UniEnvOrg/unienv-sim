@@ -1,5 +1,5 @@
 id = "objects/abo/b072znmkg6"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "amazon brand – rivet hairpin wood and metal side end table, walnut and black", "this modern piece appears to float on dark metal legs shaped much like hairpins. the walnut veneer top gives a classic touch that helps this piece blend with your existing styles.", "engineered wood with walnut veneer; black painted metal legs", "contemporary"]
+"language_annotations" = ["side table", "square wooden side table with black hairpin legs"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,5 +79,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Long black wire loops support a thick striped square."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075z8tdq6"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "amazon brand – stone & beam modern rustic reclaimed elm round accent side end table, natural", "touches of modern and rustic intersect in this beautifully crafted side table. uniform, reclaimed elm wood throughout the piece gives the appearance of being carved out of a single log. its compact", "16.9 diameter", "entire piece is made of reclaimed elm", "modern design with a touch of rustic, thanks to reclaimed elm with an unfinished look"]
+"language_annotations" = ["side table", "round wooden side table with ring base"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,5 +79,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Three curved supports stand on a wooden circle."
+reviewed = "2026-12-21"

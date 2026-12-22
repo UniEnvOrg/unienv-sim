@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4vw7n"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -79,7 +79,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b075x4vw74"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet lawson modern angled loveseat, blue eclipse", "this item is made to order just for you", "sturdy hardwood frame and legs with 92% polyester and 8% linen upholstery.", "tight, padded back with two removable seat cushions make it functional and comfortable.", "free returns for 30 days. 1-year warranty."]
+"language_annotations" = ["sofa", "loveseat", "dark navy loveseat with angled back"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -90,7 +90,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.42304766], [0.8751016800000003, 1.41990328, 0.84609532], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.8339556755148294
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Legacy chair label corrected: the scan and listing show a sofa. No change to scan size." }
+"language_provenance" = { source = "visual-review", basis = "A seam splits the textured blue back above two short cushions.", reviewed = "2026-12-21" }
 "noun_aliases" = ["loveseat"]
 
 [licenses]

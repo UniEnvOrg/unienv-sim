@@ -1,5 +1,5 @@
 id = "objects/abo/b07w5648mh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "amazon brand - rivet round end/side table with 2 shelves, pine wood with walnut-colour lacquer/metal", "2 shelves round table with big space for storage", "small size fits everywhere in your home", "this table is a handy landing spot for keys, phones and small table lamps.", "cm"]
+"language_annotations" = ["side table", "round two-tier side table with gold legs"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -85,5 +85,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Gold uprights connect two dark brown trays."
+reviewed = "2026-12-21"

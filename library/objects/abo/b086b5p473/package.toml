@@ -1,5 +1,5 @@
 id = "objects/abo/b086b5p473"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "sofa bed"
 noun_aliases = ["sleeper sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "solimo sofa cum bed luxe", "product dimensions: length, width, height", "primary material: wood, upholstery material: fabric", "color: blue, style: modern", "seating capacity: three seat"]
+"language_annotations" = ["sofa bed", "blue sofa bed with square stitching"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["sleeper sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded sofa with a convertible seat and back."
-reviewed = "2026-12-15"
+basis = "A grid of stitched blue panels sits above brown wooden legs."
+reviewed = "2026-12-21"

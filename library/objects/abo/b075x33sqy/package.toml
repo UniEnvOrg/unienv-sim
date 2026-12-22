@@ -1,5 +1,5 @@
 id = "objects/abo/b075x33sqy"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -69,7 +69,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b075x4t4bf"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam charles classic oversized leather loveseat, charcoal", "this item is made to order just for you", "sturdy hardwood frame with 100% cow hide leather", "an oversized traditional loveseat with plenty of room for family, friends and pets"]
+"language_annotations" = ["sofa", "loveseat", "charcoal leather loveseat with rolled arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -80,7 +80,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.489662855], [1.0299209900000004, 1.6625483, 0.97932571], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.977855318474501
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Original listing, scan geometry and paired OVRTX / MuJoCo GL review of the native scan." }
+"language_provenance" = { source = "visual-review", basis = "Two thick dark seats rest between curled arms above round feet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["loveseat"]
 
 [licenses]

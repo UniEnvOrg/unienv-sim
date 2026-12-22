@@ -1,5 +1,5 @@
 id = "objects/abo/b07pzn8m57"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -53,7 +53,7 @@ kind = "object"
 "collision/hull_32.obj" = "intake:objects/abo/b07pzn8m57/collision/hull_32.obj"
 
 [metadata]
-"language_annotations" = ["tv stand", "dark brown tv stand", "wooden cabinet with two central drawers and side doors"]
+"language_annotations" = ["tv stand", "reddish brown tv stand with two central drawers"]
 "tags" = ["cabinet"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -64,7 +64,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.457365125], [0.44500487, 1.37190462, 0.91473025], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7211365371240492
 "noun" = "tv stand"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: wooden cabinet with two central drawers and side doors." }
+"language_provenance" = { source = "visual-review", basis = "Tall panelled doors flank two small drawers and open shelves.", reviewed = "2026-12-21" }
 "noun_aliases" = ["media cabinet"]
 
 [licenses]

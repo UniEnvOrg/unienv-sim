@@ -1,5 +1,5 @@
 id = "objects/abo/b078jm9xsj"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 [metadata]
 noun = "storage basket"
 noun_aliases = ["basket", "storage bin"]
-"language_annotations" = ["storage box", "storage chests", "amazon brand – stone & beam modern farmhouse wood and galvanized metal decor storage bin basket, white washed", "this clean, crisp storage bin will boost your style while concealing clutter or storing treasured items. with white-washed wood on the outside, galvanized metal on the inside and hemp ropes for", "this bin looks attractive on a shelf, or out in full view as a catch-all for clutter", "fir wood, engineered wood, galvanized metal, hemp rope"]
+"language_annotations" = ["storage basket", "white wooden storage basket with rope handles"]
 "tags" = ["storage_box", "storage_chests"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -77,5 +77,5 @@ noun_aliases = ["basket", "storage bin"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a storage basket."
-reviewed = "2026-12-15"
+basis = "Rope loops hang from a tapered whitewashed wooden box."
+reviewed = "2026-12-21"

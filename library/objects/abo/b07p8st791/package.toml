@@ -1,5 +1,5 @@
 id = "objects/abo/b07p8st791"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07p5ln1y6"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet andrews contemporary top-grain leather loveseat sofa with removable cushions, black", "this love seat features removable cushions in an attractive black leather that will bring class to your living room or den or any room you add it to. foam padding offers comfort, but the solid", "solid hardwood frame with tapered wood legs and top grain leather", "removable back and seat cushions"]
+"language_annotations" = ["sofa", "loveseat", "dark grey leather loveseat with square arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -76,7 +76,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.45789242], [0.9391058900000002, 1.73208648, 0.91578484], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.985145096779084
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Two mottled grey cushions lean against a boxy frame.", reviewed = "2026-12-21" }
 "noun_aliases" = ["loveseat"]
 
 [licenses]

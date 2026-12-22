@@ -1,5 +1,5 @@
 id = "objects/abo/b082vlyf5w"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -52,7 +52,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b082vl45z5"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam westview extra-deep down-filled sofa couch, cream", "this couch, with its deep cushions and sturdy frame, will help you add maximum comfort and style to any living space in your home. never believe that you have to sacrifice comfort for style—this", "solid wood frame and block legs with durable 100% polyester fabric upholstery, heavy-duty webbing, and down-filled cushions", "seat and back cushions are filled with luxurious down."]
+"language_annotations" = ["sofa", "deep cream sofa with wide block arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -63,7 +63,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.400471715], [1.07007354, 2.26187182, 0.80094343], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.2511116567994884
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Two loose ivory cushions rest above deep seats and chunky sides.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

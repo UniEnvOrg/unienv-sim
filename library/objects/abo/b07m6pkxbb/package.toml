@@ -1,5 +1,5 @@
 id = "objects/abo/b07m6pkxbb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -53,7 +53,7 @@ kind = "object"
 [metadata]
 noun = "storage bench"
 noun_aliases = ["bench", "entryway bench"]
-"language_annotations" = ["bench", "storage benches", "amazon brand – ravenna home classic solid pine storage bench, gray finish", "solid pine", "shoe bench with cushion and cabinet", "cushion for maximized comfort and functionality"]
+"language_annotations" = ["storage bench", "blue-grey storage bench with two doors"]
 "tags" = ["bench", "storage_benches"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -84,5 +84,5 @@ noun_aliases = ["bench", "entryway bench"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long flat seat with storage underneath."
-reviewed = "2026-12-15"
+basis = "Muted blue doors flank small central shelves beneath a cushion."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbb1s8n"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 [metadata]
 noun = "storage bench"
 noun_aliases = ["bench", "entryway bench"]
-"language_annotations" = ["bench", "storage benches", "amazon brand – ravenna home upholstered entryway cushioned storage bench - 47 1/, espresso", "plywood with dark walnut laminate finish and reversible bench cushion", "convenient storage bench perfect for entryway or mudroom", "clean transitional style that will blend with any décor", "no assembly required"]
+"language_annotations" = ["storage bench", "brown storage bench with four cubbies"]
 "tags" = ["bench", "storage_benches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -81,5 +81,5 @@ noun_aliases = ["bench", "entryway bench"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long flat seat with storage underneath."
-reviewed = "2026-12-15"
+basis = "Two smaller central compartments sit below a grey cushion."
+reviewed = "2026-12-21"

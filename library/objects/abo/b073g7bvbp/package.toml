@@ -1,5 +1,5 @@
 id = "objects/abo/b073g7bvbp"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -57,7 +57,7 @@ kind = "object"
 [metadata]
 noun = "storage bench"
 noun_aliases = ["bench", "entryway bench"]
-"language_annotations" = ["bench", "storage benches", "amazon brand – rivet martin modern storage bench, sundried velvet", "you're having friends over, but didn't have time to clean first. no problem - this storage ottoman is a great place to quickly stash clutter. in addition to its functionality, it's a stylish piece", "note: this item is made-to-order, please expect an increased shipping time.", "39” w x 19” d x 19” h", "solid pine wood with polyester fabric"]
+"language_annotations" = ["storage bench", "red storage bench with buttoned lid"]
 "tags" = ["bench", "storage_benches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -88,5 +88,5 @@ noun_aliases = ["bench", "entryway bench"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long flat seat with storage underneath."
-reviewed = "2026-12-15"
+basis = "Small tufts mark a bright red top above tapered legs."
+reviewed = "2026-12-21"

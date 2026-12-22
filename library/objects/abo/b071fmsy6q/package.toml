@@ -1,5 +1,5 @@
 id = "objects/abo/b071fmsy6q"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -55,7 +55,7 @@ kind = "object"
 [metadata]
 noun = "storage ottoman"
 noun_aliases = ["ottoman", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet ross modern tweed lift-top storage ottoman pouf, grey storm", "it's a footstool, a storage space, an end table, an extra seat for company. turn over the lid and voila -- it's an extra tray for snacks! an ottoman couldn't be more clever and multi-tasking than", "wood frame, synthetic legs", "compact and modern"]
+"language_annotations" = ["storage ottoman", "square light grey storage ottoman with raised cushion"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -86,5 +86,5 @@ noun_aliases = ["ottoman", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an upholstered box with a padded lid."
-reviewed = "2026-12-15"
+basis = "A smaller padded square tops a light grey cube."
+reviewed = "2026-12-21"

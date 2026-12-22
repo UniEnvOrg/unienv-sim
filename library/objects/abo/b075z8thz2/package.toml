@@ -1,5 +1,5 @@
 id = "objects/abo/b075z8thz2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -53,7 +53,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "sofa & console tables", "amazon brand – stone & beam ferndale rustic reclaimed pine side end table, espresso", "”d x 18”h", "durable, sustainably sourced solid pine", "modern rustic with weathered espresso finish", "lower shelf provides a convenient place to store your laptop and magazines"]
+"language_annotations" = ["side table", "square dark brown side table with plank shelf"]
 "tags" = ["sofa_console_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -84,5 +84,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "A low shelf connects thick dark wooden posts."
+reviewed = "2026-12-21"

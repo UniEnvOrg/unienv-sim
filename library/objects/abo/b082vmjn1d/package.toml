@@ -1,5 +1,5 @@
 id = "objects/abo/b082vmjn1d"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b082vldsgl"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam westview extra-deep down-filled leather loveseat sofa couch, dark brown", "this loveseat, with its deep cushions and sturdy frame, will help you add maximum comfort and style to any living space in your home. never believe that you have to sacrifice comfort for style—this", "solid wood frame and block legs with 100% top-grain leather", "seat and back cushions are filled with luxurious down."]
+"language_annotations" = ["sofa", "loveseat", "dark brown leather loveseat with wide block arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -62,7 +62,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.39997795], [1.069614, 1.92010188, 0.7999559], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.0989614800546395
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Original listing, scan geometry and paired OVRTX / MuJoCo GL review of the native scan. The listing colour is “Dark Grey”; annotation describes the dark brown leather in the scan texture and both renderers." }
+"language_provenance" = { source = "visual-review", basis = "Thick dark sides flank two deep brown cushions.", reviewed = "2026-12-21" }
 "noun_aliases" = ["loveseat"]
 
 [licenses]

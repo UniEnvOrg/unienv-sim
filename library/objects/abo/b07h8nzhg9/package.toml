@@ -1,5 +1,5 @@
 id = "objects/abo/b07h8nzhg9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -42,7 +42,7 @@ kind = "object"
 [metadata]
 noun = "sideboard"
 noun_aliases = ["buffet cabinet", "credenza"]
-"language_annotations" = ["shelf", "bücherregale", "kleinteil-organizer", "movian oker.", "afmetingen:."]
+"language_annotations" = ["sideboard", "white sideboard with three left-hand drawers"]
 "tags" = ["b_cherregale", "kleinteil_organizer", "shelf"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -73,5 +73,5 @@ noun_aliases = ["buffet cabinet", "credenza"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a wide storage cabinet with a serving surface."
-reviewed = "2026-12-15"
+basis = "Five tan handles stand vertically against smooth white panels."
+reviewed = "2026-12-21"

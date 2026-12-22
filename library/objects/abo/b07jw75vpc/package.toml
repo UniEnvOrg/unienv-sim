@@ -1,5 +1,5 @@
 id = "objects/abo/b07jw75vpc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07jw75vpc/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "dark gray sofa", "long sofa with squared arms and a wooden base"]
+"language_annotations" = ["sofa", "dark grey three-seat sofa with wooden base"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.449588715], [0.9026194600000002, 2.3623713200000003, 0.89917743], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.2644682818411497
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a long sofa with squared arms and a wooden base." }
+"language_provenance" = { source = "visual-review", basis = "A thin wooden rail runs beneath grey cushions and layered arms.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b07jw75vpk"
 

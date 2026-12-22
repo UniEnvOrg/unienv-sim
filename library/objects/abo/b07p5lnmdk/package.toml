@@ -1,5 +1,5 @@
 id = "objects/abo/b07p5lnmdk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -76,7 +76,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07p8sthzg"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet andrews contemporary top-grain leather sofa with removable cushions, dark brown", "this sofa features removable cushions in an attractive brown leather that will bring class to your living room or den or any room you add it to. foam padding offers comfort, but the solid hardwood", "solid hardwood frame with tapered wood legs and top grain leather", "removable back and seat cushions"]
+"language_annotations" = ["sofa", "reddish brown leather sofa with square arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -87,7 +87,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.45962313], [0.9398329, 2.08016444, 0.91924626], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.1413117428383583
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Two brown back cushions lean between straight block arms.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

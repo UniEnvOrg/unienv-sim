@@ -1,5 +1,5 @@
 id = "objects/abo/b01d3c7z4a"
-version = "0.2.1"
+version = "0.2.2"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "amazon brand - hallowood waverly 1 drawer small side table in light oak finish | solid wooden end/lamp stand/bedside cabinet/nightstand", "solid oak frame with oak veneered shelf and panels", "ready built and ready to use, no assembly required, good storage space", "finished with hard wearing water resistant lacquer and long lasting brushed stainless steel handle"]
+"language_annotations" = ["side table", "light wooden side table with one drawer"]
 "tags" = ["table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -55,5 +55,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "A round silver knob marks a drawer above a low shelf."
+reviewed = "2026-12-21"

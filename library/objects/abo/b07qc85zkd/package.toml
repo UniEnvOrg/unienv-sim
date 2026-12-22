@@ -1,5 +1,5 @@
 id = "objects/abo/b07qc85zkd"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -53,7 +53,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "amazon brand – rivet modern marble-patterned side table", "the marble pattern that tops this side table will provide a touch of old-fashioned elegance wherever you place it. sleek black legs add a modern, industrial air to the piece, truly making it the best", "artificial marble and metal", "the marble-patterned top adds a touch of elegance."]
+"language_annotations" = ["side table", "black marbled side table with magazine sling"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -84,5 +84,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "A folded black sling hangs below a streaked dark slab."
+reviewed = "2026-12-21"

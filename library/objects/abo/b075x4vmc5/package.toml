@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4vmc5"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -83,7 +83,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b075x4pt3t"
-"language_annotations" = ["sofa", "sofas & couches", "cream two cushion sofa"]
+"language_annotations" = ["sofa", "ivory two-seat sofa with angled back"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -94,7 +94,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.45337668], [0.8405026200000003, 2.00109839, 0.90675336], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.0852234125616091
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "One centre seam divides the cream slanted back.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

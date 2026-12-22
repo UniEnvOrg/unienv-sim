@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsdx2cq"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -73,7 +73,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07hsdtr8h"
-"language_annotations" = ["stool seating", "barstools", "navy counter stool with an open back"]
+"language_annotations" = ["stool", "counter stool", "blue counter stool with gold-tipped legs"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -84,7 +84,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.462537795], [0.52391235, 0.53639996, 0.92507559], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.37490300998075626
 "noun" = "stool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "A bright blue open back curves above black legs with gold ends.", reviewed = "2026-12-21" }
 "noun_aliases" = ["counter stool"]
 
 [licenses]

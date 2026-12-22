@@ -1,5 +1,5 @@
 id = "objects/abo/b07h2hgzlk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -28,7 +28,7 @@ kind = "object"
 [metadata]
 noun = "storage ottoman"
 noun_aliases = ["ottoman", "footrest"]
-"language_annotations" = ["ottoman", "red hook meknes storage ottoman bench with fabric upholstery, almond", "large rectangular-shaped storage ottoman works well as a coffee table, footrest, or bench", "lift-open lid with hidden storage space inside—great for extra throw pillows, blankets, books, shoes, games, or other items", "sturdy hinges, including child-safety hinges to ensure a slow, quiet, finger-safe closure", "hand constructed using solid and engineered woods; neutral linen-look fabric upholstery with beautiful stitching and tufting on the lid"]
+"language_annotations" = ["storage ottoman", "long cream storage ottoman with four tufts"]
 "tags" = ["ottoman"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -59,5 +59,5 @@ noun_aliases = ["ottoman", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an upholstered box with a padded lid."
-reviewed = "2026-12-15"
+basis = "Four deep indentations line the centre of the pale lid."
+reviewed = "2026-12-21"

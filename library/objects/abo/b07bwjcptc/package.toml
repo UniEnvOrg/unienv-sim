@@ -1,5 +1,5 @@
 id = "objects/abo/b07bwjcptc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 "collision/hull_30.obj" = "intake:objects/abo/b07bwjcptc/collision/hull_30.obj"
 
 [metadata]
-"language_annotations" = ["sofa bed", "charcoal gray sofa bed", "compact sofa with narrow square arms and slim legs"]
+"language_annotations" = ["sofa bed", "charcoal sofa bed with square arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -62,7 +62,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.432941765], [0.94039965, 1.71282495, 0.86588353], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.97700061554006
 "noun" = "sofa bed"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: compact sofa with narrow square arms and slim legs." }
+"language_provenance" = { source = "visual-review", basis = "Two grey cushions lean between narrow sides above brown legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["sleeper sofa", "sofa"]
 "variant_of" = "objects/abo/b071j7q6kb"
 

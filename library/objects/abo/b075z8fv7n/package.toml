@@ -1,5 +1,5 @@
 id = "objects/abo/b075z8fv7n"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "amazon brand – stone & beam culver reclaimed wood round side end table, natural and steel", "sleek, modern stainless steel legs crossed at the base and a reclaimed wood top makes an end table that brings rustic and industrial touches to your home. it's the perfect place for a table lamp", "'diameter", "reclaimed wood and stainless steel", "touches of modern, industrial and rustic"]
+"language_annotations" = ["side table", "round wooden side table with gold cross base"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -64,5 +64,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Flat gold rails cross below a weathered brown top."
+reviewed = "2026-12-21"

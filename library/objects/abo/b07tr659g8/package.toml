@@ -1,5 +1,5 @@
 id = "objects/abo/b07tr659g8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -45,7 +45,7 @@ kind = "object"
 [metadata]
 noun = "sideboard"
 noun_aliases = ["buffet cabinet", "credenza"]
-"language_annotations" = ["cabinet", "buffets", "amazon brand - movian ems - sideboard with 2 doors and 3 drawers, oak effect", "dimensions:. weight: 48 kg. total load: 40 kg. load capacity drawers: 5 kg.", "materials: chipboard, steel powder coated iron colour: oak", "scratch resistant \"real touch\" melamine that looks and feels like real solid wood. lightweight construction for a lightweight yet extremely stable design.", "two doors and three drawers with metal runners, hinges and handles."]
+"language_annotations" = ["sideboard", "light wood sideboard with black loop legs"]
 "tags" = ["buffets", "cabinet"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -76,5 +76,5 @@ noun_aliases = ["buffet cabinet", "credenza"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a wide storage cabinet with a serving surface."
-reviewed = "2026-12-15"
+basis = "Rectangular black legs match the dark handles on pale wood."
+reviewed = "2026-12-21"

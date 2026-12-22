@@ -1,5 +1,5 @@
 id = "objects/abo/b07pc1pdxg"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -55,7 +55,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b072pzvy6h"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet cove mid-century modern tufted sofa with tapered legs, caramel", "this modern sofa comes with tufted back and seat cushions atop tall tapered legs. the design offers simple lines that fit well with most decors, and the solid wood frame give this beautiful piece a", "solid wood frame and legs; leather upholstery", "add style when you add extra seating with this gorgeous modern sofa."]
+"language_annotations" = ["sofa", "tan sofa with two buttoned back cushions"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -66,7 +66,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.44909817], [0.84953836, 1.82086551, 0.89819634], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.0046475290641799
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Original listing, scan geometry and paired OVRTX / MuJoCo GL review of the native scan." }
+"language_provenance" = { source = "visual-review", basis = "Two tufted tan squares sit above one long stitched seat.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

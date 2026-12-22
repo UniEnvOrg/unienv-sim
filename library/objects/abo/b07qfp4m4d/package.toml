@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfp4m4d"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -85,7 +85,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07qcmbhn2"
-"language_annotations" = ["sofa", "sofas & couches", "dark blue three cushion sofa"]
+"language_annotations" = ["sofa", "blue three-seat sofa with short arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -96,7 +96,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.48262179], [0.9511227900000001, 2.15804648, 0.96524358], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.1791733514943608
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Three blue seats project past narrow armrests above dark feet.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07vn7936w"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -29,7 +29,7 @@ kind = "object"
 [metadata]
 noun = "sofa bed"
 noun_aliases = ["sleeper sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "canapés et divans", "amazonbasics - canapé convertible 3 places, gris foncé"]
+"language_annotations" = ["sofa bed", "armless charcoal sofa bed with wooden base"]
 "tags" = ["canap_s_et_divans", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -60,5 +60,5 @@ noun_aliases = ["sleeper sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded sofa with a convertible seat and back."
-reviewed = "2026-12-15"
+basis = "A thin pale wooden rail runs below a dark grey seat."
+reviewed = "2026-12-21"

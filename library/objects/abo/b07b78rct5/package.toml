@@ -1,5 +1,5 @@
 id = "objects/abo/b07b78rct5"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "sideboard"
 noun_aliases = ["buffet cabinet", "credenza"]
-"language_annotations" = ["cabinet", "buffets & sideboards", "amazon brand – stone & beam creston modern wood dining buffet, cabinet credenza, storage, grey", "distressed finish combined with clean, simple design makes this buffet ideal for a modern farmhouse décor. removable shelves and dividers inside give you versatile storage options, while the three", "hardwood made of poplar solids; oak veneer has distressed finish", "ideal for a modern farmhouse décor"]
+"language_annotations" = ["sideboard", "grey wooden sideboard with handleless drawers"]
 "tags" = ["buffets_sideboards", "cabinet"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -101,5 +101,5 @@ noun_aliases = ["buffet cabinet", "credenza"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a wide storage cabinet with a serving surface."
-reviewed = "2026-12-15"
+basis = "Three notched drawers sit beside two grey doors."
+reviewed = "2026-12-21"

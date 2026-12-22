@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsbd8dm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07hsbd8dm/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["sideboard", "brown wooden sideboard", "wide cabinet with inset door panels and silver handles"]
+"language_annotations" = ["sideboard", "brown sideboard with four inset panels"]
 "tags" = ["buffets_sideboards", "cabinet"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.410056145], [0.52231503, 1.70779658, 0.82011229], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.8929420682809716
 "noun" = "sideboard"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: wide cabinet with inset door panels and silver handles." }
+"language_provenance" = { source = "visual-review", basis = "Textured panels and silver handles line the doors above an open base.", reviewed = "2026-12-21" }
 "noun_aliases" = ["buffet cabinet"]
 
 [licenses]

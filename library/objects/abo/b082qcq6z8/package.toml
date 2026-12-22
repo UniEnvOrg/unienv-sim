@@ -1,5 +1,5 @@
 id = "objects/abo/b082qcq6z8"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 "collision/hull_49.obj" = "intake:objects/abo/b082qcq6z8/collision/hull_49.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "navy blue sofa", "sofa with a buttoned back and pale wood feet"]
+"language_annotations" = ["sofa", "navy tufted sofa with angled wooden feet"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -81,7 +81,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.391194105], [0.95317069, 2.27004158, 0.78238821], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.2310181902803035
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: sofa with a buttoned back and pale wood feet." }
+"language_provenance" = { source = "visual-review", basis = "Two dimpled blue back cushions sit above a thin wooden rail.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b082qdsxl6"
 

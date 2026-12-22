@@ -1,5 +1,5 @@
 id = "objects/abo/b07bwjd1v4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b072pzvy6c"
-"language_annotations" = ["sofa", "sofas & couches", "dark blue loveseat with a tufted back"]
+"language_annotations" = ["sofa", "loveseat", "blue loveseat with a row of buttons"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -82,7 +82,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.44811404], [0.9422883100000001, 1.65108942, 0.89622808], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9505266345556279
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Buttons run across one blue back above two short seats.", reviewed = "2026-12-21" }
 "noun_aliases" = ["loveseat"]
 
 [licenses]

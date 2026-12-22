@@ -1,5 +1,5 @@
 id = "objects/abo/b07b78g1bw"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -66,7 +66,7 @@ kind = "object"
 [metadata]
 noun = "sideboard"
 noun_aliases = ["buffet cabinet", "credenza"]
-"language_annotations" = ["cabinet", "buffets & sideboards", "amazon brand – rivet ian mid-century modern wood buffet bar cabinet credenza, brown", "this mid-century buffet is as functional as it is stylish. with four adjustable inside shelves and a lower slatted shelf perfect for laying wine bottles, this piece will enhance your dining room but", "sturdy hardwoods with acacia veneer", "strong modular design with minimalist hardware is classic mid-century modern"]
+"language_annotations" = ["sideboard", "brown sideboard with slatted lower shelf"]
 "tags" = ["buffets_sideboards", "cabinet"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -102,5 +102,5 @@ noun_aliases = ["buffet cabinet", "credenza"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a wide storage cabinet with a serving surface."
-reviewed = "2026-12-15"
+basis = "Long dark vertical handles sit above a narrow rack of slats."
+reviewed = "2026-12-21"

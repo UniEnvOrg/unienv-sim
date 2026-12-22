@@ -1,5 +1,5 @@
 id = "objects/abo/b075ymy1pd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -72,7 +72,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b075ymn19p"
-"language_annotations" = ["stool seating", "bar stool", "light grey stool with arms and a back cutout"]
+"language_annotations" = ["stool", "bar stool", "light grey bar stool with curved arms"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -83,7 +83,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.50617981], [0.55767649, 0.5479762800000001, 1.01235962], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3909223295430176
 "noun" = "stool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Seat height 720 mm from visual seat grid." }
+"language_provenance" = { source = "visual-review", basis = "A gap separates the pale seat and curved back above reddish legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bar stool"]
 
 [licenses]

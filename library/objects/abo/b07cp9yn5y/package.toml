@@ -1,5 +1,5 @@
 id = "objects/abo/b07cp9yn5y"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 "collision/hull_20.obj" = "intake:objects/abo/b07cp9yn5y/collision/hull_20.obj"
 
 [metadata]
-"language_annotations" = ["storage ottoman", "dark brown storage ottoman", "rectangular padded footstool with a lid and short feet"]
+"language_annotations" = ["storage ottoman", "rectangular brown storage ottoman with buttoned lid"]
 "tags" = ["ottoman"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -52,7 +52,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.23495001], [0.83820004, 0.4318, 0.46990002], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.47144208208856414
 "noun" = "storage ottoman"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: rectangular padded footstool with a lid and short feet." }
+"language_provenance" = { source = "visual-review", basis = "Two rows of dimples cross a dark brown box on small feet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["ottoman", "footstool"]
 "variant_of" = "objects/abo/b07m8f6p67"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b082vmj233"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b082vmj233/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "dark brown sofa", "sofa with a tufted back and slender metal legs"]
+"language_annotations" = ["sofa", "dark grey sofa with tufted back and bolsters"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.394574585], [0.86694524, 2.08727932, 0.78914917], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.1300806396954954
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: sofa with a tufted back and slender metal legs." }
+"language_provenance" = { source = "visual-review", basis = "Dark cylindrical pillows sit against tall buttoned sides.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b07j2z2dpn"
 

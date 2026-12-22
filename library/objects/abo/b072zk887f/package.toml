@@ -1,5 +1,5 @@
 id = "objects/abo/b072zk887f"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
 "variant_of" = "objects/abo/b0792hcfjr"
-"language_annotations" = ["table", "end tables", "amazon brand – rivet meeks round side table with fabric storage basket, walnut and grey", "this clever piece is an all-in-one side table and a great place for guests to park keys and phones. wood top and narrow legs provide a modern feel, while the cloth basket is handy for storage.", "color: grey", "engineered wood with walnut veneer; fabric basket", "modern yet classic to blend with your existing style"]
+"language_annotations" = ["side table", "round side table with grey fabric basket"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -108,5 +108,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "A mottled grey basket hangs beneath a circular brown tray."
+reviewed = "2026-12-21"

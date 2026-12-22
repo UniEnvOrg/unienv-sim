@@ -1,5 +1,5 @@
 id = "objects/abo/b075yp3bfd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -72,7 +72,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b075yq8qkt"
-"language_annotations" = ["stool seating", "barstools", "teal counter stool with an open back"]
+"language_annotations" = ["stool", "counter stool", "teal counter stool with curved arms"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -83,7 +83,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.480300755], [0.5558013900000001, 0.5479762800000001, 0.96060151], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.39025414429848493
 "noun" = "stool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "A gap separates the teal seat and curved back above reddish legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["counter stool"]
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b082qch6cr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -55,7 +55,7 @@ kind = "object"
 [metadata]
 noun = "storage ottoman"
 noun_aliases = ["ottoman", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet ross modern vegan faux leather lift-top storage ottoman pouf, black", "it's a footstool, a storage space, an end table, an extra seat for company. turn over the lid and voila—it's an extra tray for snacks! an ottoman couldn't be more clever and multitasking than this.", "compact and stable with wood-frame construction and vegan leather exterior", "handy anywhere you need an extra place to sit, set things down, or store clutter."]
+"language_annotations" = ["storage ottoman", "square black storage ottoman with raised cushion"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -86,5 +86,5 @@ noun_aliases = ["ottoman", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an upholstered box with a padded lid."
-reviewed = "2026-12-15"
+basis = "A smaller padded square tops a smooth black cube."
+reviewed = "2026-12-21"

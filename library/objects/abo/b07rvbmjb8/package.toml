@@ -1,5 +1,5 @@
 id = "objects/abo/b07rvbmjb8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -44,7 +44,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "console & sofa tables", "end tables", "amazon brand - movian ljungan end/side table, beige/white steel base", "materials: burlywood wood effect top; steel base with white powder coating", "stylish and practical side table; can also be used for laptop or tablet work", "powder coating makes it more resistant to scratching, chipping and colour fading"]
+"language_annotations" = ["side table", "beige side table with white wire frame"]
 "tags" = ["console_sofa_tables", "end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -75,5 +75,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "A square beige slab overhangs a U-shaped base."
+reviewed = "2026-12-21"

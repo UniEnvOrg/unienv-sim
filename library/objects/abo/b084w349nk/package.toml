@@ -1,5 +1,5 @@
 id = "objects/abo/b084w349nk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -82,7 +82,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b084w32t5b"
-"language_annotations" = ["stool seating", "barstools", "black tufted bar stool"]
+"language_annotations" = ["stool", "bar stool", "black bar stool with tufted wingback"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -93,7 +93,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.525144995], [0.6007099600000001, 0.52831999, 1.05028999], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3999920211319226
 "noun" = "stool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Small studs outline a curved black back with deep buttons.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bar stool"]
 
 [licenses]

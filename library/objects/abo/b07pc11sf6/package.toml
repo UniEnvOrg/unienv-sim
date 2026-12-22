@@ -1,5 +1,5 @@
 id = "objects/abo/b07pc11sf6"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -77,7 +77,7 @@ kind = "object"
 "collision/seat_fill_08.obj" = "intake:objects/abo/b07pc11sf6/collision/seat_fill_08.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "sofas", "upholstered seating"]
+"language_annotations" = ["sofa", "charcoal sofa with two bolsters"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -89,7 +89,7 @@ kind = "object"
 "radius" = 1.190123260540691
 "variant_of" = "objects/abo/b07bkjxrtq"
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Cylindrical grey pillows flank a long stitched seat.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

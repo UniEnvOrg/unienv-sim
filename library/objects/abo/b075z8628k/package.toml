@@ -1,5 +1,5 @@
 id = "objects/abo/b075z8628k"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "sideboard"
 noun_aliases = ["buffet cabinet", "credenza"]
-"language_annotations" = ["cabinet", "buffets & sideboards", "amazon brand – rivet mid-century modern checkerboard reclaimed elm buffet sideboard credenza cabinet, natural", "from checkerboard accent front to its tapered legs, this handsome cabinet makes a true mid-century statement. storage compartments make it useful as an entertainment center, a focal point for a", "reclaimed solid elm frame and legs", "a mid-century modern statement piece"]
+"language_annotations" = ["sideboard", "brown sideboard with checkerboard doors"]
 "tags" = ["buffets_sideboards", "cabinet"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -106,5 +106,5 @@ noun_aliases = ["buffet cabinet", "credenza"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a wide storage cabinet with a serving surface."
-reviewed = "2026-12-15"
+basis = "Small raised squares cover the left side beside three drawers."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07v24zsfh"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -52,7 +52,7 @@ kind = "object"
 "collision/hull_31.obj" = "intake:objects/abo/b07v24zsfh/collision/hull_31.obj"
 
 [metadata]
-"language_annotations" = ["tv stand", "light wood tv stand", "long low cabinet with dark hinges on the side doors"]
+"language_annotations" = ["tv stand", "pale wooden tv stand with black hinges"]
 "tags" = ["home_furniture_and_decor", "television_stands_entertainment_centers"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -63,7 +63,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.30512953], [0.3980262, 1.4656554499999999, 0.61025906], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7593699286252291
 "noun" = "tv stand"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: long low cabinet with dark hinges on the side doors." }
+"language_provenance" = { source = "visual-review", basis = "Dark hardware marks pale doors on either side of open shelves.", reviewed = "2026-12-21" }
 "noun_aliases" = ["media cabinet"]
 "variant_of" = "objects/abo/b07v38tbkp"
 

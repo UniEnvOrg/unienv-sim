@@ -1,5 +1,5 @@
 id = "objects/abo/b07php31fb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "storage shelf"
 noun_aliases = ["bookcase", "shelving unit"]
-"language_annotations" = ["home furniture and decor", "furniture", "amazonbasics children's multi-functional bookcase and toy storage bin - espresso", "children’s storage unit for toys, books, collectibles, and more", "includes two rectangular cubbyhole shelves, two angled bins, and a flat shelf on top", "teach organizational skills at an early age and keep clutter neatly stored away", "smooth, resilient finish resists scratches and dents and provides a clean, polished look"]
+"language_annotations" = ["storage shelf", "brown storage shelf with open bin"]
 "tags" = ["furniture", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -70,5 +70,5 @@ noun_aliases = ["bookcase", "shelving unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a storage shelf."
-reviewed = "2026-12-15"
+basis = "Two brown cubbies sit above a deep bin with a curved lip."
+reviewed = "2026-12-21"

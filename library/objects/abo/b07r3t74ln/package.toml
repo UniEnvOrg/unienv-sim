@@ -1,5 +1,5 @@
 id = "objects/abo/b07r3t74ln"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "sofa bed"
 noun_aliases = ["sleeper sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "divani", "marchio amazon - movian scutari - divano letto a 3 posti, velluto verde", "dimensioni:."]
+"language_annotations" = ["sofa bed", "green sofa bed with vertical stitching"]
 "tags" = ["divani", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,5 +79,5 @@ noun_aliases = ["sleeper sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded sofa with a convertible seat and back."
-reviewed = "2026-12-15"
+basis = "Long seams divide the back and seat into narrow green panels."
+reviewed = "2026-12-21"

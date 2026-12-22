@@ -1,5 +1,5 @@
 id = "objects/abo/b07txpxv12"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -85,7 +85,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07tsd3dyp"
-"language_annotations" = ["stool seating", "barstools", "amazon brand – rivet decatur modern kitchen counter-height stool, hemp", "this beautiful modern counter barstool features a bold squared-off design for both the seat and legs. the metal frame, supported by an h-spreader bar encompasses a plush, backed, armless seat covered", "solid wooden frame and black metal legs combine for maximum style and support", "avoid moisture. wipes clean with soft, dry cloth."]
+"language_annotations" = ["stool", "counter stool", "cream ribbed counter stool with black frame"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -96,7 +96,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.470024975], [0.5600700000000001, 0.45999398, 0.94004995], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3623785543241489
 "noun" = "stool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Horizontal seams cross ivory padding above rectangular supports.", reviewed = "2026-12-21" }
 "noun_aliases" = ["counter stool"]
 
 [licenses]

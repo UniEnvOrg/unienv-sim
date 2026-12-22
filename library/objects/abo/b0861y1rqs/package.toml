@@ -1,5 +1,5 @@
 id = "objects/abo/b0861y1rqs"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "umi. by amazon c shaped wood sofa side end table industrial style for living room modern bedroom", "【c shaped design】easy to slide the feet underneath your sofa,couch or bed to make your snacks, coffee, remotes, phones, books easier to reach", "【measurement】: long x height x width, ideal for smaller homes, apartments and those looking for slim line, multifunctional furniture", "【high quality material】our c shaped table is made of high quality mdf desktop and sturdy iron tube frame, which ensures sturdy and durable & anti-scratch and rust-free.", "【simple installation】with our clear manual, it's easy to assemble, all of the necessary hardware and assembly clear instructions are included in the package."]
+"language_annotations" = ["side table", "rectangular c-shaped side table with black frame"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -85,5 +85,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "A slim tan top projects beyond two black uprights."
+reviewed = "2026-12-21"

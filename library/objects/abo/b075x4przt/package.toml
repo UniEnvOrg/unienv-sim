@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4przt"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b075x4przt/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "beige sofa", "long sofa with a tufted back and rounded corners"]
+"language_annotations" = ["sofa", "light beige three-seat sofa with buttoned back"]
 "tags" = ["accent_furniture", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.4273805], [0.94135419, 2.27814054, 0.854761], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.23248448580723
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: long sofa with a tufted back and rounded corners." }
+"language_provenance" = { source = "visual-review", basis = "Two rows of buttons mark the curved beige back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b07pc11rs2"
 

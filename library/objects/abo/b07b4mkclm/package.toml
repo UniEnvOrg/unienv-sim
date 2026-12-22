@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4mkclm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -64,7 +64,7 @@ kind = "object"
 "category" = "floor_furniture"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["storage ottoman", "long upholstered storage ottoman with short dark feet", "tan long upholstered storage ottoman with short dark feet"]
+"language_annotations" = ["storage ottoman", "long tan storage ottoman with pull tab"]
 "material_class" = "mixed"
 "noun" = "storage ottoman"
 "obb" = [[0.0, 0.0, 0.23012288], [1.72607744, 0.73520252, 0.46024576], [1.0, 0.0, 0.0, 0.0]]
@@ -72,7 +72,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["ottoman", "ottomans", "storage_ottoman"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "A small loop hangs below a tan padded lid.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b07b4mgbjd"
 
 [licenses]

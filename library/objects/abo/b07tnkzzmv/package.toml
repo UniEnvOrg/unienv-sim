@@ -1,5 +1,5 @@
 id = "objects/abo/b07tnkzzmv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -29,7 +29,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "tavolini bassi", "marchio amazon - rivet - tavolo da salotto con design a spirale, marrone scuro", "dimensioni articolo:."]
+"language_annotations" = ["side table", "reddish wooden side table with twisting shelves"]
 "tags" = ["table", "tavolini_bassi"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -60,5 +60,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Diagonal panels meet between square wooden ends."
+reviewed = "2026-12-21"

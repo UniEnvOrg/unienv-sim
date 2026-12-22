@@ -1,5 +1,5 @@
 id = "objects/abo/b07cqncj4r"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "storage ottoman"
 noun_aliases = ["ottoman", "footrest"]
-"language_annotations" = ["ottoman", "first hill elaina square fabric storage ottoman with script-style pattern - neutral beige", "small square-shaped storage ottoman for use as a footrest and/or storage; ideal for a living room, study, or bedroom", "padded lid hinges open for access to interior storage space—holds anything from books and games to extra throws", "elegant script-style fabric upholstery in neutral brown and beige hues; antique-look nail-head trim along the base", "4 block-style feet in an accenting dark color provide reliable strength and stability"]
+"language_annotations" = ["storage ottoman", "cream storage ottoman with cursive writing"]
 "tags" = ["ottoman"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -101,5 +101,5 @@ noun_aliases = ["ottoman", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an upholstered box with a padded lid."
-reviewed = "2026-12-15"
+basis = "Grey handwriting covers a cream cube above gold trim."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz7k2tz"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 [metadata]
 noun = "sleeper chair"
 noun_aliases = ["armchair", "chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam fischer sleeper chair, stone fabric", "a classic look updated for modern tastes and a pull-out bed make this sleeper chair a perfect blend of style and functionality. the solid hardwood frame keeps this chair sturdy through years of use", "seat depth", "sturdy wood frame with stain-resistant fabric", "clean lines and neutral color make this piece a perfect accent for transitional-style home decor."]
+"language_annotations" = ["sleeper chair", "grey sleeper chair with two throw pillows"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -81,5 +81,5 @@ noun_aliases = ["armchair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad, compact sleeper chair with arms."
-reviewed = "2026-12-14"
+basis = "Two small grey squares lean above one wide seat."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsg5dgp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 "collision/hull_12.obj" = "intake:objects/abo/b07hsg5dgp/collision/hull_12.obj"
 
 [metadata]
-"language_annotations" = ["tv stand", "brown wood tv stand", "low open console with a dark frame and wide shelves"]
+"language_annotations" = ["tv stand", "brown tv stand with black metal ends"]
 "tags" = ["home_furniture_and_decor", "media_storage"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -44,7 +44,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.253244015], [0.45425799, 1.48008894, 0.50648803], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7741145896747398
 "noun" = "tv stand"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: low open console with a dark frame and wide shelves." }
+"language_provenance" = { source = "visual-review", basis = "Black rectangular rails frame two open shelves beside a notched door.", reviewed = "2026-12-21" }
 "noun_aliases" = ["media console"]
 
 [licenses]

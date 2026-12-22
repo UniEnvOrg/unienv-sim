@@ -1,5 +1,5 @@
 id = "objects/abo/b0831xjqmc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -85,7 +85,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b0831y2ysc"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam lyon upholstered sofa couch, steel", "this steel-gray upholstered sofa couch brings a crisp, modern style to your living room with a distinctive flair. fully padded seat and back cushions provide long-lasting comfort while out-slanting", "upholstered in 100% polyester fabric; fully padded solid wood frame with mortise and tenon construction", "removable and reversible seat cushions; sinuous spring support system with durable foam-padded cushions"]
+"language_annotations" = ["sofa", "grey sofa with three tufted seat cushions"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -96,7 +96,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.46990001], [0.9652359800000005, 2.38714076, 0.93980002], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.2874511160758628
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Original listing, scan geometry and paired OVRTX / MuJoCo GL review of the native scan." }
+"language_provenance" = { source = "visual-review", basis = "Deep dimples mark three seats below plain grey back pillows.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

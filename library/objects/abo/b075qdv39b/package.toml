@@ -1,5 +1,5 @@
 id = "objects/abo/b075qdv39b"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "upholstered bench"
 noun_aliases = ["bench", "ottoman"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet glam tufted seat upholstered bench with gold legs, gold finish", "this simple upholstered bench can be played up or down, depending on your taste. the gold finish is handsome but not too shiny. use it at the foot of your bed or anywhere else you'd like to add a", "metal with gold finish, polyester fabric", "modern and simple yet distinctive design"]
+"language_annotations" = ["upholstered bench", "cream tufted upholstered bench with gold frame"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -75,5 +75,5 @@ noun_aliases = ["bench", "ottoman"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long padded seat raised on short supports."
-reviewed = "2026-12-15"
+basis = "A dimpled ivory seat spans open gold rectangles."
+reviewed = "2026-12-21"

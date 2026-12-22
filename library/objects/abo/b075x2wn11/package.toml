@@ -1,5 +1,5 @@
 id = "objects/abo/b075x2wn11"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -73,7 +73,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b075x4r4lm"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet aiden tufted mid-century leather bench seat sofa, without side pillows, cognac", "this sleek, mid-century inspired leather sofa is designed to impress. a long fixed bench seat cushion, two back cushions, and tapered wood legs provide just the right mix of sophistication with a", "”d x 30.3”h", "soft top-grain leather; solid hardwood frame; tapered wood legs", "removable and reversible back seat cushions for easy cleaning"]
+"language_annotations" = ["sofa", "tan leather sofa with tufted bench seat"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -84,7 +84,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.38945046], [0.8860305900000003, 2.19926, 0.77890092], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.1855162118267035
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Original listing, scan geometry and paired OVRTX / MuJoCo GL review of the native scan." }
+"language_provenance" = { source = "visual-review", basis = "Two plain back cushions sit behind one long buttoned seat.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

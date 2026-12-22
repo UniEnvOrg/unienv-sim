@@ -1,5 +1,5 @@
 id = "objects/abo/b072c8q9s8"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -36,7 +36,7 @@ kind = "object"
 "collision/hull_15.obj" = "intake:objects/abo/b072c8q9s8/collision/hull_15.obj"
 
 [metadata]
-"language_annotations" = ["sofa bed", "navy sofa bed", "two-seat sofa with square arms and low dark legs"]
+"language_annotations" = ["sofa bed", "dark blue sofa bed with square arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -47,7 +47,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.453299105], [0.9991028000000003, 1.65877068, 0.90659821], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9682105367371684
 "noun" = "sofa bed"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a two-seat sofa with square arms and low dark legs." }
+"language_provenance" = { source = "visual-review", basis = "Two blue cushions lean between narrow sides above brown legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["sleeper sofa", "sofa"]
 "variant_of" = "objects/abo/b071j7q6kb"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b0854sbwpq"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -24,7 +24,7 @@ kind = "object"
 "collision/hull_03.obj" = "intake:objects/abo/b0854sbwpq/collision/hull_03.obj"
 
 [metadata]
-"language_annotations" = ["swivel chair", "mustard yellow swivel chair", "rounded chair with a wraparound back and black base"]
+"language_annotations" = ["swivel chair", "yellow swivel chair with rounded back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -35,7 +35,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.34889567], [0.76685364, 0.77328682, 0.69779134], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5445266318480121
 "noun" = "swivel chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: rounded chair with a wraparound back and black base." }
+"language_provenance" = { source = "visual-review", basis = "A yellow back wraps around a thick seat above a black disc.", reviewed = "2026-12-21" }
 "noun_aliases" = ["armchair", "chair"]
 "variant_of" = "objects/abo/b07j2vy555"
 

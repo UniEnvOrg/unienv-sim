@@ -1,5 +1,5 @@
 id = "objects/abo/b07pbz2pss"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07pbz2pss/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "forest green sofa", "sofa with three seat cushions and tall slim feet"]
+"language_annotations" = ["sofa", "dark green three-seat sofa with wooden legs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.449579985], [0.8788400000000001, 2.0294600799999998, 0.89915997], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.1057879500511847
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: sofa with three seat cushions and tall slim feet." }
+"language_provenance" = { source = "visual-review", basis = "Three deep green cushions sit between narrow arms.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b071zly1br"
 

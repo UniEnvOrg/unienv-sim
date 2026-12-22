@@ -1,5 +1,5 @@
 id = "objects/abo/b073gbhlfs"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -81,7 +81,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b073gc43ks"
-"language_annotations" = ["sofa", "sofas & couches", "deep blue settee"]
+"language_annotations" = ["sofa", "settee", "dark blue settee with turned legs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -92,7 +92,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.44432536], [0.77855262, 1.29744577, 0.88865072], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7565562946998322
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "A high blue back curves above four carved feet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["settee"]
 
 [licenses]

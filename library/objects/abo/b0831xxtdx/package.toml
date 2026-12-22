@@ -1,5 +1,5 @@
 id = "objects/abo/b0831xxtdx"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -45,7 +45,7 @@ kind = "object"
 "collision/hull_24.obj" = "intake:objects/abo/b0831xxtdx/collision/hull_24.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "cream sofa", "sofa with a tufted back and studs along the arms"]
+"language_annotations" = ["sofa", "cream buttoned sofa with studded curved arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -56,7 +56,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.450696975], [0.91440001, 2.23519992, 0.90139395], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.2075021801901649
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: sofa with a tufted back and studs along the arms." }
+"language_provenance" = { source = "visual-review", basis = "Dark studs trace the edges of sloping cream arms.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b0831xjqlb"
 

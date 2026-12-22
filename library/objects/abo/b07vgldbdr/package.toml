@@ -1,5 +1,5 @@
 id = "objects/abo/b07vgldbdr"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 "collision/hull_20.obj" = "intake:objects/abo/b07vgldbdr/collision/hull_20.obj"
 
 [metadata]
-"language_annotations" = ["tv stand", "brown wooden tv stand", "low storage unit with a black rectangular metal base"]
+"language_annotations" = ["tv stand", "wooden tv stand with open right cubby"]
 "tags" = ["home_furniture_and_decor", "tv_mounts_stands_turntables", "tv_stands_multimedia_centres"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -52,7 +52,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.24547829], [0.41500002999999996, 1.19999992, 0.5], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6348670791787852
 "noun" = "tv stand"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: low storage unit with a black rectangular metal base." }
+"language_provenance" = { source = "visual-review", basis = "An open square sits beside flat brown drawers above black rails.", reviewed = "2026-12-21" }
 "noun_aliases" = ["media console"]
 
 [licenses]

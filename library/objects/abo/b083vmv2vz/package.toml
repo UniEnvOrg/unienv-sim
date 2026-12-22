@@ -1,5 +1,5 @@
 id = "objects/abo/b083vmv2vz"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 "category" = "floor_furniture"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["sofa", "armless sofa with a broad flat seat", "navy blue armless sofa with a broad flat seat"]
+"language_annotations" = ["sofa", "sofa bed", "armless navy sofa bed with stacked cushions"]
 "material_class" = "mixed"
 "noun" = "sofa"
 "obb" = [[0.0, 0.0, 0.33019987], [0.7619997000000002, 1.21920001, 0.66039974], [1.0, 0.0, 0.0, 0.0]]
@@ -49,7 +49,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["sofa", "sofas_couches"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Two thick rectangular layers form the seat beneath a rounded back.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

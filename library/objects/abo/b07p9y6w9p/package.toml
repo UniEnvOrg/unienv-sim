@@ -1,5 +1,5 @@
 id = "objects/abo/b07p9y6w9p"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07p8sthzg"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet andrews contemporary top-grain leather sofa with removable cushions, black", "this sofa features removable cushions in an attractive black leather that will bring class to your living room or den or any room you add it to. foam padding offers comfort, but the solid hardwood", "solid hardwood frame with tapered wood legs and top grain leather", "removable back and seat cushions"]
+"language_annotations" = ["sofa", "charcoal leather two-seat sofa with square arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -82,7 +82,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.45789242], [0.9391058900000002, 2.08060444, 0.91578484], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.141362640485092
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Mottled charcoal cushions sit between straight low sides.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

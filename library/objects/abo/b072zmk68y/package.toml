@@ -1,5 +1,5 @@
 id = "objects/abo/b072zmk68y"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "amazon brand – rivet industrial tilted wood and metal side end table, walnut", "you'll enjoy resting your glass or remote control on this eclectic, industrial-style end table as you kick back and relax. its compact size is ideal for a tight corner next to a sofa, or for serving", "solid hardwood top with walnut finish; metal legs with black matte finish", "wood and metal are combined for a chic industrial look"]
+"language_annotations" = ["side table", "square wooden side table with forked black base"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -66,5 +66,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "A narrow black support splits into two angled feet."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b073g82hbv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -36,7 +36,7 @@ kind = "object"
 "collision/hull_15.obj" = "intake:objects/abo/b073g82hbv/collision/hull_15.obj"
 
 [metadata]
-"language_annotations" = ["storage bench", "dark teal storage bench", "padded bench with a rounded lid and short wooden feet"]
+"language_annotations" = ["storage bench", "dark teal storage bench with padded lid"]
 "tags" = ["bench", "storage_benches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -47,7 +47,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.237154795], [0.99480501, 0.47585426, 0.47430959], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.55137879100516
 "noun" = "storage bench"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: padded bench with a rounded lid and short wooden feet." }
+"language_provenance" = { source = "visual-review", basis = "A rounded blue-green top sits on a box with brown feet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bench"]
 "variant_of" = "objects/abo/b073g947xm"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b01n3mbckt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -52,7 +52,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "ameriwood home carver end table, gray/sonoma oak", "keep items within reach while you relax on the sofa with the carver end table", "end table dimensions – 20.1” w x 20.1” d x 23.3” h | weight – 25.3 lbs. | assembly required, 2 adults recommended", "the end table is made of painted mdf and laminated particleboard", "the table’s open bottom shelf and flat top surface provides plenty of storage for your favorite items"]
+"language_annotations" = ["side table", "grey side table with striped wooden top"]
 "tags" = ["table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -83,5 +83,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Four grey legs frame a square shelf beneath striped wood."
+reviewed = "2026-12-21"

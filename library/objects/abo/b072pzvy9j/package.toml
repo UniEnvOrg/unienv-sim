@@ -1,5 +1,5 @@
 id = "objects/abo/b072pzvy9j"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -27,7 +27,7 @@ kind = "object"
 [metadata]
 noun = "upholstered bench"
 noun_aliases = ["bench", "ottoman"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet ava mid-century modern upholstered ottoman bench, light grey", "this handsome ottoman can serve as a footstool, an extra place to put a tray of snacks, or a comfortable seat for several of your friends. the tapered solid wood legs and low profile give this a", "solid wood frame with tapered beech legs", "a retro-looking addition for your living room"]
+"language_annotations" = ["upholstered bench", "light grey upholstered bench with tapered legs"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -58,5 +58,5 @@ noun_aliases = ["bench", "ottoman"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long padded seat raised on short supports."
-reviewed = "2026-12-15"
+basis = "A plain pale grey cushion rests on short brown legs."
+reviewed = "2026-12-21"

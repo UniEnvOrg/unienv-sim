@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4qmx3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b075x4qmx3/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "cream sofa", "sofa with dark trim and a single seat cushion"]
+"language_annotations" = ["sofa", "cream sofa with studded arms and bench seat"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.455726505], [0.90156552, 2.19842601, 0.91145301], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.1880548501960453
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: sofa with dark trim and a single seat cushion." }
+"language_provenance" = { source = "visual-review", basis = "Three cushions sit behind a long unbroken ivory seat.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b075x4j16h"
 

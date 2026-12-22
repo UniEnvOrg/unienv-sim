@@ -1,5 +1,5 @@
 id = "objects/abo/b07dyk2cmn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "storage ottoman"
 noun_aliases = ["ottoman", "footrest"]
-"language_annotations" = ["ottoman", "first hill genova fabric-upholstery pillow-top storage ottoman bench, breezy beige", "rectangular storage ottoman bench with pillow-like top for optimal comfort; elegant, traditional style", "made with high-quality solid and engineered woods; linen-look fabric upholstery in a beautiful shade of beige", "lid lifts easily to reveal storage space inside; child-safety hinge prevents lid from slamming shut", "decorative brass nail-head trim; dark-brown rubberwood turned legs offer color contrast and reliable stability"]
+"language_annotations" = ["storage ottoman", "cream storage ottoman with rounded lid"]
 "tags" = ["ottoman"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -69,5 +69,5 @@ noun_aliases = ["ottoman", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an upholstered box with a padded lid."
-reviewed = "2026-12-15"
+basis = "A plump cream top curves over the sides above dark feet."
+reviewed = "2026-12-21"

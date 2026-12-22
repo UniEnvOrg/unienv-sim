@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4gq7m9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -64,7 +64,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07b4m4hbs"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam andover sofa couch, charcoal leather", "complete your living space with this stylish sofa. with its charcoal-colored upholstery, this sofa is an ideal accent for transitional-style home decor. the solid-wood frame enhances durability and", "sturdy wood frame with rich top-grain leather upholstery", "transitional style blends well with a variety of home-decor themes."]
+"language_annotations" = ["sofa", "charcoal leather three-seat sofa with square arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -75,7 +75,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.50313425], [2.46363413, 1.0450944, 1.0062685], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.3380690781320126
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Original listing, scan geometry and paired OVRTX / MuJoCo GL review of the native scan." }
+"language_provenance" = { source = "visual-review", basis = "Three dark cushions lean above smooth straight sides.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

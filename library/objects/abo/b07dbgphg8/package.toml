@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbgphg8"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -47,7 +47,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07dbdz56d"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – ravenna home dunford casual rolled arm loveseat sofa, dark grey", "metal frame; polyester fabric", "a comfortable piece with generous padding that will cradle you during many movie nights", "a clean, simple design that will blend in any decor", "less than 15 minutes assembly required"]
+"language_annotations" = ["sofa", "loveseat", "dark grey loveseat with rolled arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -58,7 +58,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.47109741], [0.8422843500000003, 1.9347874, 0.94219482], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.0550882912644899
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Original listing, scan geometry and paired OVRTX / MuJoCo GL review of the native scan." }
+"language_provenance" = { source = "visual-review", basis = "Two dark seats sit between narrow rolled arms on small block feet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["loveseat"]
 
 [licenses]

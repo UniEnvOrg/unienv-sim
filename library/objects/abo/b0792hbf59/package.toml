@@ -1,5 +1,5 @@
 id = "objects/abo/b0792hbf59"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -61,7 +61,7 @@ kind = "object"
 "collision/hull_40.obj" = "intake:objects/abo/b0792hbf59/collision/hull_40.obj"
 
 [metadata]
-"language_annotations" = ["side table", "round side table", "three-legged table with a brown top and a green fabric bin"]
+"language_annotations" = ["side table", "round side table with green fabric basket"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -72,7 +72,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.311589835], [0.40030656, 0.3997919, 0.62317967], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.2828775818638884
 "noun" = "side table"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: three-legged table with a brown top and a green fabric bin." }
+"language_provenance" = { source = "visual-review", basis = "A faded green basket hangs beneath a circular brown tray.", reviewed = "2026-12-21" }
 "noun_aliases" = ["end table"]
 "variant_of" = "objects/abo/b0792hcfjr"
 

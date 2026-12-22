@@ -1,5 +1,5 @@
 id = "objects/abo/b07bwk59hf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,7 +84,7 @@ kind = "object"
 "collision/seat_fill_41.obj" = "intake:objects/abo/b07bwk59hf/collision/seat_fill_41.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam andover right-facing sofa-chaise sectional, driftwood leather", "sturdy wood frame with rich top-grain leather upholstery", "transitional style blends well with a variety of home-decor themes.", "assemble in 15 minutes or less"]
+"language_annotations" = ["sofa", "sectional sofa", "brown sectional sofa with chaise on right"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -95,7 +95,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.441607595], [1.5808001200000006, 3.20344532, 0.88321519], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.7861264609219247
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "The scan and the 126 × 61 × 33 inch listing show a complete sofa with a chaise, not a chair. Native scan 3.203 × 1.581 × 0.883 m retained." }
+"language_provenance" = { source = "visual-review", basis = "The rightmost of four seats extends forward.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

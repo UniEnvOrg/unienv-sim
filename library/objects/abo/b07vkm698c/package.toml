@@ -1,5 +1,5 @@
 id = "objects/abo/b07vkm698c"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -79,7 +79,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07vn7936w"
-"language_annotations" = ["sofa", "canapés et divans", "light grey armless sofa on a wooden frame"]
+"language_annotations" = ["sofa", "sofa bed", "armless grey sofa bed with wooden base"]
 "tags" = ["canap_s_et_divans", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -90,7 +90,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.399999985], [0.7999999700000001, 1.81999977, 0.79999997], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9940320813233411
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "A pale wooden strip runs below a grey stitched seat.", reviewed = "2026-12-21" }
 "noun_aliases" = ["sofa bed"]
 
 [licenses]

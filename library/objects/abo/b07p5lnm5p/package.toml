@@ -1,5 +1,5 @@
 id = "objects/abo/b07p5lnm5p"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07p5lnm5p/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "brown sofa", "wide sofa with two loose back cushions and low arms"]
+"language_annotations" = ["sofa", "dark brown leather sofa with two wide cushions"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.470437795], [1.14333898, 2.2613903200000003, 0.94087559], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.2669954816984494
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: wide sofa with two loose back cushions and low arms." }
+"language_provenance" = { source = "visual-review", basis = "Two brown seats extend past the low square arms.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b071fmsmh4"
 

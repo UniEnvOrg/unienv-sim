@@ -1,5 +1,5 @@
 id = "objects/abo/b07tytp8sg"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -81,7 +81,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07txpyh43"
-"language_annotations" = ["stool seating", "barstools", "amazon brand – rivet whit contemporary upholstered counter height stool with gold accents, felt grey", "the dual-height stretcher bars that lend this high-rise barstool additional support double as a comfort-enhancing footrest. the rounded, open-backed design, upholstered in gorgeous felt grey, lends", "solid wood frame & legs with dark brown finish with gold accents", "dual-height stretcher bars add stability and double as a convenient footrest"]
+"language_annotations" = ["stool", "counter stool", "light grey counter stool with gold-tipped legs"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -92,7 +92,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.47016594], [0.50912662, 0.49446338, 0.94033188], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.35486051814538655
 "noun" = "stool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "An open grey back curves above black legs with gold feet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["counter stool"]
 
 [licenses]

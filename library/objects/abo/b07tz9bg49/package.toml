@@ -1,5 +1,5 @@
 id = "objects/abo/b07tz9bg49"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 noun = "storage cube"
 noun_aliases = ["cubby"]
 "variant_of" = "objects/abo/b07tx2d39d"
-language_annotations = ["storage cube", "librerie", "marchio amazon - movian cubo portaoggetti modulare in legno mdf, beige", "cubo di archiviazione da modulare per creare nuovo zio di archiviazione all'interno della propria casa"]
+language_annotations = ["storage cube", "light wooden storage cube with open front"]
 "tags" = ["librerie", "storage_drawer"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -75,5 +75,5 @@ language_annotations = ["storage cube", "librerie", "marchio amazon - movian cub
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a storage cube."
-reviewed = "2026-12-15"
+basis = "Pale wood grain surrounds a square cubby."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbdx5wf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "amazon brand – ravenna home priscilla modern x-frame end table nightstand, white", "solid pine and medium-density fibreboard", "file cabinet-style end table delivers handsome modern style along with drawer for storage", "clean, modern lines and x-frame base", "less than 15 minutes assembly required"]
+"language_annotations" = ["side table", "white side table with drawer and crossed legs"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -73,5 +73,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "A silver pull marks a white box above two X supports."
+reviewed = "2026-12-21"

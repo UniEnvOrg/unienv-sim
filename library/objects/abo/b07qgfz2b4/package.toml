@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgfz2b4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -42,7 +42,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "amazon brand – rivet industrial mango-topped side table", "the parquetry design of this mango-topped piece turns a side table into a point of visual interest wherever it is placed. metal legs in an x shape provide stability and add a modern element. no", "made with mango top and metal base", "this stylish console table features a parquetry top that adds classic appeal to your space."]
+"language_annotations" = ["side table", "square wooden side table with crossed metal legs"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -73,5 +73,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Thick dark X-shaped supports hold a pale wooden square."
+reviewed = "2026-12-21"

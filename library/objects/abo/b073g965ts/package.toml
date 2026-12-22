@@ -1,5 +1,5 @@
 id = "objects/abo/b073g965ts"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -77,7 +77,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b073gc43ks"
-"language_annotations" = ["sofa", "sofas & couches", "light grey striped settee"]
+"language_annotations" = ["sofa", "settee", "grey striped settee with turned legs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -88,7 +88,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.44432536], [0.7791615700000001, 1.29744577, 0.88865072], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7567130034325692
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Fine stripes cover a tall back above dark carved feet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["settee"]
 
 [licenses]

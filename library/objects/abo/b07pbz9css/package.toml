@@ -1,5 +1,5 @@
 id = "objects/abo/b07pbz9css"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07pbz9css/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "light gray sofa", "sofa with rolled arms and a low wood base"]
+"language_annotations" = ["sofa", "sleeper sofa", "grey-beige sleeper sofa with rolled arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.476249995], [0.9397999300000002, 1.93039989, 0.95249999], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.0735068285460527
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: sofa with rolled arms and a low wood base." }
+"language_provenance" = { source = "visual-review", basis = "Two large pale back cushions sit between rounded arms.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b07pbzvp6z"
 

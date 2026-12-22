@@ -1,5 +1,5 @@
 id = "objects/abo/b07p5lnydv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -74,7 +74,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07bkkd52q"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet aiden mid-century sofa with tapered wood legs, light grey", "this sofa features easy-care upholstery with removable cushions that will help keep cleaning simple, and the attractive gray fabric will blend in with the decor of almost any room. foam padding", "solid hardwood frame with tapered wood legs", "removable and reversible back cushions"]
+"language_annotations" = ["sofa", "compact light grey sofa with two bolsters"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -85,7 +85,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.381218285], [0.9143147700000004, 1.8786712799999998, 0.76243657], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.0446742646558533
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Original listing, scan geometry and paired OVRTX / MuJoCo GL review of the native scan." }
+"language_provenance" = { source = "visual-review", basis = "A grey roll rests at each end of the short seat.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

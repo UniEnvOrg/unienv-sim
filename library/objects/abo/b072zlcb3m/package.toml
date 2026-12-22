@@ -1,5 +1,5 @@
 id = "objects/abo/b072zlcb3m"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "amazon brand – rivet bristol natural edge black metal side table, walnut", "with a wood top and metal 3-legged stand, this table is modern yet classic. the wood top is a \"natural edge\" cut. no two tables are exactly alike; allow for some height variation. this table is a", "engineered wood with walnut veneer; metal stand bottom", "modern yet classic"]
+"language_annotations" = ["side table", "round brown side table with black legs"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -62,5 +62,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "A slightly uneven wooden circle sits on three flat black bars."
+reviewed = "2026-12-21"

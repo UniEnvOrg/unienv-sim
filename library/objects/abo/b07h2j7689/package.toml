@@ -1,5 +1,5 @@
 id = "objects/abo/b07h2j7689"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -52,7 +52,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "ball & cast end table", "long lasting with a touch of sophistication", "this is a worthwhile option for your needs", "crafted from wood", "dark brown"]
+"language_annotations" = ["side table", "square wooden side table with striped shelf"]
 "tags" = ["table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -83,5 +83,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "A row of different coloured boards spans four brown legs."
+reviewed = "2026-12-21"

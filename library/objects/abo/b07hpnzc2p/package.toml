@@ -1,5 +1,5 @@
 id = "objects/abo/b07hpnzc2p"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [alias]
@@ -19,7 +19,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "Amazon Brand - Alkove Aldan Hand-Crafted Leather Sofa, 2 Seater Maxi, Grey"]
+"language_annotations" = ["sofa", "dark grey leather sofa with buttoned cushions"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -49,5 +49,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Each dark cushion has one central dimple above silver feet."
+reviewed = "2026-12-21"

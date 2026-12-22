@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7j3b5m"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "amazon brand – stone & beam bernice industrial reclaimed fir wood side end table, natural and black", "beautiful parquet-patterned wood is paired with modern black-finished metal for the ultimate mix of rustic, modern and industrial styles. made of reclaimed fir wood, it's a style focal point along", "reclaimed fir wood top and lower shelf, metal legs", "rustic, modern and industrial styles combine in a piece that will blend with most any room"]
+"language_annotations" = ["side table", "two-tier wooden side table with inset shelf"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -68,5 +68,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Bent black legs hold a small patterned square below a larger one."
+reviewed = "2026-12-21"

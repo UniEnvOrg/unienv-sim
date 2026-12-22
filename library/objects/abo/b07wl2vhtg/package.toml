@@ -1,5 +1,5 @@
 id = "objects/abo/b07wl2vhtg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "bouts de canapé", "marque amazon - rivet table d'appoint ronde, finition orme", "apportez une touche de nature à votre intérieur grâce à cette élégante table d'appoint. son bois rappelle les anneaux formés par les troncs au fil de leur croissance, et ses pieds en métal à l'aspect"]
+"language_annotations" = ["side table", "round wooden side table with angled brown legs"]
 "tags" = ["bouts_de_canap", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -81,5 +81,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Three slanted supports meet below a pale weathered circle."
+reviewed = "2026-12-21"

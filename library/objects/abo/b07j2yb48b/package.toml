@@ -1,5 +1,5 @@
 id = "objects/abo/b07j2yb48b"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -85,7 +85,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07j2jgxd7"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet abel modern contemporary sofa, charcoal", "upgrade your living room style with this striking contemporary sofa. the stitching all along the edges shows off this sofa’s construction quality, and the slim armrests and silver metal legs complete", "arm height: 23.22:h", "solid-wood frame with silver metal legs", "slim arm with loose back cushion"]
+"language_annotations" = ["sofa", "charcoal sofa with three buttoned back cushions"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -96,7 +96,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.41865474], [0.8491499400000003, 2.0597545000000004, 0.83730948], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.1139618733233485
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Original listing, scan geometry and paired OVRTX / MuJoCo GL review of the native scan." }
+"language_provenance" = { source = "visual-review", basis = "Three grey cushions each have two buttons above one long seat.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

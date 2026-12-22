@@ -1,5 +1,5 @@
 id = "objects/abo/b07h8pwffs"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "underbed drawer"
 noun_aliases = ["storage drawer", "underbed storage"]
-"language_annotations" = ["bed frame", "bettrahmen", "movian cinca"]
+"language_annotations" = ["underbed drawer", "plain white underbed drawer with low sides"]
 "tags" = ["bed_frame", "bettrahmen"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -66,5 +66,5 @@ noun_aliases = ["storage drawer", "underbed storage"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a shallow low-profile drawer for storage beneath a bed."
-reviewed = "2026-12-15"
+basis = "A shallow white tray has a slightly taller front panel."
+reviewed = "2026-12-21"

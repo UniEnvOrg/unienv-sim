@@ -1,5 +1,5 @@
 id = "objects/abo/b073g947xm"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "storage bench"
 noun_aliases = ["bench", "entryway bench"]
-"language_annotations" = ["bench", "storage benches", "amazon brand – stone & beam union modern storage bench, emerald", "this classic, tailored storage bench is the perfect place to hide those extra pillows in your master suite or stow toys in the living room. simple modern design in a magnificent deep green adds just", "38”w x 18” d x 19”h", "solid pine frame and polyester fabric", "modern and functional"]
+"language_annotations" = ["storage bench", "green storage bench with padded lid"]
 "tags" = ["bench", "storage_benches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -78,5 +78,5 @@ noun_aliases = ["bench", "entryway bench"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long flat seat with storage underneath."
-reviewed = "2026-12-15"
+basis = "A rounded green top sits on a box with brown feet."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4hzpx"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,7 +84,7 @@ kind = "object"
 "collision/hull_63.obj" = "intake:objects/abo/b075x4hzpx/collision/hull_63.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "tan sofa", "long sofa with a tufted back and three cushions"]
+"language_annotations" = ["sofa", "tan three-seat sofa with buttoned back"]
 "tags" = ["accent_furniture", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -95,7 +95,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.393884005], [0.9128845, 2.23546064, 0.78776801], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.2073361569307717
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: long sofa with a tufted back and three cushions." }
+"language_provenance" = { source = "visual-review", basis = "Two rows of buttons mark the curved tan back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b07pc11rs2"
 

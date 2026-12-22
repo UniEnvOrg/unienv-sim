@@ -1,5 +1,5 @@
 id = "objects/abo/b07qxy5x2z"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -59,7 +59,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07r3cyrx5"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand - movian scutari - 3 seater sofa bed, blue velvet", "dimensions:.", "material: fabric, foam, metal, rubber with copper coating, frame and wooden feet.", "ideal for living room, can be quickly and easily transformed into a comfortable bed", "switch between sitting, relaxing and sleeping."]
+"language_annotations" = ["sofa", "sofa bed", "armless blue sofa bed with vertical stitching"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -70,7 +70,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.41261181], [0.8299999900000002, 1.81038707, 0.82522362], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9957913092891484
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Evenly spaced seams cross the blue back and seat.", reviewed = "2026-12-21" }
 "noun_aliases" = ["sofa bed"]
 
 [licenses]

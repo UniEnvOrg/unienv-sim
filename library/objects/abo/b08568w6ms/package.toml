@@ -1,5 +1,5 @@
 id = "objects/abo/b08568w6ms"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -75,7 +75,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07hsjy1jm"
-"language_annotations" = ["stool seating", "barstools", "brown counter stool"]
+"language_annotations" = ["stool", "counter stool", "tan ribbed counter stool with black frame"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -86,7 +86,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.4700405], [0.55573598, 0.45841509999999996, 0.940081], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3602037213073216
 "noun" = "stool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Horizontal seams cross tan padding above rectangular supports.", reviewed = "2026-12-21" }
 "noun_aliases" = ["counter stool"]
 
 [licenses]

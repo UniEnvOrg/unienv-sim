@@ -1,5 +1,5 @@
 id = "objects/abo/b0154wjzh2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -45,7 +45,7 @@ kind = "object"
 [metadata]
 noun = "sideboard"
 noun_aliases = ["buffet cabinet", "credenza"]
-"language_annotations" = ["cabinet", "sideboards", "amazon brand - movian loue 2-door 4-drawer sideboard storage cabinet, light brown oak-effect/white", "2 door 4 drawer sideboards", "front: wood effect foil finish, foiled chipboard", "requires assembly", "2-year product warranty"]
+"language_annotations" = ["sideboard", "white sideboard with rectangular wooden inset"]
 "tags" = ["cabinet", "sideboards"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -81,5 +81,5 @@ noun_aliases = ["buffet cabinet", "credenza"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a wide storage cabinet with a serving surface."
-reviewed = "2026-12-15"
+basis = "A wood-grain rectangle breaks up a flat white front."
+reviewed = "2026-12-21"

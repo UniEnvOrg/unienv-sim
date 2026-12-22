@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4w2mfg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "underbed drawer"
 noun_aliases = ["storage drawer", "underbed storage"]
-"language_annotations" = ["storage box", "under-bed storage", "amazon brand – stone & beam bishop modern wood underbed storage, weathered oak", "this underbed storage unit is a perfect solution for keeping your out-of-season clothes or extra linens out of the way, yet still conveniently within reach. three self-closing drawers provide", "three self-close drawers provide ample storage and are easy to open with finger pulls", "no assembly required"]
+"language_annotations" = ["underbed drawer", "long grey-brown underbed drawer with plain fronts"]
 "tags" = ["storage_box", "under_bed_storage"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -96,5 +96,5 @@ noun_aliases = ["storage drawer", "underbed storage"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a shallow low-profile drawer for storage beneath a bed."
-reviewed = "2026-12-15"
+basis = "Three flush wooden panels run along a low rectangular box."
+reviewed = "2026-12-21"

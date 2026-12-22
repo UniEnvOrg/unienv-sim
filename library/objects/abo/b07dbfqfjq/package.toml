@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbfqfjq"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "end tables", "amazon brand – ravenna home amber farmhouse shelf storage side end table, natural and white", "solid pine and medium-density fibreboard", "with a handy lower shelf, this end table can hold a lamp, favorite photos and magazines", "turned wooden legs and rustic top work with traditional and modern farmhouse styles", "15-30 minutes assembly required"]
+"language_annotations" = ["side table", "wooden side table with turned white legs"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "A wood-grain square caps four carved white posts."
+reviewed = "2026-12-21"

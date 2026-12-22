@@ -1,5 +1,5 @@
 id = "objects/abo/b07bkkf8nw"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 "collision/seat_fill_00.obj" = "intake:objects/abo/b07bkkf8nw/collision/seat_fill_00.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "sofas", "upholstered seating"]
+"language_annotations" = ["sofa", "taupe sofa with tufted seat and bolsters"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -46,7 +46,7 @@ kind = "object"
 "radius" = 1.1920422615154231
 "variant_of" = "objects/abo/b07bkjxrtq"
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Two cylindrical pillows flank a long quilted taupe seat.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

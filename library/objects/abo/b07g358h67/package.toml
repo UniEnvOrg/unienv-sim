@@ -1,5 +1,5 @@
 id = "objects/abo/b07g358h67"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [alias]
@@ -19,7 +19,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "ROSSINI MONTGOMERY 3 SEATER"]
+"language_annotations" = ["sofa", "ivory sofa with layered armrests"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -49,5 +49,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Pale side panels wrap around separate arm pads."
+reviewed = "2026-12-21"

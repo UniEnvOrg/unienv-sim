@@ -1,5 +1,5 @@
 id = "objects/abo/b072pzc1ks"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 "collision/hull_19.obj" = "intake:objects/abo/b072pzc1ks/collision/hull_19.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "beige sofa", "sofa with a tufted back and two seat cushions"]
+"language_annotations" = ["sofa", "beige sofa with a row of buttons"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -51,7 +51,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.445771665], [0.9804657700000003, 2.13727784, 0.89154333], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.1757199593756116
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a sofa with a tufted back and two seat cushions." }
+"language_provenance" = { source = "visual-review", basis = "Buttons run across one beige back above two wide seats.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b07p5lkkmw"
 

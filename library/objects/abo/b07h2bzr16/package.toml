@@ -1,5 +1,5 @@
 id = "objects/abo/b07h2bzr16"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -59,7 +59,7 @@ kind = "object"
 [metadata]
 noun = "side table"
 noun_aliases = ["end table", "accent table", "table"]
-"language_annotations" = ["table", "ball & cast three shelf end table - distressed brown", "this end table is made of veneers, wood, manmade wood, long lasting with a touch of sophistication.", "chair side accent table with a reclaimed look is the perfect fit for any vintage-style living room.", "features include two slatted lower fixed shelves & sculpted edge details.", "overall hand-applied finish with multi-tonal slatted lower shelves."]
+"language_annotations" = ["side table", "wooden side table with two multicoloured slatted shelves"]
 "tags" = ["table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -90,5 +90,5 @@ noun_aliases = ["end table", "accent table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small raised tabletop for use beside a seat."
-reviewed = "2026-12-15"
+basis = "Muted green and brown slats form two shelves under curved rails."
+reviewed = "2026-12-21"

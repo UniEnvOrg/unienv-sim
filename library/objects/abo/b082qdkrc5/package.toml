@@ -1,5 +1,5 @@
 id = "objects/abo/b082qdkrc5"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b082qdkrc5/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "tan sofa", "curved sofa with low arms and slim black legs"]
+"language_annotations" = ["sofa", "tan leather sofa with curved sides"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.41486746], [0.8688908200000001, 1.9283194, 0.82973492], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.057519144684463
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: curved sofa with low arms and slim black legs." }
+"language_provenance" = { source = "visual-review", basis = "Thin brown sides sweep up around one continuous seat.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b082qd9lqm"
 

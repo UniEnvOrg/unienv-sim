@@ -1,5 +1,5 @@
 id = "objects/abo/b07gzmsrnf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -45,7 +45,7 @@ kind = "object"
 [metadata]
 noun = "upholstered bench"
 noun_aliases = ["bench", "ottoman"]
-"language_annotations" = ["ottoman", "first hill damara wood storage ottoman bench with open bottom and faux-leather upholstery, earthy red", "rectangular ottoman bench with lift-open lid, interior storage space, and open slat bottom shelf", "hand constructed using solid and engineered woods for strength and stability", "faux-leather upholstery in an earthy red hue; tufted and stitched for a dramatic and classically beautiful appearance", "child-safety hinge prevents lid from slamming shut; ideal for an entryway, living room, family room, or bedroom"]
+"language_annotations" = ["upholstered bench", "red tufted upholstered bench with slatted shelf"]
 "tags" = ["ottoman"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -81,5 +81,5 @@ noun_aliases = ["bench", "ottoman"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long padded seat raised on short supports."
-reviewed = "2026-12-15"
+basis = "Deep buttons mark a reddish cushion above a black rack."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz72kxx"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -85,7 +85,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07hz1l37b"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam bagley sectional component, armless sofa, fabric, stone", "this sectional sofa boasts a smooth polyester-nylon blend that’s a dream to sit or lie on. this is the armless sofa component—put several pieces together to arrange your seating in a way that brings", "sturdy wood frame with stain-resistant fabric", "attached back and reversible seat cushions add lasting style.", "no assembly required"]
+"language_annotations" = ["sofa", "armless grey sofa with three cushions"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -96,7 +96,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.486653475], [1.02661639, 1.9622239499999998, 0.97330695], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.1072786508113297
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Original listing, scan geometry and paired OVRTX / MuJoCo GL review of the native scan." }
+"language_provenance" = { source = "visual-review", basis = "Three square grey seats have exposed outer edges.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

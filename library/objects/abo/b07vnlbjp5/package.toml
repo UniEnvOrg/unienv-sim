@@ -1,5 +1,5 @@
 id = "objects/abo/b07vnlbjp5"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 "collision/hull_28.obj" = "intake:objects/abo/b07vnlbjp5/collision/hull_28.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "pale gray sofa", "sofa with two broad seat cushions and pale feet"]
+"language_annotations" = ["sofa", "light grey two-seat sofa with rounded sides"]
 "tags" = ["divani", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -60,7 +60,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.42499988], [0.9200000000000002, 2.0, 0.84999976], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.100727032465361
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: sofa with two broad seat cushions and pale feet." }
+"language_provenance" = { source = "visual-review", basis = "Smooth pale sides curve under two cushions above tan legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 "variant_of" = "objects/abo/b07vnl9t9x"
 

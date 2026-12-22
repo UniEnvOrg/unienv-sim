@@ -1,5 +1,5 @@
 id = "objects/abo/b07r3tx83h"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 [metadata]
 noun = "sofa bed"
 noun_aliases = ["sleeper sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazonbasics - 3 seater sofa bed rustic brown", "dimensions:.", "material: fabric, foam, metal, plastic, rubber, frame and feet made of wood.", "ideal for living room, can be quickly and easily transformed into a comfortable bed", "switch between sitting, relaxing and sleeping."]
+"language_annotations" = ["sofa bed", "brown sofa bed with square tufting"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -71,5 +71,5 @@ noun_aliases = ["sleeper sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded sofa with a convertible seat and back."
-reviewed = "2026-12-15"
+basis = "A grid of padded squares covers the brown back and seat."
+reviewed = "2026-12-21"

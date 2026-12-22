@@ -1,5 +1,5 @@
 id = "objects/abo/b07g2xb4zl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07g2xb4zl/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "gray sofa", "sofa with two large cushions and slim silver legs"]
+"language_annotations" = ["sofa", "pale grey sofa with curved silver legs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.414908925], [0.9799319900000001, 2.0134558599999997, 0.82981785], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.1196284210837204
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a sofa with two large cushions and slim silver legs." }
+"language_provenance" = { source = "visual-review", basis = "Two wide seats project beyond short arms above slim curved feet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["couch"]
 
 [licenses]

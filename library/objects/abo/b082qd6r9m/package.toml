@@ -1,5 +1,5 @@
 id = "objects/abo/b082qd6r9m"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 [metadata]
 noun = "storage ottoman"
 noun_aliases = ["ottoman", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet maple channel tufted upholstered storage ottoman with a soft-close hinge, dark grey", "storage is made simple and convenient with this stylish channel-top ottoman. a solid wood frame and tapered legs provide a sturdy base, and a high-quality galvanized, soft-close hinge makes it easy", "solid wood frame and legs; polyester, linen, and rayon upholstery", "store small items and help reduce clutter in your home with this ottoman. made with a soft-close hinge for easy use."]
+"language_annotations" = ["storage ottoman", "dark grey storage ottoman with ribbed lid"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -81,5 +81,5 @@ noun_aliases = ["ottoman", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an upholstered box with a padded lid."
-reviewed = "2026-12-15"
+basis = "Parallel padded ridges cross a grey seat above tapered black legs."
+reviewed = "2026-12-21"

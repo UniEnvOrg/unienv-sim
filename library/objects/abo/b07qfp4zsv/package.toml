@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfp4zsv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -44,7 +44,7 @@ kind = "object"
 "collision/hull_23.obj" = "intake:objects/abo/b07qfp4zsv/collision/hull_23.obj"
 
 [metadata]
-"language_annotations" = ["swivel chair", "blue swivel chair", "padded chair with a separate headrest on a star base"]
+"language_annotations" = ["swivel chair", "blue swivel chair with separate headrest"]
 "tags" = ["furniture", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -55,7 +55,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.406422795], [0.7609945499999999, 0.7377811, 0.81284559], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.529960766624972
 "noun" = "swivel chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: padded chair with a separate headrest on a star base." }
+"language_provenance" = { source = "visual-review", basis = "A rectangular blue pad rises above rounded arms and a star base.", reviewed = "2026-12-21" }
 "noun_aliases" = ["lounge chair", "chair"]
 "variant_of" = "objects/abo/b07qbmqb3x"
 

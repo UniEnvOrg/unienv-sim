@@ -1,5 +1,5 @@
 id = "objects/abo/b07tytppx8"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -69,7 +69,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b075yqxr7t"
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam elden nailhead-trim saddle kitchen counter height backless stool, blue", "the brushed brass nailhead trim adds a handsome accent to this modern farmhouse counter stool. tall sturdy wood legs provide stability, and performance fabric holds up to a busy family's wear and", "95% polyester/5% nylon performance fabric on wood frame, solid wood legs", "foam padding and elastic suspension system keeps upholstery firm and resilient"]
+"language_annotations" = ["stool", "counter stool", "backless counter stool with studded navy seat"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -80,7 +80,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.32113749], [0.50037995, 0.36068, 0.64227498], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3084113149521279
 "noun" = "stool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Metal studs edge a shallow navy cushion above dark legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["counter stool"]
 
 [licenses]

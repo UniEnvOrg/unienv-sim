@@ -1,5 +1,5 @@
 id = "objects/abo/b07db92l1k"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07db8xgy2"
-"language_annotations" = ["sofa", "sofas & couches", "light grey sofa with nailhead trim"]
+"language_annotations" = ["sofa", "light grey three-seat sofa with studded arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -61,7 +61,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.47933233], [0.8275532400000002, 1.92487038, 0.95866466], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.0476128035724652
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Dark studs trace the front edges of straight grey arms.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

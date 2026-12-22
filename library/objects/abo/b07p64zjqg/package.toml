@@ -1,5 +1,5 @@
 id = "objects/abo/b07p64zjqg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "storage bench"
 noun_aliases = ["bench", "entryway bench"]
-"language_annotations" = ["bench", "storage benches", "amazonbasics classic shoe bench with lift-top compartment and 3 storage cubbies - black oak", "storage bench for shoes, boots, accessories, and more", "includes 3 open-front cubby holes, for shoes or bin storage and a lift-top", "removable bench cushion for comfort", "sturdy hardwood and mdf construction with turned wood feet"]
+"language_annotations" = ["storage bench", "black storage bench with three cubbies"]
 "tags" = ["bench", "storage_benches"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -75,5 +75,5 @@ noun_aliases = ["bench", "entryway bench"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long flat seat with storage underneath."
-reviewed = "2026-12-15"
+basis = "Three openings sit below a dark lid with a long notch."
+reviewed = "2026-12-21"

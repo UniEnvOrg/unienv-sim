@@ -1,5 +1,5 @@
 id = "objects/abo/b07tzrjskn"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -85,7 +85,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07hsbj5ch"
-"language_annotations" = ["stool seating", "bar stool", "cream channel stitched stool with a dark metal frame"]
+"language_annotations" = ["stool", "bar stool", "cream ribbed bar stool with black frame"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -96,7 +96,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.51993799], [0.56006997, 0.45999399, 1.03987598], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.36237854590604596
 "noun" = "stool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Seat height 729 mm from visual seat grid." }
+"language_provenance" = { source = "visual-review", basis = "Horizontal channels cross cream padding above tall rectangular supports.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bar stool"]
 
 [licenses]

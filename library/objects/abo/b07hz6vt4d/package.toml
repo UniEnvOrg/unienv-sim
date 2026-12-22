@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz6vt4d"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -72,7 +72,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07hz4zqs7"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam bagley sectional component, left-facing corner sofa, fabric, linen", "this sectional sofa boasts a smooth polyester-nylon blend that’s a dream to sit or lie on. this is the left-facing corner sofa component—put several pieces together to arrange your seating in a way", "sturdy wood frame with stain-resistant fabric", "attached back and reversible seat cushions add lasting style.", "no assembly required"]
+"language_annotations" = ["sofa", "beige corner sofa with raised right side"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -83,7 +83,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.48084712], [1.0613365800000003, 2.31696737, 0.96169424], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.274242238517741
 "noun" = "sofa"
-"language_provenance" = { "source" = "visual-review", "basis" = "Original listing, scan geometry and paired OVRTX / MuJoCo GL review of the native scan." }
+"language_provenance" = { source = "visual-review", basis = "One angled beige cushion rises above the right arm.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

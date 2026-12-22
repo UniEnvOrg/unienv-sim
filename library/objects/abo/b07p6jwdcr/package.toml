@@ -1,5 +1,5 @@
 id = "objects/abo/b07p6jwdcr"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,9 +84,9 @@ kind = "object"
 "collision/seat_fill_14.obj" = "intake:objects/abo/b07p6jwdcr/collision/seat_fill_14.obj"
 
 [metadata]
-"language_annotations" = ["sofa", "sofas & couches", "light warm grey tufted sofa", "this attractive loveseat has the low button-tufted back, scroll arms, and short legs that are the hallmark of the classic chesterfield style. whether as a statement piece or part of a living-room", "solid hardwood frame; upholstery: 98% polyester, 2% nylon", "removable and reversible seat cushions"]
+"language_annotations" = ["sofa", "loveseat", "cream button-tufted loveseat with rolled arms"]
 "noun" = "sofa"
-"language_provenance" = { source = "visual-review", basis = "Base-colour atlas and paired OVRTX / MuJoCo GL visual review of the scan. The marketing colour is retained in source provenance only." }
+"language_provenance" = { source = "visual-review", basis = "Deep buttons continue from the back onto curling arms.", reviewed = "2026-12-21" }
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
