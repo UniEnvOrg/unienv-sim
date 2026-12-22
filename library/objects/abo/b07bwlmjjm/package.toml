@@ -1,5 +1,5 @@
 id = "objects/abo/b07bwlmjjm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ kind = "object"
 "collision/hull_33.obj" = "intake:objects/abo/b07bwlmjjm/collision/hull_33.obj"
 
 [metadata]
-"language_annotations" = ["loveseat", "white loveseat", "boxy loveseat with two seat cushions and short brown legs"]
+"language_annotations" = ["loveseat", "two-seat sofa", "cream loveseat with square arms and wooden legs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -65,7 +65,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.453982445], [0.7959029400000002, 1.4298169, 0.90796489], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.8182050258685555
 "noun" = "loveseat"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: boxy loveseat with two seat cushions and short brown legs." }
+"language_provenance" = { source = "visual-review", basis = "Straight arms flank two pale cushions.", reviewed = "2026-12-21" }
 "noun_aliases" = ["two-seat sofa", "couch"]
 "variant_of" = "objects/abo/b0723h8nld"
 

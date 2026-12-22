@@ -1,5 +1,5 @@
 id = "objects/abo/b07gspvlz4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "kitchen cart"
 noun_aliases = ["rolling cart", "trolley"]
-language_annotations = ["kitchen cart", "civet home tb07-0202-001-sg-a04 kitchen cart, natural", "long lasting with a touch of sophistication", "this is a worthwhile option for your needs", "light oak color", "made from rubber wood with plastic/metal caster wheels"]
+language_annotations = ["kitchen cart", "pale wooden kitchen cart with slatted shelves"]
 "tags" = ["table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -106,5 +106,5 @@ language_annotations = ["kitchen cart", "civet home tb07-0202-001-sg-a04 kitchen
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a kitchen cart."
-reviewed = "2026-12-15"
+basis = "Two open shelves sit below a side handle."
+reviewed = "2026-12-21"

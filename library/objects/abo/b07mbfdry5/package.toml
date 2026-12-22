@@ -1,5 +1,5 @@
 id = "objects/abo/b07mbfdry5"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07mbfdry5/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["dining chair", "light wood dining chair", "chair with narrow curved arms and a rectangular back"]
+"language_annotations" = ["dining chair", "beige dining chair with curved wooden arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.474904685], [0.58709222, 0.61566306, 0.94980937], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.4253581662061668
 "noun" = "dining chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: chair with narrow curved arms and a rectangular back." }
+"language_provenance" = { source = "visual-review", basis = "Pale padding sits inside a wooden frame.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 
 [licenses]

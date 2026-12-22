@@ -1,5 +1,5 @@
 id = "objects/abo/b07wl4kfkb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -59,7 +59,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["table", "bouts de canapé", "marque amazon - rivet table d'appoint à 1 tiroir, finition céramique, blanc", "cette élégante table d'appoint à 1 tiroir complètera à merveille la décoration de n'importe quelle pièce, et vous permettra d'afficher vos photos préférées et autres objets chers à votre cœur sur sa"]
+"language_annotations" = ["nightstand", "white nightstand with a mottled grey top"]
 "tags" = ["bouts_de_canap", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -90,5 +90,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "Four curved legs support a white drawer."
+reviewed = "2026-12-21"

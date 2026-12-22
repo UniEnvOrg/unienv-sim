@@ -1,5 +1,5 @@
 id = "objects/abo/b0857k54fm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b0857k54fm/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["dining chair", "wooden dining chair", "chair with a curved back and pale woven seat"]
+"language_annotations" = ["dining chair", "wooden dining chair with curved arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.395810785], [0.57912001, 0.55625998, 0.80010003], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.40149880178277014
 "noun" = "dining chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: chair with a curved back and pale woven seat." }
+"language_provenance" = { source = "visual-review", basis = "One curved rail wraps around a pale seat.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 
 [licenses]

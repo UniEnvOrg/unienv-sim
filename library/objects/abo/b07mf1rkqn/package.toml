@@ -1,5 +1,5 @@
 id = "objects/abo/b07mf1rkqn"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07mf1rkqn/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["garden stool", "navy blue ceramic garden stool", "barrel-shaped stool with a small hole in the top"]
+"language_annotations" = ["garden stool", "navy barrel-shaped garden stool"]
 "tags" = ["side_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.198332755], [0.30908744, 0.30857851000000003, 0.39666551], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.21837796500538562
 "noun" = "garden stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: barrel-shaped stool with a small hole in the top." }
+"language_provenance" = { source = "visual-review", basis = "An oval handhold pierces the curved blue side.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool", "side table"]
 "variant_of" = "objects/abo/b07m6pkcm3"
 

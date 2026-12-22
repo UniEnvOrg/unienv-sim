@@ -1,5 +1,5 @@
 id = "objects/abo/b084rzbthx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -57,7 +57,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam alaina upholstered dining room kitchen chairs, set of 2, hemp", "clean, compact design helps you fit more of these chairs around the table for those special family dinners. simple low-slung armrests and straight legs combine with classic performance cotton fabric", "hardwood legs and frame; performance fabric", "modern design with classic solid fabric provides a transitional look"]
+"language_annotations" = ["dining chair", "beige dining chair with a thick seat cushion"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -96,5 +96,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "A separate beige pad rests above dark legs."
+reviewed = "2026-12-21"

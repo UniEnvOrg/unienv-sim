@@ -1,5 +1,5 @@
 id = "objects/abo/b0857jlp6k"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam modern farmhouse birch dining chair, dark gray", "this solid birch dining chair has a timeless, traditional look but is still comfortable enough for the most casual of get-togethers. its dark-gray color helps it match with different tables and types", "solid birch", "the 100% birch construction makes this chair sturdy enough to last a lifetime but easy to sit in every day."]
+"language_annotations" = ["dining chair", "dark wooden dining chair with an open back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -93,5 +93,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "A narrow bar divides the rectangular opening."
+reviewed = "2026-12-21"

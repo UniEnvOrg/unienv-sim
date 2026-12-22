@@ -1,5 +1,5 @@
 id = "objects/abo/b07stv56wx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -25,7 +25,7 @@ kind = "object"
 [metadata]
 noun = "mattress"
 noun_aliases = ["bed mattress"]
-"language_annotations" = ["mattress", "marque amazon - alkove - matelas réversible en mousse triple épaisseur à mémoire de forme et latex, avec housse amovible à traitement sanitized", "dimensions:. design réversible composé d'une couche centrale en mousse de polyuréthane de, d'une couche de mousse à mémoire de forme profilée de 'un côté et d'une couche de de latex de l'autre"]
+"language_annotations" = ["mattress", "white mattress with two blue stripes"]
 "tags" = ["mattress"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -56,5 +56,5 @@ noun_aliases = ["bed mattress"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thick rectangular padded slab with stitched edges."
-reviewed = "2026-12-15"
+basis = "Parallel blue lines wrap around the sides."
+reviewed = "2026-12-21"

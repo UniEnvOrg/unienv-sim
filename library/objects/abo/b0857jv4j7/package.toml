@@ -1,5 +1,5 @@
 id = "objects/abo/b0857jv4j7"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b0857jv4j7/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["dining chair", "black dining chair", "chair with a pale seat and rectangular back panel"]
+"language_annotations" = ["dining chair", "black dining chair with a woven tan back"]
 "tags" = ["chair", "dining_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.463388385], [0.55168894, 0.43694088, 0.92677677], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.35187995791658055
 "noun" = "dining chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with a pale seat and rectangular back panel." }
+"language_provenance" = { source = "visual-review", basis = "Pale woven panels fill a dark frame.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 
 [licenses]

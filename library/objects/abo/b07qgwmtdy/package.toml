@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgwmtdy"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -26,7 +26,7 @@ kind = "object"
 "collision/hull_05.obj" = "intake:objects/abo/b07qgwmtdy/collision/hull_05.obj"
 
 [metadata]
-"language_annotations" = ["dining table", "light wood dining table", "table with a chevron-patterned top and splayed black legs"]
+"language_annotations" = ["dining table", "pale chevron dining table with thin black legs"]
 "tags" = ["table", "tables"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -37,7 +37,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.37666102999999995], [1.80339992, 0.99059998, 0.7619938199999999], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.02877835220129
 "noun" = "dining table"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: table with a chevron-patterned top and splayed black legs." }
+"language_provenance" = { source = "visual-review", basis = "Diagonal wood strips meet across the centre.", reviewed = "2026-12-21" }
 "noun_aliases" = ["table"]
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qbqcg6j"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -57,7 +57,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet contemporary curved-back armless dining chair, felt gray, set of 2", "a curved back and sturdy solid wood frame provide support in this modern armless chair. felt-gray upholstery provides a complement to most any dining area color scheme, allowing these chairs to", "set of 2", "100% polyester fabric on solid wood frame"]
+"language_annotations" = ["dining chair", "armless pale grey dining chair with rounded back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -88,5 +88,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "Pale padding curves above wooden legs."
+reviewed = "2026-12-21"

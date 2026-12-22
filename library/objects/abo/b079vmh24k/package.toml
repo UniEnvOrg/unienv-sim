@@ -1,5 +1,5 @@
 id = "objects/abo/b079vmh24k"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-language_annotations = ["nightstand", "amazon brand - movian high gloss 2 drawer bedside cabinet, black", "colour: black", "size: h 47 x w 40 x d approx.", "material: composite wood", "product cleaning instructions: wipe with a dry cloth"]
+language_annotations = ["nightstand", "black nightstand with two curved silver handles"]
 "tags" = ["chest_of_drawers", "dresser"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ language_annotations = ["nightstand", "amazon brand - movian high gloss 2 drawer
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "Two pale pulls mark the black drawers."
+reviewed = "2026-12-21"

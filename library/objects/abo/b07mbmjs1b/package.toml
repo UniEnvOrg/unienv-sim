@@ -1,5 +1,5 @@
 id = "objects/abo/b07mbmjs1b"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07mbmjs1b/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["kitchen cart", "white kitchen cart", "rolling cart with a light wooden top and two slatted shelves"]
+"language_annotations" = ["kitchen cart", "white kitchen cart with two slatted shelves"]
 "tags" = ["cabinet", "kitchen_islands_carts"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.46361789], [0.89912674, 0.45720661, 0.92723578], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5043477914125133
 "noun" = "kitchen cart"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: rolling cart with a light wooden top and two slatted shelves." }
+"language_provenance" = { source = "visual-review", basis = "A pale top sits above white slats.", reviewed = "2026-12-21" }
 "noun_aliases" = ["kitchen trolley"]
 "variant_of" = "objects/abo/b07mbnm6ly"
 

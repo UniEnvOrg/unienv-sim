@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4w2ffy"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-language_annotations = ["nightstand", "amazon brand – rivet jonathan mid-century modern wood bedside nightstand, walnut", "this classic mid-century nightstand will keep you organized at your bedside while adding retro style to your oom. two drawers with brass-toned knobs provide room for storing your phone charger, on a", "two drawers provide storage for phone chargers and extra keys", "easy assembly in 15 minutes; just bolt on base"]
+language_annotations = ["nightstand", "reddish brown nightstand with long tapered legs"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -93,5 +93,5 @@ language_annotations = ["nightstand", "amazon brand – rivet jonathan mid-centu
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "Two small drawers stand above slender legs."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hskb7fp"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet modern dining room chair height, orange", "bold orange makes a statement with this modern dining chair. the soft fabric looks and feels like velvet for lush comfort while you enjoy your meal, and the sturdy metal frame provides reliable", "solid metal frame, soft orange velvet-like fabric", "the soft velvet-like material and contemporary style create a relaxing dining atmosphere.", "gently wipe with clean, cloth dampened with luke warm water. allow to dry. brush lightly."]
+"language_annotations" = ["dining chair", "rust-orange dining chair with a raised back cushion"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -82,5 +82,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-14"
+basis = "A separate pad rises above curved arms."
+reviewed = "2026-12-21"

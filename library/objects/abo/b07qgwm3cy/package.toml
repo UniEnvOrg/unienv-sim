@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgwm3cy"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -47,7 +47,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam classic spindle-back armless wood dining chair, set of 2, black", "this set of 2 traditional dining chairs features an updated take on the classic spindle-backed style, lending an air of homespun charm to any setting. the beautiful glossy black finish adds the final", "set of 2 chairs", "solid rubberwood with a black finish and comfortable back"]
+"language_annotations" = ["dining chair", "black spindle-back dining chair"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -91,5 +91,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "Slender bars support a curved black rail."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07s37jts9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 [metadata]
 noun = "media console"
 noun_aliases = ["tv stand", "television stand"]
-"language_annotations" = ["home furniture and decor", "tv mounts, stands & turntables", "tv stands & multimedia centres", "amazon brand - movian lijoki 2-door 1-shelf tv stand, white", "materials: chipboard with melamine finish", "cabinet and open storage options", "open at the back for easy cable management"]
+"language_annotations" = ["media console", "tv stand", "low white tv stand with two cubbies"]
 "tags" = ["home_furniture_and_decor", "tv_mounts_stands_turntables", "tv_stands_multimedia_centres"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -80,5 +80,5 @@ noun_aliases = ["tv stand", "television stand"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long low cabinet with a broad top and storage underneath."
-reviewed = "2026-12-15"
+basis = "Flat white doors flank two open shelves."
+reviewed = "2026-12-21"

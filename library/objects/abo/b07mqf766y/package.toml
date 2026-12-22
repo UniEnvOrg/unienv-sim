@@ -1,5 +1,5 @@
 id = "objects/abo/b07mqf766y"
-version = "0.2.1"
+version = "0.2.2"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 [metadata]
 noun = "kitchen cart"
 noun_aliases = ["rolling cart", "trolley"]
-"language_annotations" = ["home furniture and decor", "kitchen islands & carts", "ravenna home 1-drawer kitchen cart, black with wood top", "wood kitchen cart on casters", "wood top; 1 drawer; 2-door cabinet; open shelf; towel bar", "amazing finish details combine to offer huge storage functions and usability."]
+"language_annotations" = ["kitchen cart", "black kitchen cart with a lower cupboard"]
 "tags" = ["home_furniture_and_decor", "kitchen_islands_carts"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -103,5 +103,5 @@ noun_aliases = ["rolling cart", "trolley"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a work surface with storage underneath on casters."
-reviewed = "2026-12-15"
+basis = "An open shelf separates paired doors and a drawer."
+reviewed = "2026-12-21"

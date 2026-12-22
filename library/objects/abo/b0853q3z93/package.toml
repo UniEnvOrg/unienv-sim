@@ -1,5 +1,5 @@
 id = "objects/abo/b0853q3z93"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "dining table"
 noun_aliases = ["kitchen table", "table"]
-"language_annotations" = ["table", "tables", "amazon brand – rivet noah round modern ash dining table, white", "this modern, sleek round table is small enough to fit in a number of places and easy to move, yet with its solid ash legs, it can endure steady use. it can fit in with a simple decor or be spruced up", "solid ash legs and white mdf tabletop with a natural finish", "this round, modern dining table is easy to carry and clean and can fit in nearly any room. it can be used for meals or a number of other purposes."]
+"language_annotations" = ["dining table", "round white dining table with wooden legs"]
 "tags" = ["table", "tables"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -66,5 +66,5 @@ noun_aliases = ["kitchen table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop raised to allow seating underneath."
-reviewed = "2026-12-15"
+basis = "Four angled legs support a white disc."
+reviewed = "2026-12-21"

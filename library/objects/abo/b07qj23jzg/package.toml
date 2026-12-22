@@ -1,5 +1,5 @@
 id = "objects/abo/b07qj23jzg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -59,7 +59,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet contemporary dining chair with swivel seat, hemp", "the swivel seat of this chair allows for greater mobility in any dining area. the stain-resistant and moisture-repellent upholstery fabric means that caring for this item will be simple. its hemp", "solid hardwood frame with moisture-repellent, stain-resistant fabric made of 95% polyester, 5% nylon", "swivel chair that can be suitable for many occasions"]
+"language_annotations" = ["dining chair", "cream dining chair with an oval back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -90,5 +90,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "Rounded cushions sit on slender black legs."
+reviewed = "2026-12-21"

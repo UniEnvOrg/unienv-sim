@@ -1,5 +1,5 @@
 id = "objects/abo/b07qdnrfkg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -56,7 +56,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet modern leather tufted dining chair, cognac", "the tufted back creates a textured look that brings a classic touch to this modern design. the cognac coloring makes this chair a match for any dining decor, and the leather upholstery is easy to", "solid wood frame; top grain leather", "transitional design with tufting in the back"]
+"language_annotations" = ["dining chair", "tan leather dining chair with deep tufting"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -87,5 +87,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "Buttons dot a high brown back."
+reviewed = "2026-12-21"

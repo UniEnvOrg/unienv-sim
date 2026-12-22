@@ -1,5 +1,5 @@
 id = "objects/abo/b07p6pbr3q"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -69,7 +69,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazonbasics classic fabric tufted dining chair with wooden legs - set of 2, light grey", "set of 2 cushioned dining chairs with button tufted upholstery", "timeless look that fits in well with both modern and traditional decor", "button tufted backrest adds a tasteful touch to your dining room", "sturdy wood frame with curved, slightly tapered legs"]
+"language_annotations" = ["dining chair", "light grey dining chair with a tufted back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -100,5 +100,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "Rows of buttons cover the rolled back."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07jkqbxkp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -28,7 +28,7 @@ kind = "object"
 "collision/hull_07.obj" = "intake:objects/abo/b07jkqbxkp/collision/hull_07.obj"
 
 [metadata]
-"language_annotations" = ["dining chair", "yellow dining chair", "armless chair with a square back and light legs"]
+"language_annotations" = ["dining chair", "armless yellow dining chair with two buttons"]
 "tags" = ["chair", "sedie"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -39,7 +39,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.48234874], [0.55000008, 0.44999998000000013, 0.96469748], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.355316784714713
 "noun" = "dining chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows an armless chair with a square back and light legs." }
+"language_provenance" = { source = "visual-review", basis = "Small buttons mark a tall rectangular back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 "variant_of" = "objects/abo/b07jktrssz"
 

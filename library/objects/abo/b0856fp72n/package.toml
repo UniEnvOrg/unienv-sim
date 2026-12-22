@@ -1,5 +1,5 @@
 id = "objects/abo/b0856fp72n"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -84,7 +84,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazonbasics curved back dining chair - set of 2, light blue, premium plastic"]
+"language_annotations" = ["dining chair", "teal dining chair with wraparound rails"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -131,5 +131,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "Two curved rails form the arms and back."
+reviewed = "2026-12-21"

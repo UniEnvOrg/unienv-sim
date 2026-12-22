@@ -1,5 +1,5 @@
 id = "objects/abo/b07p8srzs1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07p8srzs1/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["loveseat", "gray-brown loveseat", "tufted loveseat with two cushions and short dark feet"]
+"language_annotations" = ["loveseat", "two-seat sofa", "grey loveseat with a buttoned back"]
 "tags" = ["accent_furniture", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.420370015], [0.90932003, 1.63067985, 0.84074003], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9335389239548643
 "noun" = "loveseat"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: tufted loveseat with two cushions and short dark feet." }
+"language_provenance" = { source = "visual-review", basis = "A row of buttons crosses the grey backrest.", reviewed = "2026-12-21" }
 "noun_aliases" = ["two-seat sofa", "couch"]
 "variant_of" = "objects/abo/b072pzvy6c"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hggvrcz"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07hggvrcz/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["drafting stool", "cream drafting stool", "stool with a round seat and metal foot ring"]
+"language_annotations" = ["drafting stool", "cream drafting stool with a silver foot ring"]
 "tags" = ["chair", "step_stools"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.54006952], [0.61645782, 0.60908425, 1.08013904], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.4333023965538429
 "noun" = "drafting stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a stool with a round seat and metal foot ring." }
+"language_provenance" = { source = "visual-review", basis = "A metal hoop circles the wheeled column.", reviewed = "2026-12-21" }
 "noun_aliases" = ["office stool", "stool"]
 
 [licenses]

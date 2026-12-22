@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4db8k9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07b4db8k9/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["loveseat", "gray loveseat", "two-seat sofa with a wraparound back and slim dark legs"]
+"language_annotations" = ["loveseat", "two-seat sofa", "grey loveseat with folded side cushions"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.373277275], [0.90519661, 1.87848723, 0.74655455], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.0426043324325587
 "noun" = "loveseat"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: two-seat sofa with a wraparound back and slim dark legs." }
+"language_provenance" = { source = "visual-review", basis = "Grey padding folds over both arms.", reviewed = "2026-12-21" }
 "noun_aliases" = ["two-seat sofa", "couch"]
 
 [licenses]

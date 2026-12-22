@@ -1,5 +1,5 @@
 id = "objects/abo/b082l1fgyp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -59,7 +59,7 @@ kind = "object"
 [metadata]
 noun = "filing cabinet"
 noun_aliases = ["file cabinet", "drawer unit"]
-"language_annotations" = ["cabinet", "vertical file cabinets", "amazon brand – stone & beam classic 2-drawer lateral file cabinet, pine with metal hardware, maple-sand finish", "this 2-drawer file cabinet, made of sturdy pine and metal, is a compact and attractive place to store your documents. the x-pattern on the drawers, reminiscent of barn doors, adds visual interest", "solid pine with metal hardware", "ideal for your office storage needs"]
+"language_annotations" = ["filing cabinet", "golden wooden filing cabinet with cross-braced drawers"]
 "tags" = ["cabinet", "vertical_file_cabinets"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -90,5 +90,5 @@ noun_aliases = ["file cabinet", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact cabinet with deep stacked file drawers."
-reviewed = "2026-12-15"
+basis = "Wooden strips cross beneath two black handles."
+reviewed = "2026-12-21"

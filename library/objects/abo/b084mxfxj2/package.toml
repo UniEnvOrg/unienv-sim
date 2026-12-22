@@ -1,5 +1,5 @@
 id = "objects/abo/b084mxfxj2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["table", "nightstands", "amazon brand - stone & beam modern farmhouse solid wood nightstand with 2 drawers, charcoal gray", "this exceptionally durable nightstand is made of solid wood and has 2 convenient drawers. it has a charcoal gray finish that accentuates the beauty of the natural wood grain. made from recycled pine", "recycled pine; sturdy metal hardware", "ball bearing metal glides on 2 drawers allow for ease of use."]
+"language_annotations" = ["nightstand", "dark grey nightstand with a chevron drawer"]
 "tags" = ["nightstands", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -62,5 +62,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "Angled strips frame a round upper knob."
+reviewed = "2026-12-21"

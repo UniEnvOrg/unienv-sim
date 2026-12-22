@@ -1,5 +1,5 @@
 id = "objects/abo/b07rmz5tg6"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -44,7 +44,7 @@ kind = "object"
 [metadata]
 noun = "media console"
 noun_aliases = ["tv stand", "television stand"]
-language_annotations = ["media console", "table", "amazonbasics - mobile tv, colore bianco"]
+language_annotations = ["media console", "tv stand", "grey-brown tv stand with white doors"]
 "tags" = ["table", "tavolini_da_caff"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -75,5 +75,5 @@ language_annotations = ["media console", "table", "amazonbasics - mobile tv, col
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long low cabinet with a broad top and storage underneath."
-reviewed = "2026-12-15"
+basis = "Paired pale fronts sit beside open shelves."
+reviewed = "2026-12-21"

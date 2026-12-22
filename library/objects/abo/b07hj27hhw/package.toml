@@ -1,5 +1,5 @@
 id = "objects/abo/b07hj27hhw"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "kitchen cart"
 noun_aliases = ["rolling cart", "trolley"]
-"language_annotations" = ["home furniture and decor", "civet home kitchen cart, natural", "long lasting with a touch of sophistication", "this is a worthwhile option for your needs", "natural color", "made from rubber wood with plastic/metal caster wheels"]
+"language_annotations" = ["kitchen cart", "wooden kitchen cart with two broad slatted shelves"]
 "tags" = ["home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -101,5 +101,5 @@ noun_aliases = ["rolling cart", "trolley"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a work surface with storage underneath on casters."
-reviewed = "2026-12-15"
+basis = "Wide pale slats rest above black wheels."
+reviewed = "2026-12-21"

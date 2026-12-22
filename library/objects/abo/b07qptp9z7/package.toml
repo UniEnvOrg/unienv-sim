@@ -1,5 +1,5 @@
 id = "objects/abo/b07qptp9z7"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07qptp9z7/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["gaming chair", "black and gray gaming chair", "chair with two cutouts in the back and curved arms"]
+"language_annotations" = ["gaming chair", "black and grey gaming chair with loop arms"]
 "tags" = ["chair", "desk_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.59350002], [0.72400003, 0.6730000500000001, 1.18700004], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.49424313620423793
 "noun" = "gaming chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with two cutouts in the back and curved arms." }
+"language_provenance" = { source = "visual-review", basis = "Curved arms flank a back with twin openings.", reviewed = "2026-12-21" }
 "noun_aliases" = ["desk chair", "office chair"]
 
 [licenses]

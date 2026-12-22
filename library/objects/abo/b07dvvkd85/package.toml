@@ -1,5 +1,5 @@
 id = "objects/abo/b07dvvkd85"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [alias]
@@ -19,7 +19,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["table", "Ravenna Home Naomi three-drawer nightstand", "Rigid scan. No drawer articulation."]
+"language_annotations" = ["nightstand", "tall grey nightstand with three knobs"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -50,5 +50,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "Three small round pulls line the narrow front."
+reviewed = "2026-12-21"

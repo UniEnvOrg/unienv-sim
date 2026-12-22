@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsjjf2x"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 [metadata]
 noun = "dining table"
 noun_aliases = ["kitchen table", "table"]
-"language_annotations" = ["table", "tables", "amazon brand – stone & beam industrial mango wood rectangle dining table, black metal legs", "less is more for this industrial-style dining table. a simple wood tabletop rests upon a simple black frame for a minimalist profile that is a statement in itself.", "mango wood and metal", "the table length allows for 6 average chairs comfortably."]
+"language_annotations" = ["dining table", "wooden dining table with straight black legs"]
 "tags" = ["table", "tables"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -62,5 +62,5 @@ noun_aliases = ["kitchen table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop raised to allow seating underneath."
-reviewed = "2026-12-15"
+basis = "A dark rectangular frame borders the brown top."
+reviewed = "2026-12-21"

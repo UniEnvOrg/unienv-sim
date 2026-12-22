@@ -1,5 +1,5 @@
 id = "objects/abo/b07p9bc146"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "headboard"
 noun_aliases = ["bookcase headboard"]
-"language_annotations" = ["headboard", "headboards", "amazonbasics functional bookcase storage headboard - queen, cappuccino", "multi-compartment storage headboard for placing books, lights, alarm clocks, and more", "made of sturdy, long-lasting composite wood with a strong mdf backing and laminated finish", "space-saving design provides extra storage in bedrooms where a traditional bookcase won’t fit", "convenient for placing your glasses, devices, and other essentials overnight"]
+"language_annotations" = ["headboard", "bookcase headboard", "dark brown headboard with three cubbies"]
 "tags" = ["headboard", "headboards"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -66,5 +66,5 @@ noun_aliases = ["bookcase headboard"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a headboard."
-reviewed = "2026-12-15"
+basis = "Three open compartments run across the top."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07p8sthjc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07p8sthjc/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["loveseat", "brown loveseat", "loveseat with a tufted back and short tapered legs"]
+"language_annotations" = ["loveseat", "two-seat sofa", "brown leather loveseat with diamond tufting"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.39974433], [0.9170911000000002, 1.7670888900000001, 0.79948866], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9954470391312441
 "noun" = "loveseat"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: loveseat with a tufted back and short tapered legs." }
+"language_provenance" = { source = "visual-review", basis = "Deep folds run between buttons above two cushions.", reviewed = "2026-12-21" }
 "noun_aliases" = ["two-seat sofa", "couch"]
 "variant_of" = "objects/abo/b07pc11rs2"
 

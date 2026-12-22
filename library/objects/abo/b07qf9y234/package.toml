@@ -1,5 +1,5 @@
 id = "objects/abo/b07qf9y234"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "media console"
 noun_aliases = ["tv stand", "television stand"]
-"language_annotations" = ["home furniture and decor", "media storage", "amazon brand – rivet modern media cabinet with self-closing doors", "this media cabinet features 3 cabinets and 2 shelves for plenty of storage. self-closing cabinet doors help you avoid damage and clutter. an all-over light finish means that this cabinet can blend in", "mdf and metal", "the light finish will fit into most any room's color scheme."]
+"language_annotations" = ["media console", "tv stand", "white tv stand with dark wooden doors"]
 "tags" = ["home_furniture_and_decor", "media_storage"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -101,5 +101,5 @@ noun_aliases = ["tv stand", "television stand"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long low cabinet with a broad top and storage underneath."
-reviewed = "2026-12-15"
+basis = "Diagonal grain crosses three dark panels."
+reviewed = "2026-12-21"

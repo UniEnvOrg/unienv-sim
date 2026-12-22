@@ -1,5 +1,5 @@
 id = "objects/abo/b0853l1kq9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -30,7 +30,7 @@ kind = "object"
 "collision/hull_09.obj" = "intake:objects/abo/b0853l1kq9/collision/hull_09.obj"
 
 [metadata]
-"language_annotations" = ["dining chair", "cream dining chair", "armless chair with a curved back and brown legs"]
+"language_annotations" = ["dining chair", "light grey dining chair with a back seam"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -41,7 +41,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.46481997], [0.61975998, 0.50037998, 0.92963994], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3982720669323926
 "noun" = "dining chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows an armless chair with a curved back and brown legs." }
+"language_provenance" = { source = "visual-review", basis = "A horizontal seam divides the pale back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 "variant_of" = "objects/abo/b0853kpwhp"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b082l28p18"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -45,7 +45,7 @@ kind = "object"
 [metadata]
 noun = "filing cabinet"
 noun_aliases = ["file cabinet", "drawer unit"]
-"language_annotations" = ["cabinet", "vertical file cabinets", "amazon brand – stone & beam modern 2-drawer file cabinet with recessed metal handles, white", "this 2-drawer file cabinet, made of sturdy pine with recessed metal handles, is a compact and attractive place to store your documents. the white finish offers a clean, modern look, while the sturdy", "solid pine and mdf with metal handles", "ideal for your office storage needs"]
+"language_annotations" = ["filing cabinet", "white filing cabinet with recessed gold handles"]
 "tags" = ["cabinet", "vertical_file_cabinets"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -76,5 +76,5 @@ noun_aliases = ["file cabinet", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact cabinet with deep stacked file drawers."
-reviewed = "2026-12-15"
+basis = "Two gold rectangles mark the white drawers."
+reviewed = "2026-12-21"

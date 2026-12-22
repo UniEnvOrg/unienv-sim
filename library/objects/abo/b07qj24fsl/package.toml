@@ -1,5 +1,5 @@
 id = "objects/abo/b07qj24fsl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – ravenna home dining chairs, set of 2, praline", "this set of 2 dining chairs features a solid wood frame for durability and praline-colored fabric upholstery for easy maintenance.", "web suspension and no-sag springs provide comfortable seating.", "the gently curving back, flared legs, and trim of individually placed silver nailheads add an elegant touch to your dining room. the style blends easily with either classic or modern furniture."]
+"language_annotations" = ["dining chair", "tan dining chair with a scalloped back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -77,5 +77,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "Studs trace a gently wavy top."
+reviewed = "2026-12-21"

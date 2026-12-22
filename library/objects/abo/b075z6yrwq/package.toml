@@ -1,5 +1,5 @@
 id = "objects/abo/b075z6yrwq"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "media console"
 noun_aliases = ["tv stand", "television stand"]
-language_annotations = ["media console", "amazon brand – stone & beam ferndale rustic media tv console stand, espresso", "”d x 24”h", "durable, sustainably sourced solid pine and metal", "modern rustic with weathered espresso finish", "openings in the back make it easy to organize wires and cables"]
+language_annotations = ["media console", "tv stand", "dark brown tv stand with four drawers"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ language_annotations = ["media console", "amazon brand – stone & beam ferndale
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long low cabinet with a broad top and storage underneath."
-reviewed = "2026-12-15"
+basis = "Four handles line the long open shelf."
+reviewed = "2026-12-21"

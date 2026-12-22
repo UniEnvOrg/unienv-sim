@@ -1,5 +1,5 @@
 id = "objects/abo/b07r3twdtt"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07r3twdtt/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["loveseat", "blue loveseat", "narrow sofa with two large pillows and wooden feet"]
+"language_annotations" = ["loveseat", "two-seat sofa", "navy loveseat with pointed back cushions"]
 "tags" = ["divani", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.419999995], [0.82, 1.29999996, 0.83999999], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7685050253576748
 "noun" = "loveseat"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: narrow sofa with two large pillows and wooden feet." }
+"language_provenance" = { source = "visual-review", basis = "Two tall pillows rise above straight blue sides.", reviewed = "2026-12-21" }
 "noun_aliases" = ["two-seat sofa", "couch"]
 
 [licenses]

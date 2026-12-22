@@ -1,5 +1,5 @@
 id = "objects/abo/b07dmgm9t6"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "kitchen cart"
 noun_aliases = ["rolling cart", "trolley"]
-"language_annotations" = ["furniture", "lifestyle newbury wood kitchen cart, small, espresso", "wheels on base allow for easy mobility and come with a locking feature to keep the cart in place", "features a pull-out drawer, a double-door cabinet with adjustable shelf, and a utility holder", "made of high quality mdf body and pine wood for utility holder", "elegant espresso color topped with quality lacquer finish"]
+"language_annotations" = ["kitchen cart", "black kitchen cart with double doors"]
 "tags" = ["furniture"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -65,5 +65,5 @@ noun_aliases = ["rolling cart", "trolley"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a work surface with storage underneath on casters."
-reviewed = "2026-12-15"
+basis = "Paired doors sit below a drawer on wheels."
+reviewed = "2026-12-21"

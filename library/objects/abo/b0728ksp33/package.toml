@@ -1,5 +1,5 @@
 id = "objects/abo/b0728ksp33"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["table", "nightstands", "amazon brand – rivet ventura mid-century louvered nightstand table, cherry", "clean, simple lines are the hallmark of this casual mid-century modern nightstand. a warm cherry finish and striking louvered design will ensure enjoyment for years to come. the sleek piece includes", "solid hardwoods with mid-tone cherry finish", "a clean mid-century modern style"]
+"language_annotations" = ["nightstand", "reddish brown nightstand with an open lower shelf"]
 "tags" = ["nightstands", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -82,5 +82,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "An open rectangle sits above short wooden legs."
+reviewed = "2026-12-21"

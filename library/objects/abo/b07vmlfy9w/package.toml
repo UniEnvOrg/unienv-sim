@@ -1,5 +1,5 @@
 id = "objects/abo/b07vmlfy9w"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -74,7 +74,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07vnlbnf7"
-"language_annotations" = ["ottoman", "poggiapiedi", "amazon brand - movian galga - poggiapiedi, effetto pelle brandy"]
+"language_annotations" = ["footstool", "square tan footstool with thin black legs"]
 "tags" = ["footstool", "ottoman"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -85,7 +85,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.205], [0.52999998, 0.53000004, 0.41], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.37476660109993865
 "noun" = "footstool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Legacy chair label corrected: the scan and listing show a footstool. No change to scan size." }
+"language_provenance" = { source = "visual-review", basis = "A thick tan pad sits over crossed rods.", reviewed = "2026-12-21" }
 "noun_aliases" = ["ottoman"]
 
 [licenses]

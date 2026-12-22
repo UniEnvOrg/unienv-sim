@@ -1,5 +1,5 @@
 id = "objects/abo/b07qv37j6b"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,7 +84,7 @@ kind = "object"
 "collision/hull_63.obj" = "intake:objects/abo/b07qv37j6b/collision/hull_63.obj"
 
 [metadata]
-"language_annotations" = ["gaming desk", "black and red gaming desk", "black desk with red edging and a raised shelf"]
+"language_annotations" = ["gaming desk", "black gaming desk with red trim"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -95,7 +95,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.456293435], [0.5877181899999999, 1.27964597, 0.91258687], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7040785608499447
 "noun" = "gaming desk"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: black desk with red edging and a raised shelf." }
+"language_provenance" = { source = "visual-review", basis = "Red edges outline the top and raised shelf.", reviewed = "2026-12-21" }
 "noun_aliases" = ["computer desk", "desk"]
 "variant_of" = "objects/abo/b07qx2bydh"
 

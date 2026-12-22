@@ -1,5 +1,5 @@
 id = "objects/abo/b07qk2jk4k"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-language_annotations = ["dining chair", "amazon brand – stone & beam kitchen dining chair with brass nailhead trim, fawn", "brushed-brass nailheads add elegance to this transitional chair. the solid hardwood frame and moisture-repellent fabric with stain resistance are durable and help this piece last through the daily", "98% polyester, 2% nylon, solid wood frame", "moisture-repellent and stain-resistant fabric with a solid hardwood frame helps keep this chair looking like new."]
+language_annotations = ["dining chair", "grey-brown dining chair with gold-tipped legs"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -114,5 +114,5 @@ language_annotations = ["dining chair", "amazon brand – stone & beam kitchen d
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "Studs outline a narrow back above gold feet."
+reviewed = "2026-12-21"

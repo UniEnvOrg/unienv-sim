@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4scm7n"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -63,7 +63,7 @@ kind = "object"
 "collision/hull_42.obj" = "intake:objects/abo/b07b4scm7n/collision/hull_42.obj"
 
 [metadata]
-"language_annotations" = ["dresser", "brown wooden dresser", "wide chest with six drawers and short turned feet"]
+"language_annotations" = ["dresser", "brown dresser with seven recessed drawers"]
 "tags" = ["storage_box", "under_bed_storage"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -74,7 +74,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.321171265], [0.46826004, 1.58264672, 0.89182997], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.8252330133646436
 "noun" = "dresser"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: wide chest with six drawers and short turned feet." }
+"language_provenance" = { source = "visual-review", basis = "Three top drawers sit above four wider ones.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chest of drawers"]
 
 [licenses]

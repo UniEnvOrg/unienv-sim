@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4y45rj"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-language_annotations = ["nightstand", "table", "nightstands", "amazon brand – rivet mid-century modern curved and hairpin nightstand, brass hardware, off white", "two storage drawers", "no assembly required", "free returns for 30 days. 1-year warranty."]
+language_annotations = ["nightstand", "cream nightstand with hairpin legs"]
 "tags" = ["headboards_footboards", "nightstands", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -76,5 +76,5 @@ language_annotations = ["nightstand", "table", "nightstands", "amazon brand – 
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "Wire loops support two pale drawers."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b08554zrts"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b08554zrts/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["dining chair", "gray dining chair", "chair with a slatted back and curved open arms"]
+"language_annotations" = ["dining chair", "grey dining chair with open loop arms"]
 "tags" = ["chair", "dining_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.407767325], [0.5968999300000001, 0.54863996, 0.81553465], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.40536876179067083
 "noun" = "dining chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with a slatted back and curved open arms." }
+"language_provenance" = { source = "visual-review", basis = "Curved arms flank thin vertical bars.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 
 [licenses]

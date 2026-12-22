@@ -1,5 +1,5 @@
 id = "objects/abo/b084w339rk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 "category" = "floor_furniture"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["dining chair", "upholstered armchair", "taupe dining chair with a cushioned back and a floor-length skirt"]
+"language_annotations" = ["dining chair", "boxy brown dining chair with a back cushion"]
 "material_class" = "fabric"
 "noun" = "dining chair"
 "obb" = [[0.0, 0.0, 0.45719999], [0.69423279, 0.62611002, 0.91439998], [1.0, 0.0, 0.0, 0.0]]
@@ -43,7 +43,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["chair", "chairs", "dining_chair"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Brown sides reach the floor.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b084w2ddsg"
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b07srsjw74"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,7 +21,7 @@ kind = "object"
 "collision/hull_00.obj" = "intake:objects/abo/b07srsjw74/collision/hull_00.obj"
 
 [metadata]
-"language_annotations" = ["mattress", "white mattress", "narrow rectangular mattress with a seam around the side"]
+"language_annotations" = ["mattress", "plain white mattress with a grey seam"]
 "tags" = ["mattress"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -32,7 +32,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.09546325], [0.89992208, 1.89991998, 0.19989802], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.051136965442031
 "noun" = "mattress"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: narrow rectangular mattress with a seam around the side." }
+"language_provenance" = { source = "visual-review", basis = "A single line divides smooth white sides.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b07srsjfbh"
 
 [licenses]

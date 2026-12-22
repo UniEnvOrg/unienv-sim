@@ -1,5 +1,5 @@
 id = "objects/abo/b07qx2bydh"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07qx2bydh/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["gaming desk", "dark gray gaming desk", "desk with a raised monitor shelf and wire baskets"]
+"language_annotations" = ["gaming desk", "black gaming desk with a raised shelf"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.44000416], [0.580009, 1.28998986, 0.88000832], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7071923852431917
 "noun" = "gaming desk"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: desk with a raised monitor shelf and wire baskets." }
+"language_provenance" = { source = "visual-review", basis = "A narrow black shelf stands between wire racks.", reviewed = "2026-12-21" }
 "noun_aliases" = ["computer desk", "desk"]
 
 [licenses]

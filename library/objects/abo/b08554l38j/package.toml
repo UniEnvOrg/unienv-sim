@@ -1,5 +1,5 @@
 id = "objects/abo/b08554l38j"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "dining chairs", "rivet henrik modern open-back plastic dining chair, set of 2, mild grey"]
+"language_annotations" = ["dining chair", "grey dining chair with an oval cutout"]
 "tags" = ["chair", "dining_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -71,5 +71,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "A large opening sits above brown legs."
+reviewed = "2026-12-21"

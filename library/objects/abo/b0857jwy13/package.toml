@@ -1,5 +1,5 @@
 id = "objects/abo/b0857jwy13"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b0857jwy13/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["dining chair", "black dining chair", "wooden chair with straight arms and a pale woven seat"]
+"language_annotations" = ["dining chair", "black dining chair with arms and woven seat"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.387349995], [0.5079999700000001, 0.62992, 0.77469999], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.40461808409906774
 "noun" = "dining chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a wooden chair with straight arms and a pale woven seat." }
+"language_provenance" = { source = "visual-review", basis = "Straight black rails frame a tan seat.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 
 [licenses]

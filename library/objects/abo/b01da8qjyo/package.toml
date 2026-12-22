@@ -1,5 +1,5 @@
 id = "objects/abo/b01da8qjyo"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "media console"
 noun_aliases = ["tv stand", "television stand"]
-language_annotations = ["media console", "amazon brand - movian corona tv cabinet, flat screen stand unit, solid pine wood", "colour: pine", "size: h 51 x w 100 x d approx.", "material: distressed waxed pine", "cleaning instructions: wipe with a dry cloth"]
+language_annotations = ["media console", "tv stand", "light wooden tv stand with two drawers"]
 "tags" = ["table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -96,5 +96,5 @@ language_annotations = ["media console", "amazon brand - movian corona tv cabine
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long low cabinet with a broad top and storage underneath."
-reviewed = "2026-12-15"
+basis = "Black ring pulls sit beneath an open shelf."
+reviewed = "2026-12-21"

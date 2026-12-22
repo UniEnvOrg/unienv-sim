@@ -1,5 +1,5 @@
 id = "objects/abo/b086jk1pj2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "dining chairs", "amazon brand – ravenna home lamberton curved-back dining chair with nailheads, set of 2, gray", "the solid wood legs have a natural finish that complements the fully upholstered back and seat. the nailhead trim is an added touch of sophistication.", "these generously upholstered chairs can serve as comfortable dining room seating or as occasional seating in any room.", "the strikingly simple and classic design of these chairs means they work equally well in traditional or modern spaces."]
+"language_annotations" = ["dining chair", "grey dining chair with a studded seat"]
 "tags" = ["chair", "dining_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -72,5 +72,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "Small studs edge grey padding above wooden legs."
+reviewed = "2026-12-21"

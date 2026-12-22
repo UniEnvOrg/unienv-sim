@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4zph19"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -56,7 +56,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["table", "nightstands", "amazon brand – rivet mid-century modern industrial geometric carved wood bedroom nightstand, brown, black metal", "two storage drawers with raised geometric design", "no assembly required", "free returns for 30 days. 1-year warranty."]
+"language_annotations" = ["nightstand", "wooden nightstand with six carved squares"]
 "tags" = ["nightstands", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -87,5 +87,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "Nested square grooves surround six dark knobs."
+reviewed = "2026-12-21"

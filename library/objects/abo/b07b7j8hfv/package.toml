@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7j8hfv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -47,7 +47,7 @@ kind = "object"
 [metadata]
 noun = "nesting tables"
 noun_aliases = ["side tables", "end tables"]
-"language_annotations" = ["table", "end tables", "amazon brand – rivet modern square nesting end/side tables, black metal and tempered mirror glass", "these modern nesting tables make entertaining easy while delivering an elegant touch. black metal frames and distressed mirror glass tops add to the sleek look. this set is compact when nested, and", "large: 20x16.14x21.26; small 16.14x14.17x17.32", "metal and tempered glass", "clean, sleek lines give a simple and handsome look"]
+"language_annotations" = ["nesting tables", "square nesting tables with black frames"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -78,5 +78,5 @@ noun_aliases = ["side tables", "end tables"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows two tables of different heights that fit together."
-reviewed = "2026-12-15"
+basis = "Two thin box frames hold grey tops at different heights."
+reviewed = "2026-12-21"

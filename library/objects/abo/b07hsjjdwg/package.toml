@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsjjdwg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -58,7 +58,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet modern dining room kitchen chair height, black", "there’s just something about black velvet that evokes an air of luxury and sophistication, and this dining contemporary dining chair is no exception. the lush, velvet-like fabric lining and modern", "solid metal frame, soft black velvet-like fabric", "the soft velvet-like material and contemporary style create a relaxing dining atmosphere.", "gently wipe with clean, cloth dampened with luke warm water. allow to dry. brush lightly."]
+"language_annotations" = ["dining chair", "black dining chair with a raised back cushion"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -89,5 +89,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-14"
+basis = "A separate pad rises above curved arms."
+reviewed = "2026-12-21"

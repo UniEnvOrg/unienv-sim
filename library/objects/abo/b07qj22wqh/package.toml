@@ -1,5 +1,5 @@
 id = "objects/abo/b07qj22wqh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["table", "nightstands", "amazon brand – stone & beam aikins modern nightstand, glazed mocha", "make your evenings even more serene with a lovely nightstand. no bedroom set is complete without a nightstand of similar style and quality—it turns a bed into a bower.", "glazed mocha finish, oak veneers, select solids, champagne hardware", "the casual contemporary style of this collection makes it the perfect addition or update to your bedroom."]
+"language_annotations" = ["nightstand", "dark wooden nightstand with a long handle"]
 "tags" = ["nightstands", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "A slim bar runs above an open shelf."
+reviewed = "2026-12-21"

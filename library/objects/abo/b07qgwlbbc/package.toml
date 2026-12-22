@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgwlbbc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet contemporary curved channel-back dining chair, forest", "the curved back of this dining chair provides support, while the channel design creates a textured look that will enhance the decor of many dining spaces. forest-green upholstery fits any number of", "100% polyester fabric on solid wood frame", "curved back with outside channel design"]
+"language_annotations" = ["dining chair", "olive green dining chair with low sloping arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "The back tapers into short armrests."
+reviewed = "2026-12-21"

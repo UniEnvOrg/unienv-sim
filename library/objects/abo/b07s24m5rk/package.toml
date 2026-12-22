@@ -1,5 +1,5 @@
 id = "objects/abo/b07s24m5rk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 noun = "media console"
 noun_aliases = ["tv stand", "television stand"]
 "variant_of" = "objects/abo/b07s4ccml3"
-"language_annotations" = ["home furniture and decor", "arredamento", "marchio amazon - movian lijoki - mobile tv, colore bianco"]
+"language_annotations" = ["media console", "tv stand", "low white tv stand with four cubbies"]
 "tags" = ["arredamento", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -86,5 +86,5 @@ noun_aliases = ["tv stand", "television stand"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long low cabinet with a broad top and storage underneath."
-reviewed = "2026-12-15"
+basis = "Flat white doors flank four central openings."
+reviewed = "2026-12-21"

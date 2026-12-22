@@ -1,5 +1,5 @@
 id = "objects/abo/b0853kzw7z"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet logan mid-century modern faux leather dining chair, set of 2, gray", "make an elegant but practical impression with these modern dining chairs. the padded wood frame provides durability and comfort, and the slim but sturdy black metal base gives you plenty of leg room.", "solid wood frame; faux leather seat and back with foam padding; black metal base", "black metal base provides plenty of leg room, and open sides allow maximum freedom of movement."]
+"language_annotations" = ["dining chair", "charcoal dining chair with black loop legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "Thin black runners support a curved seat."
+reviewed = "2026-12-21"

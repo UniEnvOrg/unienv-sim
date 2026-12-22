@@ -1,5 +1,5 @@
 id = "objects/abo/b0857jq3bz"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -30,7 +30,7 @@ kind = "object"
 "collision/hull_09.obj" = "intake:objects/abo/b0857jq3bz/collision/hull_09.obj"
 
 [metadata]
-"language_annotations" = ["dining chair", "brown dining chair", "chair with a ladder back and pale woven seat"]
+"language_annotations" = ["dining chair", "brown dining chair with two back rails"]
 "tags" = ["chair", "dining_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -41,7 +41,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.420122285], [0.56895998, 0.49529996, 0.85089993], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3771728745607251
 "noun" = "dining chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with a ladder back and pale woven seat." }
+"language_provenance" = { source = "visual-review", basis = "Two thin strips sit above cream weaving.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 
 [licenses]

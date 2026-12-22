@@ -1,5 +1,5 @@
 id = "objects/abo/b082jgpblq"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -69,7 +69,7 @@ kind = "object"
 [metadata]
 noun = "filing cabinet"
 noun_aliases = ["file cabinet", "drawer unit"]
-"language_annotations" = ["cabinet", "file cabinets", "amazon brand – stone & beam 2-drawer rolling file cabinet, maple finish", "classic style meets contemporary convenience with this charming maple-finished file cabinet. both functional and beautiful, this piece is designed to look great while standing up to daily use. sturdy", "durable mdf wood construction with maple-finished pine veneer, casters and antique bronze handles", "the 2 generously sized drawers offer stylish storage of files, supplies, and more. casters make this cabinet especially adaptable."]
+"language_annotations" = ["filing cabinet", "warm brown rolling filing cabinet with two drawers"]
 "tags" = ["cabinet", "file_cabinets"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -105,5 +105,5 @@ noun_aliases = ["file cabinet", "drawer unit"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact cabinet with deep stacked file drawers."
-reviewed = "2026-12-15"
+basis = "Half-round pulls sit above little wheels."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07vnl9t9x"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07vnl9t9x/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["loveseat", "light gray loveseat", "sofa with two loose back cushions and rounded corners"]
+"language_annotations" = ["loveseat", "two-seat sofa", "light grey loveseat with rounded sides"]
 "tags" = ["divani", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.425000085], [0.9200000000000002, 1.69999992, 0.85000017], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9664884541472814
 "noun" = "loveseat"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: sofa with two loose back cushions and rounded corners." }
+"language_provenance" = { source = "visual-review", basis = "Two seat pads sit between thick curved arms.", reviewed = "2026-12-21" }
 "noun_aliases" = ["two-seat sofa", "couch"]
 
 [licenses]

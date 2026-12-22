@@ -1,5 +1,5 @@
 id = "objects/abo/b07sy34lpn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -27,7 +27,7 @@ kind = "object"
 [metadata]
 noun = "mattress"
 noun_aliases = ["bed mattress"]
-"language_annotations" = ["mattress", "amazon brand - alkove triple foam dual side mattress with acticare", "rozměry: oboustranné provedení s pu pěnovým jádrem a profilovanou paměťovou pěnou na jedné straně a latex na druhé straně."]
+"language_annotations" = ["mattress", "white mattress with blue piping and rounded corners"]
 "tags" = ["mattress"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -63,5 +63,5 @@ noun_aliases = ["bed mattress"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thick rectangular padded slab with stitched edges."
-reviewed = "2026-12-15"
+basis = "Blue lines follow the softly rounded edges."
+reviewed = "2026-12-21"

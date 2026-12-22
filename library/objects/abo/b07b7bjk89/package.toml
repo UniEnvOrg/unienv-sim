@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7bjk89"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 [metadata]
 noun = "dining table"
 noun_aliases = ["kitchen table", "table"]
-"language_annotations" = ["table", "tables", "amazon brand – rivet boundary modern reclaimed fir wood dining kitchen table, honey brown", "reclaimed fir wood has been fashioned into a dining table that defines simple rustic beauty. beautiful natural wood tones make your space warm and inviting, while sturdy construction will make this", "made of hardwood comprised of 100% reclaimed fir", "a simple, natural style that works with modern farmhouse décor"]
+"language_annotations" = ["dining table", "wooden dining table with wide slab legs"]
 "tags" = ["table", "tables"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -64,5 +64,5 @@ noun_aliases = ["kitchen table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop raised to allow seating underneath."
-reviewed = "2026-12-15"
+basis = "Two solid panels support the rectangular top."
+reviewed = "2026-12-21"

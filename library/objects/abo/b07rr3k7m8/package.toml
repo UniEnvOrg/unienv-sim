@@ -1,5 +1,5 @@
 id = "objects/abo/b07rr3k7m8"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07rr3k7m8/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["nightstand", "wood and yellow nightstand", "bedside table with a yellow drawer and four tapered legs"]
+"language_annotations" = ["nightstand", "light wooden nightstand with a yellow drawer"]
 "tags" = ["bedside_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.28337676], [0.38000004, 0.44999998, 0.57071644], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.29449109171586246
 "noun" = "nightstand"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: bedside table with a yellow drawer and four tapered legs." }
+"language_provenance" = { source = "visual-review", basis = "A bright drawer sits below an open shelf.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bedside table"]
 "variant_of" = "objects/abo/b07rpzsm4w"
 

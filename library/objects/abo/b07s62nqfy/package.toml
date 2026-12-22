@@ -1,5 +1,5 @@
 id = "objects/abo/b07s62nqfy"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["table", "bedside tables", "amazon brand - movian 2-drawer beside table, white", "materials: mdf foiled with gloss pvc; laminated chipboard/chipboard foil", "with discreet, intelligently integrated handles", "simple assembly required"]
+"language_annotations" = ["nightstand", "white nightstand with offset drawer pulls"]
 "tags" = ["bedside_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -70,5 +70,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "Notches appear on opposite sides of two drawers."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07tl4cq3w"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07tl4cq3w/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["guest chair", "black guest chair", "chair with a gray seat and bent metal frame"]
+"language_annotations" = ["guest chair", "black guest chair with a sled base"]
 "tags" = ["chair", "guest_reception_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.49033332], [0.5764476000000001, 0.55957514, 0.98066664], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.40168898816490467
 "noun" = "guest chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with a gray seat and bent metal frame." }
+"language_provenance" = { source = "visual-review", basis = "A black back rises above bent black tubing.", reviewed = "2026-12-21" }
 "noun_aliases" = ["office chair", "armchair"]
 
 [licenses]

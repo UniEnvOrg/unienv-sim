@@ -1,5 +1,5 @@
 id = "objects/abo/b07k7k8yf9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -42,7 +42,7 @@ kind = "object"
 "collision/hull_21.obj" = "intake:objects/abo/b07k7k8yf9/collision/hull_21.obj"
 
 [metadata]
-"language_annotations" = ["dining chair", "dark brown dining chair", "chair with a tall slatted back and cream seat"]
+"language_annotations" = ["dining chair", "dark slatted dining chair with a cream seat"]
 "tags" = ["chair", "esszimmerst_hle"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -53,7 +53,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.513499975], [0.474, 0.46, 1.02699995], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.33025596133908014
 "noun" = "dining chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: chair with a tall slatted back and cream seat." }
+"language_provenance" = { source = "visual-review", basis = "Tall dark slats curve behind a pale cushion.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 "variant_of" = "objects/abo/b07k7lvrns"
 

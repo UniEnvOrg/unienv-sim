@@ -1,5 +1,5 @@
 id = "objects/abo/b084rzvhd2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet erikson vegan leather woven dining chair, set of 2, beige", "the retro feel of this dining room chair adds a hint of whimsy to your decor. the rattan backrest and woven vegan-leather seat contribute textural interest while also offering a comfortable place to", "the solid wood frame and rattan backrest are strong and durable, while the seat is woven from strips of vegan leather.", "as stylish as it is functional, the woven seat of this chair is exceptionally comfortable."]
+"language_annotations" = ["dining chair", "brown dining chair with a woven cream seat"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -109,5 +109,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "Pale straps cross a brown wooden frame."
+reviewed = "2026-12-21"

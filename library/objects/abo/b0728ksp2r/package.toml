@@ -1,5 +1,5 @@
 id = "objects/abo/b0728ksp2r"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -59,7 +59,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["table", "nightstands", "amazon brand – stone & beam parson nightstand table, natural", "this is modern farmhouse at its best. oak veneer and natural reclaimed wood give a relaxing tone to this nightstand. an open \"cubby\" provides space for books and remote controls and a the back outlet", "solid hardwood with hand-selected oak veneer", "this rustic nightstand has the look of natural reclaimed wood with distressed finish."]
+"language_annotations" = ["nightstand", "wooden nightstand with a drawer above a cubby"]
 "tags" = ["nightstands", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -90,5 +90,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "Strong grain surrounds the open lower shelf."
+reviewed = "2026-12-21"

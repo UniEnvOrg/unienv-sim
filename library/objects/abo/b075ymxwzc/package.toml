@@ -1,5 +1,5 @@
 id = "objects/abo/b075ymxwzc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -28,7 +28,7 @@ kind = "object"
 [metadata]
 noun = "dining table"
 noun_aliases = ["kitchen table", "table"]
-"language_annotations" = ["table", "tables", "amazon brand – rivet mid-century modern oak dining table, walnut finish", "this table is beautiful in its design and simplicity. solid oak legs have the slanted tapering reminiscent of mid-century style. you'll enjoy serving dinner to your friends, but it's also useful for", "a clean, simple design that works well for any style home", "assemble in 15-30 minutes. wipe with soft dry cloth."]
+"language_annotations" = ["dining table", "reddish wooden dining table with tapered legs"]
 "tags" = ["table", "tables"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -59,5 +59,5 @@ noun_aliases = ["kitchen table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop raised to allow seating underneath."
-reviewed = "2026-12-15"
+basis = "Four narrow legs angle out from a rectangle."
+reviewed = "2026-12-21"

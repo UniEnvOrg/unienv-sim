@@ -1,5 +1,5 @@
 id = "objects/abo/b07h8v49gp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["table", "bedside tables", "amazon brand - movian desna nightstand, high gloss white colour", "bright and modern design", "sturdy mdf handles", "perfect for storing all your bedtime essentials"]
+"language_annotations" = ["nightstand", "white nightstand with one wide recessed drawer"]
 "tags" = ["bedside_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -53,5 +53,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "A narrow slot sits above a broad panel."
+reviewed = "2026-12-21"

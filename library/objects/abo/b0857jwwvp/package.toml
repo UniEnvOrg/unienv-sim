@@ -1,5 +1,5 @@
 id = "objects/abo/b0857jwwvp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b0857jwwvp/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["dining chair", "black dining chair", "chair with a slatted back and pale woven seat"]
+"language_annotations" = ["dining chair", "black spindle-back dining chair with a woven seat"]
 "tags" = ["chair", "dining_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.406609765], [0.5156195100000001, 0.49529996, 0.81787997], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3574861988485156
 "noun" = "dining chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with a slatted back and pale woven seat." }
+"language_provenance" = { source = "visual-review", basis = "Slim vertical bars rise above tan weaving.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 
 [licenses]

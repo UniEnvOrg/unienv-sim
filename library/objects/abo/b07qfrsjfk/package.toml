@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfrsjfk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet fir mid-century modern dining accent chair, felt gray", "this retro-style chair features sloping low-profile arms and tapered wood legs that bring a distinctive flair to any room. gold foot caps and rich felt gray fabric add a glam touch to the overall", "upholstered back, seat and sloping armrests provide comfort; solid wood frame adds support", "this chair brings mid-century modern flair to your dining room or anywhere you need extra seating."]
+"language_annotations" = ["dining chair", "light grey dining chair with gold-tipped legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -90,5 +90,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-14"
+basis = "Gold caps finish four slanted legs."
+reviewed = "2026-12-21"

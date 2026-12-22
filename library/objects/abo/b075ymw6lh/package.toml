@@ -1,5 +1,5 @@
 id = "objects/abo/b075ymw6lh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "dining table"
 noun_aliases = ["kitchen table", "table"]
-"language_annotations" = ["table", "tables", "amazon brand – stone & beam glenwood modern industrial metal base dining room table, oak wood", "this handsome modern table combines an attractive wood top with an industrial-style metal base. simple, clean lines and beautiful quarter-sawn oak veneer finish make this piece look at home in rustic", "hardwood table top with quarter-sawn oak veneer and metal base", "a simple modern piece with rustic and industrial influences"]
+"language_annotations" = ["dining table", "brown dining table with a silver frame"]
 "tags" = ["table", "tables"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -66,5 +66,5 @@ noun_aliases = ["kitchen table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop raised to allow seating underneath."
-reviewed = "2026-12-15"
+basis = "Silver rails support a thick wooden slab."
+reviewed = "2026-12-21"

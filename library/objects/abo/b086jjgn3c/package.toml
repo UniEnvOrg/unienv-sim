@@ -1,5 +1,5 @@
 id = "objects/abo/b086jjgn3c"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "sillas", "ravenna home lamberton - silla de comedor con respaldo curvado", "de ancho x de profundidad x de alto; altura del asiento: de alto; profundidad del asiento: 17.5 pulgadas de profundidad; altura del respaldo: 16.5 pulgadas de alto; altura de la pierna: 13.5 pulgadas"]
+"language_annotations" = ["dining chair", "white dining chair with a studded seat"]
 "tags" = ["chair", "sillas"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -62,5 +62,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "Small studs edge white padding above wooden legs."
+reviewed = "2026-12-21"

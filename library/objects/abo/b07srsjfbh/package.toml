@@ -1,5 +1,5 @@
 id = "objects/abo/b07srsjfbh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 [metadata]
 noun = "mattress"
 noun_aliases = ["bed mattress"]
-"language_annotations" = ["mattress", "marque amazon - movian - matelas réversible hypoallergénique en mousse à haute résilience", "dimensions:. combine deux couches de mousse à froid à haute résilience au sein d'un design ondulé unique, composé d'une couche bleue souple et d'une couche blanche plus rigide"]
+"language_annotations" = ["mattress", "white quilted mattress with a side seam"]
 "tags" = ["mattress"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -63,5 +63,5 @@ noun_aliases = ["bed mattress"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thick rectangular padded slab with stitched edges."
-reviewed = "2026-12-15"
+basis = "Faint stitching crosses the white top."
+reviewed = "2026-12-21"

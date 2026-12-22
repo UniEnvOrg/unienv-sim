@@ -1,5 +1,5 @@
 id = "objects/abo/b07spydlcc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -72,7 +72,7 @@ kind = "object"
 [metadata]
 noun = "folding chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "categorieën", "amazonbasics folding plastic chair - 350 lb. inhoud: folding 6-pack zwart"]
+"language_annotations" = ["folding chair", "black folding chair with an oval handhold"]
 "tags" = ["categorie_n", "chair"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -114,5 +114,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin backrest and a seat on a hinged frame."
-reviewed = "2026-12-15"
+basis = "An oval opening pierces the black backrest."
+reviewed = "2026-12-21"

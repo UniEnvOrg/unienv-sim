@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4t46q"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b075x4t46q/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["loveseat", "dark green loveseat", "loveseat with a curved back and short brown legs"]
+"language_annotations" = ["loveseat", "two-seat sofa", "dark green loveseat with tufted sides"]
 "tags" = ["accent_furniture", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.42738086], [0.94116234, 1.7325633200000001, 0.85476172], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9858450953425313
 "noun" = "loveseat"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: loveseat with a curved back and short brown legs." }
+"language_provenance" = { source = "visual-review", basis = "Buttons cover the green back and short arms.", reviewed = "2026-12-21" }
 "noun_aliases" = ["two-seat sofa", "couch"]
 "variant_of" = "objects/abo/b07pc11rs2"
 

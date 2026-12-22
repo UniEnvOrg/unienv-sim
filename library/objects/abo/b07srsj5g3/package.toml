@@ -1,5 +1,5 @@
 id = "objects/abo/b07srsj5g3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -25,7 +25,7 @@ kind = "object"
 [metadata]
 noun = "mattress"
 noun_aliases = ["bed mattress"]
-"language_annotations" = ["mattress", "marca amazon - alkove - colchón de espuma viscoelástica con 7 zonas y funda extraíble sanitized®", "medidas:. incluye una capa de de suave espuma viscoelástica y otra de de espuma fría de alta densidad"]
+"language_annotations" = ["mattress", "white mattress with two blue stripes"]
 "tags" = ["mattress"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -56,5 +56,5 @@ noun_aliases = ["bed mattress"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thick rectangular padded slab with stitched edges."
-reviewed = "2026-12-15"
+basis = "Parallel blue lines wrap around the sides."
+reviewed = "2026-12-21"

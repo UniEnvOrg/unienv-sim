@@ -1,5 +1,5 @@
 id = "objects/abo/b07gg34gwd"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -30,7 +30,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["table", "bedside tables", "amazon brand - movian kolva 2-drawer bedside table, light brown oak-effect/white", "stylish oak foil and white melamine finish", "sturdy particle board construction", "blends easily into bedrooms of any style or décor", "simple assembly with two people required"]
+"language_annotations" = ["nightstand", "pale wooden nightstand with two white drawers"]
 "tags" = ["bedside_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -61,5 +61,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "Grey handles sit below a light wood top."
+reviewed = "2026-12-21"

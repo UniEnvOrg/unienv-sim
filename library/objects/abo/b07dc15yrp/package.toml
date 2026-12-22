@@ -1,5 +1,5 @@
 id = "objects/abo/b07dc15yrp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -82,7 +82,7 @@ kind = "object"
 [metadata]
 noun = "gaming chair"
 noun_aliases = ["office chair", "swivel chair", "chair"]
-"language_annotations" = ["chair", "gaming-stühle", "umi gaming chair office chair with footrests gamer swivel chair height-adjustable gaming chair pc chair ergonomic executive chair with armrests", "excellent comfort: the padded backrest and padded seat provide support and ensure you sit comfortably all day long.", "premium materials: the ergonomic design, high density foam padding and high quality polyurethane leather ensure total comfort while working, gaming and learning.", "super support: the padded, foldable footrest and adjustable head and lumbar pads provide good support.", "durable ans silent: the five-star base with high quality castors ensures maximum stability, smooth gliding and does not scratch floors."]
+"language_annotations" = ["gaming chair", "black gaming chair with blue chevrons"]
 "tags" = ["chair", "gaming_st_hle"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -123,5 +123,5 @@ noun_aliases = ["office chair", "swivel chair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a high-backed gaming-style chair on casters."
-reviewed = "2026-12-14"
+basis = "Blue arrows match the padded side panels."
+reviewed = "2026-12-21"

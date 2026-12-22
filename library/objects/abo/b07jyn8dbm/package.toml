@@ -1,5 +1,5 @@
 id = "objects/abo/b07jyn8dbm"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "kitchen cart"
 noun_aliases = ["rolling cart", "trolley"]
-"language_annotations" = ["furniture", "taylor + logan industrial rustic wood grain kitchen bar cart with wire rack bottom", "mobilize your bar items on this industrial-chic rolling bar cart to store bar and kitchen items. wagon wheels are attractive and provide effortless movement from room to room.", "light oak laminate finish, open shelving, wire rack bottom", "black powder coated frame finish, iron metal construction, four pvc wagon wheels", "contemporary style fits nicely in your living room, kitchen, dining room or office"]
+"language_annotations" = ["kitchen cart", "bar cart", "black bar cart with a mesh shelf"]
 "tags" = ["furniture"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -106,5 +106,5 @@ noun_aliases = ["rolling cart", "trolley"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a work surface with storage underneath on casters."
-reviewed = "2026-12-15"
+basis = "A square wooden top sits above wire mesh."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07pszhdmw"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -72,7 +72,7 @@ kind = "object"
 noun = "ladder shelf"
 noun_aliases = ["shelving unit", "bookshelf"]
 "variant_of" = "objects/abo/b07pmk78r8"
-"language_annotations" = ["shelf", "bookcases", "amazonbasics modern 5-tier ladder bookshelf organizer with solid rubber wood frame, walnut", "5-tier ladder-style bookcase for placing keepsakes, decor, books, awards, and more", "descending design with shelf widths widening at the bottom", "straight back allows you to place bookcase neatly against a wall; angled front saves space", "solid rubber wood frame; each shelf holds 25 pounds"]
+"language_annotations" = ["ladder shelf", "reddish brown five-tier ladder shelf"]
 "tags" = ["bookcases", "shelf"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -117,5 +117,5 @@ noun_aliases = ["shelving unit", "bookshelf"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a ladder shelf."
-reviewed = "2026-12-15"
+basis = "Five reddish boards widen towards the base."
+reviewed = "2026-12-21"

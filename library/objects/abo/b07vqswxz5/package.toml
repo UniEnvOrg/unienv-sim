@@ -1,5 +1,5 @@
 id = "objects/abo/b07vqswxz5"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 "collision/hull_12.obj" = "intake:objects/abo/b07vqswxz5/collision/hull_12.obj"
 
 [metadata]
-"language_annotations" = ["loveseat", "light gray loveseat", "short sofa with a pale wood base and wide arms"]
+"language_annotations" = ["loveseat", "two-seat sofa", "pale grey loveseat with a wooden base"]
 "tags" = ["divani", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -44,7 +44,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.404755515], [0.9148169800000003, 1.65146934, 0.80951103], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9439598889593187
 "noun" = "loveseat"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: short sofa with a pale wood base and wide arms." }
+"language_provenance" = { source = "visual-review", basis = "A light wooden rail runs beneath projecting cushions.", reviewed = "2026-12-21" }
 "noun_aliases" = ["two-seat sofa", "couch"]
 
 [licenses]

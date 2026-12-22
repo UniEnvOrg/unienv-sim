@@ -1,5 +1,5 @@
 id = "objects/abo/b07rpzsm4w"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["table", "bedside tables", "amazonbasics - 1-drawer 1-shelf bedside table, beige with grey drawer", "materials: melamine with finish foil", "modern design with walnut and blue colour scheme", "1-drawer storage"]
+"language_annotations" = ["nightstand", "light wooden nightstand with a blue-grey drawer"]
 "tags" = ["bedside_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,5 +79,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "A dark drawer sits below an open shelf."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07vpnxjry"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -74,7 +74,7 @@ kind = "object"
 "collision/seat_fill_05.obj" = "intake:objects/abo/b07vpnxjry/collision/seat_fill_05.obj"
 
 [metadata]
-"language_annotations" = ["ottoman", "ottoman", "padded footstool"]
+"language_annotations" = ["footstool", "square dark grey footstool with thin black legs"]
 "tags" = ["home_furniture_and_decor", "poltrone", "ottoman"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -86,7 +86,7 @@ kind = "object"
 "radius" = 0.37476660109993865
 "variant_of" = "objects/abo/b07vnlbnf7"
 "noun" = "footstool"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "A thick grey pad sits over crossed rods.", reviewed = "2026-12-21" }
 "noun_aliases" = ["ottoman"]
 
 [licenses]

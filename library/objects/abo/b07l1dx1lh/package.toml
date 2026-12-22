@@ -1,5 +1,5 @@
 id = "objects/abo/b07l1dx1lh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["table", "bedside tables", "amazon brand - solimo aquilla engineered wood bedside table", "premium-quality engineered wood bedside table which has undergone more than 15 safety and quality tests", "smooth edges for protection against scrapes and cuts", "sleek wenge finish that gives it a simple look and makes cleaning an easy task"]
+"language_annotations" = ["nightstand", "dark brown nightstand with two open shelves"]
 "tags" = ["bedside_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -65,5 +65,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "A horizontal divider splits the open front."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07dc19wyv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -83,7 +83,7 @@ kind = "object"
 [metadata]
 noun = "gaming chair"
 noun_aliases = ["office chair", "swivel chair", "chair"]
-"language_annotations" = ["chair", "gaming-stühle", "umi gaming chair office chair with footrests gamer swivel chair height-adjustable gaming chair pc chair ergonomic executive chair with armrests", "oyun koltuğumuz sağlam ve rahattır. sakince üzerine oturabilir ve çalışırken ve öğrenirken baskınızı azaltabilirsiniz."]
+"language_annotations" = ["gaming chair", "black gaming chair with white chevrons"]
 "tags" = ["chair", "gaming_st_hle"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -124,5 +124,5 @@ noun_aliases = ["office chair", "swivel chair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a high-backed gaming-style chair on casters."
-reviewed = "2026-12-14"
+basis = "White arrows match the padded side panels."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4nvym9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07b4nvym9/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["loveseat", "orange-red loveseat", "small sofa with two seat cushions and straight arms"]
+"language_annotations" = ["loveseat", "two-seat sofa", "red loveseat with square arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.447861285], [0.8636608500000003, 1.5742063500000003, 0.89572257], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.8977799975777817
 "noun" = "loveseat"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a small sofa with two seat cushions and straight arms." }
+"language_provenance" = { source = "visual-review", basis = "Straight red sides flank two seat cushions.", reviewed = "2026-12-21" }
 "noun_aliases" = ["two-seat sofa", "couch"]
 "variant_of" = "objects/abo/b07b4gxw9p"
 

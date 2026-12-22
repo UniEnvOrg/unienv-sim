@@ -1,5 +1,5 @@
 id = "objects/abo/b07ybh2sr3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["home furniture and decor", "kids' furniture", "kids' furniture & décor", "amazonbasics solid wood kid chair set, white, 2-pack", "set of 2 kids chairs for eating, playing, watching tv, reading, and more", "durable, sturdy wood construction", "slightly rounded edges for extra safety", "easy assembly with hardware, components, and instructions included"]
+"language_annotations" = ["dining chair", "white wooden dining chair with an open back"]
 "tags" = ["home_furniture_and_decor", "kids_furniture", "kids_furniture_d_cor"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -71,5 +71,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "A single top rail spans two uprights."
+reviewed = "2026-12-21"

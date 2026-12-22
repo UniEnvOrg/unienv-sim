@@ -1,5 +1,5 @@
 id = "objects/abo/b07q2mhjcg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["table", "nightstands", "amazonbasics classic wood nightstand end table with cabinet - walnut", "multipurpose wood storage table with drawer, hinged cabinet, and hidden pull-out tray", "built with real wood, laminated composite wood, and sturdy mdf", "can be used as a night stand in the bedroom or end table in a living room, den, or office", "great for storing essentials, books, magazines, devices, and more"]
+"language_annotations" = ["nightstand", "brown nightstand with a paneled cupboard door"]
 "tags" = ["nightstands", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -53,5 +53,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "One drawer sits above a cabinet with a pale knob."
+reviewed = "2026-12-21"

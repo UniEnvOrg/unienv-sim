@@ -1,5 +1,5 @@
 id = "objects/abo/b075z1nm5w"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "media console"
 noun_aliases = ["tv stand", "television stand"]
-language_annotations = ["media console", "home office furniture", "sofa & console tables", "amazon brand – rivet eastport modern industrial entertainment center console tv stand table, oak", "sleek modern lines combined with a rustic oak finish allow this console to blend with any style. this sustainably-sourced piece is perfect for displaying a tv, storing a game console, and organizing", "solid pine wood with natural oak finish", "durable reclaimed wood in a modern design"]
+language_annotations = ["media console", "tv stand", "pale wooden tv stand with five cubbies"]
 "tags" = ["home_office_furniture", "sofa_console_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -69,5 +69,5 @@ language_annotations = ["media console", "home office furniture", "sofa & consol
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long low cabinet with a broad top and storage underneath."
-reviewed = "2026-12-15"
+basis = "Two wide openings sit above three smaller ones."
+reviewed = "2026-12-21"

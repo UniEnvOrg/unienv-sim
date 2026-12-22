@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsjdmxq"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -45,7 +45,7 @@ kind = "object"
 [metadata]
 noun = "media console"
 noun_aliases = ["tv stand", "television stand"]
-"language_annotations" = ["home furniture and decor", "media storage", "amazon brand – rivet pieced-wood reclaimed-fir storage media console, natural stain", "the pattern created by the pieced, reclaimed wood construction is visually satisfying, turning this very functional console or slim coffee table into an artistic statement. the 2 cabinets with hinged", "reclaimed fir atop a brass-painted metal base", "the 2 cabinet spaces with doors and 2 open shelves offer ample storage opportunities, both hidden and on display."]
+"language_annotations" = ["media console", "tv stand", "pale wood tv stand with gold legs"]
 "tags" = ["home_furniture_and_decor", "media_storage"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -76,5 +76,5 @@ noun_aliases = ["tv stand", "television stand"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long low cabinet with a broad top and storage underneath."
-reviewed = "2026-12-15"
+basis = "Slim gold rails support a long pale cabinet."
+reviewed = "2026-12-21"

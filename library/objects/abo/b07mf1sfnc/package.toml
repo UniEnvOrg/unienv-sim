@@ -1,5 +1,5 @@
 id = "objects/abo/b07mf1sfnc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -44,7 +44,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – ravenna home solid pine dining chair with cutout back, white finish, set of 2", "solid pine with white finish", "a simple classic piece that blends with both traditional and modern styles", "easily cleaned solid-wood chair is both functional and attractive."]
+"language_annotations" = ["dining chair", "pale grey wooden cross-back dining chair"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -85,5 +85,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-14"
+basis = "Two pale slats form a cross."
+reviewed = "2026-12-21"

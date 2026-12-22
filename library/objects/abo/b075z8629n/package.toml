@@ -1,5 +1,5 @@
 id = "objects/abo/b075z8629n"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 [metadata]
 noun = "dining table"
 noun_aliases = ["kitchen table", "table"]
-"language_annotations" = ["table", "tables", "amazon brand – rivet modern global hexagonal elm dining table, natural wood", "serve up a side dish of amazing style to any guests who dine at this six-sided table. handcrafted of sustainably sourced materials, the table top and pedestal add distinctive rustic, modern and", "sustainably sourced elm wood", "a handsome piece that blends with modern, rustic or industrial decor"]
+"language_annotations" = ["dining table", "light wood dining table with a faceted pedestal"]
 "tags" = ["table", "tables"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -77,5 +77,5 @@ noun_aliases = ["kitchen table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop raised to allow seating underneath."
-reviewed = "2026-12-15"
+basis = "A polygonal top matches the flared central base."
+reviewed = "2026-12-21"

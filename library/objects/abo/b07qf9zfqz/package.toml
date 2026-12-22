@@ -1,5 +1,5 @@
 id = "objects/abo/b07qf9zfqz"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -64,7 +64,7 @@ kind = "object"
 [metadata]
 noun = "media console"
 noun_aliases = ["tv stand", "television stand"]
-"language_annotations" = ["table", "media storage", "amazon brand – rivet campbell mid-century media console with tapered legs, dark wood and white", "tall tapered legs add visual interest to this casual, 2-toned media console with a vintage flair. the 3 self-closing drawers and cabinet provide necessary storage for those on the go, while the", "80% mdf, 20% solid wood", "vintage tapered legs add interest to the clean lines of this media console."]
+"language_annotations" = ["media console", "tv stand", "white tv stand with three wooden drawers"]
 "tags" = ["media_storage", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -95,5 +95,5 @@ noun_aliases = ["tv stand", "television stand"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long low cabinet with a broad top and storage underneath."
-reviewed = "2026-12-15"
+basis = "Curved finger slots mark pale wood fronts."
+reviewed = "2026-12-21"

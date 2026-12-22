@@ -1,5 +1,5 @@
 id = "objects/abo/b08g1xm7gt"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b08g1xm7gt/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["dining chair", "pink dining chair", "curved chair with a padded seat and slender legs"]
+"language_annotations" = ["dining chair", "pink dining chair with ribbed arms"]
 "tags" = ["chair"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.41592753], [0.5699999800000001, 0.6099999899999999, 0.83185506], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.4174326188141029
 "noun" = "dining chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a curved chair with a padded seat and slender legs." }
+"language_provenance" = { source = "visual-review", basis = "Vertical padded channels continue around the back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 "variant_of" = "objects/abo/b08g1ywn8l"
 

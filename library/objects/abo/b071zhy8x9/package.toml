@@ -1,5 +1,5 @@
 id = "objects/abo/b071zhy8x9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 "category" = "floor_furniture"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["dresser", "chest of drawers", "brown wooden dresser with three dark drawer fronts and round handles"]
+"language_annotations" = ["dresser", "chest of drawers", "wooden dresser with three black drawers"]
 "material_class" = "wood"
 "noun" = "dresser"
 "obb" = [[0.0, 0.0, 0.61220628], [1.24999786, 0.59123799, 1.22441256], [1.0, 0.0, 0.0, 0.0]]
@@ -79,7 +79,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["headboard", "headboards", "dresser"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Three dark panels contrast with a brown frame.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b075x38pz7"
 
 [licenses]

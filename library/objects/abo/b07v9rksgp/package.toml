@@ -1,5 +1,5 @@
 id = "objects/abo/b07v9rksgp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -44,7 +44,7 @@ kind = "object"
 [metadata]
 noun = "media console"
 noun_aliases = ["tv stand", "television stand"]
-"language_annotations" = ["home furniture and decor", "banc tv", "marque amazon - movian meuble tv à 1 porte et 1 tiroir, finition effet chêne et vernis bleu pastel"]
+"language_annotations" = ["media console", "tv stand", "light wooden tv stand with green cubbies"]
 "tags" = ["banc_tv", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -80,5 +80,5 @@ noun_aliases = ["tv stand", "television stand"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long low cabinet with a broad top and storage underneath."
-reviewed = "2026-12-15"
+basis = "Green compartments contrast with light wood."
+reviewed = "2026-12-21"

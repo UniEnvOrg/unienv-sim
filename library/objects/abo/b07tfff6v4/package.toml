@@ -1,5 +1,5 @@
 id = "objects/abo/b07tfff6v4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07tfff6v4/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["guest chair", "gray guest chair", "chair with a pale back and black metal frame"]
+"language_annotations" = ["guest chair", "grey guest chair with a black sled base"]
 "tags" = ["chair", "guest_reception_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.48999998], [0.5850000400000002, 0.5648999800000001, 0.97999996], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.40661315590005276
 "noun" = "guest chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with a pale back and black metal frame." }
+"language_provenance" = { source = "visual-review", basis = "A pale back rises above bent black tubing.", reviewed = "2026-12-21" }
 "noun_aliases" = ["office chair", "armchair"]
 "variant_of" = "objects/abo/b07tl4cq3w"
 

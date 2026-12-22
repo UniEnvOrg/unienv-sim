@@ -1,5 +1,5 @@
 id = "objects/abo/b07nzx7hr9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07nzx7hr9/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["end table", "black end table", "table with a single drawer and geometric side cutouts"]
+"language_annotations" = ["end table", "black end table with square side cutouts"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.3232128], [0.45059101999999995, 0.5642051699999999, 0.6464256], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.361026225210638
 "noun" = "end table"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: table with a single drawer and geometric side cutouts." }
+"language_provenance" = { source = "visual-review", basis = "Black openwork panels flank a lower shelf.", reviewed = "2026-12-21" }
 "noun_aliases" = ["side table"]
 "variant_of" = "objects/abo/b07nxtmhqf"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsjsh2q"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet vermont modern diamond-stitched upholstered dining chair, set of 2, chalk white and brass", "the armless profile, sleek metal legs and diamond-stitched cushion pattern of this dining chair combine classic and modern looks into an elegant style of its own.", "solid wood frame with sturdy metal base.", "set of 2 padded, upholstered dining chairs with brass legs and h-shaped stretcher bar."]
+"language_annotations" = ["dining chair", "cream dining chair with thin gold legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-14"
+basis = "Slender bars join legs below a rectangular seat."
+reviewed = "2026-12-21"

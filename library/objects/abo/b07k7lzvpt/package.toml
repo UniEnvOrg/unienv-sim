@@ -1,5 +1,5 @@
 id = "objects/abo/b07k7lzvpt"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -44,7 +44,7 @@ kind = "object"
 "collision/hull_23.obj" = "intake:objects/abo/b07k7lzvpt/collision/hull_23.obj"
 
 [metadata]
-"language_annotations" = ["dining chair", "light wood dining chair", "chair with a tall slatted back and red seat"]
+"language_annotations" = ["dining chair", "pale slatted dining chair with a red seat"]
 "tags" = ["chair", "esszimmerst_hle"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -55,7 +55,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.513460875], [0.47396397999999995, 0.45999394, 1.02692175], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3302409268905673
 "noun" = "dining chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: chair with a tall slatted back and red seat." }
+"language_provenance" = { source = "visual-review", basis = "Tall pale slats curve behind a red cushion.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 "variant_of" = "objects/abo/b07k7lvrns"
 

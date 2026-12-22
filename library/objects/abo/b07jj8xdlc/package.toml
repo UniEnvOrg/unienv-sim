@@ -1,5 +1,5 @@
 id = "objects/abo/b07jj8xdlc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -42,7 +42,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "sillas", "marca amazon - movian elbe - silla de comedor con botones, gris oscuro"]
+"language_annotations" = ["dining chair", "grey dining chair with two back buttons"]
 "tags" = ["chair", "sillas"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -73,5 +73,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-14"
+basis = "Two dimples mark the rounded back."
+reviewed = "2026-12-21"

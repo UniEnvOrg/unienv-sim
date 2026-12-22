@@ -1,5 +1,5 @@
 id = "objects/abo/b07vdd47gt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["home furniture and decor", "bedside tables", "amazon brand - movian 1-drawer night stand, oak effect with pastel blue lacquer", "particle board, black metal legs, metal handle", "with 1 drawer for flexible, functional storage", "simple, minimalist design with modern style"]
+"language_annotations" = ["nightstand", "light wooden nightstand with a blue cubby"]
 "tags" = ["bedside_tables", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -77,5 +77,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "A deep blue opening sits above a drawer."
+reviewed = "2026-12-21"

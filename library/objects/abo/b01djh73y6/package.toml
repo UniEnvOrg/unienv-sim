@@ -1,5 +1,5 @@
 id = "objects/abo/b01djh73y6"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -36,10 +36,10 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b01djh73x2"
-"language_annotations" = ["desk", "office hippo heavy duty 3 drawer desk high pedestal, pre-assembled, wood, beech, deep", "office storage unit with a beech finish, certified for contract and domestic use; unlike many others on the market the pedestal is delivered ready built with only the feet and elegant silver handles", "features two drawers for general storage and one filing drawer for a4 or foolscap filing; wooden drawer inners, a steel bar for hanging files, a heat and stain resistant finish and protective edge", "fully lockable and features an anti-tilt mechanism which ensures the cabinet does not tip when the bottom drawer is extended", "5 year guarantee"]
+"language_annotations" = ["drawer pedestal", "light brown drawer pedestal with three silver handles"]
 "noun" = "drawer pedestal"
 "noun_aliases" = ["pedestal drawer unit", "under-desk drawers"]
-"language_provenance" = { source = "visual-review", basis = "Three-drawer office pedestal. The scan is a storage unit, not a desk work surface." }
+"language_provenance" = { source = "visual-review", basis = "Curved pulls mark three smooth brown drawers.", reviewed = "2026-12-21" }
 "tags" = ["drawer_pedestal"]
 "category" = "floor_furniture"
 "material_class" = "wood"

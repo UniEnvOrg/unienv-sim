@@ -1,5 +1,5 @@
 id = "objects/abo/b07jgpksbb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 [metadata]
 noun = "media console"
 noun_aliases = ["tv stand", "television stand"]
-"language_annotations" = ["table", "tv mounts, stands & turntables", "tv stands & multimedia centres", "amazon brand - movian tv unit with storage, oak/timber/high gloss white", "contemporary yet subtle style", "two in-built cupboards and shelves for storage", "sturdy, lightweight mdf construction"]
+"language_annotations" = ["media console", "tv stand", "white tv stand with two wooden squares"]
 "tags" = ["table", "tv_mounts_stands_turntables", "tv_stands_multimedia_centres"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -77,5 +77,5 @@ noun_aliases = ["tv stand", "television stand"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long low cabinet with a broad top and storage underneath."
-reviewed = "2026-12-15"
+basis = "Square insets flank two central shelves."
+reviewed = "2026-12-21"

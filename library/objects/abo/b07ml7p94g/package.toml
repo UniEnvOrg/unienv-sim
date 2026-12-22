@@ -1,5 +1,5 @@
 id = "objects/abo/b07ml7p94g"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "dining table"
 noun_aliases = ["kitchen table", "table"]
-"language_annotations" = ["table", "tables", "amazon brand – ravenna home traditional dining table, black and rustic honey pine", "solid pine wood", "writing desk with one drawer to store office items", "classic wood styling works with modern or transitional decor"]
+"language_annotations" = ["dining table", "square dining table with turned black legs"]
 "tags" = ["table", "tables"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -96,5 +96,5 @@ noun_aliases = ["kitchen table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop raised to allow seating underneath."
-reviewed = "2026-12-15"
+basis = "A brown top sits above a black drawer."
+reviewed = "2026-12-21"

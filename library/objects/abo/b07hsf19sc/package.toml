@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsf19sc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam kristy tufted dining room kitchen chair, set of 2, ivory", "diamond-patterned button tufting, a low arm profile, and sleek curved back legs make this dining chair stand out. the sand-washed legs and ivory fabric evoke a sense of style and class.", "solid wood frame, fabric", "back legs curve out for added flair without compromising support"]
+"language_annotations" = ["dining chair", "cream dining chair with a button-tufted back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -109,5 +109,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-14"
+basis = "Buttons form diamonds above short arms."
+reviewed = "2026-12-21"

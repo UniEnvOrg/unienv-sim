@@ -1,5 +1,5 @@
 id = "objects/abo/b07svy2hw1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -29,7 +29,7 @@ kind = "object"
 [metadata]
 noun = "mattress"
 noun_aliases = ["bed mattress"]
-"language_annotations" = ["mattress", "movian hypoallergenic high resilience dual side mattress", "rozměry: kombinuje dvě vrstvy vysoce elastické studené pěny v jedinečném vlnitém vzoru, měkčí strana v modré a tvrdší v bílé."]
+"language_annotations" = ["mattress", "white quilted mattress with a side seam"]
 "tags" = ["mattress"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -60,5 +60,5 @@ noun_aliases = ["bed mattress"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thick rectangular padded slab with stitched edges."
-reviewed = "2026-12-15"
+basis = "Faint stitching crosses the white top."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsh278q"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["table", "nightstands", "amazon brand – stone & beam rylee modern acacia wood nightstand, gray-wash acacia", "add a modern flair to your home with this beautiful nightstand. made from solid acacia with a subtle gray-wash finish, this nightstand perfectly complements most home-décor styles. its 4 elegant but", "solid acacia, with acacia veneer on back panel, shelves, and drawer bottoms", "subtle gray-washed distressed finish and clean lines create an attractive modern look."]
+"language_annotations" = ["nightstand", "weathered wooden nightstand with splayed legs"]
 "tags" = ["nightstands", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -53,5 +53,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "Two streaky drawer fronts sit above angled feet."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07y5xgpcb"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07y5xgpcb/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["folding table", "white and black folding table", "table with a rectangular white top on a black scissor frame"]
+"language_annotations" = ["folding table", "white rectangular folding table with black scissor legs"]
 "tags" = ["folding_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.35518068], [0.71071896, 0.50872684, 0.71036136], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.43701385499771833
 "noun" = "folding table"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan, rather than the conflicting listing title, shows this form: table with a rectangular white top on a black scissor frame." }
+"language_provenance" = { source = "visual-review", basis = "Dark hinged rods support a small rectangle.", reviewed = "2026-12-21" }
 "noun_aliases" = ["adjustable table"]
 
 [licenses]

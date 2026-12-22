@@ -1,5 +1,5 @@
 id = "objects/abo/b07m6pj656"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -56,7 +56,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – ravenna home modern dining chair, height, beige, set of 2", "dining chair of durable fabric on wood frame", "contemporary design with wooden frame and tufted upholstery in beige fabric; solid-wood legs with black finish", "foam padding and elastic suspension system keep the back and seat firm and springy."]
+"language_annotations" = ["dining chair", "cream dining chair with a flared buttoned back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -87,5 +87,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-14"
+basis = "Two buttons line up above black legs."
+reviewed = "2026-12-21"

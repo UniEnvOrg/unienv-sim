@@ -1,5 +1,5 @@
 id = "objects/abo/b07rl1v3fw"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "flag display case"
 noun_aliases = ["flag frame", "display case"]
-"language_annotations" = ["home", "sculptural frames & holders", "amazonbasics flag display case, natural", "triangular frame for displaying memorial, decorative, or nationality-based flags", "solid wood frame offers a classic, polished look", "includes plastic front and durable mdf backing", "designed to fit a standard flag"]
+"language_annotations" = ["flag display case", "pale wooden triangular flag display case"]
 "tags" = ["home", "sculptural_frames_holders"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -76,5 +76,5 @@ noun_aliases = ["flag frame", "display case"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a triangular case enclosing a folded flag."
-reviewed = "2026-12-15"
+basis = "Light wood surrounds white stars on navy."
+reviewed = "2026-12-21"

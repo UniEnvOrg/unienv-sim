@@ -1,5 +1,5 @@
 id = "objects/abo/b07rmyjym3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07rmyjym3/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["nightstand", "light wood nightstand", "bedside table with an open cubby and tapered legs"]
+"language_annotations" = ["nightstand", "light wooden nightstand with a raised rim"]
 "tags" = ["bedside_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.234999985], [0.36999998, 0.45000006, 0.46999997], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.291290250094302
 "noun" = "nightstand"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: bedside table with an open cubby and tapered legs." }
+"language_provenance" = { source = "visual-review", basis = "A lip surrounds the top above an open cubby.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bedside table"]
 "variant_of" = "objects/abo/b07rp1n7yq"
 

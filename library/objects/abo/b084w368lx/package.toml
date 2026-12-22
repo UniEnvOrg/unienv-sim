@@ -1,5 +1,5 @@
 id = "objects/abo/b084w368lx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam flanigan curved-back upholstered dining chair, midnight", "with lovely curved wingback styling, this midnight-colored upholstered dining chair will enhance your dining area with its classic charm. the sturdy wood frame and cushioned seat give this chair", "solid hardwood frame with moisture-repellent, stain-resistant fabric", "armless, cushioned, high-back style exudes easy luxury."]
+"language_annotations" = ["dining chair", "navy dining chair with an hourglass back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -65,5 +65,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "The padded back narrows in the middle."
+reviewed = "2026-12-21"

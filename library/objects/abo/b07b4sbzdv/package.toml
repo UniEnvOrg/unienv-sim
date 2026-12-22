@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4sbzdv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -63,7 +63,7 @@ kind = "object"
 "collision/hull_42.obj" = "intake:objects/abo/b07b4sbzdv/collision/hull_42.obj"
 
 [metadata]
-"language_annotations" = ["dresser", "wide brown dresser", "wooden dresser with paired metal handles and tapered legs"]
+"language_annotations" = ["dresser", "reddish brown dresser with six drawers"]
 "tags" = ["beds_frames_bases", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -74,7 +74,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.29225813999999994], [0.49956299000000004, 1.47239256, 0.88891554], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7774160777410468
 "noun" = "dresser"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: wooden dresser with paired metal handles and tapered legs." }
+"language_provenance" = { source = "visual-review", basis = "Gold knobs and handles sit above tapered legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chest of drawers"]
 
 [licenses]

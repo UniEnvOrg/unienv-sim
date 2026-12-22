@@ -1,5 +1,5 @@
 id = "objects/abo/b07rmz8b11"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "media console"
 noun_aliases = ["tv stand", "television stand"]
-"language_annotations" = ["home furniture and decor", "tv stands & multimedia centres", "amazonbasics - 2-door 2-drawer tv stand, dark grey", "materials: melamine", "industrial-inspired design with iron legs", "2 doors and 2 drawers"]
+"language_annotations" = ["media console", "tv stand", "charcoal tv stand with hairpin legs"]
 "tags" = ["home_furniture_and_decor", "tv_stands_multimedia_centres"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -93,5 +93,5 @@ noun_aliases = ["tv stand", "television stand"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long low cabinet with a broad top and storage underneath."
-reviewed = "2026-12-15"
+basis = "Thin wire loops support a dark cabinet."
+reviewed = "2026-12-21"

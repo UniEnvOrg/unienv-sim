@@ -1,5 +1,5 @@
 id = "objects/abo/b016id2v5o"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b016id2v5o/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["office chair", "black office chair", "chair with a tall padded back and silver arm supports"]
+"language_annotations" = ["office chair", "swivel chair", "black high-backed office chair with bright metal arms"]
 "tags" = ["chair", "desk_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.572515905], [0.78003399, 0.70002403, 1.14503181], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5240435736016522
 "noun" = "office chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with a tall padded back and silver arm supports." }
+"language_provenance" = { source = "visual-review", basis = "Shiny loops match the pale wheeled base.", reviewed = "2026-12-21" }
 "noun_aliases" = ["desk chair", "swivel chair"]
 
 [licenses]

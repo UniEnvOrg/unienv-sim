@@ -1,5 +1,5 @@
 id = "objects/abo/b0871d4xpf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazonbasics tufted accent chair with wood legs, white", "modern accent chair with stylish tufted detailing", "durable, attractive faux linen polyester upholstery", "comfortable firm foam padding and elastic suspension system in backrest and seat for exceptional spring", "strong solid wood legs and framework"]
+"language_annotations" = ["dining chair", "pale grey dining chair with square tufting"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -65,5 +65,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "Stitched squares cover the back above pale padding."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07k7z6yjt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 [metadata]
 noun = "dining table"
 noun_aliases = ["kitchen table", "table"]
-"language_annotations" = ["table", "tables", "marque amazon - alkove - hayes - table moderne en bois massif"]
+"language_annotations" = ["dining table", "wooden dining table with chunky angled legs"]
 "tags" = ["table", "tables"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -64,5 +64,5 @@ noun_aliases = ["kitchen table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop raised to allow seating underneath."
-reviewed = "2026-12-15"
+basis = "Four wooden beams slope outwards."
+reviewed = "2026-12-21"

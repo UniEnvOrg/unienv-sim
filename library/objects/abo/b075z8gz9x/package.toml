@@ -1,5 +1,5 @@
 id = "objects/abo/b075z8gz9x"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["table", "nightstands", "amazon brand – stone & beam bateman casual rustic wood bedside table nightstand, brass hardware, wide, brown", "acacia veneer, rubberwood and poplar hardwoods", "mix of wood and metals create casual, rustic style", "two roomy drawers add plenty of storage for those beside essentials."]
+"language_annotations" = ["nightstand", "wooden nightstand with patchwork drawers"]
 "tags" = ["nightstands", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -63,5 +63,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "Small wood strips cover the two fronts."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07177355j"
-version = "0.2.1"
+version = "0.2.2"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["table", "nightstands", "amazon brand – rivet west, mid-century, oak nightstand bedside, 1-drawer table, dark oak finish", "this mid-century nightstand's brass pull and concealed drawer glides provide a modern style, while veneer made from hand-selected quarter-sawn oak adds a distinctive grain. a back-mounted power", "solid hardwoods with finish of wire-brushed matte dark oak", "modern and simple yet distinctive design"]
+"language_annotations" = ["nightstand", "dark brown nightstand with a gold handle"]
 "tags" = ["nightstands", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -55,5 +55,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "A gold bar sits beneath an open cubby."
+reviewed = "2026-12-21"

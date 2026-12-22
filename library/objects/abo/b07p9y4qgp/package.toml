@@ -1,5 +1,5 @@
 id = "objects/abo/b07p9y4qgp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07p9y4qgp/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["loveseat", "gray loveseat", "loveseat with a slim metal base and boxy arms"]
+"language_annotations" = ["loveseat", "two-seat sofa", "grey loveseat with slim silver legs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.46207309], [0.80321631, 1.5940912900000002, 0.92414618], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.8925081906492345
 "noun" = "loveseat"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: loveseat with a slim metal base and boxy arms." }
+"language_provenance" = { source = "visual-review", basis = "Two loose cushions rise above thin metal feet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["two-seat sofa", "couch"]
 "variant_of" = "objects/abo/b073znvmsv"
 

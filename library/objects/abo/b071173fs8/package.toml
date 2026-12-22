@@ -1,5 +1,5 @@
 id = "objects/abo/b071173fs8"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b071173fs8/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["lounge chair", "black lounge chair", "folding chair with a long mesh seat and head pillow"]
+"language_annotations" = ["lounge chair", "grey mesh lounge chair with a black headrest"]
 "tags" = ["chair", "recliners"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.58064693], [0.8754826200000001, 0.7029607899999999, 1.16129386], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5613874976786285
 "noun" = "lounge chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a folding chair with a long mesh seat and head pillow." }
+"language_provenance" = { source = "visual-review", basis = "Dark cords secure the mesh to a tubular frame.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 
 [licenses]

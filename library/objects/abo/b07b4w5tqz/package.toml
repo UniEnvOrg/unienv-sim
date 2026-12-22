@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4w5tqz"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -64,7 +64,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["table", "nightstands", "amazon brand – stone & beam mid-century modern wood nightstand, brown, metal base", "warm wood with vertical lines and a criss-cross metal base give this mid-century nightstand a clean, sleek look. two spacious drawers store accessories and essentials such as reading glasses and", "two storage drawers", "no assembly required"]
+"language_annotations" = ["nightstand", "wooden nightstand with a crossed metal base"]
 "tags" = ["nightstands", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -95,5 +95,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "Two thin frames intersect beneath dark handles."
+reviewed = "2026-12-21"

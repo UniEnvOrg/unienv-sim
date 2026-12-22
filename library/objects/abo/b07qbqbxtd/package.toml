@@ -1,5 +1,5 @@
 id = "objects/abo/b07qbqbxtd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -42,7 +42,7 @@ kind = "object"
 "collision/hull_21.obj" = "intake:objects/abo/b07qbqbxtd/collision/hull_21.obj"
 
 [metadata]
-"language_annotations" = ["dining chair", "beige dining chair", "tufted chair with a rolled back and dark legs"]
+"language_annotations" = ["dining chair", "beige dining chair with a flared tufted back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -53,7 +53,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.532369435], [0.58999029, 0.58437761, 1.06473887], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.41520649482022687
 "noun" = "dining chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a tufted chair with a rolled back and dark legs." }
+"language_provenance" = { source = "visual-review", basis = "A buttoned back widens at the top.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 
 [licenses]

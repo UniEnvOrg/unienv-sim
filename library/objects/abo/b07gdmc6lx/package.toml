@@ -1,5 +1,5 @@
 id = "objects/abo/b07gdmc6lx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["table", "end tables", "amazon brand - rivet 1-drawer end/side table, mdf with walnut veneer/polished stainless steel frame", "simple, practical style with one-drawer storage", "classic walnut veneer finish", "simple assembly required"]
+"language_annotations" = ["nightstand", "wooden nightstand on a white cube frame"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -69,5 +69,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "Slim white rails support a square brown box."
+reviewed = "2026-12-21"

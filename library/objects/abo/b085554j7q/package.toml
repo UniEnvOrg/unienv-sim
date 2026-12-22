@@ -1,5 +1,5 @@
 id = "objects/abo/b085554j7q"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand - rivet henrik modern open-back plastic dining chair, mild gray", "this modern open-backed chair with its stylish european design easily complements many dining room tables. its professional look makes it an excellent fit in an office or living room as well. made of", "polypropylene, steel and beech wood", "this versatile, durable chair can be used alone or as part of a dining room set."]
+"language_annotations" = ["dining chair", "grey dining chair with an oval cutout"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -71,5 +71,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-15"
+basis = "A large opening sits above brown legs."
+reviewed = "2026-12-21"

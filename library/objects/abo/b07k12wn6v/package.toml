@@ -1,5 +1,5 @@
 id = "objects/abo/b07k12wn6v"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "kitchen cart"
 noun_aliases = ["rolling cart", "trolley"]
-"language_annotations" = ["furniture", "taylor + logan rustic wood grain kitchen bar cart with 2 storage compartment racks", "don't let hosting get you down, this bar cart server takes the work out of serving during cocktail hour before dinner and regular game and book club gatherings. the open framed bar cart has two", "rustic laminate finish, guiding bars, two compartments to hold up to 6 bottles", "black powder coated frame finish, iron metal construction, four pvc swivel casters", "contemporary style fits nicely in your living room, kitchen, dining room or office"]
+"language_annotations" = ["kitchen cart", "bar cart", "two-tier wooden bar cart with black rails"]
 "tags" = ["furniture"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -93,5 +93,5 @@ noun_aliases = ["rolling cart", "trolley"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a work surface with storage underneath on casters."
-reviewed = "2026-12-15"
+basis = "Dark rails frame two brown boards."
+reviewed = "2026-12-21"

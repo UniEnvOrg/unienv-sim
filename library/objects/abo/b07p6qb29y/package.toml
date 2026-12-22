@@ -1,5 +1,5 @@
 id = "objects/abo/b07p6qb29y"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 [metadata]
 noun = "media console"
 noun_aliases = ["tv stand", "television stand"]
-"language_annotations" = ["home furniture and decor", "television stands & entertainment centers", "amazonbasics classic wood tv stand with storage console, black oak", "tv stand and storage solution for the modern home", "perfect for placing televisions, media players, gaming consoles, decor, and more", "sturdy wood construction that’s built to last", "open-faced cubby hole storage makes it easy to access essentials"]
+"language_annotations" = ["media console", "tv stand", "black tv stand with six cubbies"]
 "tags" = ["home_furniture_and_decor", "television_stands_entertainment_centers"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -71,5 +71,5 @@ noun_aliases = ["tv stand", "television stand"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long low cabinet with a broad top and storage underneath."
-reviewed = "2026-12-15"
+basis = "Three open columns split into two rows."
+reviewed = "2026-12-21"

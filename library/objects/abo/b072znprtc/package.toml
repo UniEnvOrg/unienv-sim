@@ -1,5 +1,5 @@
 id = "objects/abo/b072znprtc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 [metadata]
 noun = "media console"
 noun_aliases = ["tv stand", "television stand"]
-"language_annotations" = ["table", "sofa & console tables", "amazon brand – rivet king street industrial four-drawer media console table, walnut, black metal, glass", "wooden drawers appear to float, under a tempered glass top, in a metal frame on this modern coffee table. place your drinks and snacks on top, while storing your remote controls and chargers in the", "engineered wood, walnut veneer drawers, metal legs and transparent glass top", "modern industrial"]
+"language_annotations" = ["media console", "tv stand", "wooden tv stand with raised glass top"]
 "tags" = ["sofa_console_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -82,5 +82,5 @@ noun_aliases = ["tv stand", "television stand"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long low cabinet with a broad top and storage underneath."
-reviewed = "2026-12-15"
+basis = "A black frame holds glass above wooden panels."
+reviewed = "2026-12-21"

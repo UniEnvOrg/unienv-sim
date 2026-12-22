@@ -1,5 +1,5 @@
 id = "objects/abo/b07qc85tnq"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 [metadata]
 noun = "nightstand"
 noun_aliases = ["bedside table", "side table"]
-"language_annotations" = ["table", "end tables", "amazon brand – stone & beam side table with drawer, ash veneer, walnut and antique bronze finish", "this vintage side table with a modern flair offers extra storage with a single drawer; never lose the remote again. use it in a living room or bedroom or as an accent piece. the bronze-toned base and", "60% mdf, 30% metal, ash veneer", "a vintage look with a modern flair gives this side table an elegance that fits most decor."]
+"language_annotations" = ["nightstand", "wooden nightstand with a geometric drawer front"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -72,5 +72,5 @@ noun_aliases = ["bedside table", "side table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact bedside unit with storage below the top."
-reviewed = "2026-12-15"
+basis = "Diagonal lines cross above a black frame."
+reviewed = "2026-12-21"

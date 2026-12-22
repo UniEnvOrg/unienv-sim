@@ -1,5 +1,5 @@
 id = "objects/abo/b07b82wf6g"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -26,7 +26,7 @@ kind = "object"
 [metadata]
 noun = "dining table"
 noun_aliases = ["kitchen table", "table"]
-"language_annotations" = ["table", "tables", "amazon brand – rivet mid-century modern wood round dining kitchen table, beige", "a neutral, natural wood finish is married with three crossed, angular modern legs for a transitional style that works with most any decor. its compact size makes it ideal for smaller spaces. quality", "solid hardwood with oak veneer", "a transitional look that works in any style room where clean, compact design is needed"]
+"language_annotations" = ["dining table", "round wooden dining table with crossed legs"]
 "tags" = ["table", "tables"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -57,5 +57,5 @@ noun_aliases = ["kitchen table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop raised to allow seating underneath."
-reviewed = "2026-12-15"
+basis = "Thick light brown legs intersect below a disc."
+reviewed = "2026-12-21"

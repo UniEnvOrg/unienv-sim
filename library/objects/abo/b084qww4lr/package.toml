@@ -1,5 +1,5 @@
 id = "objects/abo/b084qww4lr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -52,7 +52,7 @@ kind = "object"
 [metadata]
 noun = "media console"
 noun_aliases = ["tv stand", "television stand"]
-"language_annotations" = ["table", "sofa & console tables", "amazon brand – rivet mid-century modern two-door media console table, antique espresso", "the classic lines and solid pine construction give this espresso media console table a mid-century look that will blend with any decor. two shelves behind two sliding doors provide plenty of storage", "solid pine construction", "a pair of sliding doors reveal two shelves, perfect for storing items out of sight. solid construction helps provide a secure base for electronics."]
+"language_annotations" = ["media console", "tv stand", "reddish wooden tv stand with silver handles"]
 "tags" = ["sofa_console_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -88,5 +88,5 @@ noun_aliases = ["tv stand", "television stand"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long low cabinet with a broad top and storage underneath."
-reviewed = "2026-12-15"
+basis = "Slim pulls stand at opposite ends above angled legs."
+reviewed = "2026-12-21"

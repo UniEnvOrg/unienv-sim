@@ -1,5 +1,5 @@
 id = "objects/abo/b07k7k5nx3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -26,7 +26,7 @@ kind = "object"
 [metadata]
 noun = "dining table"
 noun_aliases = ["kitchen table", "table"]
-"language_annotations" = ["table", "esszimmertische", "amazon brand - alkove - hayes - solid wood table with stainless steel base, wild oak", "made from solid, oiled wild oak with a durable natural finish", "with sturdy metal base", "stylish modern design"]
+"language_annotations" = ["dining table", "light wood dining table with a slanted pedestal"]
 "tags" = ["esszimmertische", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -57,5 +57,5 @@ noun_aliases = ["kitchen table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop raised to allow seating underneath."
-reviewed = "2026-12-15"
+basis = "One angled block stands on a silver plate."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07y5xbtnq"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "folding table"
 noun_aliases = ["table"]
-"language_annotations" = ["table", "folding tables", "amazoncommercial folding table, solid, white granite"]
+"language_annotations" = ["folding table", "white rectangular folding table with thin black legs"]
 "tags" = ["folding_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -106,5 +106,5 @@ noun_aliases = ["table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a folding table."
-reviewed = "2026-12-15"
+basis = "Four slim posts support a rounded rectangle."
+reviewed = "2026-12-21"
