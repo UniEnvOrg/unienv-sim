@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4gvq57"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 "collision/hull_22.obj" = "intake:objects/abo/b07b4gvq57/collision/hull_22.obj"
 
 [metadata]
-"language_annotations" = ["sectional sofa", "beige sectional sofa", "L-shaped sofa with four back cushions and dark feet"]
+"language_annotations" = ["sectional sofa", "off-white sectional sofa with a right-hand chaise"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -54,7 +54,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.476929605], [1.5987588100000005, 3.4707504499999997, 0.95385921], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.910637224771347
 "noun" = "sectional sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a L-shaped sofa with four back cushions and dark feet." }
+"language_provenance" = { source = "visual-review", basis = "Four off-white cushions line the low back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["sectional", "couch"]
 "variant_of" = "objects/abo/b07b4mhtg1"
 

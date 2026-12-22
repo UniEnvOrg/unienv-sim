@@ -1,5 +1,5 @@
 id = "objects/abo/b07dmhtgjd"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -63,7 +63,7 @@ kind = "object"
 [metadata]
 noun = "shelving unit"
 noun_aliases = ["storage shelf", "shelf"]
-"language_annotations" = ["shelf", "lifestyle hyder wood shelf bookcase tall, brown", "designed with 5 wide shelves to offer ample room for storage", "included anti-tilt safety feature fits securely to the wall and shelf", "made of solid wood legs and mdf veneer with nc top finish", "great for books storage or displaying decorative pieces"]
+"language_annotations" = ["shelving unit", "tall brown shelving unit with slatted sides"]
 "tags" = ["shelf"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -94,5 +94,5 @@ noun_aliases = ["storage shelf", "shelf"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an open storage unit with horizontal shelves."
-reviewed = "2026-12-15"
+basis = "Dark horizontal rails run up both sides."
+reviewed = "2026-12-21"

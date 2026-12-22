@@ -1,5 +1,5 @@
 id = "objects/abo/b075x5hbj9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet mid-century modern oversized upholstered square ottoman, gold leaf", "this oversized square ottoman works well as a coffee table or a place to rest your tired feet after a busy day. tall exposed wood legs and welted edging on the durable upholstery give it a clean", "this item is made to order just for you", "solid hardwood frame, wood legs with a walnut finish and 100% polyester fabric"]
+"language_annotations" = ["ottoman", "low square yellow ottoman with tapered legs"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -76,5 +76,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "A broad yellow cushion rests on dark legs."
+reviewed = "2026-12-21"

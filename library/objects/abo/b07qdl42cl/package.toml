@@ -1,5 +1,5 @@
 id = "objects/abo/b07qdl42cl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -28,7 +28,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet damien mid-century modern ottoman, leather, cognac", "tapered legs with brass caps bring elegance to any room with this mid-century 100% top grain leather ottoman. the solid hardwood frame combines with the stain resistance of the upholstery, decreasing", "solid hardwood frame, top grain leather, tapered wood legs, brass metal cap", "top grain leather means this ottoman is easy to maintain."]
+"language_annotations" = ["ottoman", "tan leather ottoman with gold-tipped legs"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -64,5 +64,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "Gold ends cap dark legs below tan padding."
+reviewed = "2026-12-21"

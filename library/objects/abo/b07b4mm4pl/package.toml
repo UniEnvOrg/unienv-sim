@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4mm4pl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 "collision/seat_fill_02.obj" = "intake:objects/abo/b07b4mm4pl/collision/seat_fill_02.obj"
 
 [metadata]
-"language_annotations" = ["ottoman", "ottomans", "upholstered ottoman"]
+"language_annotations" = ["ottoman", "brown ottoman with thin metal legs"]
 "tags" = ["home_furniture_and_decor", "living_room_furniture", "ottoman"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -53,7 +53,7 @@ kind = "object"
 "radius" = 0.5297197933461564
 "variant_of" = "objects/abo/b07b4mshhc"
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Two textured brown layers sit above slim legs.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

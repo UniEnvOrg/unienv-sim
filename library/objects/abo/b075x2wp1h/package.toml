@@ -1,5 +1,5 @@
 id = "objects/abo/b075x2wp1h"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 "collision/seat_fill_02.obj" = "intake:objects/abo/b075x2wp1h/collision/seat_fill_02.obj"
 
 [metadata]
-"language_annotations" = ["ottoman", "ottomans", "upholstered ottoman"]
+"language_annotations" = ["ottoman", "charcoal ottoman with straight brown legs"]
 "tags" = ["ottoman"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -46,7 +46,7 @@ kind = "object"
 "radius" = 0.4267275494867892
 "variant_of" = "objects/abo/b075x43fdk"
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Two textured grey layers sit above narrow square legs.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

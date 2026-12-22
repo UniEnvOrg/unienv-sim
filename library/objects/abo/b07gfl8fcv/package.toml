@@ -1,5 +1,5 @@
 id = "objects/abo/b07gfl8fcv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -53,7 +53,7 @@ kind = "object"
 [metadata]
 noun = "platform bed"
 noun_aliases = ["bed frame", "bed"]
-"language_annotations" = ["bed frame", "cadres de lit", "movian - cadre de lit double 4 tiroirs belaya modern, gris"]
+"language_annotations" = ["platform bed", "charcoal platform bed with side drawers"]
 "tags" = ["bed_frame", "cadres_de_lit"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -84,5 +84,5 @@ noun_aliases = ["bed frame", "bed"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a mattress resting on a low rectangular platform."
-reviewed = "2026-12-15"
+basis = "Dark drawer fronts sit below a white mattress."
+reviewed = "2026-12-21"

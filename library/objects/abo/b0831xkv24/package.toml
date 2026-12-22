@@ -1,5 +1,5 @@
 id = "objects/abo/b0831xkv24"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -30,7 +30,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – stone & beam devonshire modern farmhouse large ottoman, putty", "the generous size of this fully padded ottoman provides plenty of room for putting your feet up and relaxing. the clean, modern lines and putty-colored upholstery bring a distinctive flair to your", "upholstered in 100% polyester fabric; fully padded solid wood frame with mortise and tenon construction", "sinuous spring support system with durable foam-padded cushions"]
+"language_annotations" = ["ottoman", "low square beige ottoman with two layers"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -61,5 +61,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "A broad cushion sits flush with a beige base."
+reviewed = "2026-12-21"

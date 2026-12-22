@@ -1,5 +1,5 @@
 id = "objects/abo/b07shyxftz"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -27,7 +27,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-language_annotations = ["ottoman", "marque amazon - alkove elvas - module repose-pieds haut pour canapé modulaire, bleu marine", "dimensions:. poids: 11 kg"]
+language_annotations = ["ottoman", "blue rectangular ottoman with two dimples"]
 "tags" = ["canap_s_et_divans", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -58,5 +58,5 @@ language_annotations = ["ottoman", "marque amazon - alkove elvas - module repose
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "Two depressions mark the rounded blue top."
+reviewed = "2026-12-21"

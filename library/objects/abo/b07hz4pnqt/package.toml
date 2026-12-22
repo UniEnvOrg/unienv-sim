@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz4pnqt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -28,7 +28,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – stone & beam calhoun ottoman, ecru", "solid-wood frame with mortise-and-tenon construction and 8-guage sinuous spring support system, fully padded and upholstered with performance fabric", "a classic design updated to suit contemporary tastes, perfect for transitional-style home decor", "loose cushion is removable and reversible to ensure durability and comfort."]
+"language_annotations" = ["ottoman", "cream ottoman with a layered box base"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -59,5 +59,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "A narrow band divides the tall cream sides."
+reviewed = "2026-12-21"

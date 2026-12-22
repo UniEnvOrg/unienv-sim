@@ -1,5 +1,5 @@
 id = "objects/abo/b07qv18t5y"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 [metadata]
 noun = "shoe cabinet"
 noun_aliases = ["shoe organizer", "cabinet"]
-"language_annotations" = ["clothes rack", "organizzazione guardaroba", "arredamento", "marchio amazon - movian odiel - scarpiera, colore bianco e quercia"]
+"language_annotations" = ["shoe cabinet", "white shoe cabinet with three wooden doors"]
 "tags" = ["arredamento", "clothes_rack", "organizzazione_guardaroba"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -77,5 +77,5 @@ noun_aliases = ["shoe organizer", "cabinet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a narrow storage cabinet for footwear."
-reviewed = "2026-12-15"
+basis = "Three wood-grain panels contrast with plain white sides."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4n2757"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -36,7 +36,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["home furniture and decor", "living room furniture", "amazon brand – rivet edgewest modern ottoman, beige", "features such as box-edge framing and metal legs make this ottoman look sharp in modern or industrial settings. with a solid frame and durable fabric, it's ready to welcome tired feet or to serve as", "stain-resistant polyester fabric; hardwood pine frame; metal legs with bronze finish", "crisp, clean lines and metal legs are hallmarks of contemporary style"]
+"language_annotations" = ["ottoman", "white ottoman with thin metal legs"]
 "tags" = ["home_furniture_and_decor", "living_room_furniture"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -72,5 +72,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "Two plain white layers sit above black legs."
+reviewed = "2026-12-21"

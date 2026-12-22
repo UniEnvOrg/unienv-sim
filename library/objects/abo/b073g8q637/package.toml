@@ -1,5 +1,5 @@
 id = "objects/abo/b073g8q637"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -29,7 +29,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet six-sided modern ottoman, coal", "this six-sided ottoman is shaped to fit into tight spaces. it's an attractive landing spot for your feet after a busy day, an extra seat for company, and a place to perch a tray of snacks.", "solid pine wood with a linen/cotton blend fabric", "modern and compact"]
+"language_annotations" = ["ottoman", "hexagonal ottoman", "black hexagonal ottoman with white dotted lines"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -60,5 +60,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "Pale dots form narrow stripes on six dark panels."
+reviewed = "2026-12-21"

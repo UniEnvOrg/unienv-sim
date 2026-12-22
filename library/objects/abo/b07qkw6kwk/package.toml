@@ -1,5 +1,5 @@
 id = "objects/abo/b07qkw6kwk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07qkw6kwk/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["office chair", "dark gray office chair", "wide chair with short arms and a silver caster base"]
+"language_annotations" = ["office chair", "black office chair with flat rectangular armrests"]
 "tags" = ["chair", "home_office_desk_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.55422799], [0.70098916, 0.71183489, 1.10845598], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.4995234511659132
 "noun" = "office chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a wide chair with short arms and a silver caster base." }
+"language_provenance" = { source = "visual-review", basis = "Short black armrests sit above a silver base.", reviewed = "2026-12-21" }
 "noun_aliases" = ["desk chair", "swivel chair"]
 
 [licenses]

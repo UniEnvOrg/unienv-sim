@@ -1,5 +1,5 @@
 id = "objects/abo/b07pbzl4sk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07p7nw7cq"
-"language_annotations" = ["ottoman", "ottomans", "charcoal leather ottoman with a box cushion"]
+"language_annotations" = ["ottoman", "black leather ottoman with a box base"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -62,7 +62,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.222613765], [0.75571806, 0.55373452, 0.44522753], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.46843668324806553
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Black piping outlines a pad above tall sides.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

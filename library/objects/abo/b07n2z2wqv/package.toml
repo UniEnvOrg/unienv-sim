@@ -1,5 +1,5 @@
 id = "objects/abo/b07n2z2wqv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "recliner"
 noun_aliases = ["reclining chair", "armchair", "chair"]
-"language_annotations" = ["chair", "chairs", "amazonbasics classic faux leather extra padded recliner chair - black", "classic-style chair with lever reclining mechanism", "slim design, perfect for smaller living spaces", "hand-lever reclining feature offers smooth, easy operation", "overstuffed, generously padded seat and back, arm rests, and foot rest"]
+"language_annotations" = ["recliner", "black recliner with padded armrests"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -65,5 +65,5 @@ noun_aliases = ["reclining chair", "armchair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded armchair with a reclining back or footrest section."
-reviewed = "2026-12-15"
+basis = "Plump black arm pads flank the tall back."
+reviewed = "2026-12-21"

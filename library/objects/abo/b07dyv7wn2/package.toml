@@ -1,5 +1,5 @@
 id = "objects/abo/b07dyv7wn2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -67,7 +67,7 @@ kind = "object"
 [metadata]
 noun = "recliner"
 noun_aliases = ["reclining chair", "armchair", "chair"]
-"language_annotations" = ["chair", "jc home bilbao kids recliner with cup holder and headrest, mocha brown", "child-sized recliner with footrest extension and reclining back; reclines only when a child is seated and footrest is pulled out", "solid hardwood frame for strength and stability; holds up to 90 pounds; black plastic feet", "plush padding and oversized headrest; filled with ca117 fire-retardant foam for safety; additional headrest cover included", "cup holder in armrest; durable easy-to-clean upholstery"]
+"language_annotations" = ["recliner", "child's recliner", "dark brown recliner with a cup holder"]
 "tags" = ["chair"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -98,5 +98,5 @@ noun_aliases = ["reclining chair", "armchair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded armchair with a reclining back or footrest section."
-reviewed = "2026-12-14"
+basis = "A round recess sits in one narrow arm."
+reviewed = "2026-12-21"

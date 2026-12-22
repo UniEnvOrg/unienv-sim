@@ -1,5 +1,5 @@
 id = "objects/abo/b08dw8w85d"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -77,7 +77,7 @@ kind = "object"
 noun = "rolling cart"
 noun_aliases = ["utility cart", "trolley"]
 "variant_of" = "objects/abo/b08dw41h2g"
-"language_annotations" = ["home furniture and decor", "carts & stands", "amazonbasics multipurpose rolling cart, desk extender -natural", "versatile: ideal for extra work/storage space next to a desk, as a printing/supply station in an office, or for small appliances in a kitchen", "adjustable shelf: the shelf can be raised or lowered to accommodate differently sized items", "mobile: smooth-rolling wheels allow for effortlessly moving the cart from one location to another", "durable construction: made of 60% metal and 40% particle board for sturdy, reliable strength"]
+"language_annotations" = ["rolling cart", "white rolling cart with three wooden shelves"]
 "tags" = ["carts_stands", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -122,5 +122,5 @@ noun_aliases = ["utility cart", "trolley"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a rolling cart."
-reviewed = "2026-12-15"
+basis = "Thin white rails surround three light wood panels."
+reviewed = "2026-12-21"

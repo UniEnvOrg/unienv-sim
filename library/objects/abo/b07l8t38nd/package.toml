@@ -1,5 +1,5 @@
 id = "objects/abo/b07l8t38nd"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "sectional sofa"
 noun_aliases = ["sectional", "sofa", "couch"]
-"language_annotations" = ["home furniture and decor", "sofas & couches", "a brand of amazon movian luiro 3 seater corner sofa - grey", "scandinavian style design for a modern, sleek and understated look", "padding made from high-quality polyester for dirt-repellent, durable and comfortable", "the soft back padding makes it particularly comfortable"]
+"language_annotations" = ["sectional sofa", "grey buttoned sectional sofa with a left-hand chaise"]
 "tags" = ["home_furniture_and_decor", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -106,5 +106,5 @@ noun_aliases = ["sectional", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long sofa with one end extending forward."
-reviewed = "2026-12-15"
+basis = "A long cushion extends beneath the leftmost buttoned pillow."
+reviewed = "2026-12-21"

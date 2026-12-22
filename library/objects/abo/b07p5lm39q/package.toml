@@ -1,5 +1,5 @@
 id = "objects/abo/b07p5lm39q"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07p8sthbd"
-"language_annotations" = ["ottoman", "ottomans", "tan leather ottoman on tapered legs"]
+"language_annotations" = ["ottoman", "tan leather ottoman with long brown legs"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -42,7 +42,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.19932857], [0.65018583, 0.65014127, 0.39865714], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.45973505535525616
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "One rounded tan pad rests on tapered legs.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

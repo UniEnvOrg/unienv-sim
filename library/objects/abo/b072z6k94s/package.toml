@@ -1,5 +1,5 @@
 id = "objects/abo/b072z6k94s"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b072z6k94s/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["office chair", "black office chair", "chair with a tall rounded back and short armrests"]
+"language_annotations" = ["office chair", "black office chair with a tall mesh back"]
 "tags" = ["chair", "home_office_desk_chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.58921498], [0.6604942, 0.71814757, 1.17842996], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.4878494953698694
 "noun" = "office chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with a tall rounded back and short armrests." }
+"language_provenance" = { source = "visual-review", basis = "A long black panel curves above short armrests.", reviewed = "2026-12-21" }
 "noun_aliases" = ["desk chair", "swivel chair"]
 
 [licenses]

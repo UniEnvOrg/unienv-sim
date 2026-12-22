@@ -1,5 +1,5 @@
 id = "objects/abo/b07qbmqq34"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -53,7 +53,7 @@ kind = "object"
 "collision/hull_32.obj" = "intake:objects/abo/b07qbmqq34/collision/hull_32.obj"
 
 [metadata]
-"language_annotations" = ["recliner", "dark brown recliner", "high-backed chair with a thick headrest and padded arms"]
+"language_annotations" = ["recliner", "rocker recliner", "dark brown leather recliner with narrow rolled arms"]
 "tags" = ["categories", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -64,7 +64,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.527026235], [1.01399025, 0.8378073, 1.05405247], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6576658154086223
 "noun" = "recliner"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: high-backed chair with a thick headrest and padded arms." }
+"language_provenance" = { source = "visual-review", basis = "Thin brown arms curl out above a side lever.", reviewed = "2026-12-21" }
 "noun_aliases" = ["reclining chair", "armchair"]
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b075qfchm9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b075qfchm9/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["platform bed", "light gray platform bed", "low bed with a narrow ledge around the mattress"]
+"language_annotations" = ["platform bed", "light grey platform bed with gold feet"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.533455195], [2.3675915, 1.84007197, 1.06691039], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.4992793573623906
 "noun" = "platform bed"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: low bed with a narrow ledge around the mattress." }
+"language_provenance" = { source = "visual-review", basis = "A padded headboard rises above small gold feet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bed"]
 
 [licenses]

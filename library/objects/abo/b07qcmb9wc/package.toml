@@ -1,5 +1,5 @@
 id = "objects/abo/b07qcmb9wc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "recliner"
 noun_aliases = ["reclining chair", "armchair", "chair"]
-"language_annotations" = ["home furniture and decor", "chairs", "amazon brand – ravenna home maplewood rocker recliner, leather, dark roast", "leather upholstery on a frame of kiln-dried hardwood with metal seat braces and a steel rocker base", "this rocker recliner has a smooth-acting mechanism. springs provide consistent support. inside backs have sewn-in partitions to prevent fiber fall.", "relax, read, or watch television in comfort in this classic recliner."]
+"language_annotations" = ["recliner", "dark brown recliner with stitched arm cushions"]
 "tags" = ["chairs", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -106,5 +106,5 @@ noun_aliases = ["reclining chair", "armchair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded armchair with a reclining back or footrest section."
-reviewed = "2026-12-15"
+basis = "Light seams cross the broad dark arm pads."
+reviewed = "2026-12-21"

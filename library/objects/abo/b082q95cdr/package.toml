@@ -1,5 +1,5 @@
 id = "objects/abo/b082q95cdr"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b082q95cdr/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["ottoman", "tan ottoman", "padded footstool with a square top and a loose cover"]
+"language_annotations" = ["ottoman", "tan ottoman with dimples on the sides"]
 "tags" = ["categories", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.240149645], [0.71210646, 0.58439931, 0.48029929], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.46060236753142286
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: padded footstool with a square top and a loose cover." }
+"language_provenance" = { source = "visual-review", basis = "A row of dimples sits below a curved tan top.", reviewed = "2026-12-21" }
 "noun_aliases" = ["footstool"]
 "variant_of" = "objects/abo/b082q98jrb"
 

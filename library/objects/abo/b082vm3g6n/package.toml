@@ -1,5 +1,5 @@
 id = "objects/abo/b082vm3g6n"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – stone & beam wingard leather ottoman, cognac", "this classic leather ottoman in cognac most certainly has contemporary flair. spruce up any room with this charming piece, ready to support your feet or serve as extra seating.", "solid wood frame with 100% top-grain leather; assemble in 15 minutes or less", "care instructions: avoid moisture; wipe down with a clean, soft cloth"]
+"language_annotations" = ["ottoman", "narrow tan leather ottoman with tall legs"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -70,5 +70,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "Long dark legs support a narrow tan cushion."
+reviewed = "2026-12-21"

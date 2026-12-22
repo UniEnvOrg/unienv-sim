@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz58t4k"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07hz58t4k/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["sectional sofa", "beige sectional sofa", "sofa with three seat cushions and extra side pillows"]
+"language_annotations" = ["sectional sofa", "beige sectional sofa with two throw pillows"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.47423148], [1.0528455399999996, 2.32314205, 0.94846296], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.2752914094017975
 "noun" = "sectional sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: sofa with three seat cushions and extra side pillows." }
+"language_provenance" = { source = "visual-review", basis = "Two small pillows flank three pale seats.", reviewed = "2026-12-21" }
 "noun_aliases" = ["sofa"]
 "variant_of" = "objects/abo/b07hz58t3q"
 

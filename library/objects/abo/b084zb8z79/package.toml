@@ -1,5 +1,5 @@
 id = "objects/abo/b084zb8z79"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "platform bed"
 noun_aliases = ["bed frame", "bed"]
-"language_annotations" = ["bed", "beds", "amazon brand – stone & beam rustic solid pine platform bed, full, gray", "this traditional platform bed provides a welcome place for rest and relaxation without the fuss of a headboard—it's perfect for a college student or to use as a guest bed. the gray finish adds rustic", "made of solid wood, manufactured wood, and metal", "this bed needs no box spring."]
+"language_annotations" = ["platform bed", "light grey platform bed with curved legs"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -96,5 +96,5 @@ noun_aliases = ["bed frame", "bed"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a mattress resting on a low rectangular platform."
-reviewed = "2026-12-15"
+basis = "Grey legs flare beneath a white mattress."
+reviewed = "2026-12-21"

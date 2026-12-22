@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4g462w"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -44,7 +44,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07b4mshhc"
-"language_annotations" = ["ottoman", "upholstered seat", "charcoal grey ottoman with a thin dark metal frame"]
+"language_annotations" = ["ottoman", "speckled grey ottoman with thin metal legs"]
 "tags" = ["home_furniture_and_decor", "living_room_furniture", "ottoman"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -55,7 +55,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.239926965], [0.82771832, 0.68259671, 0.47985393], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5364363629002155
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Legacy department label “home furniture and decor” narrowed to ottoman by visual review: backless upholstered seat." }
+"language_provenance" = { source = "visual-review", basis = "Two flecked grey layers sit above slim legs.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

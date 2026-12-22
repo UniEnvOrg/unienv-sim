@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4hzxk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -67,7 +67,7 @@ kind = "object"
 "collision/seat_fill_07.obj" = "intake:objects/abo/b075x4hzxk/collision/seat_fill_07.obj"
 
 [metadata]
-"language_annotations" = ["ottoman", "ottomans", "upholstered ottoman"]
+"language_annotations" = ["ottoman", "round ottoman", "round grey-brown ottoman with studs and wheels"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "radius" = 0.6337281366407688
 "variant_of" = "objects/abo/b075x33qv4"
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Two rows of studs encircle the brownish seat.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

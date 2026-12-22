@@ -1,5 +1,5 @@
 id = "objects/abo/b085gxs8jg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "recliner"
 noun_aliases = ["reclining chair", "armchair", "chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand - stone & beam primrose upholstered rocking recliner chair, gray", "the classic gray upholstery comes in a plush but durable fabric and features slight ribbing that provides just a touch of texture to your decor. the sloping lines of this piece create a shape you can", "kiln-dried hardwood, engineered wood, and high-density oriented strand board frame. steel seat and back springs. high-resilience memory foam cushions.", "a sturdy wood frame under plush cushions provides a solid base for this chair’s classic shape, creating a winning combination of design and comfort."]
+"language_annotations" = ["recliner", "rocker recliner", "charcoal recliner with rounded arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -70,5 +70,5 @@ noun_aliases = ["reclining chair", "armchair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded armchair with a reclining back or footrest section."
-reviewed = "2026-12-15"
+basis = "Broad charcoal arms flank a tall plain back."
+reviewed = "2026-12-21"

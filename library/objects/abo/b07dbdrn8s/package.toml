@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbdrn8s"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -52,7 +52,7 @@ kind = "object"
 [metadata]
 noun = "settee"
 noun_aliases = ["bench", "loveseat"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – ravenna home rai tufted arched armless loveseat bench settee, light grey", "wood frame; polyester; foam padding; wood legs with black painted finish", "buttonless biscuit tufting is a modern update to mid-century style", "this handsome settee adds style and extra seating to a living space or bedroom", "easy to assemble, just attach legs"]
+"language_annotations" = ["settee", "armless settee", "beige settee with an arched tufted back"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -83,5 +83,5 @@ noun_aliases = ["bench", "loveseat"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded bench with a tall tufted backrest."
-reviewed = "2026-12-15"
+basis = "A grid of buttons fills a warm beige arch."
+reviewed = "2026-12-21"

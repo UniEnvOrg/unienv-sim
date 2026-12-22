@@ -1,5 +1,5 @@
 id = "objects/abo/b07k9pmzhk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07k9pmzhk/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["sectional sofa", "gray sectional sofa", "L-shaped sofa with a chaise and pale angled legs"]
+"language_annotations" = ["sectional sofa", "grey buttoned sectional sofa with a right-hand chaise"]
 "tags" = ["canap_s_et_divans", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.430000005], [1.5299999200000005, 2.0399998399999997, 0.86000001], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.2749999120000002
 "noun" = "sectional sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a L-shaped sofa with a chaise and pale angled legs." }
+"language_provenance" = { source = "visual-review", basis = "A long cushion extends beneath the rightmost buttoned pillow.", reviewed = "2026-12-21" }
 "noun_aliases" = ["sectional", "couch"]
 "variant_of" = "objects/abo/b07l8t38nd"
 

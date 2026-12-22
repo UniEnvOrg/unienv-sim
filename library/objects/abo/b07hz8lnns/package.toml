@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz8lnns"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "sectional loveseat"
 noun_aliases = ["loveseat", "sofa section"]
-language_annotations = ["sectional loveseat", "amazon brand – stone & beam bagley sectional component, right-facing loveseat, fabric, dove", "this dove-colored sectional sofa boasts a smooth polyester-nylon blend that’s a dream to sit or lie on. this is the right-facing loveseat component—put several pieces together to arrange your seating", "sturdy wood frame with stain-resistant fabric.", "attached back and reversible seat cushions add lasting style.", "no assembly required"]
+language_annotations = ["sectional loveseat", "beige sectional loveseat with a right arm"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -106,5 +106,5 @@ language_annotations = ["sectional loveseat", "amazon brand – stone & beam bag
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a two-place upholstered seating section with one end open."
-reviewed = "2026-12-14"
+basis = "A pillow leans against the arm on the right."
+reviewed = "2026-12-21"

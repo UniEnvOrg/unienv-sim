@@ -1,5 +1,5 @@
 id = "objects/abo/b075zbw1rr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "shelving unit"
 noun_aliases = ["storage shelf", "shelf"]
-"language_annotations" = ["shelf", "bookcases", "amazon brand – stone & beam larson industrial wood and metal 2-shelf bookcase, walnut", "solid pine wood shelves and top; metal legs", "industrial and rustic touches allow this bookshelf to blend with many styles.", "two fixed distressed wood shelves with a walnut finish"]
+"language_annotations" = ["shelving unit", "short black shelving unit with dark wooden shelves"]
 "tags" = ["bookcases", "shelf"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -101,5 +101,5 @@ noun_aliases = ["storage shelf", "shelf"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an open storage unit with horizontal shelves."
-reviewed = "2026-12-15"
+basis = "Thin black posts support three brown boards."
+reviewed = "2026-12-21"

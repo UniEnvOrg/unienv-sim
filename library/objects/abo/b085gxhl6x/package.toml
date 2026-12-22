@@ -1,5 +1,5 @@
 id = "objects/abo/b085gxhl6x"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 [metadata]
 noun = "recliner"
 noun_aliases = ["reclining chair", "armchair", "chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand - stone & beam hampstead modern power recliner accent chair with wood legs, beige and ivory circles", "the beige and ivory circular pattern on this reclining accent chair will create a statement in any room. add a bold touch to your decor without sacrificing comfort. a seat cushioned with compression", "kiln-dried hardwood, engineered wood, and high-density oriented strand board frame. steel seat and back springs. high-resilience memory foam cushions.", "relaxing and reclining are made easy with mechanisms that are insulated to reduce noise and designed to create a smoother motion."]
+"language_annotations" = ["recliner", "cream recliner with interlocking grey rings"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -64,5 +64,5 @@ noun_aliases = ["reclining chair", "armchair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded armchair with a reclining back or footrest section."
-reviewed = "2026-12-15"
+basis = "Large loops cover the cream seat and sides."
+reviewed = "2026-12-21"

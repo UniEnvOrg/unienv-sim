@@ -1,5 +1,5 @@
 id = "objects/abo/b07n6pkkwj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07n6pkkwj/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["portable air conditioner", "white portable air conditioner", "upright unit with a black top strip and horizontal vents"]
+"language_annotations" = ["portable air conditioner", "white portable air conditioner with black vent"]
 "tags" = ["air_conditioner", "portable"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.35823694], [0.36933906, 0.35179885, 0.71647388], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.25503616023174347
 "noun" = "portable air conditioner"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: upright unit with a black top strip and horizontal vents." }
+"language_provenance" = { source = "visual-review", basis = "Dark horizontal slats cross the upper front panel.", reviewed = "2026-12-21" }
 "noun_aliases" = ["air conditioner"]
 
 [licenses]

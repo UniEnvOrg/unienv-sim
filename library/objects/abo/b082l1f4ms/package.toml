@@ -1,5 +1,5 @@
 id = "objects/abo/b082l1f4ms"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 "category" = "floor_furniture"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["office chair", "executive desk seat", "black high-back office chair with silver arm supports and a five-spoke caster base"]
+"language_annotations" = ["office chair", "executive chair", "black office chair with grey loop arms"]
 "material_class" = "leather"
 "noun" = "office chair"
 "obb" = [[0.0, 0.0, 0.56502968], [0.71947271, 0.72130346, 1.13005936], [1.0, 0.0, 0.0, 0.0]]
@@ -79,7 +79,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["chair", "managerial_executive_chairs", "office_chair"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Grey loops flank a tall black padded back.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b082kyymz6"
 
 [licenses]

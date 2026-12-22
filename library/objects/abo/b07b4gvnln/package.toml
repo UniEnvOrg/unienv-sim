@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4gvnln"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07b4gvnln/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["ottoman", "beige ottoman", "square padded footstool with a thick cushion and casters"]
+"language_annotations" = ["ottoman", "beige ottoman with round wooden feet and wheels"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.245448315], [0.7725997, 0.57353866, 0.49718001], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.48110728817870907
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: square padded footstool with a thick cushion and casters." }
+"language_provenance" = { source = "visual-review", basis = "Small wheels sit below two pale layers.", reviewed = "2026-12-21" }
 "noun_aliases" = ["footstool"]
 "variant_of" = "objects/abo/b07b4mdg86"
 

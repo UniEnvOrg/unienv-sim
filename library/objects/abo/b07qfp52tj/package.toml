@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfp52tj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07qfp52tj/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["recliner", "tan recliner", "rounded chair with a high back and short wood feet"]
+"language_annotations" = ["recliner", "tan leather recliner with tall wooden legs"]
 "tags" = ["categories", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.49505323], [0.99041763, 0.76228842, 0.99010646], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6249021357542541
 "noun" = "recliner"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: rounded chair with a high back and short wood feet." }
+"language_provenance" = { source = "visual-review", basis = "Straight tan sides stand on tapered brown legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["reclining chair", "armchair"]
 "variant_of" = "objects/abo/b07qbmqq3d"
 

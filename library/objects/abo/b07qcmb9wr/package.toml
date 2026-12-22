@@ -1,5 +1,5 @@
 id = "objects/abo/b07qcmb9wr"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07qcmb9wr/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["recliner", "brown recliner", "chair with a tall padded back and rounded arms"]
+"language_annotations" = ["recliner", "rocker recliner", "tan leather recliner with a black lever"]
 "tags" = ["categories", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.507965505], [1.07164543, 0.82149484, 1.01593101], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6751440031183182
 "noun" = "recliner"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: chair with a tall padded back and rounded arms." }
+"language_provenance" = { source = "visual-review", basis = "A dark handle projects from a tan side.", reviewed = "2026-12-21" }
 "noun_aliases" = ["reclining chair", "armchair"]
 "variant_of" = "objects/abo/b07qbmq737"
 

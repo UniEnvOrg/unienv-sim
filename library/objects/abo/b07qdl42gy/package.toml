@@ -1,5 +1,5 @@
 id = "objects/abo/b07qdl42gy"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -82,7 +82,7 @@ kind = "object"
 [metadata]
 noun = "round ottoman"
 noun_aliases = ["ottoman", "footstool"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet tompkins contemporary foam-padded leather ottoman, cognac", "this ottoman features chic leather upholstery for simple care, and the cognac color will blend seamlessly into the decor of your living room, family room, den, or any space made for relaxation. foam", "solid hardwood frame", "sturdy ottoman is equally good as a footrest or spare seating."]
+"language_annotations" = ["round ottoman", "plain brown leather round ottoman"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -122,5 +122,5 @@ noun_aliases = ["ottoman", "footstool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded circular footrest."
-reviewed = "2026-12-15"
+basis = "Brown leather covers a smooth cylinder."
+reviewed = "2026-12-21"

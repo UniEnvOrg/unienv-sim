@@ -1,5 +1,5 @@
 id = "objects/abo/b07bwmqq59"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07bwmqq59/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["sectional sofa", "nearly black sectional sofa", "sofa with square arms and a chaise at one end"]
+"language_annotations" = ["sectional sofa", "black leather sectional sofa with a right-hand chaise"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.441607595], [1.5808001200000006, 3.20344543, 0.88321519], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.7861265102435984
 "noun" = "sectional sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: sofa with square arms and a chaise at one end." }
+"language_provenance" = { source = "visual-review", basis = "The rightmost black cushion extends beyond the arm.", reviewed = "2026-12-21" }
 "noun_aliases" = ["sectional", "couch"]
 "variant_of" = "objects/abo/b07bwk59hf"
 

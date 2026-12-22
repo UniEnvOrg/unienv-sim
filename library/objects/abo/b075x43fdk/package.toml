@@ -1,5 +1,5 @@
 id = "objects/abo/b075x43fdk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -36,7 +36,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-language_annotations = ["ottoman", "amazon brand – rivet lawson modern angled ottoman, dove", "you'll enjoy kicking up your tired feet, as well as always having a handy extra seat, with this sophisticated ottoman. sleek lines with tapered legs give it urbane, mid-century influenced style.", "this item is made to order just for you", "sturdy hardwood frame and legs with 100% polyester upholstery."]
+language_annotations = ["ottoman", "pale grey ottoman with straight brown legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -67,5 +67,5 @@ language_annotations = ["ottoman", "amazon brand – rivet lawson modern angled 
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-14"
+basis = "Two plain pale layers sit above narrow square legs."
+reviewed = "2026-12-21"

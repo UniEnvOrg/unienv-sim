@@ -1,5 +1,5 @@
 id = "objects/abo/b085fj1w72"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "recliner"
 noun_aliases = ["reclining chair", "armchair", "chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – ravenna home albert power-lift assist recliner chair, grey", "plywood frame with reclining mechanism and german motor with strong performance", "reclining chair with a motor lift function that adjusts to whatever position you want", "assemble in 15 minutes or less"]
+"language_annotations" = ["recliner", "lift chair", "charcoal recliner with studded arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["reclining chair", "armchair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded armchair with a reclining back or footrest section."
-reviewed = "2026-12-15"
+basis = "Two rows of studs follow the grey arms."
+reviewed = "2026-12-21"

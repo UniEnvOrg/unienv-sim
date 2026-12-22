@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4qfk2"
-version = "0.2.1"
+version = "0.2.2"
 kind = "object"
 
 [sources]
@@ -72,7 +72,7 @@ kind = "object"
 [metadata]
 noun = "settee"
 noun_aliases = ["loveseat", "sofa"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam st. cloud modern armless straight back settee, brown", "this item is made to order just for you", "sturdy wood frame, durable polyester fabric, wood legs with walnut finish.", "a mid-century inspired design that will add elegance to a modern or transitional room"]
+"language_annotations" = ["settee", "olive brown settee with sloping sides"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -114,5 +114,5 @@ noun_aliases = ["loveseat", "sofa"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact upholstered seat with a backrest and no arms."
-reviewed = "2026-12-15"
+basis = "Flecked brown sides curve down to short arms."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b085fgshqh"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b085fgshqh/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["recliner", "cream recliner", "chair with studded rolled arms and a split back"]
+"language_annotations" = ["recliner", "lift chair", "cream recliner with studded arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.51569909], [0.9792205600000001, 0.87123471, 1.03139818], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6553477750468636
 "noun" = "recliner"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with studded rolled arms and a split back." }
+"language_provenance" = { source = "visual-review", basis = "Two rows of studs follow the cream arms.", reviewed = "2026-12-21" }
 "noun_aliases" = ["reclining chair", "armchair"]
 "variant_of" = "objects/abo/b085fj1w72"
 

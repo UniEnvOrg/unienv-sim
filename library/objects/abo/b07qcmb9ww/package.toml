@@ -1,5 +1,5 @@
 id = "objects/abo/b07qcmb9ww"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -57,7 +57,7 @@ kind = "object"
 "collision/hull_36.obj" = "intake:objects/abo/b07qcmb9ww/collision/hull_36.obj"
 
 [metadata]
-"language_annotations" = ["recliner", "dark brown recliner", "padded chair with a high back and broad arms"]
+"language_annotations" = ["recliner", "rocker recliner", "dark brown leather recliner with a black lever"]
 "tags" = ["categories", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -68,7 +68,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.51507765], [1.07962865, 0.82923854, 1.0301553], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.680667793075696
 "noun" = "recliner"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: padded chair with a high back and broad arms." }
+"language_provenance" = { source = "visual-review", basis = "A small lever sits below a slim straight arm.", reviewed = "2026-12-21" }
 "noun_aliases" = ["reclining chair", "armchair"]
 "variant_of" = "objects/abo/b07qbmq737"
 

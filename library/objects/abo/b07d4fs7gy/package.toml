@@ -1,5 +1,5 @@
 id = "objects/abo/b07d4fs7gy"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "red hook leda rectangular upholstered ottoman bench, stone grey", "small rectangular-shaped ottoman; ideal for living room, entry way, or end of bed", "cushioned top for comfort, whether sitting on or putting your feet up", "soft-yet-durable linen-look fabric upholstery in a soothing grey hue", "sturdy frame and squared-off legs made of solid pine wood for stability and strength"]
+"language_annotations" = ["ottoman", "footstool", "grey footstool with square wooden legs"]
 "tags" = ["ottoman"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -64,5 +64,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "Two wooden loops support grey padding."
+reviewed = "2026-12-21"

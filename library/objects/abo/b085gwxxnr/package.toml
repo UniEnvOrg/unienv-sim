@@ -1,5 +1,5 @@
 id = "objects/abo/b085gwxxnr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "recliner"
 noun_aliases = ["reclining chair", "armchair", "chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand - stone & beam cambridge upholstered recliner rocking chair, beige", "cream upholstery creates a classic look, making this piece a decor standout in addition to being a great place to relax. rock or recline easily without worrying about noise or excessive wear and", "kiln-dried hardwood, engineered wood, and high-density oriented strand board frame. steel seat and back springs. high-resilience memory foam cushions.", "upholstery fabric feels soft and plush to the touch but is also durable enough to pass rigorous seam-fatigue testing."]
+"language_annotations" = ["recliner", "rocker recliner", "beige recliner with a separate head cushion"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -106,5 +106,5 @@ noun_aliases = ["reclining chair", "armchair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded armchair with a reclining back or footrest section."
-reviewed = "2026-12-15"
+basis = "A rectangular beige pillow tops the narrow back."
+reviewed = "2026-12-21"

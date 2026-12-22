@@ -1,5 +1,5 @@
 id = "objects/abo/b07tjwwpjs"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -47,7 +47,7 @@ kind = "object"
 [metadata]
 noun = "recliner"
 noun_aliases = ["reclining chair", "armchair", "chair"]
-"language_annotations" = ["chair", "video game chairs", "amazonbasics, black and red kids/youth gaming recliner with headrest and back pillow, 5+ age group", "kid’s/youth recliner appropriate for ages 5 and up, 90 pounds weight capacity", "unique gaming design, with headrest and matching pillow for extra comfort and support", "upholstered with leathersoft for durability and plush support; easy to clean with a damp cloth", "solid hardwood frame and raised plastic feet for enhanced sturdiness"]
+"language_annotations" = ["recliner", "gaming recliner", "black and red gaming recliner"]
 "tags" = ["chair", "video_game_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -78,5 +78,5 @@ noun_aliases = ["reclining chair", "armchair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded armchair with a reclining back or footrest section."
-reviewed = "2026-12-15"
+basis = "Red stripes flank a black headrest."
+reviewed = "2026-12-21"

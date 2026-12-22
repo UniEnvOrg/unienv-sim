@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7dl3h8"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 "category" = "floor_furniture"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["office chair", "rolling desk seat", "gray office chair with a curved upholstered back and silver caster base"]
+"language_annotations" = ["office chair", "grey office chair with low sloping arms"]
 "material_class" = "mixed"
 "noun" = "office chair"
 "obb" = [[0.0, 0.0, 0.475032075], [0.71230019, 0.67058107, 0.95006415], [1.0, 0.0, 0.0, 0.0]]
@@ -79,7 +79,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["chair", "managerial_executive_chairs", "office_chair"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Textured grey sides slope down toward a silver base.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

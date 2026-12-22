@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4mqqsp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – stone & beam modern tufted ottoman, beige", "after a long day, your tired legs and feet will look forward to this soft, comfy ottoman. it's also a handy extra seat for guests and a place to rest a tray of snacks. tufting on the top and sides", "polyester fabric on wood frame", "tufting on sides and top is classic mid-century modern style"]
+"language_annotations" = ["ottoman", "square cream ottoman with tufted sides"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -73,5 +73,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "Small dimples dot the cream top and sides."
+reviewed = "2026-12-21"

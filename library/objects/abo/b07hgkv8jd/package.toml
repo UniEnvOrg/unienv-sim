@@ -1,5 +1,5 @@
 id = "objects/abo/b07hgkv8jd"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -28,7 +28,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["home furniture and decor", "footstools & ottomans", "amazon brand - rivet madison lift-top storage ottoman/footstool with inner tray, dark grey", "it's a footstool, a storage space, an end table, an extra seat for company. turn over the lid and voila -- it's an extra tray for snacks! an ottoman couldn't be more clever and multi-tasking than", "wood frame", "modern, round design"]
+"language_annotations" = ["ottoman", "storage ottoman", "round dark grey storage ottoman with flat lid"]
 "tags" = ["footstools_ottomans", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -59,5 +59,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "A dark seam runs around textured grey fabric."
+reviewed = "2026-12-21"

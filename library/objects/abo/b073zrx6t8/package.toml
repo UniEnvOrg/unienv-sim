@@ -1,5 +1,5 @@
 id = "objects/abo/b073zrx6t8"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -36,7 +36,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b073zrs8tr"
-"language_annotations" = ["ottoman", "ottomans", "beige upholstered ottoman"]
+"language_annotations" = ["ottoman", "storage ottoman", "long beige storage ottoman with block feet"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -47,7 +47,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.22389324], [1.0966027999999999, 0.61719632, 0.44778648], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6291798229420151
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "A sandy beige lid sits above dark feet.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

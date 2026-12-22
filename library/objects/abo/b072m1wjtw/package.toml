@@ -1,5 +1,5 @@
 id = "objects/abo/b072m1wjtw"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07hgk77rg"
-"language_annotations" = ["ottoman", "ottomans", "navy round upholstered ottoman"]
+"language_annotations" = ["ottoman", "storage ottoman", "round navy storage ottoman with padded lid"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -44,7 +44,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.21484199], [0.51993108, 0.5199312, 0.42968398], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.36764683484405464
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "A thick blue cushion tops a dark cylinder.", reviewed = "2026-12-21" }
 "noun_aliases" = ["pouf"]
 
 [licenses]

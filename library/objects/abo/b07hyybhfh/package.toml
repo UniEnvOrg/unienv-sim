@@ -1,5 +1,5 @@
 id = "objects/abo/b07hyybhfh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet goodwin modern ottoman, charcoal fabric", "this striking ottoman will be the perfect finishing touch for your modern-style home decor. with its beautiful charcoal-colored upholstery, this ottoman will nicely complement your existing interior", "solid-wood frame and legs with 100% polyester upholstery", "strong slim legs elevate this piece and add modern flair."]
+"language_annotations" = ["ottoman", "charcoal ottoman with slim tapered legs"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -83,5 +83,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "Thin brown legs support a thick grey cushion."
+reviewed = "2026-12-21"

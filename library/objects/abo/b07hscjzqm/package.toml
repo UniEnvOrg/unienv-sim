@@ -1,5 +1,5 @@
 id = "objects/abo/b07hscjzqm"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -64,7 +64,7 @@ kind = "object"
 [metadata]
 noun = "shelving unit"
 noun_aliases = ["storage shelf", "shelf"]
-"language_annotations" = ["shelf", "bookcases", "amazon brand – rivet roxmere modern ladder bookcase, acacia wood and dark metal", "complete your interior design with this beautiful modern-style bookcase, made from solid acacia with a sandblast-gray finish that nicely complements most home-décor themes. with a niche and 3", "solid acacia with mdf acacia veneer", "modern styling that also blends well with rustic- and contemporary-style home décor"]
+"language_annotations" = ["shelving unit", "ladder shelf", "dark brown ladder shelf with one cubby"]
 "tags" = ["bookcases", "shelf"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -95,5 +95,5 @@ noun_aliases = ["storage shelf", "shelf"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an open storage unit with horizontal shelves."
-reviewed = "2026-12-15"
+basis = "A small open box sits between thin uprights."
+reviewed = "2026-12-21"

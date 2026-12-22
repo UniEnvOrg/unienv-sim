@@ -1,5 +1,5 @@
 id = "objects/abo/b082qdc64h"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "round ottoman"
 noun_aliases = ["ottoman", "footstool"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet revere round leather iron-framed ottoman, cognac", "your feet and legs will rest comfortably on the foam padding in this ottoman. a powder-coated iron frame forms a steady base. upholstery in a rich cognac color ensures that this piece will blend with", "powdered-iron base, leather upholstery", "an easy and stylish way to add comfort to any seating area, this ottoman is foam padded to create soft support."]
+"language_annotations" = ["round ottoman", "tan leather round ottoman with black ring base"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -111,5 +111,5 @@ noun_aliases = ["ottoman", "footstool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded circular footrest."
-reviewed = "2026-12-15"
+basis = "Thin black rails support a tan disc."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075x5hb7j"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -28,7 +28,7 @@ kind = "object"
 "collision/seat_fill_01.obj" = "intake:objects/abo/b075x5hb7j/collision/seat_fill_01.obj"
 
 [metadata]
-"language_annotations" = ["ottoman", "ottomans", "upholstered ottoman"]
+"language_annotations" = ["ottoman", "speckled charcoal ottoman with reddish wooden legs"]
 "tags" = ["accent_furniture", "home_furniture_and_decor", "ottoman"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -40,7 +40,7 @@ kind = "object"
 "radius" = 0.5213190963469592
 "variant_of" = "objects/abo/b075x543rr"
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Mottled dark grey fabric sits above reddish feet.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

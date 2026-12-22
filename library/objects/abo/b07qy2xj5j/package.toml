@@ -1,5 +1,5 @@
 id = "objects/abo/b07qy2xj5j"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "shelving unit"
 noun_aliases = ["storage shelf", "shelf"]
-"language_annotations" = ["shelf", "bücherregale", "movian ercina bookcase", "afmetingen:."]
+"language_annotations" = ["shelving unit", "white shelving unit with a brown spine"]
 "tags" = ["b_cherregale", "shelf"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -70,5 +70,5 @@ noun_aliases = ["storage shelf", "shelf"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an open storage unit with horizontal shelves."
-reviewed = "2026-12-15"
+basis = "A brown upright connects four offset white cubbies."
+reviewed = "2026-12-21"

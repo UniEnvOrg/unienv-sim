@@ -1,5 +1,5 @@
 id = "objects/abo/b01mqjv7id"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b01mqjv7id/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["office chair", "dark brown office chair", "chair with a tall padded back and pale arm supports"]
+"language_annotations" = ["office chair", "executive chair", "brown office chair with gold arm supports"]
 "tags" = ["chair", "sedie_da_scrivania"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.55346596], [0.73913994, 0.6621736, 1.10693192], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.49618588438209416
 "noun" = "office chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with a tall padded back and pale arm supports." }
+"language_provenance" = { source = "visual-review", basis = "Gold loops flank a tall stitched brown back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["desk chair", "swivel chair"]
 
 [licenses]

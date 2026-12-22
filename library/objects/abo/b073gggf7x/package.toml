@@ -1,5 +1,5 @@
 id = "objects/abo/b073gggf7x"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 "collision/seat_fill_03.obj" = "intake:objects/abo/b073gggf7x/collision/seat_fill_03.obj"
 
 [metadata]
-"language_annotations" = ["ottoman", "ottomans", "upholstered ottoman"]
+"language_annotations" = ["ottoman", "square red ottoman with straight wooden legs"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -45,7 +45,7 @@ kind = "object"
 "radius" = 0.6289953202341191
 "variant_of" = "objects/abo/b073g6t3hk"
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Tall brown legs support a flat red cushion.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

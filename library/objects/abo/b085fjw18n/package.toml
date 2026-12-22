@@ -1,5 +1,5 @@
 id = "objects/abo/b085fjw18n"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "recliner"
 noun_aliases = ["reclining chair", "armchair", "chair"]
-"language_annotations" = ["chair", "chairs", "ravenna home viewridge upholstered recliner chair, gray", "seat height; seat depth", "kiln-dried hardwood frame, mortise & tenson joints and heat-tempered steel seat and back springs add stability, support and resist sag. fiber-wrapped foam cushions are upholstered in performance", "assemble in 15 minutes or less", "clean with a soft dry cloth, or dry cleaning solvent as needed. do not saturate. do not use water."]
+"language_annotations" = ["recliner", "dark grey recliner with a round side button"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -65,5 +65,5 @@ noun_aliases = ["reclining chair", "armchair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded armchair with a reclining back or footrest section."
-reviewed = "2026-12-15"
+basis = "A small dark circle marks the grey side."
+reviewed = "2026-12-21"

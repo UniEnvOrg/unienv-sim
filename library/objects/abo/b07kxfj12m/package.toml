@@ -1,5 +1,5 @@
 id = "objects/abo/b07kxfj12m"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07kxfj12m/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["office chair", "brown office chair", "chair with a ribbed back and silver caster base"]
+"language_annotations" = ["office chair", "reddish brown office chair with a ribbed back"]
 "tags" = ["chair", "home_office_desk_chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.574675025], [0.73863191, 0.7660639, 1.14935005], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5320787059621579
 "noun" = "office chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with a ribbed back and silver caster base." }
+"language_provenance" = { source = "visual-review", basis = "Horizontal seams cross a brown panel between silver arms.", reviewed = "2026-12-21" }
 "noun_aliases" = ["desk chair", "swivel chair"]
 "variant_of" = "objects/abo/b07kxf19fn"
 

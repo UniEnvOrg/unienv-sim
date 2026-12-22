@@ -1,5 +1,5 @@
 id = "objects/abo/b07bwk58dv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 "collision/hull_22.obj" = "intake:objects/abo/b07bwk58dv/collision/hull_22.obj"
 
 [metadata]
-"language_annotations" = ["sectional sofa", "charcoal gray sectional sofa", "L-shaped sofa with a wide chaise and dark feet"]
+"language_annotations" = ["sectional sofa", "charcoal sectional sofa with wooden feet"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -54,7 +54,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.47989878], [1.6350124499999996, 3.4847523000000002, 0.95979756], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.9246275161710054
 "noun" = "sectional sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a L-shaped sofa with a wide chaise and dark feet." }
+"language_provenance" = { source = "visual-review", basis = "A long left cushion extends above reddish feet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["sectional", "couch"]
 "variant_of" = "objects/abo/b07b4mf6s6"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b073g6t3gm"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -29,7 +29,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet six-sided modern ottoman, mustard", "this six-sided ottoman is shaped to fit into tight spaces. it's an attractive landing spot for your feet after a busy day, an extra seat for company, and a place to perch a tray of snacks.", "solid pine frame with polyester fabric", "modern and compact"]
+"language_annotations" = ["ottoman", "hexagonal ottoman", "tall yellow hexagonal ottoman"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -60,5 +60,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "A six-sided seam outlines the yellow top."
+reviewed = "2026-12-21"

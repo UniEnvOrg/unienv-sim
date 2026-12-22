@@ -1,5 +1,5 @@
 id = "objects/abo/b082qcwrtw"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,7 +84,7 @@ kind = "object"
 "collision/hull_63.obj" = "intake:objects/abo/b082qcwrtw/collision/hull_63.obj"
 
 [metadata]
-"language_annotations" = ["ottoman", "ottomans", "upholstered ottoman"]
+"language_annotations" = ["ottoman", "storage ottoman", "round pale pink storage ottoman"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -96,7 +96,7 @@ kind = "object"
 "radius" = 0.3514079046097528
 "variant_of" = "objects/abo/b07hgk77rg"
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Blush fabric curves around a plump lid.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

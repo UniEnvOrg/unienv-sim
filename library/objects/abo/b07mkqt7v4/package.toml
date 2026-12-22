@@ -1,5 +1,5 @@
 id = "objects/abo/b07mkqt7v4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,7 +84,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07mdjykxr"
-"language_annotations" = ["chair", "home office desk chairs", "red office chair with casters"]
+"language_annotations" = ["office chair", "red office chair with curved sides"]
 "tags" = ["chair", "home_office_desk_chairs", "casters"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -95,7 +95,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.4099561], [0.59994799, 0.65506598, 0.8199122], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.44414215878995333
 "noun" = "office chair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Casters visible on the scan; fixed asset." }
+"language_provenance" = { source = "visual-review", basis = "Bright red sides slope down above grey spokes.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

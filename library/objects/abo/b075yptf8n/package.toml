@@ -1,5 +1,5 @@
 id = "objects/abo/b075yptf8n"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b075yptf8n/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["serving cart", "black and wood serving cart", "tall cart with arched sides and three wooden shelves"]
+"language_annotations" = ["serving cart", "black serving cart with three wooden trays"]
 "tags" = ["bar_serving_carts", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.50041443], [0.55255718, 0.32677364, 1.00082886], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3209752517595406
 "noun" = "serving cart"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: tall cart with arched sides and three wooden shelves." }
+"language_provenance" = { source = "visual-review", basis = "Arched black rails frame three brown shelves.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bar cart", "trolley"]
 
 [licenses]

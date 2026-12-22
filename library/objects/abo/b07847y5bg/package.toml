@@ -1,5 +1,5 @@
 id = "objects/abo/b07847y5bg"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,7 +84,7 @@ kind = "object"
 "collision/hull_63.obj" = "intake:objects/abo/b07847y5bg/collision/hull_63.obj"
 
 [metadata]
-"language_annotations" = ["shoe cabinet", "tall white shoe cabinet", "cabinet with a red phone booth printed on the front"]
+"language_annotations" = ["shoe cabinet", "white shoe cabinet showing a red phone booth"]
 "tags" = ["clothes_rack", "shoe_racks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -95,7 +95,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.63999951], [0.24999973999999997, 0.74999618, 1.27999902], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3952828544266308
 "noun" = "shoe cabinet"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: cabinet with a red phone booth printed on the front." }
+"language_provenance" = { source = "visual-review", basis = "A vivid red booth spans three panels.", reviewed = "2026-12-21" }
 "noun_aliases" = ["shoe cupboard"]
 
 [licenses]

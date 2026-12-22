@@ -1,5 +1,5 @@
 id = "objects/abo/b071j7q9wm"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet audrey modern ottoman, grey storm", "this contemporary yet classic piece will blend in nicely with your existing style while giving you extra seating and a place to rest your feet.", "wood frame, synthetic legs, linen-look fabric", "contemporary and comfortable"]
+"language_annotations" = ["ottoman", "square grey ottoman with piped edges"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -62,5 +62,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "Raised seams outline a flecked grey box."
+reviewed = "2026-12-21"

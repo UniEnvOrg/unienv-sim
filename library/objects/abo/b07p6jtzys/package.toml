@@ -1,5 +1,5 @@
 id = "objects/abo/b07p6jtzys"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet sloane modern leather ottoman with tapered legs, caramel", "this modern ottoman sports a strong profile and tapered wooden legs, giving it a minimalist yet retro feel that makes it instantly appealing. the leather upholstery and solid-wood frame make this", "solid wood frame and legs; leather upholstery", "a solid wood frame and leather upholstery make this ottoman as practical as it is stylish."]
+"language_annotations" = ["ottoman", "tan leather ottoman with slim tapered legs"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -72,5 +72,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "Thin brown legs support a thick tan cushion."
+reviewed = "2026-12-21"

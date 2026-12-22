@@ -1,5 +1,5 @@
 id = "objects/abo/b07tlfbrkd"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "recliner"
 noun_aliases = ["reclining chair", "armchair", "chair"]
-"language_annotations" = ["chair", "kids' furniture & décor", "recliners", "amazonbasics leathersoft kids/youth recliner with armrest storage, 5+ age group, light pink", "kid’s/youth reclining chair appropriate for ages 5 and up; 90 pound weight capacity", "smooth leathersoft upholstery offers durability and comfort; wipe clean with a damp cloth", "ca117 fire retardant foam filling for children's safety; plush padding for extra comfort", "solid hardwood frame and raised plastic feet for enhanced sturdiness"]
+"language_annotations" = ["recliner", "child's recliner", "pink recliner with padded arms"]
 "tags" = ["chair", "kids_furniture_d_cor", "recliners"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -108,5 +108,5 @@ noun_aliases = ["reclining chair", "armchair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded armchair with a reclining back or footrest section."
-reviewed = "2026-12-15"
+basis = "Pink arm pads sit below a plump headrest."
+reviewed = "2026-12-21"

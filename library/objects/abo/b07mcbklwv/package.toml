@@ -1,5 +1,5 @@
 id = "objects/abo/b07mcbklwv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -66,7 +66,7 @@ kind = "object"
 "category" = "floor_furniture"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["ottoman", "round footstool", "dark brown round ottoman with nailhead trim near the base"]
+"language_annotations" = ["ottoman", "storage ottoman", "round brown storage ottoman with gold studs"]
 "material_class" = "leather"
 "noun" = "ottoman"
 "obb" = [[0.0, 0.0, 0.2212004], [0.63665393, 0.63676697, 0.4424008], [1.0, 0.0, 0.0, 0.0]]
@@ -74,7 +74,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["ottoman", "ottomans"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Gold dots encircle the base below a tufted lid.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b07m7mmpxb"
 
 [licenses]

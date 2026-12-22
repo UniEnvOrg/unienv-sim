@@ -1,5 +1,5 @@
 id = "objects/abo/b07bwjcppp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 "collision/hull_22.obj" = "intake:objects/abo/b07bwjcppp/collision/hull_22.obj"
 
 [metadata]
-"language_annotations" = ["sectional sofa", "light gray sectional sofa", "L-shaped sofa with a wide chaise and dark feet"]
+"language_annotations" = ["sectional sofa", "pale grey sectional sofa with a left-hand chaise"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -54,7 +54,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.438007085], [1.5019978299999996, 3.2012540100000004, 0.87601417], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.7680515205916505
 "noun" = "sectional sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a L-shaped sofa with a wide chaise and dark feet." }
+"language_provenance" = { source = "visual-review", basis = "Four pale grey cushions line the low back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["sectional", "couch"]
 "variant_of" = "objects/abo/b07bwk58dv"
 

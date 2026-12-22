@@ -1,5 +1,5 @@
 id = "objects/abo/b07m66sygt"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07m66sygt/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["office chair", "cream office chair", "chair with a curved back and white caster base"]
+"language_annotations" = ["office chair", "cream office chair with curved sides"]
 "tags" = ["chair", "home_office_desk_chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.409629465], [0.64740125, 0.60174381, 0.81925893], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.441934381830289
 "noun" = "office chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with a curved back and white caster base." }
+"language_provenance" = { source = "visual-review", basis = "Cream sides slope down above white spokes.", reviewed = "2026-12-21" }
 "noun_aliases" = ["desk chair", "swivel chair"]
 
 [licenses]

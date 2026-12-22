@@ -1,5 +1,5 @@
 id = "objects/abo/b07tz9bgpc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "shelving unit"
 noun_aliases = ["storage shelf", "shelf"]
-"language_annotations" = ["shelf", "bookcases", "amazon brand - movian 1 locker mdf wood shelf, cube bookcase, beige", "storage furniture with clean and modern design for dining room, living room, kitchen and bedroom", "removable and modular shelves to adapt the height of the lockers according to the objects you put there", "high quality conception in mdf wood fibre board, easy daily maintenance", "to be arranged vertically or horizontally, or to hang on the wall"]
+"language_annotations" = ["shelving unit", "cube shelf", "light brown cube shelf"]
 "tags" = ["bookcases", "shelf"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -66,5 +66,5 @@ noun_aliases = ["storage shelf", "shelf"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an open storage unit with horizontal shelves."
-reviewed = "2026-12-15"
+basis = "Wood-grain panels form one square opening."
+reviewed = "2026-12-21"

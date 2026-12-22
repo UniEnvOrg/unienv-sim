@@ -1,5 +1,5 @@
 id = "objects/abo/b07bwk44k2"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07bwk44k2/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["ottoman", "dark brown ottoman", "square ottoman with a thick cushion and short wood feet"]
+"language_annotations" = ["ottoman", "black leather ottoman with buttoned sides"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.24890344], [0.79454434, 0.5899181899999999, 0.49780688], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.49479899431964075
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: square ottoman with a thick cushion and short wood feet." }
+"language_provenance" = { source = "visual-review", basis = "Tiny black buttons line the base above turned feet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["footstool"]
 
 [licenses]

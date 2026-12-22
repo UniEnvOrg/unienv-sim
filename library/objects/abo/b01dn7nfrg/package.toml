@@ -1,5 +1,5 @@
 id = "objects/abo/b01dn7nfrg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -86,7 +86,7 @@ kind = "object"
 [metadata]
 noun = "office chair"
 noun_aliases = ["desk chair", "swivel chair", "chair"]
-"language_annotations" = ["chair", "amazonbasics big & tall executive chair - brown", "high-back executive chair for big and tall users; commercial-grade components; supports up to 350 pounds", "upholstered in bonded brown leather; adjustable lumbar mechanism for lower-back support; curved arm rests", "comfortable tilt with infinite locking adjustment for setting chair to preferred angle; 360-degree swivel; smooth-rolling casters", "pneumatic control handle for raising/lowering the seat; seat adjusts from high"]
+"language_annotations" = ["office chair", "executive chair", "brown office chair with thick side cushions"]
 "tags" = ["chair"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -125,5 +125,5 @@ noun_aliases = ["desk chair", "swivel chair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a chair with a central pedestal and a wheeled base."
-reviewed = "2026-12-14"
+basis = "Rounded brown pads flank the back above gold arms."
+reviewed = "2026-12-21"

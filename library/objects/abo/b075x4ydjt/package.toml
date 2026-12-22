@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4ydjt"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -30,7 +30,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b075x4ptmn"
-"language_annotations" = ["ottoman", "ottomans", "gold yellow cube pouf"]
+"language_annotations" = ["ottoman", "cube ottoman", "golden yellow cube ottoman"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -41,7 +41,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.220416845], [0.5121700499999999, 0.50546789, 0.44083369], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.35979714699329346
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Bright yellow threads cover the square sides.", reviewed = "2026-12-21" }
 "noun_aliases" = ["pouf"]
 
 [licenses]

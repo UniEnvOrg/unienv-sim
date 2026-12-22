@@ -1,5 +1,5 @@
 id = "objects/abo/b082bm2bc1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "office chair"
 noun_aliases = ["desk chair", "swivel chair", "chair"]
-"language_annotations" = ["chair", "home office desk chairs", "amazon brand – rivet modern upholstered swivel home office task chair, ash gray with nickel finish", "the soft, curved lines of this adjustable office chair will be a welcome addition to any space. the low back and arms give it a less-imposing profile suitable for a modern workplace or home office.", "x", "soft, contoured cushions are upholstered in ash-colored velvet.", "this chair has a 360-degree swivel mechanism with height and tension adjustments to accommodate your work style."]
+"language_annotations" = ["office chair", "grey office chair with rounded armrests"]
 "tags" = ["chair", "home_office_desk_chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -65,5 +65,5 @@ noun_aliases = ["desk chair", "swivel chair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a chair with a central pedestal and a wheeled base."
-reviewed = "2026-12-15"
+basis = "Thin grey sides curve down around the seat."
+reviewed = "2026-12-21"

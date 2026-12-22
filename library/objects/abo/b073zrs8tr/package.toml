@@ -1,5 +1,5 @@
 id = "objects/abo/b073zrs8tr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – stone & beam kristin round arm storage ottoman, stone", "this modern ottoman's multi-functional style serves as a serving table, a footrest, or extra seating. the storage component adds the extra functionality that any family can use in their home.", "solid hardwood and laminate wood frame; polyester/nylon performance fabric", "modern casual"]
+"language_annotations" = ["ottoman", "storage ottoman", "long grey-beige storage ottoman with block feet"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -66,5 +66,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "A muted beige lid sits above dark feet."
+reviewed = "2026-12-21"

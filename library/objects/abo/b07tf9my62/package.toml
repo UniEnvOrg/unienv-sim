@@ -1,5 +1,5 @@
 id = "objects/abo/b07tf9my62"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07tf9my62/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["office chair", "black office chair", "chair with a gray seat and curved open arms"]
+"language_annotations" = ["office chair", "black office chair with a speckled grey seat"]
 "tags" = ["chair", "home_office_desk_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.49260032], [0.56367636, 0.56380001, 0.98520064], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3986230958245049
 "noun" = "office chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with a gray seat and curved open arms." }
+"language_provenance" = { source = "visual-review", basis = "A dark flared back contrasts with the grey cushion.", reviewed = "2026-12-21" }
 "noun_aliases" = ["desk chair", "swivel chair"]
 
 [licenses]

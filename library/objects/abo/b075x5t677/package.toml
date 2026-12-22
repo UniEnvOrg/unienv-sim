@@ -1,5 +1,5 @@
 id = "objects/abo/b075x5t677"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 "collision/seat_fill_07.obj" = "intake:objects/abo/b075x5t677/collision/seat_fill_07.obj"
 
 [metadata]
-"language_annotations" = ["ottoman", "ottomans", "upholstered ottoman"]
+"language_annotations" = ["ottoman", "low square dark grey ottoman with tapered legs"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -53,7 +53,7 @@ kind = "object"
 "radius" = 0.6898286719537382
 "variant_of" = "objects/abo/b075x463mj"
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "A broad grey pad rests on brown legs.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

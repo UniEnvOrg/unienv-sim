@@ -1,5 +1,5 @@
 id = "objects/abo/b071j7q379"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – stone & beam lauren down filled oversized ottoman with hardwood frame, fawn", "this ottoman combines a simple silhouette with sink-in comfort. fabric that is stain and moisture-resistant makes this ottoman work as a footrest, an extra seat for company, or a place to park a tray", "sturdy hardwood frame; polyester/nylon stain-resistant fabric", "timeless casual"]
+"language_annotations" = ["ottoman", "low tan ottoman with a broad cushion"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -80,5 +80,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "A wide tan cushion overhangs the base."
+reviewed = "2026-12-21"

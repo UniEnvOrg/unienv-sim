@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4hzy8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "round ottoman"
 noun_aliases = ["ottoman", "footstool"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – stone & beam janelle button tufted round leather wheeled ottoman, brown saddle", "tufting, buttons and nailhead trim come together in this stylish ottoman. tightly tufted upholstery and spindled wooden legs accent a piece that's useful as a seat for an extra guest, as well as a", "this item is made to order just for you", "diameter..", "100% leather; legs have dark walnut finish with metal nickel-finished casters."]
+"language_annotations" = ["round ottoman", "reddish brown round ottoman with silver studs"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -65,5 +65,5 @@ noun_aliases = ["ottoman", "footstool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded circular footrest."
-reviewed = "2026-12-15"
+basis = "Bright silver dots border mottled reddish leather."
+reviewed = "2026-12-21"

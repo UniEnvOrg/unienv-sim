@@ -1,5 +1,5 @@
 id = "objects/abo/b075x5hbd4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,7 +84,7 @@ kind = "object"
 "collision/hull_63.obj" = "intake:objects/abo/b075x5hbd4/collision/hull_63.obj"
 
 [metadata]
-"language_annotations" = ["ottoman", "ottomans", "upholstered ottoman"]
+"language_annotations" = ["ottoman", "beige ottoman with turned legs and wheels"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -96,7 +96,7 @@ kind = "object"
 "radius" = 0.49130130738847927
 "variant_of" = "objects/abo/b075x463h9"
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Rounded beige sides rest above tiny wheels.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

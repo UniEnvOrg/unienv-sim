@@ -1,5 +1,5 @@
 id = "objects/abo/b07qf9y248"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -77,7 +77,7 @@ kind = "object"
 [metadata]
 noun = "office chair"
 noun_aliases = ["desk chair", "swivel chair", "chair"]
-"language_annotations" = ["chair", "home office desk chairs", "amazon brand – rivet modern upholstered swivel office chair, gray", "this modern swivel chair is perfect for a home office with its gray stain-resistant fabric upholstery that blends with any design taste. the adjustable height and tilt mechanism allow for maximum", "x", "fabric upholstery over plywood and metal frame; foam padding; metal base with rollers", "this modern chair with adjustable height has a 360-degree swivel mechanism; a tilt lock; and waterproof and stain-resistant fabric upholstery."]
+"language_annotations" = ["office chair", "grey office chair with vertical stitching"]
 "tags" = ["chair", "home_office_desk_chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -118,5 +118,5 @@ noun_aliases = ["desk chair", "swivel chair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a chair with a central pedestal and a wheeled base."
-reviewed = "2026-12-15"
+basis = "Fine seams line the rounded grey back."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qdl43kz"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -67,7 +67,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07qbmqpj2"
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam modern hardwood rocking chair, light gray", "this rocking chair’s solid wood frame and legs create a stable structure, and their natural finish complements light-gray cushions. cushions are removable and reversible and feature easy-care", "durable fabric on wood frame and solid wood legs with a natural finish", "the tight, fixed back and removable and reversible cushions ensure durability and comfort."]
+"language_annotations" = ["rocking chair", "wooden rocking chair with grey cushions"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -78,7 +78,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.3949954], [0.8571991200000002, 0.6222999499999999, 0.7899908], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.529633731719095
 "noun" = "rocking chair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Two grey cushions sit above curved wooden runners.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

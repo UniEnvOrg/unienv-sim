@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4d89mz"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 "category" = "floor_furniture"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["ottoman", "rectangular footstool", "tan upholstered ottoman with a flat cushion and dark tapered feet"]
+"language_annotations" = ["ottoman", "storage ottoman", "tan storage ottoman with black legs"]
 "material_class" = "mixed"
 "noun" = "ottoman"
 "obb" = [[0.0, 0.0, 0.218914525], [0.6133031499999999, 0.6159581000000001, 0.43782905], [1.0, 0.0, 0.0, 0.0]]
@@ -59,7 +59,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["ottoman", "ottomans"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Piping borders a tan lid above black feet.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b07b4db68p"
 
 [licenses]

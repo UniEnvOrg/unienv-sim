@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4j12h"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b075x463mj"
-"language_annotations" = ["ottoman", "ottomans", "charcoal square ottoman on tapered legs"]
+"language_annotations" = ["ottoman", "low square black ottoman with tapered legs"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -52,7 +52,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.191235065], [1.00412226, 0.96776113, 0.38247013], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6972845756515743
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "A broad dark cushion rests on brown legs.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

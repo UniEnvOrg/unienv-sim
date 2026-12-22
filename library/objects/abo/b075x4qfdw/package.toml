@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4qfdw"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -36,7 +36,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b075x33srx"
-"language_annotations" = ["ottoman", "ottomans", "dark brown leather ottoman on turned feet"]
+"language_annotations" = ["ottoman", "dark brown leather ottoman with round wooden feet"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -47,7 +47,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.25399989], [0.7869997200000001, 0.63499996, 0.50799978], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5056168283592033
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "A broad brown cushion sits above turned feet.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

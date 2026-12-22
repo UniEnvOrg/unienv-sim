@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4g46t9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -28,7 +28,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet kaden mid-century modern leather ottoman, black leather", "this handsomely-styled leather ottoman is cleverly functional for propping up your feet, or as an extra seat when needed. compactly sized for smaller spaces, it features modern metal legs.", "genuine leather on cedar hardwood frame; metal legs", "clean lines and streamlined design is thoroughly contemporary"]
+"language_annotations" = ["ottoman", "black leather ottoman with thin angled legs"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -59,5 +59,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "Narrow bent legs support a thick rounded cushion."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07jy2w3ks"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "recliner"
 noun_aliases = ["reclining chair", "armchair", "chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – ravenna home living room recliner chair, leather, brown", "for living room, den, family room, or office, this brown leather recliner will suit a variety of decors. use it in its upright position, or push back for a fully supported and relaxing experience.", "seat depth", "leather and foam over a strong metal mechanism; encased metal pocket coils for added comfort.", "beautiful dark brown leather over dense foam make this recliner comfortable and attractive."]
+"language_annotations" = ["recliner", "wingback recliner", "brown leather wingback recliner with studs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -106,5 +106,5 @@ noun_aliases = ["reclining chair", "armchair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded armchair with a reclining back or footrest section."
-reviewed = "2026-12-14"
+basis = "Pale dots outline the wings and sloping arms."
+reviewed = "2026-12-21"

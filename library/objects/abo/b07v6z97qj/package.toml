@@ -1,5 +1,5 @@
 id = "objects/abo/b07v6z97qj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -78,7 +78,7 @@ kind = "object"
 "collision/hull_57.obj" = "intake:objects/abo/b07v6z97qj/collision/hull_57.obj"
 
 [metadata]
-"language_annotations" = ["office chair", "off-white office chair", "chair with curved arms and a tall padded back"]
+"language_annotations" = ["office chair", "executive chair", "cream office chair with a wide rolled headrest"]
 "tags" = ["home_furniture_and_decor", "office_furniture_lighting"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -89,7 +89,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.549607635], [0.74477377, 0.72713044, 1.09921527], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5204341085225407
 "noun" = "office chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: chair with curved arms and a tall padded back." }
+"language_provenance" = { source = "visual-review", basis = "A horizontal cream pad spans the tall back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["desk chair", "swivel chair"]
 "variant_of" = "objects/abo/b07v2nrp5r"
 

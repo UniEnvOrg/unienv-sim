@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4n26s5"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 "collision/hull_20.obj" = "intake:objects/abo/b07b4n26s5/collision/hull_20.obj"
 
 [metadata]
-"language_annotations" = ["ottoman", "dark brown leather ottoman", "padded footstool with a thick cushion and caster wheels"]
+"language_annotations" = ["ottoman", "dark brown leather ottoman with wheels"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -52,7 +52,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.36521438], [1.1865797100000002, 0.9667095, 0.73042876], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7652611752816705
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: padded footstool with a thick cushion and caster wheels." }
+"language_provenance" = { source = "visual-review", basis = "Small wheels sit beneath turned dark feet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["footstool"]
 "variant_of" = "objects/abo/b07b4mdg86"
 

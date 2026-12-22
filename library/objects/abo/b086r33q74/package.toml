@@ -1,5 +1,5 @@
 id = "objects/abo/b086r33q74"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 "category" = "floor_furniture"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["recliner", "padded lounge chair", "dark gray recliner with a tall padded back and a side lever"]
+"language_annotations" = ["recliner", "swivel recliner", "charcoal recliner with a raised headrest"]
 "material_class" = "mixed"
 "noun" = "recliner"
 "obb" = [[0.0, 0.0, 0.51827067], [1.0038342199999999, 0.82025036, 1.03654134], [1.0, 0.0, 0.0, 0.0]]
@@ -79,7 +79,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["chair", "chairs", "recliner"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "A dark horizontal pad projects above flat arms.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

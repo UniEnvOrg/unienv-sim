@@ -1,5 +1,5 @@
 id = "objects/abo/b07tvyr4sh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -29,7 +29,7 @@ kind = "object"
 [metadata]
 noun = "shelving unit"
 noun_aliases = ["storage shelf", "shelf"]
-"language_annotations" = ["shelf", "movian space saving shelf ub-.brown/white iris ohyama-meuble de rangement petit espace/etagere modulable gain de place ub-9030-chêne clair et blanc, bois, beige", "exploitez tous les recoins de votre intérieur en créant des nouveaux espaces de rangement"]
+"language_annotations" = ["shelving unit", "blond shelving unit with a tall bottom cubby"]
 "tags" = ["shelf"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -60,5 +60,5 @@ noun_aliases = ["storage shelf", "shelf"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an open storage unit with horizontal shelves."
-reviewed = "2026-12-15"
+basis = "The bottom opening is taller than the middle one."
+reviewed = "2026-12-21"

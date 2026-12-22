@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz6rksg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -80,7 +80,7 @@ kind = "object"
 [metadata]
 noun = "sectional sofa"
 noun_aliases = ["sectional", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet goodwin modern sectional sofa, navy blue", "this striking sectional will be the perfect finishing touch for your modern-style home decor. with its beautiful navy-blue upholstery, this sectional will nicely complement your existing interior", "seat depth", "solid-wood frame and legs with 100% polyester upholstery", "strong slim legs elevate this piece and add modern flair."]
+"language_annotations" = ["sectional sofa", "navy sectional sofa with three back cushions"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -123,5 +123,5 @@ noun_aliases = ["sectional", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long sofa with one end extending forward."
-reviewed = "2026-12-15"
+basis = "Three plump blue cushions sit above reddish legs."
+reviewed = "2026-12-21"

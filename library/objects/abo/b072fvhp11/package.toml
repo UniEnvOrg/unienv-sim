@@ -1,5 +1,5 @@
 id = "objects/abo/b072fvhp11"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b072fvhp11/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["sectional sofa", "beige sectional sofa", "L-shaped sofa with loose back cushions and low arms"]
+"language_annotations" = ["sectional sofa", "corner sofa", "grey-beige corner sofa with five seat cushions"]
 "tags" = ["sectional_sofa"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.467861385], [2.2108028, 2.18836665, 0.93572277], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.5553615026192513
 "noun" = "sectional sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan and listing description show a sectional sofa, contrary to the title." }
+"language_provenance" = { source = "visual-review", basis = "Five cushions meet around a right angle.", reviewed = "2026-12-21" }
 "noun_aliases" = ["sectional", "couch"]
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b0758hv5fg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -74,7 +74,7 @@ kind = "object"
 [metadata]
 noun = "office chair"
 noun_aliases = ["desk chair", "swivel chair", "chair"]
-"language_annotations" = ["chair", "home office desk chairs", "amazonbasics big & tall swivel office chair - mesh with lumbar support, 450-pound capacity - black", "big and tall office chair with mesh back", "ergonomic design with integrated back support", "adjustable pneumatic height mechanism", "5-point base with hooded caster wheels and 360 degree swivel"]
+"language_annotations" = ["office chair", "black office chair with a rounded back"]
 "tags" = ["chair", "home_office_desk_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -115,5 +115,5 @@ noun_aliases = ["desk chair", "swivel chair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a chair with a central pedestal and a wheeled base."
-reviewed = "2026-12-14"
+basis = "The rounded back narrows between two flat armrests."
+reviewed = "2026-12-21"

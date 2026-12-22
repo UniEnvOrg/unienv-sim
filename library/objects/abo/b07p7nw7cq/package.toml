@@ -1,5 +1,5 @@
 id = "objects/abo/b07p7nw7cq"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -55,7 +55,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet andrews contemporary ottoman, wathet blue", "this attractive blue ottoman will bring class to your living room or den—or any room you add it to. foam padding offers comfort, but the solid hardwood frame ensures stability and support.", "solid hardwood frame with tapered wood legs", "use as an extra seat or a place to rest your feet."]
+"language_annotations" = ["ottoman", "navy ottoman with a tall box base"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -86,5 +86,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "A blue cushion sits above low reddish feet."
+reviewed = "2026-12-21"

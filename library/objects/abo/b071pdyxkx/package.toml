@@ -1,5 +1,5 @@
 id = "objects/abo/b071pdyxkx"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b071j7q9wm"
-"language_annotations" = ["ottoman", "ottomans", "dark blue square ottoman"]
+"language_annotations" = ["ottoman", "square navy ottoman with piped edges"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -52,7 +52,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.211325795], [1.01726246, 1.02259737, 0.42265159], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7212018257145791
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Raised seams outline a dark blue box.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

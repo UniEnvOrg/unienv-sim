@@ -1,5 +1,5 @@
 id = "objects/abo/b01m0zvgcq"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -56,7 +56,7 @@ kind = "object"
 [metadata]
 noun = "platform bed"
 noun_aliases = ["bed frame", "bed"]
-"language_annotations" = ["bed frame", "bettrahmen", "movian belaya", "minimalistic white melamine finish", "combined with style", "modern design with practical storage solutions"]
+"language_annotations" = ["platform bed", "white platform bed with two pillows"]
 "tags" = ["bed_frame", "bettrahmen"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -87,5 +87,5 @@ noun_aliases = ["bed frame", "bed"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a mattress resting on a low rectangular platform."
-reviewed = "2026-12-15"
+basis = "Two white pillows sit above a long recessed handle."
+reviewed = "2026-12-21"

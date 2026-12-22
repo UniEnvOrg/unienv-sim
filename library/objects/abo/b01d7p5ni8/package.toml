@@ -1,5 +1,5 @@
 id = "objects/abo/b01d7p5ni8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "office chair"
 noun_aliases = ["desk chair", "swivel chair", "chair"]
-"language_annotations" = ["chair", "home office desk chairs", "amazonbasics low-back computer task office desk chair with swivel casters - blue", "comfortable task and computer chair with blue contoured mesh back for support and breathability", "pneumatic seat-height adjustment; thick padded seat for added comfort", "225-pound maximum weight capacity", "smooth-rolling casters; user manual with assembly instructions included"]
+"language_annotations" = ["office chair", "armless desk chair", "blue office chair without armrests"]
 "tags" = ["chair", "home_office_desk_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["desk chair", "swivel chair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a chair with a central pedestal and a wheeled base."
-reviewed = "2026-12-14"
+basis = "Bright blue pads sit on a black wheeled base."
+reviewed = "2026-12-21"

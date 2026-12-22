@@ -1,5 +1,5 @@
 id = "objects/abo/b07qbmqg49"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "recliner"
 noun_aliases = ["reclining chair", "armchair", "chair"]
-"language_annotations" = ["home furniture and decor", "categories", "amazon brand – ravenna home cornell power headrest rocker recliner, leather, amber", "this transitional power rocker and recliner brings comfort into any room. delrin bushings and insulated spring mechanisms provide a smooth and quiet reclining motion, while a usb port keeps your", "top grain cowhide with vinyl on the back and sides", "power rocker and recliner with power headrest and a usb charging port"]
+"language_annotations" = ["recliner", "rocker recliner", "brown leather recliner with a projecting headrest"]
 "tags" = ["categories", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -101,5 +101,5 @@ noun_aliases = ["reclining chair", "armchair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded armchair with a reclining back or footrest section."
-reviewed = "2026-12-15"
+basis = "A thick brown pad projects over the back."
+reviewed = "2026-12-21"

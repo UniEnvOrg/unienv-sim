@@ -1,5 +1,5 @@
 id = "objects/abo/b082vfzd5k"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,7 +84,7 @@ kind = "object"
 "collision/hull_63.obj" = "intake:objects/abo/b082vfzd5k/collision/hull_63.obj"
 
 [metadata]
-"language_annotations" = ["patio chair", "gray patio chair", "open chair with crossed back bars and a light cushion"]
+"language_annotations" = ["patio chair", "grey patio chair with a crossed back"]
 "tags" = ["chair", "patio_dining_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -95,7 +95,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.4445], [0.62000999, 0.5750599800000001, 0.889], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.42281981040905614
 "noun" = "patio chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: open chair with crossed back bars and a light cushion." }
+"language_provenance" = { source = "visual-review", basis = "Two dark bars cross above a pale cushion.", reviewed = "2026-12-21" }
 "noun_aliases" = ["outdoor chair", "chair"]
 
 [licenses]

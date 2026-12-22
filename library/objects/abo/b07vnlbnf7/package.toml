@@ -1,5 +1,5 @@
 id = "objects/abo/b07vnlbnf7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["home furniture and decor", "poltrone", "amazon brand - movian galga - poggiapiedi, blu scuro"]
+"language_annotations" = ["ottoman", "footstool", "dark blue footstool with thin black legs"]
 "tags" = ["home_furniture_and_decor", "poltrone"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -106,5 +106,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "Diagonal braces join splayed legs beneath blue padding."
+reviewed = "2026-12-21"

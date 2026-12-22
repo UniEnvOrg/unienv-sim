@@ -1,5 +1,5 @@
 id = "objects/abo/b071pdyxkc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -85,7 +85,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07p8sthbd"
-"language_annotations" = ["ottoman", "ottomans", "light grey upholstered ottoman"]
+"language_annotations" = ["ottoman", "light grey ottoman with long brown legs"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -96,7 +96,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.199280945], [0.65546364, 0.6481669, 0.39856189], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.460910217292278
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "A single rounded pad sits above tapered wooden legs.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

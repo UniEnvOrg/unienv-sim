@@ -1,5 +1,5 @@
 id = "objects/abo/b071j7q32v"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -28,7 +28,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – stone & beam kristin round arm ottoman, stone", "this ottoman's multi-functional style serves as a serving table, a footrest, or extra seating.", "solid hardwood and laminate wood frame; polyester/nylon performance fabric", "classic casual"]
+"language_annotations" = ["ottoman", "beige ottoman with dark block feet"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -59,5 +59,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "Chunky dark feet support a tall beige base."
+reviewed = "2026-12-21"

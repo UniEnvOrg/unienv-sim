@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4pt57"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b075x3sj5x"
-"language_annotations" = ["ottoman", "upholstered seat", "dark navy ottoman with studded trim and wood legs"]
+"language_annotations" = ["ottoman", "navy ottoman with studded trim"]
 "tags" = ["accent_furniture", "home_furniture_and_decor", "ottoman"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -44,7 +44,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.25630465], [0.74130851, 0.5842655299999999, 0.5126093], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.47193869213717815
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Legacy department label “home furniture and decor” narrowed to ottoman by visual review: backless upholstered seat." }
+"language_provenance" = { source = "visual-review", basis = "Bright studs edge the dark blue base.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

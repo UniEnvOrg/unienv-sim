@@ -1,5 +1,5 @@
 id = "objects/abo/b0856f2myw"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -53,7 +53,7 @@ kind = "object"
 [metadata]
 noun = "platform bed"
 noun_aliases = ["bed frame", "bed"]
-"language_annotations" = ["bed", "beds", "amazon brand – rivet modern solid pine wood platform bed, king, antique espresso", "a modern reimagining of a classic design, this king-sized bed is as comfortable as it is eye-catching. this platform bed offers strong lines and uncluttered appeal, suggesting restful nights and", "made of solid wood, manufactured wood, and metal", "this bed needs no box spring."]
+"language_annotations" = ["platform bed", "brown wooden platform bed with straight legs"]
 "tags" = ["bed", "beds"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -84,5 +84,5 @@ noun_aliases = ["bed frame", "bed"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a mattress resting on a low rectangular platform."
-reviewed = "2026-12-15"
+basis = "Thin brown legs support a plain white mattress."
+reviewed = "2026-12-21"

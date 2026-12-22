@@ -1,5 +1,5 @@
 id = "objects/abo/b07mdjykxr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "office chair"
 noun_aliases = ["desk chair", "swivel chair", "chair"]
-"language_annotations" = ["chair", "home office desk chairs", "amazonbasics classic, adjustable, swivel office desk chair with casters and twill fabric, charcoal", "360 degree swiveling office chair for home or business use", "set on a sturdy 5-point stainless steel base with chrome finish and rolling caster wheels", "twill upholstery provides a classic look and long-lasting durability", "foam cushioning for ergonomic comfort and support"]
+"language_annotations" = ["office chair", "charcoal office chair with curved sides"]
 "tags" = ["chair", "home_office_desk_chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -111,5 +111,5 @@ noun_aliases = ["desk chair", "swivel chair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a chair with a central pedestal and a wheeled base."
-reviewed = "2026-12-14"
+basis = "Charcoal sides slope down above grey spokes."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07j2tw574"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -44,7 +44,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – stone & beam genesse ottoman, fawn", "complete your interior design with this beautiful fawn-colored ottoman. its performance-fabric upholstery offers comfortable seating and leg support, and its clean lines and modern thin-leg design", "seat depth", "solid-wood frame and legs with performance fabric upholstery", "slim-leg design with wooden plinth"]
+"language_annotations" = ["ottoman", "tan ottoman with a dark wooden base"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -75,5 +75,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "A reddish rail runs below two tan layers."
+reviewed = "2026-12-21"

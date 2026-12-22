@@ -1,5 +1,5 @@
 id = "objects/abo/b07jzkspy2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "platform bed"
 noun_aliases = ["bed frame", "bed"]
-"language_annotations" = ["bed frame", "bed frames", "amazon basics 9-leg support bed frame - strong support for box spring and mattress set - tool-free easy assembly - king size bed", "king bed frame supports a same-size box spring and mattress set", "9 legs and a side-to-side center bar for optimal stability and all-over support", "durable steel construction with a sleek black finish", "simple lock-together system for easy assembly"]
+"language_annotations" = ["platform bed", "white platform bed with thin black legs"]
 "tags" = ["bed_frame", "bed_frames"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -101,5 +101,5 @@ noun_aliases = ["bed frame", "bed"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a mattress resting on a low rectangular platform."
-reviewed = "2026-12-15"
+basis = "A white mattress sits on slender black supports."
+reviewed = "2026-12-21"

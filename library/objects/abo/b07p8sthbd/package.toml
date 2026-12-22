@@ -1,5 +1,5 @@
 id = "objects/abo/b07p8sthbd"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -27,7 +27,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet ava mid-century modern upholstered ottoman, denim", "this handsome ottoman can serve as a footstool, an extra place to put a tray of snacks, or a comfortable seat for a friend. the tapered solid wood legs and low profile give this a classic mid-century", "solid wood frame and tapered beech legs; 100% polyester upholstery", "comfortably rest your feet while sitting on your sofa or favorite armchair."]
+"language_annotations" = ["ottoman", "dark blue ottoman with long brown legs"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -65,5 +65,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "One rounded blue pad rests on tapered legs."
+reviewed = "2026-12-21"

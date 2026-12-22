@@ -1,5 +1,5 @@
 id = "objects/abo/b082vmrllb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet alvin contemporary livingroom ottoman, light grey", "if you’re looking for a versatile piece that's both modern and timeless, this ottoman is for you. fitted performance upholstery rests securely on a firm cushion, and blonde wood legs add durability", "solid-wood frame and legs with performance upholstery", "modern, simple design that combines mid-century touches with contemporary scandinavian appeal"]
+"language_annotations" = ["ottoman", "grey ottoman with a pale wooden frame"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -63,5 +63,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "A plain grey pad rests above light rails."
+reviewed = "2026-12-21"

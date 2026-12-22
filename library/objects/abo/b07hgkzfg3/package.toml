@@ -1,5 +1,5 @@
 id = "objects/abo/b07hgkzfg3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["home furniture and decor", "footstools & ottomans", "amazon brand - rivet audrey large ottoman/footstool, navy blue", "this contemporary yet classic piece will blend in nicely with your existing style while giving you extra seating and a place to rest your feet.", "wood frame, synthetic legs, linen-look fabric", "contemporary and comfortable"]
+"language_annotations" = ["ottoman", "low square blue ottoman with rounded corners"]
 "tags" = ["footstools_ottomans", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -62,5 +62,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "Fine blue fabric wraps around a broad box."
+reviewed = "2026-12-21"

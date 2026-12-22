@@ -1,5 +1,5 @@
 id = "objects/abo/b072fvhs4v"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 "collision/seat_fill_03.obj" = "intake:objects/abo/b072fvhs4v/collision/seat_fill_03.obj"
 
 [metadata]
-"language_annotations" = ["ottoman", "ottomans", "upholstered ottoman"]
+"language_annotations" = ["ottoman", "square charcoal ottoman with piped edges"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -52,7 +52,7 @@ kind = "object"
 "radius" = 0.720804214830802
 "variant_of" = "objects/abo/b071j7q9wm"
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Raised seams outline a dark speckled box.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

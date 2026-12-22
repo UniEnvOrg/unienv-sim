@@ -1,5 +1,5 @@
 id = "objects/abo/b07pbz8p4w"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -27,7 +27,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet ava mid-century modern upholstered ottoman, optical grey", "this strong lines of this sleek upholstered ottoman give it a stylish presence. the sturdy cream-colored linen-like upholstery and beautiful solid wood tapered legs help ensure this piece is as", "solid wood frame and tapered beech legs; 100% polyester upholstery", "comfortably rest your feet while sitting on your sofa or favorite armchair."]
+"language_annotations" = ["ottoman", "grey-beige ottoman with long brown legs"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -63,5 +63,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "One rounded beige pad rests on tapered legs."
+reviewed = "2026-12-21"

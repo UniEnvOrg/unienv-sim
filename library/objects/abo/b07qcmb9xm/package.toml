@@ -1,5 +1,5 @@
 id = "objects/abo/b07qcmb9xm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07qcmb9xm/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["recliner", "gray recliner", "chair with rounded armrests and a split back cushion"]
+"language_annotations" = ["recliner", "rocker recliner", "light grey recliner with narrow rolled arms"]
 "tags" = ["categories", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.527026235], [1.01399025, 0.8378073, 1.05405247], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6576658154086223
 "noun" = "recliner"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: chair with rounded armrests and a split back cushion." }
+"language_provenance" = { source = "visual-review", basis = "Thin grey arms curl out above a side lever.", reviewed = "2026-12-21" }
 "noun_aliases" = ["reclining chair", "armchair"]
 "variant_of" = "objects/abo/b07qbmqq34"
 

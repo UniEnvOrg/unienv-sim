@@ -1,5 +1,5 @@
 id = "objects/abo/b07mnytyql"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07mnytyql/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["office chair", "black office chair", "armless chair with a ribbed back and white base"]
+"language_annotations" = ["office chair", "armless desk chair", "black office chair with a low ribbed back"]
 "tags" = ["chair", "home_office_desk_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.39001699500000003], [0.53015799, 0.5563671, 0.7800339900000001], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3842563741576872
 "noun" = "office chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows an armless chair with a ribbed back and white base." }
+"language_provenance" = { source = "visual-review", basis = "A flat black seat rests on curved white spokes.", reviewed = "2026-12-21" }
 "noun_aliases" = ["desk chair", "swivel chair"]
 
 [licenses]

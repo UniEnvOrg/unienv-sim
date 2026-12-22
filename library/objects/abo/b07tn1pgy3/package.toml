@@ -1,5 +1,5 @@
 id = "objects/abo/b07tn1pgy3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07tn1pgy3/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["office chair", "gray office chair", "chair with a tall ribbed back and silver arms"]
+"language_annotations" = ["office chair", "grey ribbed office chair with silver loop arms"]
 "tags" = ["chair", "sedie_da_scrivania"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.57449999], [0.6670000199999999, 0.67899999, 1.14899998], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.4759017790206295
 "noun" = "office chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with a tall ribbed back and silver arms." }
+"language_provenance" = { source = "visual-review", basis = "Thin horizontal seams cross the tall grey back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["desk chair", "swivel chair"]
 "variant_of" = "objects/abo/b07tkx2nyy"
 

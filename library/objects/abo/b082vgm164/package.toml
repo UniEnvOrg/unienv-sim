@@ -1,5 +1,5 @@
 id = "objects/abo/b082vgm164"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b082vgm164/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["patio sofa", "light gray patio sofa", "sofa with three pale cushions and open metal arms"]
+"language_annotations" = ["patio sofa", "patio sofa with three light grey seats"]
 "tags" = ["sofa", "sofas"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.430022], [0.7873999399999998, 1.73989988, 0.860044], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9548887707392963
 "noun" = "patio sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a sofa with three pale cushions and open metal arms." }
+"language_provenance" = { source = "visual-review", basis = "Three pale cushions sit between thin grey arms.", reviewed = "2026-12-21" }
 "noun_aliases" = ["outdoor sofa", "couch"]
 
 [licenses]

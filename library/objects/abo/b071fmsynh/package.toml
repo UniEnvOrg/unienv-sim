@@ -1,5 +1,5 @@
 id = "objects/abo/b071fmsynh"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 "category" = "floor_furniture"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["sectional sofa", "sectional sofa with loose cushions and low arms", "cream sectional sofa with loose cushions and low arms"]
+"language_annotations" = ["sectional sofa", "corner sofa", "pale beige corner sofa with low blocky arms"]
 "material_class" = "mixed"
 "noun" = "sectional sofa"
 "obb" = [[0.0, 0.0, 0.459228515], [3.06567312, 3.20624876, 0.91845703], [1.0, 0.0, 0.0, 0.0]]
@@ -79,7 +79,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["accent_furniture", "home_furniture_and_decor", "sectional_sofa"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Low flat arms cap a long L-shaped back.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

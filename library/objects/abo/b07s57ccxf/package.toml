@@ -1,5 +1,5 @@
 id = "objects/abo/b07s57ccxf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 "category" = "floor_furniture"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["office chair", "executive desk seat", "ivory office chair with a padded headrest and silver arm supports"]
+"language_annotations" = ["office chair", "executive chair", "cream office chair with raised curved arms"]
 "material_class" = "leather"
 "noun" = "office chair"
 "obb" = [[0.0, 0.0, 0.664896605], [0.8064065499999999, 0.75502926, 1.32979321], [1.0, 0.0, 0.0, 0.0]]
@@ -79,7 +79,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["chair", "home_office_desk_chairs", "office_chair"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Silver supports curve up beside a cream seat pad.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b07rztrbvq"
 
 [licenses]

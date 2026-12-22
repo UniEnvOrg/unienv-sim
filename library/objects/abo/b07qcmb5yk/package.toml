@@ -1,5 +1,5 @@
 id = "objects/abo/b07qcmb5yk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -42,7 +42,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-language_annotations = ["ottoman", "amazon brand – stone & beam hillman mid-century ottoman with wood base and legs, ivory", "a wide cushion and tapered wood legs are the hallmarks of this mid-century inspired ottoman. easy-care ivory upholstery helps keep this piece looking fresh over time, and a hardwood frame and tapered", "solid hardwood frame, tapered wood legs, and 85% polyester and 15% acrylic performance fabric", "assemble in 15 minutes or less"]
+language_annotations = ["ottoman", "cream ottoman with a reddish wooden frame"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -83,5 +83,5 @@ language_annotations = ["ottoman", "amazon brand – stone & beam hillman mid-ce
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "Long legs join a rail beneath one cream pad."
+reviewed = "2026-12-21"

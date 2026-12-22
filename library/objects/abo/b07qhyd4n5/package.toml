@@ -1,5 +1,5 @@
 id = "objects/abo/b07qhyd4n5"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -58,7 +58,7 @@ kind = "object"
 [metadata]
 noun = "round ottoman"
 noun_aliases = ["ottoman", "footstool"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet asher modern storage ottoman, fabric, light grey", "complete your modern-style interior decorating with this tastefully elegant ottoman. with a sleek design and a storage compartment under its lid, this ottoman is an ideal combination of style", "solid-wood frame with 100% polyester upholstery", "storage ottoman with comfortable light-grey fabric"]
+"language_annotations" = ["round ottoman", "storage ottoman", "light grey round ottoman with a gold band"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -89,5 +89,5 @@ noun_aliases = ["ottoman", "footstool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded circular footrest."
-reviewed = "2026-12-15"
+basis = "A gold ring circles the grey base."
+reviewed = "2026-12-21"

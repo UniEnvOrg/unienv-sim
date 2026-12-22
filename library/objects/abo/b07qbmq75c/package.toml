@@ -1,5 +1,5 @@
 id = "objects/abo/b07qbmq75c"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 "collision/hull_44.obj" = "intake:objects/abo/b07qbmq75c/collision/hull_44.obj"
 
 [metadata]
-"language_annotations" = ["recliner", "light gray recliner", "chair with winged sides and a dark side lever"]
+"language_annotations" = ["recliner", "swivel recliner", "pale grey swivel recliner with thick rolled arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -76,7 +76,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.505426765], [0.9685881200000002, 0.8474482299999999, 1.01085353], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6434927056181887
 "noun" = "recliner"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with winged sides and a dark side lever." }
+"language_provenance" = { source = "visual-review", basis = "A plain grey back rises between rounded arms.", reviewed = "2026-12-21" }
 "noun_aliases" = ["reclining chair", "armchair"]
 
 [licenses]

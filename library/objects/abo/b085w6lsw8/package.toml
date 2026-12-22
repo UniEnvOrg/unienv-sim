@@ -1,5 +1,5 @@
 id = "objects/abo/b085w6lsw8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -29,7 +29,7 @@ kind = "object"
 [metadata]
 noun = "platform bed"
 noun_aliases = ["bed frame", "bed"]
-"language_annotations" = ["furniture", "beds", "amazon brand - solimo trundle solid sheesham wood single bed", "material: sheesham solid wood with a premium teak finish. mattress support is mdf board", "does not require assembly: the product comes pre-assembled", "warranty: 5-year warranty on manufacturing defects"]
+"language_annotations" = ["platform bed", "low platform bed with reddish wooden sides"]
 "tags" = ["beds", "furniture"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -60,5 +60,5 @@ noun_aliases = ["bed frame", "bed"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a mattress resting on a low rectangular platform."
-reviewed = "2026-12-15"
+basis = "A striped reddish frame sits near the floor."
+reviewed = "2026-12-21"

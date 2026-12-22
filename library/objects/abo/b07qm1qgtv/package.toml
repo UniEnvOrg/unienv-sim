@@ -1,5 +1,5 @@
 id = "objects/abo/b07qm1qgtv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "office chair"
 noun_aliases = ["desk chair", "swivel chair", "chair"]
-"language_annotations" = ["chair", "desk chairs", "amazonbasics modern adjustable low back armless ribbed task chair, white", "office or desk task chair with ribbed backrest and seat", "durable faux leather upholstery with chrome trim", "sturdy five-point aluminum chrome base", "hooded caster wheels and swivel capability for smooth 360 degree mobility"]
+"language_annotations" = ["office chair", "armless desk chair", "white office chair with a low ribbed back"]
 "tags" = ["chair", "desk_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["desk chair", "swivel chair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a chair with a central pedestal and a wheeled base."
-reviewed = "2026-12-15"
+basis = "White ribbed padding sits on curved white spokes."
+reviewed = "2026-12-21"

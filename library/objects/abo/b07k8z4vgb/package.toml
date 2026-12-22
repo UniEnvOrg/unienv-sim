@@ -1,5 +1,5 @@
 id = "objects/abo/b07k8z4vgb"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 "collision/hull_20.obj" = "intake:objects/abo/b07k8z4vgb/collision/hull_20.obj"
 
 [metadata]
-"language_annotations" = ["sectional sofa", "cream sectional sofa", "L-shaped sofa with a long chaise and pale wooden legs"]
+"language_annotations" = ["sectional sofa", "off-white sectional sofa with a rounded back"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -52,7 +52,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.364998095], [1.60985132, 2.6598874, 0.72999619], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.5545596042918797
 "noun" = "sectional sofa"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: L-shaped sofa with a long chaise and pale wooden legs." }
+"language_provenance" = { source = "visual-review", basis = "The low cream back curves into both arms.", reviewed = "2026-12-21" }
 "noun_aliases" = ["sectional", "couch"]
 
 [licenses]

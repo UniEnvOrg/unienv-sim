@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4fzxl1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "round ottoman"
 noun_aliases = ["ottoman", "footstool"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet cliff mid-century modern round tufted velvet pouf ottoman, navy", "after a long day, your tired legs and feet will look forward to this plush velvet ottoman. it's also a handy extra seat for guests and a place to rest a tray of snacks. tufting gives it a mid-century", "velvet fabric on wood frame", "mid-century modern meets glam in this statement piece"]
+"language_annotations" = ["round ottoman", "navy round ottoman with diamond tufting"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -101,5 +101,5 @@ noun_aliases = ["ottoman", "footstool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a padded circular footrest."
-reviewed = "2026-12-15"
+basis = "Deep buttons cover the dark blue sides."
+reviewed = "2026-12-21"

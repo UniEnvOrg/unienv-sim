@@ -1,5 +1,5 @@
 id = "objects/abo/b07gfrknbk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 [metadata]
 noun = "platform bed"
 noun_aliases = ["bed frame", "bed"]
-"language_annotations" = ["bed frame", "strutture letto", "marchio amazon - movian, letto matrimoniale con testiera bassa e pediera, in stile moderno, modello kolva, colore bianco"]
+"language_annotations" = ["platform bed", "white platform bed with solid ends"]
 "tags" = ["bed_frame", "strutture_letto"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -74,5 +74,5 @@ noun_aliases = ["bed frame", "bed"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a mattress resting on a low rectangular platform."
-reviewed = "2026-12-15"
+basis = "Two white panels support an elevated rail."
+reviewed = "2026-12-21"

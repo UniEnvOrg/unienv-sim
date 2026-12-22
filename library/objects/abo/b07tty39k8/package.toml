@@ -1,5 +1,5 @@
 id = "objects/abo/b07tty39k8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 [metadata]
 noun = "shelving unit"
 noun_aliases = ["storage shelf", "shelf"]
-"language_annotations" = ["shelf", "bibliothèques", "marque amazon - movian 2 étagères bibliothèque modulaire en mdf, beige", "exploitez tous les recoins de votre intérieur en créant des nouveaux espaces de rangement"]
+"language_annotations" = ["shelving unit", "slim blond shelving unit with two white cubbies"]
 "tags" = ["biblioth_ques", "shelf"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -73,5 +73,5 @@ noun_aliases = ["storage shelf", "shelf"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an open storage unit with horizontal shelves."
-reviewed = "2026-12-15"
+basis = "White boards span the narrow wooden frame."
+reviewed = "2026-12-21"

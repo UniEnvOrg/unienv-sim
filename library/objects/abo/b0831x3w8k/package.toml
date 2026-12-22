@@ -1,5 +1,5 @@
 id = "objects/abo/b0831x3w8k"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -72,7 +72,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b0831ylf39"
-"language_annotations" = ["ottoman", "ottomans", "dark grey tufted ottoman"]
+"language_annotations" = ["ottoman", "long grey tufted ottoman with wooden legs"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -83,7 +83,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.25677189], [1.14284367, 0.64769998, 0.51354378], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6568117915641948
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Deep dimples dot a grey cushion above brown legs.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

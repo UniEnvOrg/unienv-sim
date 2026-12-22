@@ -1,5 +1,5 @@
 id = "objects/abo/b07qcmb9gh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – stone & beam abigail ottoman, golden brown", "comfort meets class in this attractive transitional-style ottoman. the angular shape makes a statement in your home decor, and four dark-colored legs add elegance to the piece. the seat cushions are", "sturdy wood frame with life-friendly 83% olefin and 17% polyester performance fabric", "the ottoman is light and easy to move around your room for ideal comfort."]
+"language_annotations" = ["ottoman", "boxy brown ottoman with a thick cushion"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -63,5 +63,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "Two thick speckled layers meet at a dark seam."
+reviewed = "2026-12-21"

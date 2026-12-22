@@ -1,5 +1,5 @@
 id = "objects/abo/b082q8w9zq"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["home furniture and decor", "ottomans", "amazon brand – stone & beam cedar upholstered ottoman with nailheads, midnight gray", "this gray upholstered ottoman brings a stylish charm to any room. a durable fabric-covered foam cushion provides lasting comfort, and the rustic nailhead trim enhances any decor. this will be your", "this item is made to order just for you.", "sturdy wood frame and legs; life-friendly performance fabric; foam cushion"]
+"language_annotations" = ["ottoman", "dark grey ottoman with a layered studded base"]
 "tags" = ["home_furniture_and_decor", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -96,5 +96,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "Tiny studs border three grey layers."
+reviewed = "2026-12-21"

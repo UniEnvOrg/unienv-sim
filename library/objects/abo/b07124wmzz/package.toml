@@ -1,5 +1,5 @@
 id = "objects/abo/b07124wmzz"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet sloane mid-century modern ottoman with tapered legs, shell", "impress your friends with this mid-century modern style. the clean lines and silhouette of this ottoman will look smart in your living room or anywhere else a fashionable footstool is needed.", "hardwood frame with solid beech wood legs", "mid-century modern", "a great piece for putting up your feet, or as an extra seat for guests"]
+"language_annotations" = ["ottoman", "rectangular beige ottoman with tapered legs"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -71,5 +71,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "A long cream cushion sits above brown legs."
+reviewed = "2026-12-21"

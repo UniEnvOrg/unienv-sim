@@ -1,5 +1,5 @@
 id = "objects/abo/b075x5t6br"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ kind = "object"
 [metadata]
 noun = "ottoman"
 noun_aliases = ["footstool", "footrest"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – stone & beam norah leather and wood square ottoman", "this stylish square ottoman is designed to blend with most any decor. the wood frame has a light oak finish for a rustic touch, with a smooth top-grain leather upholstered top. use as a foot stool or", "100% top-grain leather on wood frame.", "use as a resting place for tired feet, a snack tray, or an extra guest"]
+"language_annotations" = ["ottoman", "tan leather ottoman with an open wooden frame"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -79,5 +79,5 @@ noun_aliases = ["footstool", "footrest"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low padded footrest with no back or arms."
-reviewed = "2026-12-15"
+basis = "A single seam divides the cushion above wooden rails."
+reviewed = "2026-12-21"

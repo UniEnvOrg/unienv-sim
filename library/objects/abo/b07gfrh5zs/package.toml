@@ -1,5 +1,5 @@
 id = "objects/abo/b07gfrh5zs"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "platform bed"
 noun_aliases = ["bed frame", "bed"]
-"language_annotations" = ["bed frame", "bed frames", "amazon brand - movian kolva double bed frame, grey", "minimalist grey melamine finish", "timeless, refined and classic design", "blends easily into bedrooms of any style or décor"]
+"language_annotations" = ["platform bed", "dark grey platform bed with solid ends"]
 "tags" = ["bed_frame", "bed_frames"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -66,5 +66,5 @@ noun_aliases = ["bed frame", "bed"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a mattress resting on a low rectangular platform."
-reviewed = "2026-12-15"
+basis = "Two dark panels support an elevated rail."
+reviewed = "2026-12-21"

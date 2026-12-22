@@ -1,5 +1,5 @@
 id = "objects/abo/b07rf7s8wr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 [metadata]
 noun = "piano bench"
 noun_aliases = ["keyboard bench", "bench"]
-"language_annotations" = ["bench", "benches", "amazonbasics standard adjustable padded piano and keyboard x-style bench", "standard piano and keyboard x-style bench provides reliable stability and balance", "made of durable steel with a sleek black finish; foam-padded seat helps ensure sitting comfort", "3 position height adjustment to accommodate different users; 250-pound weight capacity", "can be folded flat for compact storage; ideal for home, class, or performance space"]
+"language_annotations" = ["piano bench", "black piano bench with crossed legs"]
 "tags" = ["bench", "benches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -76,5 +76,5 @@ noun_aliases = ["keyboard bench", "bench"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a piano bench."
-reviewed = "2026-12-15"
+basis = "Two black bars cross under a square cushion."
+reviewed = "2026-12-21"

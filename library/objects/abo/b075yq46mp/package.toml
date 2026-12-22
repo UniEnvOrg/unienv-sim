@@ -1,5 +1,5 @@
 id = "objects/abo/b075yq46mp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -58,7 +58,7 @@ kind = "object"
 "collision/hull_37.obj" = "intake:objects/abo/b075yq46mp/collision/hull_37.obj"
 
 [metadata]
-"language_annotations" = ["serving cart", "wood and metal serving cart", "three-tier cart with zigzag sides and a high handle"]
+"language_annotations" = ["serving cart", "wooden serving cart with gold zigzag supports"]
 "tags" = ["bar_serving_carts", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -69,7 +69,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.402331295], [0.72273236, 0.31276724, 0.80466259], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.39375290811890745
 "noun" = "serving cart"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: three-tier cart with zigzag sides and a high handle." }
+"language_provenance" = { source = "visual-review", basis = "Angled gold rails connect three wooden shelves.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bar cart", "trolley"]
 
 [licenses]

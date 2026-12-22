@@ -1,5 +1,5 @@
 id = "objects/abo/b073g6t3ht"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b073g6gtqp"
-"language_annotations" = ["ottoman", "ottomans", "deep blue rectangular ottoman"]
+"language_annotations" = ["ottoman", "storage ottoman", "rectangular teal storage ottoman with short feet"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -48,7 +48,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.23696035], [0.94254589, 0.47353144999999996, 0.4739207], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5274051547185983
 "noun" = "ottoman"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "A narrow teal lid rests above brown blocks.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

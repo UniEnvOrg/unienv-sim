@@ -1,5 +1,5 @@
 id = "objects/abo/b07l9bvbcj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07l9bvbcj/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["shelving unit", "black shelving unit", "two-tier rack with four slim posts and a wire bottom shelf"]
+"language_annotations" = ["shelving unit", "black shelving unit with a wire bottom shelf"]
 "tags" = ["shelf", "standing_shelf_units"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.281939965], [0.58927994, 0.33781998, 0.56387993], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3396222852573149
 "noun" = "shelving unit"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: two-tier rack with four slim posts and a wire bottom shelf." }
+"language_provenance" = { source = "visual-review", basis = "A wire grid sits below a solid black top.", reviewed = "2026-12-21" }
 "noun_aliases" = ["storage rack"]
 
 [licenses]

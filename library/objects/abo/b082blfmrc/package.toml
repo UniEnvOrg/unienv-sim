@@ -1,5 +1,5 @@
 id = "objects/abo/b082blfmrc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b082blfmrc/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["office chair", "cream office chair", "armless chair with a curved seat and gold-colored caster base"]
+"language_annotations" = ["office chair", "cream office chair with gold edging"]
 "tags" = ["chair", "home_office_desk_chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.47620663], [0.6678032, 0.56437269, 0.95241326], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.43717206199277997
 "noun" = "office chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows an armless chair with a curved seat and gold-colored caster base." }
+"language_provenance" = { source = "visual-review", basis = "Gold trim follows the low cream sides.", reviewed = "2026-12-21" }
 "noun_aliases" = ["desk chair", "swivel chair"]
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qqyr6bf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 "category" = "floor_furniture"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["office chair", "gaming seat", "red and black high-back office chair with two openings in the backrest"]
+"language_annotations" = ["office chair", "gaming chair", "red and black gaming chair with oval cutouts"]
 "material_class" = "mixed"
 "noun" = "office chair"
 "obb" = [[0.0, 0.0, 0.594333055], [0.78277087, 0.74965832, 1.18866611], [1.0, 0.0, 0.0, 0.0]]
@@ -79,7 +79,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["chair", "desk_chairs", "office_chair"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Two holes flank the black headrest above red padding.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"
