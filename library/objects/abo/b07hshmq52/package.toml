@@ -1,5 +1,5 @@
 id = "objects/abo/b07hshmq52"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet modern textured area rug, grey, white", "complete your interior design with this lovely textured rug. with muted tones, a subtle line design, and a decorative fringe, this rug is an ideal accent for many home-decor styles, including modern", "83% wool, 17% cotton", "this beautiful rug is handcrafted by craftmark-certifed artisans, thus preserving the global craft tradition. made of natural undyed fibers, the popcorn stitch adds texture."]
+"language_annotations" = ["rug", "area rug", "beige rug with fine zigzags and grey fringe"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -58,5 +58,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Subtle chevrons fill the field between grey tassels."
+reviewed = "2026-12-21"

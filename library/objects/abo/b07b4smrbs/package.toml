@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4smrbs"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam casual geometric kilim cotton runner rug, flatweave, blue, grey, ivory", "transform your space with a dynamic kilim-style runner. diamonds, stripes of color and bead-like motifs in varying shades of blue, grey and ivory will light up your hallway and create an energetic", "low pile is easy to maintain.", "pair with rug pad"]
+"language_annotations" = ["rug", "runner rug", "turquoise runner rug with diamonds and striped ends"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Two gold diamonds sit between dark bands on turquoise."
+reviewed = "2026-12-21"

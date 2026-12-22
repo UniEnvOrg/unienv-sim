@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4zlfyj"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet modern geometric runner rug, blue", "this beautiful abstract blue and ivory rug is sure to liven up a modern or transitional room. the hand-tufted texture, geometric patterns and and spirited color will create a vibrant focal point for", "medium pile is easy to clean.", "pair with rug pad"]
+"language_annotations" = ["rug", "runner rug", "blue runner rug with crisscrossing cream lines"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -61,5 +61,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Irregular pale lines divide blue patches on a narrow strip."
+reviewed = "2026-12-21"

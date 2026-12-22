@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4wkmxb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam casual geometric wool area rug", "if casual is your style, this rug will enhance your relaxed décor. subtle patterns in striated gold tones have been artistically hand woven. the luxurious medium pile wool is barefoot soft and ready", "100% wool", "hand-woven in india"]
+"language_annotations" = ["rug", "area rug", "mustard yellow rug with fine woven texture"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -63,5 +63,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "A small repeating weave covers the yellow rectangle."
+reviewed = "2026-12-21"

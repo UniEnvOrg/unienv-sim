@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsmn673"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet wool rug, black, white", "this entrancing area rug will make a statement in your home as the focal point for your transitional-style decor. hand tufted from wool and cotton, this rug features a striking black-and-white", "imported; 80% wool, 20% cotton", "hand-tufted geometric pattern with high/low pile"]
+"language_annotations" = ["rug", "area rug", "black rug with a wavy white lattice"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Thin cream lines intersect in uneven diamonds on black."
+reviewed = "2026-12-21"

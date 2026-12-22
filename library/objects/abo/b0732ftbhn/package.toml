@@ -1,5 +1,5 @@
 id = "objects/abo/b0732ftbhn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet abstract reflections modern wool area rug, navy blue", "80% wool 20% cotton", "imported", "abstract reflections give this rug a contemporary look in neutral shades. hand-woven in a soft wool and cotton composition, it's gentle to the touch and will withstand everyday life.", "area rug features two-tone sound wave print"]
+"language_annotations" = ["rug", "area rug", "cream rug with streaky navy stripes"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -61,5 +61,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Ragged blue bands run along the centre and sides."
+reviewed = "2026-12-21"

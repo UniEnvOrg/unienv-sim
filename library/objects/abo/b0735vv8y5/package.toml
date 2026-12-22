@@ -1,5 +1,5 @@
 id = "objects/abo/b0735vv8y5"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam kelsea vintage-inspired, tassled wool runner rug, foot, beige and grey", "80% wool 20% cotton", "imported", "this subtly vintage-inspired tassled rug is at home with contemporary, transitional or traditional furniture. the wool pile is soft to the touch and comfortable for sinking your toes into, while"]
+"language_annotations" = ["rug", "runner rug", "tan floral runner rug with dark fringe"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -58,5 +58,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Dense brown flowers fill the narrow strip between tassels."
+reviewed = "2026-12-21"

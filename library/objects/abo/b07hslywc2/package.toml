@@ -1,5 +1,5 @@
 id = "objects/abo/b07hslywc2"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam southwestern contemporary runner rug, multi", "enliven your home decor with this southwest-inspired rug. diamond shapes interact on a neutral background to create a distinctly southwest design that will add energy to any room. rich colors enhance", "100% polypropylene", "machine made"]
+"language_annotations" = ["rug", "runner rug", "cream runner rug with red and blue diamonds"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "A pale lattice separates colourful diamonds on the long strip."
+reviewed = "2026-12-21"

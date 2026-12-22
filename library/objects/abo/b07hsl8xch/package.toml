@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsl8xch"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet wool runner rug, grey, white", "add the finishing touch to your home decor with this stunning hall rug. with a textured gray-and-white abstract design, this rug combines classic and contemporary styles for the perfect transitional", "imported; 80% wool, 20% cotton", "hand tufted with a textured abstract pattern"]
+"language_annotations" = ["rug", "runner rug", "beige runner rug with linked cream diamonds"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Pale loops form connected diamonds along the narrow strip."
+reviewed = "2026-12-21"

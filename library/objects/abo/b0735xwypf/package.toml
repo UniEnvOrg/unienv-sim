@@ -1,5 +1,5 @@
 id = "objects/abo/b0735xwypf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam heidi floral farmhouse wool area rug, beige", "80% wool 20% cotton", "imported", "subtle tone-on-tone motifs in the seafoam color family create the ideal backdrop to a conversation area or entryway. soft wool underfoot completes the feeling of calm in a space. the restful color"]
+"language_annotations" = ["rug", "area rug", "beige floral rug with short fringe"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -58,5 +58,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Faint flowers fill the beige field between fringed ends."
+reviewed = "2026-12-21"

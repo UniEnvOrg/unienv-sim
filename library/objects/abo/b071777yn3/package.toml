@@ -1,5 +1,5 @@
 id = "objects/abo/b071777yn3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "stone & beam mid-century modern blooming medallion rug, dark grey", "pile: 100% polypropylene, backing: 100% jute", "imported", "this dark grey blooming medallion rug adds cool, contemporary style to your transitional spaces. it's a modern remake of a classic oriental pattern made of stain resistant fiber that is a smart", "highly durable update of a classic design"]
+"language_annotations" = ["rug", "area rug", "dark grey rug with a wide floral border"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -58,5 +58,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Pale flower shapes line the edges around a dark centre."
+reviewed = "2026-12-21"

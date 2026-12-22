@@ -1,5 +1,5 @@
 id = "objects/abo/b07hshphw2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet wool area rug, grey, white", "with a combination of classic and contemporary styles, this rug is a prime example of transitional home decor. its hand-tufted abstract design is textured for added interest, and its neutral", "imported; 80% wool, 20% cotton", "hand tufted with a textured abstract pattern"]
+"language_annotations" = ["rug", "area rug", "beige rug with linked cream diamonds"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Pale loops form rows of connected diamond shapes."
+reviewed = "2026-12-21"

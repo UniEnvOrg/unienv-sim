@@ -1,5 +1,5 @@
 id = "objects/abo/b075z9qr4v"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet motion modern patterned wool runner rug, multi", "100% wool", "imported", "a striking design features chic simplicity, flat weave, and natural gradations of tone and pattern. each rug is hand woven for texture and superior durability, with stylish depth and dimension.", "'"]
+"language_annotations" = ["rug", "runner rug", "tan runner rug with multicoloured angular lines"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -61,5 +61,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Overlapping red and blue strokes cross the tan strip."
+reviewed = "2026-12-21"

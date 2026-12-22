@@ -1,5 +1,5 @@
 id = "objects/abo/b07hslyw92"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet wool runner rug, black, white", "if your home’s interior design is transitional themed, this hall rug will provide the perfect finishing touch. its black-and-white pattern blends well with most home-decor styles, and its unique", "imported; 80% wool, 20% cotton", "hand-tufted geometric pattern with high/low pile"]
+"language_annotations" = ["rug", "runner rug", "black runner rug with a wavy white lattice"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Pale lines form uneven diamonds along the narrow black strip."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b0732hnjhx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam contemporary mode tone wool area rug, rust", "80% wool 20% cotton", "imported", "this simply designed tone-on-tone rust rug will blend with any existing style, bringing warmth to a space without overwhelming other décor. a medium pile makes it easy to vacuum, and the dark color", "easy contemporary style"]
+"language_annotations" = ["rug", "area rug", "coral rug with a rusty red border"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -61,5 +61,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "A red band frames the plain salmon centre."
+reviewed = "2026-12-21"

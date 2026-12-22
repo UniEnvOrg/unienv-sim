@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4zvdbq"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam casual plaid area rug, flatweave, grey, ivory, red", "large plaid squares with red accents bring casual warmth to a modern or farmhouse room. this handwoven rug will bring dimension to a conversation space in a living area. pet fiber, created from", "low pile is easy to maintain.", "pair with rug pad"]
+"language_annotations" = ["rug", "area rug", "brown plaid rug with thin red lines"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -61,5 +61,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Red and black lines form checks on brown."
+reviewed = "2026-12-21"

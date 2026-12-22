@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsf7ybm"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet contemporary area rug, taupe and grey", "engage that small empty floor space with this perfectly sized transitional-style rug. its geometric design will add energy to any room, and its elegant taupe-and-gray color theme is sure to", "'", "imported. 49% polyester, 29% polypropylene, 16% jute, 6% cotton", "machine made with a textured geometric pattern"]
+"language_annotations" = ["rug", "area rug", "beige rug with thin angular grey lines"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -58,5 +58,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Straight dark lines overlap in triangles across the beige field."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075z8gys8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam floral kaleidoscope traditional area rug, ', blue multi", "with its gorgeous floral designs in striking color palettes of gold and red on a distressed blue field, this rug will impart a robust element to any setting. the powerloomed fiber blend ensures", "'", "75% polypropylene, 25% polyester", "powerloomed construction in turkey"]
+"language_annotations" = ["rug", "area rug", "navy rug with curling gold vines"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Gold leaves and flowers curl across deep blue."
+reviewed = "2026-12-21"

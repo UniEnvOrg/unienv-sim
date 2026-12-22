@@ -1,5 +1,5 @@
 id = "objects/abo/b0725z9mxm"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["home furniture and decor", "222425 - area rugs, runners & pads", "amazon brand – stone & beam contemporary interlocking rings wool runner rug, light blue", "100% wool", "imported", "this soft runner's blue-grey color is enlivened with a classic interlocking pattern in bone white. the dynamic design and simple two-tone color palette is contemporary yet classic enough to blend", "modern neutral colors"]
+"language_annotations" = ["rug", "runner rug", "grey runner rug with cream chain links"]
 "tags" = ["222425_area_rugs_runners_pads", "box_gripper_graspable", "home_furniture_and_decor"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -60,5 +60,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-15"
+basis = "Pale loops interlock along the narrow grey strip."
+reviewed = "2026-12-21"

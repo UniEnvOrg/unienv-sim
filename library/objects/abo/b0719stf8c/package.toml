@@ -1,5 +1,5 @@
 id = "objects/abo/b0719stf8c"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand - stone& beam vintage area rug, dark blue", "100% polypropylene, made in turkey", "designed with resilience against everyday wear-and-tear, this rug is kid and pet friendly and perfect for high traffic areas of your home such as living room, dining room, kitchen, and hallways", "sleek and functional 0.37” pile height allows for convenient placement in entryways, underneath furniture, and will not obstruct doorways", "blending centuries old motifs with modern elements, vintage inspired rugs are an easy way to incorporate the look of heirloom pieces"]
+"language_annotations" = ["rug", "area rug", "navy rug with a fine floral border"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Tiny pale motifs form a frame on deep blue."
+reviewed = "2026-12-21"

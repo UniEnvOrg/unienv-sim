@@ -1,5 +1,5 @@
 id = "objects/abo/b072jc9kz4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam contemporary hourglass wool runner rug, navy", "100% wool", "imported", "this rug is enlivened with an interlocking pattern for a contemporary feel. the dynamic design and simple two-tone color palette is modern yet understated enough to blend with any existing style.", "easy contemporary style"]
+"language_annotations" = ["rug", "runner rug", "navy runner rug with a wavy cream lattice"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Pale loops run down the long navy strip."
+reviewed = "2026-12-21"

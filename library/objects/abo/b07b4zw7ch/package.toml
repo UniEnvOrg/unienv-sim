@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4zw7ch"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam casual geometric wool area rug", "if casual is your style, this rug will enhance your relaxed décor. subtle patterns in striated taupe tones have been artistically hand woven. the luxurious medium pile wool is barefoot soft and ready", "durable, easy to clean and fits well under furniture", "pair with rug pad"]
+"language_annotations" = ["rug", "area rug", "beige rug with fine brown streaks"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -63,5 +63,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Thin brown lines run across the beige ground."
+reviewed = "2026-12-21"

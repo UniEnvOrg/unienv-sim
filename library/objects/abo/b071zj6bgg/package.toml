@@ -1,5 +1,5 @@
 id = "objects/abo/b071zj6bgg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam contemporary speckle wool runner rug, copper", "100% wool", "imported", "gradated tones of copper and camel give this rug a beautiful texture and a calming feel. hand-tufted of 100% wool, this contemporary rug is durable and ready to blend with your existing styles.", "transitional style"]
+"language_annotations" = ["rug", "runner rug", "tan runner rug with rusty orange flecks"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -61,5 +61,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Rusty streaks cross the long tan rectangle."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b0735slbyk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam modern global ikat wool area rug, blue", "80% wool 20% cotton", "imported", "ikat geometric patterns in this rug will be an eye-catching focal point in your room. this blue, grey and green rug will pull together a living area or make a style statement in an entryway. the 100%"]
+"language_annotations" = ["rug", "area rug", "fringed rug with gold and blue zigzags"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -58,5 +58,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Jagged gold and dark blue bands surround a row of diamonds."
+reviewed = "2026-12-21"

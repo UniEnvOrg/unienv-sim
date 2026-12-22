@@ -1,5 +1,5 @@
 id = "objects/abo/b075zdxbr4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet old world vintage persian area rug, grey and pink", "100% polypropylene", "imported", "this rug's rich colors provide a vivid focal point for any traditional-style space. an overdye technique softens the classic persian medallions and florals for a vintage look. the stain-resistant", "'"]
+"language_annotations" = ["rug", "area rug", "grey floral rug with a teal border"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -58,5 +58,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Pink motifs dot the grey field inside a blue-green frame."
+reviewed = "2026-12-21"

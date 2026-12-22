@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsnfjng"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam modern distressed vintage persian area rug, multicolor", "inspired by traditional persian designs, this rug will brighten your room with an exotic flair. the engaging design pairs well with a variety of home-decor styles, including modern, bohemian, and", "pile: 99% wool, 1% other fibers", "this richly textured rug uses a blend of natural fibers, space-dyed for muted color, that gives it a luxe look. artisans make this rug with a traditional cut pile-and-loop technique that can take up"]
+"language_annotations" = ["rug", "area rug", "peach rug with two diamonds and blue edging"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "A pair of patterned diamonds sits between dark blue zigzags."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsf7lww"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam polypropylene runner rug, blue, navy, multicolor", "add a sense of traditional elegance to your home with this beautiful rug. blues, golds, and reds combine to create a delicate and captivating design. with an intricate pattern reminiscent of", "'", "imported; 100% polypropylene pile with 100% jute backing", "advanced power-loom construction for excellent value and quality"]
+"language_annotations" = ["rug", "runner rug", "navy runner rug with a gold floral border"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Pale gold flowers frame the narrow dark blue centre."
+reviewed = "2026-12-21"

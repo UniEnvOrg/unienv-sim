@@ -1,5 +1,5 @@
 id = "objects/abo/b07hshmrll"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam contemporary polyester area rug, light green, dark green, white", "this beautiful rug will enhance your home décor wherever you place it in your home. with its unique stripe pattern of dark green, light green, and white, this rug is ideal for any transitional-style", "imported. 80% polyester, 20% polypropylene", "hand tufted with a striped pattern and suitiable for indoor or outdoor use."]
+"language_annotations" = ["rug", "area rug", "white rug with wide green stripes"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Evenly spaced dark green bands cross the white rectangle."
+reviewed = "2026-12-21"

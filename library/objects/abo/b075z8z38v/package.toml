@@ -1,5 +1,5 @@
 id = "objects/abo/b075z8z38v"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam quarterfoil wool runner rug, light multi", "100% wool", "imported", "add transitional flair to your home with this attractive hand tufted pure wool quarterfoil pattered runner. the moroccan-inspired latice design in light shades of blue, green, grey, and tan will add", "'"]
+"language_annotations" = ["rug", "runner rug", "multicoloured runner rug with scalloped tiles"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Cream lines divide the narrow strip into rounded coloured shapes."
+reviewed = "2026-12-21"

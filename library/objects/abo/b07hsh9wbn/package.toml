@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsh9wbn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet contemporary polypropylene area rug, ivory", "add interest to your home decor with this fascinating rug. its updated interpretation of the classic diamond pattern makes this rug a perfect accent for contemporary-style interior design, and its", "'", "100% polypropylene", "machine made"]
+"language_annotations" = ["rug", "area rug", "fringed grey rug with uneven black diamonds"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "The dark lattice tightens towards one fringed end."
+reviewed = "2026-12-21"

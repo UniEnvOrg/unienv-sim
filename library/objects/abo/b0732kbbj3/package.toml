@@ -1,5 +1,5 @@
 id = "objects/abo/b0732kbbj3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam braided jute area rug, smoke", "70% jute, 30% cotton", "imported", "the simple, hand-woven pattern of this rug brings a casual feel to your living spaces. the natural color variations of braided jute add texture and distinctive style in your home.", "casual, neutral style"]
+"language_annotations" = ["rug", "area rug", "light brown woven rug with pale streaks"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -61,5 +61,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Fine light streaks cross the brown surface."
+reviewed = "2026-12-21"

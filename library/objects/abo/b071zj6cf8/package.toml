@@ -1,5 +1,5 @@
 id = "objects/abo/b071zj6cf8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam contemporary textured jute area rug, tan", "100% jute", "imported", "bring natural, organic ambiance to your home with this textured jute rug. it features a handwoven texture in varying brown and tan hues that will blend with any existing décor in your lower traffic", "neutral style blends effortlessly"]
+"language_annotations" = ["rug", "area rug", "plain brown woven rug"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "A coarse brown weave covers the rectangle."
+reviewed = "2026-12-21"

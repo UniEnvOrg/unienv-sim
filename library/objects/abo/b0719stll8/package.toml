@@ -1,5 +1,5 @@
 id = "objects/abo/b0719stll8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet charcoal distressed medallion area rug", "pile: 100% polypropylene, backing: 100% jute", "imported", "drawing inspiration from traditional persian textiles, this design bursts with a bright, all-over medallion pattern. durable, machine-woven synthetic fibers keep this rug looking fresh and feeling", "runner rug features a bright medallion pattern"]
+"language_annotations" = ["rug", "runner rug", "grey runner rug with a faded medallion"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "A pale ornate pattern fills the narrow grey rectangle."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b0719stf79"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet diamond trellis tassel wool rug, ', ivory", "pile: 65% polyester/35% wool, backing: 100% canvas", "imported", "this conversation-starting area rug features a diamond trellis design and long tassels. hand-tufted in india with a soft polyester/wool blend, this unique, urban-contemporary piece is as lounge-ready", "area rug features a diamond trellis pattern and long tassels"]
+"language_annotations" = ["rug", "area rug", "cream diamond rug with black tassels"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -58,5 +58,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Black diamonds cover the centre between two fringed ends."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4yqgfj"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet contemporary diamond patterned area rug, ', grey ivory", "this modern rug brings sophistication to any room with its intricate diamond-within-a-diamond pattern. low- and high-pile loops are combined to create a three-dimensional look and feel. the durable", "'", "high-low medium pile is easy to clean", "pair with rug pad"]
+"language_annotations" = ["rug", "area rug", "cream rug with dark grey nested diamonds"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Strong grey outlines form a dense grid of diamonds."
+reviewed = "2026-12-21"

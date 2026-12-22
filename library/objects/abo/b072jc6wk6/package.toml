@@ -1,5 +1,5 @@
 id = "objects/abo/b072jc6wk6"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "rivet modern gust swirled rug, grey", "100% polyester", "imported", "get lost in the hypnotizing swirls of this soft, yet durable, area rug. its neutral tones of gray and white allow it to blend effortlessly with your existing décor.", "intricate swirled design"]
+"language_annotations" = ["rug", "area rug", "cream rug with fine grey spirals"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Many thin grey lines curl into overlapping circles."
+reviewed = "2026-12-21"

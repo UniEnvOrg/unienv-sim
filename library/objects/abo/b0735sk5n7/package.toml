@@ -1,5 +1,5 @@
 id = "objects/abo/b0735sk5n7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet geometric criss-cross woven wool runner rug, cream", "this rug's neutral color and subtle woven geometric tribal pattern will help pull together the style in your home. a medium pile makes it useful for high-traffic areas, while its minimalist pattern", "100% wool pile", "hand-tufted in india"]
+"language_annotations" = ["rug", "runner rug", "cream runner rug with a fine woven texture"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Subtle ridges cross the long pale strip."
+reviewed = "2026-12-21"

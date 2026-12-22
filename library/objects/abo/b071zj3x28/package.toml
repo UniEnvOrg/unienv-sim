@@ -1,5 +1,5 @@
 id = "objects/abo/b071zj3x28"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet geometric color blocking rug, blue", "100% polyester", "imported", "this monochromatic must-have is the perfect addition to any contemporary space. clean lines and intriguing patterns are the star of this hand-tufted, durable polyester rug.", "area rug features a monochromatic panel pattern"]
+"language_annotations" = ["rug", "area rug", "teal and navy rug with angular stripes"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Long blue and green blocks end in sharp points."
+reviewed = "2026-12-21"

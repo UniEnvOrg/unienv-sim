@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsnf966"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet modern color-block area rug, multicolor", "complete your home decor with this unique modern-style rug. with a fascinating design composed of bold shapes that extend beyond the rug’s edges and subtly contrasting hues, this rug is sure to be", "pile: 100% wool", "this richly textured rug uses spaced-dyed yarn in a looped-and-cut technique. the thick pile makes it luxurious, and the hand-tufted construction means it is both soft and durable, perfectly suited"]
+"language_annotations" = ["rug", "area rug", "grey rug with curved brown and orange bands"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Broad dark curves wrap around orange blocks at both ends."
+reviewed = "2026-12-21"

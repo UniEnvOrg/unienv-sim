@@ -1,5 +1,5 @@
 id = "objects/abo/b0719flqp3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "nourison passion modern abstract colorful sunburst area rug, '", "soft to the touch:. 5” pile height and polypropylene fibers are inviting underfoot", "stain resistant, fade resistant: no shedding and easy to clean.construction:machine-made", "bohemian style: modern, colorful, bold, borderless design", "vibrant colors: deeply pigmented in shades of blue, orange and magen"]
+"language_annotations" = ["rug", "area rug", "mottled orange pink and blue rug"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Bright orange blends into pink and blue patches."
+reviewed = "2026-12-21"

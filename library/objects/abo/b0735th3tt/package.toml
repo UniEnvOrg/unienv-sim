@@ -1,5 +1,5 @@
 id = "objects/abo/b0735th3tt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam vero medallion wool area rug, neutral multi", "80% wool 20% cotton", "imported", "stunning dark green and blue medallions highlighted by a cream background and tassled ends create a sophisticated look. this rug is ideal for freshening up any transitional or contemporary room that"]
+"language_annotations" = ["rug", "area rug", "grey fringed rug with tan diamonds"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Pale nested diamonds stand out on a grey-brown field."
+reviewed = "2026-12-21"

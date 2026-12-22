@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4z6mjb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet modern geometric runner rug, red, beige", "varying distressed hues of pink on beige, along with geometric diamonds and loops, create an eye-catching focal point for your space. hand-tufted in a looped weave, this runner will bring a moroccan", "medium pile is easy to clean", "pair with rug pad"]
+"language_annotations" = ["rug", "runner rug", "cream runner rug with bright pink patterned ends"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -61,5 +61,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "The pink swirls fade towards a pale centre."
+reviewed = "2026-12-21"

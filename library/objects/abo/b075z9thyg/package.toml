@@ -1,5 +1,5 @@
 id = "objects/abo/b075z9thyg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet elevated chevron patterned area rug, cream", "69% polyester, 27% wool, 4% other", "imported", "add a foundation of textured elegance to your bedroom or living room with this hand woven, long wearing polyester/wool blend rug. the high-low weave creates a lively chevron pattern in elegant ivory"]
+"language_annotations" = ["rug", "area rug", "plain cream rug with a pale edge"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "A fine cream texture ends in a thin light rim."
+reviewed = "2026-12-21"

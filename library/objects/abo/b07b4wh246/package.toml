@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4wh246"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet contemporary chevron area rug, light blue, ivory", "this modern rug brings sophistication to any room with its graceful interlocked chevron pattern. low- and high-pile loops are combined to create a three-dimensional look and feel. the durable fabric", "high-low medium pile is easy to clean", "pair with rug pad"]
+"language_annotations" = ["rug", "runner rug", "cream runner rug with fine grey zigzags"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Close grey chevrons run down the narrow strip."
+reviewed = "2026-12-21"

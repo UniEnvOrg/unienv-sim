@@ -1,5 +1,5 @@
 id = "objects/abo/b0732hv63n"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam contemporary boho colorful fringe wool area rug, tan multi", "80% wool 20% cotton", "imported", "this neutral tan gabbeh rug is accented with red, blue and yellow fringe for pops of color. with a contemporary pattern and mix of subdued and vivid colors, this rug will fit nicely in a modern-style", "contemporary gabbeh"]
+"language_annotations" = ["rug", "area rug", "beige striped rug with multicoloured fringe"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -58,5 +58,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Bright red and blue tassels edge both striped ends."
+reviewed = "2026-12-21"

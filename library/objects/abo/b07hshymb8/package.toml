@@ -1,5 +1,5 @@
 id = "objects/abo/b07hshymb8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet modern texture and hide rug, multicolor", "bold shapes and a decorative fringe make this rug an ideal accent for your modern-style home decor. with its muted colors, this rug will perfectly complement a variety of interior-design themes.", "100% polyester", "you'd never guess that this soft, durable rug is made from recycled plastic bottles. suitable for indoor or outdoor use, the rug is reversible, and its hand-tied fringe gives it a artisanal flair."]
+"language_annotations" = ["rug", "area rug", "fringed rug with large brown and tan triangles"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -58,5 +58,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Dark wedges alternate with cream between two fringed ends."
+reviewed = "2026-12-21"

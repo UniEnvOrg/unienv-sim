@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsjxg84"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "rivet wool rug, gray, charcoal", "this engaging rug will add interest to your room and perfectly complete your transitional-style home decor. its textured abstract design is hand tufted, and its gray-and-charcoal coloring complements", "imported; 80% wool, 20% cotton", "hand tufted with a textured abstract pattern"]
+"language_annotations" = ["rug", "area rug", "beige rug with a black triangle grid"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Dark diagonal lines cross in rows of large triangles."
+reviewed = "2026-12-21"

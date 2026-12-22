@@ -1,5 +1,5 @@
 id = "objects/abo/b0735twztt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam modern striped runner rug, beige", "80% wool 20% cotton", "imported", "add style to your entryway or hallway with this versatile, multi-colored runner. the simple stripes and neutral hues bring interest to your home while blending in with your existing style.", "simple, eye catching striped design"]
+"language_annotations" = ["rug", "runner rug", "runner rug with wide brown and tan stripes"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Broad dark and light bands cross the long rectangle."
+reviewed = "2026-12-21"

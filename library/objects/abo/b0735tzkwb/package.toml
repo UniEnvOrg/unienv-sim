@@ -1,5 +1,5 @@
 id = "objects/abo/b0735tzkwb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["home furniture and decor", "222425 - area rugs, runners & pads", "amazon brand – stone & beam contemporary striped area rug, beige", "80% wool 20% cotton", "imported", "soft, contemporary tones in casual multi-colored stripes", "hand loomed. made in india."]
+"language_annotations" = ["rug", "area rug", "tan rug with narrow multicoloured stripes"]
 "tags" = ["222425_area_rugs_runners_pads", "box_gripper_graspable", "home_furniture_and_decor"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-15"
+basis = "Thin brown and blue lines alternate with lighter tan bands."
+reviewed = "2026-12-21"

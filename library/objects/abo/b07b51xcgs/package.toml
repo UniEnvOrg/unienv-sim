@@ -1,5 +1,5 @@
 id = "objects/abo/b07b51xcgs"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam casual geometric kilim cotton area rug, flatweave, blue, orange, ivory", "this versatile kilim rug is designed for the floor but could also be used as eye-catching wall decor. varieties of blue, orange and ivory hues blend in a cotton flatweave created by artisans with an", "low pile is easy to maintain.", "pair with rug pad"]
+"language_annotations" = ["rug", "area rug", "dark striped rug with red and cream diamonds"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Tiny red and cream motifs repeat across dark bands."
+reviewed = "2026-12-21"

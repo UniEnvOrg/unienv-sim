@@ -1,5 +1,5 @@
 id = "objects/abo/b0714mjl15"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "rivet vibrant medallion rug, ', pink", "the vibrant colors and medallion design of this rug are sure to add an exciting pop of style to any room. its beautiful hues of deep rouge outlined in blue make it the perfect addition to neutral", "distressed floral design", "bright pattern with blue border, machine-woven in turkey with long-lasting, 100% polypropylene fibers", "low, pile suits high-traffic, transitional indoor areas"]
+"language_annotations" = ["rug", "area rug", "pink and red medallion rug with dark edging"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "A dark rim surrounds the dense pink and red pattern."
+reviewed = "2026-12-21"

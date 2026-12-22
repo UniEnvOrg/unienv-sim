@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4zqdg2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam casual plaid area rug, flatweave, grey, ivory, yellow", "a classic plaid rug gets a fresh update with lighter neutral shades, perfect colors for any room that needs some brightening. the flatwoven texture created from pet fiber makes it durable and easy to", "low pile is easy to maintain.", "pair with rug pad"]
+"language_annotations" = ["rug", "area rug", "pale grey rug with a large orange grid"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -61,5 +61,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Thin orange lines cross in widely spaced squares."
+reviewed = "2026-12-21"

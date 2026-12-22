@@ -1,5 +1,5 @@
 id = "objects/abo/b0735s6cym"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam contemporary striped area rug, neutral", "80% wool 20% cotton", "imported", "a contemporary palette of soft blues, greys and tans provide just the right splash of color in this striped area rug. made to last, this neutral-toned rug will pull a your room together.", "soft, contemporary tones in casual multi-colored stripes"]
+"language_annotations" = ["rug", "area rug", "tan rug with narrow multicoloured stripes"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Thin brown and blue lines alternate with lighter tan bands."
+reviewed = "2026-12-21"

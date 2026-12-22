@@ -1,5 +1,5 @@
 id = "objects/abo/b0719stlrw"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "rivet red mosaic multi-print wool rug, red", "pile: 100% wool, backing: 100% canvas", "imported", "the vibrant red in this tribal print rug is sure to make a bold style statement in any room. its intricate details and beautifully matched color palette create a bold centerpiece for neutral décor.", "tribal design in red"]
+"language_annotations" = ["rug", "area rug", "red rug with a large central diamond"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Small patterned blocks surround a nested diamond on red."
+reviewed = "2026-12-21"

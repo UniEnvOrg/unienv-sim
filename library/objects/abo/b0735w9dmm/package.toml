@@ -1,5 +1,5 @@
 id = "objects/abo/b0735w9dmm"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet steel slanted lines wool modern runner rug", "45% viscose, 40% wool, 15% cotton", "imported", "with its contrasting shades and modern geometric design, this versatile rug is ideal for contemporary, medium-traffic rooms. hand-tufted in india with a wool and viscose blend, it wears well with", "runner rug features a neutral-toned geometric pattern"]
+"language_annotations" = ["rug", "runner rug", "brown runner rug with linked cream hexagons"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Pale six-sided outlines run down the narrow brown strip."
+reviewed = "2026-12-21"

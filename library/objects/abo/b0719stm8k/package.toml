@@ -1,5 +1,5 @@
 id = "objects/abo/b0719stm8k"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam traditional opulence rug, burgundy", "pile: 100% polypropylene, backing: 100% cotton", "imported", "get the look of classic opulence with modern durability in this oriental-style rug. its rich burgundy tones highlight an intricate geometric border that frames a traditional medallion pattern", "traditional design with contemporary functionality"]
+"language_annotations" = ["rug", "area rug", "cream rug with three red diamonds"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Three reddish diamonds line up inside a striped red border."
+reviewed = "2026-12-21"

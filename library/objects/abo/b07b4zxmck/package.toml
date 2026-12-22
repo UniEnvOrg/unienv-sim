@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4zxmck"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam casual plaid runner rug, flatweave, beige, brown, orange", "with large-scale squares, this traditional plaid is casual and comfortable enough to pull together a space of most any style. beige and brown tones have universally neutral appeal, while orange", "low pile is easy to maintain.", "pair with rug pad"]
+"language_annotations" = ["rug", "runner rug", "tan plaid runner rug with orange lines"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -61,5 +61,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Thin orange and dark lines form checks on the tan strip."
+reviewed = "2026-12-21"

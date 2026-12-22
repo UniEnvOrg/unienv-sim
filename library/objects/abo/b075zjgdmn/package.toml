@@ -1,5 +1,5 @@
 id = "objects/abo/b075zjgdmn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet old world vintage persian runner rug, grey and pink", "100% polypropylene", "imported", "this rug's rich colors provide a vivid focal point for any traditional-style space. an overdye technique softens the classic persian medallions and florals for a vintage look. the stain-resistant", "'"]
+"language_annotations" = ["rug", "runner rug", "grey floral runner rug with a teal border"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "A blue-green border surrounds the long grey and pink centre."
+reviewed = "2026-12-21"

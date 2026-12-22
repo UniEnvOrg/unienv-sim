@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4z7wh5"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet geometric wool runner rug, ivory, red, purple", "red and purple geometrics on ivory combine influences of southwestern and modern, providing an eye-catching centerpiece for your hallway. the hand-tufted wool blend is soft, while the pile height", "with medium pile", "easy to maintain and fits well under furniture", "pair with rug pad"]
+"language_annotations" = ["rug", "runner rug", "cream runner rug with fine pink diamonds"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Tiny pink lines form diamonds along the narrow cream strip."
+reviewed = "2026-12-21"

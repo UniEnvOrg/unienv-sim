@@ -1,5 +1,5 @@
 id = "objects/abo/b075z8gz4z"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam los altos striped dhurrie farmhouse area rug, navy and ivory", "82% wool, 10% cotton, 6% polyester, 2% other", "imported", "anchor your room with this flat, hand-woven dhurrie rug that features clean duotone stripes and two-tone twisted fringe. this reversible rug will brighten up any room in your home with its casual", "'"]
+"language_annotations" = ["rug", "area rug", "navy and cream striped rug with tassels"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -61,5 +61,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Dark blue bands cross the cream field between fringed ends."
+reviewed = "2026-12-21"

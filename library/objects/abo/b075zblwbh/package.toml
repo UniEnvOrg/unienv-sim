@@ -1,5 +1,5 @@
 id = "objects/abo/b075zblwbh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet shag diamond morrocan area rug, cream", "100% polypropylene", "imported", "whimsical meets cosmopolitan with this luxuriously plush shag runner. the morrocan tribal-inspired charcoal design gives it a natural feel that will be a perfect addition to either rustic-chic or", "'"]
+"language_annotations" = ["rug", "runner rug", "cream runner rug with black diamonds and fringe"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Small black diamonds separate two grids on the narrow strip."
+reviewed = "2026-12-21"

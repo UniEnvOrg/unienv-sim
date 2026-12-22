@@ -1,5 +1,5 @@
 id = "objects/abo/b0735v4dzz"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet sunset textured geo pattern wool runner rug, pink", "80% wool 20% cotton", "imported", "this rug's understated geo pattern creates a soft backdrop, with a muted pink color setting a soothing tone. this hand tufted rug creates a calming, stylish environment. let it be the anchor for your"]
+"language_annotations" = ["rug", "runner rug", "peach pink runner rug with faint angular lines"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Thin pink lines intersect along the peach strip."
+reviewed = "2026-12-21"

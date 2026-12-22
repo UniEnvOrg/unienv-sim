@@ -1,5 +1,5 @@
 id = "objects/abo/b075zgl9t6"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam old world runner rug, blue and orange", "100% polypropylene", "imported", "a traditional persian rug with a strong geometric pattern, richly and deeply dyed in sunny gold and rich teal blue colors.this brilliant and durable rug will make a sophisticated statement in your", "'"]
+"language_annotations" = ["rug", "runner rug", "rusty orange runner rug with blue medallions"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Dark blue motifs repeat down the narrow orange centre."
+reviewed = "2026-12-21"

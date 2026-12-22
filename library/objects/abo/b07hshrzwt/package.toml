@@ -1,5 +1,5 @@
 id = "objects/abo/b07hshrzwt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam modern jute area rug, nuetral multicolor", "with bold shapes, this eye-catching rug is a perfect addition to any modern-themed room. its subtly contrasting neutral hues and decorative fringe make this rug an ideal complement for many", "100% jute", "natural jute fibers give this rug a rustic feel. it is handcrafted by craftmark-certified artisans, helping to preserve the global craft tradition."]
+"language_annotations" = ["rug", "area rug", "fringed brown rug with nested tan rectangles"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -60,5 +60,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "A tan band separates the reddish centre from dark brown edges."
+reviewed = "2026-12-21"

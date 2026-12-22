@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsnf91y"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet polyester area rug, silver, grey, white", "this fascinating area rug will be the ideal focal point for your room. with its silver, gray, and white color scheme, this rug will pair well with most home-decor styles, and its classic geometric", "imported; 49% polyester, 29% polypropylene, 16% jute, 6% cotton", "machine made with a textured geometric pattern"]
+"language_annotations" = ["rug", "area rug", "light grey rug with broken brown stripes"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -58,5 +58,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Long narrow brown and pale rectangles run lengthwise."
+reviewed = "2026-12-21"

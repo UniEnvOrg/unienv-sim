@@ -1,5 +1,5 @@
 id = "objects/abo/b0732jf64t"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["home furniture and decor", "2406177010 - area rugs & pads", "rivet arrow wool rug, black & ivory"]
+"language_annotations" = ["rug", "area rug", "cream rug with rows of black arrows"]
 "tags" = ["2406177010_area_rugs_pads", "box_gripper_graspable", "home_furniture_and_decor"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-15"
+basis = "Small black arrow shapes repeat in straight lines."
+reviewed = "2026-12-21"

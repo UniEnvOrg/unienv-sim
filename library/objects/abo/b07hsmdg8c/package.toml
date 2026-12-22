@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsmdg8c"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam modern persian area rug, blue and red multicolor", "inspired by traditional persian designs, this gorgeous rug will add the perfect blend of elegance and exotic flair to your home decor. its red, blue, and gold tones will infuse your room with color", "pile: 100% nylon", "the soft, compact pile of this luxurious rug makes it both beautiful and practical. a handstitched binding gives it a handcrafted, elevated look while the classic pattern means it suits any room."]
+"language_annotations" = ["rug", "area rug", "red and navy rug with a cream diamond"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "A pale central motif contrasts with dark blue and red."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075z9thv1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet motion modern patterned wool runner rug, marine blue", "100% wool", "imported", "a striking design features chic simplicity, flat weave, and beautiful shades of turquoise, blue, and white. each rug is hand woven for texture and superior durability, with stylish depth and", "'"]
+"language_annotations" = ["rug", "runner rug", "teal runner rug with layered angular lines"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Pale blue strokes crisscross the narrow teal strip."
+reviewed = "2026-12-21"

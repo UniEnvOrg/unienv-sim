@@ -1,5 +1,5 @@
 id = "objects/abo/b0732ddnkh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet distressed medallion area rug, steel", "47% polypropelene, 29% polyester, 17% jute, 7% cotton", "imported", "reminiscent of stony marble, this dappled silver design brings together any room with subtle sophistication. the soft polyester blend adds a touch of comfort and lasting durability, making it the", "area rug features an abstract, marbled design"]
+"language_annotations" = ["rug", "area rug", "mottled cream and grey rug with dark edging"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "A narrow grey rim frames pale irregular patches."
+reviewed = "2026-12-21"

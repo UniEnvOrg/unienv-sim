@@ -1,5 +1,5 @@
 id = "objects/abo/b07nysjqzf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "ravenna home esquire rug, feathery ogee design", "100% microfiber polyester", "power-loomed low. pile; suits any indoor space", "the low. pile makes this transitional rug ideal for high traffic areas."]
+"language_annotations" = ["rug", "area rug", "cream rug with multicoloured leafy diamonds"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -61,5 +61,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Blue and rust leaves form large diamond outlines on cream."
+reviewed = "2026-12-21"

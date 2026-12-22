@@ -1,5 +1,5 @@
 id = "objects/abo/b0723dd7yv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "stone & beam contemporary border jute rug, natural", "100% jute", "imported", "made of all-natural jute, this area rug brings a simplistic yet contrasting style to your décor. the dark border that surrounds the neutral center will blend effortlessly with contemporary or", "natural fiber rug"]
+"language_annotations" = ["rug", "area rug", "tan area rug with a dark border"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "A dark band frames the wide woven tan centre."
+reviewed = "2026-12-21"

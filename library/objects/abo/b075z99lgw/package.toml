@@ -1,5 +1,5 @@
 id = "objects/abo/b075z99lgw"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam vinton persian wool area rug, rust multi", "100% wool", "imported", "an antique-inspired floral design in ornamental shades of red, blue, turquoise, and orange on an ivory field. each rug is hand tufted for easy care, exceptional wear and an unbeatable texture.", "'"]
+"language_annotations" = ["rug", "area rug", "cream rug with small rust-red flowers"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -62,5 +62,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Tiny red and green motifs cover the cream surface."
+reviewed = "2026-12-21"

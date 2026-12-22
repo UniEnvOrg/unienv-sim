@@ -1,5 +1,5 @@
 id = "objects/abo/b072c5wnzf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam traditional royal area rug, 3, teal", "100% polypropylene", "imported", "bring the feeling of luxury and high style to living spaces with this ornately designed, persian-inspired area rug. it has the look of a fine antique, but with durable fibers that will endure a busy", "classic opulence"]
+"language_annotations" = ["rug", "area rug", "teal floral rug with a gold border"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Gold vines fill the blue-green centre and border."
+reviewed = "2026-12-21"

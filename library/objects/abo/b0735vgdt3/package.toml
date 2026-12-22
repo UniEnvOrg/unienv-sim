@@ -1,5 +1,5 @@
 id = "objects/abo/b0735vgdt3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet contemporary linear distressed wool area rug, grey", "80% wool 20% cotton", "imported", "the muted tones in this pure wool, hand-tufted rug allow it to easily blend in with your existing décor. the muted grey details add an element of exciting visual texture.", "distressed linear pattern"]
+"language_annotations" = ["rug", "area rug", "cream rug with a faint grey grid"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Faded grey lines cross in small rectangles."
+reviewed = "2026-12-21"

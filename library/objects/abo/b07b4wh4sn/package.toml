@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4wh4sn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet modern medallion area rug, fringed, ivory", "this traditional ikat rug will liven up your room with a burst of color. it's also reversible, giving you two looks in one rug. the flat woven, low profile makes it durable for high-traffic spaces.", "a flat woven rug that is durable, easy to clean and fits well under furniture", "pair with rug pad"]
+"language_annotations" = ["rug", "area rug", "fringed rug with red and blue stripes"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -58,5 +58,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Bright bands and tiny diamonds sit between short tassels."
+reviewed = "2026-12-21"

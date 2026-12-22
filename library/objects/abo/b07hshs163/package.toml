@@ -1,5 +1,5 @@
 id = "objects/abo/b07hshs163"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet modern abstract geometric area rug, blue", "dazzle your home decor with this engaging modern-style rug. with rich blue tones that will brighten a room with the perfect amount of color, this rug features abstract geometric shapes in a", "pile: 100% nylon", "the thick, soft pile of this luxurious rug makes it both beautiful and practical. a handstitched binding gives it a handcrafted, elevated look."]
+"language_annotations" = ["rug", "area rug", "blue and cream rug with a cube pattern"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Navy and turquoise blocks fit together like stacked cubes."
+reviewed = "2026-12-21"

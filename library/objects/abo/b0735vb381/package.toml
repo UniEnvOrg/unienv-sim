@@ -1,5 +1,5 @@
 id = "objects/abo/b0735vb381"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam swirling paisley farmhouse motif wool area rug, multi", "80% wool 20% cotton", "imported", "vibrant primary and neutral colors combine to create complementary paisley motifs -- the symbol of prosperity and abundance in ancient india. this rug will enliven and freshen any décor that needs an"]
+"language_annotations" = ["rug", "area rug", "cream fringed rug with large red paisley swirls"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Bold red and blue curls fill the field between short fringes."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b0723dg6br"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam contemporary ikat inspired wool area rug, silver", "100% wool", "imported", "tie your rooms together with this strikingly bold ikat inspired patterned rug. neutral cool colors in over-sized motifs make this handmade wool rug an ideal addition to your high traffic hallways or", "contemporary take on traditional design works as visual focal piece"]
+"language_annotations" = ["rug", "area rug", "beige rug with small blue-grey swirls"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Rows of fine dark curls repeat across beige."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b071shhztc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet modern ombré wool rug, red", "pile: 100% wool, backing: 100% canvas", "imported", "deep and light hues fade into each other in this ombré pattern rug. subtle yet striking, this 100% wool rug is high on style and softness.", "area rug features an ombré pattern"]
+"language_annotations" = ["rug", "area rug", "red rug fading to orange"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -58,5 +58,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Deep red shades into orange at one end."
+reviewed = "2026-12-21"

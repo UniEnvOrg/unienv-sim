@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4sf24f"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet modern geometric runner rug, green", "swirls of lush green on beige make this rug a refreshing focal point for living room, dining room or bedroom. it's sure to draw compliments when your guests see how well it pulls the entire room", "medium pile is easy to clean.", "pair with rug pad"]
+"language_annotations" = ["rug", "runner rug", "cream runner rug with wavy green diamonds"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Broad uneven green lines curve around nested diamonds."
+reviewed = "2026-12-21"

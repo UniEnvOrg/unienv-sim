@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsl753s"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam modern vintage-look runner rug, ivory", "tie your room together with this elegant rug. a vintage-distressed look combined with muted colors and a classy fringe accent make this rug’s geometric design an ideal accent for modern-style home", "100% polypropylene", "machine-made for durability and excellent value."]
+"language_annotations" = ["rug", "area rug", "fringed grey rug with a wide patterned border"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -58,5 +58,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Several bands of tiny dark motifs surround a speckled centre."
+reviewed = "2026-12-21"

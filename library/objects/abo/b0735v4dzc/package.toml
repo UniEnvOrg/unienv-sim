@@ -1,5 +1,5 @@
 id = "objects/abo/b0735v4dzc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam contemporary doily wool farmhouse runner rug, ivory", "100% wool", "imported", "inspired by timeless design, this vintage distressed runner is an ideal addition for your hallway. made of all natural wool in contemporary shades of ivory and grey, it combines classic and modern", "fashionable distressed vintage pattern"]
+"language_annotations" = ["rug", "runner rug", "cream runner rug with grey floral medallions"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Large lacy circles run down the narrow cream centre."
+reviewed = "2026-12-21"

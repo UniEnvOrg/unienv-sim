@@ -1,5 +1,5 @@
 id = "objects/abo/b075z8m1nt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam herring medallion traditional runner, ', blue and ivory", "with its gorgeous medallion designs in striking color palettes of ivory, blue, and crimson, this rug will impart a robust element to any setting. the powerloomed fiber blend ensures durability and", "'", "75% polypropylene, 25% polyester", "powerloomed construction in turkey"]
+"language_annotations" = ["rug", "runner rug", "beige runner rug with blue-grey medallions"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Dark motifs line up inside a narrow patterned border."
+reviewed = "2026-12-21"
