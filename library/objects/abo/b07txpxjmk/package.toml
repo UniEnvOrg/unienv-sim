@@ -1,5 +1,5 @@
 id = "objects/abo/b07txpxjmk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam carson woven tufted counter height kitchen stool, navy", "your purchase includes one stone & beam carson tufted kitchen stool | not pair", "product dimensions – 23.6” w x 18.5” l x 41” h | floor to seat – 25” | weight – 15.4 lbs.", "no assembly required | wipe with soft dry cloth to clean", "98% polyester/2% nylon fabric | solid poplar legs with espresso finish"]
+"language_annotations" = ["counter stool", "navy counter stool with buttoned back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -106,5 +106,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "Diamond tufting covers a dark blue back above dark wooden legs."
+reviewed = "2026-12-21"

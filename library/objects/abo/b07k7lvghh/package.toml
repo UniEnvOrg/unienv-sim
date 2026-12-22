@@ -1,5 +1,5 @@
 id = "objects/abo/b07k7lvghh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "kaffeetische", "alkove - hayes - solid wood coffee table with shelf", "made from solid, oiled wild oak with a durable natural finish", "with practical shelf as a shelf", "classic and timeless"]
+"language_annotations" = ["coffee table", "rectangular wooden coffee table with square legs"]
 "tags" = ["kaffeetische", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -65,5 +65,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Broad brown planks sit above a shelf between chunky legs."
+reviewed = "2026-12-21"

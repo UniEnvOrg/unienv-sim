@@ -1,5 +1,5 @@
 id = "objects/abo/b07j2b91qq"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazonbasics lift-top storage coffee table, white", "coffee table with top that lifts to create a sturdy, raised work surface; ideal for a living room, family room, or office", "hidden storage space beneath the lift-up top—plenty of room for a throw blanket, remote controls, board games, and more", "made of sturdy wood with a white finish; finished on all sides, which allows for versatile placement", "open shelves below offer added storage and display space"]
+"language_annotations" = ["coffee table", "off-white coffee table with two cubbies"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -77,5 +77,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "A central divider splits the shelf beneath a thick cream top."
+reviewed = "2026-12-21"

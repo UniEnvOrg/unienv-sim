@@ -1,5 +1,5 @@
 id = "objects/abo/b075z93nhp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "home office desks", "amazon brand – stone & beam rustic parson office computer desk with 7 drawers, oak", "with a rustic oak finish, this seven-drawer double-pedestal desk is as beautiful as it is functional. file drawers on both sides glide easily in and out, thanks to concealed, self-closing", "solid hardwood with oak veneer; custom decorative metal door pulls", "plenty of room for storing files in easy-glide, slow-closing drawers"]
+"language_annotations" = ["desk", "wooden desk with seven drawers"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -101,5 +101,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "One central drawer sits between two stacks of three with dark handles."
+reviewed = "2026-12-21"

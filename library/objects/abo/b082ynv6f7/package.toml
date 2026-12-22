@@ -1,5 +1,5 @@
 id = "objects/abo/b082ynv6f7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -30,7 +30,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["home furniture and decor", "desks", "amazon brand - movian desk, dark oak", "designed and made in italy from manufactured wood; 100% ecological panel; fsc certified", "extra-strong top board", "modern and minimalist italian design; ideal for home offices"]
+"language_annotations" = ["desk", "plain grey-brown desk with solid sides"]
 "tags" = ["desks", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -61,5 +61,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Two full wood-grain panels support a matching rectangular top."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsbn83z"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam kinsley kitchen counter height stool, ivory", "this wingback counter height stool takes its inspiration from classic french design and pairs it with a modern frame for the best of both the old and new worlds.", "features a solid wood frame, fabric in washed denim color, and nailheads", "square stretcher bars for supreme stability and support"]
+"language_annotations" = ["counter stool", "cream counter stool with studded curved back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -87,5 +87,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "Tiny dark studs follow the sweeping edge of the ivory back."
+reviewed = "2026-12-21"

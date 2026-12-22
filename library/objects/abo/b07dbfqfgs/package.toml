@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbfqfgs"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – ravenna home dora classic shelf storage wood coffee table, dark cherry", "quality construction of solid pine", "with a handy lower shelf, this coffee table can hold snack trays, remotes and magazines", "a transitional style that will blend with most décor", "15-30 minutes assembly required"]
+"language_annotations" = ["coffee table", "reddish brown coffee table with arched trim"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -99,5 +99,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Curved edges run under the top and shelf between straight legs."
+reviewed = "2026-12-21"

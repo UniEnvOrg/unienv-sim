@@ -1,5 +1,5 @@
 id = "objects/abo/b07pzy2g1b"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 noun = "desk"
 noun_aliases = ["writing desk"]
 "variant_of" = "objects/abo/b07pyt7nz9"
-"language_annotations" = ["desk", "home office desks", "amazonbasics classic, home office computer desk with shelves, espresso", "espresso wood and metal home office, computer study desk with ample storage space", "ideal for dorm rooms, study spaces, or small home offices", "two open storage shelves and wide desk top", "durable wood and metal construction"]
+"language_annotations" = ["desk", "brown desk with two shelves and black frame"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -89,5 +89,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Two wood-grain shelves sit inside black side rails."
+reviewed = "2026-12-21"

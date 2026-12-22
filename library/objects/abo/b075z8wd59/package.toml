@@ -1,5 +1,5 @@
 id = "objects/abo/b075z8wd59"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – rivet hillside antiqued round coffee table, wood and bronze", "rustic and industrial come together in this wood and metal round coffee table. hardwood strips are laid out in a parquet sunburst pattern for the top, while a brush bronzed finish gives the hollow", "diameter", "reclaimed elm and metal with brushed bronze finish", "rustic and industrial elements make this table work with modern or transitional décor."]
+"language_annotations" = ["coffee table", "round gold coffee table with wooden top"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -66,5 +66,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Wood grain radiates from the centre of a short gold cylinder."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075ynq7tc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -28,7 +28,7 @@ kind = "object"
 "collision/hull_07.obj" = "intake:objects/abo/b075ynq7tc/collision/hull_07.obj"
 
 [metadata]
-"language_annotations" = ["dining chair", "brown dining chair", "armless chair with a wide seat and tapered legs"]
+"language_annotations" = ["dining chair", "brown leather dining chair with tapered legs"]
 "tags" = ["chair", "furniture"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -39,7 +39,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.40161231], [0.6448654500000002, 0.5425175400000002, 0.80322462], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.4213599203209041
 "noun" = "dining chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows an armless chair with a wide seat and tapered legs." }
+"language_provenance" = { source = "visual-review", basis = "A wide brown cushion meets a plain padded back above wooden legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 
 [licenses]

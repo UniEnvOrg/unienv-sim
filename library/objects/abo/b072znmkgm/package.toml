@@ -1,5 +1,5 @@
 id = "objects/abo/b072znmkgm"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 [metadata]
 noun = "console table"
 noun_aliases = ["sofa table", "hall table", "table"]
-"language_annotations" = ["table", "sofa & console tables", "amazon brand – rivet king street industrial cabinet media console table with functional storage, walnut, black metal, glass", "this modern, super-functional console with its solid metal frame can hold your tv on the tempered glass top, as well as lots of odds and ends in its drawers and cabinets underneath.", "engineered wood, walnut veneer drawers and cabinets, metal legs, tempered glass top", "modern industrial"]
+"language_annotations" = ["console table", "glass console table with wooden trays"]
 "tags" = ["sofa_console_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -81,5 +81,5 @@ noun_aliases = ["sofa table", "hall table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long narrow tabletop raised on a tall base."
-reviewed = "2026-12-15"
+basis = "Shallow trays sit beneath a pale glass top in a black frame."
+reviewed = "2026-12-21"

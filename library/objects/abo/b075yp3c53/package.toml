@@ -1,5 +1,5 @@
 id = "objects/abo/b075yp3c53"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – rivet julian minimalist modern tufted dining room counter height bar stools, set of 2, height, synthetic leather, aqua blue", "add a vibrant pop of color to your home with these fun counter stools. the low-back seats with channel tufting sit on tall metal legs. combine with other colors or mix and match for a look that's", ". seat height is.", "synthetic leather upholstery on hardwood frame; metal legs with grey finish", "easy-care synthetic leather. durable finish on legs."]
+"language_annotations" = ["counter stool", "teal ribbed counter stool with black wire legs"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -117,5 +117,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "Horizontal seams cross teal padding above two thin metal loops."
+reviewed = "2026-12-21"

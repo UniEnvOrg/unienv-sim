@@ -1,5 +1,5 @@
 id = "objects/abo/b07dw4lg9y"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "ravenna home justin industrial table collection"]
+"language_annotations" = ["coffee table", "golden wood coffee table with black frame"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -68,5 +68,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Two honey-coloured wooden levels sit within a black rectangular frame."
+reviewed = "2026-12-21"

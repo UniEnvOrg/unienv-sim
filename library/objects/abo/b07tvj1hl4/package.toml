@@ -1,5 +1,5 @@
 id = "objects/abo/b07tvj1hl4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – rivet mid-century modern upholstered low back kitchen counter height stool, navy velvet", "this fun bar stool features an upholstered low-back seat on tall, straight wood legs. firm padding and a solid wood frame add sturdiness and durability, while navy blue velvet gives your counter area", ". seat height is.", "durable performance velvet on a wood frame", "foam padding and elastic suspension system helps keep seat firm"]
+"language_annotations" = ["counter stool", "navy counter stool with low back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -91,5 +91,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "A dark blue seat curves up slightly above reddish legs."
+reviewed = "2026-12-21"

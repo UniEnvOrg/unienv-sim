@@ -1,5 +1,5 @@
 id = "objects/abo/b07qbqcg51"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -55,7 +55,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – ravenna home backless counter-height kitchen bar stool with swivel seat, slate", "moisture-repellent, stain-resistant fabric on a solid hardwood frame", "the swivel seat allows freedom of movement.", "these durable chairs give you the classic design of a round swivel barstool."]
+"language_annotations" = ["counter stool", "backless counter stool with round grey cushion"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -86,5 +86,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "A thick grey disc sits above dark legs and a circular footrest."
+reviewed = "2026-12-21"

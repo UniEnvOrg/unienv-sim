@@ -1,5 +1,5 @@
 id = "objects/abo/b084s6nl1p"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -57,7 +57,7 @@ kind = "object"
 "collision/hull_36.obj" = "intake:objects/abo/b084s6nl1p/collision/hull_36.obj"
 
 [metadata]
-"language_annotations" = ["corner desk", "gray and white corner desk", "desk with a side drawer unit and two open shelves"]
+"language_annotations" = ["corner desk", "grey corner desk with two-tier top"]
 "tags" = ["home_furniture_and_decor", "schreibtische"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -68,7 +68,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.370000005], [1.50008606, 1.4000001, 0.74000001], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.0259457182773284
 "noun" = "corner desk"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: desk with a side drawer unit and two open shelves." }
+"language_provenance" = { source = "visual-review", basis = "One grey slab overlaps a lower cabinet with open shelves.", reviewed = "2026-12-21" }
 "noun_aliases" = ["desk"]
 
 [licenses]

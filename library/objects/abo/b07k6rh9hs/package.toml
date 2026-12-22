@@ -1,5 +1,5 @@
 id = "objects/abo/b07k6rh9hs"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "schreibtische", "movian white riviera oak effect 3-drawer desk with 1 x door", "dimensions:.", "sturdy, thick panels made from wood composite, veneered with aluminium handles.", "functional design with extraordinary storage space.", "elegant rounded corners."]
+"language_annotations" = ["desk", "wooden desk with two white pedestals"]
 "tags" = ["desk", "schreibtische"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -80,5 +80,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "A tan top spans a white cabinet and three white drawers."
+reviewed = "2026-12-21"

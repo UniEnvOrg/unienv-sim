@@ -1,5 +1,5 @@
 id = "objects/abo/b07b8fn8tp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -56,7 +56,7 @@ kind = "object"
 [metadata]
 noun = "console table"
 noun_aliases = ["sofa table", "hall table", "table"]
-"language_annotations" = ["home furniture and decor", "television stands & entertainment centers", "amazon brand – stone & beam traditional oak wood media tv console table, walnut finish", "a traditional console table takes on modern functionality, whether used behind a sofa, against a wall in a hallway, or even as a desk. a narrow top is anchored on a single turned-wood leg on either", "made of solid oak with a walnut finish.", "traditional design with walnut veneer"]
+"language_annotations" = ["console table", "brown console table with two tapered pedestals"]
 "tags" = ["home_furniture_and_decor", "television_stands_entertainment_centers"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -92,5 +92,5 @@ noun_aliases = ["sofa table", "hall table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long narrow tabletop raised on a tall base."
-reviewed = "2026-12-15"
+basis = "Two carved supports widen toward long flat feet."
+reviewed = "2026-12-21"

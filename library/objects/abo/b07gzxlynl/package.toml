@@ -1,5 +1,5 @@
 id = "objects/abo/b07gzxlynl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07gzxlynl/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["dining chair", "blue dining chair", "curved chair with pale wooden legs and black braces"]
+"language_annotations" = ["dining chair", "bright blue dining chair with wire braces"]
 "tags" = ["chair", "mesas", "sillas"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.41275022], [0.53128314, 0.4699036, 0.82550044], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3546375502330582
 "noun" = "dining chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a curved chair with pale wooden legs and black braces." }
+"language_provenance" = { source = "visual-review", basis = "Black wires cross between pale wooden legs beneath a blue shell.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 
 [licenses]

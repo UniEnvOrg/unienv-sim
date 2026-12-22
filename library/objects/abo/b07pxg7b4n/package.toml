@@ -1,5 +1,5 @@
 id = "objects/abo/b07pxg7b4n"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 "collision/hull_13.obj" = "intake:objects/abo/b07pxg7b4n/collision/hull_13.obj"
 
 [metadata]
-"language_annotations" = ["corner desk", "dark brown corner desk", "desk with a long side panel and open end shelves"]
+"language_annotations" = ["corner desk", "dark brown corner desk with rounded shelves"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -45,7 +45,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.35813999], [1.3614399499999998, 1.30302, 0.71627998], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9422552544103963
 "noun" = "corner desk"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: desk with a long side panel and open end shelves." }
+"language_provenance" = { source = "visual-review", basis = "Two curved shelves sit at the end of a dark L-shaped top.", reviewed = "2026-12-21" }
 "noun_aliases" = ["computer desk", "desk"]
 "variant_of" = "objects/abo/b07pyl46gj"
 

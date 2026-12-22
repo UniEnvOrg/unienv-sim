@@ -1,5 +1,5 @@
 id = "objects/abo/b07tx2d4ww"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 [metadata]
 noun = "cube cabinet"
 noun_aliases = ["storage cube", "cabinet"]
-language_annotations = ["cube cabinet", "comodini", "marchio amazon - movian cubo portaoggetti modulare in legno mdf con anta, beige", "cubo di archiviazione da modulare per creare nuovo spazio di archiviazione all'interno della propria casa"]
+language_annotations = ["cube cabinet", "pale wood cube cabinet with notched door"]
 "tags" = ["comodini", "storage_drawer"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -68,5 +68,5 @@ language_annotations = ["cube cabinet", "comodini", "marchio amazon - movian cub
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a cube cabinet."
-reviewed = "2026-12-15"
+basis = "A diagonal cutout marks the upper corner of a pale panel."
+reviewed = "2026-12-21"

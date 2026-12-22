@@ -1,5 +1,5 @@
 id = "objects/abo/b08dwmy83p"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -63,7 +63,7 @@ kind = "object"
 "collision/hull_42.obj" = "intake:objects/abo/b08dwmy83p/collision/hull_42.obj"
 
 [metadata]
-"language_annotations" = ["corner desk", "black corner desk", "L-shaped desk with a rounded corner and narrow braces"]
+"language_annotations" = ["corner desk", "black corner desk with rounded bend"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -74,7 +74,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.38100001], [1.39960002, 1.39960003, 0.76200002], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9896666686263614
 "noun" = "corner desk"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: L-shaped desk with a rounded corner and narrow braces." }
+"language_provenance" = { source = "visual-review", basis = "A dark curved worktop rests on an open black frame.", reviewed = "2026-12-21" }
 "noun_aliases" = ["computer desk", "desk"]
 "variant_of" = "objects/abo/b08dw12fdd"
 

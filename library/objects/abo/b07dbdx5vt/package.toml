@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbdx5vt"
-version = "0.2.1"
+version = "0.2.2"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – ravenna home amber rustic farmhouse shelf coffee table, natural and white", "solid pine and medium-density fibreboard", "table top holds snack trays and remotes; large lower shelf adds storage and display space", "turned wooden legs and rustic top work with traditional and modern farmhouse styles", "15-30 minutes assembly required"]
+"language_annotations" = ["coffee table", "wooden coffee table with white turned legs"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -78,5 +78,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "A light brown top contrasts with white legs and shelf."
+reviewed = "2026-12-21"

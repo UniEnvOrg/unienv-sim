@@ -1,5 +1,5 @@
 id = "objects/abo/b07tldnpxw"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand - movian đerdap solid birch wood coffee table with pencil-shaped legs, natural", "materials: solid birch", "simple, solid birch design for a modern look", "requires assembly"]
+"language_annotations" = ["coffee table", "round wooden coffee table with pointed legs"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -77,5 +77,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Three tapered brown legs support a flat wood-grain circle."
+reviewed = "2026-12-21"

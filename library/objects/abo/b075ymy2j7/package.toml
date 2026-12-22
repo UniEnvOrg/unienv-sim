@@ -1,5 +1,5 @@
 id = "objects/abo/b075ymy2j7"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b075ymy2j7/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["dining chair", "two-tone dining chair", "chair with a dark blue back and light seat cushion"]
+"language_annotations" = ["dining chair", "navy dining chair with grey seat"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.419632585], [0.55134721, 0.4804927, 0.83926517], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3656695847100474
 "noun" = "dining chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with a dark blue back and light seat cushion." }
+"language_provenance" = { source = "visual-review", basis = "A tall blue back contrasts with a grey cushion and black legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 
 [licenses]

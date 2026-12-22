@@ -1,5 +1,5 @@
 id = "objects/abo/b01mxkmrk4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "scrivanie", "marchio amazon - movian scrivania candon, marrone medio", "dispone di un sacco di spazio per scrivere, 1 cassetto per lettere e 2 ripiani aperti"]
+"language_annotations" = ["desk", "dark wooden desk with drawer and cubbies"]
 "tags" = ["desk", "scrivanie"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -76,5 +76,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Two small shelves sit above a deep drawer on the right."
+reviewed = "2026-12-21"

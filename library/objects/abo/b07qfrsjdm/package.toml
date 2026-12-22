@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfrsjdm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07qfrsjdm/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["dining chair", "deep blue dining chair", "chair with low curved arms and splayed wooden legs"]
+"language_annotations" = ["dining chair", "navy dining chair with padded arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.40996468], [0.5996024900000001, 0.59983259, 0.81992936], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.424064347133872
 "noun" = "dining chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: chair with low curved arms and splayed wooden legs." }
+"language_provenance" = { source = "visual-review", basis = "Solid blue sides curve around the seat above brown legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 "variant_of" = "objects/abo/b075ymn1t3"
 

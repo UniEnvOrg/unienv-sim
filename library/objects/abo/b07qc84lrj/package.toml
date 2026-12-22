@@ -1,5 +1,5 @@
 id = "objects/abo/b07qc84lrj"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -30,7 +30,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-language_annotations = ["desk", "table", "amazon brand – rivet industrial desk table, espresso", "this sturdy industrial table provides ample space for coworkers to collaborate on projects or to spread out necessary documents for review. well-hidden pencil drawers allow you to keep tools and", "mango wood with black carbon finish", "this sturdy table is a convenient size for multiple uses. two pencil drawers below desktop provide easy storage."]
+language_annotations = ["desk", "dark wooden desk with slender tapered legs"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -66,5 +66,5 @@ language_annotations = ["desk", "table", "amazon brand – rivet industrial desk
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Four narrow brown legs taper beneath a broad overhanging top."
+reviewed = "2026-12-21"

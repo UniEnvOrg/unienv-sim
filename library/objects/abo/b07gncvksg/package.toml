@@ -1,5 +1,5 @@
 id = "objects/abo/b07gncvksg"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -57,7 +57,7 @@ kind = "object"
 "collision/hull_36.obj" = "intake:objects/abo/b07gncvksg/collision/hull_36.obj"
 
 [metadata]
-"language_annotations" = ["counter stool", "white metal counter stool", "backless stool with a square seat and tapered legs"]
+"language_annotations" = ["counter stool", "white metal counter stool with slotted seat"]
 "tags" = ["stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -68,7 +68,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.304799975], [0.40640006, 0.40640002, 0.60959995], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.2873682241584845
 "noun" = "counter stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: backless stool with a square seat and tapered legs." }
+"language_provenance" = { source = "visual-review", basis = "A narrow slit cuts through a square seat above splayed white legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bar stool", "stool"]
 
 [licenses]

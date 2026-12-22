@@ -1,5 +1,5 @@
 id = "objects/abo/b07sscjkln"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand - solimo angel engineered wood coffee table", "product dimensions: length, width, height", "sturdy design made from european standard premium quality engineered wood that is tested for resistance against humidity, stains and hot water to ensure longevity", "espresso finish coffee table adds an elegant touch to living room décor", "spacious table top and shelf ideal for placing magazines, ornaments, etc"]
+"language_annotations" = ["coffee table", "square dark brown coffee table on wheels"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -81,5 +81,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Crossed panels separate two dark squares above small wheels."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07k77kz7t"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "desks", "amazon brand - movian sava 2-door 1-drawer writing desk, light brown oak-effect", "dimensions:. knee space:. weight capacity: 40 kg", "sturdy manufactured wood with décor finish", "functional design with exceptional storage: one drawer and 2 doors hiding 2 interior shelves and cpu storage space", "elegantly rounded corners and soft close mechanism"]
+"language_annotations" = ["desk", "pale wooden desk with raised top and cabinets"]
 "tags" = ["desk", "desks"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -79,5 +79,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Small gaps separate two pale wood cabinets from the wide top."
+reviewed = "2026-12-21"

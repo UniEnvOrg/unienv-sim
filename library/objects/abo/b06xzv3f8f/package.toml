@@ -1,5 +1,5 @@
 id = "objects/abo/b06xzv3f8f"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "coffee tables", "umi. by amazon computer desk,modern simple study desk,folding laptop table for home office", "best gift choice - no assembly computer desk:only 1 step, just open the black frame and snap the desktop on it, then the installation is complete.", "computer writing desk-- folding and portable:when not in use can be folded in the corner, save space; also convenient to carry when going out for a picnic.", "computer writing desk-- applicable room and function:suitable for study, bedroom, living room, kitchen, children's room, office.can be a computer desk, learning tables, game tables, picnic", "computer writing desk-- material:mdf -waterproof and no deformation, durable and solid, brown texture desktop design is simple yet stylish."]
+"language_annotations" = ["desk", "brown desk with black diagonal braces"]
 "tags" = ["coffee_tables", "desk"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -84,5 +84,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Thin diagonal bars span the ends below a wood-grain top."
+reviewed = "2026-12-21"

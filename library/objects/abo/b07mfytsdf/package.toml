@@ -1,5 +1,5 @@
 id = "objects/abo/b07mfytsdf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07mfytsdf/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["console table", "burgundy console table", "narrow table with two drawers and geometric side cutouts"]
+"language_annotations" = ["console table", "burgundy console table with lattice sides"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.37658137], [0.39718646, 1.0678581, 0.75316274], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5696661315505209
 "noun" = "console table"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: narrow table with two drawers and geometric side cutouts." }
+"language_provenance" = { source = "visual-review", basis = "Geometric cutouts frame a shelf beneath two red drawers.", reviewed = "2026-12-21" }
 "noun_aliases" = ["hall table"]
 "variant_of" = "objects/abo/b07mqf8sg7"
 

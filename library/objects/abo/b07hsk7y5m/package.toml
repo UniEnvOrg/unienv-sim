@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsk7y5m"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -53,7 +53,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – rivet whit contemporary upholstered bar stool with gold accents, lemongrass yellow", "the dual-height stretcher bars that lend this high-rise barstool additional support double as a comfort-enhancing footrest. the rounded, open-backed design, upholstered in gorgeous lemongrass yellow", "solid wood frame & legs with dark brown finish with gold accents", "dual-height stretcher bars add stability and double as a convenient footrest"]
+"language_annotations" = ["counter stool", "tall yellow counter stool with gold-tipped legs"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -94,5 +94,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "A mustard back curves around a seat above long black legs."
+reviewed = "2026-12-21"

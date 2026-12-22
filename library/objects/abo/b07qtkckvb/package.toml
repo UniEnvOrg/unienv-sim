@@ -1,5 +1,5 @@
 id = "objects/abo/b07qtkckvb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 [metadata]
 noun = "corner desk"
 noun_aliases = ["desk"]
-"language_annotations" = ["desk", "desks", "amazon brand - movian ulla corner desk with 5-storage compartments with adjustable shelves, white", "materials: chipboard with melamine finish", "features 5 open compartments with adjustable shelves", "with 3 small upper shelves for storage"]
+"language_annotations" = ["corner desk", "white corner desk with upright dividers"]
 "tags" = ["desk", "desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -85,5 +85,5 @@ noun_aliases = ["desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a corner desk."
-reviewed = "2026-12-15"
+basis = "Several thin fins project above an angular white surface."
+reviewed = "2026-12-21"

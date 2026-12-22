@@ -1,5 +1,5 @@
 id = "objects/abo/b07k7k956l"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand - alkove hayes rectangular solid wood coffee table with 1-shelf, core beech", "made from solid core beech with a durable, natural oiled finish", "features handy bottom shelf for storage", "classic and timeless"]
+"language_annotations" = ["coffee table", "reddish wooden coffee table with rounded corners"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -85,5 +85,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "A rectangular top curves around the legs above a matching shelf."
+reviewed = "2026-12-21"

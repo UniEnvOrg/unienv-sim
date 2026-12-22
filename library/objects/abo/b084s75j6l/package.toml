@@ -1,5 +1,5 @@
 id = "objects/abo/b084s75j6l"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["home furniture and decor", "escritorios", "amazon brand - movian - escritorio de 3 cajones, blanco brillo intenso"]
+"language_annotations" = ["desk", "white desk with three left-hand drawers"]
 "tags" = ["escritorios", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -69,5 +69,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "One long open slot spans three white drawers and the leg space."
+reviewed = "2026-12-21"

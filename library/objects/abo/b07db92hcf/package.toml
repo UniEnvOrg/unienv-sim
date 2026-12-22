@@ -1,5 +1,5 @@
 id = "objects/abo/b07db92hcf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – ravenna home lisetta nailhead saddle counter stool, espresso with cream faux leather", "solid wood frame with faux leather seat", "counter-height saddle stools contoured for comfort", "set of 2 traditional saddle stools with handsome cream leather and nailhead detailing"]
+"language_annotations" = ["counter stool", "backless counter stool with thick cream seat"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -109,5 +109,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "Large dark studs edge a deep ivory cushion on brown legs."
+reviewed = "2026-12-21"

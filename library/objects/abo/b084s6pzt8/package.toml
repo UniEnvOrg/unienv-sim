@@ -1,5 +1,5 @@
 id = "objects/abo/b084s6pzt8"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 "collision/hull_20.obj" = "intake:objects/abo/b084s6pzt8/collision/hull_20.obj"
 
 [metadata]
-"language_annotations" = ["desk", "dark gray desk", "desk with a wood-grain top and a rectangular black leg frame"]
+"language_annotations" = ["desk", "wooden desk with grey cabinet and black leg"]
 "tags" = ["home_furniture_and_decor", "schreibtische"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -52,7 +52,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.370000115], [0.68999998, 1.69999992, 0.76000013], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9173466766168621
 "noun" = "desk"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: desk with a wood-grain top and a rectangular black leg frame." }
+"language_provenance" = { source = "visual-review", basis = "Dark handles cross grey panels opposite a rectangular black support.", reviewed = "2026-12-21" }
 "noun_aliases" = ["office desk"]
 
 [licenses]

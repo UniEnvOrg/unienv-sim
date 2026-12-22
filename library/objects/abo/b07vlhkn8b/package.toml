@@ -1,5 +1,5 @@
 id = "objects/abo/b07vlhkn8b"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -42,7 +42,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand - movian rom round coffee table, glass top with grey/green marble effect/metal frame", "material: glass top, marble print, metal frame", "modern, durable design with crossed metal base and supportive frame; high-quality and easy-to-maintain tempered glass table top with authentic-looking green marble print", "generously sized round top for trays, magazines and saucers; gold-finished base with foot caps to prevent floor scratches"]
+"language_annotations" = ["coffee table", "round grey coffee table with gold cross base"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -73,5 +73,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Slender gold rails cross underneath a dark grey disc."
+reviewed = "2026-12-21"

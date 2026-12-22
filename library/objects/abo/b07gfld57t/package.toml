@@ -1,5 +1,5 @@
 id = "objects/abo/b07gfld57t"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -27,7 +27,7 @@ kind = "object"
 noun = "desk"
 noun_aliases = ["writing desk"]
 "variant_of" = "objects/abo/b07gfww5jz"
-"language_annotations" = ["desk", "desks", "amazon brand - movian belaya classic desk with curved top, dark grey", "minimalist matt grey melamine finish", "classic curved top design", "features a classic, timeless and elegant design"]
+"language_annotations" = ["desk", "dark grey desk with curved front"]
 "tags" = ["desk", "desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -70,5 +70,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "An outward curve joins two dark flat side panels."
+reviewed = "2026-12-21"

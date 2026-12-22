@@ -1,5 +1,5 @@
 id = "objects/abo/b075yq4778"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet malida mid-century modern open back kitchen dining room accent chair, felt grey", "dimensions: | seat height is", "a cut-out back and tapered legs give this accent chair a classic mid-century modern design. plenty of padding makes it sturdy and comfortable to use in the dining room or anywhere else extra seating", "fabric is 100% polyester. hardwood legs with espresso finish.", "foam padding and elastic suspension system keep back and seat firm and springy"]
+"language_annotations" = ["dining chair", "grey dining chair with open back and arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -82,5 +82,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-14"
+basis = "Light grey arms frame a small gap above the padded seat."
+reviewed = "2026-12-21"

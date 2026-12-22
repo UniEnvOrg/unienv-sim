@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7b6pl8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -28,7 +28,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "dining chairs", "stone & beam hughes casual wood kitchen dining chair, set of 2, beige", "simple lines, traditional fabric and an armless design make this chair an attractive yet practical choice for modern, transitional or farmhouse décor. performance fabric and solid construction will", "polyester performance fabric on hardwood frame; hardwood legs", "a transitional style that can blend with most any décor"]
+"language_annotations" = ["dining chair", "plain beige dining chair with tall back"]
 "tags" = ["chair", "dining_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -59,5 +59,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-14"
+basis = "A softly curved beige back rises above a square padded seat."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07db92hzb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "ravenna home faraday saddle nailhead counter stool, sand", "solid hardwood frame, plywood, linen-like polyester fabric", "comfortable contoured, generously sized counter-height saddle stool", "a transitional style that blends with any décor; nailhead trim adds sophisticated touch"]
+"language_annotations" = ["counter stool", "backless counter stool with grey-beige saddle seat"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -70,5 +70,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "A dipped cushion with dark studs rests on red-brown legs."
+reviewed = "2026-12-21"

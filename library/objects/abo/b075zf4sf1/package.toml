@@ -1,5 +1,5 @@
 id = "objects/abo/b075zf4sf1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -44,7 +44,7 @@ kind = "object"
 [metadata]
 noun = "console table"
 noun_aliases = ["sofa table", "hall table", "table"]
-"language_annotations" = ["table", "sofa & console tables", "amazon brand – stone & beam reclaimed wood farmhouse console table, natural finish", "this classic farmhouse console table makes a great style focal point for an entry way, hallway or living room. made of reclaimed hardwood, its base is strengthened by a \"v\" support that adds", "reclaimed hardwood", "the simple farmhouse style will complement any entry way, hallway, or living room"]
+"language_annotations" = ["console table", "wooden console table with v-shaped braces"]
 "tags" = ["sofa_console_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -75,5 +75,5 @@ noun_aliases = ["sofa table", "hall table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long narrow tabletop raised on a tall base."
-reviewed = "2026-12-15"
+basis = "Two diagonal supports slope inward beneath a long brown top."
+reviewed = "2026-12-21"

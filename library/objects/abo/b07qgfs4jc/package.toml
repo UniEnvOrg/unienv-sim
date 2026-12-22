@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgfs4jc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 "collision/hull_16.obj" = "intake:objects/abo/b07qgfs4jc/collision/hull_16.obj"
 
 [metadata]
-"language_annotations" = ["desk", "dark brown desk", "wooden desk with two drawers and horizontal side stretchers"]
+"language_annotations" = ["desk", "wooden desk with two rectangular drawer pulls"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -48,7 +48,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.368261455], [0.66039991, 1.06604022, 0.75438011], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6270107239484937
 "noun" = "desk"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: wooden desk with two drawers and horizontal side stretchers." }
+"language_provenance" = { source = "visual-review", basis = "Dark inset pulls sit above legs joined by pairs of rails.", reviewed = "2026-12-21" }
 "noun_aliases" = ["writing desk"]
 
 [licenses]

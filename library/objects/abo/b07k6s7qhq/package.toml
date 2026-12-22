@@ -1,5 +1,5 @@
 id = "objects/abo/b07k6s7qhq"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -55,7 +55,7 @@ kind = "object"
 noun = "desk"
 noun_aliases = ["writing desk"]
 "variant_of" = "objects/abo/b07k6qbdc8"
-"language_annotations" = ["desk", "mesas para ordenador", "marca amazon - movian severn - escritorio móvil, color roble san remo", "bandeja para teclado:. capacidad de carga: 5 kg"]
+"language_annotations" = ["desk", "pale wooden computer desk with wheels and tray"]
 "tags" = ["desk", "mesas_para_ordenador"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -98,5 +98,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "A narrow tray projects above pale cubbies on black wheels."
+reviewed = "2026-12-21"

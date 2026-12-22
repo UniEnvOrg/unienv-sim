@@ -1,5 +1,5 @@
 id = "objects/abo/b07k6n3xkz"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "desks", "amazon brand - movian ohrid 1-door 1-drawer desk, light brown oak-effect", "dimensions:. knee space:. weight capacity: 40 kg", "sturdy manufactured wood with décor finish", "functional design with exceptional storage thanks to its right hand side cabinet which hosts 1 interior shelf", "elegantly rounded corners & spacious drawer with ball bearing glides and safety stop"]
+"language_annotations" = ["desk", "light wooden desk with raised rounded top"]
 "tags" = ["desk", "desks"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -69,5 +69,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "A gap separates the curved wooden top and a boxy right cabinet."
+reviewed = "2026-12-21"

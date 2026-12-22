@@ -1,5 +1,5 @@
 id = "objects/abo/b08c2nyn5y"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 noun = "desk"
 noun_aliases = ["writing desk"]
 "variant_of" = "objects/abo/b07xl85ydn"
-"language_annotations" = ["desk", "amazon brand – umi computer writing desk simple computer table for home office sturdy wooden desk latop pc workstation", "►【modern simple design】this modern simple desk designed in elegance unifies rigid metal with wooden boards, resulting in a unique display of delicate charm.", "►【high quality desk panel】desktop of this pc computer desk made of mdf, waterproof and anti-scratch, easy to clean.", "►【ultra sturdy frame】the simple computer desk constructed of heavy-duty powder-coated frame and triangular junction design can ensure more durability and long-lasting. with four height-adjustable leg", "►【multifunctional use】suitable use as computer desk, study desk, office desk, writing table, pc laptop table, workstation etc, fits for small room."]
+"language_annotations" = ["desk", "tan desk with white legs and cable holes"]
 "tags" = ["desk"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -89,5 +89,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Two dark circles sit near the corners of a pale tan top."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qc85yg7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -57,7 +57,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – stone & beam industrial solid mango wood coffee table with trestle-style base, honey finish", "the trestle-style base of this coffee table, made of solid mango, offers a stylish look and durability while touting rasped boards for a beautiful texture on top. an industrial piece, this table", "this table, constructed of solid mango, comes with a rasped top that is sanded smooth.", "the industrial flavor of this piece adds beauty to the versatile and classic farmhouse style."]
+"language_annotations" = ["coffee table", "light wood coffee table with trestle legs"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -88,5 +88,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Angled supports hold a striped plank top above a long crossbar."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07ffvjn43"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "café", "artum hill ta3-171 tyler coffee table, rustic buff", "the tyler coffee table is a unique piece that is sure to draw the eye and create visual interest in your space"]
+"language_annotations" = ["coffee table", "angular coffee table with grey and tan top"]
 "tags" = ["caf", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -81,5 +81,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Grey and tan panels interlock above an angled metal frame."
+reviewed = "2026-12-21"

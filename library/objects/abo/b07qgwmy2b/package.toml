@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgwmy2b"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – ravenna home modern barstool, set of 2, grey", "durable fabric on wood frame, solid wood legs", "foam padding and elastic suspension system help keep the back and seat firm and resilient.", "the contemporary design of these barstools combines elegance with durability."]
+"language_annotations" = ["counter stool", "tall grey counter stool with rolled back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -109,5 +109,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "Textured grey fabric rolls over a buttoned back above long black legs."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qdnrfgs"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam barstool with brass nailhead trim, gray", "brushed-brass nailheads add elegance to this transitional barstool. the solid hardwood frame and moisture-repellent fabric with stain resistance are durable and help this stool resist the daily wear", "98% polyester, 2% nylon, solid wood frame", "moisture-repellent and stain-resistant fabric with a solid hardwood frame helps keep this barstool looking like new."]
+"language_annotations" = ["counter stool", "grey counter stool with studded wingback"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -106,5 +106,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "Small studs follow a flared grey back above gold-tipped feet."
+reviewed = "2026-12-21"

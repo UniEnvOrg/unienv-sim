@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsdtr7c"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -66,7 +66,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam wickstrom upholstered bar stool with arms, caribbean sand beige", "this high-rise barstool features an elevated footrest stretcher and additional supportive stretchers on the sides to lend extra support to the sleek, low-back frame. the modern classic design is", "solid wood frame and legs with metal kickplate", "high-rise legs feature three stretcher bars for additional stability and support"]
+"language_annotations" = ["counter stool", "beige counter stool with padded arms"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -97,5 +97,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "Short armrests enclose a beige seat above tall reddish wooden legs."
+reviewed = "2026-12-21"

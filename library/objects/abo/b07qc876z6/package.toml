@@ -1,5 +1,5 @@
 id = "objects/abo/b07qc876z6"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -25,7 +25,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – rivet modern coffee table, pine veneer and natural wood", "constructed with simple miter joints and straight lines, this pine veneer coffee table in a natural color offers a sleek look. the moderate size allows plenty of room for magazines, coffee cups, and", "85% mdf, 10% solid pine, 5% pine veneer", "the simple design brings a modern look to this coffee table."]
+"language_annotations" = ["coffee table", "plain wooden coffee table with solid sides"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -56,5 +56,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Two flat brown end panels support a matching rectangular top."
+reviewed = "2026-12-21"

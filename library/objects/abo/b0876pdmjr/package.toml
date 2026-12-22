@@ -1,5 +1,5 @@
 id = "objects/abo/b0876pdmjr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -59,7 +59,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "home office desks", "amazonbasics multipurpose foldable computer study desk - black", "foldable table can be used as computer station, writing desk, meeting desk, and more", "durable chip board top with black painted finish; stain-resistant and easy to clean", "rust-resistant metal legs that fold inward; black painted finish", "easy tool-free assembly"]
+"language_annotations" = ["desk", "brown desk with black rectangular frame"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -97,5 +97,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Two open black rectangles frame the ends of a brown wooden top."
+reviewed = "2026-12-21"

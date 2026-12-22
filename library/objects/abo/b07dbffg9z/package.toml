@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbffg9z"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -69,7 +69,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – ravenna home flush mount wood cross coffee table, dark brown walnut", "solid hardwood with walnut veneer", "durable and sturdy coffee table for any room", "wood with decorative x side motif is ideal for traditional or modern farmhouse décor", "15-30 minutes assembly required"]
+"language_annotations" = ["coffee table", "dark brown coffee table with crossed legs"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -100,5 +100,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Brown legs cross in an X at each end."
+reviewed = "2026-12-21"

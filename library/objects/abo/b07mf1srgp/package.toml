@@ -1,5 +1,5 @@
 id = "objects/abo/b07mf1srgp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – ravenna home modern counter stool with back, height, beige, set of 2", "barstool of durable fabric on wood frame", "contemporary design with wooden frame and tufted upholstery in beige fabric; solid-wood legs with black finish", "foam padding and elastic suspension system keep the back and seat firm and springy."]
+"language_annotations" = ["counter stool", "cream counter stool with two buttons"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -101,5 +101,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "Two small buttons mark a flared back above short black legs."
+reviewed = "2026-12-21"

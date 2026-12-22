@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgwm36s"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -59,7 +59,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam counter stool, hemp", "fully upholstered, high-back chairs provide maneuverability and comfort with open sides and substantial padding in the back and seat. these chairs feature a stylish button-tufted back that's sure to", "upholstered stain-resistant fabric on a solid hardwood frame", "performance fabric makes this chair durable and easy to clean."]
+"language_annotations" = ["counter stool", "ivory counter stool with buttoned back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -90,5 +90,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "Diamond tufting covers the cream back above short brown legs."
+reviewed = "2026-12-21"

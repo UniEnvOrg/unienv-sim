@@ -1,5 +1,5 @@
 id = "objects/abo/b07g527l5s"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "ameriwood home franklin coffee table, black", "get the table space you need in your living room with the ameriwood home franklin coffee table", "made of painted mdf and solid wood legs, the black finish gives the table a modern feel", "place remotes and electronics on the table top and keep books, magazines, or extra throws on the lower open shelf. the 2 drawers are perfect for small items and keep your table top free from clutter", "finish your space with the entire franklin collection"]
+"language_annotations" = ["coffee table", "black coffee table with two silver knobs"]
 "tags" = ["table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -65,5 +65,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Bright round knobs mark two drawers above a black shelf."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b08djtmtqn"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -58,7 +58,7 @@ kind = "object"
 "collision/hull_37.obj" = "intake:objects/abo/b08djtmtqn/collision/hull_37.obj"
 
 [metadata]
-"language_annotations" = ["corner desk", "white and wood corner desk", "L-shaped desk with open shelves and a light wooden top"]
+"language_annotations" = ["corner desk", "light wood corner desk with white frame"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -69,7 +69,7 @@ kind = "object"
 "obb" = [[-0.0, -0.0, 0.36965132], [1.3792200700000001, 1.37921995, 0.73930264], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9752558218191788
 "noun" = "corner desk"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: L-shaped desk with open shelves and a light wooden top." }
+"language_provenance" = { source = "visual-review", basis = "A pale angled top and shelves rest on white posts.", reviewed = "2026-12-21" }
 "noun_aliases" = ["computer desk", "desk"]
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b07h37hwnr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "phoenix home pu leather dining chair set of 2, length x width x height, gray", "dining chair offers a clean, simple profile and vintage-inspired good looks", "ergonomic one-piece molded-plastic bucket seat with rounded back", "foam cushioning and pu-leather upholstery for added comfort and strength; zigzag white-thread double stitching along the edge", "sleigh-style powder-coated metal tube legs offer minimal form and long-lasting durability"]
+"language_annotations" = ["dining chair", "brown dining chair with black loop legs"]
 "tags" = ["chair"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -96,5 +96,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-14"
+basis = "A pale seam crosses the curved brown seat above dark metal loops."
+reviewed = "2026-12-21"

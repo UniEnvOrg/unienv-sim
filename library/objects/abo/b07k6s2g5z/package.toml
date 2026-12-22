@@ -1,5 +1,5 @@
 id = "objects/abo/b07k6s2g5z"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 "collision/hull_19.obj" = "intake:objects/abo/b07k6s2g5z/collision/hull_19.obj"
 
 [metadata]
-"language_annotations" = ["corner desk", "light wood corner desk", "L-shaped desk with a storage unit at one end"]
+"language_annotations" = ["corner desk", "light wood corner desk with rounded ends"]
 "tags" = ["desk", "desks"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -51,7 +51,7 @@ kind = "object"
 "obb" = [[-0.0, -0.0, 0.38493708], [1.3997938799999998, 1.17474996, 0.76987416], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.913709523728063
 "noun" = "corner desk"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: L-shaped desk with a storage unit at one end." }
+"language_provenance" = { source = "visual-review", basis = "A broad curved side supports a thick top opposite two cubbies.", reviewed = "2026-12-21" }
 "noun_aliases" = ["desk"]
 
 [licenses]

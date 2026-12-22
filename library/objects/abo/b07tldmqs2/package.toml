@@ -1,5 +1,5 @@
 id = "objects/abo/b07tldmqs2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -64,7 +64,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "scrivanie", "marchio amazon - rivet - scrivania classica con 2 cassetti, betulla e mdf", "materiali: betulla, mdf e impiallacciatura di betulla."]
+"language_annotations" = ["desk", "brown two-drawer desk with angled legs"]
 "tags" = ["desk", "scrivanie"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -100,5 +100,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Two tiny knobs mark drawers above tapered splayed legs."
+reviewed = "2026-12-21"

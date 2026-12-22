@@ -1,5 +1,5 @@
 id = "objects/abo/b07757cqvy"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "ameriwood home owen retro accent table, espresso", "give your room a modern, industrial feel with the ameriwood home owen retro end table", "made from laminated particleboard with black metal hairpin legs, the espresso finish of the table top creates a sleek and sturdy design perfect for any style", "place your reading lamp, remotes or display pictures on the table surface to add style and organization to your space", "coordinate your room with the owen retro tv stand, coffee table, and desk in matching finish or mix and match for an eclectic look"]
+"language_annotations" = ["desk", "small dark brown desk with hairpin legs"]
 "tags" = ["desk"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -71,5 +71,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Thin black wire loops support a plain dark rectangle."
+reviewed = "2026-12-21"

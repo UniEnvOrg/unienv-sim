@@ -1,5 +1,5 @@
 id = "objects/abo/b07ttyc9xd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -57,7 +57,7 @@ kind = "object"
 "collision/hull_36.obj" = "intake:objects/abo/b07ttyc9xd/collision/hull_36.obj"
 
 [metadata]
-"language_annotations" = ["clothing rack", "white clothing rack", "open metal rack with a hanging bar and low rails"]
+"language_annotations" = ["clothing rack", "white clothing rack with a wire shelf"]
 "tags" = ["clothes_rack"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -68,7 +68,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.75], [0.89999998, 0.49499998, 1.5], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5135720358917532
 "noun" = "clothing rack"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: open metal rack with a hanging bar and low rails." }
+"language_provenance" = { source = "visual-review", basis = "A white wire shelf spans the bottom beneath a tan rail.", reviewed = "2026-12-21" }
 "noun_aliases" = ["garment rack", "clothes rack"]
 
 [licenses]

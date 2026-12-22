@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbfffyz"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – ravenna home justin industrial shelf storage coffee table, pine veneer and black metal", "21.7 lx 43.3 wx", "pine with wood veneer and black painted metal frame", "top and lower shelf provide display space as well as room for remotes and snack trays", "wood/metal combo can blend with modern, industrial or farmhouse décor"]
+"language_annotations" = ["coffee table", "tan wood coffee table with black frame"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -68,5 +68,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Two tan wooden levels sit within a black rectangular frame."
+reviewed = "2026-12-21"

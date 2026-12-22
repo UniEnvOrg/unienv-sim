@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsbj5ch"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – rivet decatur modern faux leather kitchen bar stool, dark brown", "this beautiful modern barstool features a bold squared-off design for both the seat and legs. the metal frame, supported by an h-spreader bar encompasses a plush, backed, armless seat covered in", "solid wooden frame and black metal legs combine for maximum style and support", "avoid moisture. wipes clean with soft, dry cloth."]
+"language_annotations" = ["counter stool", "brown ribbed counter stool with metal frame"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -111,5 +111,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "Horizontal channels cross brown padding above slim rectangular loops."
+reviewed = "2026-12-21"

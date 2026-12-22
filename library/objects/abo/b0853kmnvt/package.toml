@@ -1,5 +1,5 @@
 id = "objects/abo/b0853kmnvt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -56,7 +56,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – rivet eli modern curved-back counter-height barstool, silver", "powerful in its simplicity, this counter-height barstool is fully upholstered, with strong wooden legs and a curved, supportive back. the addition of 4 offset rungs adds stability and provides a", "solid wood frame with 100% polyester fabric", "the solid wood frame is well cushioned and fully upholstered."]
+"language_annotations" = ["counter stool", "light grey counter stool with rounded back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -97,5 +97,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "Short reddish legs support a grey seat and softly arched back."
+reviewed = "2026-12-21"

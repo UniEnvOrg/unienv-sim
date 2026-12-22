@@ -1,5 +1,5 @@
 id = "objects/abo/b084w2ddvt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam louise memory swivel counter-height barstool, oyster", "this counter-height barstool features a memory swivel, which will return the seat to its proper position every time. the sturdy wood frame includes a footrest, and the padded", "solid hardwood frame with moisture-repellent, stain-resistant fabric", "a memory-swivel mechanism means this barstool always looks tidy."]
+"language_annotations" = ["counter stool", "ivory counter stool with curved studded sides"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -106,5 +106,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "A row of dark studs follows the curved back down to the seat."
+reviewed = "2026-12-21"

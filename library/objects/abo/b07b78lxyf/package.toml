@@ -1,5 +1,5 @@
 id = "objects/abo/b07b78lxyf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -26,7 +26,7 @@ kind = "object"
 "collision/hull_05.obj" = "intake:objects/abo/b07b78lxyf/collision/hull_05.obj"
 
 [metadata]
-"language_annotations" = ["dining chair", "beige dining chair", "chair with a tall ribbed back and brown legs"]
+"language_annotations" = ["dining chair", "light grey dining chair with tapered wooden legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -37,7 +37,7 @@ kind = "object"
 "obb" = [[2.7755575615628914e-17, 0.0, 0.458595335], [0.6843486300000001, 0.52590457, 0.91719067], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.43154045700541277
 "noun" = "dining chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with a tall ribbed back and brown legs." }
+"language_provenance" = { source = "visual-review", basis = "A plain grey padded back curves into a matching seat.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 "variant_of" = "objects/abo/b07c9w437g"
 

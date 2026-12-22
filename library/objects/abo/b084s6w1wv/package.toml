@@ -1,5 +1,5 @@
 id = "objects/abo/b084s6w1wv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -42,7 +42,7 @@ kind = "object"
 noun = "desk"
 noun_aliases = ["writing desk"]
 "variant_of" = "objects/abo/b082ym18r2"
-"language_annotations" = ["home furniture and decor", "desks", "amazon brand - movian 3-drawer desk, concrete/high gloss white", "designed and made in italy from manufactured wood; 100% ecological panel; fsc certified", "3 drawers and 1 open compartment", "smart, elegant, and functional design; ideal for the home office"]
+"language_annotations" = ["desk", "dark desk with three white left-hand drawers"]
 "tags" = ["desks", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -85,5 +85,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "A narrow open shelf spans a dark frame above white drawers."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b079hyxwpc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "desks", "amazon brand - movian havel 1-drawer desk with storage compartment, white", "stylish white and oak melamine finish", "classic wooden legs", "adds a twist to your office décor"]
+"language_annotations" = ["desk", "white desk with wooden drawer and legs"]
 "tags" = ["desk", "desks"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -76,5 +76,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "A notched brown drawer sits above pale tapered legs."
+reviewed = "2026-12-21"

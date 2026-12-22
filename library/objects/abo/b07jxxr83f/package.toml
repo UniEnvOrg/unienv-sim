@@ -1,5 +1,5 @@
 id = "objects/abo/b07jxxr83f"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -61,7 +61,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "desks", "amazon brand - movian stanberg 1-door 1-drawer writing desk, light brown oak-effect/black", "dimensions:. knee space:. weight capacity: 40 kg", "sturdy manufactured wood with décor finish", "large work area and built-in storage", "the desk can be assembled to the left or to the right"]
+"language_annotations" = ["desk", "light wooden desk with black triangular leg"]
 "tags" = ["desk", "desks"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -92,5 +92,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "A dark open triangle stands opposite a wood-grain cabinet."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b01fk3fwng"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "desks", "amazon brand - movian haven retro desk with riser, grey oak", "distressed grey desk top surfaces and metal hairpin style legs", "desk riser gives you extra space to keep office supplies", "laminated particleboard with powder coated metal legs", "product dimensions: | weight: 13.92 kg"]
+"language_annotations" = ["desk", "grey wood desk with raised shelf"]
 "tags" = ["desk", "desks"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -72,5 +72,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "A slim back shelf stands above a grey top on wire legs."
+reviewed = "2026-12-21"

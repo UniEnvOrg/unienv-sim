@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbdwl5h"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – ravenna home heights wood lift top storage coffee table, dark oak", "plywood with dark oak laminate and matte black-finished metal legs and hardware", "top lifts up to reveal inside storage; shelf on bottom adds extra display space", "wood/metal combo and straight lines blend with modern or industrial décor", "15-30 minutes assembly required"]
+"language_annotations" = ["coffee table", "brown lift-top coffee table with black legs"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -70,5 +70,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "A deep wooden box and shelf sit between slim black legs."
+reviewed = "2026-12-21"

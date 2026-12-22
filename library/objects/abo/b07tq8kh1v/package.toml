@@ -1,5 +1,5 @@
 id = "objects/abo/b07tq8kh1v"
-version = "0.2.1"
+version = "0.2.2"
 kind = "object"
 
 [sources]
@@ -59,7 +59,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "desks", "amazon brand - movian vättern 3-drawer desk, white", "dimensions:. knee space:. weight: 43 kg. weight capacity: 40 kg", "materials: particle board panels, steel powder-coated iron. colour: white", "scratch-resistant \"real touch\" melamine that looks and feels like genuine solid wood. lightboard technology for a lightweight yet highly stable design", "large work surface, and three drawers with smooth, ball-bearing glides and safety stop function. the largest drawer offers room for suspension files"]
+"language_annotations" = ["desk", "white desk with three suspended drawers"]
 "tags" = ["desk", "desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -91,5 +91,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Two small drawers face one large drawer above open metal feet."
+reviewed = "2026-12-21"

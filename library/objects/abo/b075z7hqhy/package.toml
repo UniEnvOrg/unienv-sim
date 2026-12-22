@@ -1,5 +1,5 @@
 id = "objects/abo/b075z7hqhy"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b075z7hqhy/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["desk", "white desk", "six-drawer desk with a wood top and dark pulls"]
+"language_annotations" = ["desk", "white desk with wooden top and six drawers"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.3801831], [0.68843457, 1.80349588, 0.7603662], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9652123531052712
 "noun" = "desk"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: six-drawer desk with a wood top and dark pulls." }
+"language_provenance" = { source = "visual-review", basis = "Three drawers with black handles sit on either side under brown planks.", reviewed = "2026-12-21" }
 "noun_aliases" = ["office desk"]
 
 [licenses]

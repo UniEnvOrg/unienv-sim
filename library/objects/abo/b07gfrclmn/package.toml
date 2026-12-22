@@ -1,5 +1,5 @@
 id = "objects/abo/b07gfrclmn"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 "collision/hull_18.obj" = "intake:objects/abo/b07gfrclmn/collision/hull_18.obj"
 
 [metadata]
-"language_annotations" = ["desk", "desks", "desk with a flat work surface"]
+"language_annotations" = ["desk", "tan desk with three drawers"]
 "tags" = ["desk", "desks"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -51,7 +51,7 @@ kind = "object"
 "radius" = 0.6156725682140083
 "variant_of" = "objects/abo/b07gfl6rf5"
 "noun" = "desk"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Three pale pulls mark the right end of a light tan desk.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

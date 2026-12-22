@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsmynyf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "stone & beam rylee modern coffee table, mixed gray", "add a modern flair to your home with this beautiful coffee table. made from solid acacia with a subtle mixed-gray finish, this bench perfectly complements most home-décor styles.", "acacia solid wood", "wipes clean with soft, dry cloth."]
+"language_annotations" = ["coffee table", "light wood coffee table with splayed legs"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,5 +79,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Angled wooden legs support a drawer beside an open cubby."
+reviewed = "2026-12-21"

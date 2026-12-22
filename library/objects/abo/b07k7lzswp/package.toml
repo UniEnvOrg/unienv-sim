@@ -1,5 +1,5 @@
 id = "objects/abo/b07k7lzswp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07k7lzswp/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["corner bench", "wooden corner bench", "L-shaped bench with black cushions and thin metal legs"]
+"language_annotations" = ["corner bench", "wooden corner bench with longer left seat"]
 "tags" = ["b_nke_eckbankgruppen", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.46494699500000003], [1.49479002, 1.94487762, 0.9298939900000001], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.2264732121685806
 "noun" = "corner bench"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: L-shaped bench with black cushions and thin metal legs." }
+"language_provenance" = { source = "visual-review", basis = "Black cushions run farther left beneath a pale wooden back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bench"]
 "variant_of" = "objects/abo/b07k7k4cbj"
 

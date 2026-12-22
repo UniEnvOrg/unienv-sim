@@ -1,5 +1,5 @@
 id = "objects/abo/b07h2hxqvc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -63,7 +63,7 @@ kind = "object"
 [metadata]
 noun = "console table"
 noun_aliases = ["sofa table", "hall table", "table"]
-"language_annotations" = ["table", "ball & cast table", "long lasting with a touch of sophistication", "this is a worthwhile option for your needs", "crafted from wood", "black"]
+"language_annotations" = ["console table", "long black console table with four drawers"]
 "tags" = ["table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -94,5 +94,5 @@ noun_aliases = ["sofa table", "hall table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long narrow tabletop raised on a tall base."
-reviewed = "2026-12-15"
+basis = "Four small knobs line the front above a long dark shelf."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07tthh4kb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – rivet mid-century modern upholstered low back kitchen bar stool, chalk", "this fun bar stool features an upholstered low-back seat on tall, straight wood legs. firm padding and a solid wood frame add sturdiness and durability, while the light grey fabric brings a nice", "fabric is 60% polyester/20% linen/20% rayon", "foam padding and elastic suspension system helps keep seat firm", "no assembly required. wipe with a soft dry cloth."]
+"language_annotations" = ["counter stool", "cream counter stool with low back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -85,5 +85,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "An ivory seat curves up slightly above long reddish legs."
+reviewed = "2026-12-21"

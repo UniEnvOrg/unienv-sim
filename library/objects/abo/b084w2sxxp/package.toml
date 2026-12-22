@@ -1,5 +1,5 @@
 id = "objects/abo/b084w2sxxp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam elise upholstered counter-height barstool, midnight blue", "this midnight-colored rectangular counter-height barstool is perfect for your mid-century design kitchen or bar. the sturdy wood frame includes a footrest, and the upholstered, padded seat makes it a", "leg height:.", "solid hardwood frame upholstered in moisture-repellent, stain-resistant fabric", "footrest with kickplate for stability and durability, with a padded seat and back for comfort."]
+"language_annotations" = ["counter stool", "navy counter stool with high padded back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -89,5 +89,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "A dark blue cushion meets a sloped back over straight brown legs."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07k6rh9h9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "scrivanie", "marchio amazon - movian skadar - scrivania con 3 cassetti, colore bianco opaco/cemento", "dimensioni:. spazio per le gambe:. capacità massima: 40 kg"]
+"language_annotations" = ["desk", "mottled grey desk with three white drawers"]
 "tags" = ["desk", "scrivanie"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -75,5 +75,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "A speckled slab sits above white drawer fronts separated by dark gaps."
+reviewed = "2026-12-21"

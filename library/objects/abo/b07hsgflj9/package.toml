@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsgflj9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-language_annotations = ["desk", "amazon brand – rivet stevens wood and metal modern office computer desk, brushed tundra gray", "update your home décor with this gorgeous modern-style desk. made from solid acacia, this desk is highly durable, and its brushed tundra-gray finish blends well with most home-décor themes. its 2", "solid acacia with mdf acacia veneer", "clean lines and rich gray finish create a modern design that's perfect for any contemporary-style home."]
+language_annotations = ["desk", "dark wooden desk with raised back drawers"]
 "tags" = ["bookcases", "shelf"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -74,5 +74,5 @@ language_annotations = ["desk", "amazon brand – rivet stevens wood and metal m
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Two shallow drawers line the back above thin black legs."
+reviewed = "2026-12-21"

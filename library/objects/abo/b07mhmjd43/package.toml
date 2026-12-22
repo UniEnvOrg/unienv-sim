@@ -1,5 +1,5 @@
 id = "objects/abo/b07mhmjd43"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -56,7 +56,7 @@ kind = "object"
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
 "variant_of" = "objects/abo/b07mhmgjmh"
-"language_annotations" = ["table", "coffee tables", "amazon brand – ravenna home traditional solid pine coffee table, oak finish", "solid pine", "classic wood makes this piece work with either modern or transitional decor.", "this table comes with a storage shelf for smaller items."]
+"language_annotations" = ["coffee table", "round light brown coffee table with scrolled legs"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -99,5 +99,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Curled wooden supports frame a circular shelf."
+reviewed = "2026-12-21"

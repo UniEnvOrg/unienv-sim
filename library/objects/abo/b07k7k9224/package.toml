@@ -1,5 +1,5 @@
 id = "objects/abo/b07k7k9224"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -29,7 +29,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "café", "marca amazon - alkove - hayes - mesa de centro cuadrada de madera maciza con balda"]
+"language_annotations" = ["coffee table", "square wooden coffee table with low shelf"]
 "tags" = ["caf", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -60,5 +60,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Four square legs join a brown top and low shelf."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07smjzkq3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand - alkove hayes lift-top solid wood coffee table with 1-drawer,, wild oak/metal", "dimensions:. weight: 43.5 kg", "solid wild oak with durable oil finish, and modern design", "lift-top adjusts between, with storage space underneath", "30 minutes self-assembly; 2 people required"]
+"language_annotations" = ["coffee table", "reddish wooden coffee table with pedestal drawer"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -77,5 +77,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "A compact reddish cabinet supports a wide overhanging top."
+reviewed = "2026-12-21"

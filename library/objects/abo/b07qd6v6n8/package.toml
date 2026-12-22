@@ -1,5 +1,5 @@
 id = "objects/abo/b07qd6v6n8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – rivet industrial coffee table with multisquare wood design", "the multisquare wooden plank tabletop creates a natural and textured look that will catch the eye in any space. a bronze frame creates a sturdy base, stable enough for this piece to work wherever you", "tabletop made with unique multisquare wood parquetry design inset in a metal base", "this coffee table is a mix of modern aesthetics and traditional craftwork. the bronze frame has clean lines and modern styling."]
+"language_annotations" = ["coffee table", "coffee table with patchwork wood top"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -70,5 +70,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Small wooden squares fill a thin dark box frame."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b084w2wjgl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam esme memory-swivel counter-height barstool, hemp", "this hemp-colored counter-height barstool features a memory swivel, so it will always look polished and poised at your bar or kitchen counter. the very slightly winged high back makes a refined", "solid hardwood frame with moisture-repellent, stain-resistant fabric", "a memory-swivel mechanism means this barstool always looks tidy."]
+"language_annotations" = ["counter stool", "beige counter stool with flared back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -106,5 +106,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "A plain beige back widens above splayed black legs."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7dfs3s"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "home office desks", "amazon brand – stone & beam industrial metal office computer desk, power sit to standing table, brown/black", "you'll love this sawhorse desk that adjusts for sitting or standing, thanks to a motorized lift top. a rustic wood top is mounted on industrial metal with an antiqued finish. two usb ports allow you", "wood composites with mindi wood veneer; metal legs with antiqued finish", "will work with modern, industrial or farmhouse styles"]
+"language_annotations" = ["desk", "wooden desk with black trestle legs"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -106,5 +106,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Black angled supports hold a thick dark plank top."
+reviewed = "2026-12-21"

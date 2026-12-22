@@ -1,5 +1,5 @@
 id = "objects/abo/b07gf5dck2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "desks", "amazon brand - rivet mid-century home office computer desk with 1 drawer & curved corners, white/mdf with walnut veneer", "iconic clean, curved design for modern, contemporary décor", "walnut veneer finish", "simple, practical style with one-drawer storage"]
+"language_annotations" = ["desk", "white writing desk with curved raised edges"]
 "tags" = ["desk", "desks"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -74,5 +74,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "A white lip wraps around the corners above angled wooden legs."
+reviewed = "2026-12-21"

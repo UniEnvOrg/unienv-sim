@@ -1,5 +1,5 @@
 id = "objects/abo/b07s5frk4s"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
 "variant_of" = "objects/abo/b07s4cdhps"
-"language_annotations" = ["table", "console e tavoli da divano", "marchio amazon - movian taro - tavolino da caffè, colore nero e pietra"]
+"language_annotations" = ["coffee table", "low black coffee table with mottled pinkish-grey top"]
 "tags" = ["console_e_tavoli_da_divano", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -80,5 +80,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "A speckled square overhangs thick black legs and a shelf."
+reviewed = "2026-12-21"

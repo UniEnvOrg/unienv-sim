@@ -1,5 +1,5 @@
 id = "objects/abo/b075yp38v2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet julie mid-century modern dining room accent chair with arms, ash grey", "this classic mid-century modern accent chair features a simple, clean design with narrow armrests and tapered legs. plenty of padding makes it sturdy and comfortable to use in the dining room or", "fabric is 60% polyester/20% linen/20% rayon; hardwood legs with espresso finish", "foam padding and elastic suspension system keep back and seat firm and springy"]
+"language_annotations" = ["dining chair", "charcoal dining chair with padded arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-14"
+basis = "Solid dark grey sides curve around the seat above brown legs."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075zbw1sn"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -56,7 +56,7 @@ kind = "object"
 "collision/hull_35.obj" = "intake:objects/abo/b075zbw1sn/collision/hull_35.obj"
 
 [metadata]
-"language_annotations" = ["desk", "dark wood desk", "desk with a drawer unit at one end and an open leg frame at the other"]
+"language_annotations" = ["desk", "dark brown desk with left-hand drawers"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -67,7 +67,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.37877655], [0.61223787, 1.27672983, 0.7575531], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7079679138693302
 "noun" = "desk"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: desk with a drawer unit at one end and an open leg frame at the other." }
+"language_provenance" = { source = "visual-review", basis = "Two flush brown drawers stand opposite a pair of slender legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["writing desk"]
 
 [licenses]

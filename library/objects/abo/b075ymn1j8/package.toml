@@ -1,5 +1,5 @@
 id = "objects/abo/b075ymn1j8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam sophia modern swivel kitchen counter height stool, slate grey", "with a substantial padded back and seat, this counter stool provides maximum comfort and swivels for easy conversation. the solid hardwood frame is sturdy and stable, and performance fabric makes it", ". seat height is.", "95% polyester/5% nylon on hardwood frame; solid poplar legs.", "foam padding and elastic suspension system keeps upholstery firm and resilient"]
+"language_annotations" = ["counter stool", "grey padded counter stool with light wooden legs"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -85,5 +85,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "A plain high grey back rises above a short tan frame."
+reviewed = "2026-12-21"

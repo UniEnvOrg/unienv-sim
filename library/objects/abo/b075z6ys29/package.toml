@@ -1,5 +1,5 @@
 id = "objects/abo/b075z6ys29"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -63,7 +63,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "home office desks", "amazon brand – rivet modern wood and metal hairpin small table desk, walnut", "metal legs with warm walnut wood veneer", "highly functional with large work space and three storage compartments on the back edge", "add industrial style to your home office or study space with this practical desk. featuring a mix of engineered wood, walnut veneer, and metal, it provides ample storage and work space. the uniquely"]
+"language_annotations" = ["desk", "wooden writing desk with black hairpin legs"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -99,5 +99,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Small cubbies line the back above slender black wire supports."
+reviewed = "2026-12-21"

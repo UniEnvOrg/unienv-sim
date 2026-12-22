@@ -1,5 +1,5 @@
 id = "objects/abo/b075z93nkx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "home office desks", "stone & beam fern hill 5-drawer office desk, white and natural pine", "”d x 40”h", "solid, recycled pine wood with natural imperfections, metal hardware", "five drawers and two open storage spaces provide versatile storage", "perfect for small spaces, this compact desk has a surprising amount of storage and loads of rustic charm. crafted from reclaimed wood, it's finished in modern white and brown tones with natural"]
+"language_annotations" = ["desk", "white writing desk with small wooden hutch"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -106,5 +106,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Four tiny drawers flank shelves under a second wooden surface."
+reviewed = "2026-12-21"

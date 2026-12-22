@@ -1,5 +1,5 @@
 id = "objects/abo/b072zp9xl1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "end tables", "amazon brand – rivet axel lift-up storage wood and metal side end table, walnut and black", "this square side table has clean lines and metal legs for a modern look. a lift-up top reveals convenient storage space for concealing magazines, remote controls and other small items.", "the high-quality engineered wood and sturdy metal legs create a stylish table you’ll be able to depend on for years.", "the moving hardware is expertly designed to smoothly lift from the back of the table, not from the center, to avoid blocking either storage compartment."]
+"language_annotations" = ["coffee table", "square wooden coffee table with black frame"]
 "tags" = ["end_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -93,5 +93,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "A raised wooden rim surrounds the square top above thin black rails."
+reviewed = "2026-12-21"

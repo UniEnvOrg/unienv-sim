@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7dl32p"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -73,7 +73,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "home office desks", "amazon brand – rivet anne mid-century modern wood office computer desk, walnut", "wood composites; walnut veneer; brass pulls", "mid-century minimalist, retro style", "the interior of each drawer has velvet-lined bottom"]
+"language_annotations" = ["desk", "brown desk with gold handles and feet"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -114,5 +114,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Gold pulls and leg tips contrast with dark wood grain."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07k6rnqdh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "escritorios", "marca amazon - movian maggiore - escritorio con 2 cajones, blanco y efecto de roble san remo", "medidas:. espacio para las rodillas:. capacidad de carga: 40 kg"]
+"language_annotations" = ["desk", "wooden desk with two suspended white drawers"]
 "tags" = ["desk", "escritorios"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -75,5 +75,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Two white drawer fronts hang beside the right wood-grain panel."
+reviewed = "2026-12-21"

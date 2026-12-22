@@ -1,5 +1,5 @@
 id = "objects/abo/b075yp336c"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet rachel set of 2 space-age mid-century modern swivel dining room kitchen desk chairs, height, synthetic leather, light brown", "with a look straight out of the jetsons tv show, these chairs exude the mid-century space-age era. enjoy swiveling 360 degrees at the dining room table or in the living room. geometric stitching and", ". seat height is.", "distressed synthetic leather on wood frame; metal legs with black finish", "chairs swivel; light enough to move from room to room for multi-tasking."]
+"language_annotations" = ["dining chair", "tan quilted dining chair with splayed black legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -96,5 +96,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-14"
+basis = "Square stitching covers a curved shell above thin radiating legs."
+reviewed = "2026-12-21"

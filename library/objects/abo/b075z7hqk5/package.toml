@@ -1,5 +1,5 @@
 id = "objects/abo/b075z7hqk5"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -69,7 +69,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "home office desks", "amazon brand – rivet modern cross legged home office computer desk console, white gloss and walnut", "high gloss white lacquer finish and walnut veneer; silver hardware", "versatile piece with one storage compartment and one drawer on the front", "this two-tone desk is anything but your ordinary workstation. modern inspired design with a high gloss white lacquer finish is accented by warm walnut veneer, then mixed with crossed legs for a"]
+"language_annotations" = ["desk", "white desk with crossed legs and brown drawer"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -105,5 +105,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "A brown drawer sits beside an open compartment on white X legs."
+reviewed = "2026-12-21"

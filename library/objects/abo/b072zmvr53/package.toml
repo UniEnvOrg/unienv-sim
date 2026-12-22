@@ -1,5 +1,5 @@
 id = "objects/abo/b072zmvr53"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -45,7 +45,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – rivet hairpin mid-century modern wood and metal coffee table, walnut and black", "this modern coffee table appears to float on dark metal legs shaped much like hairpins. the wood top has walnut veneer for a classic touch that helps this piece blend with your existing styles.", "engineered wood with walnut veneer; dark painted metal legs", "contemporary"]
+"language_annotations" = ["coffee table", "wooden coffee table with black hairpin legs"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -76,5 +76,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Thin black loops support a thick brown rectangular top."
+reviewed = "2026-12-21"

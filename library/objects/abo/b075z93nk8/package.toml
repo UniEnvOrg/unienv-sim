@@ -1,5 +1,5 @@
 id = "objects/abo/b075z93nk8"
-version = "0.2.1"
+version = "0.2.2"
 kind = "object"
 
 [sources]
@@ -66,7 +66,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "home office desks", "amazon brand – stone & beam barrett reclaimed wood 2-drawer desk, white and sandstone pine", "solid, recycled pine wood with natural imperfections for a rustic touch", "two side drawers provide extra storage", "easy assembly - just attach handles. dust with a soft, dry cloth."]
+"language_annotations" = ["desk", "white desk with wooden top and two drawers"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -103,5 +103,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "A drawer hangs at each end above straight white legs."
+reviewed = "2026-12-21"

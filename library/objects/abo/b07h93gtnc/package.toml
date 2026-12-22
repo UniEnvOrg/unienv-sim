@@ -1,5 +1,5 @@
 id = "objects/abo/b07h93gtnc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "kaffeetische", "movian douro", "afmetingen:."]
+"language_annotations" = ["coffee table", "tan coffee table with black loop legs"]
 "tags" = ["kaffeetische", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -66,5 +66,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Two black rectangular loops support a thin tan wood-grain top."
+reviewed = "2026-12-21"

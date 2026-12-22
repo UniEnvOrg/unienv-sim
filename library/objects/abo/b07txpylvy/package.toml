@@ -1,5 +1,5 @@
 id = "objects/abo/b07txpylvy"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -59,7 +59,7 @@ kind = "object"
 "collision/hull_38.obj" = "intake:objects/abo/b07txpylvy/collision/hull_38.obj"
 
 [metadata]
-"language_annotations" = ["counter stool", "navy blue counter stool", "stool with a back opening and tapered brown legs"]
+"language_annotations" = ["counter stool", "navy counter stool with open back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -70,7 +70,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.46985382], [0.55984572, 0.54991, 0.93970764], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.39237362242584506
 "noun" = "counter stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: stool with a back opening and tapered brown legs." }
+"language_provenance" = { source = "visual-review", basis = "A rectangular opening separates the blue seat and curved back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bar stool", "stool"]
 "variant_of" = "objects/abo/b075ymn19p"
 

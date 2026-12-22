@@ -1,5 +1,5 @@
 id = "objects/abo/b075yn3gvn"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 "collision/hull_10.obj" = "intake:objects/abo/b075yn3gvn/collision/hull_10.obj"
 
 [metadata]
-"language_annotations" = ["dining chair", "beige dining chair", "armless chair with an upright back and splayed legs"]
+"language_annotations" = ["dining chair", "cream dining chair with angled wooden legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -42,7 +42,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.486952035], [0.56335429, 0.5219249699999999, 0.97390407], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3839836358397663
 "noun" = "dining chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows an armless chair with an upright back and splayed legs." }
+"language_provenance" = { source = "visual-review", basis = "An upright rectangular back meets a thin cushion over splayed brown legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 
 [licenses]

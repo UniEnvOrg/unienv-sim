@@ -1,5 +1,5 @@
 id = "objects/abo/b075zbl75z"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "console table"
 noun_aliases = ["sofa table", "hall table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – stone & beam ferndale rustic console table, sandstone", "made of solid reclaimed pine, this console table with an easy-going feel will add a warm rustic touch to your home. knots and natural variations in the grain of the wood make each piece unique.", "63”w x 17”d x 30”h", "durable, sustainably sourced solid pine", "modern rustic, with weathered finish and metal drawer pulls"]
+"language_annotations" = ["console table", "light wooden console table with two drawers"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["sofa table", "hall table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long narrow tabletop raised on a tall base."
-reviewed = "2026-12-15"
+basis = "Two dark handles sit above pale legs joined by a low rail."
+reviewed = "2026-12-21"

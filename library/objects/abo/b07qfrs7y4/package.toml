@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfrs7y4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – ravenna home backless kitchen counter bar stool with swivel seat, midnight", "95% polyester, 5% nylon on a solid hardwood frame", "moisture-repellent and stain-resistant fabric help keep this swivel-seat barstool looking like new.", "this hardwood swivel-seat barstool in a classic design adds a touch of elegance to any home or business."]
+"language_annotations" = ["counter stool", "backless counter stool with round navy cushion"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -69,5 +69,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "A thick blue disc sits above dark legs and a circular footrest."
+reviewed = "2026-12-21"

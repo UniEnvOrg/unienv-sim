@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfrsn37"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam leather barstool with brass nailhead trim, cognac", "brushed-brass nailhead trim adds elegance to this traditional high-back barstool design that fits with most decor and looks great in a home or business. the top grain leather upholstery is water", "solid wood frame; brass nailhead trim; top grain leather", "top grain leather provides water resistance with a cool feel."]
+"language_annotations" = ["counter stool", "tall tan counter stool with studded wingback"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -106,5 +106,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "Small studs follow a flared tan back above long gold-tipped legs."
+reviewed = "2026-12-21"

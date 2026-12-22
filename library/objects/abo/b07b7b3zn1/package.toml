@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7b3zn1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -55,7 +55,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "dining chairs", "rivet ian modern mid-century wood dining kitchen chair, set of 2, red", "hints of mid-century, including sloping armless sides and a tall curved back, combine with traditional fabric for a transitional style that will blend with a variety of décor. quality materials and", "sturdy hardwood frame and legs with performance fabric", "multiple design touches combine for a transitional style"]
+"language_annotations" = ["dining chair", "burgundy dining chair with wooden legs"]
 "tags" = ["chair", "dining_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -86,5 +86,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-14"
+basis = "A smooth dark red seat and high back stand on brown legs."
+reviewed = "2026-12-21"

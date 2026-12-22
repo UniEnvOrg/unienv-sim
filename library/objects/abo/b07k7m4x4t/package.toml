@@ -1,5 +1,5 @@
 id = "objects/abo/b07k7m4x4t"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -30,7 +30,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "kaffeetische", "amazon brand - alkove - hayes - modern triangular coffee table with shelf - wild oak", "dimensions:.", "made from solid, oiled wild oak with a durable natural finish", "the plate is connected to the legs via robust yet stylish metal pieces.", "modern triangular design"]
+"language_annotations" = ["coffee table", "brown triangular coffee table with wooden shelf"]
 "tags" = ["kaffeetische", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -61,5 +61,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Thick square posts flank two curved triangular surfaces."
+reviewed = "2026-12-21"

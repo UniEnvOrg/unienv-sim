@@ -1,5 +1,5 @@
 id = "objects/abo/b07gf7csl1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "café", "marca amazon - rivet - mesa de centro con compartimentos secretos para almacenamiento, mezcla de nogal y lacada en blanco brillante, base de acero inoxidable"]
+"language_annotations" = ["coffee table", "white coffee table with thick rounded top"]
 "tags" = ["caf", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -101,5 +101,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Thin silver loops support a deep white top with curved corners."
+reviewed = "2026-12-21"

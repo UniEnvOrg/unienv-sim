@@ -1,5 +1,5 @@
 id = "objects/abo/b07mm5h3hx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 [metadata]
 noun = "console table"
 noun_aliases = ["sofa table", "hall table", "table"]
-"language_annotations" = ["table", "sofa & console tables", "ravenna home classic plank-top console table with large drawer, black wood", "solid wood", "classic planked top adds to the traditional design.", "1 large drawer"]
+"language_annotations" = ["console table", "black console table with bowed legs"]
 "tags" = ["sofa_console_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -81,5 +81,5 @@ noun_aliases = ["sofa table", "hall table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long narrow tabletop raised on a tall base."
-reviewed = "2026-12-15"
+basis = "Two round drawer knobs sit above curved black legs."
+reviewed = "2026-12-21"

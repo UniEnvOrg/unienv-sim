@@ -1,5 +1,5 @@
 id = "objects/abo/b075x25byc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 "category" = "floor_furniture"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["desk", "corner workstation", "black corner desk with glass panels and crossed metal legs"]
+"language_annotations" = ["desk", "corner desk", "black corner desk with crossed legs"]
 "material_class" = "mixed"
 "noun" = "desk"
 "obb" = [[0.0, 0.0, 0.307020845], [1.17821103, 1.18642044, 0.61404169], [1.0, 0.0, 0.0, 0.0]]
@@ -79,7 +79,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["desk", "home_office_desks"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "An L-shaped surface curves around the corner above X-shaped supports.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

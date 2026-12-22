@@ -1,5 +1,5 @@
 id = "objects/abo/b075x3shw4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 [metadata]
 noun = "daybed"
 noun_aliases = ["daybed sofa", "sofa"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet uptown mid-century velvet tufted customizable daybed sofa, navy & black", "this item is made to order just for you", "solid wood frame, soft velvet upholstery and blackened pewter metal finish", "highly versatile piece for extra seating in a living room or at the foot of a bed"]
+"language_annotations" = ["daybed", "navy tufted daybed with two bolsters"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -63,5 +63,5 @@ noun_aliases = ["daybed sofa", "sofa"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an elongated padded seat with raised ends and no back."
-reviewed = "2026-12-15"
+basis = "Cylindrical blue pillows rest at either end above dark feet."
+reviewed = "2026-12-21"

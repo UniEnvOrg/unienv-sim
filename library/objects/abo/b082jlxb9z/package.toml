@@ -1,5 +1,5 @@
 id = "objects/abo/b082jlxb9z"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -45,7 +45,7 @@ kind = "object"
 noun = "desk"
 noun_aliases = ["writing desk"]
 "variant_of" = "objects/abo/b082jjjkt3"
-"language_annotations" = ["desk", "home office desks", "amazon brand – stone & beam modern home office writing desk with recessed metal handles, white", "this simple modern writing desk has recessed metal hardware and clean styling. the tapered legs add a touch of elegance that subtly balances its practicality. this white desk is perfect as a", "solid pine and mdf with metal hardware", "the large writing space is excellent for multiple projects."]
+"language_annotations" = ["desk", "white desk with two inset metal handles"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -88,5 +88,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Two rectangular pulls sit on white drawers above tapering legs."
+reviewed = "2026-12-21"

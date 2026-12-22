@@ -1,5 +1,5 @@
 id = "objects/abo/b08djqrnsr"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 "collision/hull_41.obj" = "intake:objects/abo/b08djqrnsr/collision/hull_41.obj"
 
 [metadata]
-"language_annotations" = ["corner desk", "brown woodgrain corner desk", "desk with a black frame and shelves at one end"]
+"language_annotations" = ["corner desk", "brown corner desk with black metal frame"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -73,7 +73,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.36965132], [1.37921995, 1.3792200700000001, 0.73930264], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9752558218191788
 "noun" = "corner desk"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: desk with a black frame and shelves at one end." }
+"language_provenance" = { source = "visual-review", basis = "A wood-grain worktop and two shelves sit on thin dark rails.", reviewed = "2026-12-21" }
 "noun_aliases" = ["computer desk", "desk"]
 "variant_of" = "objects/abo/b08djtmtqn"
 

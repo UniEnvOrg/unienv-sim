@@ -1,5 +1,5 @@
 id = "objects/abo/b07tp5ltfx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "desks", "amazon brand - movian aulne 2-drawer desk, white/light brown oak-effect top", "dimensions:. knee space:. weight: 22 kg. weight capacity: 40 kg", "materials: particle board panels, steel powder-coated iron. colour: white/oak", "elegant rounded corners, and lightboard technology for a lightweight yet highly stable design", "two drawers with metal guides and safety stop"]
+"language_annotations" = ["desk", "white desk with rounded wooden top"]
 "tags" = ["desk", "desks"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -77,5 +77,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "A brown top follows the curved corners of solid white sides."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07pxg7zxf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "home office desks", "amazonbasics wooden, home office, computer study desk with drawer, rustic gray wash", "modern wooden desk for home offices, dorm rooms, and more", "simple, clean design with block legs and ample work surface space", "pull-out center track drawer is large enough for storing supplies and up to a laptop", "durably constructed with laminated mdf particle board"]
+"language_annotations" = ["desk", "plain grey-brown wooden desk with square legs"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -65,5 +65,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Four straight wooden posts support a greyish brown rectangle."
+reviewed = "2026-12-21"

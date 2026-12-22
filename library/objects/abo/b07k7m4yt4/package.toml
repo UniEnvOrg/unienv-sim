@@ -1,5 +1,5 @@
 id = "objects/abo/b07k7m4yt4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand - alkove hayes solid wood coffee table, wild oak/stainless steel base", "made from solid wild oak with a durable, natural oiled finish", "durable stainless steel stand", "features a metal base for a touch of modern style"]
+"language_annotations" = ["coffee table", "wooden coffee table with slanted central support"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -62,5 +62,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "A single angled post stands on a flat silver base."
+reviewed = "2026-12-21"

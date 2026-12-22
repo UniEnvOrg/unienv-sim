@@ -1,5 +1,5 @@
 id = "objects/abo/b07qc861l7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -44,7 +44,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – rivet campbell mid-century coffee table with tapered legs, pale wood and white", "tall tapered legs add visual interest to this casual, 2-toned coffee table with a vintage flair that fits well in small spaces. the pull drawer provides necessary storage for those on the go, while", "80% mdf, 20% solid wood", "vintage tapered legs add interest to the clean lines of this coffee table."]
+"language_annotations" = ["coffee table", "white coffee table with wooden drawer"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -75,5 +75,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "A brown drawer and open cubby sit on short white legs."
+reviewed = "2026-12-21"

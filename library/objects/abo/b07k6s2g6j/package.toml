@@ -1,5 +1,5 @@
 id = "objects/abo/b07k6s2g6j"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "schreibtische", "amazon brand - movian mjøsa - compact desk with 1 drawer, high-gloss white", "large drawer with ball bearing guides and safety stopper ensure comfortable use.", "sturdy, -thick panels made from wood material, veneered.", "german development and construction.", "elegantly rounded corners and space-saving design"]
+"language_annotations" = ["desk", "small white desk with rounded sides"]
 "tags" = ["desk", "schreibtische"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "The outer corners curve smoothly into solid white sides."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075yvhqvv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam fremont rustic kitchen counter saddle farmhouse bar stool, height, natural wood", "modern meets rustic in this sturdy counter-height stool. solid acacia wood legs are combined with a backless hardwood seat in matching natural-look finish. this handsome stool is great for a kitchen", ". seat height is.", "solid acacia legs are topped by hardwood seat; natural-look wood finish", "seat is curved for comfort. modern and rustic touches blend with a range of styles."]
+"language_annotations" = ["counter stool", "wooden counter stool with upturned seat edge"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -68,5 +68,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "A short curved lip rises above the splayed wooden legs."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07rvbpwg9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -36,7 +36,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "desks", "amazon brand-movian ljungan desk, dark brown/black", "materials: walnut wood effect top; steel base with black powder coating", "industrial design is both practical and decorative", "powder coating resists scratches, chips, and fading"]
+"language_annotations" = ["desk", "brown desk with raised shelf and angled legs"]
 "tags" = ["desk", "desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -67,5 +67,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Black legs rise past the top to support a narrow shelf."
+reviewed = "2026-12-21"

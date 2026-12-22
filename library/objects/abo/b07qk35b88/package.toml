@@ -1,5 +1,5 @@
 id = "objects/abo/b07qk35b88"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -47,7 +47,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam elden nailhead-trim kitchen counter backless bar stool, slate", "brushed-brass nailhead trim wraps around this barstool’s slate-colored cushion, adding a timeless look to the modern farmhouse design. moisture-repellent and stain-resistant fabric tops the solid and", "98% polyester, 2% nylon on a hardwood frame", "moisture-repellent and stain-resistant fabric help keep this barstool looking like new."]
+"language_annotations" = ["counter stool", "backless counter stool with grey studded seat"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -83,5 +83,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "Small studs edge a grey saddle cushion on long dark legs."
+reviewed = "2026-12-21"

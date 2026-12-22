@@ -1,5 +1,5 @@
 id = "objects/abo/b07db92j6d"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -56,7 +56,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – ravenna home oval wood and glass shelf coffee table, dark espresso", "quality construction of solid pine; tempered glass top", "sturdy glass top for snack trays and remotes; lower shelf adds storage and display space", "beautiful traditional style with oval shape and glass top", "15-30 minutes assembly required"]
+"language_annotations" = ["coffee table", "dark brown oval coffee table with glass top"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -87,5 +87,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "A reddish brown rim surrounds pale glass above curved legs."
+reviewed = "2026-12-21"

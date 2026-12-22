@@ -1,5 +1,5 @@
 id = "objects/abo/b07qwzdk9s"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -36,7 +36,7 @@ kind = "object"
 [metadata]
 noun = "corner desk"
 noun_aliases = ["desk"]
-"language_annotations" = ["desk", "escritorios", "marca amazon - movian cabriel - escritorio esquinero, blanco"]
+"language_annotations" = ["corner desk", "white corner desk with triangular top"]
 "tags" = ["desk", "escritorios"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -72,5 +72,5 @@ noun_aliases = ["desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a corner desk."
-reviewed = "2026-12-15"
+basis = "A flat wedge-shaped surface bridges two white shelving units."
+reviewed = "2026-12-21"

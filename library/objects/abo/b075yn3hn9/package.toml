@@ -1,5 +1,5 @@
 id = "objects/abo/b075yn3hn9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet ray mid-century modern kitchen dining room chairs, set of 2, charcoal faux leather", "these faux leather dining chairs feature quilted diamond stitching for an eye-catching style twist. lightly padded for comfort, they are easily moved around to multi-task at your dining room or", ". seat height is", "vintage dark grey synthetic leather on wood frame; sleek industrial metal legs with black finish", "a multi-tasking chair easily moved from room to room; durable coating on legs."]
+"language_annotations" = ["dining chair", "dark grey dining chair with curved seat"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -109,5 +109,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-14"
+basis = "The seat curves into a rounded back above slender black legs."
+reviewed = "2026-12-21"

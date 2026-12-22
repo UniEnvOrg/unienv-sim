@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfb1tlz"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -30,7 +30,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – stone & beam ryder industrial round coffee table, diameter, brushed natural antique copper", "this industrial round coffee table comes with a natural, antique-copper-finished elm top on an iron base in a brass finish. the open base keeps the table lightweight and gives the room an airy feel.", "43.3“ diameter", "elm, metal", "this industrial coffee table comes with a natural antique-copper-finished elm top and an iron base in a brass finish."]
+"language_annotations" = ["coffee table", "round wooden coffee table with gold cross base"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -61,5 +61,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Wide gold bars cross below a thick brown circle."
+reviewed = "2026-12-21"

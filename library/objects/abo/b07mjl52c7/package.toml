@@ -1,5 +1,5 @@
 id = "objects/abo/b07mjl52c7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -42,7 +42,7 @@ kind = "object"
 noun = "desk"
 noun_aliases = ["writing desk"]
 "variant_of" = "objects/abo/b07mqf767t"
-"language_annotations" = ["home furniture and decor", "office furniture & lighting", "amazon brand – ravenna home transitional desk, pastel turquoise", "wood desk with hinged lift top", "hinged top allows desk to go from sitting height to standing height", "campaign style desk with x-frame legs"]
+"language_annotations" = ["desk", "pale turquoise desk with crossed legs"]
 "tags" = ["home_furniture_and_decor", "office_furniture_lighting"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -85,5 +85,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Blue-green X-shaped supports sit below a deep rectangular top."
+reviewed = "2026-12-21"

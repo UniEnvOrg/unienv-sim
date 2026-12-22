@@ -1,5 +1,5 @@
 id = "objects/abo/b07v9rl63n"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand - movian ljungan, shelf storage coffee table, walnut effect", "particle board", "with a generous table top", "simple, minimalist design with modern style"]
+"language_annotations" = ["coffee table", "reddish brown coffee table with low shelf"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -66,5 +66,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Straight wood-grain sides connect a long top and shelf."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07gfl6rfk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "escritorios", "marca amazon - movian idro modern - escritorio con 4 cajones"]
+"language_annotations" = ["desk", "dark grey desk with four drawers"]
 "tags" = ["desk", "escritorios"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,5 +79,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Four silver handles line the right side of a dark desk."
+reviewed = "2026-12-21"

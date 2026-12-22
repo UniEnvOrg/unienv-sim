@@ -1,5 +1,5 @@
 id = "objects/abo/b075z8kxdt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -60,7 +60,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – stone & beam larson industrial wood & metal round coffee table, walnut", "this round coffee table with a solid pine wood top and shelf has a natural distressed finish, while the metal legs and trim have a darker brown matte finish. the lower shelf provides you with", "\"diameter", "solid pine wood top and shelf with walnut finish; metal legs", "industrial and rustic touches allow this table to blend with many styles."]
+"language_annotations" = ["coffee table", "round two-tier coffee table with black frame"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -91,5 +91,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Black uprights connect two circular wooden surfaces."
+reviewed = "2026-12-21"

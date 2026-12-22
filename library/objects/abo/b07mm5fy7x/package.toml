@@ -1,5 +1,5 @@
 id = "objects/abo/b07mm5fy7x"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 "collision/hull_18.obj" = "intake:objects/abo/b07mm5fy7x/collision/hull_18.obj"
 
 [metadata]
-"language_annotations" = ["desk", "desks", "desk with a flat work surface"]
+"language_annotations" = ["desk", "white two-drawer desk with crossed legs"]
 "tags" = ["home_furniture_and_decor", "office_furniture_lighting", "desk"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -51,7 +51,7 @@ kind = "object"
 "radius" = 0.5900778466077224
 "variant_of" = "objects/abo/b07mqf767t"
 "noun" = "desk"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Two curved handles sit above white X-shaped supports.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

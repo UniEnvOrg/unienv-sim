@@ -1,5 +1,5 @@
 id = "objects/abo/b07h4mm3tc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "schreibtische", "movian moselle."]
+"language_annotations" = ["desk", "pale wooden desk with two white drawers"]
 "tags" = ["desk", "schreibtische"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -77,5 +77,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "A cubby and white drawer fronts sit above short angled feet."
+reviewed = "2026-12-21"

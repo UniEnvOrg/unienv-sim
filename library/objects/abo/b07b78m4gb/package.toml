@@ -1,5 +1,5 @@
 id = "objects/abo/b07b78m4gb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam elden leather nailhead-trim kitchen counter-height backless stool, black", "with a top-grain leather seat and brass-finished nailhead trim, this handsome counter stool exudes sophistication. the seat is curved for extra comfort, while high quality construction and materials", "top-grain leather seat on hardwood base", "leather, wood and nailhead trim combine for a sophistication that blends with any décor"]
+"language_annotations" = ["counter stool", "backless counter stool with black studded seat"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -106,5 +106,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "Small gold studs edge a black saddle cushion above dark legs."
+reviewed = "2026-12-21"

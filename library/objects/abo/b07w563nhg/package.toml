@@ -1,5 +1,5 @@
 id = "objects/abo/b07w563nhg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -60,7 +60,7 @@ kind = "object"
 [metadata]
 noun = "console table"
 noun_aliases = ["sofa table", "hall table", "table"]
-"language_annotations" = ["table", "konsolentische", "amazon brand rivet console with metal shelf elme/black metal frame", "bring a piece of nature into the house with this striking console. the wood is reminiscent of year rings in trees, while the simple metal feet remind modern industrial style.", "a slim, slim piece of furniture to display photos or other items", "a metal frame provides a firm base, sturdy enough to give you extra storage space wherever you need it.", "material: solid elm top, black powder-coated metal frame"]
+"language_annotations" = ["console table", "wooden console table with black mesh shelf"]
 "tags" = ["konsolentische", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -91,5 +91,5 @@ noun_aliases = ["sofa table", "hall table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long narrow tabletop raised on a tall base."
-reviewed = "2026-12-15"
+basis = "A small mesh tray hangs under one end of a brown top."
+reviewed = "2026-12-21"

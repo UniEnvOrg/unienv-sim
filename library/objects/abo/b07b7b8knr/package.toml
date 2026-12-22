@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7b8knr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -61,7 +61,7 @@ kind = "object"
 [metadata]
 noun = "console table"
 noun_aliases = ["sofa table", "hall table", "table"]
-"language_annotations" = ["table", "tables", "amazon brand – stone & beam reclaimed wood ladder-rung counter-height dining table bar, fir", "reclaimed fir wood and ladder-rung pedestals give this counter-height table simple rustic beauty. warm natural wood tones make your space inviting, while sturdy construction will make this piece last", "made of hardwood; comprised of 100% reclaimed fir", "a simple, natural style that will work with modern farmhouse décor"]
+"language_annotations" = ["console table", "wooden console table with ladder sides"]
 "tags" = ["table", "tables"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -92,5 +92,5 @@ noun_aliases = ["sofa table", "hall table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long narrow tabletop raised on a tall base."
-reviewed = "2026-12-15"
+basis = "Three short rungs connect the legs at each end."
+reviewed = "2026-12-21"

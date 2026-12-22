@@ -1,5 +1,5 @@
 id = "objects/abo/b07qd9bbrw"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 "collision/hull_25.obj" = "intake:objects/abo/b07qd9bbrw/collision/hull_25.obj"
 
 [metadata]
-"language_annotations" = ["coffee table", "round brown coffee table", "wooden table with a raised rim and curved legs"]
+"language_annotations" = ["coffee table", "round wooden tray coffee table with curved legs"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -57,7 +57,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.23495001], [0.9906, 1.01599992, 0.46990002], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7094970397119368
 "noun" = "coffee table"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: wooden table with a raised rim and curved legs." }
+"language_provenance" = { source = "visual-review", basis = "A tall rim curves around the top above flared supports.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

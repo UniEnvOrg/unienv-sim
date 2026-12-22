@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsmmgf3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -30,7 +30,7 @@ kind = "object"
 "collision/hull_09.obj" = "intake:objects/abo/b07hsmmgf3/collision/hull_09.obj"
 
 [metadata]
-"language_annotations" = ["coffee table", "brown and black coffee table", "two-tier rectangular table with a thin black metal frame"]
+"language_annotations" = ["coffee table", "wooden coffee table with hanging magazine sling"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -41,7 +41,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.20173183], [1.19900132, 0.59669894, 0.40346366], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6696368027443806
 "noun" = "coffee table"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: two-tier rectangular table with a thin black metal frame." }
+"language_provenance" = { source = "visual-review", basis = "A curved tan sling hangs at one end of a black frame.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

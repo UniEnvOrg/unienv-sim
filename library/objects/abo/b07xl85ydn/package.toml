@@ -1,5 +1,5 @@
 id = "objects/abo/b07xl85ydn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -55,7 +55,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "bureaux", "umi bureau d'ordinateur bureau informatique petit bois moderne simple table travail d'étude bureau pour la maison et le", "【multifonction】ce type de bureau peut être utilisé dans divers endroits, y compris le bureau, la salle de réunion, la chambre à coucher et peut également être utilisé comme poste de travail personnel."]
+"language_annotations" = ["desk", "brown desk with black legs and cable holes"]
 "tags" = ["bureaux", "desk"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -91,5 +91,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Two dark circles sit near the corners of a brown wooden top."
+reviewed = "2026-12-21"

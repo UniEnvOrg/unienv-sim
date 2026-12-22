@@ -1,5 +1,5 @@
 id = "objects/abo/b07gfs1v51"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "desks", "amazon brand - movian idro 4-drawer desk, light brown/oak foil finish", "classic oak foil finish", "sturdy particle board construction", "stylish yet perfectly practical design"]
+"language_annotations" = ["desk", "pale wood-grain desk with four drawers"]
 "tags" = ["desk", "desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -81,5 +81,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Four silver pulls line the right pedestal against greyish wood grain."
+reviewed = "2026-12-21"

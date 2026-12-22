@@ -1,5 +1,5 @@
 id = "objects/abo/b082dfp8n8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -61,7 +61,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "home office desks", "amazon brand – rivet avery industrial home office writing desk with metal base, weathered gray oak finish", "industrial style meets contemporary functionality in this sturdy, streamlined desk. this versatile piece makes a home office or workplace style statement while also standing up to daily use. a single", "durable mdf wood with gray-washed-oak-finished hardwood veneer and an antique bronze-finished metal base", "a wide top offers ample workspace for writers, artists, or busy professionals. the single drawer slides easily."]
+"language_annotations" = ["desk", "grey desk with long drawer and black frame"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -92,5 +92,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "A central black handle marks a grey top above slim rails."
+reviewed = "2026-12-21"

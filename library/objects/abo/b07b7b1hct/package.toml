@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7b1hct"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet eastern modern dining room kitchen chairs, velvet, height, set of 2, blue, bronze metal", "get your glam on with this chic modern dining chair set. plush velvet cushions are paired with a geometric leg base that's finished in bronze for added luster. these eye-catching chairs will be right", "velvet upholstery on metal frame", "modern industrial with glamorous velvet"]
+"language_annotations" = ["dining chair", "blue dining chair with gold metal base"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -104,5 +104,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-14"
+basis = "Thin gold rectangular supports frame the dark blue seat."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b074kmj96q"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – stone & beam glenwood storage coffee table, oak", "this handsome coffee table has the additional benefit of allowing you to clean up quickly for company. stash remote controls, magazines and toys in the two drawers and storage compartment, then close", "hardwood with quarter-sawn oak veneer for a handsome grain; metal drawer pulls", "simple, sleek design and classic oak veneer combine for a transitional style"]
+"language_annotations" = ["coffee table", "dark brown coffee table with silver base"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -65,5 +65,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Two wide drawers rest on a low silver frame."
+reviewed = "2026-12-21"

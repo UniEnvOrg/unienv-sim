@@ -1,5 +1,5 @@
 id = "objects/abo/b082ync9r8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -36,7 +36,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["home furniture and decor", "desks", "amazon brand - movian 3-drawer desk, oak/high gloss white", "designed and made in italy from manufactured wood; 100% ecological panel; fsc certified", "3 drawers for storage and an extra-strong top board", "elegant, minimalist, and functional design for the home office"]
+"language_annotations" = ["desk", "grey wood desk with three pale drawers"]
 "tags" = ["desks", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -67,5 +67,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "A grey top floats just above three handleless drawers on the left."
+reviewed = "2026-12-21"

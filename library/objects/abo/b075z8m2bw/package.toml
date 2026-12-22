@@ -1,5 +1,5 @@
 id = "objects/abo/b075z8m2bw"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – stone & beam roland x-frame coffee table, pine", "solid pine top with metal frame", "industrial, rustic and modern touches come together in a piece that blends with most décor", "this sturdy piece will last through years of family movie nights and entertaining guests"]
+"language_annotations" = ["coffee table", "square brown coffee table with diagonal side bars"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -79,5 +79,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Diagonal dark rails brace a square frame around a wooden top."
+reviewed = "2026-12-21"

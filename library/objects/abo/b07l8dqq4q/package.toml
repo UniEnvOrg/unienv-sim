@@ -1,5 +1,5 @@
 id = "objects/abo/b07l8dqq4q"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -69,7 +69,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "phoenix home lotusville vintage pu leather, set of 2 counter height stool, gray", "counter-height bar stool offers a clean, simple profile and vintage-inspired good looks", "ergonomic one-piece molded-plastic bucket seat with rounded back", "foam cushioning and pu-leather upholstery for added comfort and strength; zigzag gold-thread double stitching along the edge", "sleigh-style powder-coated metal tube legs with foot rest offer minimal form and long-lasting durability"]
+"language_annotations" = ["counter stool", "black counter stool with thin wire legs"]
 "tags" = ["stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -100,5 +100,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "A smooth dark seat curves upward above two black loops."
+reviewed = "2026-12-21"

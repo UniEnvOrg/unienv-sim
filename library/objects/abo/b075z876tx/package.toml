@@ -1,5 +1,5 @@
 id = "objects/abo/b075z876tx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 [metadata]
 noun = "console table"
 noun_aliases = ["sofa table", "hall table", "table"]
-"language_annotations" = ["table", "sofa & console tables", "amazon brand – stone & beam coastal breeze rustic farmhouse console table, natural and white", "bring a relaxing coastal feel into your home with the simple beauty of this console table. a top of recycled elm is paired with a poplar wood base and given a distressed white painted finish. this", "reclaimed elm top on base of poplar wood", "rustic wood makes this table work with coastal or modern farmhouse style"]
+"language_annotations" = ["console table", "wooden console table with white cross braces"]
 "tags" = ["sofa_console_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -74,5 +74,5 @@ noun_aliases = ["sofa table", "hall table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long narrow tabletop raised on a tall base."
-reviewed = "2026-12-15"
+basis = "A patterned brown top spans a white frame with diagonal bars."
+reviewed = "2026-12-21"

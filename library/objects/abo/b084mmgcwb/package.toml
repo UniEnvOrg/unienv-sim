@@ -1,5 +1,5 @@
 id = "objects/abo/b084mmgcwb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – ravenna home classic coffee table, white", "this sturdy coffee table is made with reclaimed hardwood and mdf.", "this coffee table brings a touch of contemporary style to your living room decor. a large drawer and a long shelf help keep things neat and organized.", "an open shelf creates more storage for decor and essentials, while turned legs add an extra touch of style and texture."]
+"language_annotations" = ["coffee table", "white coffee table with gold drawer handle"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,5 +79,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "A small gold pull sits above a white shelf and tapered legs."
+reviewed = "2026-12-21"

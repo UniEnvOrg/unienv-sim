@@ -1,5 +1,5 @@
 id = "objects/abo/b07m7nsyc4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07m7nsyc4/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["coffee table", "burgundy coffee table", "low rectangular table with two drawer pulls and geometric side cutouts"]
+"language_annotations" = ["coffee table", "burgundy coffee table with lattice sides"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.246728925], [0.61229542, 1.0678581, 0.49345785], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6154727051398353
 "noun" = "coffee table"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: low rectangular table with two drawer pulls and geometric side cutouts." }
+"language_provenance" = { source = "visual-review", basis = "Two round knobs sit above a shelf between red patterned panels.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

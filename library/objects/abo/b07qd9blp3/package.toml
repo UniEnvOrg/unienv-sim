@@ -1,5 +1,5 @@
 id = "objects/abo/b07qd9blp3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -63,7 +63,7 @@ kind = "object"
 "collision/hull_42.obj" = "intake:objects/abo/b07qd9blp3/collision/hull_42.obj"
 
 [metadata]
-"language_annotations" = ["desk", "white desk", "narrow desk with a raised back panel and splayed legs"]
+"language_annotations" = ["desk", "white writing desk with raised cubbies"]
 "tags" = ["home_furniture_and_decor", "home_office_chairs"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -74,7 +74,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.454173155], [0.5589372, 1.1987903100000001, 0.98990399], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6613450311474595
 "noun" = "desk"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: narrow desk with a raised back panel and splayed legs." }
+"language_provenance" = { source = "visual-review", basis = "Small white drawers and shelves sit above four splayed legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["writing desk"]
 
 [licenses]

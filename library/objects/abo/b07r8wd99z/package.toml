@@ -1,5 +1,5 @@
 id = "objects/abo/b07r8wd99z"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "artum hill armant round coffee table in cinder gray with round table top and metal legs", "the armant round coffee table is durable and contemporary, and ready to enhance your current style", "dimensions: length, width, and height", "makes everyday life a little bit easier with features like durable finish and floor protectors", "the armant round coffee table features round table top and metal legs"]
+"language_annotations" = ["coffee table", "round grey coffee table with curled metal legs"]
 "tags" = ["table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Slim legs curl below a thick grey top and around a metal ring."
+reviewed = "2026-12-21"

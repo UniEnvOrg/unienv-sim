@@ -1,5 +1,5 @@
 id = "objects/abo/b075z99l7r"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -58,7 +58,7 @@ kind = "object"
 [metadata]
 noun = "console table"
 noun_aliases = ["sofa table", "hall table", "table"]
-"language_annotations" = ["table", "sofa & console tables", "amazon brand – stone & beam sparrow industrial entry console table, wood and gold", "this sturdy, eye-catching console table will serve your home well as a useful table in your den, entryway, or hallway. a sleek bronze-finished frame holds a top made of reclaimed elm. rustic and", "reclaimed elm wood top; metal frame with bronze finish", "modern and rustic, with elements of glam"]
+"language_annotations" = ["console table", "wooden console table with thin gold frame"]
 "tags" = ["sofa_console_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -89,5 +89,5 @@ noun_aliases = ["sofa table", "hall table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long narrow tabletop raised on a tall base."
-reviewed = "2026-12-15"
+basis = "Narrow gold bars form a tall box around a brown top."
+reviewed = "2026-12-21"

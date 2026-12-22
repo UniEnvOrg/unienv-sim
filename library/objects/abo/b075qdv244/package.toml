@@ -1,5 +1,5 @@
 id = "objects/abo/b075qdv244"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ kind = "object"
 [metadata]
 noun = "daybed"
 noun_aliases = ["bed"]
-"language_annotations" = ["home furniture and decor", "daybed sets", "amazon brand – rivet meredith twin backless daybed frame with trundle", "this modern twin daybed is as functional as it is attractive. a trundle on casters rolls out, providing a place to store blankets or clothes -- or a place to put another twin mattress for company.", "natural hued polyester fabric", "modern lines with classic fabric to blend with most any style"]
+"language_annotations" = ["daybed", "cream daybed with white mattress"]
 "tags" = ["daybed_sets", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,5 +79,5 @@ noun_aliases = ["bed"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a narrow bed with raised end panels."
-reviewed = "2026-12-15"
+basis = "A white mattress sits between cream end panels above a long drawer."
+reviewed = "2026-12-21"

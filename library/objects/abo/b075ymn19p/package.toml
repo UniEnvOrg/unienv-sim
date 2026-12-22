@@ -1,5 +1,5 @@
 id = "objects/abo/b075ymn19p"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -60,7 +60,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – rivet malida mid-century modern open back swivel kitchen bar stool, canary", "dimensions: | seat height is.", "polyester fabric on wood frame, solid hardwood base", "foam padding and elastic suspension system keep back and seat firm and springy", "free returns for 30 days. 1-year warranty."]
+"language_annotations" = ["counter stool", "tall mustard counter stool with curved arms"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -91,5 +91,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "A yellow padded back curves around the seat above long reddish legs."
+reviewed = "2026-12-21"

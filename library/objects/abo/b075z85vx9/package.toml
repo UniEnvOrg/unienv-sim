@@ -1,5 +1,5 @@
 id = "objects/abo/b075z85vx9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – stone & beam sparrow modern industrial coffee table, wood and bronze", "this sturdy, eye-catching coffee table will serve your family well through many fun gatherings. a sleek bronze-finished frame holds a top made of reclaimed elm. elements of rustic, industrial and", "reclaimed elm wood top; metal frame with a bronze finish", "modern and rustic, with elements of glam"]
+"language_annotations" = ["coffee table", "wooden coffee table with thin gold frame"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -64,5 +64,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "A gold-coloured box frame extends around and below the wood."
+reviewed = "2026-12-21"

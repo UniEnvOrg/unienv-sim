@@ -1,5 +1,5 @@
 id = "objects/abo/b07db968v1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -69,7 +69,7 @@ kind = "object"
 [metadata]
 noun = "console table"
 noun_aliases = ["sofa table", "hall table", "table"]
-"language_annotations" = ["table", "sofa & console tables", "amazon brand – ravenna home amber rustic farmhouse white storage console table, natural and white", "solid pine and medium-density fibreboard", "drawers and lower shelf add storage and display space behind a sofa or in a hallway", "turned wooden legs and rustic top work with traditional and modern farmhouse styles", "30 minutes-1 hour assembly required"]
+"language_annotations" = ["console table", "white console table with wooden top"]
 "tags" = ["sofa_console_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -100,5 +100,5 @@ noun_aliases = ["sofa table", "hall table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long narrow tabletop raised on a tall base."
-reviewed = "2026-12-15"
+basis = "White turned legs frame a shelf beneath two drawers and a brown top."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075yptf9m"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -69,7 +69,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – rivet malida mid-century modern open back swivel kitchen counter height stool, felt grey", "dimensions: | seat height is.", "durable polyester fabric on wood frame, solid hardwood base", "foam padding and elastic suspension system keep back and seat firm and springy", "free returns for 30 days. 1-year warranty."]
+"language_annotations" = ["counter stool", "light grey counter stool with curved arms"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -105,5 +105,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "Pale grey arms sweep around a back with a rectangular opening."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07tn2rzpw"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 "collision/hull_30.obj" = "intake:objects/abo/b07tn2rzpw/collision/hull_30.obj"
 
 [metadata]
-"language_annotations" = ["corner desk", "white corner desk", "L-shaped desk with a pair of open side shelves"]
+"language_annotations" = ["corner desk", "white corner desk with storage cabinet"]
 "tags" = ["bureaux", "desk"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -62,7 +62,7 @@ kind = "object"
 "obb" = [[-0.0, -0.0, 0.37649998], [1.52400005, 1.19999992, 0.75299996], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.9698680271562735
 "noun" = "corner desk"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: L-shaped desk with a pair of open side shelves." }
+"language_provenance" = { source = "visual-review", basis = "A broad white cabinet stands opposite open shelves below an L-shaped top.", reviewed = "2026-12-21" }
 "noun_aliases" = ["desk"]
 
 [licenses]

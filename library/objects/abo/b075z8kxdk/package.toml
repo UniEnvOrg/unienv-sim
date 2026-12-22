@@ -1,5 +1,5 @@
 id = "objects/abo/b075z8kxdk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "home office desks", "amazon brand – stone & beam avondale wood and metal office computer desk, walnut", "durable metal frame and solid pine wood with distressed walnut finish", "multipurpose desk with fixed, open shelves on each side for extra display or storage space", "the classic writing desk meets industrial influence in this simply styled piece. it features two-toned wood mixed with dark brown metal and two fixed shelves on each side. this sleek, airy piece can"]
+"language_annotations" = ["desk", "striped wooden desk with two low shelves"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -101,5 +101,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Two short shelves match the brown planks above a black frame."
+reviewed = "2026-12-21"

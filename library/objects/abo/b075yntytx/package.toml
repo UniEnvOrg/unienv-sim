@@ -1,5 +1,5 @@
 id = "objects/abo/b075yntytx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -61,7 +61,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam carson tufted kitchen counter bar stool, slate", "modern tufting on the back, along with substantial padding in the back and seat, make this bar stool stylish and comfortable. the seat rests upon on classic tall wooden legs. performance fabric makes", ". base height is.", "foam padding and elastic suspension system keeps upholstery firm and resilient", "no assembly required. wipe with soft dry cloth."]
+"language_annotations" = ["counter stool", "taupe counter stool with buttoned back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -97,5 +97,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "Deep diamond tufting covers the back above dark wood legs."
+reviewed = "2026-12-21"

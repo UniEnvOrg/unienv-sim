@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7gq1j2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – rivet rustic reclaimed fir wood coffee table, natural and gold", "rustic, modern, glitz and glamour: this coffee table has it all. the contemporary six-sided top features a beautiful wood grain finish. the wood?? base with gold finish adds the final captivating", "reclaimed fir wood top; painted gold base", "this piece is an ideal style focal point for a transitional or modern room"]
+"language_annotations" = ["coffee table", "hexagonal wooden coffee table with gold base"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -66,5 +66,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Six flat wooden sides sit above a narrow gold strip."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qdnrb9m"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ kind = "object"
 [metadata]
 noun = "counter stool"
 noun_aliases = ["bar stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam alaina contemporary high-back swivel seat counter stool, beige", "this counter height bar stool allows you to fit your guests around the kitchen island for special celebrations, while a swivel function makes it extra easy for everyone to chat. their transitional", "moisture-repellent, stain-resistant fabric on a solid hardwood frame with swivel seat and low arms", "modern design with classic solid fabric provides a transitional look"]
+"language_annotations" = ["counter stool", "cream counter stool with separate seat cushion"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -84,5 +84,5 @@ noun_aliases = ["bar stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall seat above a footrest."
-reviewed = "2026-12-15"
+basis = "A pale cushion sits inside curved ivory sides above reddish legs."
+reviewed = "2026-12-21"

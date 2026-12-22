@@ -1,5 +1,5 @@
 id = "objects/abo/b07tky3l6x"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 [metadata]
 noun = "desk"
 noun_aliases = ["writing desk"]
-"language_annotations" = ["desk", "desks", "amazon brand - movian côa 4-drawer desk, vintage dark brown oak-effect/black metal", "dimensions:. knee space:. weight: 48 kg. weight capacity: 40 kg", "materials: particle board panels, steel powder-coated iron. natural variation: no item has the same grain colour, finish, or wood knots due to natural factors", "scratch-resistant \"real touch\" melamine that looks and feels like genuine solid wood", "large work surface and four drawers with metal guides and handles. multipurpose tray in the back for organizing cables or books and coated black metal frame"]
+"language_annotations" = ["desk", "wooden desk with metal v-shaped braces"]
 "tags" = ["desk", "desks"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -81,5 +81,5 @@ noun_aliases = ["writing desk"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a desk."
-reviewed = "2026-12-15"
+basis = "Slim dark braces form a V under each bank of drawers."
+reviewed = "2026-12-21"

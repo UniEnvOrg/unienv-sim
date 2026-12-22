@@ -1,5 +1,5 @@
 id = "objects/abo/b07h8ssjtx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand - movian atran rectangular coffee table, high gloss white colour", "modern and sophisticated design", "universal style suits any sort of home", "white high gloss finish"]
+"language_annotations" = ["coffee table", "plain white coffee table with square legs"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -62,5 +62,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "Straight chunky legs meet the corners of a white rectangle."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075z96kql"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -52,7 +52,7 @@ kind = "object"
 "collision/hull_31.obj" = "intake:objects/abo/b075z96kql/collision/hull_31.obj"
 
 [metadata]
-"language_annotations" = ["desk", "brown desk", "desk with two drawer units on silver rectangular frames"]
+"language_annotations" = ["desk", "dark wooden desk with raised top"]
 "tags" = ["desk", "home_office_desks"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -63,7 +63,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.396239995], [0.60960001, 1.38429994, 0.79247999], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7562900396137721
 "noun" = "desk"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: desk with two drawer units on silver rectangular frames." }
+"language_provenance" = { source = "visual-review", basis = "A gap separates the upper plank from drawers with silver pulls.", reviewed = "2026-12-21" }
 "noun_aliases" = ["office desk"]
 "variant_of" = "objects/abo/b07b7dl3gx"
 

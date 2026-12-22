@@ -1,5 +1,5 @@
 id = "objects/abo/b07hskv2qt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "coffee table"
 noun_aliases = ["cocktail table", "table"]
-"language_annotations" = ["table", "coffee tables", "amazon brand – rivet stevens modern storage coffee table, brushed tundra gray", "update your home décor with this gorgeous modern-style coffee table. made from solid acacia, this table is highly durable, and its brushed tundra-gray finish blends well with most home-décor themes.", "solid acacia", "clean lines and rich gray finish create a modern design that's perfect for any contemporary-style home."]
+"language_annotations" = ["coffee table", "grey coffee table with ribbed drawer front"]
 "tags" = ["coffee_tables", "table"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -70,5 +70,5 @@ noun_aliases = ["cocktail table", "table"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a broad tabletop on low supports."
-reviewed = "2026-12-15"
+basis = "A narrow striped panel sits beside a wide black opening."
+reviewed = "2026-12-21"

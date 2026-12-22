@@ -1,5 +1,5 @@
 id = "objects/abo/b07b7bpzmh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet ferry modern industrial dining room kitchen chairs, set of 2 - blue/green", "a fun retro vibe makes these chairs eclectic and modern. clever metal leg bases are left exposed a short way up the sides for an extra industrial touch. the armless style is compact for the dining", "metal frames with cotton fabric", "modern industrial with a retro vibe"]
+"language_annotations" = ["dining chair", "dark teal dining chair with black loop legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -93,5 +93,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-14"
+basis = "Thin tubular legs bend under the blue-green seat."
+reviewed = "2026-12-21"
