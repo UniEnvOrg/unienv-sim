@@ -1,5 +1,5 @@
 id = "objects/abo/b07jy2xnlc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – ravenna home saxon recliner sofa, black leather", "beautiful black leather sofa in a welcoming, traditional style that is at home in a cozy den or family room as it is in a formal living room or library. the well-cushioned seat and arms make this", "upholstery: top grain leather with pu match; filling materials: foam and polyester batting; metal frame.", "beautiful leather stretched over dense white foam and encased-metal pocket coils for maximum comfort."]
+"language_annotations" = ["sofa", "reclining sofa", "black leather reclining sofa with three padded headrests"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -106,5 +106,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Three thick black pads top the back above a side lever."
+reviewed = "2026-12-21"

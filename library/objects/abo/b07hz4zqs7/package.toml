@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz4zqs7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam bagley sectional component, left-facing corner sofa, fabric, stone", "this sectional sofa boasts a smooth polyester-nylon blend that’s a dream to sit or lie on. this is the left-facing corner sofa component—put several pieces together to arrange your seating in a way", "sturdy wood frame with stain-resistant fabric", "attached back and reversible seat cushions add lasting style.", "no assembly required"]
+"language_annotations" = ["sofa", "corner sofa", "grey corner sofa with two square pillows"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -106,5 +106,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Small grey pillows flank three seats beside a raised right end."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07j55b89h"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-language_annotations = ["loveseat", "sofas & couches", "movian andromeda 2 seater grey", "unique and unforgettable design", "makes it easy to sit down and stand up", "material: plywood; chrome-plated metal; polyurethane foam; silicone filling"]
+language_annotations = ["loveseat", "two-seat sofa", "mottled grey loveseat with thin silver legs"]
 "tags" = ["chair", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -89,5 +89,5 @@ language_annotations = ["loveseat", "sofas & couches", "movian andromeda 2 seate
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-14"
+basis = "Dark horizontal seams cross two grey cushions above slender silver legs."
+reviewed = "2026-12-21"

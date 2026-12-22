@@ -1,5 +1,5 @@
 id = "objects/abo/b071fmsmh4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam lauren down-filled oversized living room accent armchair with hardwood frame, slate", "get comfort you can literally sink into with this classically styled, overstuffed chair. a clean and simple silhouette with track arms in a durable performance fabric, it's the perfect addition for", "solid hardwood frame with moisture repellent, stain resistant fabric", "timeless casual"]
+"language_annotations" = ["armchair", "wide grey armchair with a t-shaped seat"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -65,5 +65,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "The broad grey cushion projects past both armrests."
+reviewed = "2026-12-21"

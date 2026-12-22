@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfp4zrg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-language_annotations = ["sofa", "amazon brand – rivet damien mid-century modern channel-backed sofa, felt grey", "a channeled back brings elegance to this mid-century sofa with tapered wood legs. the solid hardwood frame combines with the durable upholstery, decreasing the wear and tear that comes with daily", "solid hardwood frame, 100% polyester fabric, bench seat cushion with high-density foam, tapered wood legs, brass metal cap", "removable and reversible seat cushion"]
+language_annotations = ["sofa", "pale grey sofa with a vertically ribbed back"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -71,5 +71,5 @@ language_annotations = ["sofa", "amazon brand – rivet damien mid-century moder
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Narrow padded channels line the back above a long plain grey seat."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz7tl95"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam genesse loveseat sofa couch, smokey blue", "complete your interior design with this beautiful smoky-blue sofa. its performance-fabric upholstery offers comfortable seating, and its clean lines and modern narrow-arm and thin-leg design make", "seat depth", "solid-wood frame and legs with performance fabric upholstery", "slim-arm design with wooden plinth"]
+"language_annotations" = ["loveseat", "two-seat sofa", "grey loveseat with a dark wooden base"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -70,5 +70,5 @@ noun_aliases = ["two-seater sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-15"
+basis = "A dark rail runs below rounded grey seats with short arms."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfp4t8v"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – ravenna home maplewood reclining console loveseat, leather, dark roast", "leather upholstery on a frame of kiln-dried hardwood with metal seat braces and a steel rocker base", "this double reclining loveseat with storage console features a smooth-acting reclining mechanism.", "it's cozier with two! snuggle up while you catch up on your favorite shows in this comfortable reclining loveseat."]
+"language_annotations" = ["loveseat", "reclining loveseat", "dark brown reclining loveseat with two cup holders"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -106,5 +106,5 @@ noun_aliases = ["two-seater sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-15"
+basis = "Two silver rings sit on a divider between padded brown seats."
+reviewed = "2026-12-21"

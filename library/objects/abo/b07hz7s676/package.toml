@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz7s676"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam genesse living room accent chair, smokey blue", "complete your interior design with this beautiful smoky-blue accent chair. its performance-fabric upholstery offers comfortable seating, and its clean lines and modern narrow-arm and thin-leg design", "seat depth", "solid-wood frame and legs with performance fabric upholstery", "slim-arm design with wooden plinth"]
+"language_annotations" = ["armchair", "wide grey armchair with a wooden base"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -69,5 +69,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Brown rails run under a broad grey seat with low curved arms."
+reviewed = "2026-12-21"

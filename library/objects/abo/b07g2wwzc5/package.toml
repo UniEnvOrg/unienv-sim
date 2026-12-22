@@ -1,5 +1,5 @@
 id = "objects/abo/b07g2wwzc5"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "divani", "marchio amazon - alkove montgomery, divano a 3 posti, colore grigio chiaro", "col suo stile classico, questo divano è perfetto per l'arredo di ogni casa. con bordi eleganti, piedi in acciaio lucidato, braccioli morbidi e cuscini imbottiti, il tutto in un design slanciato."]
+"language_annotations" = ["sofa", "two-seat sofa", "grey two-seat sofa with layered armrests"]
 "tags" = ["divani", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -77,5 +77,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Thin grey side panels wrap around thick padded arms."
+reviewed = "2026-12-21"

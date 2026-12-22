@@ -1,5 +1,5 @@
 id = "objects/abo/b07jy32yhk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -76,7 +76,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam wolcott swivel chair, fabric, charcoal", "this charcoal-colored swivel chair is the perfect way to add one more comfy seat to your living room. it’s also built to last, with a sturdy wood frame, a tight fixed back, a reversible seat cushion", "sturdy wood frame with stain-resistant fabric", "the tight, fixed back and reversible seat cushions ensure durability and comfort.", "no assembly required"]
+"language_annotations" = ["armchair", "swivel chair", "speckled dark grey swivel chair with short arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -117,5 +117,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "The flecked seat projects over a round black base."
+reviewed = "2026-12-21"

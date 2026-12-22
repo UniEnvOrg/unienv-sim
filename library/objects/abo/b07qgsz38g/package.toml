@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgsz38g"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -76,7 +76,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet adrienne swivel-base contemporary living room chair, fabric, stucco", "complete the contemporary ambience in your living room or office with this attractively simple swivel chair. with an eye-catching design and unique swivel base, this chair is the ideal combination of", "hardwood frame and metal base with 80% polyester and 20% acrylic upholstery", "the swivel base allows you to place this chair anywhere in the room."]
+"language_annotations" = ["armchair", "swivel chair", "light grey swivel chair with a separate headrest"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -117,5 +117,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "A horizontal grey pad sits above the seat on a metal cross base."
+reviewed = "2026-12-21"

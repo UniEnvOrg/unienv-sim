@@ -1,5 +1,5 @@
 id = "objects/abo/b082ms2r6p"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -63,7 +63,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam decatur modern tufted wingback living room accent chair, optical", "this contemporary wingback accent chair in optical looks beautiful while it stands up to the demands of a busy life. stitch-tufted fabric and gently curved sides bring style and comfort, while", "solid wood frame; upholstered with polyester fabric", "minimal assembly; just attach legs"]
+"language_annotations" = ["armchair", "wingback chair", "off-white wingback chair with a tufted back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -94,5 +94,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "Deep dimples dot the almost white back above reddish legs."
+reviewed = "2026-12-21"

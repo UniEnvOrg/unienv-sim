@@ -1,5 +1,5 @@
 id = "objects/abo/b07j2jgxd7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet abel modern contemporary sofa, navy", "upgrade your living room style with this striking contemporary sofa. the stitching all along the edges shows off this sofa’s construction quality, and the slim armrests and silver metal legs complete", "arm height: 23.22:h", "solid-wood frame with silver metal legs", "slim arm with loose back cushion"]
+"language_annotations" = ["sofa", "teal sofa with three buttoned back cushions"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -106,5 +106,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Three blue-green cushions with paired buttons line a single long seat."
+reviewed = "2026-12-21"

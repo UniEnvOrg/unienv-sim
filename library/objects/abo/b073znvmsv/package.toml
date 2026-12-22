@@ -1,5 +1,5 @@
 id = "objects/abo/b073znvmsv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet emerly modern loveseat sofa, navy", "hardwood frame with sturdy mortise-and-tenon joints, performance fabric, metal legs", "wood, 100% polyester fabric, foam, metal", "contemporary"]
+"language_annotations" = ["loveseat", "two-seat sofa", "navy loveseat with thin silver legs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -81,5 +81,5 @@ noun_aliases = ["two-seater sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-15"
+basis = "Silver legs support a dark blue frame with loose back pillows."
+reviewed = "2026-12-21"

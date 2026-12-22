@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfp4zg4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -58,7 +58,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam joanna contemporary tufted sofa couch with reversible cushions, blue", "clean lines give this sofa a modern, sophisticated look. removable seat cushions and backs are comfortable and easy to adjust, and the performance fabric upholstery can be cleaned with a cloth or", "steel seat springs, wood frame and wood legs add structure and durability", "loose, reversible seat cushions and inside back cushions in 100% polyester performance fabric"]
+"language_annotations" = ["sofa", "three-seat sofa", "blue-grey sofa with three buttoned back cushions"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -89,5 +89,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Two buttons dot each of three blue-grey back pillows."
+reviewed = "2026-12-21"

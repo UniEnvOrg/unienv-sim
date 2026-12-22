@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbb75yb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – ravenna home randall rolled arm sofa, slate blue", "this item is made to order just for you", "sturdy hardwood frame with 100% polyester upholstery and wood legs", "clean lines add a modern update to the traditional rolled arms and turned wooden legs", "removable and reversible cushions add durability and keep it looking fresh"]
+"language_annotations" = ["sofa", "three-seat sofa", "charcoal three-seat sofa with rolled arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -111,5 +111,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Three dark grey seats fit between curled arms above rounded feet."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b0831y2ysc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam lyon upholstered sofa couch, linen", "this linen upholstered sofa couch brings a crisp, modern style to your living room with a distinctive flair. fully padded seat and back cushions provide long-lasting comfort while out-slanting arms", "upholstered in 100% polyester fabric; fully padded solid wood frame with mortise and tenon construction", "removable and reversible seat cushions; sinuous spring support system with durable foam-padded cushions"]
+"language_annotations" = ["sofa", "three-seat sofa", "beige sofa with three tufted seats"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -106,5 +106,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Three dimpled beige seats sit between high angled sides."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qbmqck7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-language_annotations = ["armchair", "amazon brand – rivet damien mid-century modern channel-backed living room chair, felt grey", "a channeled back brings elegance to this mid-century living room chair with tapered wood legs. the solid hardwood frame combines with the durable upholstery, decreasing the wear and tear that comes", "solid hardwood frame, 100% polyester fabric, bench seat cushion with high-density foam, tapered wood legs, brass metal cap", "removable and reversible seat cushion"]
+language_annotations = ["armchair", "pale grey armchair with a ribbed back"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -69,5 +69,5 @@ language_annotations = ["armchair", "amazon brand – rivet damien mid-century m
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "Vertical channels cross the grey cushion between boxy arms."
+reviewed = "2026-12-21"

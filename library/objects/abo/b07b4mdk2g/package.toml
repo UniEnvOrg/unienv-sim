@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4mdk2g"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam andover leather living room accent chair, driftwood", "complete your living space with this stylish chair. with its driftwood-colored upholstery, this chair is an ideal accent for transitional-style home decor. the solid-wood frame enhances durability", "sturdy wood frame with rich top-grain leather upholstery", "transitional style blends well with a variety of home-decor themes."]
+"language_annotations" = ["armchair", "wide dark brown leather armchair with square arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -74,5 +74,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Straight dark brown sides frame a deep matching seat."
+reviewed = "2026-12-21"

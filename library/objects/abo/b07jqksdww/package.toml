@@ -1,5 +1,5 @@
 id = "objects/abo/b07jqksdww"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – ravenna home saxon loveseat recliner sofa, black leather", "beautiful black leather loveseat in a welcoming, traditional style that is at home in a cozy den or family room as it is in a formal living room or library. the well-cushioned seat and arms make this", "upholstery: top grain leather with pu match; filling materials: foam and polyester batting; metal frame.", "beautiful leather stretched over dense white foam and encased-metal pocket coils for maximum comfort."]
+"language_annotations" = ["loveseat", "reclining loveseat", "black leather reclining loveseat with padded headrests"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -106,5 +106,5 @@ noun_aliases = ["two-seater sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-15"
+basis = "Two thick black pads top the back above a side lever."
+reviewed = "2026-12-21"

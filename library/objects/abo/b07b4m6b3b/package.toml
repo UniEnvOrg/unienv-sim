@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4m6b3b"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -60,7 +60,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam alderman mid-century modern accent chair, dark brown leather", "this chair adds the rustic touch of wooden arms to mid-century inspired lines and tufting, allowing it to blend with a wide range of decor. a taller back and generously sized cushion make it a", "genuine leather on sturdy wood frame; arms and legs have oak finish", "various style influences combine to blend with transitional, modern or farmhouse décor"]
+"language_annotations" = ["armchair", "lounge chair", "brown leather armchair with open wooden sides"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -91,5 +91,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "A seam divides the tall brown cushion between wooden rails."
+reviewed = "2026-12-21"

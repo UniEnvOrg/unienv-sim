@@ -1,5 +1,5 @@
 id = "objects/abo/b07qcmb7lv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-language_annotations = ["loveseat", "amazon brand – rivet damien mid-century modern channel-backed loveseat, felt grey", "a channeled back brings elegance to this mid-century love seat with tapered wood legs. the solid hardwood frame combines with the durable upholstery, decreasing the wear and tear that comes with", "solid hardwood frame, 100% polyester fabric, bench seat cushion with high-density foam, tapered wood legs, brass metal cap", "removable and reversible seat cushion"]
+language_annotations = ["loveseat", "two-seat sofa", "pale grey loveseat with a vertically ribbed back"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ language_annotations = ["loveseat", "amazon brand – rivet damien mid-century m
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-15"
+basis = "Narrow padded channels line the back above a long plain grey seat."
+reviewed = "2026-12-21"

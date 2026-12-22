@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4n3jh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam laurel rounded accent chair, sand", "”d x 31.9”h", "sturdy hardwood frame with linen/viscose blend upholstery", "elegant, vintage style with highly durable fabric for easy care and long life", "curl up with a good book in this sleek round vintage chair. the exposed rustic wood frame and neutral linen-like upholstery allow it to blend with any décor while the tufted back and removable foam"]
+"language_annotations" = ["armchair", "barrel chair", "cream barrel chair with wood trim"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Light wood outlines a rounded buttoned cream back."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hpj9v3j"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-language_annotations = ["loveseat", "sofas & couches", "movian andre accent sofa turquoise", "modern and stylish yet durable, comfortable and functional", "compact design makes it perfect for smaller spaces", "material: plywood; beech, polyurethane foam"]
+language_annotations = ["loveseat", "settee", "turquoise settee with an open lower back"]
 "tags" = ["chair", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -87,5 +87,5 @@ language_annotations = ["loveseat", "sofas & couches", "movian andre accent sofa
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-14"
+basis = "A wide gap separates the turquoise back and seat above pale legs."
+reviewed = "2026-12-21"

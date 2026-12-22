@@ -1,5 +1,5 @@
 id = "objects/abo/b075x5tmv6"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet stewart modern industrial recliner with metal and oak", "27”w x 37”d x 42”h", "solid wood frame covered in polyester/acrylic blend fabric, brushed metal legs, oak", "high comfort with push-back recline feature to lean at different angles", "free returns for 30 days. 1-year warranty."]
+"language_annotations" = ["armchair", "recliner", "speckled grey recliner with wooden armrests"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -93,5 +93,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Pale wood caps the black rails around mottled grey cushions."
+reviewed = "2026-12-21"

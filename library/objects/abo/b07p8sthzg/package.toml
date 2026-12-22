@@ -1,5 +1,5 @@
 id = "objects/abo/b07p8sthzg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet andrews contemporary sofa with removable cushions, dark grey", "this sofa features removable cushions in an attractive easy-care gray fabric that will bring class to your living room or den or any room you add it to. foam padding offers comfort, but the solid", "solid hardwood frame with tapered wood legs", "reversible and removable back and seat cushions"]
+"language_annotations" = ["sofa", "two-seat sofa", "near-black sofa with two thick back cushions"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -106,5 +106,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Two plump dark cushions lean above a deep solid base."
+reviewed = "2026-12-21"

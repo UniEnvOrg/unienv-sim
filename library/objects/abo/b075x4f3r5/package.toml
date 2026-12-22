@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4f3r5"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -58,7 +58,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet jamie leather mid-century modern low arm accent chair, cognac", "a great addition to any room, this versatile accent chair is sure to be a conversation piece. it features eye catching mid-century inspired design with distinctive slanted arms and sturdy hardwood", "”h", "solid hardwood frame and soft top-grain leather.", "highly fashionable design in a compact size for small spaces."]
+"language_annotations" = ["armchair", "tan leather armchair with low flared arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -89,5 +89,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Low tan sides flare above thin splayed legs."
+reviewed = "2026-12-21"

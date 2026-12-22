@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4n4s4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet aiden tufted mid-century modern velvet accent chair, hunter green", "this sleek, mid-century inspired velvet chair is designed to impress. a deep seat cushion, back cushion, tapered wood legs, and smooth bolster pillows provide just the right mix of sophistication", "35.4”w x 36.2”d x 30.3”h", "100% polyester; solid hardwood frame; tapered wood legs.", "removable and reversible back cushion for easy cleaning."]
+"language_annotations" = ["armchair", "pale grey armchair with a square-tufted seat"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -93,5 +93,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "A grid of padded squares fills the pale grey seat."
+reviewed = "2026-12-21"

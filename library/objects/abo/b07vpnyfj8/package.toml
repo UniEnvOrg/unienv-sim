@@ -1,5 +1,5 @@
 id = "objects/abo/b07vpnyfj8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -36,7 +36,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "canapés et divans", "marque amazon - movian morat - canapé 3 places, gris clair"]
+"language_annotations" = ["sofa", "three-seat sofa", "light grey three-seat sofa with square arms"]
 "tags" = ["canap_s_et_divans", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -67,5 +67,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Three pale grey cushions fit between straight sides above black blocks."
+reviewed = "2026-12-21"

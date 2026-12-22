@@ -1,5 +1,5 @@
 id = "objects/abo/b071zly1br"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet revolve modern upholstered sofa couch, denim blue", "this modern sofa features simple lines and square armrests atop tall tapered legs, giving it a minimalist feel that looks great with most decor styles.", "hardwood frame, solid beech wood legs and durable polyester upholstery stand up to wear and tear", "assemble in 15 minutes or less, just attach the legs that come zippered inside the product"]
+"language_annotations" = ["sofa", "three-seat sofa", "dark blue three-seat sofa with square arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -106,5 +106,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Three blue cushions line up between slim straight arms."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4mmv3n"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam andover modern sofa couch, dark tan", "with sturdy frames and reversible cushions, the furniture in this collection will withstand years of fun and cuddles with family and pets. features such as track arms and box-edge lines bring stylish", "stain-resistant polyester fabric on hardwood pine frame", "track arms and a streamlined shape are hallmarks of modern design"]
+"language_annotations" = ["loveseat", "two-seat sofa", "tan loveseat with narrow square arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -106,5 +106,5 @@ noun_aliases = ["two-seater sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-15"
+basis = "Straight tan sides flank two textured cushions above brown feet."
+reviewed = "2026-12-21"

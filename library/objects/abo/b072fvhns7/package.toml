@@ -1,5 +1,5 @@
 id = "objects/abo/b072fvhns7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -64,7 +64,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam kristin round arm performance fabric loveseat sofa couch, stone", "this inviting sofa will be the center of many get-togethers with family and friends. with a classic style and durable build, no one will be able to resist sitting down and relaxing in all-out comfort.", "solid hardwood and laminate wood frame; polyester/nylon performance fabric", "modern casual"]
+"language_annotations" = ["sofa", "loveseat", "grey-beige loveseat with rolled arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -100,5 +100,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Two greyish beige cushions sit between short rounded arms."
+reviewed = "2026-12-21"

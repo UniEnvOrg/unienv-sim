@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4wbqr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet garfield mid-century modern top-grain leather recliner chair, aged black", "leather upholstery on hardwood frame with brushed brass finish base", "modern, low-profile look in a super comfortable classic recliner", "free returns for 30 days. 1-year warranty."]
+"language_annotations" = ["armchair", "recliner", "brown leather recliner with a square back cushion"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -72,5 +72,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "A plump brown cushion rises above slim straight arms."
+reviewed = "2026-12-21"

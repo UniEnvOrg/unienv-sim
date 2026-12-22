@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfp4m23"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam anne marie contemporary sofa couch, grey", "this sofa’s modern take on a classic design perfectly enhances your transitional-style home decor without sacrificing comfort. the cushions are reversible to enhance durability and prolong this", "seat back height", "sturdy wood frame and legs with durable 100% polypropylene upholstery", "loose seat and back cushions are reversible to help keep this item looking great over time"]
+"language_annotations" = ["sofa", "three-seat sofa", "grey three-seat sofa with short curved arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -108,5 +108,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Three loose grey pillows overlap rounded arms above dark feet."
+reviewed = "2026-12-21"

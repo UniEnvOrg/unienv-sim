@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4f3pf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet aiden tufted mid-century velvet bench seat sofa, without side pillows, hunter green", "this sleek, mid-century inspired velvet sofa is designed to impress. a long fixed bench seat cushion, two back cushions, and tapered wood legs provide just the right mix of sophistication with a", "”d x 30.3”h", "100% polyester; solid hardwood frame; tapered wood legs", "removable and reversible back seat cushions for easy cleaning"]
+"language_annotations" = ["sofa", "dark green sofa with a tufted bench seat"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -106,5 +106,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "One long dimpled green cushion spans the space between square arms."
+reviewed = "2026-12-21"

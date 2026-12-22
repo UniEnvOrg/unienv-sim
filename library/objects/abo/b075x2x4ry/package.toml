@@ -1,5 +1,5 @@
 id = "objects/abo/b075x2x4ry"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["home furniture and decor", "accent furniture", "amazon brand – stone & beam marin leather studded sofa, walnut", "this item is made to order just for you", "sturdy hardwood frame with rich leather upholstery", "removable and reversible back and seat cushions add lasting style."]
+"language_annotations" = ["sofa", "three-seat sofa", "dark brown leather sofa with studded arms"]
 "tags" = ["accent_furniture", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -106,5 +106,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Bright studs line the brown arms beside three cushions."
+reviewed = "2026-12-21"

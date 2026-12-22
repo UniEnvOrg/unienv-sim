@@ -1,5 +1,5 @@
 id = "objects/abo/b071j7q6kb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "rivet revolve modern upholstered sofa bed, grey weave", "this modern sofa has enough classic elements to blend with your existing style. plus, clean lines, comfortable seating and durable fabric give this piece functionality as well as smart design. when", "”w", "solid wood frame and solid beech wood legs", "contemporary, streamlined design"]
+"language_annotations" = ["loveseat", "two-seat sofa", "grey loveseat with slim tapered legs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -106,5 +106,5 @@ noun_aliases = ["two-seater sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-15"
+basis = "Thin wooden legs support a boxy grey frame with narrow arms."
+reviewed = "2026-12-21"

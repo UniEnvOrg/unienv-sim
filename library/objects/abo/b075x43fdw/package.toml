@@ -1,5 +1,5 @@
 id = "objects/abo/b075x43fdw"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet lawson mid-century modern angled leather loveseat sofa couch, charcoal", "this item is made to order just for you", "sturdy hardwood frame and legs with 92% polyester and 8% linen upholstery.", "tight, padded back with two removable seat cushions make it functional and comfortable.", "free returns for 30 days. 1-year warranty."]
+"language_annotations" = ["sofa", "two-seat sofa", "speckled dark grey two-seat sofa with low arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -111,5 +111,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Short arms flank two flecked charcoal cushions."
+reviewed = "2026-12-21"

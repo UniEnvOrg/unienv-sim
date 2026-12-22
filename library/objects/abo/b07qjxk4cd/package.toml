@@ -1,5 +1,5 @@
 id = "objects/abo/b07qjxk4cd"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -52,7 +52,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet blanchard living room chair with swivel base, leather, cognac", "this contemporary high-backed living room chair offers the ease of conversation with a gunmetal-hued swivel base. the 100% leather upholstery in cognac adds a modern elegance to any room while also", "100% leather with metal frame and swivel base", "high back with swivel base"]
+"language_annotations" = ["armchair", "swivel chair", "tan leather swivel chair with a tall back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -83,5 +83,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "The high tan back curves above short arms and a star base."
+reviewed = "2026-12-21"

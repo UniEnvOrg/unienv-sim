@@ -1,5 +1,5 @@
 id = "objects/abo/b072q1bncd"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam bradbury chesterfield tufted sofa couch, navy", "an updated twist on a classic chesterfield, this handsome tufted sofa is as comfortable as it is eye-catching. its sturdy design and high performance upholstery will bring enduring style and", "dimensions: ”d x 30.3”h", "solid and engineered hardwoods; polyester/nylon fabric", "timeless and functional"]
+"language_annotations" = ["sofa", "two-seat sofa", "navy sofa with tufted rolled arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -112,5 +112,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Deep tufting covers the dark blue back and both curled arms."
+reviewed = "2026-12-21"

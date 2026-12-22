@@ -1,5 +1,5 @@
 id = "objects/abo/b082vmdfxn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet alonzo contemporary leather loveseat sofa, cognac", "a single bench cushion brings visual unity and gently sloping armrests give it a sleek, comfortable style. with a solid-wood frame and strong brass legs, this love seat offers durability and elegance.", "solid-wood frame with brass metal legs and genuine leather upholstery", "bench seat cushion with removable back cushions"]
+"language_annotations" = ["loveseat", "two-seat sofa", "tan leather loveseat with gold legs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -106,5 +106,5 @@ noun_aliases = ["two-seater sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-15"
+basis = "Slim gold legs support a tan bench seat between sloped arms."
+reviewed = "2026-12-21"

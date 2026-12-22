@@ -1,5 +1,5 @@
 id = "objects/abo/b082vl45z5"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam westview extra-deep down-filled sofa couch, smoke", "this couch, with its deep cushions and sturdy frame, will help you add maximum comfort and style to any living space in your home. never believe that you have to sacrifice comfort for style—this", "solid wood frame and block legs with durable 100% polyester fabric upholstery, heavy-duty webbing, and down-filled cushions", "seat and back cushions are filled with luxurious down."]
+"language_annotations" = ["sofa", "two-seat sofa", "wide grey sofa with low boxy arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -90,5 +90,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Wide low grey cushions sit between square arms above flat feet."
+reviewed = "2026-12-21"

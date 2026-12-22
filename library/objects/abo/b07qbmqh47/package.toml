@@ -1,5 +1,5 @@
 id = "objects/abo/b07qbmqh47"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – ravenna home margaret modern living room chair, dark gray", "durable fabric on wood frame; solid wood legs with natural finish", "foam padding and an elastic suspension system help keep the back and seat firm and springy.", "modern style and classic comfort meet in one attractive chair."]
+"language_annotations" = ["armchair", "wingback chair", "charcoal wingback chair with deep button tufting"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -99,5 +99,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "Deeply inset buttons fill the tall back between dark wings."
+reviewed = "2026-12-21"

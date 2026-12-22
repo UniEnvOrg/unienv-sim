@@ -1,5 +1,5 @@
 id = "objects/abo/b0853vq4bn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "gliders", "amazon brand – stone & beam ruzanna nailhead leather glider, marseille coffee", "this lovely leather glider in a dark coffee brown is a gorgeous piece of furniture to add to any office or living space. with brushed nickel accents, comfortable foam cushions, and gliding action for", "metal, leather, and foam-filled cushions", "this glider is upholstered in a rich leather fabric with nailhead trim."]
+"language_annotations" = ["armchair", "barrel chair", "brown leather barrel chair with tufted sides"]
 "tags" = ["chair", "gliders"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -101,5 +101,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "Diamond tufting covers the outside of the curved brown shell."
+reviewed = "2026-12-21"

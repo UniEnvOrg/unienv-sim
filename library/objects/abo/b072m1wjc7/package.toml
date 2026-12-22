@@ -1,5 +1,5 @@
 id = "objects/abo/b072m1wjc7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "living room furniture", "amazon brand – rivet north end modern wood accent loveseat sofa couch, grey weave", "this smart-looking loveseat has clean lines and an exposed solid wood base that is sure to turn heads. with comfortable cushions and soft, durable fabric, it's also built to withstand wear and tear", "”w", "sturdy hardwood construction, solid beech legs, stain-resistant polyester fabric", "contemporary and comfortable"]
+"language_annotations" = ["loveseat", "two-seat sofa", "speckled grey loveseat with a wooden base"]
 "tags" = ["living_room_furniture", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -74,5 +74,5 @@ noun_aliases = ["two-seater sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-15"
+basis = "A brown rail runs beneath two rounded grey seat cushions."
+reviewed = "2026-12-21"

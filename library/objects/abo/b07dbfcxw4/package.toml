@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbfcxw4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – ravenna home semple button tufted accent chair, denim blue", "hardwood frame, plywood, web suspension seat support; linen-like polyester fabric", "traditional silhouette with eye-catching button tufting", "roomy and comfortable seat cushion; plastic gliders on legs prevent floor scratches", "less than 15 minutes assembly required; only attaching the legs"]
+"language_annotations" = ["armchair", "blue armchair with a rounded buttoned back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Blue buttons dot the curved back above a rounded seat."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4jb3k"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-language_annotations = ["loveseat", "amazon brand – rivet eva tufted mid-century velvet down-filled loveseat, hunter green", "bring stunning, mid-century elegance to your living room with this hand-tufted loveseat featuring luxurious velvet upholstery. the plush down-filled bench cushion is removable and reversible, and is", "durable polyester velvet on hardwood frame and brushed brass legs", "modern elegant style with reversible cushion to extend the life of the piece"]
+language_annotations = ["loveseat", "two-seat sofa", "dark green tufted loveseat with gold legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -65,5 +65,5 @@ language_annotations = ["loveseat", "amazon brand – rivet eva tufted mid-centu
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-14"
+basis = "Deep buttons cover the high green sides above slim gold legs."
+reviewed = "2026-12-21"

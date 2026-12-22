@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4f5ns"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam larkin living room accent swivel chair, khaki", "this elegant slipcover swivel accent chair in khaki is made to order just for you. upholstered in high-performance twill fabric that is comfortable and durable, its slender design makes it practical", "sturdy metal base, solid wood frame, durable performance fabric; no assembly required", "swivel mechanism allows you to turn in any direction", "care instructions: vacuum or lightly brush; spot clean with a damp cloth if needed"]
+"language_annotations" = ["armchair", "pale yellow armchair with a large pillow"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "A square yellow pillow leans between curved sides."
+reviewed = "2026-12-21"

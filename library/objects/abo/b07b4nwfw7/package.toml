@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4nwfw7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-language_annotations = ["armchair", "amazon brand – rivet kaden mid-century modern adjustable headrest living room accent chair, light grey", "this chair isn't just handsomely styled; it's cleverly functional, too. a headrest across the back adjusts upright for watching tv, then tilts back when you're ready to relax. compactly sized for", "quality upholstery with a cedar hardwood frame; metal legs", "clean lines and streamlined design is thoroughly contemporary"]
+language_annotations = ["armchair", "speckled grey armchair with a padded headrest"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,5 +79,5 @@ language_annotations = ["armchair", "amazon brand – rivet kaden mid-century mo
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "A separate grey pad tops the back above thin black legs."
+reviewed = "2026-12-21"

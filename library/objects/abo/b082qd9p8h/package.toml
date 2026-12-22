@@ -1,5 +1,5 @@
 id = "objects/abo/b082qd9p8h"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -56,7 +56,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet bayard contemporary upholstered living room chair with curved back and armrests, dark grey", "this living room chair is a stylish way to add extra seating wherever you need it. dark-gray upholstery and tapered legs form a piece that combines modern design elements with a classic silhouette.", "solid wood frame; polyester, linen, and rayon upholstery", "this chair combines chic, contemporary design elements in a classic structure, making it the perfect fit wherever you need seating."]
+"language_annotations" = ["armchair", "speckled charcoal armchair with high curved sides"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -87,5 +87,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "The textured dark grey sides sweep down to narrow arms."
+reviewed = "2026-12-21"

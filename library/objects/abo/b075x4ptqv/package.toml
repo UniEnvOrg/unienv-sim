@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4ptqv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet zane mid-century modern swivel top-grain leather accent chair, aged black", "add a fun mid-century flair to your living room or desk with this handsome swivel chair. it features 100% top-grain leather and a sturdy metal base. a distressed finish gives it a nice worn-in patina", "top-grain leather upholstery on hardwood frame with brushed metal base", "a mid-century swivel chair that's as fun as it is functional"]
+"language_annotations" = ["armchair", "swivel chair", "black leather swivel chair with a cross base"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -79,5 +79,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Four metal spokes support a dark seat with short arms."
+reviewed = "2026-12-21"

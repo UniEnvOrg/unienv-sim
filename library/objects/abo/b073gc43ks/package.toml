@@ -1,5 +1,5 @@
 id = "objects/abo/b073gc43ks"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam modern sweeping arm settee, damask taupe", "this graceful settee will make a pleasing addition to any style of room. a soft sweep of the arms and clean lines make it modern, but linen-look fabric and turned wood-look legs with espresso-colored", "51”w x 29”d x 35”h", "solid pine with linen/cotton fabric", "modern with classic touches"]
+"language_annotations" = ["loveseat", "settee", "beige settee with a grey medallion pattern"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -111,5 +111,5 @@ noun_aliases = ["two-seater sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-15"
+basis = "Ornate grey ovals repeat across the high back and curved seat."
+reviewed = "2026-12-21"

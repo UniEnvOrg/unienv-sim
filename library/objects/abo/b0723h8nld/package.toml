@@ -1,5 +1,5 @@
 id = "objects/abo/b0723h8nld"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -36,7 +36,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet revolve modern upholstered loveseat sofa, grey weave", "this modern loveseat features simple lines and square armrests atop tall tapered legs, giving it a minimalist look that pairs well with most decor styles.", "hardwood frame, solid beech wood legs and durable polyester upholstery stand up to wear and tear", "assemble in 15 minutes or less, just attach the legs that come zippered inside the product"]
+"language_annotations" = ["loveseat", "two-seat sofa", "speckled grey loveseat with slim tapered legs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -67,5 +67,5 @@ noun_aliases = ["two-seater sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-15"
+basis = "Thin brown legs support a boxy flecked grey frame."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07g2x9zcg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -58,7 +58,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "rossini ruby 3 seater"]
+"language_annotations" = ["sofa", "long black tufted sofa with silver legs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -99,5 +99,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Two wide buttoned cushions span a long dark seat above silver legs."
+reviewed = "2026-12-21"

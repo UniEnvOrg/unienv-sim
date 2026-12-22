@@ -1,5 +1,5 @@
 id = "objects/abo/b076z2x6m5"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "armchairs", "rivet vibe swivel fabric office chair, light grey", "fabric is 60% polyester/20% linen/20% rayon. metal swivel base and legs."]
+"language_annotations" = ["armchair", "swivel chair", "boxy grey swivel chair with splayed black legs"]
 "tags" = ["armchairs", "chair"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -106,5 +106,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Thin black legs spread beneath tall straight grey sides."
+reviewed = "2026-12-21"

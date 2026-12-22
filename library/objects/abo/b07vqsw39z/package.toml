@@ -1,5 +1,5 @@
 id = "objects/abo/b07vqsw39z"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -57,7 +57,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand - movian ticino - 2.5 seater sofa - - light grey", "dimensions:.", "material: light grey fabric, black metal legs", "comfortable, modern and stylish sofa that blends seamlessly into your style, warm and quiet 100% polyester padding and round black metal legs.", "generous seat width of; both seat and back cushions can be easily removed for cleaning and shaking."]
+"language_annotations" = ["sofa", "two-seat sofa", "light grey two-seat sofa with slim black legs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -101,5 +101,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Two broad speckled grey seats sit high above narrow black legs."
+reviewed = "2026-12-21"

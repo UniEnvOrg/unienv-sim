@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbgxfvf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -66,7 +66,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – ravenna home dunford casual rolled arm chair, beige", "wood frame; polyester fabric", "a comfortable piece with generous padding that will cradle you during many movie nights", "a clean, simple design that will blend in any decor", "less than 15-30 minutes assembly required"]
+"language_annotations" = ["armchair", "beige armchair with rolled arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -97,5 +97,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "A tall beige cushion leans between thick rounded arms."
+reviewed = "2026-12-21"

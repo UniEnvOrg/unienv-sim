@@ -1,5 +1,5 @@
 id = "objects/abo/b0831y1g6y"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam lyon upholstered chair-and-a-half, linen", "this sumptuous chair-and-a-half is the ultimate in roomy comfort. the linen-colored upholstery and modern design bring a distinctive flair to your living room or family room. flared arms allow for", "upholstered in 100% polyester fabric; fully padded solid wood frame with mortise and tenon construction", "removable and reversible seat cushions; sinuous spring support system with durable foam-padded cushions"]
+"language_annotations" = ["armchair", "wide beige armchair with tufted seat and sides"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -81,5 +81,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "Dimples cover the beige seat and inner faces of the angled arms."
+reviewed = "2026-12-21"

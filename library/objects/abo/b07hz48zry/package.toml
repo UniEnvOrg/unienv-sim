@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz48zry"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet goodwin modern living room accent chair, light grey", "this striking living-room chair will be the perfect finishing touch for your modern-style home decor. with its beautiful light-gray upholstery, this chair will nicely complement your existing", "seat depth", "solid-wood frame and legs with 100% polyester upholstery", "strong slim legs elevate this piece and add modern flair."]
+"language_annotations" = ["armchair", "cream armchair with a projecting seat cushion"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -66,5 +66,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "The cream cushion extends past both arms above tapered brown legs."
+reviewed = "2026-12-21"

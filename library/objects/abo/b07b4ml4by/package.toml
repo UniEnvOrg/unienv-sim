@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4ml4by"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet edgewest low back modern loveseat, grey linen", "features such as track arms, box-edge framing and metal legs make this collection look sharp in modern or industrial settings. back and seat cushions are reversible, and the collection offers", "polyester fabric on hardwood pine frame; metal legs with bronze finish", "crisp, clean lines and metal legs are hallmarks of contemporary style"]
+"language_annotations" = ["loveseat", "two-seat sofa", "beige loveseat with slim metal legs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -72,5 +72,5 @@ noun_aliases = ["two-seater sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-15"
+basis = "Thin grey legs support two beige seats and low back pillows."
+reviewed = "2026-12-21"

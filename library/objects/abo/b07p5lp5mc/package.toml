@@ -1,5 +1,5 @@
 id = "objects/abo/b07p5lp5mc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam lauren down-filled oversized leather living room accent armchair with hardwood frame, dark brown", "soft down-filled cushions on a frame of solid hardwood mean this armchair offers plush support and security. neutral dark-brown leather upholstery allows this piece to blend into your existing color", "solid hardwood frame with moisture-repellent, stain-resistant fabric made of 98% polyester, 2% nylon; down-filled seat and back cushions", "removable and reversible seat cushion."]
+"language_annotations" = ["armchair", "wide brown leather armchair with a t-shaped seat"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -82,5 +82,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "The brown seat projects past two thick stubby arms."
+reviewed = "2026-12-21"

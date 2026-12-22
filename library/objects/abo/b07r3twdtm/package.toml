@@ -1,5 +1,5 @@
 id = "objects/abo/b07r3twdtm"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -58,7 +58,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand - movian keitele - 2 seater sofa, light grey", "dimensions:.", "material: fabric, foam, metal, plastic, frame and feet made of wood.", "beautiful, modern design, ideal for living room", "seat and back cushions can be removed."]
+"language_annotations" = ["loveseat", "two-seat sofa", "pale grey loveseat with loose pillows"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -94,5 +94,5 @@ noun_aliases = ["two-seater sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-15"
+basis = "Two pale pillows with pointed corners rise above slender wooden legs."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz751lz"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -74,7 +74,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam blaine modern sleeper sofa bed, light grey", "add mid-century elegance to your living room with this light-gray sofa. the solid-wood frame and polyester upholstery make this sofa both sturdy and cozy, and the removable/reversible cushions ensure", "solid-wood frame and legs with 100% polyester upholstery", "the tight, released back and removable/reversible cushions ensure durability and comfort."]
+"language_annotations" = ["sofa", "three-seat sofa", "grey-brown three-seat sofa with high sloping sides"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -118,5 +118,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Narrow arms sweep up beside three grey-brown back cushions."
+reviewed = "2026-12-21"

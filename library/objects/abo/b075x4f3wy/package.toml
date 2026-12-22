@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4f3wy"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet lawson mid-century modern angled leather arm chair, saddle brown", "this item is made to order just for you", "sturdy hardwood frame and legs with 100% leather upholstery.", "tight, padded back with a removable seat cushion makes it functional and comfortable."]
+"language_annotations" = ["armchair", "brown leather armchair with sloping arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -85,5 +85,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Mottled brown sides rise towards the broad back."
+reviewed = "2026-12-21"

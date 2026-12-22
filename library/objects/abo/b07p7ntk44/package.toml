@@ -1,5 +1,5 @@
 id = "objects/abo/b07p7ntk44"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -78,7 +78,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam leila tufted leather armchair, sod", "vintage design and chic leather upholstery combine in this piece, making it the perfect fit for modern and classic decor schemes. foam-padded cushions and solid wood legs ensure that this armchair is", "sturdy wood frame and solid wood legs in a dark walnut finish with rich 100% top-grain leather. foam cushions provide lasting support and comfort.", "treat yourself to luxury with this striking vintage-look armchair. the classic upholstery and solid wood legs in an espresso finish exude opulence."]
+"language_annotations" = ["armchair", "extra-wide brown armchair with a tufted back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -122,5 +122,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "The curved tufted back wraps around a single broad brown cushion."
+reviewed = "2026-12-21"

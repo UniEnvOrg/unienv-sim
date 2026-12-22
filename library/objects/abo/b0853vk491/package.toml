@@ -1,5 +1,5 @@
 id = "objects/abo/b0853vk491"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam elisabet upholstered swivel chair, slate", "this upholstered chair is a wonderful addition to any living or office space. its sleek and modern design combines style with all the comfort you could ask for. furthermore, the swivel feature allows", "wood frame and down-filled cushions", "this swivel chair has down-filled cushions covered in a stain-resistant fabric."]
+"language_annotations" = ["armchair", "swivel chair", "beige swivel chair with a square pillow"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -112,5 +112,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "A loose beige pillow sits between narrow curved sides."
+reviewed = "2026-12-21"

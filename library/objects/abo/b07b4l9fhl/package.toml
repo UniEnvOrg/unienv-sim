@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4l9fhl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet edgewest low back modern accent chair, grey linen", "features such as track arms, box-edge framing and metal legs make this collection look sharp in modern or industrial settings. back and seat cushions are reversible, and the collection offers", "polyester fabric on hardwood pine frame; metal legs with bronze finish", "crisp, clean lines and metal legs are hallmarks of contemporary style"]
+"language_annotations" = ["armchair", "boxy beige armchair with thin black legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -74,5 +74,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Pale beige fabric wraps the narrow sides and thick seat."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07j2kfxc7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet alvin contemporary sofa couch, aqua teal blue", "if you’re looking for a piece that’s at once modern and timeless, this sofa is for you. the button-tufted, fixed back gently curves into a pair of elegant armrests, and two firm, spacious seat", "solid-wood frame and legs with performance upholstery", "modern, simple design that combines mid-century touches with contemporary scandinavian appeal"]
+"language_annotations" = ["sofa", "two-seat sofa", "teal sofa with a pale wooden base"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -72,5 +72,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "A pale rail runs beneath two teal seats with short arms."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4r6ct"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam charles classic oversized leather sofa, walnut", "this item is made to order just for you", "sturdy hardwood frame with 100% cow hide leather.", "an oversized traditional sofa with plenty of room for family, friends and pets"]
+"language_annotations" = ["sofa", "three-seat sofa", "dark brown leather three-seat sofa with rolled arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -106,5 +106,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Three smooth brown cushions sit between curled arms."
+reviewed = "2026-12-21"

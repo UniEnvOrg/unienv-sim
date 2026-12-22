@@ -1,5 +1,5 @@
 id = "objects/abo/b07vnl9t6d"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "poltrone", "amazon brand - movian lina - poltrona, verde scuro, gambe nere in legno"]
+"language_annotations" = ["armchair", "rounded olive green armchair with four back buttons"]
 "tags" = ["chair", "poltrone"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -111,5 +111,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "Four buttons dot the curved green back above black legs."
+reviewed = "2026-12-21"

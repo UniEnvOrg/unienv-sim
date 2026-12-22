@@ -1,5 +1,5 @@
 id = "objects/abo/b07p5lkkmw"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -44,7 +44,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "accent furniture", "amazon brand – rivet sloane modern leather sofa with tufted back, caramel", "this modern sofa sports a tufted back, a strong profile, and tapered wooden legs, giving it a minimalist yet retro feel that makes it instantly appealing. the leather upholstery and solid-wood frame", "solid wood frame and legs; leather upholstery", "a solid wood frame and leather upholstery make this sofa as practical as it is stylish."]
+"language_annotations" = ["sofa", "two-seat sofa", "tan leather sofa with one buttoned back cushion"]
 "tags" = ["accent_furniture", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -86,5 +86,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "A line of buttons crosses a long tan cushion above two seats."
+reviewed = "2026-12-21"

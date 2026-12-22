@@ -1,5 +1,5 @@
 id = "objects/abo/b07hggj1v2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -55,7 +55,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "armchairs", "amazon brand - rivet hawthorne tufted upholstered accent chair, dark grey", "when it comes to style, you mean business. this fashionable chair is mid-century modern at its best. a tall, tufted back will make your guests sit up and pay attention.", "sturdy hardwood construction, solid beech legs, stain-resistant polyester fabric", "mid-century modern"]
+"language_annotations" = ["armchair", "speckled charcoal armchair with a tall buttoned back"]
 "tags" = ["armchairs", "chair"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -86,5 +86,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Rows of small buttons dot the flecked dark grey back."
+reviewed = "2026-12-21"

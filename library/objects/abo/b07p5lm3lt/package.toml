@@ -1,5 +1,5 @@
 id = "objects/abo/b07p5lm3lt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam lauren down-filled oversized sofa couch with hardwood frame, chocolate", "soft down-filled cushions on a frame of solid hardwood mean this sofa offers plush support and security. neutral chocolate-colored upholstery allows this piece to blend into your existing color", "solid hardwood frame with moisture-repellent, stain-resistant fabric made of 98% polyester, 2% nylon; down-filled seat and back cushions", "removable and reversible seat cushion."]
+"language_annotations" = ["sofa", "two-seat sofa", "dark brown sofa with short blocky arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -106,5 +106,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Two broad brown seat cushions extend beyond thick square arms."
+reviewed = "2026-12-21"

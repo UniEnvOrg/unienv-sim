@@ -1,5 +1,5 @@
 id = "objects/abo/b072m1wj8s"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet emerly mid-century modern velvet metal leg sofa couch, pewter", "a sleek profile and metal legs make this piece an eye-catching modern addition to your home. stain-resistant, heavy-duty fabric is woven for a velvety look and feel, yet designed to outlast many", "83.5”w x 35”d x 34”h", "hardwood frame with sturdy mortise-and-tenon joints, performance fabric, metal legs", "contemporary"]
+"language_annotations" = ["sofa", "two-seat sofa", "grey-brown two-seat sofa with silver legs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -74,5 +74,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Bright thin legs support two warm grey seats."
+reviewed = "2026-12-21"

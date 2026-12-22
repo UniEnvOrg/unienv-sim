@@ -1,5 +1,5 @@
 id = "objects/abo/b07qbqbxv7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -66,7 +66,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet contemporary curved-back dining chair, aqua", "the curved back and outside channel of this dining chair create an elegant touch in any room while providing comfortable support. aqua fabric allows a pop of color in a number of decor schemes. the", "100% polyester fabric on solid wood frame", "curved back with outside channel"]
+"language_annotations" = ["armchair", "dining chair", "teal dining chair with a round back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -97,5 +97,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "A rounded teal back curves into arms with tall brown front posts."
+reviewed = "2026-12-21"

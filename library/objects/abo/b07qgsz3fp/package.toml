@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgsz3fp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – ravenna home maplewood reclining sofa, leather, amber", "leather upholstery on a frame of kiln-dried hardwood with metal seat braces and a steel rocker base", "this double reclining sofa features a smooth-acting reclining mechanism. springs provide consistent support.", "it's cozier with two! snuggle up while you catch up on your favorite shows in this comfortable reclining sofa."]
+"language_annotations" = ["sofa", "reclining sofa", "reddish brown reclining sofa with three padded headrests"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -108,5 +108,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Three reddish brown pads top the back above thick armrests."
+reviewed = "2026-12-21"

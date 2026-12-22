@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz6zjfy"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet emerly modern living room chair, emerald", "hardwood frame with sturdy mortise-and-tenon joints, performance fabric, metal legs", "wood, 100% polyester fabric, foam, metal", "reversible cushions double the lifespan of this piece."]
+"language_annotations" = ["armchair", "dark green armchair with thin silver legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -106,5 +106,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Bright slim legs support a boxy green seat."
+reviewed = "2026-12-21"

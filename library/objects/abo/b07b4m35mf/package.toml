@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4m35mf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam brandeberry farmhouse charles of london sofa, sand", "the classic english roll arm gives this cozy sofa a look ideal for a cottage or farmhouse décor. sturdy construction, durable fabric and reversible cushions allow this piece to withstand years of fun", "stain-resistant polyester fabric on hardwood pine frame", "english roll arms combine with modern lines to blend with transitional or farmhouse décor"]
+"language_annotations" = ["sofa", "two-seat sofa", "cream two-seat sofa with short curved arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -112,5 +112,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Two pale seats extend past the arms above round wooden feet."
+reviewed = "2026-12-21"

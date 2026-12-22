@@ -1,5 +1,5 @@
 id = "objects/abo/b073g7bvct"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -57,7 +57,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam highland modern wingback living room accent chair, oatmeal", "bridging classic and contemporary, this accent chair is a modern twist on the timeless wingback chair. the clean, updated style with thick-woven fabric brings welcoming comfort to your seating area.", "sustainably sourced solid beech wood covered in thick-woven fabric", "contemporary"]
+"language_annotations" = ["armchair", "wingback chair", "cream wingback chair with a tall straight back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -88,5 +88,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Upright cream wings flank a plain rectangular cushion."
+reviewed = "2026-12-21"

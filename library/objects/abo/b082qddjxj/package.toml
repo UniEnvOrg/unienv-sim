@@ -1,5 +1,5 @@
 id = "objects/abo/b082qddjxj"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet spear mid-century modern channel tufted accent chair with wood arms, dark grey", "classic design features get a modern twist in this chic channel-back accent chair. the tufted upholstery comes in a contemporary gray sure to fit with any design scheme. a curved back and wooden", "solid ash frame, polyester and acrylic upholstery", "add elegance to any seating area with the classic design features of this channel-back chair."]
+"language_annotations" = ["armchair", "lounge chair", "ribbed dark grey armchair with wooden armrests"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -88,5 +88,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "Horizontal seams cross the textured grey back between curved wooden rails."
+reviewed = "2026-12-21"

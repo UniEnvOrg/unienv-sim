@@ -1,5 +1,5 @@
 id = "objects/abo/b07vmlfytf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "canapés et divans", "marque amazon - movian rotsee - canapé 2 places, gris clair"]
+"language_annotations" = ["sofa", "two-seat sofa", "white two-seat sofa with a black frame"]
 "tags" = ["canap_s_et_divans", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -75,5 +75,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Thin black rails support two wide white cushions and chunky arms."
+reviewed = "2026-12-21"

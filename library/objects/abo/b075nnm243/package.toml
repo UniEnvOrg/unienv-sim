@@ -1,5 +1,5 @@
 id = "objects/abo/b075nnm243"
-version = "0.2.1"
+version = "0.2.2"
 kind = "object"
 
 [sources]
@@ -66,7 +66,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "divani", "marchio amazon - movian dyvran - divano angolare a 3 posti, blu polvere", "dimensioni:."]
+"language_annotations" = ["sofa", "blue-grey sofa with a deeply tufted back"]
 "tags" = ["divani", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -109,5 +109,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Rows of dimples cover the back above a plain blue-grey bench seat."
+reviewed = "2026-12-21"

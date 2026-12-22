@@ -1,5 +1,5 @@
 id = "objects/abo/b08568vwsk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet vern contemporary round back swivel dining chair with arms, graphite", "this beautiful grey dining chair combines sophisticated contemporary style with timeless comfort and conversation-friendly swivel motion. a solid wood frame supports a cushioned seat with a full seat", "fabric upholstery and foam padding on a solid wood frame with swivel mechanism.", "supreme comfort and convenience meets contemporary style."]
+"language_annotations" = ["armchair", "dining chair", "dark grey dining chair with long black legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -99,5 +99,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "Curved grey arms surround a small seat on tall dark legs."
+reviewed = "2026-12-21"

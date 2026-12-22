@@ -1,5 +1,5 @@
 id = "objects/abo/b07j4vdpfn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "movian laura 2 seater purple", "smooth, sleek and elegant style", "compact, robust and lightweight design", "material: plywood, chipboard; beech, polyurethane foam"]
+"language_annotations" = ["loveseat", "settee", "pale lilac loveseat with a wraparound back"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -69,5 +69,5 @@ noun_aliases = ["two-seater sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-15"
+basis = "The smooth lavender back curves into narrow arms above tiny feet."
+reviewed = "2026-12-21"

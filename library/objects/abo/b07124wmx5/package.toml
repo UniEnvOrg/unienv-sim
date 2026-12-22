@@ -1,5 +1,5 @@
 id = "objects/abo/b07124wmx5"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "living room furniture", "amazon brand – rivet north end exposed wood modern sofa, grey weave", "this smart-looking sofa has clean lines and an exposed solid wood base that is sure to turn heads. with comfortable cushions and soft, durable fabric, it's also built to withstand wear and tear from", "sturdy hardwood construction, solid beech legs, stain-resistant polyester fabric", "contemporary and comfortable", "at home in your living room"]
+"language_annotations" = ["sofa", "two-seat sofa", "speckled grey two-seat sofa with a wooden base"]
 "tags" = ["living_room_furniture", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -68,5 +68,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "A dark wooden rail runs below two broad flecked grey cushions."
+reviewed = "2026-12-21"

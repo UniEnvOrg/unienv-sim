@@ -1,5 +1,5 @@
 id = "objects/abo/b07rf89sqm"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand - solimo royale 3 seater fabric sofa", "comfortable three-seater sofa made from high-quality fabric with an elegant design in brown color", "passed 30+ safety and quality tests and does not lose color with rubbing", "passed durability testing with 100 kg on each seat and backrest for 25,000 cycles; passed armrest stability testing with 40 kg dynamic loading for 10,000 cycles", "meets indian standards is 12674/ is 5416 for performance and stringent european safety requirement standard en 12520"]
+"language_annotations" = ["sofa", "three-seat sofa", "brown sofa with three buttoned back cushions"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -68,5 +68,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "A single button marks each of three textured brown back cushions."
+reviewed = "2026-12-21"

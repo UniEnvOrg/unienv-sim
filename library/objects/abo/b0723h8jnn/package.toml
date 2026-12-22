@@ -1,5 +1,5 @@
 id = "objects/abo/b0723h8jnn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam bradbury chesterfield tufted loveseat sofa couch, hemp", "an updated twist on a classic chesterfield, this handsome tufted sofa is as comfortable as it is eye-catching. its sturdy design and high performance upholstery will bring enduring style and", "dimensions: ”d x 30.3”h", "solid and engineered hardwoods; polyester/nylon fabric", "timeless and functional"]
+"language_annotations" = ["loveseat", "two-seat sofa", "beige loveseat with tufted rolled arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -106,5 +106,5 @@ noun_aliases = ["two-seater sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-15"
+basis = "Buttons dot the curved back and both curled beige arms."
+reviewed = "2026-12-21"

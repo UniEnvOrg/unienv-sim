@@ -1,5 +1,5 @@
 id = "objects/abo/b07db8xgy2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -42,7 +42,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – ravenna home raymond casual nailhead trim sofa, beige", "metal frame; polyester fabric", "this piece brings a handsome retro flair to a transitional or modern room", "low track arms with nailhead trim are classic mid-century style", "less than 15 minutes assembly required"]
+"language_annotations" = ["sofa", "three-seat sofa", "cream three-seat sofa with dark studs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -78,5 +78,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Dark studs border the cream arms and base below three seats."
+reviewed = "2026-12-21"

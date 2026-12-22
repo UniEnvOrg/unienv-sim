@@ -1,5 +1,5 @@
 id = "objects/abo/b082qd9lqm"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -57,7 +57,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-language_annotations = ["sofa", "amazon brand – rivet bayard contemporary leather couch with curved back and armrests, grey", "tapered legs, a rounded back and armrests, and a chic gray leather upholstery give this couch a contemporary feel, but this design is classic enough to blend with any decor. a solid wood frame and", "solid wood frame, leather upholstery", "this couch combines chic, contemporary design elements in a classic structure, making it the perfect fit wherever you need seating."]
+language_annotations = ["sofa", "grey-brown leather sofa with thin curved arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -88,5 +88,5 @@ language_annotations = ["sofa", "amazon brand – rivet bayard contemporary leat
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Narrow brownish grey arms sweep down beside a smooth bench seat."
+reviewed = "2026-12-21"

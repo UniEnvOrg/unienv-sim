@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbfslh1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – ravenna home sherman curved faux leather accent chair, brown", "hardwood frame, plywood, web suspension seat support; faux leather", "mid-century inspired classic men's club chair", "sturdy constructon; plastic gliders on legs prevent floor scratches", "less than 15-30 minutes assembly required; only attaching the legs"]
+"language_annotations" = ["armchair", "barrel chair", "dark brown barrel chair with a smooth back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -80,5 +80,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "The plain brown back curves continuously into the arms."
+reviewed = "2026-12-21"

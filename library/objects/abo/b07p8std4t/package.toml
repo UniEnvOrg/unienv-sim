@@ -1,5 +1,5 @@
 id = "objects/abo/b07p8std4t"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -86,7 +86,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam bradbury chesterfield tufted loveseat sofa couch, pepper", "this attractive loveseat has the low button-tufted back, scroll arms, and short legs that are the hallmark of the classic chesterfield style. whether as a statement piece or part of a living-room", "solid hardwood frame; upholstery: 98% polyester, 2% nylon", "removable and reversible seat cushions"]
+"language_annotations" = ["sofa", "loveseat", "charcoal loveseat with tufted rolled arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -133,5 +133,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Deep tufting covers the dark back and both curled arms."
+reviewed = "2026-12-21"

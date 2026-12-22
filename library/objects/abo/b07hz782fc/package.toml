@@ -1,5 +1,5 @@
 id = "objects/abo/b07hz782fc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam carrigan casual large sofa, navy", "removable slipcover in 100% cotton fabric; fully padded solid-wood frame with mortise-and-tenon construction and 8-gauge sinuous spring support system", "slipcover is removable for easy cleaning and refreshing.", "loose back and seat cushions are removable and reversible to ensure durability and comfort."]
+"language_annotations" = ["loveseat", "two-seat sofa", "navy loveseat with a skirted base"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -106,5 +106,5 @@ noun_aliases = ["two-seater sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-15"
+basis = "A dark blue skirt hangs below two seats and rolled arms."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07j59d8v1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -69,7 +69,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-language_annotations = ["armchair", "movian laura chair purple", "smooth, sleek and elegant style", "compact, robust and lightweight design", "material: plywood, chipboard; beech, polyurethane foam"]
+language_annotations = ["armchair", "barrel chair", "pale lilac barrel chair with sloping arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -112,5 +112,5 @@ language_annotations = ["armchair", "movian laura chair purple", "smooth, sleek 
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "The pale purple back curves into narrow arms above tiny feet."
+reviewed = "2026-12-21"

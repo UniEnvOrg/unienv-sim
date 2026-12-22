@@ -1,5 +1,5 @@
 id = "objects/abo/b072pzvy6h"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet cove mid-century modern tufted sofa with tapered legs, dark grey", "impress your friends with this mid-century modern style. the blocky silhouette of this sofa, softened by hand tufting on the back pillows, will look sharp in your living room.", "71.7”w", "sturdy hardwood frame and solid beech wood legs", "mid-century modern"]
+"language_annotations" = ["sofa", "speckled grey sofa with a tufted bench seat"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -76,5 +76,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Tufting spans the long grey seat below two ribbed back cushions."
+reviewed = "2026-12-21"

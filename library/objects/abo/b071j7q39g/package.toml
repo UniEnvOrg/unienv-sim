@@ -1,5 +1,5 @@
 id = "objects/abo/b071j7q39g"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -42,7 +42,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam dalton performance fabric living room accent arm chair, stone", "transitional design meets exceptional comfort for everyday living in this arm chair. with moisture-repelling and stain-resistant fabric, it can take toddler spills and muddy paw prints, yet still add", "solid hardwood and laminate wood frame; polyester/nylon performance fabric", "transitional style"]
+"language_annotations" = ["armchair", "grey-beige armchair with low square arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -73,5 +73,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "A wide notched back cushion overlaps the straight beige arms."
+reviewed = "2026-12-21"

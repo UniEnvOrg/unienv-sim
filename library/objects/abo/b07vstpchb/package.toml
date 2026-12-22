@@ -1,5 +1,5 @@
 id = "objects/abo/b07vstpchb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "poltrone", "amazon brand - movian galga - poltrona, blu petrolio"]
+"language_annotations" = ["armchair", "teal armchair with a wide rolled headrest"]
 "tags" = ["chair", "poltrone"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,5 +79,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "A broad roll tops the flared teal back above thin black legs."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075x5445l"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -61,7 +61,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet parks mid-century modern wingback leather accent chair, saddle", "the mid-century inspired wingback gets a modern update in this leather accent chair. a matching luxe pillow provides extra lumbar support to a tall back and perfectly shaped arms. tapered hardwood", "100% top grain leather upholstery and pillow; hardwood frame and birch legs", "a refresh of the classic wingback"]
+"language_annotations" = ["armchair", "wingback chair", "brown leather wingback chair with a small pillow"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -92,5 +92,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "A narrow pillow rests against a tall flared brown back."
+reviewed = "2026-12-21"

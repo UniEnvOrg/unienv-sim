@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4j16h"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam westport modern nailhead upholstered accent arm chair, neutral", "elevate your style with this head-turning modern chair. the deep seat is combined with a down-blend back cushion that is reversible. nailhead trim on the arms and across the sides, along with the", "60% cotton/40% linen fabric; metal nailhead trim; wood legs.", "removable, reversible back cushion enhances durability.", "no assembly required. vacuum or wipe with soft dry cloth."]
+"language_annotations" = ["armchair", "cream armchair with studded square arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -68,5 +68,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Dark studs trace the straight cream sides above a brown base."
+reviewed = "2026-12-21"

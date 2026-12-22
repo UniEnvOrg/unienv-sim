@@ -1,5 +1,5 @@
 id = "objects/abo/b07rjfgdhp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand - solimo dual-toned leatherette 2 seater sofa", "comfortable two-seater sofa made from high-quality leatherette with a sleek design in dual-toned red and black color", "passed 30+ safety and quality tests and does not lose color with rubbing", "passed durability testing with 100 kg on each seat and backrest for 25,000 cycles; passed armrest stability testing with 40 kg dynamic loading for 10,000 cycles", "meets indian standards is 12674/ is 5416 for performance and stringent european safety requirement standard en 12520"]
+"language_annotations" = ["loveseat", "two-seat sofa", "red loveseat with black arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -64,5 +64,5 @@ noun_aliases = ["two-seater sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-15"
+basis = "A bright red back and seat contrast with square black sides."
+reviewed = "2026-12-21"

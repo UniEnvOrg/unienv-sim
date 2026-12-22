@@ -1,5 +1,5 @@
 id = "objects/abo/b07j5974rk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "canapés et divans", "marque amazon - movian - canapé 2 places laura, gris"]
+"language_annotations" = ["loveseat", "settee", "light grey loveseat with a wraparound back"]
 "tags" = ["canap_s_et_divans", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -69,5 +69,5 @@ noun_aliases = ["two-seater sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-15"
+basis = "The smooth grey back curves into narrow arms above tiny feet."
+reviewed = "2026-12-21"

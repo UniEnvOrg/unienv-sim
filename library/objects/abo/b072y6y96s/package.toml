@@ -1,5 +1,5 @@
 id = "objects/abo/b072y6y96s"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -64,7 +64,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazonbasics classic reception office chair with mahogany wood finish legs - black", "reception chair provides a comfortable place to sit—ideal for a lobby or waiting room", "supremely soft and durable caressoft upholstery in solid black", "mahogany wood finish legs with a slight outward flare for added stability", "250-pound weight capacity; sleek contemporary style"]
+"language_annotations" = ["armchair", "black armchair with long brown legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -100,5 +100,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Narrow curved sides sit high on slender dark legs."
+reviewed = "2026-12-21"

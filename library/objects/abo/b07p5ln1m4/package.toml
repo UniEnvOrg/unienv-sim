@@ -1,5 +1,5 @@
 id = "objects/abo/b07p5ln1m4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam lauren down-filled oversized loveseat with hardwood frame, chocolate", "soft down-filled cushions on a frame of solid hardwood mean this loveseat offers plush support and security. neutral chocolate-colored upholstery allows this piece to blend into your existing color", "solid hardwood frame with moisture-repellent, stain-resistant fabric made of 98% polyester, 2% nylon; down-filled seat and back cushions", "removable and reversible seat cushion."]
+"language_annotations" = ["loveseat", "two-seat sofa", "brown loveseat with short blocky arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -109,5 +109,5 @@ noun_aliases = ["two-seater sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-15"
+basis = "Two brown seat cushions extend past thick square arms."
+reviewed = "2026-12-21"

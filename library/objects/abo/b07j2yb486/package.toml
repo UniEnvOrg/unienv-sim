@@ -1,5 +1,5 @@
 id = "objects/abo/b07j2yb486"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -44,7 +44,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet willard contemporary accent lounge chair, navy", "the sharp angles of this accent chair contrast nicely with the smooth comfort of the upholstery. the black metal legs are thin but sturdy, and the charcoal-colored upholstery adds a sense of dark", "solid-wood frame with black metal legs", "modern design chair"]
+"language_annotations" = ["armchair", "lounge chair", "dark teal armchair with gold-tipped black legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -75,5 +75,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "A flared dark teal back rises above slender gold-tipped legs."
+reviewed = "2026-12-21"

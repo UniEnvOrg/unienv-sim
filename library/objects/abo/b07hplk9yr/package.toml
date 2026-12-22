@@ -1,5 +1,5 @@
 id = "objects/abo/b07hplk9yr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -58,7 +58,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand - alkove holt hand-crafted leather sofa, 2 seater, grey", "features a solid frame made from certified timber", "seats generously cushioned with high-density polyurethane foam", "hand-crafted in italy by skilled artisans with high-quality, thick cowhide leather"]
+"language_annotations" = ["sofa", "loveseat", "charcoal tufted loveseat with silver legs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -97,5 +97,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Two narrow buttoned cushions span a short dark seat above silver legs."
+reviewed = "2026-12-21"

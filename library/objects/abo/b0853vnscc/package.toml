@@ -1,5 +1,5 @@
 id = "objects/abo/b0853vnscc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam gabrieli wood-framed upholstered swivel chair, charcoal", "this wood-framed swivel chair is upholstered in a usefully neutral charcoal gray, which makes it easy to work into your existing decor. as a place to work, converse, or relax, this chair is a stylish", "wood frame and foam-filled cushions", "this swivel chair has an elegant wood base upholstered with a stain-resistant fabric."]
+"language_annotations" = ["armchair", "swivel chair", "grey-brown swivel chair with a wooden base"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -71,5 +71,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "A thin strip of brown wood borders the boxy grey-brown base."
+reviewed = "2026-12-21"

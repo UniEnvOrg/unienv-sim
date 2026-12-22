@@ -1,5 +1,5 @@
 id = "objects/abo/b00eul2b16"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 [metadata]
 noun = "dining chair"
 noun_aliases = ["chair"]
-"language_annotations" = ["chair", "ashley furniture signature design - leahlyn dining upholstered side chair - pierced splat back - set of 2 - medium brown", "set of two contemporary dining room chairs: the modern splat back, turned block feet and cushioned seat with neutral paisley upholstery make this dining chair a versatile addition to the dining room", "clean curves: sleek dining room chair crafted from wood, manmade wood and veneers", "comfortably neutral: warm brown wood finished frame and cushioned seat with neutral paisley upholstery", "versatile dining chair: measures with an seat height"]
+"language_annotations" = ["dining chair", "wooden dining chair with a gold-patterned seat"]
 "tags" = ["chair"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -80,5 +80,5 @@ noun_aliases = ["chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single raised seat and upright back in the style of a dining chair."
-reviewed = "2026-12-14"
+basis = "Curved brown slats cross above a cushion patterned in gold and blue."
+reviewed = "2026-12-21"

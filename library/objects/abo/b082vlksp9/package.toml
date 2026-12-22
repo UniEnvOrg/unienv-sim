@@ -1,5 +1,5 @@
 id = "objects/abo/b082vlksp9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -60,7 +60,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet frederick mid-century modern tufted leather sofa couch, taupe", "the rectangular shape and channeled upholstery are unmistakably mid-century, while soft leather fabric and shiny metal legs bring glamour to this sofa. this piece is a stunning style statement and a", "leather on sturdy wood frame; aluminum legs with brass finish", "mid-century modern meets glam in this statement piece"]
+"language_annotations" = ["sofa", "brown leather sofa with a ribbed back"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -96,5 +96,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Vertical channels line the tan back above thin gold legs."
+reviewed = "2026-12-21"

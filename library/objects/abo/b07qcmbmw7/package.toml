@@ -1,5 +1,5 @@
 id = "objects/abo/b07qcmbmw7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["home furniture and decor", "living room furniture", "amazon brand – stone & beam anne marie contemporary oversized accent chair, cream", "this oversized armchair's modern take on a classic design perfectly enhances your transitional-style home decor without sacrificing comfort. the cushions are reversible to enhance durability and", "sturdy wood frame and legs with durable 92% polyester and 8% nylon upholstery", "loose seat and back cushions are reversible to help keep this piece looking great over time"]
+"language_annotations" = ["armchair", "wide cream armchair with short rounded arms"]
 "tags" = ["home_furniture_and_decor", "living_room_furniture"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -106,5 +106,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "The broad cream back cushion overlaps both short arms."
+reviewed = "2026-12-21"

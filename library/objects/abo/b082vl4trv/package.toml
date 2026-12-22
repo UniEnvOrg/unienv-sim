@@ -1,5 +1,5 @@
 id = "objects/abo/b082vl4trv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam westview extra deep down-filled accent chair, smoke", "this accent chair, with its deep cushions and its sturdy frame, will help you add maximum comfort and style to any living space in your home. never believe that you have to sacrifice comfort for", "solid wood frame and block legs with durable 100% polyester fabric upholstery, heavy-duty webbing, and down-filled cushions", "seat and back cushions are filled with luxurious down."]
+"language_annotations" = ["armchair", "wide grey armchair with flat black feet"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "Low grey arms flank a deep seat above thin black blocks."
+reviewed = "2026-12-21"

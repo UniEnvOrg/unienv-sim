@@ -1,5 +1,5 @@
 id = "objects/abo/b0714qgrsl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -60,7 +60,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-language_annotations = ["armchair", "amazon brand – rivet andrews contemporary top-grain leather chair, cognac", "bring comfort and style into your living room with this practical chair. featuring a solid wood frame with 100% top-grain leather, it's made to withstand active households. clean, tailored lines add", "40”w x 37”d x 36.2”h", "soft top-grain leather; solid hardwood frame.", "cushion made with comfortable foam cushioning and resilient elastic webbing"]
+language_annotations = ["armchair", "brown leather armchair with broad square sides"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -96,5 +96,5 @@ language_annotations = ["armchair", "amazon brand – rivet andrews contemporary
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "The brown leather sides extend almost to the floor."
+reviewed = "2026-12-21"

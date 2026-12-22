@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfp4szf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -44,7 +44,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam faraday down-filled casual living room chair, light grey", "this modern living room chair comes with removable and reversible down-filled cushions for comfort. roomy seating is nice with company or family, and the neutral tone matches most decor, making it a", "width x depth x height", "solid hardwood frame with down-filled seat and back cushions", "removable and reversible cushions"]
+"language_annotations" = ["armchair", "low wide grey armchair with thin sides"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -75,5 +75,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "Straight grey sides extend to the floor around a broad seat."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qbmq543"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – ravenna home pritchard antique recliner 4 living room chair, fabric, buff", "fabric over fiberboard and iron frame", "the upholstered fabric seat makes this a comfortable, single-chair manual recliner.", "relax, read, or watch television in comfort in this classic recliner."]
+"language_annotations" = ["armchair", "wingback recliner", "pale grey wingback recliner with tufting and studs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -111,5 +111,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "Buttons dot the light back between studded wings."
+reviewed = "2026-12-21"

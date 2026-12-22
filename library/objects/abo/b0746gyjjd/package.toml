@@ -1,5 +1,5 @@
 id = "objects/abo/b0746gyjjd"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -42,7 +42,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet charlotte mid-century modern upholstered gold accent chair, dusty rose", "glam meets industrial in this upholstered chair with square metal side pieces serving as arms and legs. smart design and plush cushions make this a welcome addition anywhere a comfortable accent", "sturdy metal frame and legs in a brushed brass finish", "glam industrial"]
+"language_annotations" = ["armchair", "lounge chair", "pale pink armchair with a square gold frame"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -73,5 +73,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Blush pink cushions sit between thin gold rails."
+reviewed = "2026-12-21"

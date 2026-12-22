@@ -1,5 +1,5 @@
 id = "objects/abo/b075x33sr9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -45,7 +45,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam charles classic oversized leather chair, charcoal", "this item is made to order just for you", "sturdy hardwood frame with 100% cow hide leather.", "an oversized traditional chair with plenty of room for family, friends and pets"]
+"language_annotations" = ["armchair", "charcoal leather armchair with curved arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -76,5 +76,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "The dark arms roll outward above small rounded brown feet."
+reviewed = "2026-12-21"

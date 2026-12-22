@@ -1,5 +1,5 @@
 id = "objects/abo/b073gcwsx8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -58,7 +58,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet huxley mid-century accent chair, burnt orange", "this mid-century modern chair is reminiscent of the mad men era. the curved solid wood frame and comfortable seating make this chair ideal for the living room or home office.", "solid wood frame and polyester/acrylic fabric", "mid-century modern"]
+"language_annotations" = ["armchair", "lounge chair", "orange armchair with curved wooden arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -99,5 +99,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Dark brown arms bend around vivid orange cushions."
+reviewed = "2026-12-21"

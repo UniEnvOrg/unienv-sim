@@ -1,5 +1,5 @@
 id = "objects/abo/b07j4vk59w"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -45,7 +45,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "divani", "marchio amazon - movian, divano 2 posti modello jazz, colore grigio/verde"]
+"language_annotations" = ["sofa", "loveseat", "blue-grey loveseat with two tufted back cushions"]
 "tags" = ["divani", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -81,5 +81,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Two dimpled blue-grey pillows line a bench seat above silver feet."
+reviewed = "2026-12-21"

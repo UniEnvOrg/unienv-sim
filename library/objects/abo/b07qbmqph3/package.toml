@@ -1,5 +1,5 @@
 id = "objects/abo/b07qbmqph3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["home furniture and decor", "living room furniture", "amazon brand – stone & beam joanna contemporary tufted chair with reversible cushions, heather grey", "clean lines give this armchair a modern, sophisticated look. removable seat cushions and backs are comfortable and easy to adjust, and the performance fabric upholstery can be cleaned with a cloth or", "seat back", "steel seat springs, wood frame and wood legs add structure and durability", "loose, reversible seat cushions and inside back cushions in 100% polyester performance fabric."]
+"language_annotations" = ["armchair", "light grey armchair with two back buttons"]
 "tags" = ["home_furniture_and_decor", "living_room_furniture"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -106,5 +106,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "Two dimples mark the grey cushion between wide straight sides."
+reviewed = "2026-12-21"

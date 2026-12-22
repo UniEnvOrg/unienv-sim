@@ -1,5 +1,5 @@
 id = "objects/abo/b071j7q32j"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam kristin round arm performance fabric chair, sand", "this cozy chair will be the perfect piece for your living room. with its classic style and expert tailoring, you will not be able to resist sitting down and relaxing in all-out comfort.", "solid hardwood and laminate wood frame; polyester/nylon performance fabric", "modern casual"]
+"language_annotations" = ["armchair", "cream armchair with rolled arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -71,5 +71,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Rounded arms frame a pale cream seat and back cushion."
+reviewed = "2026-12-21"

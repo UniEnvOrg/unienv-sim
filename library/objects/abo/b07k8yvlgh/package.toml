@@ -1,5 +1,5 @@
 id = "objects/abo/b07k8yvlgh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand - movian edslan 3-seater upholstered sofa, stain-resistant polyester, dark brown", "designed with scandinavian style for a modern, streamlined and low-key look", "upholstered with high-quality polyester for stain-resistance, durability and comfort", "features soft back cushions for exceptional comfort, and a sturdy timber frame"]
+"language_annotations" = ["sofa", "two-seat sofa", "dark brown sofa with two back buttons"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -106,5 +106,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Two dimples mark the low dark back above broad seat cushions."
+reviewed = "2026-12-21"

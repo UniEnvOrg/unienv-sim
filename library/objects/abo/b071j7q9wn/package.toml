@@ -1,5 +1,5 @@
 id = "objects/abo/b071j7q9wn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet summit mid-century modern top-grain leather steel armed accent chair, cognac", "high design meets amazing comfort in this living room chair. soft 100% top-grain leather is combined with a brushed steel base and arms for a sturdy, durable piece. modern, industrial and mid-century", "”d x 27.6”h", "soft top-grain leather; sturdy brushed steel base and arms.", "foam padding and elastic webbing make the back and seat resilient and comfortable."]
+"language_annotations" = ["armchair", "lounge chair", "tan leather armchair with a dark metal frame"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -82,5 +82,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Thick tan cushions rest on a dark open frame."
+reviewed = "2026-12-21"

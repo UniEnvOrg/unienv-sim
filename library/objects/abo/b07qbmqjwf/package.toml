@@ -1,5 +1,5 @@
 id = "objects/abo/b07qbmqjwf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -52,7 +52,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam abigail leather sofa couch, saddle brown", "comfort meets class in this attractive transitional-style sofa. the angular shape makes a statement in your home decor, and four dark-colored legs add elegance to the piece. the back and seat", "sturdy wood frame with rich 100% top grain leather", "the removable seat and back cushions ensure durability and comfort."]
+"language_annotations" = ["sofa", "two-seat sofa", "mottled tan leather sofa with square arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -98,5 +98,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Golden patches cover two tan cushions and both straight arms."
+reviewed = "2026-12-21"

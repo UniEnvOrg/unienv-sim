@@ -1,5 +1,5 @@
 id = "objects/abo/b07bwl4c41"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -74,7 +74,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet sloane mid-century modern sofa with tufted back, denim", "impress your friends with this mid-century modern style. the u-shaped, curved silhouette of this sofa, accented by hand tufting and buttons on the back pillow, will look smart in your living room.", "79.9”w", "hardwood frame with solid beech wood legs", "mid-century modern"]
+"language_annotations" = ["sofa", "two-seat sofa", "dark blue sofa with one buttoned back cushion"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -121,5 +121,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "A line of buttons crosses a long blue cushion above two seats."
+reviewed = "2026-12-21"

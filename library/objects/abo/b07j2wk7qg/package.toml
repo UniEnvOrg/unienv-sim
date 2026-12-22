@@ -1,5 +1,5 @@
 id = "objects/abo/b07j2wk7qg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -55,7 +55,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet abel modern contemporary accent chair, navy", "upgrade your living room style with this striking contemporary accent chair. the stitching all along the edge shows off this chair’s construction quality, and the silver metal legs and slim armrests", "arm height: 23.22:h", "solid-wood frame with silver metal legs", "slim arm with loose back cushion"]
+"language_annotations" = ["armchair", "teal armchair with two buttons and silver legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -86,5 +86,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Two buttons mark the blue-green cushion above slim silver legs."
+reviewed = "2026-12-21"

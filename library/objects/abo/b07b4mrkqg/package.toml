@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4mrkqg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet edgewest modern chair, leather, saddle", "features such as track arms, box-edge framing, and metal legs make this collection look sharp in modern or industrial settings. back and seat cushions are reversible, and the pieces can be configured", "sturdy wood frame with rich top grain leather upholstery", "back and seat cushions are reversible; individual pieces can be configured in many ways"]
+"language_annotations" = ["armchair", "boxy tan leather armchair with thin black legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -72,5 +72,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Mottled tan leather covers the narrow sides and thick seat."
+reviewed = "2026-12-21"

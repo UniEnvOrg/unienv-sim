@@ -1,5 +1,5 @@
 id = "objects/abo/b07tq7m4qr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "esszimmerstühle", "amazon marke - movian basento - drehstuhl, silbergrau", "maße:. sitzhöhe: gewicht 11 kg. tragkraft: 120 kg"]
+"language_annotations" = ["armchair", "swivel chair", "grey swivel chair with a quilted back"]
 "tags" = ["chair", "esszimmerst_hle"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "Padded rectangles divide the grey back above splayed black legs."
+reviewed = "2026-12-21"

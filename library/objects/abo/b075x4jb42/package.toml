@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4jb42"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -73,7 +73,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet eva mid-century modern tufted velvet down-filled accent chair, navy", "bring stunning, mid-century elegance to your living room with this hand-tufted loveseat featuring luxurious velvet upholstery. the plush down-filled bench cushion is removable and reversible, and is", "durable polyester velvet on hardwood frame and brushed brass legs", "modern elegant style with reversible cushion to extend the life of the piece"]
+"language_annotations" = ["armchair", "boxy navy armchair with tufted sides"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -114,5 +114,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "Diamond tufting covers the high blue sides above gold legs."
+reviewed = "2026-12-21"

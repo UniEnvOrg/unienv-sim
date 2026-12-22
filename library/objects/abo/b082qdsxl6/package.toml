@@ -1,5 +1,5 @@
 id = "objects/abo/b082qdsxl6"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -39,7 +39,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet bigelow modern leather chair with square legs, cognac", "add extra seating with a modern flair anywhere in your home with this chair. the cognac-leather upholstery and classic design will blend with any decor scheme. a sloped back cushion padded with foam", "solid wood frame, plinth, and tapered legs; leather upholstery", "a sturdy, solid wood frame and soft, foam-padded cushions bring a mix of comfort and support to any seating area."]
+"language_annotations" = ["armchair", "wide tan leather armchair with angled black feet"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -70,5 +70,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "Thick tan arms flank a dimpled back above splayed black feet."
+reviewed = "2026-12-21"

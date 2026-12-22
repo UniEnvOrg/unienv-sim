@@ -1,5 +1,5 @@
 id = "objects/abo/b0853ndbrr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet olander mid-century modern recliner chair with a swivel base, stucco", "this extra-deep, plush manual recliner features soft padding and textured fabric for all-around comfort. a swivel base provides easy maneuverability. the curved lines of this chair create a", "brushed-brass base with polyester and acrylic upholstery", "the ratchet headrest and swivel base make this chair comfortable and easy to move in."]
+"language_annotations" = ["armchair", "swivel recliner", "cream swivel recliner with a padded headrest"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -108,5 +108,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "A rounded cream headrest tops a tall back above a star base."
+reviewed = "2026-12-21"

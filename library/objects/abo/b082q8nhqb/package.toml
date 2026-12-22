@@ -1,5 +1,5 @@
 id = "objects/abo/b082q8nhqb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam cedar upholstered accent chair with nailheads, oat beige", "this neutral upholstered accent chair brings a stylish charm to any room. durable fabric-covered foam seat cushions provide lasting comfort, and the rustic nailhead trim enhances any decor. this will", "this item is made to order just for you.", "sturdy wood frame and legs; life-friendly performance fabric; foam seat cushions"]
+"language_annotations" = ["armchair", "beige armchair with studded curved arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -77,5 +77,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "Pale studs trace the wavy front edges of thick beige arms."
+reviewed = "2026-12-21"

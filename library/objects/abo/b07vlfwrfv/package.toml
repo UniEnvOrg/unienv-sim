@@ -1,5 +1,5 @@
 id = "objects/abo/b07vlfwrfv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -86,7 +86,7 @@ kind = "object"
 [metadata]
 noun = "loveseat"
 noun_aliases = ["two-seater sofa", "sofa", "couch"]
-"language_annotations" = ["sofa", "sofas & couches", "an amazon brand - movian ribe - 2 seater sofa - cm - grey", "dimensions:.", "material: grey fabric, painted beech wood legs.", "its cosy look and wooden legs give this soft, rounded sofa a scandinavian touch, 30 kg foam in the seat and the highly elastic foam in the back cushion ensure a comfortable sitting experience.", "wooden legs with felt pads provide protection from scratched floors, the soft pads of the seat and backrest can be removed for cleaning and shaking."]
+"language_annotations" = ["loveseat", "two-seat sofa", "compact grey loveseat with rounded sides"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -130,5 +130,5 @@ noun_aliases = ["two-seater sofa", "sofa", "couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a compact sofa with room for two."
-reviewed = "2026-12-15"
+basis = "Curved grey sides enclose two narrow seats above pale wooden legs."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07p6jvmj2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet cove modern tufted accent chair with tapered legs, mid-century, denim", "this modern armchair comes with tufted back and seat cushions atop tall tapered legs. the design offers simple lines that fit well with most decors, and the solid wood frame give this beautiful piece", "solid wood frame and legs; 100% polyester upholstery", "add style when you add extra seating with this gorgeous modern armchair."]
+"language_annotations" = ["armchair", "dark teal armchair with a tufted back cushion"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -66,5 +66,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "Two dimples indent the blue-green back above narrow square arms."
+reviewed = "2026-12-21"

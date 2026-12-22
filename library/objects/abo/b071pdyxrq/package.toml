@@ -1,5 +1,5 @@
 id = "objects/abo/b071pdyxrq"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -52,7 +52,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet apex modern oversized living room accent chair, ash grey", "this chunky, oversized, mid-century-inspired modern design stands the test of time. with its squared shape and clean, simple lines, it can bridge the gap between classic and contemporary in your", "”d x 29.5”h", "hardwood frame with reinforced corners", "at home in any room where a well-designed accent chair is needed"]
+"language_annotations" = ["armchair", "wide charcoal armchair with a black frame"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -83,5 +83,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "A thin black frame wraps around the thick grey sides."
+reviewed = "2026-12-21"

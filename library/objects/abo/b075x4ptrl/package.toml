@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4ptrl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet eva mid-century modern tufted velvet down-filled sectional sofa couch, hunter green", "bring stunning, mid-century elegance to your living room with this hand-tufted sofa featuring luxurious velvet upholstery. the plush down-filled bench cushion is removable and reversible and is held", "durable polyester velvet on hardwood frame and brushed brass legs", "modern elegant style with reversible cushion to extend the life of the piece"]
+"language_annotations" = ["sofa", "dark green tufted sofa with gold legs"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -106,5 +106,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Buttons cover the high green sides above thin gold legs."
+reviewed = "2026-12-21"

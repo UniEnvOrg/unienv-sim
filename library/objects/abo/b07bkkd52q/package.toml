@@ -1,5 +1,5 @@
 id = "objects/abo/b07bkkd52q"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – rivet aiden tufted mid-century modern velvet bench loveseat sofa, otter grey", "this sleek, mid-century inspired velvet sofa is designed to impress. a long fixed bench seat cushion, two back cushions, tapered wood legs, and smooth bolster pillows provide just the right mix of", "”d x 30.3”h", "100% polyester; solid hardwood frame; tapered wood legs.", "removable and reversible back seat cushions for easy cleaning."]
+"language_annotations" = ["sofa", "loveseat", "grey-brown loveseat with two bolster pillows"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -71,5 +71,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Round brownish grey pillows lie at either end of the tufted seat."
+reviewed = "2026-12-21"

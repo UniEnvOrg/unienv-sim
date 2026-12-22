@@ -1,5 +1,5 @@
 id = "objects/abo/b0853n7d4g"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet stowell modern low-profile glider chair with sloping back and arms, velvet forest", "a sloping back and arms provide support and a modern look to this foam-padded, low-profile gliding chair. soft upholstery in a velvet forest color makes this piece an elegant addition wherever you", "soft polyester upholstery and foam padding", "gliding motion provides extra comfort and relaxation."]
+"language_annotations" = ["armchair", "barrel chair", "dark green barrel chair with thin sloping sides"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -101,5 +101,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-15"
+basis = "Slim olive green sides surround the seat above a black ring."
+reviewed = "2026-12-21"

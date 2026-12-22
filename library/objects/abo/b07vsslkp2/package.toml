@@ -1,5 +1,5 @@
 id = "objects/abo/b07vsslkp2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -41,7 +41,7 @@ kind = "object"
 [metadata]
 noun = "sofa"
 noun_aliases = ["couch"]
-"language_annotations" = ["sofa", "divani", "amazon brand - movian rotsee - divano a 3 posti, grigio antracite"]
+"language_annotations" = ["sofa", "three-seat sofa", "charcoal three-seat sofa with splayed black legs"]
 "tags" = ["divani", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -82,5 +82,5 @@ noun_aliases = ["couch"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long upholstered seat with back and arms."
-reviewed = "2026-12-15"
+basis = "Three dark seats project past low arms above angled legs."
+reviewed = "2026-12-21"
