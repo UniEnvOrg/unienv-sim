@@ -119,7 +119,23 @@ def number(values):
     return " ".join(f"{x:.10g}" for x in values)
 
 
-def write_mesh(path, mesh, size=None):
+# Smooth segmented walls without rounding the thread ridges, chamfers or rims.
+CREASE_ANGLE_DEG = 30
+
+
+def corner_normals(mesh):
+    """Area-weighted normal of the local smooth faces at each triangle corner."""
+    normals = mesh.face_normals
+    adjacent = mesh.vertex_faces[mesh.faces]  # face, corner, neighbour; padded with -1
+    dots = np.einsum("fi,fcni->fcn", normals, normals[adjacent])
+    smooth = (adjacent >= 0) & (dots >= cos(CREASE_ANGLE_DEG * pi / 180))
+    smooth |= adjacent == np.arange(len(normals))[:, None, None]
+    weighted = normals * mesh.area_faces[:, None]
+    total = np.einsum("fcn,fcni->fci", smooth, weighted[adjacent])
+    return total / np.linalg.norm(total, axis=2, keepdims=True)
+
+
+def write_mesh(path, mesh, size=None, *, collision=False):
     # Planar coordinates on the decorated broad faces, a separate planar
     # chart on each side so the edge of a plate has finite UV area too.
     lines = ["v " + number(p / 1000) for p in mesh.vertices]
@@ -131,12 +147,13 @@ def write_mesh(path, mesh, size=None):
                 axis = np.argmin(abs(mesh.face_normals[i, :2]))
                 uv = np.column_stack((points[:, axis] / size[axis] + 0.5, 0.04 + points[:, 2] / 50))
             lines.extend("vt " + number(v) for v in uv)
-        lines.extend(
-            "f " + " ".join(f"{idx + 1}/{3 * i + j + 1}" for j, idx in enumerate(face))
-            for i, face in enumerate(mesh.faces)
-        )
-    else:
+    if collision:
         lines.extend("f " + " ".join(str(i + 1) for i in face) for face in mesh.faces)
+    else:
+        lines.extend("vn " + number(n) for n in corner_normals(mesh).reshape(-1, 3))
+        for i, face in enumerate(mesh.faces):
+            corners = enumerate(face, start=3 * i + 1)
+            lines.append("f " + " ".join(f"{v + 1}/{k if size is not None else ''}/{k}" for k, v in corners))
     path.write_text("\n".join(lines) + "\n")
 
 
@@ -241,7 +258,7 @@ class Prop:
         )
         for name, mesh in self.hulls.items():
             files.append(name + ".obj")
-            write_mesh(folder / files[-1], mesh)
+            write_mesh(folder / files[-1], mesh, collision=True)
             ET.SubElement(asset, "mesh", name=name, file=files[-1])
         for collider in self.contact:
             ET.SubElement(body, "geom", **collider, solref="0.004 1", solimp="0.95 0.99 0.001 0.5 2")
@@ -261,7 +278,7 @@ class Prop:
         (folder / "model.xml").write_text(ET.tostring(doc, encoding="unicode") + "\n")
         data = [
             f'id = "objects/props/{self.key}"',
-            'version = "0.2.0"',
+            'version = "0.2.1"',
             'kind = "object"',
             "",
             "[frame]",

@@ -1,5 +1,5 @@
 id = "objects/props/toy_brick_1"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [frame]
