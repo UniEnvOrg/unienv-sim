@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **ZED 2 camera 0.1.2:** Move the lens glass 0.1 mm forward to avoid flicker against the front panel. Colliders and optical frames are unchanged.
 - **Wrist mounts and ZED cameras:** Explicit shading normals on nine parts; geometry, UVs and colliders are unchanged.
 - **Sweep props 0.2.1:** Explicit shading normals restore the threads and rims in MuJoCo renders. Geometry, UVs and colliders are unchanged.
 - **Asset catalogue:** `--parent-renders-git` verifies metadata-only parent stills against a pinned Git snapshot instead of fetching each render record and pointer from the Hub.

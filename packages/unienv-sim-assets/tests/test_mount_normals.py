@@ -57,3 +57,21 @@ def test_add_obj_normals_preserves_bytes(tmp_path):
     np.testing.assert_allclose(np.asarray(normals, float), [[0, -1, 0]] * 5 + [[0, 0, 1]])
     stripped = re.sub(rb"^vn .*\n", b"", result, flags=re.MULTILINE)
     assert re.sub(rb"(\d)(/\d+)?/\/?\d+", rb"\1\2", stripped) == original
+
+
+def test_zed_2_glass_clears_front_panel():
+    mj = pytest.importorskip("mujoco")
+    model = mj.MjModel.from_xml_path(str(ROOT / "library/robots/parts/cameras/zed_2/model.xml"))
+    data = mj.MjData(model)
+    mj.mj_forward(model, data)
+    panel = data.geom("front_panel")
+    mesh = model.geom("front_panel").dataid[0]
+    start = model.mesh_vertadr[mesh]
+    vertices = model.mesh_vert[start:start + model.mesh_vertnum[mesh]]
+    front = panel.xpos[0] + (vertices @ panel.xmat.reshape(3, 3)[0]).max()
+    for side in ("left", "right"):
+        name = side + "_lens_glass"
+        glass = model.geom(name)
+        assert glass.contype[0] == glass.conaffinity[0] == 0
+        # The +X end of the glass cylinder must not be coplanar with the panel.
+        assert data.geom(name).xpos[0] + glass.size[1] - front == pytest.approx(.0001, abs=1e-7)
