@@ -1,5 +1,5 @@
 id = "objects/abo/b0742dnbgb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "desk lamp"
 noun_aliases = ["task lamp", "table lamp", "lamp"]
-"language_annotations" = ["lamp", "lámparas de pie", "amazon brand - rivet avery marble y latón lámpara de mesa ajustable con foco, 22.5 pulgadas de alto", "una ingeniosa combinación de estilo y función, esta lámpara led ajustable es un complemento perfecto para cualquier oficina doméstica o espacio habitable. la lente acrílica difunde la luz, mientras"]
+"language_annotations" = ["desk lamp", "gold desk lamp with a white rectangular base"]
 "tags" = ["l_mparas_de_pie", "lamp"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -93,5 +93,5 @@ noun_aliases = ["task lamp", "table lamp", "lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a short lamp with an angled support directing light onto a work surface."
-reviewed = "2026-12-15"
+basis = "A narrow gold shade tilts over a pale slab."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsjsh7g"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -81,7 +81,7 @@ kind = "object"
 [metadata]
 noun = "utility cart"
 noun_aliases = ["rolling cart", "trolley"]
-"language_annotations" = ["home furniture and decor", "bar & serving carts", "amazon brand – stone & beam industrial rolling bar cart, natural and black", "stark black iron contrasts with the delicate wood grain of the natural rubberwood shelves to bring a contemporary flair to this beautiful serving cart. the lipped design of the shelves helps keep", "rubberwood, iron", "lipped trays help secure your belongings and locking casters are useful for securing the cart.", "simple assembly in 15-30 minutes"]
+"language_annotations" = ["utility cart", "tall black utility cart with four wooden shelves"]
 "tags" = ["bar_serving_carts", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -125,5 +125,5 @@ noun_aliases = ["rolling cart", "trolley"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a stack of open shelves on wheels."
-reviewed = "2026-12-15"
+basis = "Two black handles rise above stacked trays."
+reviewed = "2026-12-21"

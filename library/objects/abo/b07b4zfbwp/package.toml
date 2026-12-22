@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4zfbwp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "desk lamp"
 noun_aliases = ["task lamp", "table lamp", "lamp"]
-"language_annotations" = ["lamp", "floor lamps", "stone & beam modern task lamp, antique brass with wireless charging", "1 year limited warranty", "make sure this fits by entering your model number.", "the modern minimalist design of this metal table lamp with an antique finish will bring a modern look to your desk, this simple lamp has a dimmer on the base"]
+"language_annotations" = ["desk lamp", "gold desk lamp with a flat round head"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -96,5 +96,5 @@ noun_aliases = ["task lamp", "table lamp", "lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a short lamp with an angled support directing light onto a work surface."
-reviewed = "2026-12-15"
+basis = "A gold arm curves above a round marked base."
+reviewed = "2026-12-21"

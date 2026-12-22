@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4z6jz4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -66,7 +66,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "stone & beam modern mesh table lamp, antique brass with linen shade", "1 year limited warranty", "make sure this fits by entering your model number.", "flip the switch to bring out the shine of this handsome mesh metal lamp. a wide linen drum shade, combined with the fishnet base, gives it the ultimate mid-century modern look"]
+"language_annotations" = ["table lamp", "white table lamp with a narrow gold-mesh base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -97,5 +97,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "Fine wire wraps a tall gold rod."
+reviewed = "2026-12-21"

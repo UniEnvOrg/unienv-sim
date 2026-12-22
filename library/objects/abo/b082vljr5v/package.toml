@@ -1,5 +1,5 @@
 id = "objects/abo/b082vljr5v"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b082vljr5v/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["wingback chair", "cream wingback chair", "high-backed chair with low arms and dark wooden legs"]
+"language_annotations" = ["wingback chair", "cream wingback chair with short padded wings"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.53740139], [0.8991600000000001, 0.77777601, 1.07949996], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.594437597088946
 "noun" = "wingback chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a high-backed chair with low arms and dark wooden legs." }
+"language_provenance" = { source = "visual-review", basis = "Small protruding wings sit high above slim arms.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wing chair", "armchair"]
 "variant_of" = "objects/abo/b082vlzz3y"
 

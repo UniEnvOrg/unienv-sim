@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbhlx1w"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 [metadata]
 noun = "floor lamp"
 noun_aliases = ["standing lamp", "lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – ravenna home swing arm standing floor lamp with led light bulb, dark bronze with white shade", "a traditional floor lamp with swing arm marries style and function", "metal base and swing arm with oil rubbed bronze finish; off-white linen hardback shade", "led bulb included"]
+"language_annotations" = ["floor lamp", "slim black floor lamp with an offset shade"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -99,5 +99,5 @@ noun_aliases = ["standing lamp", "lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a light held high on a tall upright stand."
-reviewed = "2026-12-15"
+basis = "A short side arm supports a pale shade."
+reviewed = "2026-12-21"

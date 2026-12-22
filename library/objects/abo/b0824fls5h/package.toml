@@ -1,5 +1,5 @@
 id = "objects/abo/b0824fls5h"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -66,7 +66,7 @@ kind = "object"
 "collision/part_45.obj" = "intake:objects/abo/b0824fls5h/collision/part_45.obj"
 
 [metadata]
-"language_annotations" = ["table lamp", "cream table lamp", "lamp with a tall shade and stacked rounded shapes at the base"]
+"language_annotations" = ["table lamp", "cream table lamp with a beaded base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -77,7 +77,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.34491095], [0.25427858, 0.25427858, 0.6898219], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.179802108228486
 "noun" = "table lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: lamp with a tall shade and stacked rounded shapes at the base." }
+"language_provenance" = { source = "visual-review", basis = "Pale oval shapes circle the lower shaft.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bedside lamp"]
 "variant_of" = "objects/abo/b0824fbqc9"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hshmvlk"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 "category" = "rug"
 "fixed" = true
 "graspable" = true
-"language_annotations" = ["rug", "area rug", "ivory rug with a dark diamond lattice and tassels"]
+"language_annotations" = ["rug", "area rug", "fringed cream rug with fine black lattice"]
 "material_class" = "fabric"
 "obb" = [[0.0, 0.0, 0.0062837], [3.05123592, 2.38047624, 0.0125674], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.934987581917697
@@ -31,7 +31,7 @@ kind = "object"
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["box_gripper_graspable", "rug"]
 "noun" = "rug"
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO listing and scan footprint; colour and pattern from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Thin dark lines form even diamonds across cream.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b07hsfbrwl"
 
 [licenses]

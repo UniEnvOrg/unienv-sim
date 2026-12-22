@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsf5ck9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 "category" = "rug"
 "fixed" = true
 "graspable" = true
-"language_annotations" = ["rug", "area rug", "grey and cream rug with diamond bands and fringe"]
+"language_annotations" = ["rug", "area rug", "brown rug with thick cream zigzags"]
 "material_class" = "fabric"
 "obb" = [[0.0, 0.0, 0.01508408], [1.82309765, 1.2221292300000002, 0.03016816], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.0974157024865185
@@ -31,7 +31,7 @@ kind = "object"
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["box_gripper_graspable", "rug"]
 "noun" = "rug"
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO listing and scan footprint; colour and pattern from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Raised cream bands surround rows of small diamonds.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

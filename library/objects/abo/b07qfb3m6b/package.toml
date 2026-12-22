@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfb3m6b"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 "category" = "rug"
 "fixed" = true
 "graspable" = true
-"language_annotations" = ["rug", "area rug", "cream rug with pink and green zigzags and fringe"]
+"language_annotations" = ["rug", "area rug", "fringed rug with muted pink and green patches"]
 "material_class" = "fabric"
 "obb" = [[0.0, 0.0, 0.00508], [1.8288000800000002, 1.2192000200000002, 0.01016], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.098972067590438
@@ -31,7 +31,7 @@ kind = "object"
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["box_gripper_graspable", "rug"]
 "noun" = "rug"
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO listing and scan footprint; colour and pattern from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Blended pink and green shapes fill the space between striped ends.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b0735slbyk"
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfb4xbp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet contemporary handtufted cotton-and-wool area rug with geometric feathered pattern, green and cream", "this rug’s bold repeating geometric pattern is in chic colors of green and cream, ensuring that it will blend with both contemporary and classic decors. a wool-and-cotton blend creates a semiplush", "80% wool, 20% cotton", "handtufted with a geometric pattern"]
+"language_annotations" = ["rug", "area rug", "cream rug with rows of small green diamonds"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -58,5 +58,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Fine green outlines form closely spaced rows."
+reviewed = "2026-12-21"

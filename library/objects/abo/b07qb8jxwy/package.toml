@@ -1,5 +1,5 @@
 id = "objects/abo/b07qb8jxwy"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "rivet modern lattice-patterned rug, beige and cream", "a beige and cream geometric pattern creates a rug that is textured enough to create an accent anywhere it is placed but subtle enough to work with almost any room’s color scheme. the soft pile adds a", "front: 91% cotton, 8% polyester, 1% viscose; backing: 100% cotton", "modern geometric design in classic neutrals"]
+"language_annotations" = ["rug", "area rug", "tan rug with a thick cream lattice"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Angular loops enclose rows of smaller hexagons."
+reviewed = "2026-12-21"

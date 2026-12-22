@@ -1,5 +1,5 @@
 id = "objects/abo/b0853vkx9h"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "wingback chair"
 noun_aliases = ["armchair", "chair"]
-"language_annotations" = ["chair", "gliders", "amazon brand – stone & beam lessing leather glider, marseille coffee", "this high-back tufted glider in marseille coffee leather is the perfect addition to any home. built for comfort, durability, and longevity, the gliding action makes it a supremely relaxing place to", "features leather upholstery, metal frame, and foam-filled cushions; no assembly required", "care instructions: avoid moisture; wipe clean with a soft, dry cloth"]
+"language_annotations" = ["wingback chair", "brown wingback chair with a button-tufted back"]
 "tags" = ["chair", "gliders"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -65,5 +65,5 @@ noun_aliases = ["armchair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall padded chair with wings on the backrest."
-reviewed = "2026-12-15"
+basis = "Deep dimples cover the tall brown back."
+reviewed = "2026-12-21"

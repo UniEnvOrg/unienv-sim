@@ -1,5 +1,5 @@
 id = "objects/abo/b071zj6c5z"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,7 +20,7 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b071zj6c5z/LICENSE-ABO.txt"
 
 [metadata]
-"language_annotations" = ["home furniture and decor", "222425 - area rugs, runners & pads", "amazon brand – stone & beam contemporary interlocking rings wool rug, beige", "100% wool", "imported", "this soft rug's beige color is enlivened with a classic interlocking pattern in bone white. the dynamic design and simple two-tone color palette is contemporary yet classic enough to blend into any", "modern neutral colors"]
+"language_annotations" = ["rug", "area rug", "tan rug with cream chain links"]
 "tags" = ["222425_area_rugs_runners_pads", "box_gripper_graspable", "home_furniture_and_decor"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -31,7 +31,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.01002175], [3.36478722, 2.4518683, 0.0200435], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 2.0816730769035408
 "noun" = "rug"
-"language_provenance" = { "source" = "visual-review", "basis" = "Legacy department label is home furniture and decor. The title, 222425 rug department, flat thin geometry and reviewed visual show a rug." }
+"language_provenance" = { source = "visual-review", basis = "Pale loops interlock across the tan rectangle.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b072jc9844"
 
 [licenses]

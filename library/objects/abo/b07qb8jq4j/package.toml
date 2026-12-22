@@ -1,5 +1,5 @@
 id = "objects/abo/b07qb8jq4j"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam medallion-patterned rug, red and steel blue", "this transitional rug boasts a multicolored pattern with a handstitched binding that adds elegance to any room. the soft, thick pile gives it a luxurious feel, great for tired feet. durable nylon", "pile: 100% nylon; back: 100% cotton", "this durable nylon rug has a handstitched edging."]
+"language_annotations" = ["rug", "area rug", "red floral rug with a blue border"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -58,5 +58,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Blue flowers dot the framed red field."
+reviewed = "2026-12-21"

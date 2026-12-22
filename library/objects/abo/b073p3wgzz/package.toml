@@ -1,5 +1,5 @@
 id = "objects/abo/b073p3wgzz"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b073p3wgzz/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["table lamp", "white and gold table lamp", "lamp with a narrow shade and a gold-colored stem on a square base"]
+"language_annotations" = ["table lamp", "slender gold table lamp with white cone shade"]
 "tags" = ["l_mparas_de_mesa_y_bur", "lamp"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.319288015], [0.18081386, 0.18069592, 0.63857603], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.12781301525348074
 "noun" = "table lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: lamp with a narrow shade and a gold-colored stem on a square base." }
+"language_provenance" = { source = "visual-review", basis = "A narrow gold stem rises from a white square.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bedside lamp"]
 
 [licenses]

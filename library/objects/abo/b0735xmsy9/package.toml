@@ -1,5 +1,5 @@
 id = "objects/abo/b0735xmsy9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -23,8 +23,8 @@ kind = "object"
 "category" = "rug"
 "fixed" = true
 "graspable" = true
-"language_annotations" = ["rug", "area rug", "cream rug with gold and blue zigzags and fringed ends"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO listing and scan footprint; colour and pattern from the rendered scan." }
+"language_annotations" = ["rug", "area rug", "fringed rug with gold and blue zigzags"]
+"language_provenance" = { source = "visual-review", basis = "Jagged gold and blue bands surround a row of diamonds.", reviewed = "2026-12-21" }
 "material_class" = "fabric"
 "noun" = "rug"
 "obb" = [[0.0, 0.0, 0.00521303], [2.4281600699999997, 1.53307682, 0.01042606], [1.0, 0.0, 0.0, 0.0]]

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hk83qrb"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 "category" = "tabletop_lighting"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["table lamp", "table lamp with a tray base and globe shade", "light brown table lamp with a tray base and globe shade"]
+"language_annotations" = ["table lamp", "globe lamp", "white globe lamp with a wooden tray"]
 "material_class" = "mixed"
 "noun" = "table lamp"
 "obb" = [[0.0, 0.0, 0.126277655], [0.33062134, 0.17255248, 0.25255531], [1.0, 0.0, 0.0, 0.0]]
@@ -42,7 +42,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["lamp", "tischlampen", "table_lamp"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "A ball stands at one end of a rectangular tray.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

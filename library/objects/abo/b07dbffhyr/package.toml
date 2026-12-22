@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbffhyr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ kind = "object"
 [metadata]
 noun = "wingback chair"
 noun_aliases = ["armchair", "chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – ravenna home push back faux wingback leather recliner, brown", "hardwood frame, faux leather upholstery, foam padding", "a traditional, generously padded wingback chair with reclining function", "smooth reclining mechanism; generous padding for comfort; upholstery is easy to wipe clean", "less than 15 minutes assembly required"]
+"language_annotations" = ["wingback chair", "recliner", "dark brown recliner with padded headrest"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -85,5 +85,5 @@ noun_aliases = ["armchair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall padded chair with wings on the backrest."
-reviewed = "2026-12-14"
+basis = "A thick upper back pad sits between narrow wings."
+reviewed = "2026-12-21"

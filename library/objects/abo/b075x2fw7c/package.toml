@@ -1,5 +1,5 @@
 id = "objects/abo/b075x2fw7c"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -63,7 +63,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – stone & beam geo pattern ceramic nightstand table lamp with led light bulb, blue and white", "a modern take on classic blue and white china, the multi-sided base of this ceramic lamp features modern geometric patterns. combined with a white fabric drum shade, it will add elegance to an end", "ceramic, brushed nickel hardware and fabric shade", "classic and modern touches make this lamp an elegant addition to any style room"]
+"language_annotations" = ["table lamp", "tan table lamp with a blue-and-white patterned base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -94,5 +94,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "Interlocking blue stripes cover the tall white body."
+reviewed = "2026-12-21"

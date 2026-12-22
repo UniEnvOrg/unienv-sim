@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4z9pl9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -26,7 +26,7 @@ kind = "object"
 [metadata]
 noun = "floor lamp"
 noun_aliases = ["standing lamp", "lamp"]
-"language_annotations" = ["lamp", "lámparas de pie", "stone & beam lámpara de pie moderna para sala de estar con luz led integrada – pulgadas, color negro mate", "el moderno diseño minimalista de esta lámpara de pie de metal negro hace que sea ideal para colocar en espacios más pequeños, como junto a tu silla favorita para leer y ver películas. un regulador de"]
+"language_annotations" = ["floor lamp", "black floor lamp with a small rectangular head"]
 "tags" = ["l_mparas_de_pie", "lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -57,5 +57,5 @@ noun_aliases = ["standing lamp", "lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a light held high on a tall upright stand."
-reviewed = "2026-12-15"
+basis = "A narrow bent stem supports a flat head."
+reviewed = "2026-12-21"

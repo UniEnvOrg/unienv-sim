@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4vgz9b"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 "collision/hull_28.obj" = "intake:objects/abo/b07b4vgz9b/collision/hull_28.obj"
 
 [metadata]
-"language_annotations" = ["desk lamp", "black and gold desk lamp", "lamp with a bent stem and a black flared shade"]
+"language_annotations" = ["desk lamp", "black cone desk lamp with a gold stem"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -60,7 +60,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.32325539], [0.29243954, 0.18923931, 0.64651078], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.17416400389050524
 "noun" = "desk lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: lamp with a bent stem and a black flared shade." }
+"language_provenance" = { source = "visual-review", basis = "A thin gold rod joins shade and round base.", reviewed = "2026-12-21" }
 "noun_aliases" = ["task lamp"]
 
 [licenses]

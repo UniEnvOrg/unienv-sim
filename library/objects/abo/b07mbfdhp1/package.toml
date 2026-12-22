@@ -1,5 +1,5 @@
 id = "objects/abo/b07mbfdhp1"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -67,7 +67,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – ravenna home table lamp with ceramic base, bulb included, navy blazer", "table lamp with a smooth ceramic base with a high-gloss navy blue glaze; brushed-nickel accents; tapered off-white linen shade", "traditional design and color make this the perfect accent lamp for a variety of styles and decor.", "1 60-watt equivalent led bulb included"]
+"language_annotations" = ["table lamp", "white table lamp with a black vase-shaped base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -98,5 +98,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "A flared shade tops a dark bulging body."
+reviewed = "2026-12-21"

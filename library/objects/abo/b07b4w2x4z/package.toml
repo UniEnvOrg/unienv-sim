@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4w2x4z"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ kind = "object"
 [metadata]
 noun = "desk lamp"
 noun_aliases = ["task lamp", "table lamp", "lamp"]
-"language_annotations" = ["lamp", "lámparas de mesa y buró", "stone & beam lámpara de mesa de computadora de carga inalámbrica con luz led integrada de pulgadas, color negro mate y latón envejecido", "latón envejecido y acabado negro mate se unen en esta hermosa lámpara de escritorio minimalista. la base incluye una estación de carga inalámbrica para sus dispositivos. un tono ajustable le permite"]
+"language_annotations" = ["desk lamp", "gold desk lamp with a long horizontal head"]
 "tags" = ["l_mparas_de_mesa_y_bur", "lamp"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -85,5 +85,5 @@ noun_aliases = ["task lamp", "table lamp", "lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a short lamp with an angled support directing light onto a work surface."
-reviewed = "2026-12-15"
+basis = "Twin rods rise from a square black base."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07gfrknr1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 [metadata]
 noun = "wardrobe"
 noun_aliases = ["armoire", "clothes cabinet"]
-"language_annotations" = ["cabinet", "bedroom wardrobes", "amazon brand - movian inari modern 2-door 2-drawer wardrobe, light brown oak-effect", "classic oak foil finish", "sturdy particle board construction", "stylish yet perfectly practical design"]
+"language_annotations" = ["wardrobe", "pale wooden wardrobe with two wide bottom drawers"]
 "tags" = ["bedroom_wardrobes", "cabinet"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -62,5 +62,5 @@ noun_aliases = ["armoire", "clothes cabinet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall cupboard with doors for clothes storage."
-reviewed = "2026-12-15"
+basis = "Horizontal pulls sit beneath vertical grain."
+reviewed = "2026-12-21"

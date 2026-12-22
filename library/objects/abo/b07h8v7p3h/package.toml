@@ -1,5 +1,5 @@
 id = "objects/abo/b07h8v7p3h"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 [metadata]
 noun = "wardrobe"
 noun_aliases = ["armoire", "clothes cabinet"]
-"language_annotations" = ["cabinet", "bedroom wardrobes", "amazon brand - movian moselle 2-door wardrobe, light brown oak-effect/white", "dimensions", "bright and modern design", "universal style suits any sort of home", "sturdy solid wood legs"]
+"language_annotations" = ["wardrobe", "light wooden wardrobe with two white doors"]
 "tags" = ["bedroom_wardrobes", "cabinet"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -68,5 +68,5 @@ noun_aliases = ["armoire", "clothes cabinet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall cupboard with doors for clothes storage."
-reviewed = "2026-12-15"
+basis = "Twin white panels sit above angled feet."
+reviewed = "2026-12-21"

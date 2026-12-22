@@ -1,5 +1,5 @@
 id = "objects/abo/b073776msb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – stone & beam glass column living room table desk lamp with light bulb and linen shade, brushed nickel", "makes a bold style statement along with providing light", "a metal stand with brushed nickel finish extends up to the shade, encased in a round column of glass", "on-off switch on socket. led bulb included.", "for indoor use only"]
+"language_annotations" = ["table lamp", "cream table lamp with a two-tone column"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -93,5 +93,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "A diagonal line divides the pale stem."
+reviewed = "2026-12-21"

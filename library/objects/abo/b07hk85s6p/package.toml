@@ -1,5 +1,5 @@
 id = "objects/abo/b07hk85s6p"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -55,7 +55,7 @@ kind = "object"
 [metadata]
 noun = "floor lamp"
 noun_aliases = ["standing lamp", "lamp"]
-"language_annotations" = ["lamp", "floor lamps", "amazon brand – rivet mid-century floor lamp with shelves and bulb, matte white", "this beautiful floor lamp will make a statement in your home while brightening the space. with a shelf perfect for holding decorations or tv remotes, this lamp is an ideal blend of style and", "linen shade with a metal base and shelf in a powder-white finish", "this attractive floor lamp complements a variety of home-décor styles, including modern, contemporary, and minimal."]
+"language_annotations" = ["floor lamp", "shelf lamp", "white floor lamp with a round shelf"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -86,5 +86,5 @@ noun_aliases = ["standing lamp", "lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a light held high on a tall upright stand."
-reviewed = "2026-12-15"
+basis = "Two flat discs sit beneath a white shade."
+reviewed = "2026-12-21"

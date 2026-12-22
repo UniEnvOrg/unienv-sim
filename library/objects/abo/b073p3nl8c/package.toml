@@ -1,5 +1,5 @@
 id = "objects/abo/b073p3nl8c"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "floor lamp"
 noun_aliases = ["standing lamp", "lamp"]
-"language_annotations" = ["lamp", "floor lamps", "rivet harper mid-century marble and brass floor lamp, with bulb", "portable floor lamp: this decorative lamp weighs 12 lbs. — offering convenient mobility. compactly crafted designer lamp can be placed anywhere as per the decor setting", "decor lamp features: this home decor accessory features nylon pull chain switch which also includes a clear cord and bulb. fine decorative detailing would complement with modern interiors by", "durable decorative piece: this interior decorative unit features sleek metal stand with sturdy base to ensure the lamp does not tilt or fall. antique brass finish offers excellent strength and", "product specifications: — compact size is especially provided to easily keep this lighting accessory at a compact space or corner in living area. uses only of electric power to lighten up the room"]
+"language_annotations" = ["floor lamp", "gold floor lamp with a white cone shade"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -96,5 +96,5 @@ noun_aliases = ["standing lamp", "lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a light held high on a tall upright stand."
-reviewed = "2026-12-15"
+basis = "A small tapered shade tops a thin gold stem."
+reviewed = "2026-12-21"

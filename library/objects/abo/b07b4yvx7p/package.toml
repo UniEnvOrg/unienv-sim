@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4yvx7p"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -56,7 +56,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – stone & beam modern metal frame living room table lamp with light bulb, black with white shade", "an open, rectangular black metal base brings modern style to your home. resting on a warm brass-finished plate, it's topped by an off-white linen shade for softer touches. this lamp will brighten up", "bulb included", "assemble in 15 minutes or less"]
+"language_annotations" = ["table lamp", "white table lamp with a black rectangular loop"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -87,5 +87,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "A dark open frame stands on a gold foot."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07374k536"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -24,7 +24,7 @@ kind = "object"
 "collision/hull_03.obj" = "intake:objects/abo/b07374k536/collision/hull_03.obj"
 
 [metadata]
-"language_annotations" = ["floor lamp", "black and gold floor lamp", "tall reading lamp with a horizontal arm and black shade"]
+"language_annotations" = ["floor lamp", "gold floor lamp with a small black shade"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -35,7 +35,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.81419915], [0.61796541, 0.23522254, 1.6283983], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.33060962299989083
 "noun" = "floor lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: tall reading lamp with a horizontal arm and black shade." }
+"language_provenance" = { source = "visual-review", basis = "A crossbar holds a dark bell above a round base.", reviewed = "2026-12-21" }
 "noun_aliases" = ["task lamp", "standing lamp"]
 
 [licenses]

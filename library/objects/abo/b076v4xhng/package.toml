@@ -1,5 +1,5 @@
 id = "objects/abo/b076v4xhng"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -61,7 +61,7 @@ kind = "object"
 "collision/part_40.obj" = "intake:objects/abo/b076v4xhng/collision/part_40.obj"
 
 [metadata]
-"language_annotations" = ["table lamp", "black and beige table lamp", "lamp with a gold wave pattern around the dark base"]
+"language_annotations" = ["table lamp", "beige table lamp with a black rippled base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -72,7 +72,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.2971949], [0.37545502, 0.37559277, 0.5943898], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.2655354971183106
 "noun" = "table lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: lamp with a gold wave pattern around the dark base." }
+"language_provenance" = { source = "visual-review", basis = "Gold waves circle a dark column.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bedside lamp"]
 
 [licenses]

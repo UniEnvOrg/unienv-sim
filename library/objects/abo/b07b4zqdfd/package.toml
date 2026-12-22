@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4zqdfd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,7 +20,7 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07b4zqdfd/LICENSE-ABO.txt"
 
 [metadata]
-"language_annotations" = ["home furniture and decor", "222425 - area rugs, runners & pads", "amazon brand – stone & beam floral wool area rug", "the old-world style of floral design gets a modern update in this rug, which is ready to create a soothing atmosphere in a living or dining room. the high-low pile combination creates warm and", "high/low pile is easy to clean.", "pair with rug pad"]
+"language_annotations" = ["rug", "area rug", "dark grey rug with tiny cream flowers"]
 "tags" = ["222425_area_rugs_runners_pads", "box_gripper_graspable", "home_furniture_and_decor"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -31,7 +31,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.007934425], [1.82969153, 1.22441352, 0.01586885], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.1007905753267209
 "noun" = "rug"
-"language_provenance" = { "source" = "visual-review", "basis" = "Legacy department label is home furniture and decor. The title, 222425 rug department, flat thin geometry and reviewed visual show a rug." }
+"language_provenance" = { source = "visual-review", basis = "Dense pale floral shapes fill the grey field.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b07b4zvlcn"
 
 [licenses]

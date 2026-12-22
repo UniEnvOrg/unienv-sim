@@ -1,5 +1,5 @@
 id = "objects/abo/b0735slc3t"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 "category" = "rug"
 "fixed" = true
 "graspable" = true
-"language_annotations" = ["rug", "area rug", "beige rug with a faint floral motif and light fringe"]
+"language_annotations" = ["rug", "area rug", "pale beige floral rug with short fringe"]
 "material_class" = "fabric"
 "obb" = [[0.0, 0.0, 0.006378755], [3.04323351, 2.44367588, 0.01275751], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.9514624005397012
@@ -31,7 +31,7 @@ kind = "object"
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["box_gripper_graspable", "rug"]
 "noun" = "rug"
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO listing and scan footprint; colour and pattern from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Faint flowers cover the field between short tassels.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b0735slc3p"
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4ptsn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 [metadata]
 noun = "wingback chair"
 noun_aliases = ["armchair", "chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam modern leather living room wingback accent chair, saddle", "more modern and angular \"wings\" and arms give the classic wingback chair a modern refresh. top grain leather and birch wood legs give this piece lasting style and quality. firm cushions and a", "sturdy wood frame and legs; 100% top grain leather.", "a modern take on the mid-century wingback style with quality leather and lumbar support"]
+"language_annotations" = ["wingback chair", "tan leather wingback chair with a lumbar pillow"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -71,5 +71,5 @@ noun_aliases = ["armchair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall padded chair with wings on the backrest."
-reviewed = "2026-12-14"
+basis = "A small tan cushion matches mottled upholstery."
+reviewed = "2026-12-21"

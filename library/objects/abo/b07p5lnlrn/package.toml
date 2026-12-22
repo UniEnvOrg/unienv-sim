@@ -1,5 +1,5 @@
 id = "objects/abo/b07p5lnlrn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -27,7 +27,7 @@ kind = "object"
 [metadata]
 noun = "upholstered bench"
 noun_aliases = ["bench", "ottoman"]
-"language_annotations" = ["ottoman", "ottomans", "amazon brand – rivet ava mid-century modern upholstered ottoman, denim", "a sleek extra-long upholstered ottoman offers comfort to everyone's tired feet all at once—or handy spare seating. this modern piece touts simple upholstered lines and beautiful tapered legs made", "solid wood frame and tapered beech legs; 100% polyester upholstery", "as a shared footrest or spare seating, this ottoman will grace living room, den, or hallway with equal ease."]
+"language_annotations" = ["upholstered bench", "charcoal upholstered bench with tapered wooden legs"]
 "tags" = ["ottoman", "ottomans"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -63,5 +63,5 @@ noun_aliases = ["bench", "ottoman"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a long padded seat raised on short supports."
-reviewed = "2026-12-15"
+basis = "A long dark pad rests on brown legs."
+reviewed = "2026-12-21"

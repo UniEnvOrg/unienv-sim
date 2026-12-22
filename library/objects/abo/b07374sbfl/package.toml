@@ -1,5 +1,5 @@
 id = "objects/abo/b07374sbfl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -25,7 +25,7 @@ kind = "object"
 "collision/hull_04.obj" = "intake:objects/abo/b07374sbfl/collision/hull_04.obj"
 
 [metadata]
-"language_annotations" = ["floor lamp", "pale floor lamp", "slender lamp with a small dome shade and round base"]
+"language_annotations" = ["floor lamp", "slim cream floor lamp with a globe shade"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -36,7 +36,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.762988865], [0.43077700999999996, 0.25009638, 1.52597773], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.24905673632409767
 "noun" = "floor lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: slender lamp with a small dome shade and round base." }
+"language_provenance" = { source = "visual-review", basis = "A pale ball hangs from a bent stem.", reviewed = "2026-12-21" }
 "noun_aliases" = ["standing lamp"]
 
 [licenses]

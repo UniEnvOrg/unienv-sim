@@ -1,5 +1,5 @@
 id = "objects/abo/b07vd8dq5n"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "floor mat"
 noun_aliases = ["anti-fatigue mat", "comfort mat"]
-language_annotations = ["floor mat", "comfort mats", "amazonbasics anti-fatigue standing comfort mat for home kitchen and office, gray pattern", "anti-fatigue mat for reducing fatigue while standing, perfect for kitchens, offices, workshops, and more", "cushiony foam layer conforms to the contours of your feet", "stain- and abrasion-resistant surface; easy to clean", "non-curling edges prevent tripping; non-slip base keeps the mat firmly place"]
+language_annotations = ["floor mat", "grey floor mat with a white lattice"]
 "tags" = ["box_gripper_graspable", "comfort_mats", "placemat"]
 "category" = "rug"
 "material_class" = "mixed"
@@ -60,5 +60,5 @@ language_annotations = ["floor mat", "comfort mats", "amazonbasics anti-fatigue 
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a floor mat."
-reviewed = "2026-12-15"
+basis = "Wavy white lines intersect on rounded grey corners."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4zvxtw"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 "category" = "rug"
 "fixed" = true
 "graspable" = true
-"language_annotations" = ["rug", "area rug", "beige and grey rug with a repeating diamond pattern"]
+"language_annotations" = ["rug", "area rug", "cream rug with pale grey zigzags and diamonds"]
 "material_class" = "fabric"
 "obb" = [[0.0, 0.0, 0.01476217], [3.05352056, 2.42986738, 0.02952434], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.9511690915148012
@@ -31,7 +31,7 @@ kind = "object"
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["box_gripper_graspable", "rug"]
 "noun" = "rug"
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO listing and scan footprint; colour and pattern from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Stepped shapes form rows on cream.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

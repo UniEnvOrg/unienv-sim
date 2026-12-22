@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4sdxgl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,7 +20,7 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b07b4sdxgl/LICENSE-ABO.txt"
 
 [metadata]
-"language_annotations" = ["home furniture and decor", "222425 - area rugs, runners & pads", "amazon brand – stone & beam casual geometric southwestern flatweave cotton runner rug, gray, orange", "native american-influenced geometric shapes give this kilim runner a striking style. flat woven for the floor, it can also double as a wall hanging. this modern twist on classic southwestern style", "low pile is easy to maintain.", "pair with rug pad"]
+"language_annotations" = ["rug", "runner rug", "grey runner rug with three orange diamonds"]
 "tags" = ["222425_area_rugs_runners_pads", "box_gripper_graspable", "home_furniture_and_decor"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -31,7 +31,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.003806805], [2.4320259, 0.76562804, 0.00761361], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.2748466843021804
 "noun" = "rug"
-"language_provenance" = { "source" = "visual-review", "basis" = "Legacy department label is home furniture and decor. The title, 222425 rug department, flat thin geometry and reviewed visual show a rug." }
+"language_provenance" = { source = "visual-review", basis = "Three bright motifs line up down the narrow strip.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b07b4smrbs"
 
 [licenses]

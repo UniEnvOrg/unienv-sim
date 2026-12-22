@@ -1,5 +1,5 @@
 id = "objects/abo/b075zblwcd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 "category" = "rug"
 "fixed" = true
 "graspable" = true
-"language_annotations" = ["rug", "area rug", "cream rug with a dark diamond lattice and tassels"]
+"language_annotations" = ["rug", "shag rug", "beige fringed rug with black diamonds"]
 "material_class" = "fabric"
 "obb" = [[0.0, 0.0, 0.01524], [3.21345138, 2.3875999400000003, 0.03048], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 2.0016807465922177
@@ -31,7 +31,7 @@ kind = "object"
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["box_gripper_graspable", "rug"]
 "noun" = "rug"
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO listing and scan footprint; colour and pattern from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Small black diamonds separate two larger diamond grids.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b075z9z1c5"
 
 [licenses]

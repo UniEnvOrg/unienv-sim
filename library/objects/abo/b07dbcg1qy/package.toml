@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbcg1qy"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 "category" = "floor_lighting"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["floor lamp", "adjustable floor lamp with a small angled shade", "cream adjustable floor lamp with a small angled shade"]
+"language_annotations" = ["floor lamp", "cream floor lamp with a boxy angled shade"]
 "material_class" = "mixed"
 "noun" = "floor lamp"
 "obb" = [[0.0, 0.0, 0.7467507104499489], [0.2434111110217735, 0.7727929468924527, 1.4935014208998978], [1.0, 0.0, 0.0, 0.0]]
@@ -43,7 +43,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["lamp", "table_lamps", "floor_lamp"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "A bent arm supports a cream wedge.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

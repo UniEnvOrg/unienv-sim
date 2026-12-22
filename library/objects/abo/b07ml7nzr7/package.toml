@@ -1,5 +1,5 @@
 id = "objects/abo/b07ml7nzr7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -66,7 +66,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – ravenna home table lamp with textured ceramic base, bulb included, gibraltar sea blue", "sea-blue-glazed textured ceramic base; brushed-nickel accents; off-white linen shade", "this lamp is paired with an off-white linen drum shade that casts an ambient glow.", "1 60-watt equivalent led bulb included"]
+"language_annotations" = ["table lamp", "white table lamp with a navy zigzag base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -97,5 +97,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "Raised chevrons cover a short oval body."
+reviewed = "2026-12-21"

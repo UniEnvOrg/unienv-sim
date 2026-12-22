@@ -1,5 +1,5 @@
 id = "objects/abo/b07mf1rkm3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 "category" = "tabletop_lighting"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["table lamp", "table lamp with a textured base and white drum shade", "pale blue table lamp with a textured base and white drum shade"]
+"language_annotations" = ["table lamp", "white table lamp with an aqua bottle-shaped base"]
 "material_class" = "mixed"
 "noun" = "table lamp"
 "obb" = [[0.0, 0.0, 0.25399998025537057], [0.24348795121063033, 0.24348774135525061, 0.5079999605107411], [1.0, 0.0, 0.0, 0.0]]
@@ -58,7 +58,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["lamp", "table_lamps", "table_lamp"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "A blue-green neck curves into rounded shoulders.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbdz3ww"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "wingback chair"
 noun_aliases = ["armchair", "chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – ravenna home contemporary faux leather nailhead wingback accent chair, black", "sturdy wooden frame and legs; faux leather; foam padding; nailhead trim", "generous padding and solid frame keep back and seat firm and comfortable", "modern straight lines update the classic wingback chair", "less than 15 minutes assembly required, just screw on the legs"]
+"language_annotations" = ["wingback chair", "black wingback chair with gold studs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -106,5 +106,5 @@ noun_aliases = ["armchair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall padded chair with wings on the backrest."
-reviewed = "2026-12-14"
+basis = "Gold dots trace the straight arms and wings."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b0825dkp92"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – stone & beam contemporary 2-tone textured ceramic table lamp, led bulb included, gray", "classic looks are modernized in this glossy ceramic table lamp. a floral design and antique brass detailing are updated with a textured look that will fit any contemporary or classic design scheme.", "glossy ceramic body, brass detailing, white linen drum shade", "the textured ceramic brings texture and dimension to any room, and easy-to-use features allow you to place it anywhere."]
+"language_annotations" = ["table lamp", "white table lamp with a scalloped grey base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -93,5 +93,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "Overlapping grey discs cover the rounded body."
+reviewed = "2026-12-21"

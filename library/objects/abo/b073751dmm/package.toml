@@ -1,5 +1,5 @@
 id = "objects/abo/b073751dmm"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – stone & beam textured teardrop table lamp with light bulb and white shade, silver", "a metallic-look base gives this lamp a touch of glam along with sophisticated design. the rounded base has a textured, distressed finish. it's paired with a white linen shade for a modern but classic", "contemporary with a glam touch", "polyresin base with metal hardware and linen shade", "modern, graceful design that will blend with your existing style"]
+"language_annotations" = ["table lamp", "cream table lamp with speckled grey teardrop base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -93,5 +93,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "A rounded grey body narrows below the shade."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075x3s2z1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ kind = "object"
 "collision/part_33.obj" = "intake:objects/abo/b075x3s2z1/collision/part_33.obj"
 
 [metadata]
-"language_annotations" = ["table lamp", "gray table lamp", "lamp with a dark textured shade and a rounded gray base"]
+"language_annotations" = ["table lamp", "charcoal table lamp with a pale grey base"]
 "tags" = ["l_mparas_de_mesa", "lamp"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -65,7 +65,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.214682815], [0.25109908000000003, 0.25126426, 0.42936563], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.1776122717678835
 "noun" = "table lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: lamp with a dark textured shade and a rounded gray base." }
+"language_provenance" = { source = "visual-review", basis = "The textured shade looks darker than the cylinder.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bedside lamp"]
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b073772tp9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 "collision/hull_12.obj" = "intake:objects/abo/b073772tp9/collision/hull_12.obj"
 
 [metadata]
-"language_annotations" = ["table lamp", "beige and gray table lamp", "lamp with a square shade and speckled block base"]
+"language_annotations" = ["table lamp", "square beige table lamp with speckled block base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -44,7 +44,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.205498665], [0.2938916, 0.18002206, 0.41099733], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.17232252800867592
 "noun" = "table lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: lamp with a square shade and speckled block base." }
+"language_provenance" = { source = "visual-review", basis = "A textured cube matches the boxy shade.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bedside lamp"]
 
 [licenses]

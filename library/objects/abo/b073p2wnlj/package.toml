@@ -1,5 +1,5 @@
 id = "objects/abo/b073p2wnlj"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -63,7 +63,7 @@ kind = "object"
 [metadata]
 noun = "floor lamp"
 noun_aliases = ["standing lamp", "lamp"]
-"language_annotations" = ["lamp", "floor lamps", "amazon brand – stone & beam glass column living room standing floor lamp with light bulb and linen shade, brushed nickel", "a metal stand with brushed nickel finish extends up to the shade, encased in a round column of glass. the piece is topped off with a white linen shade", "modern, sleek design", "glass and steel stand and column with fabric shade", "makes a bold style statement along with providing light"]
+"language_annotations" = ["floor lamp", "white floor lamp with a pale square base"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -94,5 +94,5 @@ noun_aliases = ["standing lamp", "lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a light held high on a tall upright stand."
-reviewed = "2026-12-15"
+basis = "A white column joins the shade and light foot."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4vykpr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "lámparas de mesa y buró", "rivet lámpara de mesa de hormigón moderno, con foco, color gris", "una base de hormigón gris lisa con un sutil acabado envejecido es acentuada por una base de latón envejecido. está emparejado con un simple tono blanco para un diseño limpio y nítido que combina bien"]
+"language_annotations" = ["table lamp", "white table lamp with a gold-rimmed grey base"]
 "tags" = ["l_mparas_de_mesa_y_bur", "lamp"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -96,5 +96,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "A gold ring edges the smooth grey cylinder."
+reviewed = "2026-12-21"

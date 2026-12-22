@@ -1,5 +1,5 @@
 id = "objects/abo/b0824fb7wr"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 "collision/hull_10.obj" = "intake:objects/abo/b0824fb7wr/collision/hull_10.obj"
 
 [metadata]
-"language_annotations" = ["floor lamp", "pale metal floor lamp", "slender lamp with a white shade on a bent arm"]
+"language_annotations" = ["floor lamp", "cream floor lamp with hanging white shade"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -42,7 +42,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.739139975], [0.508, 0.25399999, 1.47827995], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.28398063090640535
 "noun" = "floor lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: slender lamp with a white shade on a bent arm." }
+"language_provenance" = { source = "visual-review", basis = "A bent light rod suspends the pale shade.", reviewed = "2026-12-21" }
 "noun_aliases" = ["standing lamp"]
 
 [licenses]

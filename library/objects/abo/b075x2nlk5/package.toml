@@ -1,5 +1,5 @@
 id = "objects/abo/b075x2nlk5"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "lamps", "rivet modern deer head ceramic lamp with bulb, white and brass", "whether you're a nature enthusiast or simply want a stylish conversation piece, this deer head lamp is sure to turn heads in your living area or bedroom. the white ceramic base is topped with painted", "diameter", "ceramic base with brass finished horns and a fabric shade", "eclectic novelty lamp. classic color and materials help it blend with most styles"]
+"language_annotations" = ["table lamp", "grey table lamp with a white deer head"]
 "tags" = ["lamp", "lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -115,5 +115,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "Gold antlers rise beneath a grey drum."
+reviewed = "2026-12-21"

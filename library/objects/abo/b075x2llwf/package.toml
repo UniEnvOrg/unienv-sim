@@ -1,5 +1,5 @@
 id = "objects/abo/b075x2llwf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -47,7 +47,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – rivet modern glass globe living room table desk lamp with led light bulb, brass finish", "diameter", "metal base with glass shade", "compact size works well on end tables, night stands or shelves, providing ambient light.", "led bulb included"]
+"language_annotations" = ["table lamp", "globe lamp", "white globe lamp on a gold cylinder"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -78,5 +78,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "A white ball rests directly on a gold block."
+reviewed = "2026-12-21"

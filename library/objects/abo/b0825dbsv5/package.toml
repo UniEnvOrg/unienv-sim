@@ -1,5 +1,5 @@
 id = "objects/abo/b0825dbsv5"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -67,7 +67,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – rivet modern suede table lamp, led bulb included, dark green", "this table lamp features textured dark-green suede on the base with satin brass details. a drum shade of off-white linen contrasts nicely with the dark-green base and provides ambient lighting for", "dark-green suede on a base with satin brass details, off-white linen drum shade", "pleasing neutrals make this lamp as stylistically flexible as it is practical."]
+"language_annotations" = ["table lamp", "white table lamp with a dark green stem"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -98,5 +98,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "A gold band edges the green cylinder."
+reviewed = "2026-12-21"

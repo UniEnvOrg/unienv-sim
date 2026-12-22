@@ -1,5 +1,5 @@
 id = "objects/abo/b07mhmsdjl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "banker's lamp"
 noun_aliases = ["desk lamp", "table lamp", "lamp"]
-"language_annotations" = ["lamp", "desk lamps", "amazon brand – ravenna home elegant banker's lamp with led light bulb, dark bronze / antique brass", "metal banker's lamp with a dark-bronze finish and antique brass accents; adjustable frosted white glass shade; easy on-off pull chain", "sturdy metal construction with an adjustable glass shade", "1 60-watt equivalent led bulb included"]
+"language_annotations" = ["banker's lamp", "desk lamp", "black and gold banker's lamp with grey shade"]
 "tags" = ["desk_lamps", "lamp"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["desk lamp", "table lamp", "lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low lamp with a broad hood above a slender support."
-reviewed = "2026-12-15"
+basis = "Gold fittings flank a dark pole."
+reviewed = "2026-12-21"

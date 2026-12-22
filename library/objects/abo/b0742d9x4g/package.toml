@@ -1,5 +1,5 @@
 id = "objects/abo/b0742d9x4g"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -52,7 +52,7 @@ kind = "object"
 "category" = "tabletop_lighting"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["table lamp", "desk light", "bronze table lamp with a downward-facing shade and round base"]
+"language_annotations" = ["table lamp", "brown table lamp with a hanging bell shade"]
 "material_class" = "mixed"
 "noun" = "table lamp"
 "obb" = [[0.0, 0.0, 0.228013935], [0.15337196, 0.28609295, 0.45602787], [1.0, 0.0, 0.0, 0.0]]
@@ -60,7 +60,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["home_lighting_and_lamps", "table_lamp"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "A bent brown pole holds a rounded shade.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b073p3hhfs"
 
 [licenses]

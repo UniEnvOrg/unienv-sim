@@ -1,5 +1,5 @@
 id = "objects/abo/b07hk8ndxs"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07hk8ndxs/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["floor lamp", "black and white floor lamp", "lamp with two square shelves below a small white shade"]
+"language_annotations" = ["floor lamp", "shelf lamp", "black floor lamp with two square shelves"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.73698789], [0.42694, 0.38422816, 1.47397578], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.28718854544401035
 "noun" = "floor lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: lamp with two square shelves below a small white shade." }
+"language_provenance" = { source = "visual-review", basis = "A tapered frame holds two shelves below a white drum.", reviewed = "2026-12-21" }
 "noun_aliases" = ["shelf lamp"]
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hkf59yx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -66,7 +66,7 @@ kind = "object"
 [metadata]
 noun = "floor lamp"
 noun_aliases = ["standing lamp", "lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – stone & beam mid-century modern henley living room standing floor lamp with led light bulb, matte black and antique brass", "this classic mid-century floor lamp features a single support rod centered in a round base, with a ring shade for direction and diffusion. the matte black of the lower base contrasts with the antique", "dual-toned metal with a matte black and antique brass finish with a decorative turn knob", "textured off-white linen drum shade"]
+"language_annotations" = ["floor lamp", "black and gold floor lamp with white shade"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -97,5 +97,5 @@ noun_aliases = ["standing lamp", "lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a light held high on a tall upright stand."
-reviewed = "2026-12-15"
+basis = "The shaft changes from black to gold."
+reviewed = "2026-12-21"

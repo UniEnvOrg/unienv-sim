@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsmvfjx"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ kind = "object"
 "collision/hull_30.obj" = "intake:objects/abo/b07hsmvfjx/collision/hull_30.obj"
 
 [metadata]
-"language_annotations" = ["wine rack", "tall narrow wine rack", "metal rack with curved bottle supports and a wooden base"]
+"language_annotations" = ["wine rack", "tall wire wine rack with a wooden base"]
 "tags" = ["bottle_rack", "freestanding_wine_racks_cabinets"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -62,7 +62,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.33982453], [0.2759048, 0.2077124, 0.67964906], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.17267592462239778
 "noun" = "wine rack"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: metal rack with curved bottle supports and a wooden base." }
+"language_provenance" = { source = "visual-review", basis = "Wire loops form two columns above a board.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bottle rack"]
 
 [licenses]

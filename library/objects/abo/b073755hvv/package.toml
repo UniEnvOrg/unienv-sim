@@ -1,5 +1,5 @@
 id = "objects/abo/b073755hvv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -55,7 +55,7 @@ kind = "object"
 "collision/part_34.obj" = "intake:objects/abo/b073755hvv/collision/part_34.obj"
 
 [metadata]
-"language_annotations" = ["table lamp", "gray and beige table lamp", "lamp with a concrete ball base and a large drum shade"]
+"language_annotations" = ["table lamp", "beige table lamp with a grey ball base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -66,7 +66,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.204614995], [0.26907371, 0.26854304, 0.40922999], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.190076317400147
 "noun" = "table lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: lamp with a concrete ball base and a large drum shade." }
+"language_provenance" = { source = "visual-review", basis = "A tall beige shade covers a small grey sphere.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bedside lamp"]
 
 [licenses]

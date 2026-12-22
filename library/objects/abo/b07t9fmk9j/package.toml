@@ -1,5 +1,5 @@
 id = "objects/abo/b07t9fmk9j"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 "collision/hull_25.obj" = "intake:objects/abo/b07t9fmk9j/collision/hull_25.obj"
 
 [metadata]
-"language_annotations" = ["utility cart", "red utility cart", "three-tier cart with an end handle and caster wheels"]
+"language_annotations" = ["utility cart", "red utility cart with three deep trays"]
 "tags" = ["auto_accessory", "utility_carts"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -57,7 +57,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.389893325], [0.7188367200000001, 0.36572951, 0.77978665], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.40326303590373824
 "noun" = "utility cart"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: three-tier cart with an end handle and caster wheels." }
+"language_provenance" = { source = "visual-review", basis = "A red handle projects above black wheels.", reviewed = "2026-12-21" }
 "noun_aliases" = ["trolley"]
 "variant_of" = "objects/abo/b07tdmjkf8"
 

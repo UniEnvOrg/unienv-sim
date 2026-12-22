@@ -1,5 +1,5 @@
 id = "objects/abo/b079tyf1gk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ kind = "object"
 [metadata]
 noun = "wardrobe"
 noun_aliases = ["armoire", "clothes cabinet"]
-"language_annotations" = ["cabinet", "amazon brand - movian hulio 2 door wardrobe, high gloss, white", "product colour: white", "product size: h 170 x w 76 x d approx.", "product material: composite wood", "product cleaning instructions: wipe with a dry cloth"]
+"language_annotations" = ["wardrobe", "white wardrobe with two curved handles"]
 "tags" = ["cabinet"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,5 +79,5 @@ noun_aliases = ["armoire", "clothes cabinet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall cupboard with doors for clothes storage."
-reviewed = "2026-12-15"
+basis = "A pair of curved pulls meet in the middle."
+reviewed = "2026-12-21"

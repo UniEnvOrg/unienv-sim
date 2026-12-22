@@ -1,5 +1,5 @@
 id = "objects/abo/b07k4ytvkw"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 [metadata]
 noun = "floor lamp"
 noun_aliases = ["standing lamp", "lamp"]
-"language_annotations" = ["lamp", "umi. by amazon, lampada da pavimento, paralume in tessuto, cilindrica, nera", "elegante e minimalista, per una casa dallo stile moderno"]
+"language_annotations" = ["floor lamp", "white floor lamp with a black drum shade"]
 "tags" = ["lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -74,5 +74,5 @@ noun_aliases = ["standing lamp", "lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a light held high on a tall upright stand."
-reviewed = "2026-12-15"
+basis = "A black cylinder contrasts with a white stand."
+reviewed = "2026-12-21"

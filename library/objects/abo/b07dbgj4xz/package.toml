@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbgj4xz"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07dbgj4xz/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["wingback chair", "dark gray wingback chair", "chair with a flared back and curved black legs"]
+"language_annotations" = ["wingback chair", "dark grey wingback chair with curved black legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.52979791], [0.75812912, 0.75917166, 1.05959582], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5364469619494386
 "noun" = "wingback chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with a flared back and curved black legs." }
+"language_provenance" = { source = "visual-review", basis = "Black legs flare beneath a studded base.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wing chair", "armchair"]
 
 [licenses]

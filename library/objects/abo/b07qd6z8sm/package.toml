@@ -1,5 +1,5 @@
 id = "objects/abo/b07qd6z8sm"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "rivet flatwoven cubist-inspired rug, cream and gray with orange", "this contemporary rug will add texture, depth, and color wherever you have a bare floor or need to create visual interest in a room. though the pattern is bold, the blues, grays, and oranges of the", "71% wool, 24% cotton, 5% lurex", "transitional design in colors that can be paired with any decor"]
+"language_annotations" = ["rug", "area rug", "grey rug with an orange triangle"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -58,5 +58,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Small orange and blue shapes interrupt angular grey blocks."
+reviewed = "2026-12-21"

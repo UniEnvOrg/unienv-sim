@@ -1,5 +1,5 @@
 id = "objects/abo/b075x2lknz"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -60,7 +60,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "rivet geometric shape ceramic table lamp with bulb, black and white, grey", "1 year limited warranty", "make sure this fits by entering your model number.", "black and white geometric patterns make this modern table lamp stand out in your room. the square ceramic base has a brass-finished top and is matched with a square fabric shade"]
+"language_annotations" = ["table lamp", "white table lamp with a diamond-patterned square base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -91,5 +91,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "Black diamonds mark a white rectangular column."
+reviewed = "2026-12-21"

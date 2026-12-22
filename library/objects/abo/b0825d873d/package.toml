@@ -1,5 +1,5 @@
 id = "objects/abo/b0825d873d"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b0825d873d/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["floor lamp", "black and cream floor lamp", "lamp with a small drum shade and a two-tone stem"]
+"language_annotations" = ["floor lamp", "wooden floor lamp with a black striped base"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.739139975], [0.38085617, 0.38085612999999996, 1.47827995], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.26930596632160125
 "noun" = "floor lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: lamp with a small drum shade and a two-tone stem." }
+"language_provenance" = { source = "visual-review", basis = "A black ring circles the thick wooden shaft.", reviewed = "2026-12-21" }
 "noun_aliases" = ["standing lamp"]
 
 [licenses]

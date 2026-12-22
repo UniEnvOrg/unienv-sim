@@ -1,5 +1,5 @@
 id = "objects/abo/b0714mjltb"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 "category" = "rug"
 "fixed" = true
 "graspable" = true
-"language_annotations" = ["rug", "area rug", "tan rug with a pale central medallion and patterned border"]
+"language_annotations" = ["rug", "area rug", "beige fringed rug with a central medallion"]
 "material_class" = "fabric"
 "obb" = [[0.0, 0.0, 0.00519203], [2.44041109, 1.5283988800000001, 0.01038406], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.4397577421722936
@@ -31,7 +31,7 @@ kind = "object"
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["box_gripper_graspable", "rug"]
 "noun" = "rug"
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO listing and scan footprint; colour and pattern from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "A pale circle stands out inside patterned borders.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

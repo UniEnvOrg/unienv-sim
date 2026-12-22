@@ -1,5 +1,5 @@
 id = "objects/abo/b073p3hhfv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b073p3hhfv/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["floor lamp", "black and gold floor lamp", "three-headed lamp with adjustable arms and a three-pronged foot"]
+"language_annotations" = ["floor lamp", "gold floor lamp with three black cone shades"]
 "tags" = ["l_mparas_de_pie", "lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.90201831], [0.65320733, 0.74998334, 1.80403662], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.4972813153144014
 "noun" = "floor lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: three-headed lamp with adjustable arms and a three-pronged foot." }
+"language_provenance" = { source = "visual-review", basis = "Three dark cones hang from crossing gold rods.", reviewed = "2026-12-21" }
 "noun_aliases" = ["standing lamp"]
 
 [licenses]

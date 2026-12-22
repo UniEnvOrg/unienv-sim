@@ -1,5 +1,5 @@
 id = "objects/abo/b07mf1sn52"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -67,7 +67,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – stone & beam textured ceramic table lamp with led light bulb, white", "the base of this lovely lamp has a shape reminiscent of an old-fashioned milk can, but the reactive tonal-white glaze is decidedly modern, creating a subtle pattern that will be slightly different on", "textured ceramic table lamp with a tonal off-white reactive glaze; brushed-nickel accents; off-white linen drum shade", "assemble in 15 minutes or less"]
+"language_annotations" = ["table lamp", "white table lamp with a bottle-shaped base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -98,5 +98,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "A white neck curves into rounded shoulders."
+reviewed = "2026-12-21"

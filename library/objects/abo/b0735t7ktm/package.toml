@@ -1,5 +1,5 @@
 id = "objects/abo/b0735t7ktm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -20,7 +20,7 @@ kind = "object"
 "LICENSE-ABO.txt" = "intake:objects/abo/b0735t7ktm/LICENSE-ABO.txt"
 
 [metadata]
-"language_annotations" = ["home furniture and decor", "222425 - area rugs, runners & pads", "amazon brand – rivet geometric boho bohemian wool area rug, cream with blue", "85% wool 15% cotton", "imported", "this contemporary rug shines with bohemian appeal. its wool, hand-tufted construction makes it soft, versatile and durable so that you may enjoy it in any room for years to come.", "area rug features a modern, globally inspired pattern"]
+"language_annotations" = ["rug", "area rug", "cream rug with blue diamonds and zigzags"]
 "tags" = ["222425_area_rugs_runners_pads", "box_gripper_graspable", "home_furniture_and_decor"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -31,7 +31,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.004594435], [1.8197152, 1.25987328, 0.00918887], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.106644036125551
 "noun" = "rug"
-"language_provenance" = { "source" = "visual-review", "basis" = "Legacy department label is home furniture and decor. The title, 222425 rug department, flat thin geometry and reviewed visual show a rug." }
+"language_provenance" = { source = "visual-review", basis = "Large diamonds run between dark zigzag ends.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b0735t68yg"
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qc76lvb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -67,7 +67,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – stone & beam ceramic table lamp, crackle earth green", "the intricate ceramic pattern with a tone-on-tone earth-green crackle glaze finish gives this lamp a true artisanal flair that blends with a variety of styles and decor.", "glossed crackle glazed ceramic base; brushed-nickel accents; off-white linen drum shade", "includes 1 60-watt equivalent led bulb included"]
+"language_annotations" = ["table lamp", "white table lamp with a checkered beige base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -98,5 +98,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "Small recessed rectangles cover the lower body."
+reviewed = "2026-12-21"

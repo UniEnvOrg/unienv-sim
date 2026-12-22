@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4yy8h3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 "collision/hull_10.obj" = "intake:objects/abo/b07b4yy8h3/collision/hull_10.obj"
 
 [metadata]
-"language_annotations" = ["desk lamp", "black and gold desk lamp", "lamp with a curved arm and a tilted cone shade"]
+"language_annotations" = ["desk lamp", "black desk lamp with a curved gold neck"]
 "tags" = ["lamp", "tischlampen"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -42,7 +42,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.232136115], [0.35240954, 0.10987368, 0.46427223], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.18457025047373835
 "noun" = "desk lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: lamp with a curved arm and a tilted cone shade." }
+"language_provenance" = { source = "visual-review", basis = "A gold arc rises from a small black cylinder.", reviewed = "2026-12-21" }
 "noun_aliases" = ["task lamp"]
 
 [licenses]

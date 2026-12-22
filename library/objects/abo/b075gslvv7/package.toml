@@ -1,5 +1,5 @@
 id = "objects/abo/b075gslvv7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "wardrobe"
 noun_aliases = ["armoire", "clothes cabinet"]
-"language_annotations" = ["cabinet", "express möbel cargo 2-door sliding door cabinet", "inner dividers 100/100", "each component one washing shelf and a hanging rail", "10 year guarantee", "made in germany"]
+"language_annotations" = ["wardrobe", "weathered teal wardrobe with black trim"]
 "tags" = ["cabinet"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -65,5 +65,5 @@ noun_aliases = ["armoire", "clothes cabinet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall cupboard with doors for clothes storage."
-reviewed = "2026-12-15"
+basis = "Dark rails outline two scuffed green-blue doors."
+reviewed = "2026-12-21"

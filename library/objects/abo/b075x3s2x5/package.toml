@@ -1,5 +1,5 @@
 id = "objects/abo/b075x3s2x5"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ kind = "object"
 "collision/hull_27.obj" = "intake:objects/abo/b075x3s2x5/collision/hull_27.obj"
 
 [metadata]
-"language_annotations" = ["floor lamp", "pale gray floor lamp", "tall lamp with a tilted cone shade and a short cylindrical base"]
+"language_annotations" = ["floor lamp", "white floor lamp with a grey cylindrical base"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -59,7 +59,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.71510643], [0.5078013100000001, 0.22281171, 1.43021286], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.2772666715234813
 "noun" = "floor lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: tall lamp with a tilted cone shade and a short cylindrical base." }
+"language_provenance" = { source = "visual-review", basis = "A cone shade tilts above a thick grey foot.", reviewed = "2026-12-21" }
 "noun_aliases" = ["task lamp"]
 
 [licenses]

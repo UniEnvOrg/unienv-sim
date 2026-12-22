@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfb4xgc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 "category" = "rug"
 "fixed" = true
 "graspable" = true
-"language_annotations" = ["rug", "area rug", "warm grey and ivory rug with a damask pattern"]
+"language_annotations" = ["rug", "area rug", "mottled grey and cream area rug"]
 "material_class" = "fabric"
 "obb" = [[0.0, 0.0, 0.008884345], [2.74567556, 1.81927859, 0.01776869], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.6468537327897173
@@ -31,7 +31,7 @@ kind = "object"
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["box_gripper_graspable", "rug"]
 "noun" = "rug"
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO listing and scan footprint; colour and pattern from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Pale patches blend together across grey.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b07qb8jq3q"
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qb8jy16"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["runner rug", "runner", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet modern handtufted cotton and wool rug runner, distressed gold and cream", "the distressed look of this cotton-and-wool handtufted rug will add a modern accent to your space, but the bright gold-and-cream coloring is flexible enough to work with any decor. a semiplush pile", "80% wool, 20% cotton", "handtufted with a distressed pattern"]
+"language_annotations" = ["rug", "runner rug", "cream runner rug with streaky gold ends"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["runner rug", "runner", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a long, narrow outline."
-reviewed = "2026-12-14"
+basis = "Broken gold lines cross the pale strip."
+reviewed = "2026-12-21"

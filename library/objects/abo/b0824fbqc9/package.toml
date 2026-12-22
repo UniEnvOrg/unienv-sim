@@ -1,5 +1,5 @@
 id = "objects/abo/b0824fbqc9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – ravenna home traditional tall metal table lamp with stacked oval accents, led bulb included, dark bronze", "white linen drum shade, dark-bronze base", "the structural base of this lamp suggests a chess piece for a sturdy, classic look.", "uses 1 60-watt incandescent or led-equivalent bulb. an energy-efficient 9-watt warm-white led bulb is included."]
+"language_annotations" = ["table lamp", "brown table lamp with a beaded base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -99,5 +99,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "Dark oval shapes circle the lower shaft."
+reviewed = "2026-12-21"

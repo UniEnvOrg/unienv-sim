@@ -1,5 +1,5 @@
 id = "objects/abo/b07374qfj3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -63,7 +63,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – stone & beam glass column living room table desk lamp with light bulb and linen shade, black", "a black metal stand extends up to the shade, encased in a round column of bronzed glass. the piece is topped off with a white linen shade", "modern, sleek design, glass and black metal stand and column, with fabric shade", "for indoor use only", "simple assembly, makes a bold style statement along with providing light"]
+"language_annotations" = ["table lamp", "white table lamp with a black-and-white column"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -94,5 +94,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "A diagonal pale patch crosses the dark stem."
+reviewed = "2026-12-21"

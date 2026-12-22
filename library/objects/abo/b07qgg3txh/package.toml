@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgg3txh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam modern global ikat area rug, gold", "handtufted in a ikat pattern, this beautiful wool-mix rug comes in a subtle combination of gold and ivory shades. wool helps keep the vibrant colors clean and stunning, bringing elegance to any", "80% wool, 20% cotton", "this rug is handtufted with an ikat pattern."]
+"language_annotations" = ["rug", "area rug", "cream rug with streaky rust-coloured ends"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Broken orange lines form a faded grid."
+reviewed = "2026-12-21"

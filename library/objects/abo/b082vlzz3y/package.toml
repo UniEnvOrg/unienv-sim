@@ -1,5 +1,5 @@
 id = "objects/abo/b082vlzz3y"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -76,7 +76,7 @@ kind = "object"
 [metadata]
 noun = "wingback chair"
 noun_aliases = ["armchair", "chair"]
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam rosewood button-tufted leather wingback accent chair, cognac", "this button-tufted leather wingback chair in cognac most certainly has contemporary flair. spruce up any room with this eye-catching accent.", "solid wood frame with 100% top-grain leather; assemble in 15 minutes or less", "solid wood frame with 100% top-grain leather", "care instructions: avoid moisture; wipe down with a clean, soft cloth"]
+"language_annotations" = ["wingback chair", "tan leather wingback chair with short padded wings"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -117,5 +117,5 @@ noun_aliases = ["armchair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall padded chair with wings on the backrest."
-reviewed = "2026-12-15"
+basis = "Small protruding wings sit high above slim arms."
+reviewed = "2026-12-21"

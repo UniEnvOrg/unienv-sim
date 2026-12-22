@@ -1,5 +1,5 @@
 id = "objects/abo/b07qbrghcj"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon basics modern plush moroccan trellis shag area rug - 4x6, beige", "moroccan trellis-patterned shag area rug in a variety of neutral color choices", "lush shag texture adds softness and warmth to any room", "made of power-loomed polypropylene for extra durability", "fade, stain, and wear resistant construction for fuss-free maintenance"]
+"language_annotations" = ["rug", "shag rug", "beige shag rug with a grey lattice"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Grey curves form wide diamonds on sandy beige pile."
+reviewed = "2026-12-21"

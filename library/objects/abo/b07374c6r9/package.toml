@@ -1,5 +1,5 @@
 id = "objects/abo/b07374c6r9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -63,7 +63,7 @@ kind = "object"
 [metadata]
 noun = "floor lamp"
 noun_aliases = ["standing lamp", "lamp"]
-"language_annotations" = ["lamp", "floor lamps", "amazon brand – stone & beam glass column living room standing floor lamp with light bulb and linen shade, black", "this floor lamp is sure to turn heads with its impressive style. a black metal pole stands within a clear glass column for a sleek look", "bold modern design", "black metal and glass column, textured linen shade", "ideal for any room needing a spark of style along with light"]
+"language_annotations" = ["floor lamp", "white floor lamp with a square black base"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -94,5 +94,5 @@ noun_aliases = ["standing lamp", "lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a light held high on a tall upright stand."
-reviewed = "2026-12-15"
+basis = "A white column joins the shade and dark foot."
+reviewed = "2026-12-21"

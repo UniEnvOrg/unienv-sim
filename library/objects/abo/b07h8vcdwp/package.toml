@@ -1,5 +1,5 @@
 id = "objects/abo/b07h8vcdwp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "wardrobe"
 noun_aliases = ["armoire", "clothes cabinet"]
-"language_annotations" = ["cabinet", "armarios y aparadores", "marca amazon - movian moselle - aparador con vitrina"]
+"language_annotations" = ["wardrobe", "narrow wooden wardrobe with one white door"]
 "tags" = ["armarios_y_aparadores", "cabinet"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -66,5 +66,5 @@ noun_aliases = ["armoire", "clothes cabinet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall cupboard with doors for clothes storage."
-reviewed = "2026-12-15"
+basis = "A single white panel fills a slim wooden frame."
+reviewed = "2026-12-21"

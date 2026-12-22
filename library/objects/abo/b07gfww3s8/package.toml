@@ -1,5 +1,5 @@
 id = "objects/abo/b07gfww3s8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "wardrobe"
 noun_aliases = ["armoire", "clothes cabinet"]
-"language_annotations" = ["cabinet", "bedroom wardrobes", "amazon brand - movian kolva sliding 2-door wardrobe, dark grey", "minimalist grey melamine finish", "stylish japanese-inspired design", "designed to offer exceptional storage"]
+"language_annotations" = ["wardrobe", "charcoal wardrobe with sliding doors"]
 "tags" = ["bedroom_wardrobes", "cabinet"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -69,5 +69,5 @@ noun_aliases = ["armoire", "clothes cabinet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall cupboard with doors for clothes storage."
-reviewed = "2026-12-15"
+basis = "Thin silver edges outline two broad panels."
+reviewed = "2026-12-21"

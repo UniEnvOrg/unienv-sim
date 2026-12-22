@@ -1,5 +1,5 @@
 id = "objects/abo/b0825cp44g"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -52,7 +52,7 @@ kind = "object"
 "collision/part_31.obj" = "intake:objects/abo/b0825cp44g/collision/part_31.obj"
 
 [metadata]
-"language_annotations" = ["table lamp", "gray and white table lamp", "lamp with a textured gray column under a drum shade"]
+"language_annotations" = ["table lamp", "grey table lamp with a mottled grey column"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -63,7 +63,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.311150015], [0.32381104000000005, 0.32381105, 0.62230003], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.22896898574260233
 "noun" = "table lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: lamp with a textured gray column under a drum shade." }
+"language_provenance" = { source = "visual-review", basis = "Dark streaks mark a tall rounded base.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bedside lamp"]
 
 [licenses]

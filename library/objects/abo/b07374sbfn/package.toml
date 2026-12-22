@@ -1,5 +1,5 @@
 id = "objects/abo/b07374sbfn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -63,7 +63,7 @@ kind = "object"
 [metadata]
 noun = "floor lamp"
 noun_aliases = ["standing lamp", "lamp"]
-"language_annotations" = ["lamp", "floor lamps", "amazon brand – stone & beam glass column brass floor lamp, with bulb, linen shade, brushed brass", "stone & beam glass column brass floor lamp for indoor use", "brushed brass and glass column, textured linen shade", "ideal for any room needing a spark of style along with light"]
+"language_annotations" = ["floor lamp", "white floor lamp with a square gold base"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -94,5 +94,5 @@ noun_aliases = ["standing lamp", "lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a light held high on a tall upright stand."
-reviewed = "2026-12-15"
+basis = "A white column joins the shade and gold foot."
+reviewed = "2026-12-21"

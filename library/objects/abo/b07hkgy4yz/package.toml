@@ -1,5 +1,5 @@
 id = "objects/abo/b07hkgy4yz"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -58,7 +58,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – rivet mid-century table lamp with bulb, matte white", "this asymmetrical table lamp has a contemporary profile for those with an eye towards modern decor and simple elegance. an elliptical shade balances on a white rod over a matching base.", "linen fabric shade with a metal base in a powder white finish", "an off-center design and powder white finish gives this table lamp a completely mid-century modern look. the round base will look great on a table or desk and enhances contemporary, modern, vintage"]
+"language_annotations" = ["table lamp", "white table lamp with an offset stem"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -89,5 +89,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "A thin rod stands near one edge of the base."
+reviewed = "2026-12-21"

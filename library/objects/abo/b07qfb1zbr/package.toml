@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfb1zbr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "ravenna home vintage rug, ', ivory on blue", "'", "100% polypropylene; backing: 100% latex", "this gorgeous rug is power loomed with striated ivory-white patterns on a blue field, bringing an elegance to your favorite room.", "the medium pile suits any indoor space."]
+"language_annotations" = ["rug", "area rug", "blue rug with faded cream floral scrolls"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Tiny light swirls repeat over the blue rectangle."
+reviewed = "2026-12-21"

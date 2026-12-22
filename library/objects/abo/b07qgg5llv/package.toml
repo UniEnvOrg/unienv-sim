@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgg5llv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "ravenna home floral medallion tiled rug, cerulean blue with ivory", "100% polypropylene; backing: 100% latex", "this gorgeous rug is power loomed with bold floral medallions across a rich blue field.", "the medium pile suits any indoor space."]
+"language_annotations" = ["rug", "area rug", "blue rug with rows of cream flowers"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -61,5 +61,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Cream blooms repeat inside a blue rim."
+reviewed = "2026-12-21"

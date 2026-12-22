@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbjj5r9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – ravenna home swing arm table desk lamp with led light bulb, dark bronze with white shade", "a traditional table lamp with swing arm marries style and function", "metal base and swing arm with oil rubbed bronze finish; off-white linen hardback shade", "led bulb included"]
+"language_annotations" = ["table lamp", "black table lamp with a grey tapered shade"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -99,5 +99,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "A thin dark rod supports a flared grey shade."
+reviewed = "2026-12-21"

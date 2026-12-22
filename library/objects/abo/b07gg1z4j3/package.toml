@@ -1,5 +1,5 @@
 id = "objects/abo/b07gg1z4j3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 [metadata]
 noun = "wardrobe"
 noun_aliases = ["armoire", "clothes cabinet"]
-"language_annotations" = ["cabinet", "kök", "sovrumsmöbler", "movie indre klädskåp vit"]
+"language_annotations" = ["wardrobe", "white wardrobe with three narrow drawers"]
 "tags" = ["cabinet", "k_k", "sovrumsm_bler"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -71,5 +71,5 @@ noun_aliases = ["armoire", "clothes cabinet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall cupboard with doors for clothes storage."
-reviewed = "2026-12-15"
+basis = "Small drawers stack below one of three doors."
+reviewed = "2026-12-21"

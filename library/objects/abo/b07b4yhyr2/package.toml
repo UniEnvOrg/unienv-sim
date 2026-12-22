@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4yhyr2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -53,7 +53,7 @@ kind = "object"
 [metadata]
 noun = "floor lamp"
 noun_aliases = ["standing lamp", "lamp"]
-"language_annotations" = ["lamp", "floor lamps", "rivet mid-century modern task lamp, with bulb, matte black & brushed steel accents", "1 year limited warranty", "make sure this fits by entering your model number.", "illuminate your home with this floor lamp with three banded, asymmetrical shades for a refresh of the standard task lamp"]
+"language_annotations" = ["floor lamp", "black floor lamp with three cone shades"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -95,5 +95,5 @@ noun_aliases = ["standing lamp", "lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a light held high on a tall upright stand."
-reviewed = "2026-12-15"
+basis = "Three dark cones branch from a gold section."
+reviewed = "2026-12-21"

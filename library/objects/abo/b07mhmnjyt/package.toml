@@ -1,5 +1,5 @@
 id = "objects/abo/b07mhmnjyt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – ravenna home textured round ceramic base table lamp with led light bulb, sea green", "cream-glazed textured ceramic table lamp; brushed-nickel accents; off-white linen shade", "the table lamp is paired with an off-white linen drum shade to cast an ambient glow. the transitional design and color blend with a variety of styles and decors.", "1 60-watt equivalent led bulb included"]
+"language_annotations" = ["table lamp", "white table lamp with a mint green ball"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -101,5 +101,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "A pale green sphere sits above a grey foot."
+reviewed = "2026-12-21"

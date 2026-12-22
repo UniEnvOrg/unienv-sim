@@ -1,5 +1,5 @@
 id = "objects/abo/b0824fbqf3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – ravenna home traditional chinoiserie ceramic table lamp, led bulb included, blue circle", "white linen drum shade, glossy patterned ceramic base", "this glossy ceramic table lamp with its ginger-jar inspired shape brings sophistication to any room of your home.", "uses 1 60-watt incandescent or led-equivalent bulb. an energy-efficient 9-watt warm-white led bulb is included."]
+"language_annotations" = ["table lamp", "white table lamp with blue circles"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -96,5 +96,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "Blue discs of different sizes cover the rounded body."
+reviewed = "2026-12-21"

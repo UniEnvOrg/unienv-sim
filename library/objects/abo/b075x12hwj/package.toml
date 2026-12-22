@@ -1,5 +1,5 @@
 id = "objects/abo/b075x12hwj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 "collision/hull_12.obj" = "intake:objects/abo/b075x12hwj/collision/hull_12.obj"
 
 [metadata]
-"language_annotations" = ["table lamp", "black and gold table lamp", "lamp with a hanging white shade and a round black foot"]
+"language_annotations" = ["table lamp", "black table lamp with a hanging white drum"]
 "tags" = ["lamp", "lampes_de_bureau"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -44,7 +44,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.27021694], [0.33745364, 0.19930269, 0.54043388], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.19595696044698546
 "noun" = "table lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: lamp with a hanging white shade and a round black foot." }
+"language_provenance" = { source = "visual-review", basis = "A curved gold rod holds a white cylinder.", reviewed = "2026-12-21" }
 "noun_aliases" = ["desk lamp"]
 
 [licenses]

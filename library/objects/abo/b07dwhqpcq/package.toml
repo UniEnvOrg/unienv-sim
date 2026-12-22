@@ -1,5 +1,5 @@
 id = "objects/abo/b07dwhqpcq"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -67,7 +67,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – ravenna home mid century modern white ceramic table lamp with led light bulb, light blue linen shade", "narrow base with wide squared shade is an eye-catching accent to mid-century and modern décor", "white textured ceramic table lamp topped by a pastel blue linen shade, brushed nickel hardware", "led bulb included"]
+"language_annotations" = ["table lamp", "blue table lamp with a faceted white base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -98,5 +98,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "A pale aqua drum caps a textured column."
+reviewed = "2026-12-21"

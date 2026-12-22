@@ -1,5 +1,5 @@
 id = "objects/abo/b0742dny41"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -61,7 +61,7 @@ kind = "object"
 [metadata]
 noun = "floor lamp"
 noun_aliases = ["standing lamp", "lamp"]
-"language_annotations" = ["lamp", "floor lamps & torchieres", "rivet marble and brass floor lamp, avery, with bulb", "an artful combination of style and function, this adjustable led lamp is a perfect addition to any home office or living space. the acrylic lense diffuses light while the rotary dimmer switch allows", "modern style that blends with most décor", "brushed antique brass finish, acrylic head, marble base", "balanced and sleek floor lamp ready to go among furniture or in a dark corner"]
+"language_annotations" = ["floor lamp", "gold floor lamp with an angled arm"]
 "tags" = ["floor_lamps_torchieres", "lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -92,5 +92,5 @@ noun_aliases = ["standing lamp", "lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a light held high on a tall upright stand."
-reviewed = "2026-12-15"
+basis = "A gold bell tilts above a white rectangular foot."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hkfxcnc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – rivet modern geometric table lamp with bulb, white", "this modern table lamp features clean white linen and textured, white-finished resin for a bold, simple appearance at home in any modern or minimalist decor motif.", "linen fabric shade with a textured ceramic base in a glossy white finish", "bulb included"]
+"language_annotations" = ["table lamp", "white table lamp with a faceted teardrop base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -79,5 +79,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "Raised triangles cover a rounded white body."
+reviewed = "2026-12-21"

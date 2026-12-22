@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4yyc4v"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 [metadata]
 noun = "desk lamp"
 noun_aliases = ["task lamp", "table lamp", "lamp"]
-"language_annotations" = ["lamp", "floor lamps", "rivet modern task lamp, matte black & antique brass with wireless charging", "1 year limited warranty", "make sure this fits by entering your model number.", "this very functional table lamp provides task lighting as well as a charging station for your smart phone. brass and matte black metal combine for a striking contrast"]
+"language_annotations" = ["desk lamp", "black desk lamp with a bent gold arm"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -62,5 +62,5 @@ noun_aliases = ["task lamp", "table lamp", "lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a short lamp with an angled support directing light onto a work surface."
-reviewed = "2026-12-15"
+basis = "A narrow bent rod connects two black discs."
+reviewed = "2026-12-21"

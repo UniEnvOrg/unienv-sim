@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4zbb7r"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -26,7 +26,7 @@ kind = "object"
 [metadata]
 noun = "floor lamp"
 noun_aliases = ["standing lamp", "lamp"]
-"language_annotations" = ["lamp", "lámparas de pie", "stone & beam modern led task floor lamp, with bulb, antique brass", "el moderno diseño minimalista de esta lámpara de pie de latón lo hace ideal para adaptarse a espacios más pequeños, como al lado de su silla favorita para leer y ver películas. un regulador de"]
+"language_annotations" = ["floor lamp", "gold floor lamp with a small rectangular head"]
 "tags" = ["l_mparas_de_pie", "lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -57,5 +57,5 @@ noun_aliases = ["standing lamp", "lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a light held high on a tall upright stand."
-reviewed = "2026-12-15"
+basis = "A narrow bent stem supports a flat head."
+reviewed = "2026-12-21"

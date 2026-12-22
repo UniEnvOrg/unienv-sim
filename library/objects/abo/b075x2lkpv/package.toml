@@ -1,5 +1,5 @@
 id = "objects/abo/b075x2lkpv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -56,7 +56,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "stone & beam knit pattern ceramic living room table desk lamp with led light bulb, white", "classic lines with modern touches make this lamp look elegant on a nightstand or end table in most any style room. subtle line patterns add texture to the white ceramic base, while a light grey linen", "diameter", "ceramic base, fabric shade, metal hardware", "a three-way socket switch allows you to adjust brightness in a bedroom or living space."]
+"language_annotations" = ["table lamp", "cream table lamp with a vase-shaped base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -87,5 +87,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "A pale curved body supports a textured shade."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b0825dbchf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -64,7 +64,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – rivet scandinavian blond-wood table lamp with metal base, led bulb included, beige", "this scandinavian-style lamp is made of real wood and features a natural blond finish and satin brass base. the off-white linen drum shade provides ambient light to living room or bedroom spaces and", "natural blond real wood, satin brass base, off-white linen drum shade", "this lamp has an easy-to-use on/off rotary switch located on the socket."]
+"language_annotations" = ["table lamp", "white table lamp with a blond wooden column"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -102,5 +102,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "Pale wood rises between two gold rings."
+reviewed = "2026-12-21"

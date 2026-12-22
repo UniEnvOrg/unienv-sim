@@ -1,5 +1,5 @@
 id = "objects/abo/b0824fd7r1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b0824fd7r1/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["desk lamp", "black and white desk lamp", "lamp with a white cylindrical shade on a black bent arm"]
+"language_annotations" = ["desk lamp", "dark brown desk lamp with hanging white shade"]
 "tags" = ["desk_lamps", "lamp"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.244266955], [0.33259349, 0.1714314, 0.48853391], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.18708764957656887
 "noun" = "desk lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: lamp with a white cylindrical shade on a black bent arm." }
+"language_provenance" = { source = "visual-review", basis = "A dark hooked rod suspends a short cylinder.", reviewed = "2026-12-21" }
 "noun_aliases" = ["table lamp"]
 "variant_of" = "objects/abo/b0824f6hz4"
 

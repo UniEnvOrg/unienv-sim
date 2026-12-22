@@ -1,5 +1,5 @@
 id = "objects/abo/b0746h7rl8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -43,7 +43,7 @@ kind = "object"
 [metadata]
 noun = "wingback chair"
 noun_aliases = ["armchair", "chair"]
-"language_annotations" = ["chair", "sillas", "stone & beam deco mid-century modern leather wingback chair, walnut", "add to your mid-century decor with this timeless wing back chair. soft, deep brown leather upholstery provides durable comfort and stately style in your living room or home office."]
+"language_annotations" = ["wingback chair", "dark brown leather wingback chair with rounded arms"]
 "tags" = ["chair", "sillas"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -74,5 +74,5 @@ noun_aliases = ["armchair", "chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall padded chair with wings on the backrest."
-reviewed = "2026-12-14"
+basis = "A flared brown back curves into narrow arms."
+reviewed = "2026-12-21"

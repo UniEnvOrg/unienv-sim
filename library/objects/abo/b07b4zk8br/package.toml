@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4zk8br"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07b4zk8br/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["floor lamp", "floor lamp with a side table", "lamp with a curved arm and a wooden tabletop below the shade"]
+"language_annotations" = ["floor lamp", "floor lamp with a round wooden table"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.75866598], [0.57305864, 0.57306712, 1.51733196], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.4052166485053841
 "noun" = "floor lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: lamp with a curved arm and a wooden tabletop below the shade." }
+"language_provenance" = { source = "visual-review", basis = "A cream shade hangs over a brown circular shelf.", reviewed = "2026-12-21" }
 "noun_aliases" = ["standing lamp"]
 
 [licenses]

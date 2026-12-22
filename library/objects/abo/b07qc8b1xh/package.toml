@@ -1,5 +1,5 @@
 id = "objects/abo/b07qc8b1xh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet modern global ikat area rug, handtufted cotton and wool, olive and beige", "handtufted in a ikat pattern, this beautiful wool-mix rug comes in a subtle combination of olive and beige shades. wool helps keep the vibrant colors clean and stunning, bringing elegance to any", "80% wool, 20% cotton", "this rug is handtufted with an ikat pattern."]
+"language_annotations" = ["rug", "area rug", "fringed rug with brown and tan zigzags"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -58,5 +58,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Jagged brown and tan bands surround a row of diamonds."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07mbf93p1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07mbf93p1/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["desk lamp", "black and white desk lamp", "lamp with a wide curved shade and a round dark base"]
+"language_annotations" = ["desk lamp", "banker's lamp", "black banker's lamp with a white shade"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.16936207], [0.24320163, 0.26435745, 0.33872414], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.17960504879120143
 "noun" = "desk lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: lamp with a wide curved shade and a round dark base." }
+"language_provenance" = { source = "visual-review", basis = "A pull chain hangs below an oblong shade.", reviewed = "2026-12-21" }
 "noun_aliases" = ["banker's lamp"]
 "variant_of" = "objects/abo/b07ml7qbhq"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b075x2fzsm"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -63,7 +63,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – rivet mid-century modern curved brass table desk lamp with led light bulb, brass and walnut", "diameter", "base is made of walnut; brass pole and fabric shade", "this lamp will stand out in a modern, mid-century or industrial style hallways or living areas.", "led bulb included"]
+"language_annotations" = ["table lamp", "brown table lamp with a flared gold stem"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -94,5 +94,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "A wide brown drum sits above a narrow neck."
+reviewed = "2026-12-21"

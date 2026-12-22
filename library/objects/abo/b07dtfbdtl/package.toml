@@ -1,5 +1,5 @@
 id = "objects/abo/b07dtfbdtl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -60,7 +60,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – rivet modern gold globe table lamp, integrated led light", "bring chic vibes with the eye-catching opal globe piece that is sure to bring style. boldly designed and glamourous, yet functional, you'll never have to replace bulbs since integrated leds are", "metal in a satin brass plated finish with a white opal globe shade made of durable abs", "on/off touch switch on base, perfect for an office, living room, or bedroom"]
+"language_annotations" = ["table lamp", "gold table lamp with a hanging grey globe"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -91,5 +91,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "A round shade hangs from a gold crossbar."
+reviewed = "2026-12-21"

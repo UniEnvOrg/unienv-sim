@@ -1,5 +1,5 @@
 id = "objects/abo/b07374vcvn"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -52,7 +52,7 @@ kind = "object"
 "collision/part_31.obj" = "intake:objects/abo/b07374vcvn/collision/part_31.obj"
 
 [metadata]
-"language_annotations" = ["table lamp", "copper-colored table lamp", "lamp with a faceted base and a white drum shade"]
+"language_annotations" = ["table lamp", "white table lamp with a faceted orange base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -63,7 +63,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.21572332], [0.30050281, 0.30050288, 0.43144664], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.21248759946535145
 "noun" = "table lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: lamp with a faceted base and a white drum shade." }
+"language_provenance" = { source = "visual-review", basis = "An orange ball sits beneath a broad white shade.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bedside lamp"]
 
 [licenses]

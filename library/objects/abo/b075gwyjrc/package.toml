@@ -1,5 +1,5 @@
 id = "objects/abo/b075gwyjrc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "wardrobe"
 noun_aliases = ["armoire", "clothes cabinet"]
-"language_annotations" = ["cabinet", "express möbel 2 sliding door cupboard, wood composite, green", "sliding door cupboard with 2 doors.", "handle strip graphite / interior decoration silver grey", "high-quality metal fittings", "dividing cabinet in - each cabinet element equipped with a laundry floor and a clothes rail."]
+"language_annotations" = ["wardrobe", "wide teal wardrobe with red striped markings"]
 "tags" = ["cabinet"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -66,5 +66,5 @@ noun_aliases = ["armoire", "clothes cabinet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a tall cupboard with doors for clothes storage."
-reviewed = "2026-12-15"
+basis = "Two striped patches mark the weathered teal front."
+reviewed = "2026-12-21"

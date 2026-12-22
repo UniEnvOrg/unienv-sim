@@ -1,5 +1,5 @@
 id = "objects/abo/b0735rhgt9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 "category" = "rug"
 "fixed" = true
 "graspable" = true
-"language_annotations" = ["runner", "runner rug", "cream runner with a pale blue lattice and tassels"]
+"language_annotations" = ["runner", "runner rug", "fringed cream runner rug with a blue lattice"]
 "material_class" = "fabric"
 "obb" = [[0.0, 0.0, 0.00407913], [2.371531, 0.61971391, 0.00815826], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 1.2255819652524764
@@ -31,7 +31,7 @@ kind = "object"
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["box_gripper_graspable", "rug", "runner"]
 "noun" = "runner"
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO listing and scan footprint; colour and pattern from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Thin blue lines cross between short tassels.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

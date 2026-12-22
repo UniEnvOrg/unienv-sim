@@ -1,5 +1,5 @@
 id = "objects/abo/b07hk3f2gg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -67,7 +67,7 @@ kind = "object"
 [metadata]
 noun = "floor lamp"
 noun_aliases = ["standing lamp", "lamp"]
-"language_annotations" = ["lamp", "floor lamps", "amazon brand – rivet modern metal floor lamp with bulb, brushed nickel", "this adjustable-height floor lamp features 2 parallel rods, joined at the center by a perpendicular plate. this intersection of form and function creates an elegant lighting solution for any indoor", "paired with an elongated off-white linen shade, convenient on/off pull chain", "sturdy metal poles with a brushed nickel finish"]
+"language_annotations" = ["floor lamp", "floor lamp with twin rods and white shade"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -98,5 +98,5 @@ noun_aliases = ["standing lamp", "lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a light held high on a tall upright stand."
-reviewed = "2026-12-15"
+basis = "A bar joins two thin brown uprights."
+reviewed = "2026-12-21"

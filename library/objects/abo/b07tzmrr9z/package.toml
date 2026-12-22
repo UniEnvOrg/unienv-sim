@@ -1,5 +1,5 @@
 id = "objects/abo/b07tzmrr9z"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon basics - 6 x solid color shag rug, grey", "shag area rug with low pile design adds a touch of modern style to the room", "ultra-soft polypropylene construction", "durable, stain-resistant; stands up to high traffic areas of the home", "anti-slip backing keeps the rug in place"]
+"language_annotations" = ["rug", "shag rug", "speckled grey shag rug"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Light and dark grey fibres mix across the surface."
+reviewed = "2026-12-21"

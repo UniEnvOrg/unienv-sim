@@ -1,5 +1,5 @@
 id = "objects/abo/b07dt4gy4w"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -67,7 +67,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – stone & beam modern farmhouse wood cylinder table desk lamp with led light bulb and white shade", "natural elements and modern accents unite to bring rustic warmth to your space. hand painted wood finish brings an organic touch while black metal accents brings a modern feel to compliment any decor", "tapered base with black metal accents topped by a white modified drum shaped linen shade", "on/off rotary switch on socket, perfect for an office, living room, or bedroom"]
+"language_annotations" = ["table lamp", "white table lamp with a reddish wooden stem"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -98,5 +98,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "Warm wood rises from a thin black foot."
+reviewed = "2026-12-21"

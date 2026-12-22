@@ -1,5 +1,5 @@
 id = "objects/abo/b07jnrntyj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07jnrntyj/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["floor lamp", "black floor lamp", "lamp with a wide drum shade and a conical base"]
+"language_annotations" = ["floor lamp", "black floor lamp with a cone-shaped base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.76283437], [0.5798251000000001, 0.5798254899999999, 1.52566874], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.4099983979980136
 "noun" = "floor lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: lamp with a wide drum shade and a conical base." }
+"language_provenance" = { source = "visual-review", basis = "A black drum matches the flared foot.", reviewed = "2026-12-21" }
 "noun_aliases" = ["standing lamp"]
 
 [licenses]

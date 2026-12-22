@@ -1,5 +1,5 @@
 id = "objects/abo/b07qhl5cyg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – stone & beam contemporary floral medallion wool area rug, taupe on brown", "this 100% wool handtufted rug with a floral medallion design is as beautiful as it is useful. classic brown and taupe add subtle richness to any room. a traditional design updated for a contemporary"]
+"language_annotations" = ["rug", "area rug", "brown rug with fine pale floral outlines"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -60,5 +60,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Dense tiny lines fill a narrow brown border."
+reviewed = "2026-12-21"

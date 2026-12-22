@@ -1,5 +1,5 @@
 id = "objects/abo/b075x12k17"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ kind = "object"
 "collision/part_33.obj" = "intake:objects/abo/b075x12k17/collision/part_33.obj"
 
 [metadata]
-"language_annotations" = ["table lamp", "blue and gray table lamp", "lamp with a rounded blue base and a tapered gray shade"]
+"language_annotations" = ["table lamp", "grey table lamp with a blue cylindrical base"]
 "tags" = ["l_mparas_de_mesa", "lamp"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -65,7 +65,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.21423021], [0.25260817999999996, 0.25210974, 0.42846042], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.17844481892575362
 "noun" = "table lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: lamp with a rounded blue base and a tapered gray shade." }
+"language_provenance" = { source = "visual-review", basis = "A dark blue column supports a tapered grey shade.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bedside lamp"]
 
 [licenses]

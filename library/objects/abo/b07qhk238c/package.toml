@@ -1,5 +1,5 @@
 id = "objects/abo/b07qhk238c"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -67,7 +67,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – stone & beam ceramic table lamp, crackle dark blue", "the intricate ceramic pattern with a tone-on-tone blue-crackle glaze finish gives this lamp a true artisanal flair that blends with a variety of styles and decor.", "dark-blue glossed crackle glazed ceramic base; brushed-nickel accents; off-white linen drum shade", "this bold ceramic lamp is paired with an off-white linen drum shade to cast perfect ambient light."]
+"language_annotations" = ["table lamp", "white table lamp with a mottled teal base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -98,5 +98,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "Dark blue-green panels wrap a jar shape."
+reviewed = "2026-12-21"

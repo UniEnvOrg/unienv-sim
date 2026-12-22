@@ -1,5 +1,5 @@
 id = "objects/abo/b0828fbdv7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "floor lamp"
 noun_aliases = ["standing lamp", "lamp"]
-"language_annotations" = ["lamp", "floor lamps", "amazon brand - ravenna home single-light swing-arm floor lamp with beige linen shade, led bulb included, dark bronze", "beige linen shade, metal base in a dark-bronze finish", "this classic floor lamp with adjustable swing arm and beige linen drum shade is perfect for reading, task lighting, and more.", "1 60-watt cec title 20 led bulb included."]
+"language_annotations" = ["floor lamp", "brown floor lamp with an offset drum shade"]
 "tags" = ["floor_lamps", "lamp"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -93,5 +93,5 @@ noun_aliases = ["standing lamp", "lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a light held high on a tall upright stand."
-reviewed = "2026-12-15"
+basis = "A short side arm supports a beige cylinder."
+reviewed = "2026-12-21"

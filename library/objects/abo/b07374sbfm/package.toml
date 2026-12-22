@@ -1,5 +1,5 @@
 id = "objects/abo/b07374sbfm"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -56,7 +56,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – rivet mid century modern diamond cut concrete bedside table desk lamp with light bulb", "this concrete base table lamp is sure to be a conversation piece. a stylish shape combined with polished nickel finish adds the right touch of modern style to complement your casual décor.", "industrial modern style", "cast concrete diamond mixed with polished nickel and natural linen", "gives an urban edge to any room"]
+"language_annotations" = ["table lamp", "beige table lamp with a faceted grey base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -87,5 +87,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "Angular grey sides taper towards a tan shade."
+reviewed = "2026-12-21"

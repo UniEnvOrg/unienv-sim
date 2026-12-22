@@ -1,5 +1,5 @@
 id = "objects/abo/b0746dpmtr"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b0746dpmtr/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["wingback chair", "gray wingback chair", "chair with a broad flared back and short wooden legs"]
+"language_annotations" = ["wingback chair", "grey velvet wingback chair with a wide seat"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.47522551], [0.9062081800000001, 0.78405523, 0.95045102], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5991568803721746
 "noun" = "wingback chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with a broad flared back and short wooden legs." }
+"language_provenance" = { source = "visual-review", basis = "A thick grey cushion projects beyond the arms.", reviewed = "2026-12-21" }
 "noun_aliases" = ["wing chair", "armchair"]
 "variant_of" = "objects/abo/b0746h4bp6"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hkgksmm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "category" = "floor_lighting"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["floor lamp", "floor lamp with a long balanced arm", "dark gray floor lamp with a long balanced arm"]
+"language_annotations" = ["floor lamp", "black floor lamp with a hinged arm"]
 "material_class" = "mixed"
 "noun" = "floor lamp"
 "obb" = [[0.0, 0.0, 0.66844648], [0.2427399, 0.8519610500000001, 1.33689296], [1.0, 0.0, 0.0, 0.0]]
@@ -40,7 +40,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["floor_lamps", "lamp", "floor_lamp"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "A bent joint supports a dark dome.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

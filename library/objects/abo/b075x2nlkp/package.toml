@@ -1,5 +1,5 @@
 id = "objects/abo/b075x2nlkp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ kind = "object"
 "collision/part_33.obj" = "intake:objects/abo/b075x2nlkp/collision/part_33.obj"
 
 [metadata]
-"language_annotations" = ["table lamp", "blue and peach table lamp", "lamp with a tall blue ceramic base and a peach-colored shade"]
+"language_annotations" = ["table lamp", "peach table lamp with a navy base"]
 "tags" = ["lamp", "lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -65,7 +65,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.304699955], [0.36625056, 0.36694362, 0.60939991], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.2592234041126582
 "noun" = "table lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: lamp with a tall blue ceramic base and a peach-colored shade." }
+"language_provenance" = { source = "visual-review", basis = "A pale orange shade tops a blue cylinder.", reviewed = "2026-12-21" }
 "noun_aliases" = ["bedside lamp"]
 "variant_of" = "objects/abo/b075x3s2z1"
 

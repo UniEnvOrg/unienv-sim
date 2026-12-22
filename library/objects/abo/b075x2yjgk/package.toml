@@ -1,5 +1,5 @@
 id = "objects/abo/b075x2yjgk"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – rivet mid century modern marble table decor lamp with led light bulb, white marble and brass", "this beautiful, compact lamp features a round white cylinder base with brass trim and a textured fabric shade. this piece will bring modern style with a touch of glam to an end table in a living", "diameter", "base of marble with brass trim, fabric shade", "compact design ideal for providing ambient light on small tables or shelves"]
+"language_annotations" = ["table lamp", "grey table lamp with a white marbled base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -93,5 +93,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "Gold trim borders a veined pale cylinder."
+reviewed = "2026-12-21"

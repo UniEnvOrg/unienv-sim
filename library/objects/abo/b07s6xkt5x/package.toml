@@ -1,5 +1,5 @@
 id = "objects/abo/b07s6xkt5x"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 [metadata]
 noun = "vanity cabinet"
 noun_aliases = ["sink cabinet", "cabinet"]
-"language_annotations" = ["cabinet", "unterschränke", "amazon brand - amazonbasics - vanity unit, white and oak", ".", "material: chipboard with melamine surface.", "with 2 doors and 2 shelves", "made in france"]
+"language_annotations" = ["vanity cabinet", "white vanity cabinet with light wood doors"]
 "tags" = ["cabinet", "unterschr_nke"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -71,5 +71,5 @@ noun_aliases = ["sink cabinet", "cabinet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a vanity cabinet."
-reviewed = "2026-12-15"
+basis = "Two small square pulls meet below a notched top."
+reviewed = "2026-12-21"

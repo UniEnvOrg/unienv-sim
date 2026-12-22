@@ -1,5 +1,5 @@
 id = "objects/abo/b07hslxh42"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [alias]
@@ -19,7 +19,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["round rug", "area rug", "carpet"]
-"language_annotations" = ["rug", "Stone & Beam round polypropylene rug, navy multicolor"]
+"language_annotations" = ["rug", "round rug", "round navy rug with a colourful medallion"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -49,5 +49,5 @@ noun_aliases = ["round rug", "area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a circular outline."
-reviewed = "2026-12-14"
+basis = "A floral centre matches the circular border."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qjl6xbb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "rug"
 noun_aliases = ["area rug", "carpet"]
-"language_annotations" = ["rug", "amazon brand – rivet handtufted diamond-patterned cotton and wool area rug, cream with blue and orange", "this cotton-and-wool rug is soft and plush, the perfect accent for any bare space. the diamond pattern in bright blues and oranges will add a pop of color to your decor, offering a blend of the", "85% wool, 15% cotton", "handtufted with a geometric pattern"]
+"language_annotations" = ["rug", "area rug", "cream diamond rug with blue edging"]
 "tags" = ["box_gripper_graspable", "rug"]
 "category" = "rug"
 "material_class" = "fabric"
@@ -60,5 +60,5 @@ noun_aliases = ["area rug", "carpet"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin floor covering with a broad rectangular outline."
-reviewed = "2026-12-14"
+basis = "Red zigzags sit inside a blue rim."
+reviewed = "2026-12-21"

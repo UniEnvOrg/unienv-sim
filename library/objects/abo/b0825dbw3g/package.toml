@@ -1,5 +1,5 @@
 id = "objects/abo/b0825dbw3g"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand - stone & beam traditional chinoiserie ceramic table lamp, led bulb included, blue geometric", "this blue-and-white chinoiserie ceramic table lamp lends sophistication to any room. the geometric design will add a point of interest to your space, and the classic colors will blend well with most", "curved ceramic body, white linen drum shade", "the unique pattern and easy-to-use features of this lamp combine to make it a must-have piece for style and functionality."]
+"language_annotations" = ["table lamp", "white table lamp with two blue-patterned balls"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -81,5 +81,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "Blue diamond designs cover the stacked spheres."
+reviewed = "2026-12-21"

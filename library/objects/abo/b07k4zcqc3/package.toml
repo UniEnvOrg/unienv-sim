@@ -1,5 +1,5 @@
 id = "objects/abo/b07k4zcqc3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -64,7 +64,7 @@ kind = "object"
 "collision/hull_43.obj" = "intake:objects/abo/b07k4zcqc3/collision/hull_43.obj"
 
 [metadata]
-"language_annotations" = ["floor lamp", "beige floor lamp", "slim lamp with a curved neck and a tilted shade"]
+"language_annotations" = ["floor lamp", "cream floor lamp with a tilted white shade"]
 "tags" = ["lamp", "lampadaires"]
 "category" = "floor_lighting"
 "material_class" = "mixed"
@@ -75,7 +75,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.806151805], [0.40479467, 0.2781032, 1.61230361], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.2455606415484009
 "noun" = "floor lamp"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: slim lamp with a curved neck and a tilted shade." }
+"language_provenance" = { source = "visual-review", basis = "A bent neck angles the cylinder downwards.", reviewed = "2026-12-21" }
 "noun_aliases" = ["standing lamp"]
 
 [licenses]

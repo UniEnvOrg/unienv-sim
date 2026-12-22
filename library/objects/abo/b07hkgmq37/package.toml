@@ -1,5 +1,5 @@
 id = "objects/abo/b07hkgmq37"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -81,7 +81,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "table lamps", "amazon brand – stone & beam modern farmhouse metal base desk table lamp with light bulb, matte black", "this stylish modern table lamp has a strong, textured matte-black metal base and a round white fabric shade. the design elements of this lamp come together to create a beautifully modern look.", "matte-black metal; white fabric shade", "inline switch"]
+"language_annotations" = ["table lamp", "grey table lamp with a black wire base"]
 "tags" = ["lamp", "table_lamps"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -125,5 +125,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "Thin dark rods form an open cone."
+reviewed = "2026-12-21"

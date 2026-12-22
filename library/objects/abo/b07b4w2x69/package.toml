@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4w2x69"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -56,7 +56,7 @@ kind = "object"
 [metadata]
 noun = "table lamp"
 noun_aliases = ["lamp", "bedside lamp"]
-"language_annotations" = ["lamp", "tischlampen", "moderne tischleuchte aus keramik blau"]
+"language_annotations" = ["table lamp", "cream table lamp with a ribbed teal base"]
 "tags" = ["lamp", "tischlampen"]
 "category" = "tabletop_lighting"
 "material_class" = "mixed"
@@ -87,5 +87,5 @@ noun_aliases = ["lamp", "bedside lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small freestanding lamp with a shade or diffuser above the base."
-reviewed = "2026-12-15"
+basis = "Turquoise ridges sit below a tapered shade."
+reviewed = "2026-12-21"
