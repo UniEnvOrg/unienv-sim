@@ -1,8 +1,16 @@
 """Split OVRTX cloth: independent USD surfaces, no simulation or cloned geometry."""
+from importlib.metadata import version
+
 import numpy as np
 import torch
 
 from unienv_sim.state import fields as f
+
+
+def _moving_origin(batch_size):
+    # Split cloth can move past stale partition bounds in OVRTX 0.5.x. See
+    # docs/backends/isaac-lab.md#ovrtx-051-partition-bounds.
+    return batch_size > 1 and version("ovrtx").startswith("0.5.")
 
 
 def clone_anchor(world):
@@ -111,6 +119,7 @@ class ClothMirror:
     def bind(self, renderer):
         from ovrtx import BindingFlag, PrimMode
 
+        self._origin_renderer = renderer if _moving_origin(len(self.points)) else None
         for field in ("points", "normals"):
             self.bindings[field] = renderer.bind_array_attribute(
                 prim_paths=self.paths, attribute_name=field, dtype=np.float32, shape=(3,),
@@ -129,10 +138,25 @@ class ClothMirror:
         ids = rows.tolist()
         self.points[ids] = (points + world._origins[rows, None, :]).detach().cpu().numpy()
         self.normals[ids] = normals.detach().cpu().numpy()
-        self.bindings["points"].write([p for p in self.points for _ in range(2)])
+        vertices = self.points
+        if self._origin_renderer is not None:
+            from ovrtx import PrimMode, Semantic
+
+            # 0.5.x can clip against stale partition minima after point updates.
+            # Keep the cache in world space (including unselected rows), but
+            # move each mesh's local minimum to zero and translate both faces.
+            lower = vertices.min(axis=1)
+            vertices = vertices - lower[:, None, :]
+            transforms = np.tile(np.eye(4), (len(vertices), 1, 1))
+            transforms[:, 3, :3] = lower
+            self._origin_renderer.write_attribute(
+                self.paths, "omni:xform", transforms.repeat(2, axis=0),
+                semantic=Semantic.XFORM_MAT4x4, prim_mode=PrimMode.MUST_EXIST)
+        self.bindings["points"].write([p for p in vertices for _ in range(2)])
         self.bindings["normals"].write([n for front in self.normals for n in (front, -front)])
 
     def close(self):
         for binding in self.bindings.values():
             binding.unbind()
         self.bindings.clear()
+        self._origin_renderer = None

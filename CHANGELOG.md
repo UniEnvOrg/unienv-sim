@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **OVRTX 0.5.x:** Prevent [stale partition bounds](docs/backends/isaac-lab.md#ovrtx-051-partition-bounds) from clipping moving cloth in batched split renders.
 - **MJX:** also supports JAX 0.12.2 (tested range 0.12.1–0.12.2).
 - **ZED 2 camera 0.1.2:** Move the lens glass 0.1 mm forward to avoid flicker against the front panel. Colliders and optical frames are unchanged.
 - **Wrist mounts and ZED cameras:** Explicit shading normals on nine parts; geometry, UVs and colliders are unchanged.

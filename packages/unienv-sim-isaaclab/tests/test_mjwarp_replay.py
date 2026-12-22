@@ -1,6 +1,7 @@
 """Control-rate rigid and cloth playback from MJWarp on a Kit-less Isaac renderer."""
 
 from contextlib import ExitStack
+from importlib.metadata import version
 import os
 from pathlib import Path
 import subprocess
@@ -50,6 +51,38 @@ def test_split_ovrtx_vertex_normals_are_area_weighted():
     triangles = torch.tensor([[0, 1, 2], [1, 0, 3]]).T
     expected = torch.tensor([[[0., .8, .6], [0., .8, .6], [0., 0., 1.], [0., 1., 0.]]])
     torch.testing.assert_close(_vertex_normals(points, triangles), expected)
+
+
+@pytest.mark.parametrize("sdk,count", [("0.5.1.385782", 1), ("0.7.0.1794596436", 4)])
+def test_split_cloth_unchanged_submission(monkeypatch, sdk, count):
+    """No CUDA or renderer: compare the bytes sent to the original two bindings."""
+    from types import SimpleNamespace
+    from unittest.mock import Mock
+
+    torch = pytest.importorskip("torch")
+    pytest.importorskip("ovrtx")  # binding enums only
+    from unienv_sim_isaaclab import _ovrtx_cloth as cloth
+
+    monkeypatch.setattr(cloth, "version", lambda name: sdk)
+    renderer = Mock()
+    renderer.bind_array_attribute.side_effect = [Mock(), Mock()]
+    mirror = cloth.ClothMirror.__new__(cloth.ClothMirror)
+    mirror.name, mirror.paths, mirror.bindings = "sheet", [f"/face{i}" for i in range(2 * count)], {}
+    mirror.points = np.zeros((count, 3, 3), dtype=np.float32)
+    mirror.normals = np.zeros_like(mirror.points)
+    mirror.triangles = torch.tensor([[0], [1], [2]])
+    mirror.bind(renderer)
+    origins = torch.arange(3 * count, dtype=torch.float32).reshape(count, 3)
+    world = SimpleNamespace(_array=torch.as_tensor, _origins=origins)
+    xyz = torch.tensor([[-.15, .1, -.4], [.3, 0., .1], [0., .25, .2]]).repeat(count, 1, 1)
+    mirror.write(world, {"sheet": {"vertex_pos": xyz}}, torch.arange(count))
+    normals = cloth._vertex_normals(xyz, mirror.triangles).numpy()
+    expected = {"points": (xyz + origins[:, None]).numpy().repeat(2, axis=0),
+                "normals": np.stack([normals, -normals], axis=1)}
+    for name, values in expected.items():
+        submitted, = mirror.bindings[name].write.call_args.args
+        assert np.stack(submitted).tobytes() == values.tobytes()
+    renderer.write_attribute.assert_not_called()
 
 
 def _record(directory):
@@ -204,6 +237,24 @@ def _check_meshes(world, triangles, count):
             np.testing.assert_array_equal(mesh.GetFaceVertexIndicesAttr().Get(), expected.ravel())
 
 
+def _check_world_points(world, points):
+    from unienv_sim_isaaclab._ovrtx_cloth import _moving_origin
+
+    cloth = world._mirror.cloths["soft"]
+    expected = points + world._origins.cpu().numpy()[:, None, :]
+    np.testing.assert_array_equal(cloth.points, expected)
+    renderer = world._cameras.passes["ovrtx"].ovrtx_renderer
+    arrays = renderer.read_array_attribute("points", cloth.paths)
+    vertices = np.stack([np.from_dlpack(array).reshape(-1, 3) for array in arrays.values()])
+    if _moving_origin(len(points)):
+        matrices = np.from_dlpack(renderer.read_attribute("omni:xform", cloth.paths)).reshape(-1, 4, 4)
+        np.testing.assert_array_equal(vertices.min(axis=1), 0.)
+        vertices = vertices + matrices[:, None, 3, :3]
+        np.testing.assert_allclose(vertices, expected.repeat(2, axis=0), atol=1e-7)
+    else:
+        np.testing.assert_array_equal(vertices, expected.repeat(2, axis=0))
+
+
 def _projection(vertices, triangles):
     """Independently project triangle centers and the silhouette of the MJWarp mesh."""
     from PIL import Image, ImageDraw
@@ -269,14 +320,16 @@ def test_mjwarp_cloth_playback(tmp_path, isaac_backend, count, monkeypatch):
             first = None
             for i in (0, 8, 3, 11, 0):
                 im = _seek(replay, i)
-                for row, ep in enumerate(episodes):
-                    points = packet(ep, i)["physics"]["soft"]["vertex_pos"]
+                batch = np.stack([packet(ep, i)["physics"]["soft"]["vertex_pos"] for ep in episodes])
+                for row, points in enumerate(batch):
                     expected, centers = _projection(points, triangles)
                     mask = im["seg_link"][row] == 1
                     assert mask[centers[:, 1], centers[:, 0]].mean() >= .99, (i, row)
                     assert mask[expected].mean() >= .99, (i, row)
                     assert expected[mask].mean() >= .99, (i, row)
                     np.testing.assert_array_equal(np.isfinite(im["depth"][row]), mask)
+                if i == 3:
+                    _check_world_points(world, batch)
                 if i == 8:
                     jump = im
                 if i == 0:
@@ -285,8 +338,15 @@ def test_mjwarp_cloth_playback(tmp_path, isaac_backend, count, monkeypatch):
                     else:
                         np.testing.assert_array_equal(im["seg_link"], first["seg_link"])
                         np.testing.assert_allclose(im["depth"], first["depth"], atol=1e-6)
-                        assert _mae(im["rgb"], first["rgb"]) < .5
+                        # Moving the mesh transform each frame raises 0.5.1 tiled re-seek noise to ~0.7/255.
+                        moving = _ovrtx_cloth._moving_origin(count) and version("ovrtx").startswith("0.5.1.")
+                        assert _mae(im["rgb"], first["rgb"]) < (1. if moving else .5)
 
+            if count > 1:
+                # The points binding spans every tile even on a partial update.
+                batch[0] = packet(episodes[0], 8)["physics"]["soft"]["vertex_pos"]
+                world._mirror.cloths["soft"].write(world, {"soft": {"vertex_pos": batch[:1]}}, world._all_rows[:1])
+                _check_world_points(world, batch)
             if count == 1:
                 # Same points/winding, but deliberately incorrect normals.
                 def tilt(points, triangles):
