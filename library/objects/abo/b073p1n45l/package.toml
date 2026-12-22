@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1n45l"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet black and white print of the golden ferris wheel on canvas", "remember the breezes and the feeling of being on top of the world with this artsy, architectural photograph of a ferris wheel. this piece offers a sophisticated accent that will blend with existing", "fun, contemporary and cosmopolitan", "hand-stretched canvas on wood; ready to hang, all hardware included."]
+"language_annotations" = ["art print", "art print of a ferris wheel"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "Small dark cabins line a semicircle against white."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1kf99"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet copper-toned photo print wall art of sunrise through the trees in swamp", "a peaceful scene of tall trees in a quiet forest will bring a sense of stillness and strength to your room. this copper-color monotone print will add warmth and a touch of nature to any style of room.", "contemporary twist on a timeless nature scene", "hand-stretched canvas on wood."]
+"language_annotations" = ["art print", "art print of tall copper-coloured trees"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "Slender brown trunks extend vertically across a white background."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075ylkdm3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern rustic 8 whale print, grey frame", "this documentary-style print of eight different types of whales adds a natural touch to a nautical or rustic décor. a grey frame complements the its neutral colors. this print would be particularly", "print on paper in frame with grey finish", "a nature print ideal for a rustic style room or nautical décor"]
+"language_annotations" = ["framed print", "framed print of eight whales"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Eight whale illustrations fill a tall grey frame."
+reviewed = "2026-12-21"

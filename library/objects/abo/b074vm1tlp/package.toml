@@ -1,5 +1,5 @@
 id = "objects/abo/b074vm1tlp"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "lumbar pillow"
 noun_aliases = ["throw pillow", "pillow", "cushion"]
-"language_annotations" = ["pillow", "amazon brand – rivet velvet texture striated decorative throw pillow, midnight", "a classic look with modern updates, this luxurious velvet pillow has subtle striations running throughout. the deep blue color freshens up your décor, while the understated pattern allows for easy", "soft velvet texture and subtle pattern for modern and classic touches", "sewn in u.s. of durable polyester fabric", "pillow cover: 100% polyester. insert shell: 100% cotton. stuffing: 100% polyester"]
+"language_annotations" = ["lumbar pillow", "plain navy blue lumbar pillow"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["throw pillow", "pillow", "cushion"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an elongated filled cushion with stitched edges."
-reviewed = "2026-12-15"
+basis = "The long rectangular cushion is solid dark blue with a stitched edge."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07b8p1sb7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -61,7 +61,7 @@ kind = "object"
 [metadata]
 noun = "wall clock"
 noun_aliases = ["clock"]
-"language_annotations" = ["home", "wall clocks", "amazon brand – rivet modern minamalist wood-face clock, natural", "a wooden face in a natural finish lends a rustic touch to this modern metal-rimmed clock. lines instead of numbers complement the minimalist design of this piece. along with keeping you on time, it", "diameter", "metal, fiberboard, glass", "comes ready to hang, all hardware included; aa battery not included"]
+"language_annotations" = ["wall clock", "round wall clock with a light wooden face"]
 "tags" = ["box_gripper_graspable", "home", "wall_clocks"]
 "category" = "wall_mounted"
 "material_class" = "laminate"
@@ -98,5 +98,5 @@ noun_aliases = ["clock"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a clock face with two hands and no tabletop stand."
-reviewed = "2026-12-15"
+basis = "Light brown wood grain shows clearly beneath black hands and tick marks."
+reviewed = "2026-12-21"

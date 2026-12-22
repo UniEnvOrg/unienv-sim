@@ -1,5 +1,5 @@
 id = "objects/abo/b073nzt5dp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern coral ikat-inspired print wall art on canvas", "this abstract print gives the impression of an ikat-style work of art. a brilliant coral is accented by purples and whites for an eye-catching design. a combination of ancient and modern touches will", "ancient-inspired design in modern print", "hand-stretched canvas on wood. ready to hang, all hardware included."]
+"language_annotations" = ["art print", "coral art print with dark diamonds"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "Blurry diamonds repeat in rows above a white zigzag."
+reviewed = "2026-12-21"

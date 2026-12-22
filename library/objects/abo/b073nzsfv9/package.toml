@@ -1,5 +1,5 @@
 id = "objects/abo/b073nzsfv9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet faded dandelion in the breeze canvas wall art decor", "while abhorred by gardeners, the dandelion's ability to take root in the smallest of places makes it a symbol of tenacity. the modern presentation of this black and white photo on canvas will make a", "contemporary photo of timeless subject", "hand-stretched canvas around engineered wood stretcher bar, saw tooth attachment on back for hanging; arrives ready to hang"]
+"language_annotations" = ["art print", "art print of a dandelion losing a seed"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "One seed floats above the round brown seed head."
+reviewed = "2026-12-21"

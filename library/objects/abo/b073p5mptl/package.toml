@@ -1,5 +1,5 @@
 id = "objects/abo/b073p5mptl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet aqua and turquoise abstract waters print with oak hanger", "this abstract print immediately brings to mind pristine, unspoiled turquoise waters. printed on cotton fiber paper and mounted on a simple oak hanger, this piece will give you an alternative to", "abstract treatment of an ocean scene.", "printed on 100% cotton fiber paper. oak hanger provided for hanging.", "directions to attach oak hanger found in user manual under product information section"]
+"language_annotations" = ["framed print", "hanging print", "hanging print with turquoise and blue swirls"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Wooden bars border mottled blue and turquoise with scattered pink spots."
+reviewed = "2026-12-21"

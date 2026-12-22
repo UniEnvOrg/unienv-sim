@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsgp5rl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet contemporary print with gold leaf wall artwork decor on canvas, pink and grey", "this beautiful piece of contemporary wall art is the perfect modern accent for any home-décor style. employing a muted color palette, this piece creates a captivating abstract design that will", "printed canvas with hand-painted details", "ths piece features abstract stripes in gray, white, and peach, with gold accents."]
+"language_annotations" = ["art print", "art print with grey and peach stripes"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "A peach band and a narrower gold streak cross grey and white."
+reviewed = "2026-12-21"

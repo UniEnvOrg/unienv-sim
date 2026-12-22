@@ -1,5 +1,5 @@
 id = "objects/abo/b075yl2rqn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam mid century modern teal and pink eiffel tower print framed wall art decor - frame, wood-tone", "a pastel of the iconic eiffel tower is rendered in retro hues of teal, rust and grey. encased in a light wood-toned frame, this print is ready to add color to any contemporary or mid-century", "print on paper in brown frame", "retro, mid-century modern-influenced print of an iconic structure"]
+"language_annotations" = ["framed print", "framed print of a pastel eiffel tower"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Pink and turquoise shapes form the tower inside a tan frame."
+reviewed = "2026-12-21"

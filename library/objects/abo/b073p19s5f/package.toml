@@ -1,5 +1,5 @@
 id = "objects/abo/b073p19s5f"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet black on white blueprint of 1899 typewriter, black frame", "this reproduction of an 1899 black on white typewriter blueprint, will lend a sophisticated air to your room. housed in a contemporary black frame, this vintage print gives a clever edge to any urban", "modern treatment of vintage print and subject", "printed on paper, housed behind glass in wood frame with black finish"]
+"language_annotations" = ["framed print", "black framed print of a typewriter diagram"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A dark frame surrounds a fine drawing of keys and a roller."
+reviewed = "2026-12-21"

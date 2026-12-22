@@ -1,5 +1,5 @@
 id = "objects/abo/b073p23txx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern black and white print wall art of english bulldog, black frame", "who could resist the face of this adorable english bulldog? his pensive expression is expertly captured in this charcoal drawing. presented in a black wood frame, this piece will fit in any dog", "modern print of classic animal subject", "printed on paper, behind glass in wood frame with black finish"]
+"language_annotations" = ["framed print", "black-and-white framed print of a bulldog"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A wrinkled dog with a broad muzzle looks up to the right."
+reviewed = "2026-12-21"

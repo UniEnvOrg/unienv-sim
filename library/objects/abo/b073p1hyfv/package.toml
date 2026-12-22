@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1hyfv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet abstract red and pink ombre canvas print wall art", "vibrant brush strokes of color will add zest to any room. bright red transitions to light pink for an abstract, expressive statement.", "abstract contemporary art print perfect for a gallery wall or stand alone décor", "hand-stretched canvas print on a wood frame. ready to hang with hardware included."]
+"language_annotations" = ["art print", "red art print with pink brushstrokes"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "Streaks of pale pink extend inward from the right edge."
+reviewed = "2026-12-21"

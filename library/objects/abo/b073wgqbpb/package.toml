@@ -1,5 +1,5 @@
 id = "objects/abo/b073wgqbpb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -27,7 +27,7 @@ kind = "object"
 [metadata]
 noun = "mirror"
 noun_aliases = ["wall mirror"]
-"language_annotations" = ["home mirror", "amazon brand – stone & beam vintage-look rectangular hanging wall frame mirror decor, height, gray", "this mirror's clean, simple lines allow it to blend with modern and classic décor, while the frame has the appearance of weathered wood, giving it a vintage touch. its versatile size makes it easy to", "clean, simple lines with weathered look help it blend with any style", "glass, solid fir wood with distressed grey finish"]
+"language_annotations" = ["mirror", "tall mirror with a worn grey frame"]
 "tags" = ["box_gripper_graspable", "home_mirror"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -64,5 +64,5 @@ noun_aliases = ["wall mirror"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a reflective panel with a decorative frame or rim."
-reviewed = "2026-12-15"
+basis = "The mottled light grey border has rusty orange marks at two corners."
+reviewed = "2026-12-21"

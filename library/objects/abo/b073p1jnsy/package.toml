@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1jnsy"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet blue european doorway print on canvas wall art", "this tall, narrow mediterranean door could undoubtedly tell many secrets from its long history. a piece of historic architecture in a lovely pale blue makes an impressive photo print for your wall", "a contemporary print of classic european architecture", "hand-stretched canvas on wood. ready to hang with hardware included."]
+"language_annotations" = ["art print", "art print of a pale blue door"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "A dark arched window sits above the blue panelled door."
+reviewed = "2026-12-21"

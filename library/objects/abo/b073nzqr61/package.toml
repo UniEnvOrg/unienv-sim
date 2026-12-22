@@ -1,5 +1,5 @@
 id = "objects/abo/b073nzqr61"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["home", "wall & tabletop frames", "amazon brand – rivet green botanical anatomy print in gold frame wall art", "this vintage botanical print traces the different stages in the life of a plant, from seed to flower. deep greens in the print contrast nicely with the gold frame to make a sophisticated impression", "classic botanical print", "on paper and encased behind glass in gold finish frame; arrives ready to hang"]
+"language_annotations" = ["framed print", "framed print of green plant diagrams on black"]
 "tags" = ["box_gripper_graspable", "home", "wall_tabletop_frames", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -64,5 +64,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A bushy green branch sits among small botanical drawings."
+reviewed = "2026-12-21"

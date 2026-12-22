@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1s8vy"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "map print"
 noun_aliases = ["map", "wall art", "print"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern copper print wall art of new york city map on canvas", "what could reflect your cosmopolitan style more than this copper metallic print of a map of new york city? printed on hand-stretched canvas, its frameless presentation adds a contemporary flair to a", "modern metallic treatment of classic map", "hand-stretched canvas on wood. ready to hang, all hardware included."]
+"language_annotations" = ["map print", "copper-coloured new york city map print"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["map", "wall art", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a flat wall panel displaying a map."
-reviewed = "2026-12-15"
+basis = "White lines form a dense street grid on reddish brown."
+reviewed = "2026-12-21"

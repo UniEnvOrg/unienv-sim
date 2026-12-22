@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1hyg3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam abstract hues of blue, white wood frame", "this abstract modern print suggests droplets of water or pieces of colored glass. its turquoise blue hues will provide a bright spark to any room, with a modern but classic presentation in a white", "modern abstract art", "printed on paper, housed behind glass in white wood frame"]
+"language_annotations" = ["framed print", "framed print with overlapping blue brushstrokes"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Short strokes in light and dark blue fill a white frame."
+reviewed = "2026-12-21"

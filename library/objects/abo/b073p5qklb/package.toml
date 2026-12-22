@@ -1,5 +1,5 @@
 id = "objects/abo/b073p5qklb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -25,7 +25,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "tribal multi-color art print with oak hanger", "this eye-catching piece combines neutral black and white with bright accents of pink, purple and yellow for this bold, colorful tribal-inspired piece. printed on cotton fiber paper, it is mounted on", "modern presentation of a tribal-style print", "archival, acid-free ink on 100% cotton fiber paper with oak hanger", "directions to attach oak hanger found in user manual under product information section"]
+"language_annotations" = ["framed print", "hanging print", "hanging print with an orange eye pattern"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -62,5 +62,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Black triangles and pink arcs surround an orange oval between wooden bars."
+reviewed = "2026-12-21"

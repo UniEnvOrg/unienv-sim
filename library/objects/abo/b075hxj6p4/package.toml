@@ -1,5 +1,5 @@
 id = "objects/abo/b075hxj6p4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet mid century modern abstract mountain landscape wall art decor on canvas", "a mountain landscape gets contemporary treatment in this decorative painting on canvas. a rising red sun, grey and sky blue shapes evoke abstract topography. the unframed canvas will make an", "printed canvas with hand painted details", "abstract modern take of a mountain view"]
+"language_annotations" = ["art print", "wide art print of a red sunset"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "A red half circle peeks above a blue slope on a wide rectangle."
+reviewed = "2026-12-21"

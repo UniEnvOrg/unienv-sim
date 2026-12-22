@@ -1,5 +1,5 @@
 id = "objects/abo/b073nzpp5h"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["home", "wall & tabletop frames", "amazon brand – rivet paradise palms palm tree wall art in silver frame", "a collaborative effort by a group of los angeles-based artists, \"serene palm trees\" will add life to any room. this piece, which includes vivid variations of aqua, turquoise and orange, is framed", "modern, vivid depiction of palm trees and still water", "printed on paper, matted and encased in silver finish frame.; arrives ready to hang"]
+"language_annotations" = ["framed print", "framed print of palm trees at sunset"]
 "tags" = ["box_gripper_graspable", "home", "wall_tabletop_frames", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -59,5 +59,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Thin palms reflect below a turquoise and orange sky."
+reviewed = "2026-12-21"

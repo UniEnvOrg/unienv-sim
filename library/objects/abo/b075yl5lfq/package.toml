@@ -1,5 +1,5 @@
 id = "objects/abo/b075yl5lfq"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet modern farmhouse american quilt print wall art decor - frame, warm grey barnwood", "a square print of an american quilt in historic red, white and blue conveys a patriotic message for traditional, modern farmhouse or transitional spaces. this subtly meaningful print arrives in a", "printed on paper in polystyrene frame with antiqued finish", "modern take on traditional quilt print"]
+"language_annotations" = ["framed print", "framed print of a red and blue star"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Nested star shapes in red, cream and blue fill a square frame."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075ylg1b5"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet modern hawaiian coral print, wood-tone frame", "visit hawaii at home every day with this beautiful printed photograph. this aerial view of a coral reef is appropriately housed in a light brown driftwood frame. this print will add a lovely burst of", "print on paper, with driftwood finish frame", "modern photo print of hawaiian coral"]
+"language_annotations" = ["framed print", "framed print of coral in turquoise water"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Dark branching reef shapes spread beneath bright blue water."
+reviewed = "2026-12-21"

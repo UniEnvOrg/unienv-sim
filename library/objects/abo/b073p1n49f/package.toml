@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1n49f"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam contemporary gold and grey hay bales print wall art on canvas", "grey morning mist hangs over golden bales of hay sitting peacefully beside the ocean, perhaps on the california coast. this modern print of a classic nature scene brings a sense of calm, and neutral", "contemporary print of classic coastal scene", "hand-stretched canvas on wood. ready to hang, all hardware included."]
+"language_annotations" = ["art print", "art print of hay bales in mist"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "Brown bales recede across a field under a hazy grey sky."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1jntb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet white on bronze print of taj mahal wall art, bronze frame", "completed in 1648, the taj mahal was commissioned by the emperor as a tomb for his beloved wife. the magnificent, enduring architecture is depicted here in a reverse print on a bronze background.", "modern print of a iconic world heritage site", "printed on paper. arrives ready to hang in bronze frame."]
+"language_annotations" = ["framed print", "framed print of the taj mahal on gold"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A white dome and slender towers stand out on gold."
+reviewed = "2026-12-21"

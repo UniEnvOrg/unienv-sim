@@ -1,5 +1,5 @@
 id = "objects/abo/b075hr1xb1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -35,7 +35,7 @@ kind = "object"
 [metadata]
 noun = "wall light"
 noun_aliases = ["sconce", "wall lamp"]
-"language_annotations" = ["light fixture", "wall lamps & sconces", "amazon brand – rivet mid-century modern oval plug-in light wall sconce, faux wood and nickel", "this mid-century modern wall sconce has an oval-shaped glass diffuser that will provide warm, ambient light for a bedroom. the opal glass, faux wood socket and metal hardware with a brushed nickel", "faux wood socket, metal arm and wall plate, glass shade", "convenient plug-in sconce provides soft light. rotary on/off switch."]
+"language_annotations" = ["wall light", "wall sconce", "brown and white wall sconce with curved arm"]
 "tags" = ["light_fixture", "wall_lamps_sconces"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -67,5 +67,5 @@ noun_aliases = ["sconce", "wall lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a wall light."
-reviewed = "2026-12-15"
+basis = "A grey arm holds an oval shade with a brown cap and white base."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b073p58bz8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern turquoise and orange palm print in white frame wall art", "beautiful variations of turquoise and orange comprise an arc of feathers in this modern piece with tropical overtones. with a classic weathered-look wood frame, this piece bridges contemporary and", "modern treatment of timeless subject", "printed on wood with satin finish, weathered-look white frame"]
+"language_annotations" = ["framed print", "framed print of teal and orange palm leaves"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Fine stems fan out toward the upper right on cream."
+reviewed = "2026-12-21"

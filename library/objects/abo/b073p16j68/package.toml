@@ -1,5 +1,5 @@
 id = "objects/abo/b073p16j68"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet glamorous gold lipstick print wall art in black frame", "this unmistakably glamorous print is modern and fun. gold gives this otherwise black and white print an eye-catching pop. it arrives ready to hang in a tasteful black frame, adding an eclectic twist", "glamorous, modern art treatment of common item", "printed on paper, matted and encased in glass with black frame; arrives ready to hang"]
+"language_annotations" = ["framed print", "framed print of gold lipstick"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A gold lipstick tip rises from a black and white tube."
+reviewed = "2026-12-21"

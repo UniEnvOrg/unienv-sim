@@ -1,5 +1,5 @@
 id = "objects/abo/b073p67kp2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet american forest map wall art print in white wood frame", "if you love the great american forests and national parks, you'll feel a kinship with this modern framed piece. a silhouette of the u.s. encompasses a photo of tall evergreens. it arrives in a white", "natural landscape with a modern twist", "printed on wood with satin finish, framed in a white-painted wood frame"]
+"language_annotations" = ["framed print", "white framed print of a forest-filled us map"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -63,5 +63,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A white frame surrounds dark trees inside a United States outline."
+reviewed = "2026-12-21"

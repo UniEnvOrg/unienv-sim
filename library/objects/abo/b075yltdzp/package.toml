@@ -1,5 +1,5 @@
 id = "objects/abo/b075yltdzp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam transitional shoreline with hills print, cool wood-tone frame", "this print of a starkly beautiful shoreline with sloping hills achieves much of its impact through shades of blue ranging from nearly white to deep indigo. it is housed in a frame with driftwood", "print on paper with driftwood finish frame", "a transitional piece that wll blend with any home"]
+"language_annotations" = ["framed print", "framed print of a pale blue shoreline"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A dark blue ridge separates pale water from a grey sky."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsg8jpl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet contemporary bridge print with gold leaf wall art decor on canvas, blue and gold", "this unframed wall print depicts an enchanting cityscape and is perfect for displaying in any contemporary-style home. printed on canvas, this piece also features hand-painted details. the cool-blue", "printed canvas with hand-painted details", "this unframed cityscape features light-blue background and a gold-toned bridge."]
+"language_annotations" = ["art print", "art print of a gold suspension bridge"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "Gold towers and cables stand against a blue skyline."
+reviewed = "2026-12-21"

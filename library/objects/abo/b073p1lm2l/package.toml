@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1lm2l"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed photograph"
 noun_aliases = ["photo", "framed picture", "wall art"]
-"language_annotations" = ["wall art", "amazon brand – rivet black and white desert railroad tracks photography wall art print, black frame", "beauty can be found in desolate places, as demonstrated in this black and white print of lonely railroad tracks running to distant hills. housed in a black frame, this piece will add a sophisticated", "contemporary treatment of timeless subject", "printed on paper, matted and housed under glass in black frame; arrives ready to hang"]
+"language_annotations" = ["framed photograph", "black-and-white framed photograph of railroad tracks"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["photo", "framed picture", "wall art"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a framed photographic scene."
-reviewed = "2026-12-15"
+basis = "Two rails converge toward distant hills."
+reviewed = "2026-12-21"

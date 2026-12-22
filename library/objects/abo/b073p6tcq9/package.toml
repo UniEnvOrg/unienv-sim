@@ -1,5 +1,5 @@
 id = "objects/abo/b073p6tcq9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam printed rustic wood effect horse wall art, black frame", "what appears at first glance to be a print on wood is actually on textured paper. this black and white rendering of a handsome equine arrives in a black frame, ready to hang in a horse-lover's room", "print on paper in a frame with a black finish", "modern rustic subject and printing effect"]
+"language_annotations" = ["framed print", "black-and-white framed print of a horse's head"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A speckled horse faces right across faint horizontal lines."
+reviewed = "2026-12-21"

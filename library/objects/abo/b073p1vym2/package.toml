@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1vym2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet color blocking geometric purple, teal, gold bird print wall art in black frame", "geometric shapes and vivid colors come together to form a soaring bird. this print is the product of a collaborative of artists based in los angeles. presented in a black frame, this bright abstract", "colorful abstract print", "printed on paper, encased behind glass in contemporary frame with black finish; arrives ready to hang"]
+"language_annotations" = ["framed print", "framed print of a colourful flying bird"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A raised wing has teal, purple and gold sections against pale blue."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075ymjc7n"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam country rustic rooster print ii wall art decor - frame, black barnwood", "this handsome rooster is the perfect complement to casual farmhouse décor. fortunately, he won't wake you up in the morning, but his proud swagger is ready to add a bright splash of red to your wall.", "print on paper in polystyrene frame with espresso finish", "a reproduction of a vintage barnyard print"]
+"language_annotations" = ["framed print", "framed print of a rooster facing left"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A golden rooster with an arched dark tail faces left."
+reviewed = "2026-12-21"

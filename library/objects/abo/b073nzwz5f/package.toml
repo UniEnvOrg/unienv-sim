@@ -1,5 +1,5 @@
 id = "objects/abo/b073nzwz5f"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed photograph"
 noun_aliases = ["photo", "framed picture", "wall art"]
-"language_annotations" = ["wall art", "amazon brand – rivet under the pier black and white photo wall art in silver frame", "whether you're a fan of modern photography or love the memories of walking under a pier, this photo will be a classic art piece. tastefully housed in a modern silver frame, this treatment of a", "modern photo treatment of timeless scene", "printed on paper, matted and encased under glass in silver frame; arrives ready to hang"]
+"language_annotations" = ["framed photograph", "black-and-white framed photograph of pier posts"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["photo", "framed picture", "wall art"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a framed photographic scene."
-reviewed = "2026-12-15"
+basis = "Rows of dark posts stand in water inside a silver frame."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1hrn3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "black and white print of 1891 bulb in white frame", "this gold and white print of an 1890 edison lamp base will lend an undeniably sophisticated air to your home. housed in a contemporary white frame, this vintage print will give a clever edge to any", "urban, modern art treatment of vintage blueprint", "gold foil printed on paper and encased under glass in white wood frame"]
+"language_annotations" = ["framed print", "white framed print of a light bulb diagram"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A white frame surrounds an outlined bulb with a looped filament."
+reviewed = "2026-12-21"

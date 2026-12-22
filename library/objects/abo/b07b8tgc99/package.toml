@@ -1,5 +1,5 @@
 id = "objects/abo/b07b8tgc99"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "wall clock"
 noun_aliases = ["clock"]
-"language_annotations" = ["clock", "wall clocks", "amazon brand – rivet retro steel clock, copper", "retro-style numbers and a metal rim with copper finish give this wall clock a bit of mid-century style. along with telling time, its warm colors will add a homey touch to a traditional, transitional", "diameter", "steel with copper finish; plastic; glass", "ready to hang, all hardware included. aa battery not included."]
+"language_annotations" = ["wall clock", "copper-coloured wall clock with black hands"]
 "tags" = ["box_gripper_graspable", "clock", "wall_clocks"]
 "category" = "wall_mounted"
 "material_class" = "steel"
@@ -99,5 +99,5 @@ noun_aliases = ["clock"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a clock face with two hands and no tabletop stand."
-reviewed = "2026-12-15"
+basis = "Black numbers and hands contrast with a round coppery pink face."
+reviewed = "2026-12-21"

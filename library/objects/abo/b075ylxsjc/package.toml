@@ -1,5 +1,5 @@
 id = "objects/abo/b075ylxsjc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern black and white cabin in snow photo posster print framed wall art decor - picture frame, black", "there's nothing like pristine snow to bring peaceful stillness to your room. this modern black and white giclee print depicts the quiet of a snow-covered cabin in the woods. printed on paper, it", "black finish frame, paper and glass", "modern snow scene photo"]
+"language_annotations" = ["framed print", "framed print of a cabin in snow"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Snowy pines surround a dark cabin with a steep roof."
+reviewed = "2026-12-21"

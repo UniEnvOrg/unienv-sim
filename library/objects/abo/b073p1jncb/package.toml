@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1jncb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern abstract turquoise and tan print wall art in silver colored frame", "this watercolor-like image features forms suggesting flowers and leaves. handsomely presented in a wood frame, it contains enough elements of modern and classic to blend with your existing styles.", "modern watercolor-look print", "printed on paper, housed behind glass in wood frame with silver finish"]
+"language_annotations" = ["framed print", "framed print with turquoise and peach blotches"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Pale rounded patches cluster inside a grey frame."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1j9cr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern abstract blue and tan ocean print wall art on canvas", "a sea and fog are suggested in this abstract modern print that incorporates beautiful blues and tans. a frameless presentation enhances the modern sensibility of this piece, which will blend with any", "modern treatment of classic ocean scene", "hand-stretched canvas on wood. ready to hang, all hardware included."]
+"language_annotations" = ["art print", "art print fading from cream to dark blue"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "Soft horizontal streaks grow darker toward the bottom."
+reviewed = "2026-12-21"

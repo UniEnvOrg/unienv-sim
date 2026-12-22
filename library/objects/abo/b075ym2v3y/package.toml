@@ -1,5 +1,5 @@
 id = "objects/abo/b075ym2v3y"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam couple with red umbrella print, black frame", "a couple shares an intimate moment under a red umbrella against the otherwise neutral browns and greys of a dreary city day. it arrives in a black frame, ready to add an air of sentimental", "print on paper in frame with black finish", "a classic rainy city scene that blends with any style"]
+"language_annotations" = ["framed print", "framed print of people under a red umbrella"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Two figures share a bright umbrella on a grey city street."
+reviewed = "2026-12-21"

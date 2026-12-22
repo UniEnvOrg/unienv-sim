@@ -1,5 +1,5 @@
 id = "objects/abo/b075ylkb8c"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam vintage blue and brown bike shop print, warm grey barnwood frame", "a vintage poster of a bike shop will make an eye-catching addition to a cyclist's or antique print collector's room. housed in a wood texture frame, it will be right at home among other antiques or", "print on paper in polystyrene frame with wood texture finish", "a reproduction of a vintage bicycle shop sign"]
+"language_annotations" = ["framed print", "framed print of a blue bike shop sign"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A bicycle sits below large cream letters on faded blue."
+reviewed = "2026-12-21"

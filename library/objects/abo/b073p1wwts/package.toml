@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1wwts"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern orange floral print wall art, weathered brown frame", "this modern treatment of a vintage-look orange flower subject will bring a touch of bright color along with nature into your home. housed behind glass in a rustic-look brown frame, this piece will", "modern yet classic floral print", "printed on paper, matted, behind glass in weathered brown wood frame"]
+"language_annotations" = ["framed print", "brown framed print of orange flowers"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A few orange blossoms rise on long green stems inside a brown frame."
+reviewed = "2026-12-21"

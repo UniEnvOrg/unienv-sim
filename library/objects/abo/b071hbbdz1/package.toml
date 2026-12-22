@@ -1,5 +1,5 @@
 id = "objects/abo/b071hbbdz1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -38,7 +38,7 @@ kind = "object"
 [metadata]
 noun = "mirror"
 noun_aliases = ["wall mirror"]
-"language_annotations" = ["home mirror", "amazon brand – stone & beam round wood quadrant hanging wall mirror, height, dark wood finish", "this modern mirror artfully combines wood and iron for hints of classic and industrial style. the circular mirror within the bold wooden frame makes it a striking addition to a bedroom, hallway, or", "modern design with rustic finishes", "glass, wood, and metal"]
+"language_annotations" = ["mirror", "round mirror in a square wooden frame"]
 "tags" = ["box_gripper_graspable", "home_mirror"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -75,5 +75,5 @@ noun_aliases = ["wall mirror"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a reflective panel with a decorative frame or rim."
-reviewed = "2026-12-15"
+basis = "A circular mirror sits in the centre of a square brown panel."
+reviewed = "2026-12-21"

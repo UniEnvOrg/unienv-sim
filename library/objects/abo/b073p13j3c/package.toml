@@ -1,5 +1,5 @@
 id = "objects/abo/b073p13j3c"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "map print"
 noun_aliases = ["map", "wall art", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet black and white blueprint of london underground, black frame", "vintage meets modern in this print of a 1934 map of the london underground. housed in a black frame, this piece puts a sophisticated, contemporary twist on a historic subject. it will be a handsome", "contemporary black and white treatment of vintage blueprint", "printed on paper and encased under glass in black wood frame"]
+"language_annotations" = ["map print", "black-and-white london underground map print"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["map", "wall art", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a flat wall panel displaying a map."
-reviewed = "2026-12-15"
+basis = "White transit routes and a round station symbol stand out on black."
+reviewed = "2026-12-21"

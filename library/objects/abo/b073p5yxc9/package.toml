@@ -1,5 +1,5 @@
 id = "objects/abo/b073p5yxc9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "map print"
 noun_aliases = ["map", "wall art", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet modern white framed black and white paris map print", "reflect your cosmopolitan style with this framed black and white print of a map of paris. it arrives in a simple white frame, ready to hang and make a contemporary yet classic statement on your wall.", "a modern, sophisticated addition to your room", "wood with a satin finish, housed in a white wood frame"]
+"language_annotations" = ["map print", "paris map print in a white frame"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -59,5 +59,5 @@ noun_aliases = ["map", "wall art", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a flat wall panel displaying a map."
-reviewed = "2026-12-15"
+basis = "A white border surrounds a grey street map with a winding white river."
+reviewed = "2026-12-21"

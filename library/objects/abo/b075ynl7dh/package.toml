@@ -1,5 +1,5 @@
 id = "objects/abo/b075ynl7dh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "typographic print"
 noun_aliases = ["poster", "wall art", "print"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam vintage white and beige white wine list, beige frame", "this vintage list of white wines is the perfect word art for a wine-lover's wall. the stark contrast of white background housed in a wooden frame allows this piece to blend with traditional, modern", "print on paper in plastic frame with wood texture finish", "a reproduction of a vintage white wine list"]
+"language_annotations" = ["typographic print", "wine list", "framed white wine list with a cream background"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["poster", "wall art", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a decorative print with prominent lettering."
-reviewed = "2026-12-15"
+basis = "Dark lettering lists Chardonnay and Riesling inside a tan border."
+reviewed = "2026-12-21"

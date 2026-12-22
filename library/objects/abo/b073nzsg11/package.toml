@@ -1,5 +1,5 @@
 id = "objects/abo/b073nzsg11"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam boho blue and white print wall art, white frame", "this boho chic print has influences from moroccan tile. with neutral medium and dark blues on a white background, it arrives in a simple white frame, ready to add an eclectic vibe to any style room.", "modern vintage-inspired boho style", "printed on paper, matted, behind glass in white frame"]
+"language_annotations" = ["framed print", "framed print with blue and white floral tiles"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Blue flowers alternate with smaller diamonds in a square pattern."
+reviewed = "2026-12-21"

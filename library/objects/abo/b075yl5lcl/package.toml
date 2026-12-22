@@ -1,5 +1,5 @@
 id = "objects/abo/b075yl5lcl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam rustic whale species print, grey frame", "this documentary-style print features four different types of whales, some of the largest on earth. a grey frame complements the nautical theme and neutral colors of the subjects. this piece would be", "print on paper with grey wood finish frame", "a nature piece at home in a nautical-themed or casual rustic room"]
+"language_annotations" = ["framed print", "framed print of different whales"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Grey and blue whales are drawn in rows on white."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b073p16j69"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "map print"
 noun_aliases = ["map", "wall art", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet world map hemisphere print in black and white vintage wall art, black frame", "this black and white vintage hemisphere global map is a simple and sophisticated addition to your room. printed on white paper with inverse framing in a black frame, this print is a perfect touch to", "modern black and white print of iconic subject", "hand-applied gel coat on paper, mounted on engineered wood, inverse black frame; arrives ready to hang"]
+"language_annotations" = ["map print", "world map print", "black-and-white world map print showing two hemispheres"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["map", "wall art", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a flat wall panel displaying a map."
-reviewed = "2026-12-15"
+basis = "Two circular maps sit side by side in a black frame."
+reviewed = "2026-12-21"

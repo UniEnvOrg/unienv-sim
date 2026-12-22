@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4z2kmn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "mirror"
 noun_aliases = ["wall mirror"]
-language_annotations = ["mirror", "amazon brand – rivet brecken modern mirror wood frame, brown", "this mirror is the perfect complement to the classic rivet brecken brown dresser, and will complete the look of your bedroom.", "beveled mirror glass", "easy assembly in 15 minutes; just bolt to dresser"]
+language_annotations = ["mirror", "square mirror with a thin brown frame"]
 "tags" = ["bed", "beds", "box_gripper_graspable"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -55,5 +55,5 @@ language_annotations = ["mirror", "amazon brand – rivet brecken modern mirror 
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a reflective panel with a decorative frame or rim."
-reviewed = "2026-12-15"
+basis = "A narrow brown wooden rim surrounds plain square glass."
+reviewed = "2026-12-21"

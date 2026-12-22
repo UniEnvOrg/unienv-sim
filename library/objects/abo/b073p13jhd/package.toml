@@ -1,5 +1,5 @@
 id = "objects/abo/b073p13jhd"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern brilliant pink flower print wall art in white wood frame", "vivid pinks and reds appear to leap from this close-up print of a flower. a perfect piece for any room needing a burst of color, this contemporary treatment of a classic floral piece will blend with", "contemporary print of classic florals", "printed on paper, encased behind glass in white wood frame"]
+"language_annotations" = ["framed print", "framed print of bright pink petals"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Deep pink petals curve upward against a paler pink background."
+reviewed = "2026-12-21"

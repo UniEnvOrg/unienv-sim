@@ -1,5 +1,5 @@
 id = "objects/abo/b073p13p8z"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet fall red and green floral canvas print", "this modern take on botanical prints brings a nice touch of nature to your room. an array of pleasing greens and reds allow this piece to blend with a range of contemporary and classic styles and", "contemporary print of classic plant subject", "hand-stretched canvas on wood. ready to hang with hardware included."]
+"language_annotations" = ["art print", "art print of green stems with red tips"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "Two slender stems rise from the lower right corner."
+reviewed = "2026-12-21"

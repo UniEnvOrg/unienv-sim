@@ -1,5 +1,5 @@
 id = "objects/abo/b071v8m937"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -27,7 +27,7 @@ kind = "object"
 [metadata]
 noun = "mirror"
 noun_aliases = ["wall mirror"]
-"language_annotations" = ["home", "amazon brand – stone & beam sunburst lines hanging wall mirror decor, height, antique gold finish", "strips of metal with an antiqued gold finished come from all directions and unite in the center to form a sunburst effect. this small, square mirror is perfect to decorate a small space or add a pop", "modern design with touch of glam", "glass, iron with gold finish"]
+"language_annotations" = ["mirror", "sunburst mirror", "square sunburst mirror with gold spokes"]
 "tags" = ["box_gripper_graspable", "home"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -64,5 +64,5 @@ noun_aliases = ["wall mirror"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a reflective panel with a decorative frame or rim."
-reviewed = "2026-12-15"
+basis = "Thin gold bars radiate from a round hub to a square edge."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075ylpz37"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet abstract geometric triangles wall art decor - frame, black", "a graphic showstopper of triangles in white, gray, brown and black give a contemporary edge to any interior. the bold elements of pattern set off with a black frame create a geometric mosaic sure to"]
+"language_annotations" = ["framed print", "framed print with black and gold triangles"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Narrow triangles point up and down in a row across white."
+reviewed = "2026-12-21"

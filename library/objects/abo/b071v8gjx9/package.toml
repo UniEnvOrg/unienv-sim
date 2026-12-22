@@ -1,5 +1,5 @@
 id = "objects/abo/b071v8gjx9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "mirror"
 noun_aliases = ["wall mirror"]
-"language_annotations" = ["home mirror", "amazon brand – stone & beam rustic woven frame mirror, natural", "this mirror's woven textured frame has been given a natural finish to create a classic look. this rectangular piece can be hung vertically or horizontally, making it a a versatile fit for any space", "iron, glass, engineered wood", "use glass cleaner for mirror. wipe frame with soft dry cloth. hanging hardware included."]
+"language_annotations" = ["mirror", "rectangular mirror with a tan woven frame"]
 "tags" = ["box_gripper_graspable", "home_mirror"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -55,5 +55,5 @@ noun_aliases = ["wall mirror"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a reflective panel with a decorative frame or rim."
-reviewed = "2026-12-15"
+basis = "A broad textured beige border surrounds tall rectangular glass."
+reviewed = "2026-12-21"

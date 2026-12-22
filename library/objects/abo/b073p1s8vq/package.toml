@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1s8vq"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "typographic print"
 noun_aliases = ["poster", "wall art", "print"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern black and white exhale word wall art in black frame", "you'll benefit from this reminder -- during your first cup of coffee in the morning or last thing in the evening. black ink on white paper is simply presented in a black frame, ready to hang in any", "modern word art print", "printed on paper, housed behind glass in black wood frame"]
+"language_annotations" = ["typographic print", "framed print", "framed print with exhale in black script"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["poster", "wall art", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a decorative print with prominent lettering."
-reviewed = "2026-12-15"
+basis = "One cursive word stretches across a white square."
+reviewed = "2026-12-21"

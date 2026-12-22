@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsggnh9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet contemporary print with gold leaf on canvas", "this captivating piece of contemporary wall art will brighten your home with its unique abstract design. with emphasis on blue, white, and beige colors, this piece will blend well with most", "printed canvas with hand-painted details", "this unframed art features abstract patterns of white, beige, and blue."]
+"language_annotations" = ["art print", "cream art print with blue and gold splashes"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "Gold edges trace irregular patches of deep blue on cream."
+reviewed = "2026-12-21"

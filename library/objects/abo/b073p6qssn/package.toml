@@ -1,5 +1,5 @@
 id = "objects/abo/b073p6qssn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet modern octopus tentacle print in shadowbox, white frame", "a colorful print of blue-green octopus tentacles is a true novelty piece that will complement nautical, contemporary or transitional decor. encased in glass within a white shadowbox frame, this print", "print on paper, encased in white shadowbox frame", "a colorful novelty print that will brighten up most rooms"]
+"language_annotations" = ["framed print", "framed print of curling teal octopus tentacles"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Spotted blue-green arms curl upward across a wide white background."
+reviewed = "2026-12-21"

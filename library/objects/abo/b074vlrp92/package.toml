@@ -1,5 +1,5 @@
 id = "objects/abo/b074vlrp92"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "lumbar pillow"
 noun_aliases = ["throw pillow", "pillow", "cushion"]
-"language_annotations" = ["pillow", "amazon brand – stone & beam french laundry stripe decorative throw pillow, tan", "this pillow features a timeless style with just the right mix of refined and casual touches. tan stripes on an ivory background are yarn-dyed for lasting color, while the fabric's texture and weight", "traditional french laundry style is refined yet relaxed", "cover is cotton/polyeser/acrylic blend; stripes on front and back", "pillow cover: 78% cotton,11% polyester, 11% acylic. insert shell: 100% cotton. stuffing: 100% polyester"]
+"language_annotations" = ["lumbar pillow", "cream lumbar pillow with dashed tan stripes"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -63,5 +63,5 @@ noun_aliases = ["throw pillow", "pillow", "cushion"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an elongated filled cushion with stitched edges."
-reviewed = "2026-12-15"
+basis = "Short tan stitches form evenly spaced stripes across cream fabric."
+reviewed = "2026-12-21"

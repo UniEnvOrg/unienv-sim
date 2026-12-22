@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwhwys"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "rivet modern party birds on canvas, red and orange", "a playful flock of five red, pink and orange birds, each with a distinctive party hat and polka dot and paisley wing details, add a pop of pattern to this whimsical wall art. printed on canvas, it’s", "unframed printed canvas", "a whimsical nature print ideal for transitional or modern décor"]
+"language_annotations" = ["art print", "art print of red and orange birds"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "Five round birds stand in a line with one tall bird in the middle."
+reviewed = "2026-12-21"

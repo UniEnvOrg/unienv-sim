@@ -1,5 +1,5 @@
 id = "objects/abo/b073p13j54"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["home", "wall & tabletop frames", "amazon brand – rivet patterned color circles wall art in white frame", "various colors and patterns come together in this abstract piece that will make a bold statement in your room. neutral and pastel colors with a white background and frame.", "contemporary design and patterns", "on paper and encased behind glass in wood frame with white finish"]
+"language_annotations" = ["framed print", "framed print with eight coloured circles"]
 "tags" = ["box_gripper_graspable", "home", "wall_tabletop_frames", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -59,5 +59,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Two columns of patterned circles include green, pink and blue."
+reviewed = "2026-12-21"

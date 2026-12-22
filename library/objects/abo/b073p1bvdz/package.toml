@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1bvdz"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet teal geometric print in white frame", "this striking series of geometric tree shapes gives a contemporary flair and hint of glam to your room. the eclectic, modern piece with varying shades of blue and white arrives ready to hang and to", "abstract, modern print", "printed on paper and framed in white painted wood frame"]
+"language_annotations" = ["framed print", "framed print with rows of blue triangles"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Small triangles in teal, navy and grey form broken rows."
+reviewed = "2026-12-21"

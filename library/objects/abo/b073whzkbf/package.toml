@@ -1,5 +1,5 @@
 id = "objects/abo/b073whzkbf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 [metadata]
 noun = "mirror"
 noun_aliases = ["wall mirror"]
-"language_annotations" = ["home mirror", "amazon brand – rivet modern hexagon wood frame hanging wall mirror, height, natural", "an on-trend hexagonal shape is softened by a wood frame with a warm, variegated finish. hang anywhere you want to add an element of fun and style.", "modern shape softened by warm, distressed-look wood finish", "glass, solid rubber wood with distressed finish"]
+"language_annotations" = ["mirror", "hexagonal mirror with a faceted wooden frame"]
 "tags" = ["home_mirror"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -68,5 +68,5 @@ noun_aliases = ["wall mirror"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a reflective panel with a decorative frame or rim."
-reviewed = "2026-12-15"
+basis = "Angled triangular wood panels surround six-sided glass."
+reviewed = "2026-12-21"

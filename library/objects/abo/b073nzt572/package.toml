@@ -1,5 +1,5 @@
 id = "objects/abo/b073nzt572"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern print wall art of brooklyn bridge sketch, black frame", "bring historic flair to your home with this print of an 1870 architectural study of the brooklyn bridge. this vintage-inspired piece arrives in a simple black frame for a tasteful, sophisticated", "modern print of vintage architectural drawing", "tan ink on white paper, behind glass in wood frame with black finish"]
+"language_annotations" = ["framed print", "framed print of a brooklyn bridge sketch"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Fine tan lines trace the bridge cables and arches from below."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b073p66dwd"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern moose print, espresso frame", "a modern take of a classic nature subject, this bold moose faces his admirers head on, and even appears a bit bemused by what he sees. he is willing to be a conversation starter in any room, but", "print on paper in a frame with an espresso finish", "a modern take on a classic nature subject"]
+"language_annotations" = ["framed print", "brown framed print of a moose"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A moose faces forward with broad antlers spread across the picture."
+reviewed = "2026-12-21"

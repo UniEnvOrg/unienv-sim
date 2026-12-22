@@ -1,5 +1,5 @@
 id = "objects/abo/b075ynl763"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet mid century modern marbled abstract geode ii print framed wall art decor - frame, cool wood-tone", "a slice of agate in watercolor, reprinted on paper, will be a dreamy addition to your room. soft multicolors in a marbling effect will blend with many textures and colors of furnishings, ready to", "printed on paper, plastic frame with textured blue finish", "modern abstract watercolor print"]
+"language_annotations" = ["framed print", "framed print with horizontal red and gold marbling"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Fine red and gold waves cross the picture in horizontal bands."
+reviewed = "2026-12-21"

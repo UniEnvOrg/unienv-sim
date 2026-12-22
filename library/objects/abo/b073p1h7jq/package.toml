@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1h7jq"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet abstract black, silver, pink canvas print", "this striking series of oval shapes gives a contemporary flair and hint of glam to your room with its black, silver and pink hues. the eclectic, modern piece arrives ready to hang and to add", "abstract, modern print", "hand-stretched canvas on wood. ready to hang with hardware included."]
+"language_annotations" = ["art print", "art print with black and pink spots"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -59,5 +59,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "Rows of small dark and pale pink dabs cover white."
+reviewed = "2026-12-21"

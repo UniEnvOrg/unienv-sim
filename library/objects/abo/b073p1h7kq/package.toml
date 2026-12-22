@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1h7kq"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet seagulls across the water sunset horizon canvas print wall art", "after a long day, this tranquil print will help you relax. birds sweep through a sunset horizon with all the blues, purples and oranges you remember from vacations with friends and family. this", "a contemporary print of a classic, timeless scene", "hand-stretched canvas on wood. ready to hang with hardware included."]
+"language_annotations" = ["art print", "art print of birds over water at sunset"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "Small birds fly above a bright orange horizon and blue reflections."
+reviewed = "2026-12-21"

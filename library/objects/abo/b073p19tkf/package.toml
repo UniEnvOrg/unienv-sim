@@ -1,5 +1,5 @@
 id = "objects/abo/b073p19tkf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet sun exposed cactus canvas photo print", "you can almost feel the heat and dryness of the midday desert as the sun blindingly shines on this desert cactus. muted green and brown tones in this artistic treatment of a nature scene are a", "a contemporary landscape photo that will look nice in any room", "hand-stretched canvas on wood; ready to hang, all hardware included."]
+"language_annotations" = ["art print", "pale beige art print of cacti"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "Fuzzy branching cacti rise along the lower right edge."
+reviewed = "2026-12-21"

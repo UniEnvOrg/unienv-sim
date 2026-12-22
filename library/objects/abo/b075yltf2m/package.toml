@@ -1,5 +1,5 @@
 id = "objects/abo/b075yltf2m"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet modern geometric abstract diamond print i wall art decor - frame, black", "geometric diamonds are layered to give the look of a bold abstract pattern ideal for contemporary or transitional interiors. a touch of subtle pink gives a soft glow to this sophisticated piece.", "printed on paper, plastic frame with black finish", "modern geometric print"]
+"language_annotations" = ["framed print", "framed print with a black triangle and diamond"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A light diamond sits within a tall black triangle."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075ylrjlp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet modern black and white winding road in snow print wall art decor - frame, silver", "an empty road winds through snow-covered woods in this black and white aerial photo. stark contrast and interesting shapes give this photo the look of abstract art. it is handsomely matted in a", "photo print on paper with silver frame", "modern photo print"]
+"language_annotations" = ["framed print", "framed print of a snowy forest road"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A winding road cuts through snow-covered trees seen from above."
+reviewed = "2026-12-21"

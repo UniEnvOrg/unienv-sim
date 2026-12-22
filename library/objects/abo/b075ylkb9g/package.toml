@@ -1,5 +1,5 @@
 id = "objects/abo/b075ylkb9g"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam vintage framed black and white barn door photo wall art, rustic brown", "bring some modern farmhouse appeal to your living space with this print of a vintage barn door. interesting textures and simple architectural details abound in this black and white print, which comes", "rustic wood colored frame, paper and glass", "rustic contemporary style"]
+"language_annotations" = ["framed print", "framed print of wooden barn doors"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Diagonal boards meet at a black latch between two grey doors."
+reviewed = "2026-12-21"

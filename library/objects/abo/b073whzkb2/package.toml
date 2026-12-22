@@ -1,5 +1,5 @@
 id = "objects/abo/b073whzkb2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -29,7 +29,7 @@ kind = "object"
 [metadata]
 noun = "mirror"
 noun_aliases = ["wall mirror"]
-"language_annotations" = ["home mirror", "amazon brand – rivet wood and iron rectangular hanging wall mirror, height, brown and black", "this modern mirror artfully combines wood and iron to form a frame with hints of classic and industrial style. the natural color of the wide rubber wood plank paired with narrow black iron trim makes", "classic, modern and industrial touches help it blend anywhere", "glass, solid rubber wood and iron with black finish"]
+"language_annotations" = ["mirror", "narrow black mirror with reddish wooden ends"]
 "tags" = ["box_gripper_graspable", "home_mirror"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -66,5 +66,5 @@ noun_aliases = ["wall mirror"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a reflective panel with a decorative frame or rim."
-reviewed = "2026-12-15"
+basis = "Long black sides join short reddish brown boards at both ends."
+reviewed = "2026-12-21"

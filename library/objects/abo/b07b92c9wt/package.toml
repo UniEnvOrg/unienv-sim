@@ -1,5 +1,5 @@
 id = "objects/abo/b07b92c9wt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "mirror"
 noun_aliases = ["wall mirror"]
-"language_annotations" = ["home mirror", "amazon brand – rivet modern glass mirror, black", "this simple oval mirror can be hung vertically or horizontally. it's ideal for a bedroom wall or as a reflective piece to brighten a room and make it feel larger. a simple dark rubber frame surrounds", "mirrored glass and rubber frame", "ready to hang, all hardware included"]
+"language_annotations" = ["mirror", "oval mirror with a thin black rim"]
 "tags" = ["box_gripper_graspable", "home_mirror"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -55,5 +55,5 @@ noun_aliases = ["wall mirror"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a reflective panel with a decorative frame or rim."
-reviewed = "2026-12-15"
+basis = "A smooth black outline curves around the tall rounded glass."
+reviewed = "2026-12-21"

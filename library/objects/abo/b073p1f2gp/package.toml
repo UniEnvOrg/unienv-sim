@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1f2gp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern blue umbrellas on sand print wall art in black wood frame", "three umbrellas are spaced perfectly apart in the sand by the ocean on a sunny day, just waiting for someone to sit beneath them. brilliant blues and whites will add a touch of vivid color to your", "modern print of classic beach scene", "printed on paper, encased behind glass in black wood frame"]
+"language_annotations" = ["framed print", "wide framed print of three blue beach umbrellas"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Three blue umbrellas line white sand beside turquoise water."
+reviewed = "2026-12-21"

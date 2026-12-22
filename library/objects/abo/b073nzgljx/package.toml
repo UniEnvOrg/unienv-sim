@@ -1,5 +1,5 @@
 id = "objects/abo/b073nzgljx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet roaring 20s with modern yellow, blue, and purple accent canvas print wall art, white frame", "a black and white photo of a young woman from the roaring 20s has been recreated with modern yellow, blue and purple silhouettes. the hand-stretched canvas arrives in a white floater flame, ready to", "modern art treatment of vintage-look black and white photo", "hand-stretched canvas around engineered wood stretcher bar with floater frame in a white finish; arrives ready to hang"]
+"language_annotations" = ["framed print", "colourful framed print of a woman in profile"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A woman in a hat overlaps blue and orange silhouettes."
+reviewed = "2026-12-21"

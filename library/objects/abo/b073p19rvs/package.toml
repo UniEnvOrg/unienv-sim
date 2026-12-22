@@ -1,5 +1,5 @@
 id = "objects/abo/b073p19rvs"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet matted flower x-ray photograph, black frame", "a black and white x-ray image gives a thoroughly modern take on a timeless floral subject. delicate translucent petals emerge from a stark black stem in this print, which arrives in a black frame", "modern photo treatment of timeless floral subject", "printed on paper, matted and encased in black frame; arrives ready to hang"]
+"language_annotations" = ["framed print", "framed print of a translucent grey flower"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Pale petals surround a dark centre on a thin black stem."
+reviewed = "2026-12-21"

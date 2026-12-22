@@ -1,5 +1,5 @@
 id = "objects/abo/b073p117g8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet calm paradise water horizon at dawn canvas wall art, silver frame", "the unbroken water of this beautiful abstract print beckons you to throw a pebble, or just relish in the stillness. housed in a silver floater frame, this piece arrives ready to hang to add a vivid", "abstract art print of timeless scene", "hand-stretched canvas around engineered wood stretcher bar with floater frame in a silver finish; arrives ready to hang"]
+"language_annotations" = ["framed print", "framed print of blue hills over peach water"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Distant blue ridges sit above a peach reflection fading to deep blue."
+reviewed = "2026-12-21"

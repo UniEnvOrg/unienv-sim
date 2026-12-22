@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1gb49"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern silver print of toy starship patent in black wood frame", "you can enjoy your very own blueprint of an iconic starship with this fun, contemporary piece of art. sure to impress your friends, it's printed in silver ink on white paper to enhance the futuristic", "modern print of iconic television symbol", "printed on paper, encased behind glass in black wood frame"]
+"language_annotations" = ["framed print", "black framed print of a spaceship diagram"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Two spacecraft drawings sit inside a black frame."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1f31y"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern yellow abstract print wall art, white frame", "bright yellow is juxtaposed with more muted pink, red and blue in this abstract piece. tastefully matted and housed in a contemporary white plastic frame, it will add a burst of color and liveliness", "modern abstract art", "printed on paper, matted, behind glass in white frame"]
+"language_annotations" = ["framed print", "framed print with colourful speckles on yellow"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -59,5 +59,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Small blue and pink marks cluster in a pale centre surrounded by yellow."
+reviewed = "2026-12-21"

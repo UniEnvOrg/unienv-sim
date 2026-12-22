@@ -1,5 +1,5 @@
 id = "objects/abo/b073p6hgsg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet photo print wall art of southwest desert and blue sky landscape on wood", "find yourself whisked away to the high desert with this serene print. printed on a wood grain backing, a sense of grit is added to this idyllic scene.", "contemporary print of a classic scene", "printed on wood"]
+"language_annotations" = ["art print", "art print of red desert cliffs"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "Reddish rock formations rise under a blue-grey sky."
+reviewed = "2026-12-21"

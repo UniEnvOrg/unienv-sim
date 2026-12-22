@@ -1,5 +1,5 @@
 id = "objects/abo/b073p19t9d"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam abstract red and blue print on canvas wall art, silver frame", "vivid reds, blues and yellows leap from the canvas in this beautiful abstract piece. printed on hand-stretched canvas and housed in a simple silver frame, it arrives ready to brighten up any room in", "modern abstract print", "hand-stretched canvas in floater frame with silver finish"]
+"language_annotations" = ["framed print", "framed print with red and yellow patches"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -59,5 +59,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Broad red and yellow patches overlap a pale blue background."
+reviewed = "2026-12-21"

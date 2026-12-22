@@ -1,5 +1,5 @@
 id = "objects/abo/b075ylkcn8"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam framed rustic appaloosa horse print ii wall art decor, warm grey barnwood", "the elegant profile of a stately white horse is captured in this wonderful print. it arrives in a light wooden frame, ready to hang in any horse lover's room. it's casual charm is particularly at", "print on paper in polystyrene frame with beige finish", "a classic equestrian subject that will accent any casual or modern rustic environment"]
+"language_annotations" = ["framed print", "framed print of a white horse facing left"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A white horse with a black tail faces left against black."
+reviewed = "2026-12-21"

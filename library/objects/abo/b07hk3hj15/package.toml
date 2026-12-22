@@ -1,5 +1,5 @@
 id = "objects/abo/b07hk3hj15"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 [metadata]
 noun = "wall light"
 noun_aliases = ["sconce", "wall lamp"]
-"language_annotations" = ["light fixture", "wall lights", "amazon brand – rivet contemporary exterior porch cylinder wall sconce fixture with light bulb, black", "this fixture is a sleek, modern statement of style and sophistication. a simple, black steel cylinder with slats and an open top and bottom directs and distributes light with contemporary flair.", "painted steel light", "outdoor wall light"]
+"language_annotations" = ["wall light", "wall sconce", "black cylindrical wall sconce with narrow slots"]
 "tags" = ["light_fixture", "wall_lights"]
 "category" = "wall_mounted"
 "material_class" = "steel"
@@ -81,5 +81,5 @@ noun_aliases = ["sconce", "wall lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a wall light."
-reviewed = "2026-12-15"
+basis = "Pairs of light bands show through slots near each end."
+reviewed = "2026-12-21"

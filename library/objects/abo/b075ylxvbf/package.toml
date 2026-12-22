@@ -1,5 +1,5 @@
 id = "objects/abo/b075ylxvbf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed photograph"
 noun_aliases = ["photo", "framed picture", "wall art"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern black and white nautical sailboat at sea photo wall art decor - frame, black", "you can almost feel the wind in your hair as you admire this sailboat at sea. a modern black and white image is printed using a high quality giclee process. it arrives housed under glass in a black", "black finish frame, paper and glass", "modern print of nautical scene"]
+"language_annotations" = ["framed photograph", "black-and-white framed photograph of a sailboat's deck"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["photo", "framed picture", "wall art"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a framed photographic scene."
-reviewed = "2026-12-15"
+basis = "A white sail rises above the deck beside choppy water."
+reviewed = "2026-12-21"

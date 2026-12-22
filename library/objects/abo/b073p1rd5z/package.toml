@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1rd5z"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet wooden dock at the lake canvas print wall art", "this canvas print will make you smile as you remember hot summer days with friends and family, along with swimming, boat rides and hot dogs. this print arrives ready to hang, all hardware included", "a contemporary print of a classic, timeless scene", "hand-stretched canvas on wood. ready to hang with hardware included."]
+"language_annotations" = ["art print", "art print of a wooden dock on water"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "A brown dock points toward a misty tree line across the lake."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075ynhld5"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet modern hawaiian waves print, wood-tone frame", "if you love the beach, this photograph of a hawaiian shoreline will bring a constant reminder of the gentle waves. housed appropriately in a brown driftwood frame, it will add a relaxing tone to any", "print on paper, with driftwood finish frame", "modern photo print of hawaiian waves"]
+"language_annotations" = ["framed print", "framed print of waves breaking on sand"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "White foam separates deep teal water from a brown beach."
+reviewed = "2026-12-21"

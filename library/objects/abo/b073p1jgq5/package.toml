@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1jgq5"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet yellow and purple contrast watercolor print wall art in white frame", "\"tintos amarillo's,\" translated \"yellow tint,\" is the name of this abstract image of yellow. its high contrast with purple, its opposite on the color wheel, creates a vibrant look. this print will", "modern abstract art", "printed on paper and encased behind glass in wood frame with white finish"]
+"language_annotations" = ["framed print", "framed print with orange and purple splashes"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Colour spreads inward from the corners toward a pale pink centre."
+reviewed = "2026-12-21"

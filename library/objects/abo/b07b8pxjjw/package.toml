@@ -1,5 +1,5 @@
 id = "objects/abo/b07b8pxjjw"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "wall clock"
 noun_aliases = ["clock"]
-"language_annotations" = ["home", "wall clocks", "rivet modern brass clock, green", "give your room a touch of glam with this magnificently crafted brass-rimmed clock. a silent sweeping second hand and lines instead of numbers complement the minimalist design. it will keep you on", "diameter", "brass, plastic, glass; paper card", "comes ready to hang, all hardware included; aa battery not included"]
+"language_annotations" = ["wall clock", "blue wall clock with a gold rim"]
 "tags" = ["box_gripper_graspable", "home", "wall_clocks"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -99,5 +99,5 @@ noun_aliases = ["clock"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a clock face with two hands and no tabletop stand."
-reviewed = "2026-12-15"
+basis = "A round dark blue face has gold hands and a matching edge."
+reviewed = "2026-12-21"

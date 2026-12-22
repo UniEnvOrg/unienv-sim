@@ -1,5 +1,5 @@
 id = "objects/abo/b07hk6q49f"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -61,7 +61,7 @@ kind = "object"
 [metadata]
 noun = "wall light"
 noun_aliases = ["sconce", "wall lamp"]
-"language_annotations" = ["light fixture", "wall lamps & sconces", "amazon brand – rivet cylindrical wall sconce with led light bulb, black", "this cylindrical wall sconce has a smooth, modern look with its black steel housing and frosted glass shade. suitable for both indoor or outdoor spaces, you can install this sconce on your porch or", "black steel housing and clear glass frosted inside", "dimmable"]
+"language_annotations" = ["wall light", "wall sconce", "white cylindrical wall sconce with black ends"]
 "tags" = ["light_fixture", "wall_lamps_sconces"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -93,5 +93,5 @@ noun_aliases = ["sconce", "wall lamp"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a wall light."
-reviewed = "2026-12-15"
+basis = "A long white tube sits between black caps on a black bracket."
+reviewed = "2026-12-21"

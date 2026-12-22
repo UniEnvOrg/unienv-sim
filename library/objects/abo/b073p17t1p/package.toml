@@ -1,5 +1,5 @@
 id = "objects/abo/b073p17t1p"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "typographic print"
 noun_aliases = ["poster", "wall art", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet xo gold metalic print wall art in white wood frame", "the alphabet symbols for hugs and kisses will set the stage for your apartment to be a welcoming place. the metallic gold foil letters are printed on a white background for a touch of glam. the piece", "a contemporary, artsy take on recognizable symbols of love", "modern gold foil printed on wood for a simple, contemporary touch"]
+"language_annotations" = ["typographic print", "framed print", "white framed print with large brown xo"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["poster", "wall art", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a decorative print with prominent lettering."
-reviewed = "2026-12-15"
+basis = "Tall dark brown letters fill the white frame."
+reviewed = "2026-12-21"

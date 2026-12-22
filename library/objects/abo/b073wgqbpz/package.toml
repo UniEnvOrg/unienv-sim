@@ -1,5 +1,5 @@
 id = "objects/abo/b073wgqbpz"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "mirror"
 noun_aliases = ["wall mirror"]
-"language_annotations" = ["home mirror", "amazon brand – stone & beam vintage-look octagonal hanging wall mirror decor, height, antique white", "brand new or an inherited antique? this modern-meets-shabby-chic octagonal mirror will keep everyone guessing. with contemporary lines softened by distressed white paint, this mirror will make a", "distressed white paint on octagonal frame", "glass and solid fir wood frame"]
+"language_annotations" = ["mirror", "octagonal mirror with a gold lattice border"]
 "tags" = ["box_gripper_graspable", "home_mirror"]
 "category" = "wall_mounted"
 "material_class" = "glass"
@@ -55,5 +55,5 @@ noun_aliases = ["wall mirror"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a reflective panel with a decorative frame or rim."
-reviewed = "2026-12-15"
+basis = "Crossed gold strips form triangles around an eight-sided mirror."
+reviewed = "2026-12-21"

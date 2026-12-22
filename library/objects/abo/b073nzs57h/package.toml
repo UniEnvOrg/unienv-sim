@@ -1,5 +1,5 @@
 id = "objects/abo/b073nzs57h"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet red lips in the blue water print wall art decor", "not only is it eye-catching, it also sparks pleasant memories of relaxing days in the pool. bright red lipstick and teal water give an artful pop with a touch of glam, particularly in an otherwise", "this contemporary image works vertically or horizontally.", "hand-stretched canvas on wood. ready to hang with hardware included."]
+"language_annotations" = ["art print", "art print of red lips in blue water"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "A face with bright red lips appears upside down in turquoise water."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1bj8j"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet abstract black and white wall art print of tree line in black frame", "this abstract depiction of a silhouette of trees brings an edgy look along with a touch of nature to your room. stark black trees are printed against a white background for a modern look ideal for an", "a modern take on a nature theme", "hand-stretched canvas on wood and encased in black floater frame"]
+"language_annotations" = ["framed print", "framed print of a black tree line"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A jagged forest silhouette runs along the bottom of a white sky."
+reviewed = "2026-12-21"

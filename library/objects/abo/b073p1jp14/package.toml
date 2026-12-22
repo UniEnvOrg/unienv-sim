@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1jp14"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern dark blue print, billiard rack patent, in black frame", "bring a touch of history and a conversation piece into your home with this modern reprint of the 1942 billiard rack patent drawing. ideal for a recreation room with a pool table -- or anywhere else", "modern reprint of patent drawing", "printed on paper, behind glass in black wood frame"]
+"language_annotations" = ["framed print", "framed print of a pool rack on navy"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "White circles fill a triangular rack on dark blue."
+reviewed = "2026-12-21"

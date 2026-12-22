@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1lpnl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet black and white canvas wall art print of male deer", "a handsome buck stands proudly on a hilltop in this classic print that will bring a piece of the wilderness into your home. a timeless nature art subject is presented with a modern, frameless touch", "modern print of an enduring subject", "hand-stretched canvas on wood. ready to hang with hardware included."]
+"language_annotations" = ["art print", "black-and-white art print of a stag"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "A deer with tall antlers stands in profile on a slope."
+reviewed = "2026-12-21"

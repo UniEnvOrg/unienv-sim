@@ -1,5 +1,5 @@
 id = "objects/abo/b075yl2s17"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam classic red, white and blue flag patterns print wall art decor - frame, warm grey barnwood", "various patterns, versions, and textures of the american flag blend together in quilt-like pieces in this print on paper. it's housed in a wood textured frame, ready to add a patriotic touch to a", "print on paper in polystyrene frame with natural wood finish", "a patriotic piece ideal for a rustic or modern farmhouse style"]
+"language_annotations" = ["framed print", "framed print of a faded american flag"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "White stars and faded red stripes fill a wooden frame."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07b8pxtvl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -28,7 +28,7 @@ kind = "object"
 [metadata]
 noun = "wall clock"
 noun_aliases = ["clock"]
-"language_annotations" = ["clock", "wall clocks", "amazon brand – stone & beam round battery operated vintage decorative wall clock, black wood", "along with telling you the time, this replica of a 1965 french clock is ready to add an artsy vintage touch to your wall. beige accents against a black background give it a striking contrast that", "diameter", "hardwood clock face with iron hands", "ready to hang, all hardware included"]
+"language_annotations" = ["wall clock", "round black wall clock with gold numbers"]
 "tags" = ["box_gripper_graspable", "clock", "wall_clocks"]
 "category" = "wall_mounted"
 "material_class" = "hardwood"
@@ -65,5 +65,5 @@ noun_aliases = ["clock"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a clock face with two hands and no tabletop stand."
-reviewed = "2026-12-15"
+basis = "Large gold numerals encircle ornate hands on a dark face."
+reviewed = "2026-12-21"

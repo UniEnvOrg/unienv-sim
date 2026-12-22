@@ -1,5 +1,5 @@
 id = "objects/abo/b07b8nsy3z"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -47,7 +47,7 @@ kind = "object"
 [metadata]
 noun = "wall clock"
 noun_aliases = ["clock"]
-"language_annotations" = ["clock", "wall clocks", "amazon brand – stone & beam large battery operated square art deco wood wall clock, white", "hints of art deco make this clock a striking piece of wall art, even as it keeps you on time. black iron accents bring an industrial twist to the vintage feel. stark black on white provides", "diameter", "hardwood with iron detailing and numerals", "ready to hang, all hardware included"]
+"language_annotations" = ["wall clock", "square white wall clock with black roman numerals"]
 "tags" = ["box_gripper_graspable", "clock", "wall_clocks"]
 "category" = "wall_mounted"
 "material_class" = "hardwood"
@@ -84,5 +84,5 @@ noun_aliases = ["clock"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a clock face with two hands and no tabletop stand."
-reviewed = "2026-12-15"
+basis = "Black hands sit over nested squares on a pale face."
+reviewed = "2026-12-21"

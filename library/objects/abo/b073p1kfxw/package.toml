@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1kfxw"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed photograph"
 noun_aliases = ["photo", "framed picture", "wall art"]
-"language_annotations" = ["wall art", "amazon brand – rivet black and white matted print wall art of brooklyn bridge, black frame", "this black and white photo study of a detail of the brooklyn bridge is a handsome architectural piece. matted and framed in a contemporary black frame, this piece will be at home in a modern", "modern black and white photo study of iconic subject", "on paper and encased behind glass in black finish frame; arrives ready to hang"]
+"language_annotations" = ["framed photograph", "framed photograph of the brooklyn bridge"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["photo", "framed picture", "wall art"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a framed photographic scene."
-reviewed = "2026-12-15"
+basis = "Suspension cables fan out from twin stone arches."
+reviewed = "2026-12-21"

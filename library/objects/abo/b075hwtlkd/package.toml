@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwtlkd"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet abstract gold ribbon print on canvas wall art decor", "metallic gold ribbons swirl against a black background to lend a lively, sophisticated atmosphere to any room of the home or office. printed on canvas with added hand-brushed details, this piece will", "unframed printed canvas with gold metalic accents", "industrial graphic design for an artsy modern style"]
+"language_annotations" = ["art print", "black art print with curved gold shapes"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "Broken ribbon shapes stand out in gold on black."
+reviewed = "2026-12-21"

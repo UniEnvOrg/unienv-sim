@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1h6cn"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed photograph"
 noun_aliases = ["photo", "framed picture", "wall art"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern black and white photo of flatiron building, black frame", "bring a historic, architectural flair to your home with this black and white photo of the flatiron building in new york city. taken from the ground for an awe-inspiring perspective, this print will", "modern treatment of iconic building photo", "printed on paper, behind glass in wood frame with black finish"]
+"language_annotations" = ["framed photograph", "framed photograph of the flatiron building"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["photo", "framed picture", "wall art"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a framed photographic scene."
-reviewed = "2026-12-15"
+basis = "A narrow rounded corner rises against a blank sky."
+reviewed = "2026-12-21"

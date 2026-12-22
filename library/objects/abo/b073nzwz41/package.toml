@@ -1,5 +1,5 @@
 id = "objects/abo/b073nzwz41"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet abstract green and blue sea breeze canvas wall art in silver frame", "you will almost smell the salty air when gazing at this vivid abstract print of ocean and sky. printed on hand-stretched canvas, it arrives in a silver floater frame for a vibrant, contemporary touch", "modern art print of timeless scene", "hand-stretched canvas around engineered wood stretcher bar with floater frame in a silver finish; arrives ready to hang"]
+"language_annotations" = ["framed print", "framed print of blue waves and sand"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Bands of blue meet a narrow strip of tan beach."
+reviewed = "2026-12-21"

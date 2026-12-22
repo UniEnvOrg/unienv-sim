@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1hyc7"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "map print"
 noun_aliases = ["map", "wall art", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet pop art print of san francisco in primary colors modern wall art", "cosmopolitan meets artsy in this stained glass-look interpretation of a map of san francisco. this mostly white canvas print with accents of primary colors of red, yellow and blue will liven up a", "modern art cartography", "printed on wood with satin finish, in black floater frame."]
+"language_annotations" = ["map print", "colourful san francisco street map print"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["map", "wall art", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a flat wall panel displaying a map."
-reviewed = "2026-12-15"
+basis = "Red and orange blocks lie above the words San Francisco."
+reviewed = "2026-12-21"

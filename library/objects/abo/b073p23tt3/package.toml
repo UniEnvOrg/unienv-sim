@@ -1,5 +1,5 @@
 id = "objects/abo/b073p23tt3"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern persian-style print on canvas", "this abstract print gives the impression of a persian-style carpet with contemporary influences. with red and gold tone flourishes against a neutral background, this piece has plenty of modern and", "abstract print with classic and modern touches", "hand-stretched canvas on wood. ready to hang, all hardware included."]
+"language_annotations" = ["art print", "art print with ornate gold and red diamonds"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "Red borders outline panels filled with curling gold patterns."
+reviewed = "2026-12-21"

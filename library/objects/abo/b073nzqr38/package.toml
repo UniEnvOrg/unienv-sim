@@ -1,5 +1,5 @@
 id = "objects/abo/b073nzqr38"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet splattered grey wolf canvas wall art, espresso frame", "this beautifully presented black and white profile photo of a wolf brings a touch of nature to your room. the hand-stretched canvas on wood is framed in an espresso-colored frame for a contemporary", "contemporary presentation of timeless nature photo", "hand-stretched canvas around engineered wood stretcher bar with floater frame in an espresso finish; arrives ready to hang"]
+"language_annotations" = ["framed print", "framed print of a grey wolf in profile"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A grey wolf with pointed ears faces right."
+reviewed = "2026-12-21"

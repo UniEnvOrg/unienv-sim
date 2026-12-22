@@ -1,5 +1,5 @@
 id = "objects/abo/b073nzpn4s"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern blue and silver abstract print wall art, silver frame", "this abstract modern print suggests a sky, or perhaps an ocean with sky and sand. regardless of how you see it, this piece's silver and blue lines will provide a bright spark with a touch of glam to", "modern abstract print", "hand-stretched canvas in plastic floater frame with silver finish"]
+"language_annotations" = ["framed print", "grey framed print with blue and silver stripes"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A narrow grey frame surrounds vertical blue and silver streaks."
+reviewed = "2026-12-21"

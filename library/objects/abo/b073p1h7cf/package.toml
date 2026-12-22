@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1h7cf"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "black and white vintage bike print in white frame", "this detailed diagram of an 1893 bicycle structure is a fun, architectural art piece for any room. a modern presentation of a vintage design, this piece will blend with any existing style in your", "modern print of vintage bicycle blueprint", "gold foil printed on paper, encased behind glass in wood frame with white finish"]
+"language_annotations" = ["framed print", "white framed print of a bicycle diagram"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A bicycle drawing sits above smaller sketches inside a white frame."
+reviewed = "2026-12-21"

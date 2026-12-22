@@ -1,5 +1,5 @@
 id = "objects/abo/b073nzfth9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed photograph"
 noun_aliases = ["photo", "framed picture", "wall art"]
-"language_annotations" = ["wall art", "amazon brand – rivet ground view black and white photography matted skyscrapers wall art, black frame", "the artistry of skyscrapers is on display here in this modern black and white photo titled \"ground view.\" tastefully presented in a black frame, this piece is a sophisticated addition to a modern or", "modern black and white photo of iconic subject", "on paper and encased behind glass in black finish frame; arrives ready to hang"]
+"language_annotations" = ["framed photograph", "framed photograph looking up between skyscrapers"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["photo", "framed picture", "wall art"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a framed photographic scene."
-reviewed = "2026-12-15"
+basis = "Tall gridded buildings converge around a patch of sky."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1bvbt"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – rivet gold foil plam leaves print on white canvas", "bring nature into your home with a glamorous twist. this gold foil detail of a palm frond is printed onto a white background for a simple two-tone piece. it arrives ready to hang in wood frame with", "modern interpretation of a botanical print", "hand-stretched canvas on wood; framed in gold-finish wood frame"]
+"language_annotations" = ["framed print", "framed print of a gold palm frond"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Long narrow gold leaflets fan across white."
+reviewed = "2026-12-21"

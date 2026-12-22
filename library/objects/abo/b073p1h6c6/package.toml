@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1h6c6"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet turquoise blue crystal kaleidoscope canvas print wall art", "at first glance it appears to be a floral print seen through a kaleidoscope. but its name, \"gin on the rocks,\" suggests it's a photo of a refreshing drink. it arrives ready to hang and to add a", "abstract, modern print", "hand-stretched canvas on wood. ready to hang with hardware included."]
+"language_annotations" = ["art print", "green art print with pale turquoise stars"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "Four star shapes surround a small central diamond."
+reviewed = "2026-12-21"

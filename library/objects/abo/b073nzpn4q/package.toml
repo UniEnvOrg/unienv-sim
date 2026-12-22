@@ -1,5 +1,5 @@
 id = "objects/abo/b073nzpn4q"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["home", "wall & tabletop frames", "amazon brand – stone & beam modern photo of rocky cliffs by sea in silver frame", "add stunning nature photography to your home with this impressive photo. a view of dark rocky cliffs next to a brilliant turquoise sea brings the beautiful colors of the natural world into your room.", "contemporary color photo of awe-inspiring cliffside scene", "on paper, matted, behind glass in plastic frame with silver finish"]
+"language_annotations" = ["framed print", "framed print of cliffs beside blue water"]
 "tags" = ["box_gripper_graspable", "home", "wall_tabletop_frames", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -59,5 +59,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Steep dark cliffs follow the coastline into the distance."
+reviewed = "2026-12-21"

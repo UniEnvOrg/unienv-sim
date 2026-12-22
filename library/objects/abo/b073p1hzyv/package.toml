@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1hzyv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "map print"
 noun_aliases = ["map", "wall art", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet black and white paint drip world map canvas print wall art", "whether you want to express your world view or simply enjoy maps as art, this black and white canvas print of the continents will impress. it will be perfectly at home on the wall of an urban loft", "a modern and sophisticated addition to any room or office", "hand-stretched canvas on wood. ready to hang with hardware included."]
+"language_annotations" = ["map print", "world map print", "black world map print with white continents"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["map", "wall art", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a flat wall panel displaying a map."
-reviewed = "2026-12-15"
+basis = "White continent shapes have drips along their lower edges."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075ylqtnp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["home", "wall & tabletop frames", "amazon brand – stone & beam modern black and white horse nose photo framed wall art decor - frame, black", "you can almost feel the warm breath emanating from a horse's soft nose in this modern black and white photo print. housed under glass in a black frame, it's an ideal eye-catching addition to a modern", "black finish frame, paper and glass", "a photo ideal for a modern farmhouse style"]
+"language_annotations" = ["framed print", "black-and-white framed print of a horse's nose"]
 "tags" = ["box_gripper_graspable", "home", "wall_tabletop_frames", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -59,5 +59,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A close view shows large nostrils and whiskers."
+reviewed = "2026-12-21"

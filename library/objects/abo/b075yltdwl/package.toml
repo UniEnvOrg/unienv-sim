@@ -1,5 +1,5 @@
 id = "objects/abo/b075yltdwl"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern green and blue succulent plant print i wall art decor - frame, light gold", "the lush beauty of a succulent plant is reavealed in this image with sublime hues of green in the patterned leaves. this print reproduction arrives in a wood-look frame, ready to add a pleasing", "printed on paper in polystyrene frame with light gold finish", "modern print of a classic image that will blend with most any décor"]
+"language_annotations" = ["framed print", "framed print of a blue-green succulent"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Plump green leaves with teal tips spread out from a pale centre."
+reviewed = "2026-12-21"

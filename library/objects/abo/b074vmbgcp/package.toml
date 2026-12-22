@@ -1,5 +1,5 @@
 id = "objects/abo/b074vmbgcp"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "lumbar pillow"
 noun_aliases = ["throw pillow", "pillow", "cushion"]
-"language_annotations" = ["pillow", "amazon brand – rivet mudcloth-inspired decorative throw pillow, spice", "this throw pillow's bold color and mudcloth-inspired pattern will give your room a global modern twist. skillfully sewn, high quality fabric and a plush pillow insert make this a cozy, resilient", "mudcloth-inspired patterns create a modern, global style", "sewn in u.s. of durable cotton/polyester blend fabric", "pillow cover: 74% cotton,26% polyester. insert shell: 100% cotton. stuffing: 100% polyester"]
+"language_annotations" = ["lumbar pillow", "rust red lumbar pillow with white zigzags"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["throw pillow", "pillow", "cushion"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an elongated filled cushion with stitched edges."
-reviewed = "2026-12-15"
+basis = "Fine pale chevrons and stepped lines cross the red fabric."
+reviewed = "2026-12-21"

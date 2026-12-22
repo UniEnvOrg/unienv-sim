@@ -1,5 +1,5 @@
 id = "objects/abo/b073p19b5t"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "typographic print"
 noun_aliases = ["poster", "wall art", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet made in la black and white print in black frame wall art", "this edgy, urban black and white photo of los angeles with the words \"made in l.a.\" will look sophisticated in a modern, industrial-style room. it arrives ready to hang, tastefully encased behind", "urban modern art treatment of photo and words", "printed on paper and encased under glass in black frame; arrives ready to hang"]
+"language_annotations" = ["typographic print", "framed print", "black-and-white framed print reading made in la"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["poster", "wall art", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a decorative print with prominent lettering."
-reviewed = "2026-12-15"
+basis = "Large white letters cover a street scene."
+reviewed = "2026-12-21"

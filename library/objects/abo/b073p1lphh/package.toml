@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1lphh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam contemporary white tulip bouquet print in white wood frame", "a beautiful bouquet of off-white tulips and green stems, perhaps arranged for a bride, is tastefully presented in a simple white wood frame. this modern but classic print brings a touch of class and", "contemporary print of classic floral bouquet", "printed on paper, housed behind glass in white wood frame"]
+"language_annotations" = ["framed print", "framed print of a white tulip bouquet"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A dense bunch of white blooms sits above dark green stems."
+reviewed = "2026-12-21"

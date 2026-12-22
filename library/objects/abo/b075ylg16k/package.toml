@@ -1,5 +1,5 @@
 id = "objects/abo/b075ylg16k"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam modern tropical green monstera leaf print ii framed wall art decor - frame, wood-tone", "bring the feel of tropical breezes into your home with this print of a green monstera leaf. a reproduction of a water-color painting, it's housed in a wood-tone frame and ready to add a pop of color", "print on paper in polystyrene frame with wood-like finish", "modern print of a tropical image that will blend with most any décor"]
+"language_annotations" = ["framed print", "framed print of a green monstera leaf"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A single broad leaf has deep splits and oval holes."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b073nzshvs"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet turquoise blue and gold metallic flower duotone photo print wall art", "hues of turquoise blue and gold in this piece, titled \"gold meadow,\" bring a touch of sophistication and glamour to any room.", "contemporary duotone nature print", "hand-stretched canvas on wood. ready to hang with hardware included."]
+"language_annotations" = ["art print", "art print of a gold flower on blue"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "Fine gold stems radiate against a blurry blue background."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075hx5qdj"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "art print"
 noun_aliases = ["wall art", "picture", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet abstract blue and purple clouds with gold leaf accent on canvas wall art decor", "abstract, swirling white clouds and celestial shades of purple and blue express emotion that transcends time and space. scattered shades of metal leaf accents cover the piece, forming a galaxy of", "printed canvas with hand painted details", "brilliant colors and effect to add a touch of glam to a modern or transitional room"]
+"language_annotations" = ["art print", "purple art print with gold flecks"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["wall art", "picture", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a thin decorative picture panel."
-reviewed = "2026-12-15"
+basis = "Gold patches sit below a cloudy purple band."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b073p1hzwv"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "typographic print"
 noun_aliases = ["poster", "wall art", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet white and black shaken on the rocksdouble strong neat pint print in black frame", "with terms familiar to any bartender or connoisseur of drinks, this contemporary word art piece will be at home in any room where your friends gather to celebrate. the black and white print is in a", "modern word art", "printed on paper, dry-mounted on wood, in wood frame"]
+"language_annotations" = ["typographic print", "framed sign", "black-and-white framed sign with cocktail terms"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "mixed"
@@ -53,5 +53,5 @@ noun_aliases = ["poster", "wall art", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a decorative print with prominent lettering."
-reviewed = "2026-12-15"
+basis = "Five rows of lettering begin with Shaken and end with Neat."
+reviewed = "2026-12-21"

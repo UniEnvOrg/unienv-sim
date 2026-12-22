@@ -1,5 +1,5 @@
 id = "objects/abo/b075ym2v8y"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam classic seafoam blue sea fan coral coastal print wall art decor - picture frame, white", "bring an element of the ocean in to your home with this framed print of a sea fan, a type of coral. in keeping with the coastal theme, this piece is housed in a crisp white frame, ready to add a", "print on paper in polystyrene frame with white finish", "modern print of watercolor sea life"]
+"language_annotations" = ["framed print", "framed print of a pale blue sea fan"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "Fine blue branches form several lobes above a short blue stem."
+reviewed = "2026-12-21"

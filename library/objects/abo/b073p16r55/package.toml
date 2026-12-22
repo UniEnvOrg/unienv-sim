@@ -1,5 +1,5 @@
 id = "objects/abo/b073p16r55"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "typographic print"
 noun_aliases = ["poster", "wall art", "print"]
-"language_annotations" = ["wall art", "amazon brand – rivet city name wall art canvas print in black frame", "if you're a connoisseur of the big city vibe and modern art, this contemporary word print of city names will express your style. black and white printing is hand-stretched on canvas and housed in a", "contemporary word art in modern framing", "hand-stretched canvas around engineered wood stretcher bar with floater frame in a black finish; arrives ready to hang"]
+"language_annotations" = ["typographic print", "framed poster", "black-and-white framed poster of city names"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "fabric"
@@ -53,5 +53,5 @@ noun_aliases = ["poster", "wall art", "print"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a decorative print with prominent lettering."
-reviewed = "2026-12-15"
+basis = "City names cover the white poster in varied black lettering."
+reviewed = "2026-12-21"

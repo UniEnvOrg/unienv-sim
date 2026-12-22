@@ -1,5 +1,5 @@
 id = "objects/abo/b075ylpzb1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["wall art", "amazon brand – stone & beam vintage 'golden age' aviation poster, antiqued wood-tone frame", "a vintage poster from a 1939 print of the golden age of aviation.", "print on paper in polystyrene frame with antiqued finish", "a reproduction of a vintage aviation poster"]
+"language_annotations" = ["framed print", "sepia framed print of a plane flying right"]
 "tags" = ["box_gripper_graspable", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -53,5 +53,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A side view shows a plane climbing above the word Aviation."
+reviewed = "2026-12-21"

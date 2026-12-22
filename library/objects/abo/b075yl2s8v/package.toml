@@ -1,5 +1,5 @@
 id = "objects/abo/b075yl2s8v"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -22,7 +22,7 @@ kind = "object"
 [metadata]
 noun = "framed print"
 noun_aliases = ["framed picture", "wall art", "picture"]
-"language_annotations" = ["home", "wall & tabletop frames", "amazon brand – stone & beam modern rustic red barn photo - frame, rustic brown", "give your home a bit of country charm with this quality art print. featuring a photo of a rustic red barn roof and window, it's giclee printed and matted. it comes ready to hang in a brown wood frame.", "rustic wood colored frame, paper and glass", "modern, rustic style"]
+"language_annotations" = ["framed print", "framed print of a red barn window"]
 "tags" = ["box_gripper_graspable", "home", "wall_tabletop_frames", "wall_art"]
 "category" = "wall_mounted"
 "material_class" = "paper"
@@ -59,5 +59,5 @@ noun_aliases = ["framed picture", "wall art", "picture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a picture enclosed by a visible border frame."
-reviewed = "2026-12-15"
+basis = "A white window sits beneath a sloping roof on red boards."
+reviewed = "2026-12-21"
