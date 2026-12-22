@@ -1,5 +1,5 @@
 id = "objects/abo/b07qjwxmxz"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -30,7 +30,7 @@ kind = "object"
 "collision/hull_09.obj" = "intake:objects/abo/b07qjwxmxz/collision/hull_09.obj"
 
 [metadata]
-"language_annotations" = ["accent chair", "blue accent chair", "chair with a low curved back and dark tapered legs"]
+"language_annotations" = ["accent chair", "blue accent chair with gold-tipped legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -41,7 +41,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.37983683], [0.7017743599999999, 0.66073942, 0.75967366], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.48193978708323765
 "noun" = "accent chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: chair with a low curved back and dark tapered legs." }
+"language_provenance" = { source = "visual-review", basis = "A rounded blue back curves above dark legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["armless chair", "chair"]
 "variant_of" = "objects/abo/b07qfp4wfr"
 

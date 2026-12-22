@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfp4wl1"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -79,7 +79,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07qcmb9wc"
-"language_annotations" = ["chair", "chairs", "amazon brand – ravenna home maplewood rocker recliner, leather, amber", "leather upholstery on a frame of kiln-dried hardwood with metal seat braces and a steel rocker base", "this rocker recliner has a smooth-acting mechanism. springs provide consistent support. inside backs have sewn-in partitions to prevent fiber fall.", "the leather upholstery and smooth reclining action make this chair as practical as it is beautiful."]
+"language_annotations" = ["armchair", "recliner", "brown leather recliner with a side lever"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -90,7 +90,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.546437385], [1.04112312, 0.98966796, 1.09287477], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7182235066553266
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "A black handle sits below padded arms.", reviewed = "2026-12-21" }
 "noun_aliases" = ["recliner"]
 
 [licenses]

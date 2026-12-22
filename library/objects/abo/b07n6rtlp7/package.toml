@@ -1,5 +1,5 @@
 id = "objects/abo/b07n6rtlp7"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -27,7 +27,7 @@ kind = "object"
 "collision/hull_06.obj" = "intake:objects/abo/b07n6rtlp7/collision/hull_06.obj"
 
 [metadata]
-"language_annotations" = ["portable air conditioner", "white portable air conditioner", "boxy unit with a wide front grille and controls on top"]
+"language_annotations" = ["portable air conditioner", "white portable air conditioner with front grille"]
 "tags" = ["air_conditioner", "portable"]
 "category" = "appliance"
 "material_class" = "mixed"
@@ -38,7 +38,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.30300629], [0.34921996, 0.30397218, 0.60601258], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.23149172051952205
 "noun" = "portable air conditioner"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: boxy unit with a wide front grille and controls on top." }
+"language_provenance" = { source = "visual-review", basis = "Black slats span the upper front.", reviewed = "2026-12-21" }
 "noun_aliases" = ["air conditioner"]
 "variant_of" = "objects/abo/b07n6pkkwj"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgsz4ln"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -80,7 +80,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07qbmqh47"
-"language_annotations" = ["chair", "chairs", "light grey tufted armchair"]
+"language_annotations" = ["armchair", "wingback chair", "grey wingback chair with diamond tufting"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -91,7 +91,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.4649979], [0.7601873900000001, 0.71000616, 0.9299958], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.520094610420296
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Buttons form diamonds between grey wings.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

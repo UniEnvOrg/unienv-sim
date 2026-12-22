@@ -1,5 +1,5 @@
 id = "objects/abo/b07qnyvdh4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07qnyvdh4/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "black bar stool", "molded stool with splayed wooden legs and a round footrest"]
+"language_annotations" = ["bar stool", "black bar stool with splayed wooden legs"]
 "tags" = ["stool_seating", "tabourets"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.55740298], [0.54990992, 0.48488604, 1.11480596], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3665772060225813
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: molded stool with splayed wooden legs and a round footrest." }
+"language_provenance" = { source = "visual-review", basis = "Pale legs flank a circular black footrest.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 "variant_of" = "objects/abo/b07qr6tb92"
 

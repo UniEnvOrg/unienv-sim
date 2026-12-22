@@ -1,5 +1,5 @@
 id = "objects/abo/b0853nyvyl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b0853nyvyl/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["armchair", "cream armchair", "round-backed chair with sloping arms and a circular base"]
+"language_annotations" = ["armchair", "light grey armchair on a round base"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.399291485], [0.8746643000000001, 0.74741486, 0.79858297], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5752535551049011
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a round-backed chair with sloping arms and a circular base." }
+"language_provenance" = { source = "visual-review", basis = "Curved sides wrap around a solid pale seat.", reviewed = "2026-12-21" }
 "noun_aliases" = ["accent chair", "chair"]
 "variant_of" = "objects/abo/b0853n7d4g"
 

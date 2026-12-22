@@ -1,5 +1,5 @@
 id = "objects/abo/b01n6aqx0a"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 [metadata]
 noun = "air mattress"
 noun_aliases = ["inflatable mattress", "air bed"]
-"language_annotations" = ["bed", "beddengoedaccessoires", "intex premaire luchtbed met fiber tech-technologie, nieuwe geïntegreerde elektrische pomp met gegevens en usb, pvc, grijs", "dubbele matras premaire met fiber tech-technologie nieuwe geïntegreerde elektrische pomp met panelen gegevens en usb-poort"]
+"language_annotations" = ["air mattress", "grey air mattress with a white quilted top"]
 "tags" = ["bed", "beddengoedaccessoires"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -68,5 +68,5 @@ noun_aliases = ["inflatable mattress", "air bed"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as an air mattress."
-reviewed = "2026-12-15"
+basis = "A white grid covers thick rounded grey sides."
+reviewed = "2026-12-21"

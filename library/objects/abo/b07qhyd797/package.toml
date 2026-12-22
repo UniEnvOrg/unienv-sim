@@ -1,5 +1,5 @@
 id = "objects/abo/b07qhyd797"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -77,7 +77,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07qbmqph3"
-"language_annotations" = ["chair", "armchair", "blue armchair with a tufted back and square arms"]
+"language_annotations" = ["armchair", "boxy dark blue armchair with two buttons"]
 "tags" = ["home_furniture_and_decor", "living_room_furniture", "chair"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -88,7 +88,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.482703895], [0.9385676400000001, 1.0154407, 0.96540779], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6913806892862391
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Legacy department label “home furniture and decor” narrowed to armchair by visual review: one seat, raised back and substantial arms." }
+"language_provenance" = { source = "visual-review", basis = "Two dimples mark a blue square cushion.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbcfm4r"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07dbcfm4r/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "dark brown bar stool", "round stool with an open metal back and circular footrest"]
+"language_annotations" = ["bar stool", "brown bar stool with curved metal back bars"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.56523329], [0.5126991599999999, 0.44760665, 1.13046658], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.34029845055073643
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: round stool with an open metal back and circular footrest." }
+"language_provenance" = { source = "visual-review", basis = "Two curves flank a wide central strip.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 
 [licenses]

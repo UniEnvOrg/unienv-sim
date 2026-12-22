@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbgj4cs"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07dbgj4cs/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "gray bar stool", "stool with a slatted back and cream round seat"]
+"language_annotations" = ["bar stool", "grey bar stool with a round beige cushion"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.511718035], [0.47470217000000003, 0.43585081999999997, 1.02343607], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.32222200712295446
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: stool with a slatted back and cream round seat." }
+"language_provenance" = { source = "visual-review", basis = "Three vertical bars rise above a pale seat.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 "variant_of" = "objects/abo/b07dbg26sh"
 

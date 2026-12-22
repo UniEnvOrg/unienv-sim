@@ -1,5 +1,5 @@
 id = "objects/abo/b082vm23mf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -69,7 +69,7 @@ kind = "object"
 "collision/hull_48.obj" = "intake:objects/abo/b082vm23mf/collision/hull_48.obj"
 
 [metadata]
-"language_annotations" = ["armchair", "teal armchair", "boxy chair with a tufted back and narrow metal legs"]
+"language_annotations" = ["armchair", "boxy teal armchair with wire legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -80,7 +80,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.394916], [0.8944086099999999, 0.8797417599999999, 0.789832], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6272783126192929
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: boxy chair with a tufted back and narrow metal legs." }
+"language_provenance" = { source = "visual-review", basis = "Buttoned square sides sit on thin triangular supports.", reviewed = "2026-12-21" }
 "noun_aliases" = ["accent chair", "chair"]
 "variant_of" = "objects/abo/b082vmmbjy"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbd9whx"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07dbd9whx/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["accent chair", "navy accent chair", "armless chair with a tufted back and turned front legs"]
+"language_annotations" = ["accent chair", "navy accent chair with a button-tufted back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.385255425], [0.71846101, 0.73991644, 0.77051085], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5156700885916532
 "noun" = "accent chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows an armless chair with a tufted back and turned front legs." }
+"language_provenance" = { source = "visual-review", basis = "Deep button dimples sit above turned legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["armless chair", "chair"]
 
 [licenses]

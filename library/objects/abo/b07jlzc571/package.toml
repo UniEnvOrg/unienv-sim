@@ -1,5 +1,5 @@
 id = "objects/abo/b07jlzc571"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – stone & beam rustic stripe throw pillow, sunshine", "made in usa and imported", "beautiful yarn-dyed stripe features a stubby texture in the tonal yarns. pillow can be layered with others or stand by itself. back of pillow is solid yellow-colored fabric. hidden zipper at bottom", "pillow cover and insert"]
+"language_annotations" = ["throw pillow", "pale yellow and white striped throw pillow"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "Narrow yellow stripes repeat evenly."
+reviewed = "2026-12-21"

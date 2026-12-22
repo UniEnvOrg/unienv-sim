@@ -1,5 +1,5 @@
 id = "objects/abo/b07p8stb67"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -76,7 +76,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07p9y5sdp"
-"language_annotations" = ["chair", "chairs", "charcoal leather armchair"]
+"language_annotations" = ["armchair", "dark grey leather armchair with block feet"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -87,7 +87,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.45789242], [0.93887359, 1.00615722, 0.91578484], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6880835649391752
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Charcoal describes the rendered upholstery." }
+"language_provenance" = { source = "visual-review", basis = "Low square arms surround mottled grey cushions.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

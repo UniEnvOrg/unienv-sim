@@ -1,5 +1,5 @@
 id = "objects/abo/b0853nyvz3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -60,7 +60,7 @@ kind = "object"
 "category" = "floor_furniture"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["armchair", "barrel chair", "gray armchair with a rounded wraparound back and a dark base"]
+"language_annotations" = ["armchair", "barrel chair", "grey barrel chair with thick rounded sides"]
 "material_class" = "fabric"
 "noun" = "armchair"
 "obb" = [[0.0, 0.0, 0.385454175], [0.79078599, 0.81497541, 0.77090835], [1.0, 0.0, 0.0, 0.0]]
@@ -68,7 +68,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["chair", "chairs", "armchair"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Grey sides curve into a continuous padded back.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b0853n8t7m"
 
 [licenses]

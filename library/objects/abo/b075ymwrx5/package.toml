@@ -1,5 +1,5 @@
 id = "objects/abo/b075ymwrx5"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b075ymwrx5/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "wood and metal bar stool", "stool with a wooden seat and curved legs around a circular footrest"]
+"language_annotations" = ["bar stool", "backless bar stool", "wooden bar stool with a circular footrest"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.347161235], [0.43220848, 0.42378438, 0.69432247], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.302653833164184
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: stool with a wooden seat and curved legs around a circular footrest." }
+"language_provenance" = { source = "visual-review", basis = "Curved metal legs meet a black hoop.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 
 [licenses]

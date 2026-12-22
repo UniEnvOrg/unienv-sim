@@ -1,5 +1,5 @@
 id = "objects/abo/b07jkjsrqd"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – rivet modern throw pillow with tassels, blue", "less is more when it comes to this stylish modern throw pillow. the variegated blue cover features splashes of pastel blue peeking through to heighten the drama and contrast. pairs of dark-blue and", "wool/cotton", "imported"]
+"language_annotations" = ["throw pillow", "cream throw pillow with blue corner tassels"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -63,5 +63,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "Dark blue tufts mark all four corners."
+reviewed = "2026-12-21"

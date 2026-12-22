@@ -1,5 +1,5 @@
 id = "objects/abo/b07qsbzlw4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -73,7 +73,7 @@ kind = "object"
 "collision/hull_52.obj" = "intake:objects/abo/b07qsbzlw4/collision/hull_52.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "light gray bar stool", "stool with light wooden legs and a circular footrest"]
+"language_annotations" = ["bar stool", "light grey bar stool with splayed wooden legs"]
 "tags" = ["stool_seating", "tabourets"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -84,7 +84,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.55740289], [0.54990992, 0.48394434, 1.11480578], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3662659704137288
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: stool with light wooden legs and a circular footrest." }
+"language_provenance" = { source = "visual-review", basis = "A pale grey seat tops a black foot ring.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 "variant_of" = "objects/abo/b07qtd914n"
 

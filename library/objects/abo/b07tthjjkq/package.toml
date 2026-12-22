@@ -1,5 +1,5 @@
 id = "objects/abo/b07tthjjkq"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07tthjjkq/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "charcoal gray bar stool", "stool with a back opening and tapered brown legs"]
+"language_annotations" = ["bar stool", "charcoal bar stool with a cutout back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.52069998], [0.55984572, 0.54991, 1.04139996], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.39237362242584506
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: stool with a back opening and tapered brown legs." }
+"language_provenance" = { source = "visual-review", basis = "An opening separates dark arms above wooden legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 "variant_of" = "objects/abo/b075ymn19p"
 

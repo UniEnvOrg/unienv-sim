@@ -1,5 +1,5 @@
 id = "objects/abo/b0853vh2yf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -78,7 +78,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b0853vfwyx"
-"language_annotations" = ["chair", "gliders", "amazon brand – stone & beam lessing tufted upholstered glider, hemp", "this high-back tufted glider in hemp fabric is the perfect addition to any home. built for comfort, durability, and longevity, the gliding action makes it a supremely relaxing place to sit.", "features stain-resistant fabric, metal frame, and foam-filled cushions; no assembly required", "care instructions: avoid moisture; wipe clean with a soft, dry cloth"]
+"language_annotations" = ["armchair", "cream armchair with a tall buttoned back"]
 "tags" = ["chair", "gliders"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -89,7 +89,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.53974998], [0.92922008, 0.8305799599999999, 1.07949996], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6231598966214065
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Rows of buttons cover a flared cream back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["glider"]
 
 [licenses]

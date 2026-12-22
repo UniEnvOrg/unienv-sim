@@ -1,5 +1,5 @@
 id = "objects/abo/b07bw8pwgv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 "collision/seat_fill_01.obj" = "intake:objects/abo/b07bw8pwgv/collision/seat_fill_01.obj"
 
 [metadata]
-"language_annotations" = ["chair", "armchairs", "chair with armrests and a raised back"]
+"language_annotations" = ["armchair", "boxy charcoal armchair with tapered wooden legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -61,7 +61,7 @@ kind = "object"
 "radius" = 0.5852019725807709
 "variant_of" = "objects/abo/b071j7q6kd"
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Tall straight arms frame a grey cushion.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

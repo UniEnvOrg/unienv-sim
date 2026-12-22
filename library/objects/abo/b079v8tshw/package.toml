@@ -1,5 +1,5 @@
 id = "objects/abo/b079v8tshw"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – stone & beam southwest-inspired versatile decorative throw pillow, red", "this versatile throw pillow provides a quick, eye-catching update to any style room. a beautiful global pattern features varying tones of terracotta on a tan background. for a more traditional look", "front: cotton/polyester; back: linen/rayon", "removable polyester fiber-filled insert included"]
+"language_annotations" = ["throw pillow", "beige throw pillow with red triangular edging"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "Red triangles show along the beige edge."
+reviewed = "2026-12-21"

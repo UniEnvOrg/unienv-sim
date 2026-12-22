@@ -1,5 +1,5 @@
 id = "objects/abo/b0853vn8bt"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b0853vn8bt/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["armchair", "navy armchair", "chair with square arms and a loose back pillow"]
+"language_annotations" = ["armchair", "dark navy armchair with a loose pillow"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.424128295], [0.9098991700000001, 0.84539908, 0.84825659], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6210104878404904
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with square arms and a loose back pillow." }
+"language_provenance" = { source = "visual-review", basis = "A pointed blue pillow sits between rounded sides.", reviewed = "2026-12-21" }
 "noun_aliases" = ["accent chair", "chair"]
 "variant_of" = "objects/abo/b0853vk491"
 

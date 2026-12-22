@@ -1,5 +1,5 @@
 id = "objects/abo/b079txjv35"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – stone & beam leather and rustic stripe reversible pillow, brown and blue", "this pillow brings together two distinctively handsome styles with leather welting. a rustic striped cloth with grey-and-white stripes offers a crisp farmhouse look, while top grain leather in a rich", "the grainsack side is a polyester/acrylic/rayon blend; reverse is 100% top grain leather", "polyester fiber-filled insert included"]
+"language_annotations" = ["throw pillow", "beige striped throw pillow with brown backing"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "Thin dark stripes cross the beige face."
+reviewed = "2026-12-21"

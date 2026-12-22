@@ -1,5 +1,5 @@
 id = "objects/abo/b07jlzjfvl"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – rivet mid-century graphic throw pillow, blue / red", "made in the united states and imported", "the 3-tone geometric pattern on this modern throw pillow is as bold as it is beautiful, making a contemporary statement with style. a solid cream back adds high contrast and drama.", "modern geometric pattern brings attitude to your decor. back of pillow is solid cream-colored fabric. hidden zipper at bottom of pillow."]
+"language_annotations" = ["throw pillow", "throw pillow with grey and red scalloped stripes"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "Curved motifs repeat in alternating rows."
+reviewed = "2026-12-21"

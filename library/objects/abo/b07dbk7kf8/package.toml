@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbk7kf8"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -80,7 +80,7 @@ kind = "object"
 "collision/hull_59.obj" = "intake:objects/abo/b07dbk7kf8/collision/hull_59.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "reddish brown bar stool", "round stool with a row of diamonds in the back"]
+"language_annotations" = ["bar stool", "brown bar stool with a diamond-patterned back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -91,7 +91,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.566910625], [0.52131388, 0.43198872, 1.13382125], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3385197245685592
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: round stool with a row of diamonds in the back." }
+"language_provenance" = { source = "visual-review", basis = "Straight metal strips form overlapping diamonds.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 "variant_of" = "objects/abo/b07dbcfm4r"
 

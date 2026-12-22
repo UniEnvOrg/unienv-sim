@@ -1,5 +1,5 @@
 id = "objects/abo/b07mbf93xs"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – ravenna home modern floral throw pillow, charcoal", "cover: 100% polyester, stuffing: 100% polyester", "made in the united states of imported materials", "refresh your space with this updated floral pattern in modern colors. the back of the pillow is solid-colored fabric."]
+"language_annotations" = ["throw pillow", "charcoal throw pillow with cream flowers"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -63,5 +63,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "Pale leaves and blooms cover dark grey."
+reviewed = "2026-12-21"

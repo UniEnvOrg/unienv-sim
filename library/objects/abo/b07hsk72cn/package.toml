@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsk72cn"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07hsk72cn/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["bar cart", "brown and black bar cart", "rolling cart with three wooden trays and high handles"]
+"language_annotations" = ["bar cart", "black bar cart with three wooden trays"]
 "tags" = ["bar_serving_carts", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.428734155], [0.5829162299999999, 0.3394308, 0.85746831], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.337270143648253
 "noun" = "bar cart"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: rolling cart with three wooden trays and high handles." }
+"language_provenance" = { source = "visual-review", basis = "Thin black rails join stacked trays on wheels.", reviewed = "2026-12-21" }
 "noun_aliases" = ["serving cart", "trolley"]
 
 [licenses]

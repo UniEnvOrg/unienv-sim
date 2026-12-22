@@ -1,5 +1,5 @@
 id = "objects/abo/b07mbfdkxb"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -36,7 +36,7 @@ kind = "object"
 "collision/hull_15.obj" = "intake:objects/abo/b07mbfdkxb/collision/hull_15.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "cream bar stool", "padded stool with a tall back and dark wood legs"]
+"language_annotations" = ["bar stool", "cream bar stool with four back buttons"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -47,7 +47,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.46968421], [0.50878285, 0.47375223, 0.93936842], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.34759932533165805
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: padded stool with a tall back and dark wood legs." }
+"language_provenance" = { source = "visual-review", basis = "Four dimples sit above black legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 "variant_of" = "objects/abo/b07mf1sfj5"
 

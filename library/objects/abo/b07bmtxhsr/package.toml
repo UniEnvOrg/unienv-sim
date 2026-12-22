@@ -1,5 +1,5 @@
 id = "objects/abo/b07bmtxhsr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – rivet modern retro flair mosaic geometric decorative throw pillow, cover only, blue", "this pillow cover for a 20 x pillow insert will bring a mid-century inspired mosaic design to any room. geometric patterns in blue, black and ivory add a modern touch. for a different look, flip it", "pillow cover features hidden bottom zipper", "pillow cover dimensions are measured from seam to seam when cover is laid flat.", "spot clean with damp white cloth and allow to air dry"]
+"language_annotations" = ["throw pillow", "black throw pillow with blue and grey triangles"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -61,5 +61,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "Pale angular patches cover a black square."
+reviewed = "2026-12-21"

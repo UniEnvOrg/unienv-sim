@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsf19jz"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07hsf19jz/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "beige bar stool", "stool with low padded arms and dark brown legs"]
+"language_annotations" = ["bar stool", "beige bar stool with padded arms"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.47572638], [0.57033849, 0.60107321, 0.95145276], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.4142991060077201
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: stool with low padded arms and dark brown legs." }
+"language_provenance" = { source = "visual-review", basis = "Pale sides surround a square seat cushion.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 "variant_of" = "objects/abo/b07hsdtr7c"
 

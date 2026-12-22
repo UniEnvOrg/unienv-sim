@@ -1,5 +1,5 @@
 id = "objects/abo/b071hsyz2p"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 "category" = "ceiling_mounted"
 "fixed" = true
 "graspable" = true
-"language_annotations" = ["pendant light", "single pendant light with a pulley and flared shade", "black single pendant light with a pulley and flared shade"]
+"language_annotations" = ["pendant light", "black pulley pendant light with one shade"]
 "material_class" = "mixed"
 "mount" = { "normal" = "+z", "position_m" = [-0.06054771224379661, 0.0, 0.9352117482135622], "surface" = "ceiling" }
 "noun" = "pendant light"
@@ -58,7 +58,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["box_gripper_graspable", "light_fixture", "pendant_lights", "pendant_light"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "One black shade hangs beside a round weight.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b0716wly2y"
 
 [licenses]

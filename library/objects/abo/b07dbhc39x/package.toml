@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbhc39x"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 [metadata]
 noun = "ceiling light"
 noun_aliases = ["ceiling fixture", "light fixture"]
-"language_annotations" = ["light fixture", "pendant lights", "ravenna home classic linen fabric flushmount ceiling pendant light fixture with 2 led light bulbs, silver", "this flush-mount ceiling light will add a casual retro touch to your space", "metal with silver finish; white linen fabric shade", "2 led bulbs included"]
+"language_annotations" = ["ceiling light", "white drum ceiling light with grey trim"]
 "tags" = ["light_fixture", "pendant_lights"]
 "category" = "ceiling_mounted"
 "material_class" = "fabric"
@@ -75,5 +75,5 @@ noun_aliases = ["ceiling fixture", "light fixture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low light fitting with a mounting base above a shade."
-reviewed = "2026-12-15"
+basis = "A grey rim circles the white cylinder."
+reviewed = "2026-12-21"

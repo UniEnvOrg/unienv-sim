@@ -1,5 +1,5 @@
 id = "objects/abo/b07d3t53c9"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "bar stool"
 noun_aliases = ["counter stool", "stool"]
-"language_annotations" = ["stool seating", "bancos", "wuxing pioneer square dane metal-and-wood counter-height swivel bar stool, set of 2 - bold brandy", "counter-height bar stool with 360-degree swivel brings rustic, modern style to any kitchen, bar area, or game room"]
+"language_annotations" = ["bar stool", "backless bar stool", "round wooden bar stool with curved metal legs"]
 "tags" = ["bancos", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -109,5 +109,5 @@ noun_aliases = ["counter stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a narrow seat on tall supports with a footrest."
-reviewed = "2026-12-15"
+basis = "A central post rises between two metal rings."
+reviewed = "2026-12-21"

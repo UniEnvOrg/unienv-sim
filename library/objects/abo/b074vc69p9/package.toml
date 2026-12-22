@@ -1,5 +1,5 @@
 id = "objects/abo/b074vc69p9"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – stone & beam french laundry stripe decorative throw pillow, ivory, turquoise", "this pillow features a timeless style with just the right mix of refined and casual touches. turquoise stripes on an ivory background are yarn-dyed for lasting color, while the fabric's texture and", "traditional french laundry style is refined yet relaxed", "cover is cotton/polyeser/acrylic blend; stripes on front and back", "pillow cover: 78% cotton,11% polyester, 11% acylic. insert shell: 100% cotton. stuffing: 100% polyester"]
+"language_annotations" = ["throw pillow", "white throw pillow with rows of blue dashes"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "Short blue marks form evenly spaced stripes."
+reviewed = "2026-12-21"

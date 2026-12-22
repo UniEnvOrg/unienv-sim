@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbgphm9"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -71,7 +71,7 @@ kind = "object"
 "category" = "floor_furniture"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["armchair", "accent chair", "cream armchair with a curved tufted back and dark tapered legs"]
+"language_annotations" = ["armchair", "barrel chair", "cream tufted barrel chair with rolled arms"]
 "material_class" = "mixed"
 "noun" = "armchair"
 "obb" = [[0.0, 0.0, 0.413184345], [0.9035286899999999, 0.85103929, 0.82636869], [1.0, 0.0, 0.0, 0.0]]
@@ -79,7 +79,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["chair", "chairs", "armchair"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Buttons follow the curved pale back.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b07dbg4pkn"
 
 [licenses]

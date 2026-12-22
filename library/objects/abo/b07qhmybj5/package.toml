@@ -1,5 +1,5 @@
 id = "objects/abo/b07qhmybj5"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -57,7 +57,7 @@ kind = "object"
 [metadata]
 noun = "ceiling light"
 noun_aliases = ["ceiling fixture", "light fixture"]
-"language_annotations" = ["light fixture", "close to ceiling lights", "amazon brand – ravenna home casual flush mount, oil-rubbed bronze", "this casual design ceiling light fixture is flush mounted and combines modern beauty and function.", "26-watt, 1350-lumen flickering bulb; dimmable with triac dimmer switch", "assemble in 15-30 minutes"]
+"language_annotations" = ["ceiling light", "round dark ceiling light with side clips"]
 "tags" = ["close_to_ceiling_lights", "light_fixture"]
 "category" = "ceiling_mounted"
 "material_class" = "mixed"
@@ -89,5 +89,5 @@ noun_aliases = ["ceiling fixture", "light fixture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low light fitting with a mounting base above a shade."
-reviewed = "2026-12-15"
+basis = "Vertical clips link two dark rings."
+reviewed = "2026-12-21"

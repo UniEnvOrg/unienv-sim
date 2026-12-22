@@ -1,5 +1,5 @@
 id = "objects/abo/b075yp394b"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 [metadata]
 noun = "bar stool"
 noun_aliases = ["counter stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – rivet julian minimalist modern tufted kitchen bar height stools, set of 2, height, synthetic leather, autumn yellow", "add snazzy style and a vibrant pop of color to your home with these fun bar stools. the low-back seats with channel tufting sit on tall metal legs. combine with others of the same color or mix and", ". seat height is.", "synthetic leather upholstery on hardwood frame; metal legs with grey finish", "easy-care synthetic leather. durable finish on legs."]
+"language_annotations" = ["bar stool", "tan ribbed bar stool with thin metal legs"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -109,5 +109,5 @@ noun_aliases = ["counter stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a narrow seat on tall supports with a footrest."
-reviewed = "2026-12-15"
+basis = "Horizontal padded bands sit above metal loops."
+reviewed = "2026-12-21"

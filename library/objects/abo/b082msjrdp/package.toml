@@ -1,5 +1,5 @@
 id = "objects/abo/b082msjrdp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -80,7 +80,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b082ms2r6p"
-"language_annotations" = ["chair", "chairs", "grey tufted wingback armchair"]
+"language_annotations" = ["armchair", "grey armchair with a tall tufted back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -91,7 +91,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.459493785], [0.90965408, 0.78060851, 0.91898757], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5993371737063091
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Shallow dimples sit above narrow curved arms.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

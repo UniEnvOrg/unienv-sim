@@ -1,5 +1,5 @@
 id = "objects/abo/b07qgwnlqx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "bar stool"
 noun_aliases = ["counter stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – rivet modern dining chairs, set of 2, blue", "these high-back dining chairs feature blue plush upholstered fabric on a durable metal frame for a distinctive contemporary look. open sides allow for freedom of movement, perfect for gatherings", "durable fabric on metal frame", "the foam padding and elastic suspension system help keep the back and seat firm and springy."]
+"language_annotations" = ["bar stool", "navy bar stool with slender black legs"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -93,5 +93,5 @@ noun_aliases = ["counter stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a narrow seat on tall supports with a footrest."
-reviewed = "2026-12-15"
+basis = "A high curved back sits above thin supports."
+reviewed = "2026-12-21"

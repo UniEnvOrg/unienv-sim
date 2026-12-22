@@ -1,5 +1,5 @@
 id = "objects/abo/b07p7nvgb4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -73,7 +73,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b071j7q6kd"
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet revolve modern upholstered armchair with tapered legs, heritage green", "this modern armchair features simple lines and square armrests atop tall tapered legs, giving it a minimalist look that pairs well with most decor styles", "hardwood frame, solid beech wood legs and durable polyester upholstery stand up to wear and tear", "assemble in 15 minutes or less, just attach the legs that come zippered inside the product"]
+"language_annotations" = ["armchair", "boxy green armchair with tapered wooden legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -84,7 +84,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.46336508], [0.8003071500000001, 0.85454642, 0.92673016], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5853932691524432
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Tall straight arms frame a green cushion.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

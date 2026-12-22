@@ -1,5 +1,5 @@
 id = "objects/abo/b079txjnjd"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["home", "throw pillow covers", "amazon brand – rivet modern geometric decorative print throw pillow, teal", "high-contrast geometric shapes are the hallmark of this striking contemporary pillow. woven red lines on a teal background keep you guessing where the pattern repeats.", "front: 42% polyester/29% cotton/29% rayon; back: 100% polyester", "polyester fiber-filled insert included"]
+"language_annotations" = ["throw pillow", "teal throw pillow with red geometric lines"]
 "tags" = ["home", "throw_pillow_covers"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "Red outlines form irregular shapes above red backing."
+reviewed = "2026-12-21"

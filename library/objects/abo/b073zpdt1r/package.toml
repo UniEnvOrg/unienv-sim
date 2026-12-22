@@ -1,5 +1,5 @@
 id = "objects/abo/b073zpdt1r"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -79,7 +79,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b073znvnll"
-"language_annotations" = ["sofa", "sofas & couches", "amazon brand – stone & beam kristin chair-and-a-half upholstered sleeper sofa, sand", "in addition to being a lovely accent piece for any room, this chair doubles as a pull-out twin bed perfect for hosting guests. round arms and clean style give this chair modern and classic touches", "and when unfolded into bed", "solid hardwood and laminate wood frame; polyester/nylon performance fabric", "modern casual"]
+"language_annotations" = ["armchair", "wide beige armchair with rolled arms"]
 "tags" = ["sofa", "sofas_couches"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -90,7 +90,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.503106295], [0.9374210800000002, 1.40458345, 1.00621259], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.8443359741895209
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Original listing, scan geometry and paired OVRTX / MuJoCo GL review of the native scan. The wide, single-cushion sleeper chair is modelled in its seated configuration only." }
+"language_provenance" = { source = "visual-review", basis = "Rounded arms flank a single wide cushion.", reviewed = "2026-12-21" }
 "noun_aliases" = ["sleeper chair"]
 
 [licenses]

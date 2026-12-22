@@ -1,5 +1,5 @@
 id = "objects/abo/b079txjcr5"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – stone & beam whipstitch edge decorative throw pillow, light grey with white whipstitch", "look closely: this seemingly solid light grey pillow actually has a subtle plaid of burnt siena thread. whip-stitching around the edges gives it a clean, crisp look. this pillow is versatile enough", "75% polyester, 15% cotton, 10% lycra", "polyester fiber-filled insert"]
+"language_annotations" = ["throw pillow", "light grey throw pillow with white stitching"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "White stitches outline the light grey square."
+reviewed = "2026-12-21"

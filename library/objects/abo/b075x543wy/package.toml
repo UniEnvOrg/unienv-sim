@@ -1,5 +1,5 @@
 id = "objects/abo/b075x543wy"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b075x543wy/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["accent chair", "navy blue accent chair", "narrow chair with a high back and dark feet"]
+"language_annotations" = ["accent chair", "navy accent chair with low sloping arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.50705105], [0.8696294700000001, 0.77436346, 1.0141021], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5822143469710388
 "noun" = "accent chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: narrow chair with a high back and dark feet." }
+"language_provenance" = { source = "visual-review", basis = "Blue sides slope down from a tall back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["armless chair", "chair"]
 "variant_of" = "objects/abo/b075x463fr"
 

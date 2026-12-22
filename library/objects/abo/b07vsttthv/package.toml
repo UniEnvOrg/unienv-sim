@@ -1,5 +1,5 @@
 id = "objects/abo/b07vsttthv"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -80,7 +80,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07vnl8xbk"
-"language_annotations" = ["chair", "poltrone", "amazon brand - movian galga - poltrona, effetto pelle brandy"]
+"language_annotations" = ["armchair", "tan armchair with a wide rolled headrest"]
 "tags" = ["chair", "poltrone"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -91,7 +91,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.524999915], [0.8999999599999999, 0.98000002, 1.04999983], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6652818889763951
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "A padded roll tops a flared back.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

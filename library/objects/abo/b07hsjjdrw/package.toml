@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsjjdrw"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07hsjjdrw/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "gray bar stool", "stool with low padded arms and dark brown legs"]
+"language_annotations" = ["bar stool", "grey bar stool with padded arms"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.475429295], [0.5754219899999999, 0.57459586, 0.95085859], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.4065928150203529
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: stool with low padded arms and dark brown legs." }
+"language_provenance" = { source = "visual-review", basis = "Grey sides surround a square seat cushion.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 "variant_of" = "objects/abo/b07hsdtr7c"
 

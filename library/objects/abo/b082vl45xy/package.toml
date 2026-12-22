@@ -1,5 +1,5 @@
 id = "objects/abo/b082vl45xy"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b082vl45xy/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["accent chair", "dark brown accent chair", "armless chair with a sloping back and dark legs"]
+"language_annotations" = ["accent chair", "brown leather accent chair with a tall back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.45465994], [0.86105996, 0.70104, 0.90931988], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5551759487575091
 "noun" = "accent chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows an armless chair with a sloping back and dark legs." }
+"language_provenance" = { source = "visual-review", basis = "Smooth brown sides slope towards short legs.", reviewed = "2026-12-21" }
 "noun_aliases" = ["armless chair", "chair"]
 "variant_of" = "objects/abo/b082vkxxn2"
 

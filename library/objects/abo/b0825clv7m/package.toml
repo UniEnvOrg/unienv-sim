@@ -1,5 +1,5 @@
 id = "objects/abo/b0825clv7m"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -29,7 +29,7 @@ kind = "object"
 "collision/hull_08.obj" = "intake:objects/abo/b0825clv7m/collision/hull_08.obj"
 
 [metadata]
-"language_annotations" = ["pendant light", "white pendant light", "single bulb hanging from a long narrow white cord"]
+"language_annotations" = ["pendant light", "slim white cylindrical pendant light"]
 "tags" = ["light_fixture", "pendant_lights"]
 "category" = "ceiling_mounted"
 "material_class" = "mixed"
@@ -41,7 +41,7 @@ kind = "object"
 "radius" = 0.08870376323466848
 "mount" = { "surface" = "ceiling", "position_m" = [4.999999997368221e-09, 0.0, 1.79831994], "normal" = "+z" }
 "noun" = "pendant light"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: single bulb hanging from a long narrow white cord." }
+"language_provenance" = { source = "visual-review", basis = "A tan cap tops a narrow white tube.", reviewed = "2026-12-21" }
 "noun_aliases" = ["hanging light"]
 
 [licenses]

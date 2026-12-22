@@ -1,5 +1,5 @@
 id = "objects/abo/b075x2x4xs"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b075x2x4xs/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["armchair", "brown armchair", "broad chair with a deep seat and turned feet"]
+"language_annotations" = ["armchair", "dark brown leather armchair with rolled arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.488046525], [1.00194132, 0.9961049, 0.97609305], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7064190294236403
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a broad chair with a deep seat and turned feet." }
+"language_provenance" = { source = "visual-review", basis = "Round arms curve down towards stubby feet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["accent chair", "chair"]
 "variant_of" = "objects/abo/b075x33sr9"
 

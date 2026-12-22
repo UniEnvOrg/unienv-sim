@@ -1,5 +1,5 @@
 id = "objects/abo/b0825dc7jp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -37,7 +37,7 @@ kind = "object"
 "collision/hull_16.obj" = "intake:objects/abo/b0825dc7jp/collision/hull_16.obj"
 
 [metadata]
-"language_annotations" = ["pendant light", "slender pendant light", "single exposed bulb hanging from a long pale cord"]
+"language_annotations" = ["pendant light", "gold pendant light with exposed white bulb"]
 "tags" = ["light_fixture", "pendant_lights"]
 "category" = "ceiling_mounted"
 "material_class" = "mixed"
@@ -49,7 +49,7 @@ kind = "object"
 "radius" = 0.0913885204036132
 "mount" = { "surface" = "ceiling", "position_m" = [0.0013327500000000006, -0.000769395000000006, 1.66871369], "normal" = "+z" }
 "noun" = "pendant light"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: single exposed bulb hanging from a long pale cord." }
+"language_provenance" = { source = "visual-review", basis = "A white bulb hangs below a small disc.", reviewed = "2026-12-21" }
 "noun_aliases" = ["hanging light"]
 
 [licenses]

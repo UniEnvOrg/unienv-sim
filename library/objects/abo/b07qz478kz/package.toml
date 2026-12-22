@@ -1,5 +1,5 @@
 id = "objects/abo/b07qz478kz"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -67,7 +67,7 @@ kind = "object"
 [metadata]
 noun = "bar stool"
 noun_aliases = ["counter stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazonbasics modern adjustable swivel bar/island stools - pu with chrome air lift - set of 2, black", "set of two swiveling stools for kitchen islands, high tables, or bars", "durable, attractive faux leather upholstery", "thick foam-cushioned backrests and seats add support and comfort", "360 degree swivel capability and air-lift height adjustment mechanism"]
+"language_annotations" = ["bar stool", "black quilted bar stool on a silver pedestal"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -106,5 +106,5 @@ noun_aliases = ["counter stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a narrow seat on tall supports with a footrest."
-reviewed = "2026-12-15"
+basis = "Square black pads rise above a loop footrest."
+reviewed = "2026-12-21"

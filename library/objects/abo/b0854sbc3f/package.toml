@@ -1,5 +1,5 @@
 id = "objects/abo/b0854sbc3f"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -45,7 +45,7 @@ kind = "object"
 "category" = "floor_furniture"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["armchair", "swivel chair", "blue armchair with a curved back and low rounded arms"]
+"language_annotations" = ["armchair", "swivel chair", "rounded blue swivel chair"]
 "material_class" = "fabric"
 "noun" = "armchair"
 "obb" = [[0.0, 0.0, 0.34889567], [0.77328682, 0.76685364, 0.69779134], [1.0, 0.0, 0.0, 0.0]]
@@ -53,7 +53,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["chair", "chairs", "armchair"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Blue sides wrap around a low circular base.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b07j2z2dt6"
 
 [licenses]

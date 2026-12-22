@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfrsn1k"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 [metadata]
 noun = "bar stool"
 noun_aliases = ["counter stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam mid-century tub and barrel barstool, beige", "diamond-shaped blind tufting around the back of this mid-century tub barstool gives it a distinctive look, while the foam padding and elastic suspension provide extra comfort. the beige fabric tops", "durable fabric on wood frame with solid wood legs", "the foam padding and elastic suspension system help keep the back and seat firm and comfortable."]
+"language_annotations" = ["bar stool", "beige bar stool with a wraparound back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -81,5 +81,5 @@ noun_aliases = ["counter stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a narrow seat on tall supports with a footrest."
-reviewed = "2026-12-15"
+basis = "Continuous beige sides sit above narrow brown legs."
+reviewed = "2026-12-21"

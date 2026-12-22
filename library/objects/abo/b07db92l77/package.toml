@@ -1,5 +1,5 @@
 id = "objects/abo/b07db92l77"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -80,7 +80,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07dbfslh1"
-"language_annotations" = ["chair", "chairs", "amazon brand – ravenna home sherman curved faux leather accent chair, beige", "hardwood frame, plywood, web suspension seat support; faux leather", "mid-century inspired classic men's club chair", "sturdy constructon; plastic gliders on legs prevent floor scratches", "less than 15-30 minutes assembly required; only attaching the legs"]
+"language_annotations" = ["armchair", "barrel chair", "cream barrel chair with black feet"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -91,7 +91,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.3781181], [0.7270283100000001, 0.7923415899999999, 0.7562362], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5376744737257815
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "A rounded back merges into tall cream sides.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

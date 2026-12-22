@@ -1,5 +1,5 @@
 id = "objects/abo/b07shxzx4z"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -31,7 +31,7 @@ kind = "object"
 [metadata]
 noun = "armless chair"
 noun_aliases = ["chair", "sofa section"]
-language_annotations = ["armless chair", "marque amazon - alkove elvas - module à 1 place pour canapé modulaire avec espace de rangement et coussin additionnel, vert citron", "dimensions:. poids: 23 kg"]
+language_annotations = ["armless chair", "pale yellow armless chair with a matching pillow"]
 "tags" = ["canap_s_et_divans", "sofa"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -62,5 +62,5 @@ language_annotations = ["armless chair", "marque amazon - alkove elvas - module 
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a modular seat with a back but no arms."
-reviewed = "2026-12-15"
+basis = "A narrow cushion rests above yellow tufts."
+reviewed = "2026-12-21"

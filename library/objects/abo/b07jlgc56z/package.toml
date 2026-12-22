@@ -1,5 +1,5 @@
 id = "objects/abo/b07jlgc56z"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,7 +21,7 @@ kind = "object"
 "collision/pillow_hull.obj" = "intake:objects/abo/b07jlgc56z/collision/pillow_hull.obj"
 
 [metadata]
-"language_annotations" = ["throw pillow", "red and white throw pillow", "square cushion with a geometric pattern and red piping"]
+"language_annotations" = ["throw pillow", "red throw pillow with cream swirls"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -33,7 +33,7 @@ kind = "object"
 "radius" = 0.36383966913320487
 "mass" = 1.9029664757096802
 "noun" = "throw pillow"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: square cushion with a geometric pattern and red piping." }
+"language_provenance" = { source = "visual-review", basis = "Curling angular motifs cover the red square.", reviewed = "2026-12-21" }
 "noun_aliases" = ["cushion", "pillow"]
 "variant_of" = "objects/abo/b07jl5prr1"
 

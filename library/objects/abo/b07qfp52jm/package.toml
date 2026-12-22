@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfp52jm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07qbmqck7"
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet damien mid-century modern channel-backed living room chair, leather, cognac", "a channeled back brings elegance to this mid-century 100% top grain leather living room chair with tapered wood legs. the solid hardwood frame combines with the stain resistance of the upholstery", "solid hardwood frame, top grain leather, bench seat cushion with high-density foam, tapered wood legs, brass metal cap", "removable and reversible seat cushion"]
+"language_annotations" = ["armchair", "tan leather armchair with a ribbed back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -60,7 +60,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.40966624], [0.9983323500000001, 0.95290717, 0.81933248], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6900542652020079
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review. Legacy ottoman label corrected: the scan and listing show a armchair. No change to scan size." }
+"language_provenance" = { source = "visual-review", basis = "Vertical padded strips rise above gold-tipped legs.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

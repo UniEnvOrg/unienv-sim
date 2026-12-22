@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbhghs7"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,7 +84,7 @@ kind = "object"
 "collision/hull_63.obj" = "intake:objects/abo/b07dbhghs7/collision/hull_63.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "reddish brown bar stool", "round stool with a crisscross pattern in the back"]
+"language_annotations" = ["bar stool", "brown bar stool with a curved metal lattice"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -95,7 +95,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.558593215], [0.53424388, 0.43406721, 1.11718643], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.34417686809060777
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: round stool with a crisscross pattern in the back." }
+"language_provenance" = { source = "visual-review", basis = "Thin curves cross behind a round brown seat.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 "variant_of" = "objects/abo/b07dbcfm4r"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b071hsmwgb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 [metadata]
 noun = "pendant light"
 noun_aliases = ["hanging lamp", "ceiling light"]
-"language_annotations" = ["light fixture", "pendant lights", "amazon brand – stone & beam modern round ceiling pendant chandelier fixture - shade, cord, brushed nickel", "this simple, sleek dome pendant has brushed nickel finish for a modern look. a white finish on the inside of the hood enhances the illumination. the base and hood can be angled to accommodate sloped", "diameter. enclosed rods can adjust height from.", "metal rods and hood with brushed-nickel finish", "sleek, simple modern style that can be used on sloped ceilings"]
+"language_annotations" = ["pendant light", "grey dome pendant light"]
 "tags" = ["light_fixture", "pendant_lights"]
 "category" = "ceiling_mounted"
 "material_class" = "mixed"
@@ -94,5 +94,5 @@ noun_aliases = ["hanging lamp", "ceiling light"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a suspended light shade and a long drop below a ceiling mount."
-reviewed = "2026-12-15"
+basis = "A wide grey dome hangs from a straight stem."
+reviewed = "2026-12-21"

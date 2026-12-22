@@ -1,5 +1,5 @@
 id = "objects/abo/b072pzjzy3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -30,7 +30,7 @@ kind = "object"
 "collision/hull_09.obj" = "intake:objects/abo/b072pzjzy3/collision/hull_09.obj"
 
 [metadata]
-"language_annotations" = ["accent chair", "gray accent chair", "armless chair with a flared back and brown legs"]
+"language_annotations" = ["accent chair", "armless chair", "grey armless chair with a boxy seat"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -41,7 +41,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.40276304], [0.55382368, 0.52146268, 0.80552608], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.38034326442094546
 "noun" = "accent chair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows an armless chair with a flared back and brown legs." }
+"language_provenance" = { source = "visual-review", basis = "Brown legs support thick grey padding.", reviewed = "2026-12-21" }
 "noun_aliases" = ["armless chair", "chair"]
 "variant_of" = "objects/abo/b072fvhszq"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b07374m9zx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -56,7 +56,7 @@ kind = "object"
 [metadata]
 noun = "pendant light"
 noun_aliases = ["hanging lamp", "ceiling light"]
-"language_annotations" = ["light fixture", "pendant lights", "amazon brand – rivet concrete globe pendant light chandelier fixture, faux concrete and metal", "this faux concrete pendant light is a great style addition for an urban setting. its design will give your space an industrial feel, yet it's simple and understated enough to blend with more", "modern, minimalist style", "faux concrete finish and metal", "a narrow profile is convenient for small spaces"]
+"language_annotations" = ["pendant light", "grey globe pendant light"]
 "tags" = ["light_fixture", "pendant_lights"]
 "category" = "ceiling_mounted"
 "material_class" = "concrete"
@@ -93,5 +93,5 @@ noun_aliases = ["hanging lamp", "ceiling light"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a suspended light shade and a long drop below a ceiling mount."
-reviewed = "2026-12-15"
+basis = "A round grey shade hangs from a black cord."
+reviewed = "2026-12-21"

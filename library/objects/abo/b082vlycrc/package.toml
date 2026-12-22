@@ -1,5 +1,5 @@
 id = "objects/abo/b082vlycrc"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 "category" = "floor_furniture"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["armchair", "accent chair", "olive green armchair with a boxy tufted back and slender metal legs"]
+"language_annotations" = ["armchair", "boxy olive armchair with wire legs"]
 "material_class" = "fabric"
 "noun" = "armchair"
 "obb" = [[0.0, 0.0, 0.394916], [0.8797417599999999, 0.8944086099999999, 0.789832], [1.0, 0.0, 0.0, 0.0]]
@@ -78,7 +78,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["chair", "chairs", "armchair"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Tall square sides sit on thin triangular supports.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b07j2r9tvf"
 
 [licenses]

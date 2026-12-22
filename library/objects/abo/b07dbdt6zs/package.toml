@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbdt6zs"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 [metadata]
 noun = "bar stool"
 noun_aliases = ["counter stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – ravenna home faraday saddle nailhead bar stool, black faux leather", "solid hardwood frame, plywood, and faux leather", "comfortable contoured, generously sized bar-height saddle stool", "a transitional style that blends with any décor; nailhead trim adds sophisticated touch", "less than 15-30 minutes assembly required"]
+"language_annotations" = ["bar stool", "backless bar stool", "studded black bar stool with reddish wooden legs"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -68,5 +68,5 @@ noun_aliases = ["counter stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a narrow seat on tall supports with a footrest."
-reviewed = "2026-12-15"
+basis = "Silver dots edge a curved black cushion."
+reviewed = "2026-12-21"

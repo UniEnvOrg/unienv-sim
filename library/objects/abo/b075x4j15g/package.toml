@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4j15g"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -57,7 +57,7 @@ kind = "object"
 "collision/hull_36.obj" = "intake:objects/abo/b075x4j15g/collision/hull_36.obj"
 
 [metadata]
-"language_annotations" = ["armchair", "charcoal gray armchair", "boxy chair with tufted sides and slim metal legs"]
+"language_annotations" = ["armchair", "boxy charcoal armchair with tufted sides"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -68,7 +68,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.40373977499999997], [0.9133695399999999, 0.94570741, 0.8074795499999999], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6573823890873408
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: boxy chair with tufted sides and slim metal legs." }
+"language_provenance" = { source = "visual-review", basis = "Buttons dimple tall sides above metal feet.", reviewed = "2026-12-21" }
 "noun_aliases" = ["accent chair", "chair"]
 "variant_of" = "objects/abo/b075x4jb42"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbcfv7k"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,7 +84,7 @@ kind = "object"
 "collision/hull_63.obj" = "intake:objects/abo/b07dbcfv7k/collision/hull_63.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "reddish brown bar stool", "round stool with a fan pattern in the back"]
+"language_annotations" = ["bar stool", "brown bar stool with a fan-shaped back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -95,7 +95,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.55843091], [0.51404146, 0.43331790000000003, 1.11686182], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.33615585115365076
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: round stool with a fan pattern in the back." }
+"language_provenance" = { source = "visual-review", basis = "Dark rods fan above a round cushion.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 "variant_of" = "objects/abo/b07dbcfm4r"
 

@@ -1,5 +1,5 @@
 id = "objects/abo/b07b82t39g"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07b82t39g/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "black wire bar stool", "mesh stool with a rectangular back and thin sled legs"]
+"language_annotations" = ["bar stool", "black bar stool with a mesh seat"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.452569635], [0.50902612, 0.58995212, 0.90513927], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3895995042138622
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: mesh stool with a rectangular back and thin sled legs." }
+"language_provenance" = { source = "visual-review", basis = "Tiny openings cover the seat and back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 
 [licenses]

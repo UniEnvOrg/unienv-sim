@@ -1,5 +1,5 @@
 id = "objects/abo/b074vl1jqg"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – stone & beam medallion decorative throw pillow, aqua", "this artisanal pillow features medallion shapes with hints of moroccan tile. the eye-catching design is a perfect blend of modern and classic, while a velvet back, resilient pillow insert and hidden", "sophisticated, artisanal style has modern and classic touches", "rayon/polyester/cotton blend front with velvet back", "pillow cover front:42% rayon, 30% polyester, 28% cotton. pillow cover back: 100% polyester. insert shell: 100% cotton. stuffing: 100% polyester"]
+"language_annotations" = ["throw pillow", "deep blue throw pillow with patterned backing"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -63,5 +63,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "A white print shows beneath the blue face."
+reviewed = "2026-12-21"

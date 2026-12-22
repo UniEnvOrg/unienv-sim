@@ -1,5 +1,5 @@
 id = "objects/abo/b07jlzc7js"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "lumbar pillow"
 noun_aliases = ["throw pillow", "pillow", "cushion"]
-"language_annotations" = ["pillow", "amazon brand – rivet modern macrame fringe lumbar throw pillow, blue", "imported", "this stylish modern throw pillow features a sky blue fabric and matching macramé fringe for a tasseled bohemian aesthetic that can set your space apart.", "macramé fringe; hidden zipper closure"]
+"language_annotations" = ["lumbar pillow", "pale blue lumbar pillow with short fringe"]
 "tags" = ["box_gripper_graspable", "pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["throw pillow", "pillow", "cushion"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an elongated filled cushion with stitched edges."
-reviewed = "2026-12-15"
+basis = "Blue threads hang from the short edge."
+reviewed = "2026-12-21"

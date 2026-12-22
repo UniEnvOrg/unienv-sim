@@ -1,5 +1,5 @@
 id = "objects/abo/b07xhqq95y"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07xhqq95y/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["dehumidifier", "white dehumidifier", "tall rectangular appliance with a narrow dark water-level window"]
+"language_annotations" = ["dehumidifier", "white dehumidifier with a narrow black window"]
 "tags" = ["dehumidifier", "dehumidifiers"]
 "category" = "appliance"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.30799675], [0.46740806, 0.391922, 0.6159935], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3049889951444821
 "noun" = "dehumidifier"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: tall rectangular appliance with a narrow dark water-level window." }
+"language_provenance" = { source = "visual-review", basis = "A vertical slit marks the lower front.", reviewed = "2026-12-21" }
 "variant_of" = "objects/abo/b07xkglmr8"
 
 [licenses]

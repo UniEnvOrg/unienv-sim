@@ -1,5 +1,5 @@
 id = "objects/abo/b0853vpxf3"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b0853vpxf3/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["armchair", "cream armchair", "chair with dark trim along the arms and base"]
+"language_annotations" = ["armchair", "beige armchair with dark brown trim"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.46482], [0.94991201, 0.86995, 0.92964], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6440391737391135
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with dark trim along the arms and base." }
+"language_provenance" = { source = "visual-review", basis = "Dark lines trace both arms and the base.", reviewed = "2026-12-21" }
 "noun_aliases" = ["accent chair", "chair"]
 
 [licenses]

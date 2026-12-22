@@ -1,5 +1,5 @@
 id = "objects/abo/b07jl5q12d"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – rivet mid-century wave throw pillow, indigo", "made in usa and imported", "front of pillow features ogee pattern using soft chenille yarns. back of pillow is solid blue-colored fabric. hidden zipper at bottom of pillow.", "pillow cover and insert"]
+"language_annotations" = ["throw pillow", "blue-grey throw pillow with navy waves"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "Dark curves form parallel rows."
+reviewed = "2026-12-21"

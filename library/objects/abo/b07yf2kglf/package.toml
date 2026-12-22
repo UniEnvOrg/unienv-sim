@@ -1,5 +1,5 @@
 id = "objects/abo/b07yf2kglf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07yf2kglf/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["space heater", "reddish brown space heater", "boxy wood-grain heater with a black grille and short feet"]
+"language_annotations" = ["space heater", "brown cabinet-style space heater with black vent"]
 "tags" = ["home", "space_heaters"]
 "category" = "appliance"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.24050696], [0.40016001, 0.36183208, 0.48101392], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.2697454761994752
 "noun" = "space heater"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: boxy wood-grain heater with a black grille and short feet." }
+"language_provenance" = { source = "visual-review", basis = "Reddish wood grain surrounds a horizontal grille.", reviewed = "2026-12-21" }
 "noun_aliases" = ["cabinet heater"]
 
 [licenses]

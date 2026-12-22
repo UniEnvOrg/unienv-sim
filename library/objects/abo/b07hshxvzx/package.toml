@@ -1,5 +1,5 @@
 id = "objects/abo/b07hshxvzx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -53,7 +53,7 @@ kind = "object"
 [metadata]
 noun = "bar stool"
 noun_aliases = ["counter stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – rivet modern wood kitchen counter barstool, natural finish", "this modern barstool is made of sturdy solid birch with a natural finish; it features a contoured seat and no back for a classically minimalist profile with maximized style and sophistication.", "sturdy, solid birch wood construction for stability", "”w x 29.5”h", "assemble in 15 minutes or less."]
+"language_annotations" = ["bar stool", "backless bar stool", "tall wooden bar stool with a scooped seat"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -84,5 +84,5 @@ noun_aliases = ["counter stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a narrow seat on tall supports with a footrest."
-reviewed = "2026-12-15"
+basis = "Long tapered legs support a curved wooden top."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07jl5prqm"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – stone & beam vintage throw pillow, multi color muted", "made in the united states and imported", "this beautiful distressed vintage throw is reminiscent of luxurious turkish rugs and hand-woven tapestries. the solid flax back accents the bold, rich colors of the fabric pattern.", "global-inspired pillow features a distressed print reminiscent of turkish rug patterns. back of pillow is solid flax-colored fabric. hidden zipper at bottom of pillow."]
+"language_annotations" = ["throw pillow", "tan throw pillow with faded multicoloured diamonds"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "Muted red and grey zigzags frame stepped shapes."
+reviewed = "2026-12-21"

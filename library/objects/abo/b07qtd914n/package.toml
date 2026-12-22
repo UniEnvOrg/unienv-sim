@@ -1,5 +1,5 @@
 id = "objects/abo/b07qtd914n"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -72,7 +72,7 @@ kind = "object"
 "collision/hull_51.obj" = "intake:objects/abo/b07qtd914n/collision/hull_51.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "white bar stool", "stool with angled wood legs and a ring footrest"]
+"language_annotations" = ["bar stool", "white bar stool with splayed wooden legs"]
 "tags" = ["stool_seating", "taburetes"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -83,7 +83,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.557276405], [0.54898024, 0.48153228, 1.11455281], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3651207473536857
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: stool with angled wood legs and a ring footrest." }
+"language_provenance" = { source = "visual-review", basis = "A white seat tops a black foot ring.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 
 [licenses]

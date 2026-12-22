@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4f5ch"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b075x4f5ch/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["armchair", "beige armchair", "chair with broad arms and a square seat cushion"]
+"language_annotations" = ["armchair", "light beige armchair with flared arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.42304766], [0.87067315, 0.83963936, 0.84609532], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6047863236284639
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with broad arms and a square seat cushion." }
+"language_provenance" = { source = "visual-review", basis = "Slim arms slope outward beside a thick cushion.", reviewed = "2026-12-21" }
 "noun_aliases" = ["accent chair", "chair"]
 "variant_of" = "objects/abo/b075x4t5r9"
 

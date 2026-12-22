@@ -1,5 +1,5 @@
 id = "objects/abo/b07qjlyccl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07qjlyccl/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["armchair", "brown armchair", "chair with a rounded open back and splayed legs"]
+"language_annotations" = ["armchair", "brown armchair with a cutout back"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.388388635], [0.64023745, 0.5913212, 0.77677727], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.4357650611143413
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a chair with a rounded open back and splayed legs." }
+"language_provenance" = { source = "visual-review", basis = "A curved gap separates the seat and back.", reviewed = "2026-12-21" }
 "noun_aliases" = ["accent chair", "chair"]
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b08b8tv5pr"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -64,7 +64,7 @@ kind = "object"
 [metadata]
 noun = "pendant light"
 noun_aliases = ["hanging lamp", "ceiling light"]
-"language_annotations" = ["light fixture", "amazon basics pendant lamp, matte black", "fabric shade: gracefully diffuses light and offers a round shape for a visually pleasing profile", "metal base: sturdy metal base offers long-lasting strength and a sleek appearance", "modern style: coordinates effortlessly with surrounding contemporary or transitional decor", "small size: relatively small size makes it a great choice for a bedroom, kitchen, living room, or office"]
+"language_annotations" = ["pendant light", "pendant light with a beige drum shade"]
 "tags" = ["light_fixture"]
 "category" = "ceiling_mounted"
 "material_class" = "mixed"
@@ -101,5 +101,5 @@ noun_aliases = ["hanging lamp", "ceiling light"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a suspended light shade and a long drop below a ceiling mount."
-reviewed = "2026-12-15"
+basis = "A black rod meets a short beige cylinder."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b075x65qyf"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b075x65qyf/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["armchair", "dark brown armchair", "chair with a tufted back and short tapered legs"]
+"language_annotations" = ["armchair", "wide dark grey armchair with a buttoned back"]
 "tags" = ["accent_furniture", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.426241545], [0.94108748, 1.10439086, 0.85248309], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7254868738757942
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: chair with a tufted back and short tapered legs." }
+"language_provenance" = { source = "visual-review", basis = "Buttons wrap around the smooth grey sides.", reviewed = "2026-12-21" }
 "noun_aliases" = ["accent chair", "chair"]
 "variant_of" = "objects/abo/b07pc11rs2"
 

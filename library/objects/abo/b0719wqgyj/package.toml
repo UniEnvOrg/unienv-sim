@@ -1,5 +1,5 @@
 id = "objects/abo/b0719wqgyj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -60,7 +60,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b072pz4lq2"
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet emerly modern living room chair, pewter", "hardwood frame with sturdy mortise-and-tenon joints, performance fabric, metal legs", "wood, 100% polyester fabric, foam, metal", "contemporary"]
+"language_annotations" = ["armchair", "boxy beige armchair with silver legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -71,7 +71,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.43179996], [0.8889999800000001, 1.04139996, 0.86359992], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6846230424708187
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Wide beige cushions sit on short shiny feet.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

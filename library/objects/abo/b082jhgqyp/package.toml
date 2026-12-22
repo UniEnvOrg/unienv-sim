@@ -1,5 +1,5 @@
 id = "objects/abo/b082jhgqyp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 [metadata]
 noun = "ceiling light"
 noun_aliases = ["ceiling fixture", "light fixture"]
-"language_annotations" = ["light fixture", "close to ceiling lights", "amazon brand – stone & beam contemporary outdoor flush-mount ceiling light with clear seeded glass shade, vintage edison bulb included, matte black", "a modern black finish is paired with a wide seeded glass shade to create a smooth mid-century flush mount with an edge. placed over a doorway or patio, this ceiling light makes your outdoor living", "clear seeded glass shade with a metal base in a matte-black finish", "with a modern sense of flair, this ceiling lamp is ideal for any space, indoors or out."]
+"language_annotations" = ["ceiling light", "black ceiling light with a white cone shade"]
 "tags" = ["close_to_ceiling_lights", "light_fixture"]
 "category" = "ceiling_mounted"
 "material_class" = "glass"
@@ -66,5 +66,5 @@ noun_aliases = ["ceiling fixture", "light fixture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low light fitting with a mounting base above a shade."
-reviewed = "2026-12-15"
+basis = "The white shade widens below a short black neck."
+reviewed = "2026-12-21"

@@ -1,5 +1,5 @@
 id = "objects/abo/b07jkjstyt"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – rivet modern texture throw pillow, grey", "the light gray field of this beautiful modern throw pillow is studded with sequin-like circles of white yarn that form a stylish asymmetrical chevron pattern that meets in the middle to create an “x”", "cotton/polyester", "imported"]
+"language_annotations" = ["throw pillow", "grey throw pillow with fine white chevrons"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "Pale dotted lines meet at angles."
+reviewed = "2026-12-21"

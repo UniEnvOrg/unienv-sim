@@ -1,5 +1,5 @@
 id = "objects/abo/b07dbfwcrh"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ kind = "object"
 [metadata]
 noun = "bar stool"
 noun_aliases = ["counter stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – ravenna home dawn nailhead saddle bar stool, cherry with black fabric", "solid wood frame with 100% polyester fabric seat; antique brass nailhead trim", "bar-height saddle stools contoured for comfort", "set of two traditional backless saddle stools with handsome nailhead trim"]
+"language_annotations" = ["bar stool", "backless bar stool", "studded charcoal bar stool with brown wooden legs"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -72,5 +72,5 @@ noun_aliases = ["counter stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a narrow seat on tall supports with a footrest."
-reviewed = "2026-12-15"
+basis = "Gold dots edge a curved charcoal cushion."
+reviewed = "2026-12-21"

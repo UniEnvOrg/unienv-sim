@@ -1,5 +1,5 @@
 id = "objects/abo/b074vlst1p"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – rivet bohemian stripe decorative pillow, fuschia", "violet and grey mixed with subtle threads of blue, green, and yellow form stripes on this pillow's front, while slubs in the fabric provide texture. this pillow will freshen your room with up-to-date", "striped, textured front and linen-look back", "sewn in u.s. cover is durable polyester; inside shell is cotton", "removable plush fiber-filled insert included"]
+"language_annotations" = ["throw pillow", "light grey throw pillow with pink edging"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "A narrow pink stripe shows along the seam."
+reviewed = "2026-12-21"

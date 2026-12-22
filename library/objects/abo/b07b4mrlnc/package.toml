@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4mrlnc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -64,7 +64,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b082vmtpjy"
-"language_annotations" = ["chair", "chairs", "navy blue armchair with channel upholstery and slim gold coloured legs"]
+"language_annotations" = ["armchair", "blue armchair with ribbed sides and gold legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -75,7 +75,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.39643082], [0.8766978700000001, 0.94691748, 0.79286164], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6452231918476132
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Tall blue panels rise above thin gold rods.", reviewed = "2026-12-21" }
 "noun_aliases" = ["chair"]
 
 [licenses]

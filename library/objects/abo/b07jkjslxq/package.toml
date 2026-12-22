@@ -1,5 +1,5 @@
 id = "objects/abo/b07jkjslxq"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – stone & beam casual tassel throw pillow, shadow", "made in the united states and imported", "a dual-tone, 2-tiered zipper tassel accents the pewter heathered twill cover on this casual throw pillow for a splash of drama and excitement balanced by dependable neutral tones.", "spot clean."]
+"language_annotations" = ["throw pillow", "grey throw pillow with green tassels"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "Small green tufts peek below the edge."
+reviewed = "2026-12-21"

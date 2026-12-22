@@ -1,5 +1,5 @@
 id = "objects/abo/b07374p5np"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -65,7 +65,7 @@ kind = "object"
 [metadata]
 noun = "pendant light"
 noun_aliases = ["hanging lamp", "ceiling light"]
-"language_annotations" = ["light fixture", "chandeliers", "amazon brand – rivet eclipse mid century modern 5-globe hanging ceiling pendant chandelier fixture, black metal with frosted glass globes", "contemporary, sleek globe pendant lights add high style and a touch of glamour to your get-togethers with friends. a round canopy with five hanging lights makes for high-impact illumination over your", "classic style with a touch of art deco", "black finish on metal with glass globes", "adds stylish flair along with light to your kitchen or bar area"]
+"language_annotations" = ["pendant light", "pendant light with staggered white globes"]
 "tags" = ["chandeliers", "light_fixture"]
 "category" = "ceiling_mounted"
 "material_class" = "glass"
@@ -107,5 +107,5 @@ noun_aliases = ["hanging lamp", "ceiling light"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a suspended light shade and a long drop below a ceiling mount."
-reviewed = "2026-12-15"
+basis = "White balls hang at different heights."
+reviewed = "2026-12-21"

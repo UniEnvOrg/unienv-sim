@@ -1,5 +1,5 @@
 id = "objects/abo/b07qdl488q"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -73,7 +73,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07qbmqh47"
-"language_annotations" = ["chair", "chairs", "beige wingback armchair with a tufted back"]
+"language_annotations" = ["armchair", "wingback chair", "beige wingback chair with diamond tufting"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -84,7 +84,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.464997815], [0.7599934, 0.71000616, 0.92999563], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.520023729093564
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Buttons form diamonds between pale wings.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

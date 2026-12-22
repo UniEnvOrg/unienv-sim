@@ -1,5 +1,5 @@
 id = "objects/abo/b0828dhvwj"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -69,7 +69,7 @@ kind = "object"
 [metadata]
 noun = "ceiling light"
 noun_aliases = ["ceiling fixture", "light fixture"]
-"language_annotations" = ["light fixture", "close to ceiling lights", "amazon brand - ravenna home single-light flush-mount ceiling light with seeded glass shade, vintage edison bulb included, oil-rubbed bronze", "clear seeded glass shade, metal base in an oil-rubbed bronze finish", "this flush-mount ceiling light is ideal for any room sporting a vintage or a modern feel.", "1 60-watt e26 vintage edison bulb included."]
+"language_annotations" = ["ceiling light", "black drum ceiling light with thin gold edging"]
 "tags" = ["close_to_ceiling_lights", "light_fixture"]
 "category" = "ceiling_mounted"
 "material_class" = "glass"
@@ -101,5 +101,5 @@ noun_aliases = ["ceiling fixture", "light fixture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low light fitting with a mounting base above a shade."
-reviewed = "2026-12-15"
+basis = "A fine gold line circles the dark base."
+reviewed = "2026-12-21"

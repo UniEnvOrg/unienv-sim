@@ -1,5 +1,5 @@
 id = "objects/abo/b0719h3lg2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -69,7 +69,7 @@ kind = "object"
 [metadata]
 noun = "pendant light"
 noun_aliases = ["hanging lamp", "ceiling light"]
-"language_annotations" = ["light fixture", "pendant lights", "amazon brand – stone & beam modern industrial round ceiling pendant chandelier fixture - shade, cord, chrome and black", "this sleek pendant light combines matte black hardware with a chrome-finished hood for a handsome modern industrial look. white finish on the inside of the hood enhances illumination, and the hood", "diameter. cord can adjust height from.", "metal hardware with black matte and chrome finish", "flexible cord adjusts height for a modern or industrial kitchen or bar area."]
+"language_annotations" = ["pendant light", "white dome pendant light with a black cord"]
 "tags" = ["light_fixture", "pendant_lights"]
 "category" = "ceiling_mounted"
 "material_class" = "mixed"
@@ -111,5 +111,5 @@ noun_aliases = ["hanging lamp", "ceiling light"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a suspended light shade and a long drop below a ceiling mount."
-reviewed = "2026-12-15"
+basis = "A dark loop tops the white dome."
+reviewed = "2026-12-21"

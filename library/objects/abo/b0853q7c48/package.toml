@@ -1,5 +1,5 @@
 id = "objects/abo/b0853q7c48"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 [metadata]
 noun = "bar cabinet"
 noun_aliases = ["cabinet"]
-language_annotations = ["bar cabinet", "cabinet", "amazon brand – rivet mid-century modern pine bar cabinet, brown", "this mid-century-style 2-door bar cabinet offers an understated but classic way to store your kitchen and bar supplies. it can easily fit in your kitchen or dining room, reducing clutter while adding", "pine and mdf with pine veneer", "this cabinet offers storage for your kitchen, bar, or dining room, with interior shelving for ample storage space."]
+language_annotations = ["bar cabinet", "light wood bar cabinet with two doors"]
 "tags" = ["cabinet", "china_cabinets"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -81,5 +81,5 @@ language_annotations = ["bar cabinet", "cabinet", "amazon brand – rivet mid-ce
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The rendered object is recognizable as a bar cabinet."
-reviewed = "2026-12-15"
+basis = "Two silver tabs top flat wooden doors."
+reviewed = "2026-12-21"

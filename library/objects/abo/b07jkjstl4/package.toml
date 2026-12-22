@@ -1,5 +1,5 @@
 id = "objects/abo/b07jkjstl4"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -21,7 +21,7 @@ kind = "object"
 "collision/pillow_hull.obj" = "intake:objects/abo/b07jkjstl4/collision/pillow_hull.obj"
 
 [metadata]
-"language_annotations" = ["throw pillow", "blue and cream throw pillow", "square pillow with broad stripes and dark blue blocks"]
+"language_annotations" = ["throw pillow", "blue throw pillow with cream blocks and stripes"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -33,7 +33,7 @@ kind = "object"
 "radius" = 0.36864248143940076
 "mass" = 2.1269833316562647
 "noun" = "throw pillow"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: square pillow with broad stripes and dark blue blocks." }
+"language_provenance" = { source = "visual-review", basis = "Navy and blue panels meet pale bars.", reviewed = "2026-12-21" }
 "noun_aliases" = ["cushion", "pillow"]
 "variant_of" = "objects/abo/b07jkjstl1"
 

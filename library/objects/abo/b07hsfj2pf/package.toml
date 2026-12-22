@@ -1,5 +1,5 @@
 id = "objects/abo/b07hsfj2pf"
-version = "0.2.1"
+version = "0.2.2"
 kind = "object"
 
 [sources]
@@ -78,7 +78,7 @@ kind = "object"
 [metadata]
 noun = "bar stool"
 noun_aliases = ["counter stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – rivet modern barstool, set of 2, black and oak", "this set of 2 modern barstools feature a modern interpretation of the classic pole back design with a low, half-moon seat back built into the sleek black metal frame. an oak seat brings a touch of", "bar stools with real oak seat. matte black iron frame, back & legs", "no assembly required"]
+"language_annotations" = ["bar stool", "wooden bar stool with a low wire back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -123,5 +123,5 @@ noun_aliases = ["counter stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a narrow seat on tall supports with a footrest."
-reviewed = "2026-12-15"
+basis = "Thin black rods curve around a wooden seat."
+reviewed = "2026-12-21"

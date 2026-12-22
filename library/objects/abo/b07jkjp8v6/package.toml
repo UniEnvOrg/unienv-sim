@@ -1,5 +1,5 @@
 id = "objects/abo/b07jkjp8v6"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – rivet casual outdoor striped throw pillow, tangerine", "made in usa and imported", "textured yarns bring this modern stripe to life, adding color and dimension to your outdoor space. back of pillow is solid orange-colored fabric."]
+"language_annotations" = ["throw pillow", "orange striped throw pillow with thin teal lines"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "Orange and white bands meet teal pinstripes."
+reviewed = "2026-12-21"

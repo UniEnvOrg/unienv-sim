@@ -1,5 +1,5 @@
 id = "objects/abo/b07jlgc7xn"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – stone & beam classic global throw pillow, red", "made in the united states and imported", "this beautiful traditional throw pillow features a variety of geometric diamond and herringbone patterned stripes set in red against the white field. the fabric backing is solid red.", "yarn-dyed stripe has unique diamond and herringbone patterns for a tasteful update to a classic look. back of pillow is textured red-colored fabric. hidden zipper at bottom of pillow."]
+"language_annotations" = ["throw pillow", "cream throw pillow with fine red stripes"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "Thin mixed stripes match a red underside."
+reviewed = "2026-12-21"

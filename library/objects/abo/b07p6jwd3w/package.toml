@@ -1,5 +1,5 @@
 id = "objects/abo/b07p6jwd3w"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -85,7 +85,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b071fmsmh4"
-"language_annotations" = ["chair", "chairs", "charcoal oversized cushioned armchair"]
+"language_annotations" = ["armchair", "wide charcoal armchair with a notched back cushion"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -96,7 +96,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.46989995], [1.1429999300000002, 1.16839996, 0.9397999], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.8172526088223896
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "The cushion extends over both charcoal arms.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

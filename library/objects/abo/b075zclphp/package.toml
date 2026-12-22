@@ -1,5 +1,5 @@
 id = "objects/abo/b075zclphp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b075zclphp/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "yellow bar stool", "round padded stool on thin black legs with cross braces"]
+"language_annotations" = ["bar stool", "backless bar stool", "bar stool with a round lime green cushion"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.25382456], [0.40911158999999997, 0.40911156, 0.50764912], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.289285568944409
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: round padded stool on thin black legs with cross braces." }
+"language_provenance" = { source = "visual-review", basis = "A bright buttoned disc rests on black rods.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 
 [licenses]

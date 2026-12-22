@@ -1,5 +1,5 @@
 id = "objects/abo/b074vmfx72"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["home bed and bath", "amazon brand – rivet velvet texture striated decorative throw pillow, honeycomb", "a classic look with modern updates, this luxurious velvet pillow has subtle striations running throughout. the deep yellow color freshens up your décor, while the understated pattern allows for easy", "soft velvet texture and subtle pattern for modern and classic touches", "sewn in u.s. of durable polyester fabric", "pillow cover: 100% polyester. insert shell: 100% cotton. stuffing: 100% polyester"]
+"language_annotations" = ["throw pillow", "rectangular mustard yellow throw pillow with piping"]
 "tags" = ["home_bed_and_bath"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -63,5 +63,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "A raised seam outlines the yellow rectangle."
+reviewed = "2026-12-21"

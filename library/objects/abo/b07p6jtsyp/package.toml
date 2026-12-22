@@ -1,5 +1,5 @@
 id = "objects/abo/b07p6jtsyp"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -73,7 +73,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07pbzl51j"
-"language_annotations" = ["chair", "chairs", "black leather armchair with tufted seat"]
+"language_annotations" = ["armchair", "black leather armchair with a tufted seat"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -84,7 +84,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.38136646], [0.91439999, 0.88930404, 0.76273292], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6377673982872443
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Square tufts cover the black seat between flat arms.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

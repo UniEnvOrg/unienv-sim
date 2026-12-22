@@ -1,5 +1,5 @@
 id = "objects/abo/b07qr6v9ss"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -64,7 +64,7 @@ kind = "object"
 [metadata]
 noun = "bar stool"
 noun_aliases = ["counter stool", "stool"]
-"language_annotations" = ["stool seating", "sgabelli da bar", "amazon brand - movian sarnen - set da 2 sgabelli da bar, nero"]
+"language_annotations" = ["bar stool", "black pedestal bar stool with a cutout back"]
 "tags" = ["sgabelli_da_bar", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -108,5 +108,5 @@ noun_aliases = ["counter stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a narrow seat on tall supports with a footrest."
-reviewed = "2026-12-15"
+basis = "A rectangular gap shows above the white post."
+reviewed = "2026-12-21"

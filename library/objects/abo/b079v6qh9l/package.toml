@@ -1,5 +1,5 @@
 id = "objects/abo/b079v6qh9l"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – stone & beam whipstitch edge decorative throw pillow, dark grey with red whipstitch", "whip-stitching around the edges gives it a clean, crisp look. this pillow is versatile enough to blend with any style bedding.", "60% cotton, polyester 40%", "polyester fiber-filled insert"]
+"language_annotations" = ["throw pillow", "grey throw pillow with red stitching"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "Red stitches trace the grey edges."
+reviewed = "2026-12-21"

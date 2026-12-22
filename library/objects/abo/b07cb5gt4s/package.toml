@@ -1,5 +1,5 @@
 id = "objects/abo/b07cb5gt4s"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "collision/hull_11.obj" = "intake:objects/abo/b07cb5gt4s/collision/hull_11.obj"
 
 [metadata]
-"language_annotations" = ["armchair", "black leather armchair", "tufted chair with rolled arms and dark wooden feet"]
+"language_annotations" = ["armchair", "black leather armchair with thick tufted arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -43,7 +43,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.38981873], [0.9434665999999999, 1.29786629, 0.77963746], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.8022758459585337
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: tufted chair with rolled arms and dark wooden feet." }
+"language_provenance" = { source = "visual-review", basis = "Deep buttons cover broad rolled arms.", reviewed = "2026-12-21" }
 "noun_aliases" = ["accent chair", "chair"]
 "variant_of" = "objects/abo/b07p8stb37"
 

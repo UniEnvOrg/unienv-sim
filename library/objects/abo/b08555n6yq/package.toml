@@ -1,5 +1,5 @@
 id = "objects/abo/b08555n6yq"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 "collision/hull_13.obj" = "intake:objects/abo/b08555n6yq/collision/hull_13.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "black bar stool", "backless stool with a curved seat and four legs"]
+"language_annotations" = ["bar stool", "backless bar stool", "black wooden bar stool with a scooped seat"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -45,7 +45,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.307335585], [0.43993234, 0.36066086, 0.61467117], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.2844366008945646
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: backless stool with a curved seat and four legs." }
+"language_provenance" = { source = "visual-review", basis = "A shallow dip marks the black top.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 "variant_of" = "objects/abo/b07hshxvzx"
 

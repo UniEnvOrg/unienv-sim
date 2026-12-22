@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4sc2jx"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -45,7 +45,7 @@ kind = "object"
 [metadata]
 noun = "pendant light"
 noun_aliases = ["hanging lamp", "ceiling light"]
-"language_annotations" = ["light fixture", "vanity lights", "amazon brand – stone & beam schoolhouse ceiling pendant fixture with light bulb and clear glass shade, cord, matte black", "metal with matte black finish; adjustable rod; clear glass shade", "a modern refresh of a vintage style", "bulb included"]
+"language_annotations" = ["pendant light", "black pendant light with a wide white shade"]
 "tags" = ["light_fixture", "vanity_lights"]
 "category" = "ceiling_mounted"
 "material_class" = "glass"
@@ -82,5 +82,5 @@ noun_aliases = ["hanging lamp", "ceiling light"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a suspended light shade and a long drop below a ceiling mount."
-reviewed = "2026-12-15"
+basis = "A broad white bowl hangs from a black stem."
+reviewed = "2026-12-21"

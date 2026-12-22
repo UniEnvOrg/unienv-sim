@@ -1,5 +1,5 @@
 id = "objects/abo/b07qjxn6wj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -34,7 +34,7 @@ kind = "object"
 "collision/hull_13.obj" = "intake:objects/abo/b07qjxn6wj/collision/hull_13.obj"
 
 [metadata]
-"language_annotations" = ["armchair", "medium brown armchair", "wide chair with flat arms and a loose back cushion"]
+"language_annotations" = ["armchair", "boxy reddish brown leather armchair"]
 "tags" = ["categories", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -45,7 +45,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.43648535], [1.01602265, 1.00549864, 0.8729707], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7147253913837944
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: wide chair with flat arms and a loose back cushion." }
+"language_provenance" = { source = "visual-review", basis = "Thick mottled brown arms reach the floor.", reviewed = "2026-12-21" }
 "noun_aliases" = ["accent chair", "chair"]
 "variant_of" = "objects/abo/b07qcmbhvv"
 

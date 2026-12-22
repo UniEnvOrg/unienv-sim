@@ -1,5 +1,5 @@
 id = "objects/abo/b07bmt4f21"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [alias]
@@ -19,7 +19,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "filled throw pillow, Purple", "The model is a filled pillow. This listing sells the cover only."]
+"language_annotations" = ["throw pillow", "purple throw pillow with pink and black triangles"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -50,5 +50,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "Angular patches overlap on the dark square."
+reviewed = "2026-12-21"

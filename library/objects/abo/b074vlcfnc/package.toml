@@ -1,5 +1,5 @@
 id = "objects/abo/b074vlcfnc"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["home bed and bath", "amazon brand – rivet bohemian stripe decorative pillow, dusk", "smoky greys are layered over soft aqua yarns to form the stripes on the front of this pillow. slubs in the fabric provide texture. this pillow will freshen your room with up-to-date colors and is", "striped, textured front and linen-look back", "sewn in u.s. cover is durable polyester; inside shell is cotton", "pillow cover: 100% polyester. insert shell: 100% cotton. stuffing: 100% polyester"]
+"language_annotations" = ["throw pillow", "beige throw pillow with grey striped bands"]
 "tags" = ["home_bed_and_bath"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -63,5 +63,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "Dark striped sections alternate with plain beige."
+reviewed = "2026-12-21"

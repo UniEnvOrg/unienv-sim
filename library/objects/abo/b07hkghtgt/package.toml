@@ -1,5 +1,5 @@
 id = "objects/abo/b07hkghtgt"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07hkghtgt/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["chandelier", "dark metal chandelier", "chain-hung fixture with curved arms and white glass shades"]
+"language_annotations" = ["chandelier", "black chandelier with upturned white shades"]
 "tags" = ["chandeliers", "light_fixture"]
 "category" = "ceiling_mounted"
 "material_class" = "glass"
@@ -80,7 +80,7 @@ kind = "object"
 "radius" = 0.4571896247088318
 "mount" = { "surface" = "ceiling", "position_m" = [-0.020654359999999983, -4.000000002057913e-08, 1.03120339], "normal" = "+z" }
 "noun" = "chandelier"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: chain-hung fixture with curved arms and white glass shades." }
+"language_provenance" = { source = "visual-review", basis = "Curved black arms hold white cups.", reviewed = "2026-12-21" }
 "noun_aliases" = ["hanging light"]
 
 [licenses]

@@ -1,5 +1,5 @@
 id = "objects/abo/b0828f62fs"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -25,7 +25,7 @@ kind = "object"
 [metadata]
 noun = "ceiling light"
 noun_aliases = ["ceiling fixture", "light fixture"]
-"language_annotations" = ["light fixture", "close to ceiling lights", "amazon brand - ravenna home single-light flush-mount ceiling light with frosted glass shade, brushed steel", "frosted glass shade, metal base in a brushed-steel finish", "this classic flush-mount ceiling light with frosted glass shade and brushed-steel base adds sophistication to any room with vintage or classic decor.", "1 60-watt e26 bulb required. bulb not included."]
+"language_annotations" = ["ceiling light", "white bowl ceiling light with a bottom knob"]
 "tags" = ["close_to_ceiling_lights", "light_fixture"]
 "category" = "ceiling_mounted"
 "material_class" = "mixed"
@@ -62,5 +62,5 @@ noun_aliases = ["ceiling fixture", "light fixture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low light fitting with a mounting base above a shade."
-reviewed = "2026-12-15"
+basis = "A small round tip protrudes below the shade."
+reviewed = "2026-12-21"

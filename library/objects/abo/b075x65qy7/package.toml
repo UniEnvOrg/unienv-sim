@@ -1,5 +1,5 @@
 id = "objects/abo/b075x65qy7"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b075x65qy7/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["armchair", "dark green armchair", "tufted chair with a thick cushion and short legs"]
+"language_annotations" = ["armchair", "wide dark green armchair with a buttoned back"]
 "tags" = ["accent_furniture", "home_furniture_and_decor"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.426241545], [0.94108748, 1.10439086, 0.85248309], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.7254868738757942
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: tufted chair with a thick cushion and short legs." }
+"language_provenance" = { source = "visual-review", basis = "Buttons wrap around the green sides.", reviewed = "2026-12-21" }
 "noun_aliases" = ["accent chair", "chair"]
 "variant_of" = "objects/abo/b07pc11rs2"
 

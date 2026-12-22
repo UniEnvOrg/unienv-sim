@@ -1,5 +1,5 @@
 id = "objects/abo/b075yn3hcd"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -55,7 +55,7 @@ kind = "object"
 [metadata]
 noun = "bar stool"
 noun_aliases = ["counter stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam carson tufted leather kitchen counter bar stool, brown", "modern tufting on the back, along with substantial padding in the back and seat, make this bar stool stylish and comfortable. the seat rests upon classic tall wooden legs. top-grain leather makes it", ". base height is.", "full top-grain leather; solid poplar legs with espresso finish.", "foam padding and elastic suspension system keeps the seat firm and resilient"]
+"language_annotations" = ["bar stool", "brown bar stool with a tufted back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -86,5 +86,5 @@ noun_aliases = ["counter stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a narrow seat on tall supports with a footrest."
-reviewed = "2026-12-15"
+basis = "Buttons dimple the tall brown back."
+reviewed = "2026-12-21"

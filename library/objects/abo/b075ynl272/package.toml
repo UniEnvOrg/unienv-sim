@@ -1,5 +1,5 @@
 id = "objects/abo/b075ynl272"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -46,7 +46,7 @@ kind = "object"
 [metadata]
 noun = "bar stool"
 noun_aliases = ["counter stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "amazon brand – stone & beam elden nailhead-trim saddle kitchen counter backless bar stool, hemp", "the brushed brass nailhead trim adds a handsome accent to this modern farmhouse bar stool. tall sturdy wood legs provide stability, and performance fabric holds up to a busy family's wear and tear.", "95% polyester/5% nylon performance fabric on wood frame, solid wood legs", "foam padding and elastic suspension system keeps upholstery firm and resilient"]
+"language_annotations" = ["bar stool", "backless bar stool", "backless bar stool with a studded beige seat"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -82,5 +82,5 @@ noun_aliases = ["counter stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a narrow seat on tall supports with a footrest."
-reviewed = "2026-12-15"
+basis = "Small studs line the curved pale cushion."
+reviewed = "2026-12-21"

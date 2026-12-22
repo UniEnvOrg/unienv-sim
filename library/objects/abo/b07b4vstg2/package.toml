@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4vstg2"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -53,7 +53,7 @@ kind = "object"
 [metadata]
 noun = "ceiling light"
 noun_aliases = ["ceiling fixture", "light fixture"]
-"language_annotations" = ["light fixture", "close to ceiling lights", "amazon brand – stone & beam schoolhouse semi-flush mount ceiling fixture with light bulb and clear glass shade, brushed nickel", "bulb included", "professional hardwiring recommended"]
+"language_annotations" = ["ceiling light", "ceiling light with a rounded white shade"]
 "tags" = ["close_to_ceiling_lights", "light_fixture"]
 "category" = "ceiling_mounted"
 "material_class" = "glass"
@@ -90,5 +90,5 @@ noun_aliases = ["ceiling fixture", "light fixture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low light fitting with a mounting base above a shade."
-reviewed = "2026-12-15"
+basis = "A short grey mount supports a broad white bowl."
+reviewed = "2026-12-21"

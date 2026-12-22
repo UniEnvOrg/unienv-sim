@@ -1,5 +1,5 @@
 id = "objects/abo/b0716wly2y"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -70,7 +70,7 @@ kind = "object"
 "category" = "ceiling_mounted"
 "fixed" = true
 "graspable" = false
-"language_annotations" = ["pendant light", "double pendant light with pulleys and flared shades", "black double pendant light with pulleys and flared shades"]
+"language_annotations" = ["pendant light", "black pulley pendant light with two shades"]
 "material_class" = "mixed"
 "mount" = { "normal" = "+z", "position_m" = [0.01007037794220906, 0.0, 0.935211767605079], "surface" = "ceiling" }
 "noun" = "pendant light"
@@ -79,7 +79,7 @@ kind = "object"
 "scale" = 1.0
 "standing" = [[0, 0, 0, 1, 0, 0, 0]]
 "tags" = ["light_fixture", "pendant_lights", "pendant_light"]
-"language_provenance" = { "source" = "visual-review", "basis" = "Product type from the ABO scan and catalogue; colour from the rendered scan." }
+"language_provenance" = { source = "visual-review", basis = "Two black shades share a bar below hanging cords.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

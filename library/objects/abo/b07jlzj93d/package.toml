@@ -1,5 +1,5 @@
 id = "objects/abo/b07jlzj93d"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "lumbar pillow"
 noun_aliases = ["throw pillow", "pillow", "cushion"]
-"language_annotations" = ["pillow", "amazon brand – rivet contemporary corduroy & velvet throw pillow, black / grey", "made in the united states and imported", "soft black corduroy has subtle metallic accents that bring a luxe look to your space, with grey velvet on the back for design versatility and added comfort. hidden zipper at bottom of pillow.", "”w", "corduroy and velvet pillow cover with insert."]
+"language_annotations" = ["lumbar pillow", "black ribbed lumbar pillow with grey backing"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["throw pillow", "pillow", "cushion"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows an elongated filled cushion with stitched edges."
-reviewed = "2026-12-15"
+basis = "Fine lines cross the dark face above grey fabric."
+reviewed = "2026-12-21"

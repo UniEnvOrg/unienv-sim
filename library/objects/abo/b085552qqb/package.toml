@@ -1,5 +1,5 @@
 id = "objects/abo/b085552qqb"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [alias]
@@ -19,7 +19,7 @@ kind = "object"
 [metadata]
 noun = "armchair"
 noun_aliases = ["chair", "accent chair"]
-"language_annotations" = ["chair", "Rivet Alva curved-back dining chair, nude pink", "One chair only; listing sold as a pack of 2."]
+"language_annotations" = ["armchair", "pink armchair with splayed wooden legs"]
 "tags" = ["chair", "dining_chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -50,5 +50,5 @@ noun_aliases = ["chair", "accent chair"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a single seat with a back and sides that support the arms."
-reviewed = "2026-12-14"
+basis = "A smooth pink shell rests on angled legs."
+reviewed = "2026-12-21"

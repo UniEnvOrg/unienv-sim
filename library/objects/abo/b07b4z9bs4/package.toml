@@ -1,5 +1,5 @@
 id = "objects/abo/b07b4z9bs4"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -52,7 +52,7 @@ kind = "object"
 [metadata]
 noun = "ceiling light"
 noun_aliases = ["ceiling fixture", "light fixture"]
-"language_annotations" = ["light fixture", "vanity lights", "amazon brand – stone & beam schoolhouse semi-flush mount ceiling fixture with light bulb and clear glass shade, matte black", "bulb included", "professional hardwiring recommended", "intended for indoor use only"]
+"language_annotations" = ["ceiling light", "white ceiling light with a short black mount"]
 "tags" = ["light_fixture", "vanity_lights"]
 "category" = "ceiling_mounted"
 "material_class" = "glass"
@@ -89,5 +89,5 @@ noun_aliases = ["ceiling fixture", "light fixture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low light fitting with a mounting base above a shade."
-reviewed = "2026-12-15"
+basis = "A black stem tops a broad white bowl."
+reviewed = "2026-12-21"

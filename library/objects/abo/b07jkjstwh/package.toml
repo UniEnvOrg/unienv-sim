@@ -1,5 +1,5 @@
 id = "objects/abo/b07jkjstwh"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – stone & beam modern woven stripe throw pillow, red and grey", "imported", "for this modern throw pillow, multicolored woven strands form beautiful geometric patterns that are fashioned into symmetrical stripes on a white field, creating drama and lending an air of", "multicolored woven technique; hidden zipper closure"]
+"language_annotations" = ["throw pillow", "throw pillow with red and grey stitched stripes"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "Tiny coloured stitches form bands on cream."
+reviewed = "2026-12-21"

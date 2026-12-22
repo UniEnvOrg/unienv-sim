@@ -1,5 +1,5 @@
 id = "objects/abo/b07qfrsc43"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -68,7 +68,7 @@ kind = "object"
 "collision/hull_47.obj" = "intake:objects/abo/b07qfrsc43/collision/hull_47.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "blue bar stool", "tall stool with a curved back and thin black legs"]
+"language_annotations" = ["bar stool", "blue bar stool with slender black legs"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -79,7 +79,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.539675475], [0.48901196999999996, 0.5270844100000001, 1.07935095], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.35949641238416036
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows a tall stool with a curved back and thin black legs." }
+"language_provenance" = { source = "visual-review", basis = "A high curved back sits above thin supports.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 
 [licenses]

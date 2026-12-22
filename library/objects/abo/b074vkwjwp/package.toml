@@ -1,5 +1,5 @@
 id = "objects/abo/b074vkwjwp"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – stone & beam striated velvet linen-look decorative throw pillow, vanilla", "subtle striations give a modern twist to this classic velvet pillow, which comes in a variety of colors for easy mixing and matching. for a different look, flip the pillow around to display the solid", "modern refresh of classic velvet pillow", "polyester. front is velvet; back is smooth, linen-like fabric", "pillow cover: 100% polyester. insert shell: 100% cotton. stuffing: 100% polyester"]
+"language_annotations" = ["throw pillow", "cream square throw pillow with piping"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -63,5 +63,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "A raised seam outlines the pale square."
+reviewed = "2026-12-21"

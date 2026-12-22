@@ -1,5 +1,5 @@
 id = "objects/abo/b082dpc6z1"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -60,7 +60,7 @@ kind = "object"
 [metadata]
 noun = "ceiling light"
 noun_aliases = ["ceiling fixture", "light fixture"]
-"language_annotations" = ["light fixture", "close to ceiling lights", "amazon brand – rivet single-light flush-mount ceiling light with metal shade, white and brass", "enliven your space with this contemporary flush-mount ceiling light. the wide shade directs the light downward so you have a bright light wherever you place it. brass accents complement the white", "white metal shade with brass accents", "the light is hardwired so you can enjoy it anywhere without the mess of cords."]
+"language_annotations" = ["ceiling light", "white dome ceiling light with a gold cap"]
 "tags" = ["close_to_ceiling_lights", "light_fixture"]
 "category" = "ceiling_mounted"
 "material_class" = "mixed"
@@ -103,5 +103,5 @@ noun_aliases = ["ceiling fixture", "light fixture"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a low light fitting with a mounting base above a shade."
-reviewed = "2026-12-15"
+basis = "A gold ring tops a white hemisphere."
+reviewed = "2026-12-21"

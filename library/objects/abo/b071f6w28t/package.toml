@@ -1,5 +1,5 @@
 id = "objects/abo/b071f6w28t"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -40,7 +40,7 @@ kind = "object"
 [metadata]
 noun = "pendant light"
 noun_aliases = ["hanging lamp", "ceiling light"]
-"language_annotations" = ["light fixture", "pendant lights", "amazon brand – stone & beam emmons industrial ceiling pendant chandelier fixture with light bulb, adjustable, oil-rubbed bronze", "industrial and vintage come together in this handsome pendant. an oil-rubbed bronze exterior is combined with a copper-finished inside and a metal mesh diffuser, casting a warm, soft light that will", "diameter. included rods adjust height from.", "metal fixture and mesh diffuser", "classic and modern touches. adjustable angle base and hood work with sloped ceilings."]
+"language_annotations" = ["pendant light", "dark brown pendant light with a bell shade"]
 "tags" = ["light_fixture", "pendant_lights"]
 "category" = "ceiling_mounted"
 "material_class" = "mixed"
@@ -77,5 +77,5 @@ noun_aliases = ["hanging lamp", "ceiling light"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a suspended light shade and a long drop below a ceiling mount."
-reviewed = "2026-12-15"
+basis = "A long brown stem meets a small curved shade."
+reviewed = "2026-12-21"

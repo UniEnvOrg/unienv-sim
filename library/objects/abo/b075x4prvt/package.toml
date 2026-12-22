@@ -1,5 +1,5 @@
 id = "objects/abo/b075x4prvt"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -60,7 +60,7 @@ kind = "object"
 "collision/seat_fill_00.obj" = "intake:objects/abo/b075x4prvt/collision/seat_fill_00.obj"
 
 [metadata]
-"language_annotations" = ["chair", "armchairs", "chair with armrests and a raised back"]
+"language_annotations" = ["armchair", "flecked grey armchair with silver studs"]
 "tags" = ["accent_furniture", "home_furniture_and_decor", "chair"]
 "category" = "floor_furniture"
 "material_class" = "fabric"
@@ -72,7 +72,7 @@ kind = "object"
 "radius" = 0.6626870159587613
 "variant_of" = "objects/abo/b075x33rtb"
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "Bright studs edge textured grey upholstery.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

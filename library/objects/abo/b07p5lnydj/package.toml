@@ -1,5 +1,5 @@
 id = "objects/abo/b07p5lnydj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -72,7 +72,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07pbzl51j"
-"language_annotations" = ["chair", "chairs", "amazon brand – rivet aiden mid-century chair with tapered wood legs, wathet blue", "this chair features easy-care upholstery with removable cushions that will help keep cleaning simple, and the attractive blue fabric will blend in with the decor of almost any room. foam padding", "solid hardwood frame with tapered wood legs", "removable and reversible back cushions"]
+"language_annotations" = ["armchair", "navy armchair with a tufted seat"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "wood"
@@ -83,7 +83,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.384948345], [0.9196375600000002, 0.8992008300000001, 0.76989669], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.6430970716842526
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Square tufts cover the blue seat between flat arms.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

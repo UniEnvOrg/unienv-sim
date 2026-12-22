@@ -1,5 +1,5 @@
 id = "objects/abo/b07gpf4gdl"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -84,7 +84,7 @@ kind = "object"
 "collision/hull_63.obj" = "intake:objects/abo/b07gpf4gdl/collision/hull_63.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "silver bar stool", "backless metal stool with a slot in the square seat"]
+"language_annotations" = ["bar stool", "backless bar stool", "light grey bar stool with a slotted seat"]
 "tags" = ["stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -95,7 +95,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.304799975], [0.40640002, 0.40640005, 0.60959995], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.2873682206229505
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: backless metal stool with a slot in the square seat." }
+"language_provenance" = { source = "visual-review", basis = "A narrow hole crosses the pale grey top.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 "variant_of" = "objects/abo/b07gncvksg"
 

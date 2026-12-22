@@ -1,5 +1,5 @@
 id = "objects/abo/b07374k537"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ kind = "object"
 "collision/hull_29.obj" = "intake:objects/abo/b07374k537/collision/hull_29.obj"
 
 [metadata]
-"language_annotations" = ["chandelier", "white and gold chandelier", "round open drum with several lamps suspended from a long rod"]
+"language_annotations" = ["chandelier", "gold chandelier with a white drum shade"]
 "tags" = ["chandeliers", "light_fixture"]
 "category" = "ceiling_mounted"
 "material_class" = "fabric"
@@ -62,7 +62,7 @@ kind = "object"
 "radius" = 0.3592104286905349
 "mount" = { "surface" = "ceiling", "position_m" = [7.000000000478845e-08, -4.4999999990191775e-08, 1.0665756400000002], "normal" = "+z" }
 "noun" = "chandelier"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: round open drum with several lamps suspended from a long rod." }
+"language_provenance" = { source = "visual-review", basis = "A thin gold rod supports a wide white cylinder.", reviewed = "2026-12-21" }
 "noun_aliases" = ["pendant light"]
 
 [licenses]

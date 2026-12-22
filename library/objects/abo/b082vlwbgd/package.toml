@@ -1,5 +1,5 @@
 id = "objects/abo/b082vlwbgd"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -78,7 +78,7 @@ kind = "object"
 "collision/seat_fill_05.obj" = "intake:objects/abo/b082vlwbgd/collision/seat_fill_05.obj"
 
 [metadata]
-"language_annotations" = ["chair", "armchairs", "chair with armrests and a raised back"]
+"language_annotations" = ["armchair", "wide brown leather armchair with block feet"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "leather"
@@ -90,7 +90,7 @@ kind = "object"
 "radius" = 0.7669895844478596
 "variant_of" = "objects/abo/b082vl4trv"
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing and native scan geometry." }
+"language_provenance" = { source = "visual-review", basis = "A low brown cushion sits between long straight arms.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

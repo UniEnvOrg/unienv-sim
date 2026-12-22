@@ -1,5 +1,5 @@
 id = "objects/abo/b07cb5gt3m"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -75,7 +75,7 @@ kind = "object"
 
 [metadata]
 "variant_of" = "objects/abo/b07124wcsf"
-"language_annotations" = ["chair", "chairs", "amazon brand – stone & beam cheyanne modern living room accent arm chair, caviar", "the crisp silhouette and plush cushioning of this arm chair add contemporary appeal to any space. its linen-look fabric is high performing and soft to the touch for extra coziness.", "asian hardwood covered in polyester fabric", "modern style"]
+"language_annotations" = ["armchair", "grey armchair with narrow sloping arms"]
 "tags" = ["chair", "chairs"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -86,7 +86,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.45973995], [0.8991600499999999, 0.7797799599999999, 0.9194799], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.5950936022033853
 "noun" = "armchair"
-"language_provenance" = { "source" = "visual-review", "basis" = "Listing, native scan and paired visual review." }
+"language_provenance" = { source = "visual-review", basis = "Thin sides slope from a tall grey back.", reviewed = "2026-12-21" }
 
 [licenses]
 "model.xml" = "MIT"

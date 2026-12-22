@@ -1,5 +1,5 @@
 id = "objects/abo/b075z9qbll"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -53,7 +53,7 @@ kind = "object"
 [metadata]
 noun = "bar stool"
 noun_aliases = ["counter stool", "stool"]
-"language_annotations" = ["stool seating", "barstools", "rivet hengyin n/a bar stool", "placeholder1", "placeholder2", "placeholder3", "placeholder4"]
+"language_annotations" = ["bar stool", "brown bar stool with a small rectangular back"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -84,5 +84,5 @@ noun_aliases = ["counter stool", "stool"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a narrow seat on tall supports with a footrest."
-reviewed = "2026-12-15"
+basis = "A gap separates the narrow back and seat."
+reviewed = "2026-12-21"

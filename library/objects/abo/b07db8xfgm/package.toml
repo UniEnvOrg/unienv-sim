@@ -1,5 +1,5 @@
 id = "objects/abo/b07db8xfgm"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -42,7 +42,7 @@ kind = "object"
 "collision/hull_21.obj" = "intake:objects/abo/b07db8xfgm/collision/hull_21.obj"
 
 [metadata]
-"language_annotations" = ["bar stool", "black metal bar stool", "backless stool with a square seat and tapered legs"]
+"language_annotations" = ["bar stool", "backless bar stool", "black metal bar stool with a slotted seat"]
 "tags" = ["barstools", "stool_seating"]
 "category" = "floor_furniture"
 "material_class" = "mixed"
@@ -53,7 +53,7 @@ kind = "object"
 "obb" = [[0.0, 0.0, 0.304562895], [0.45503566, 0.42339652, 0.60912579], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.3107740598166721
 "noun" = "bar stool"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: backless stool with a square seat and tapered legs." }
+"language_provenance" = { source = "visual-review", basis = "A narrow hole crosses the square black top.", reviewed = "2026-12-21" }
 "noun_aliases" = ["stool"]
 
 [licenses]

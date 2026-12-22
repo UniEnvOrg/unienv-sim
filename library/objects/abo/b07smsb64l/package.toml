@@ -1,5 +1,5 @@
 id = "objects/abo/b07smsb64l"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -28,7 +28,7 @@ kind = "object"
 "collision/hull_07.obj" = "intake:objects/abo/b07smsb64l/collision/hull_07.obj"
 
 [metadata]
-"language_annotations" = ["tower heater", "narrow tower heater", "upright heater with rounded edges and a remote behind it"]
+"language_annotations" = ["tower heater", "black rectangular tower heater with rounded edges"]
 "tags" = ["electric_space_heaters", "home"]
 "category" = "appliance"
 "material_class" = "mixed"
@@ -39,7 +39,7 @@ kind = "object"
 "obb" = [[-0.0, 0.0, 0.275878905], [0.31169420999999997, 0.17364241000000002, 0.55175781], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.17839910811025106
 "noun" = "tower heater"
-"language_provenance" = { "source" = "visual-review", "reviewed" = "2026-12-14", "basis" = "The scan shows this form: upright heater with rounded edges and a remote behind it." }
+"language_provenance" = { source = "visual-review", basis = "The dark column has a rounded square top.", reviewed = "2026-12-21" }
 "noun_aliases" = ["space heater"]
 
 [licenses]

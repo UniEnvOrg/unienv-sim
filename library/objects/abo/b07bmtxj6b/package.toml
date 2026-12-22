@@ -1,5 +1,5 @@
 id = "objects/abo/b07bmtxj6b"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -23,7 +23,7 @@ kind = "object"
 [metadata]
 noun = "throw pillow"
 noun_aliases = ["pillow", "cushion", "accent pillow"]
-"language_annotations" = ["pillow", "amazon brand – rivet modern abstract decorative throw pillow, purple", "various tones of purple, green, and black yarns are woven to form abstract circles on this eye-catching pillow. for a different look, it reverses to a solid grey side. this pillow will liven up a", "pillow cover features hidden bottom zipper", "pillow cover dimensions are measured from seam to seam when cover is laid flat.", "spot clean with damp white cloth and allow to air dry"]
+"language_annotations" = ["throw pillow", "grey throw pillow with purple patterned backing"]
 "tags" = ["pillow"]
 "category" = "decor"
 "material_class" = "fabric"
@@ -56,5 +56,5 @@ noun_aliases = ["pillow", "cushion", "accent pillow"]
 
 [metadata.language_provenance]
 source = "visual-review"
-basis = "The still shows a small filled cushion with a decorative cover."
-reviewed = "2026-12-15"
+basis = "Purple print peeks below light grey fabric."
+reviewed = "2026-12-21"
