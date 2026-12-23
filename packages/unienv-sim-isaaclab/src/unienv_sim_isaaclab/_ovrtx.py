@@ -128,7 +128,7 @@ RAY_OFFSET = 3e-5
 
 
 def set_ray_offset(renderer, paths):
-    """Configure each detached product once at build, never on the draw path."""
+    """Configure products of standalone SDK stills that do not use Lab CameraCfg."""
     import numpy as np
     from ovrtx import FilterKind, PrimMode
 
@@ -143,6 +143,22 @@ def set_ray_offset(renderer, paths):
             raise RuntimeError(f"OVRTX did not apply {key} on {path}")
 
 
+def product_settings():
+    """CameraCfg authors these on *each* product before the detached stage loads."""
+    return {"omni:rtx:geometry:rayOffset": ("Float", RAY_OFFSET),
+            "omni:rtx:rt:ambientLight:intensity": ("Float", 0.)}
+
+
+def check_products(renderer, paths):
+    import numpy as np
+
+    for key, (_, target) in product_settings().items():
+        expected = np.array([target], dtype=np.float32)
+        for path in paths:
+            if not np.array_equal(np.from_dlpack(renderer.read_attribute(key, [path])), expected):
+                raise RuntimeError(f"OVRTX did not apply {key} on {path}")
+
+
 def tune_products(sim, configs, backend, *, isolate_clones):
     """Set stable scene exposure and isolate cloned cameras."""
     import numpy as np
@@ -153,13 +169,12 @@ def tune_products(sim, configs, backend, *, isolate_clones):
         paths = list(renderer.query_prims(require_all=[(FilterKind.PRIM_TYPE, "RenderProduct")]))
         if not paths:
             raise RuntimeError("no camera render products registered")
-        set_ray_offset(renderer, paths)
-        renderer.write_attribute(paths, "omni:rtx:rt:ambientLight:intensity", np.zeros(len(paths), dtype=np.float32))
+        check_products(renderer, paths)
         if isolate_clones:
             # Lab enables this viewer option in its detached export. OVRTX 0.7
             # can then show neighbours even to partitioned cameras when the
-            # partition bounds are large (e.g. a room floor). Older exports
-            # have no such opinion. Keep Lab's camera and env tokens intact.
+            # partition bounds are large (e.g. a room floor). This is a scene
+            # setting, not a CameraCfg product attribute.
             option = "omni:rtx:scenePartitioning:showAllPartitionsByDefault"
             settings = list(renderer.query_prims(require_all=[(FilterKind.PRIM_TYPE, "RenderSettings"),
                                                                (FilterKind.HAS_ATTRIBUTE, option)]))

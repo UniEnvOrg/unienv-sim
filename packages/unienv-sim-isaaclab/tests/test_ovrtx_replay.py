@@ -360,6 +360,43 @@ def test_ray_offset_requires_readback_per_product():
         set_ray_offset(renderer, ["/first", "/second"])
 
 
+@pytest.mark.parametrize("key", ["omni:rtx:geometry:rayOffset", "omni:rtx:rt:ambientLight:intensity"])
+def test_ovrtx_requires_readback_per_product(key):
+    from unienv_sim_isaaclab._ovrtx import check_products, product_settings
+
+    products = {path: {k: np.array([value], dtype=np.float32) for k, (_, value) in product_settings().items()}
+                for path in ("/first", "/second")}
+    renderer = SimpleNamespace(read_attribute=lambda name, paths: products[paths[0]][name])
+    check_products(renderer, products)
+    products["/second"][key].fill(1.)
+    with pytest.raises(RuntimeError, match=f"{key} on /second"):
+        check_products(renderer, products)
+
+
+@pytest.mark.gpu
+@pytest.mark.ovrtx
+def test_ovrtx_product_settings_after_reload(isaac_backend, isaac_world):
+    from ovrtx import FilterKind
+    from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec
+    from unienv_sim.conformance.scenes import asset, initialize
+
+    cameras = [CameraSpec("mounted", (64, 64), Intrinsics(80, 80, 31.5, 31.5),
+                          mount=("mount", "box"), pose=Pose((0, 0, .5)), outputs={"depth": None}),
+               CameraSpec("fixed", (96, 80), Intrinsics(96, 96, 47.5, 39.5), outputs={"rgb": None})]
+    scene = SceneSpec(.02, objects=[ObjectSpec("mount", asset("box.urdf"), fixed=True)], cameras=cameras)
+    world = isaac_world(scene, physics=isaac_backend, renderer="ovrtx", num_envs=2)
+    for _ in range(2):
+        initialize(world)
+        world.render_pipeline.render(["mounted", "fixed"])
+        renderer = world._cameras.passes["ovrtx"].ovrtx_renderer
+        paths = list(renderer.query_prims(require_all=[(FilterKind.PRIM_TYPE, "RenderProduct")]))
+        assert len(paths) >= 2
+        for path in paths:
+            for key, expected in (("omni:rtx:geometry:rayOffset", 3e-5), ("omni:rtx:rt:ambientLight:intensity", 0.)):
+                value = np.from_dlpack(renderer.read_attribute(key, [path]))
+                np.testing.assert_array_equal(value, np.array([expected], dtype=np.float32))
+
+
 @pytest.mark.gpu
 @pytest.mark.ovrtx
 def test_ovrtx_cloned_semantics_and_camera_origin_range(isaac_backend, isaac_world, tmp_path):
