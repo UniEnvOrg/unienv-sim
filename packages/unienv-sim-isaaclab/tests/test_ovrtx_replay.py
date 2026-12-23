@@ -205,10 +205,6 @@ def test_tiled_analytic_lights(isaac_backend, kind):
     from unienv_sim import CameraSpec, DiskLight, DistantLight, Intrinsics, Lighting, PointLight, Pose, RectLight, SpotLight
     from unienv_sim.conformance.scenes import host
     from unienv_sim.recording import EpisodeRenderer
-    from unienv_sim_isaaclab._lighting import ovrtx_light_partitions
-
-    if not ovrtx_light_partitions():
-        pytest.skip("requires OVRTX 0.7 light partitions")
     # Deliberately overlap the 14 m floors and put the light off-axis.
     # A shared light, or a missing clone offset, fails this.
     source = _table_episode(wide=True)
@@ -252,10 +248,6 @@ def test_tiled_table_fused(isaac_backend, isaac_world, backdrop):
     from unienv_sim import Asset, CameraSpec, DistantLight, Intrinsics, Lighting, ObjectSpec, Pose, SceneSpec
     from unienv_sim.assets.ir import AssetIR, Box, Inertial, Link, VisualGeom
     from unienv_sim.conformance.scenes import asset, host, initialize
-    from unienv_sim_isaaclab._lighting import ovrtx_light_partitions
-
-    if not ovrtx_light_partitions():
-        pytest.skip("requires the OVRTX 0.7 clone plan")
 
     def fixed(name, size, z):
         body = Link("base", Inertial(.1, inertia=(.001, .001, .001, 0., 0., 0.)),

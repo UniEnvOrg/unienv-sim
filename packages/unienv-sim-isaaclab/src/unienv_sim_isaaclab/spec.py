@@ -43,10 +43,7 @@ _WARP = LightingCapabilities(lights=frozenset({"distant"}), shadows=False,
 
 
 def _renderers(caps, physx):
-    from ._lighting import ovrtx_light_partitions
-
-    per_env = _RTX.per_env if ovrtx_light_partitions() else frozenset()
-    ovrtx = replace(caps, renderers=("ovrtx",), backdrop_mesh=True, lighting=replace(_RTX, per_env=per_env, maps_exposure=True, uniform_dome_shadows="always",
+    ovrtx = replace(caps, renderers=("ovrtx",), backdrop_mesh=True, lighting=replace(_RTX, maps_exposure=True, uniform_dome_shadows="always",
                                      dome_background_coupled=False, native_dome_background=True),
                     graphics=(Graphics("ovrtx", ("nvidia:rtx",), ("nvidia:rtx",)),),
                     material_channels=RTX_CHANNELS, material_alpha_test=True,
@@ -117,8 +114,7 @@ def _backend(name, world, extra, *, validate, prepare):
                           lens_profile="unienv_sim_isaaclab._lens:lens_profile",
                           outputs=frozenset({"rgb", "depth", "range", "normals", "seg_entity", "seg_link", "seg_visual", "seg_class"}),
                           seg_levels=frozenset({"entity", "link", "visual"})), physx),
-                          ("usd",), graphics_setup="unienv_sim_isaaclab._graphics:setup",
-                          lighting_rules="unienv_sim_isaaclab._lighting:rules"),
+                          ("usd",), graphics_setup="unienv_sim_isaaclab._graphics:setup"),
         verified_with={
             "isaaclab": ">=3.1,<3.2", "ovphysx": "0.8.1.45833638316", "ovrtx": "0.7.0.1794596436",
             "ovstage": "0.4.0.1794520352", "warp-lang": "1.20.1",

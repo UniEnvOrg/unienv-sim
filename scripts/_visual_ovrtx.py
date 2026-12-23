@@ -134,15 +134,13 @@ def capture(directory, ir, floor, positions, camera_pose, intrinsics, lift, reso
     from ovrtx import Device, Renderer, RendererConfig, TextureStreamingMode, register_schema_paths
     from unienv_sim.world.light_texture import linear_to_srgb
     from unienv_sim.world.lighting import resolve
-    from unienv_sim_isaaclab._lighting import rules
     from unienv_sim_isaaclab._ovrtx import check_available, set_ray_offset
     from unienv_sim_isaaclab.spec import NEWTON
 
     check_available()
     register_schema_paths()
     caps = NEWTON.render.capabilities.for_variant("ovrtx").lighting
-    resolved = resolve(lighting, caps, consumer=route, num_envs=1,
-                       rules=lambda rig: rules(rig, variant="ovrtx", num_envs=1, options={}))
+    resolved = resolve(lighting, caps, consumer=route, num_envs=1)
     path = Path(directory) / "scene.usda"
     product, color = _stage(path, ir, floor, positions, camera_pose, intrinsics, lift, resolution, resolved.lighting)
     cfg = RendererConfig(active_cuda_gpus="0", log_level="warn", suppress_deprecation_warnings=True,

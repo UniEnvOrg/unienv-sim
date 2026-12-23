@@ -1,5 +1,4 @@
 """Isaac Lab tiled cameras with calibrated projection and portable labels."""
-import ast
 import math
 import warnings
 
@@ -17,7 +16,6 @@ from unienv_sim.world.segmentation import GEOMETRIC_LEVELS, NativeUsdLabels
 
 from ._binding import xyzw
 from ._lens import ftheta_coefficients
-from ._lighting import ovrtx_light_partitions
 from ._usd import set_pose
 
 _SEG = "semantic_segmentation"
@@ -220,12 +218,6 @@ def _author_ftheta(prim, spec, coefficients):
         prim.CreateAttribute(prefix + key, Sdf.ValueTypeNames.Float).Set(float(value))
 
 
-def _packed(image):
-    # Both renderers return contiguous byte RGBA in colourized mode. A view
-    # avoids materializing four int64 channels and running three shift kernels.
-    return image.contiguous().view(torch.int32)[..., 0]
-
-
 class CameraPass:
     def __init__(self, owner, scene, sample, prefix, variant):
         self.hidden_from_camera = hidden_camera_assets(scene) if variant == "ovrtx" else frozenset()
@@ -304,8 +296,8 @@ class CameraPass:
         if self._authored_dome != dome_key:
             author_dome(stage, self._rig, self._dome_texture)
             self._authored_dome = dome_key
-        partitioned = len(self._rigs) > 1 and ovrtx_light_partitions()
-        rigs = self._rigs if partitioned else (self._rig,)
+        rigs = self._rigs
+        partitioned = len(rigs) > 1
         if partitioned and self._ovrtx_origins is None:
             # Lights are outside Lab's replicated subtree, so they need
             # the same world offsets as the cloned cameras and meshes.
@@ -402,23 +394,19 @@ class CameraPass:
         if cached is None or cached[0] != entries:
             keyvals = []
             for value, semantics in entries.items():
-                value = ast.literal_eval(value) if isinstance(value, str) else value
-                if isinstance(value, tuple):
-                    # Signed i32 view of RGBA matches the pixel buffer.
-                    value = int.from_bytes(bytes(value), "little", signed=True)
                 label = semantics.get(_label_type(source), "") if isinstance(semantics, dict) else ""
                 ident = int(label[3:]) if label.startswith("id_") and label[3:].isdigit() else 0
                 if ident not in table.labels[source]:
                     ident = 0
                 if source != level:
                     ident = table.lookups[source, level][ident]
-                keyvals.append((value, ident))
+                keyvals.append((int(value), ident))
             keyvals = sorted(keyvals) or [(0, 0)]
             keys = xp.asarray([k for k, _ in keyvals], dtype=xp.int32, device=image.device)
             ids = xp.asarray([v for _, v in keyvals], dtype=xp.int32, device=image.device)
             cached = self.seg_luts[name, level] = (dict(entries), keys, ids)
         _, keys, ids = cached
-        pixels = _packed(image) if image.shape[-1] == 4 else image[..., 0]
+        pixels = image[..., 0]
         indices = xp.clip(xp.searchsorted(keys, pixels), max=len(keys) - 1)
         return xp.where(keys[indices] == pixels, ids[indices], 0)
 
@@ -500,10 +488,8 @@ class CameraPass:
         if not fisheye or self.variant == "ovrtx":
             depth = data.output[_OUTPUTS["depth"]].torch[select, :, :, 0]
         if fisheye or "range" in outputs:
-            distance = data.output[_OUTPUTS["range"]].torch[select, :, :, 0]
             # OVRTX 0.7 DistanceToCameraSD includes the near segment.
-            if self.variant == "rtx":
-                distance = distance + spec.near
+            distance = data.output[_OUTPUTS["range"]].torch[select, :, :, 0]
         # Match core unprojection: pinhole planes clip optical Z, fisheye
         # clips ray distance. RTX semantics alone can include sub-near hits.
         clip = distance if fisheye else depth
