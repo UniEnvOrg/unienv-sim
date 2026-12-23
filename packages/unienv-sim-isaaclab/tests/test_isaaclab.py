@@ -1886,8 +1886,6 @@ def test_warp_reports_dropped_cast_shadow(tmp_path, isaac_backend, isaac_world):
 
 def test_ovrtx_batched_light_selection():
     from unienv_sim import CameraSpec, DistantLight, DomeLight, Intrinsics, Lighting, PointLight, SceneSpec, Uniform, make_world
-    from unienv_sim.errors import SelectionError
-    from unienv_sim_isaaclab._lighting import ovrtx_light_partitions
 
     camera = CameraSpec("cam", (64, 64), Intrinsics(64, 64, 32, 32), outputs={"rgb": None})
     for dome in (None, DomeLight(intensity=0.), DomeLight(intensity=120.)):
@@ -1895,12 +1893,7 @@ def test_ovrtx_batched_light_selection():
             scene = SceneSpec(.02, cameras=[camera], lighting=Lighting(lights=[light], dome=dome))
             world = make_world(scene, physics="isaaclab-newton", num_envs=2)
             try:
-                if ovrtx_light_partitions():
-                    world.freeze_scene()
-                else:
-                    with pytest.raises(SelectionError, match="shared distant light rig") as exc:
-                        world.freeze_scene()
-                    assert any(item.rule_id == "output.isaac.ovrtx_shared_lighting" for item in exc.value.items)
+                world.freeze_scene()
             finally:
                 world.close()
 

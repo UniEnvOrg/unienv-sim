@@ -603,7 +603,7 @@ class IsaacWorld(SimWorld, Renderer):
         # Whole-environment replication provides native rigid clone isolation.
         # Deformables instead need USD parsing and an explicit group per clone.
         physx_deformables = not self.uses_newton and bool(self._soft_cfgs)
-        replicate(self._clone_plan, replicate_physics=not physx_deformables)
+        replicate(self._clone_plan)
         if self.batch_size > 1 and (physx_deformables or (self.uses_ovphysx and self._entries)):
             from isaaclab.cloner import filter_collisions
 
@@ -662,13 +662,12 @@ class IsaacWorld(SimWorld, Renderer):
         if self._cameras and "ovrtx" in self._cameras.passes:
             from unienv_sim.world.native_options import publish
 
-            from ._lighting import ovrtx_light_partitions
             from ._ovrtx import tune_products
 
             capture = self._cameras.passes["ovrtx"]
             capture.ovrtx_renderer = tune_products(
                 self._sim, capture.configs, self.backend_name,
-                isolate_clones=self.batch_size > 1 and ("physics" not in self.roles or ovrtx_light_partitions()))
+                isolate_clones=self.batch_size > 1)
             for mirror in (*self._mirror.cloths.values(), *self._mirror.stains.values()):
                 mirror.bind(capture.ovrtx_renderer)
             if self._native_visual_plans:
