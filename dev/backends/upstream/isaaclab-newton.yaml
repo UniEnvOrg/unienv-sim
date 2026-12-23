@@ -360,9 +360,19 @@
   checked_with: {isaaclab: '3.1.0', newton: '1.9.0', mujoco-warp: '4.1.0'}
   recheck_when: Newton changes flag lifetime, layout or callback timing.
   probe: test_newton_contact_pairs.py::test_unread_overflow_during_graph_replay
+- feature: sensor.Tactile
+  rung: mapped
+  fallback: Derive the portable pressure grid from the last rigid MJWarp solve. Refuse Newton-generated contacts and sleeping.
+  reason: >-
+    MJWarp 4.1 contact_force returns world forces when to_world_frame is true. SolverMuJoCo leaves the corresponding
+    pre-integration link frames in xpos/xquat. Use collider identity as well as the solver frame because a collapsed weld
+    can contain several links. Newton contact injection is not the native MuJoCo contact stream.
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0', mujoco-warp: '4.1.0'}
+  recheck_when: SolverMuJoCo changes contact, frame or force lifetimes, or Newton exposes native pressure taxels.
+  probe: test_newton_tactile.py::test_welded_tactile_uses_link_identity_and_frame
 - feature: physics.native_state
   rung: approximated
-  fallback: Pack the public replicated rigid State/Control, model parameters, adapter and controller state. Snapshot managed IMU and net contact observations without writing upstream histories.
+  fallback: Pack the public replicated rigid State/Control, model parameters, adapter and controller state. Snapshot managed IMU, tactile pressure and net contact observations without writing upstream histories.
   reason: >-
     The Lab 3.1 backend manager exposes the live state buffers, control and solver through backend.
     The adapter re-reads the swapped buffers and retains MJWarp 4.1 persistent integration inputs,
