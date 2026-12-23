@@ -385,6 +385,31 @@ def _scalar_joint_asset(name, joint_type, *, armature=0., friction=0., speed=Non
                          tendons=tendons))
 
 
+@pytest.mark.gpu
+def test_exported_armature_readback(isaac_backend, isaac_world, tmp_path):
+    """Fresh and historical scalar USD must agree by name on the native DOF tensors."""
+    from unienv_sim import Asset, ObjectSpec, Pose, SceneSpec
+    from unienv_sim.conformance.scenes import host, initialize
+
+    expected = {}
+    objects = []
+    for kind, value in (("revolute", .057), ("prismatic", .123)):
+        asset = _scalar_joint_asset(kind, kind, armature=value)
+        path = asset.export("usd", tmp_path / kind).path
+        legacy = path.with_name("legacy.usda")
+        legacy.write_text(path.read_text().replace("NewtonJointAPI", "PhysxJointAPI").replace(
+            "newton:armature", "physxJoint:armature"))
+        for version, source in (("new", path), ("legacy", legacy)):
+            name = version + "_" + kind
+            expected[name] = value
+            objects.append(ObjectSpec(name, Asset.load(source), Pose((len(objects), 0, 0)), fixed=True))
+    world = initialize(isaac_world(SceneSpec(.02, objects=objects), physics=isaac_backend, num_envs=2))
+    for name, value in expected.items():
+        index = world.index[name]
+        joint = index.native_joint_ids[index.joint_names.index("joint")]
+        np.testing.assert_allclose(host(world.native_assets[name].data.joint_armature.torch)[:, joint], value, atol=1e-7)
+
+
 def test_newton_rejects_physical_speed_limit_at_freeze():
     from unienv_sim import ObjectSpec, SceneSpec, make_world
 

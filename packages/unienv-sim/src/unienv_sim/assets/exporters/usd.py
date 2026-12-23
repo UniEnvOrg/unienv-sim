@@ -12,7 +12,7 @@ from ...state.kinematics import joint_motion_pose, link_pose_map
 from .._kinematics import compose, inverse, quaternion, tensor
 from .._usd_preimport import prepare_usd_import
 from ..convert import AssetError, Diagnostic
-from ..ir import Box, Capsule, Cylinder, MINIMAL_LINK_INERTIAL, Plane, Sphere
+from ..ir import Box, Capsule, Cylinder, MINIMAL_LINK_INERTIAL, Plane, SCALAR_JOINT_TYPES, Sphere
 from .primitives import Output, collision_groups_exclude, groups_for, usd_identifier
 from ._glass import glass_rgba
 from ._mesh import collision_mesh, material, material_color, uv_for, visuals
@@ -51,17 +51,18 @@ class USDExporter:
     version = "18"  # author sampler addressing on all UsdUVTexture nodes
 
     def cache_tags(self, ir, role):
-        if role != "render" and any(g.contact.backends.get("physx", {}).keys() & _COMPLIANCE.keys()
-                                    for link in ir.links for g in link.collisions):
-            return ("mjc-contact-v2", "physx-compliance-v1")
-        # Only physics exports with native contact data changed from v18.
-        if role != "render":
-            for link in ir.links:
-                for geom in link.collisions:
-                    native = geom.contact.backends.get("mujoco")
-                    if native and any(_mjc_contact_overrides(native)):
-                        return ("mjc-contact-v2",)
-        return ()
+        if role == "render":
+            return ()
+        tags = ("newton-armature-v1",) if any(j.armature and j.type in SCALAR_JOINT_TYPES for j in ir.joints) else ()
+        if any(g.contact.backends.get("physx", {}).keys() & _COMPLIANCE.keys()
+               for link in ir.links for g in link.collisions):
+            return tags + ("mjc-contact-v2", "physx-compliance-v1")
+        for link in ir.links:
+            for geom in link.collisions:
+                native = geom.contact.backends.get("mujoco")
+                if native and any(_mjc_contact_overrides(native)):
+                    return tags + ("mjc-contact-v2",)
+        return tags
 
     @quality_export
     def export(self, ir, out_dir, *, role=None, proxy_visuals=False):
@@ -359,8 +360,8 @@ def make_joint(stage, out, path, paths, j, initial_position=None):
             out.loss("joint_effort_limit", j.name, "no joint-level effort limit; a drive may have a force limit")
     if j.armature and scalar:
         prim = joint.GetPrim()
-        prim.AddAppliedSchema("PhysxJointAPI")
-        prim.CreateAttribute("physxJoint:armature", Sdf.ValueTypeNames.Float, custom=False).Set(j.armature)
+        prim.AddAppliedSchema("NewtonJointAPI")
+        prim.CreateAttribute("newton:armature", Sdf.ValueTypeNames.Float, custom=False).Set(j.armature)
     elif j.armature:
         out.loss("joint_armature", j.name, "armature export requires a scalar joint")
     if j.friction and scalar:
