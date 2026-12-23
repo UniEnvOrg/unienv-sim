@@ -404,6 +404,26 @@ def test_splats_with_segmentation_fail_instead_of_returning_rigid_ids(physics, o
 
 
 @needs_gpu
+def test_dense_state_matches_masked_reads_and_preserves_snapshots():
+    scene = replace(contact_scene(), robots=arm_scene().robots)
+    world = initialize(make_world(scene, physics="mjwarp", num_envs=3))
+    try:
+        snapshots = []
+        for angle in (.1, .3, -.5, -.2):
+            world.set_actuator_targets("arm", "position", [[angle, .1]] * 3)
+            world.step()
+            actual = world.state()
+            expected = world.state(mask=np.ones(3, bool))
+            snapshots.append((actual, expected))
+        assert world._composed_world._state_graphs["state"]
+        assert not torch.equal(snapshots[0][0]["box"]["root_pose"], snapshots[-1][0]["box"]["root_pose"])
+        for actual, expected in snapshots:
+            torch.testing.assert_close(actual, expected, rtol=0, atol=0, equal_nan=True)
+    finally:
+        world.close()
+
+
+@needs_gpu
 def test_dense_render_transforms_follow_motion_and_calibration():
     camera = CameraSpec("side", (96, 96), Intrinsics(90., 90., 48., 48.),
                         pose=Pose((0., 0., 1.5), (0., 1., 0., 0.)), runtime_control=True,

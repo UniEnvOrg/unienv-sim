@@ -169,6 +169,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             torch.cuda.synchronize(self.device)
         self._contexts.clear()
         self._graphs.clear()
+        self._state_graphs = {}
         self._pair_reader = None
         self._target_metadata.clear()
         self._scheduled_step = None
@@ -688,6 +689,19 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._check_step_state()
         if mask is None and self._cached is not None:
             return self.overlay_controller_state(self._cached)
+        if (mask is None and self._parts and not self._slots and not self._flexes
+                and all(p.present and not p.virtual for p in self._parts.values())):
+            # The compiled model owns all input buffers until _dispose.
+            out = self._torch_graph(self._state_graphs, "state", lambda: self._pack_state(rows))
+        else:
+            out = self._pack_state(rows)
+        if mask is None:
+            # Native views and graph results are reused; the public snapshot must survive later steps.
+            out = {name: {key: value.clone() for key, value in ent.items()} for name, ent in out.items()}
+            self._cached = out
+        return self.overlay_controller_state(out, mask, rows=rows if mask is not None else None)
+
+    def _pack_state(self, rows):
         out = {}
         for name in self._space.keys():
             if (flex := self._flexes.get(name)) is not None:
@@ -704,11 +718,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 set_empty_slot_pose(alias, self._slots[name][0].ir)
                 fields.update({key: torch.where(empty.view((-1,) + (1,) * (value.ndim - 1)), value, fields[key])
                                for key, value in alias.items()})
-        if mask is None:
-            # Native reads are views; the public snapshot must survive later steps.
-            out = {name: {key: value.clone() for key, value in ent.items()} for name, ent in out.items()}
-            self._cached = out
-        return self.overlay_controller_state(out, mask, rows=rows if mask is not None else None)
+        return out
 
     def _put(self, target, rows, columns, value):
         if isinstance(rows, slice) or isinstance(columns, (slice, int)):
