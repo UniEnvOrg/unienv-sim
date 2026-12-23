@@ -30,6 +30,8 @@ All arrays start with the batch dimension. Mounts name an ordinary rigid `(entit
 
 ### Geometric lidar
 
+Rendered lidar is not offered because the OVRTX setting that keeps cameras isolated across environments makes lidar miss its own targets, while the other setting exposes neighbouring environments.
+
 ```python
 from unienv_sim.nodes import RangeNode, lidar_directions
 
