@@ -682,9 +682,30 @@ runs camera queries eagerly. It supports rigid geometry only: no particles,
 deformables or Gaussian splats. It shares Warp's calibrated, unshadowed RGB,
 metric depth and label palette. Geometric normals are derived from depth.
 Large clone offsets and rays exactly on silhouettes can change edge hits
-between the two implementations. In a 256-environment box scene, maximum
-depth disagreement on shared hits fell from 1.52 mm to 0.52 mm or less with
-`options={"env_spacing": 1.0}`; only reduce spacing if the scene fits.
+between Warp and OptiX. In a pinhole view of two boxes across 256 environments,
+maximum depth disagreement on shared hits was 0.93 mm at the default 4 m
+spacing and 0.21 mm with `options={"env_spacing": 1.0}`. Only reduce spacing
+if the scene fits.
+
+#### Newton renderer comparison
+
+One 128 × 128 RGB + depth camera per environment on an RTX PRO 6000 Blackwell
+Max-Q, with four boxes or four 5,120-triangle spheres on a table. Each cell
+shows **ms per batch / MiB**: the median of 30 synchronized renders after 10
+warm-ups, then resident GPU memory for the whole process, including physics.
+One object moved between draws; pose writes and setup were not timed.
+
+| Scene | Environments | Warp | OptiX | OVRTX |
+| --- | ---: | ---: | ---: | ---: |
+| Boxes | 64 | 1.15 / 910 | 1.53 / 1,290 | 15.73 / 4,634 |
+| Boxes | 256 | 1.76 / 1,324 | 1.87 / 1,704 | 21.97 / 6,105 |
+| Boxes | 1024 | 9.38 / 2,984 | 8.66 / 3,364 | 56.00 / 12,384 |
+| Meshes | 64 | 1.17 / 910 | 1.51 / 1,290 | 15.42 / 4,634 |
+| Meshes | 256 | 2.30 / 1,324 | 1.93 / 1,704 | 20.82 / 6,105 |
+| Meshes | 1024 | 11.33 / 2,984 | 8.72 / 3,364 | 59.02 / 12,384 |
+
+Here Warp used the least memory, OptiX was fastest at 1,024 environments,
+and the default OVRTX traded time and memory for physically based shading.
 
 ## OvPhysX
 
