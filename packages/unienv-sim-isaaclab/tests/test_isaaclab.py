@@ -295,6 +295,50 @@ def test_masked_fixed_plane_and_welded_support(kind, offset, height, isaac_backe
     np.testing.assert_allclose(host(world.state()["drop"]["root_pose"])[:, 2], [height, height + .4], atol=.02)
 
 
+@pytest.mark.gpu
+def test_dynamic_slot_parking_across_edits_and_resets(isaac_backend, isaac_world):
+    import torch
+    from unienv_sim import ObjectSlot, ObjectSpec, Pose, SceneSpec
+    from unienv_sim.conformance.scenes import asset, host, initialize
+
+    box = asset("box.urdf")
+    slot = ObjectSlot("slot", [ObjectSpec("a", box, pose=Pose((0., 0., 1.))),
+                               ObjectSpec("b", box, pose=Pose((0., 0., 2.)))],
+                      p=[1., 0.], allow_empty=True, mode="park")
+    world = initialize(isaac_world(SceneSpec(.02, slots=[slot]), physics=isaac_backend, num_envs=3))
+
+    def check(choices):
+        for _ in range(3):
+            world.step()
+            np.testing.assert_array_equal(host(world.state()["slot"]["choice"]), choices)
+            for i, key in enumerate(("slot/a", "slot/b")):
+                # Recompute the old tick's parking writes independently. Portable
+                # reads hide the physical parked bodies behind their saved state.
+                data = world._rigids[key].native.data
+                rows = np.flatnonzero(np.asarray(choices) != i)
+                if len(rows):
+                    pose = world.slot_parking_pose("slot", i, len(rows))
+                    expected = torch.cat((pose[:, :3] + world._origins[rows], pose[:, 4:], pose[:, 3:4]), 1)
+                    assert torch.equal(data.root_link_pose_w.torch[rows], expected)
+                    assert not data.root_link_vel_w.torch[rows].any()
+                active = np.flatnonzero(np.asarray(choices) == i)
+                assert (data.root_link_vel_w.torch[active, 2] < 0.).all()
+
+    check([0, 0, 0])
+    world.write_state({"slot": {"choice": [-1, 1]}}, mask=[True, False, True])
+    check([-1, 0, 1])
+    checkpoint = world.native_state() if world.capabilities.native_checkpoint else None
+    world.reset(mask=[True, False, False])
+    check([0, 0, 1])
+    world.write_state({"slot": {"choice": [1, 1, 1]}})
+    check([1, 1, 1])
+    if checkpoint is not None:
+        world.write_native_state(checkpoint)
+        check([-1, 0, 1])
+    world.reset()
+    check([0, 0, 0])
+
+
 @pytest.mark.parametrize("split", [False, True])
 @pytest.mark.gpu
 def test_masked_slot_switch_changes_segmentation(split, isaac_backend, isaac_world):

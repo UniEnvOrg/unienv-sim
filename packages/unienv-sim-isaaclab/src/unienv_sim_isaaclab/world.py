@@ -766,7 +766,7 @@ class IsaacWorld(SimWorld, Renderer):
         for name, entry in self._entries.items():
             ir = entry.ir
             bind = self._rigids[name] = Binding(
-                self, entry, self._native_assets[name],
+                self, entry, self._native_assets[name], slot_source=self._slot_sources.get(name),
                 overrides=self.physics_plan.override_bindings.get(name, ()))
             if not self.uses_newton and not entry.fixed and not entry.joints:
                 from ._physx_contact import apply_convex_floor
@@ -971,9 +971,8 @@ class IsaacWorld(SimWorld, Renderer):
             return
         slot, i = self._slot_sources[key]
         bind = self._rigids[key]
-        fresh = rows if bind.parked is None else rows[~bind.parked[rows]]
         pose = self.slot_parking_pose(slot, i, len(rows)) if pose is None else pose
-        bind.freeze(rows, pose)
+        fresh = bind.freeze(rows, pose)
         suffix = self._mirror.fixed_paths.get(key)
         if suffix is not None and len(fresh):
             self._mirror.write_xforms(fresh, [(suffix, bind.pose[fresh])])
@@ -1128,8 +1127,8 @@ class IsaacWorld(SimWorld, Renderer):
                 native.update(self._dt)
         for key in self._slot_sources:
             bind = self._rigids.get(key)
-            if bind is not None and bind.parked is not None and not bind.fixed:
-                self._park(key, bind.parked.nonzero().flatten())
+            if bind is not None and bind.park_write is not None:
+                bind.write(*bind.park_write)
         self._cache = None
         if self._cameras:
             self._cameras.invalidate()

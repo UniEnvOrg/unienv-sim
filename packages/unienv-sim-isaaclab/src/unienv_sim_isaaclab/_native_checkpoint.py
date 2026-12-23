@@ -142,6 +142,7 @@ class NewtonCheckpoint(NativeCheckpoint):
         for entity, ramp in (w._target_ramps or {}).items():
             ramp.reset(w._position_target_cache(entity), rows)
         for binding in w._rigids.values():
+            binding.refresh_parking()
             binding.update_targets(rows)  # the Lab actuator bridge owns pending target commands
         for flag, _ in _PARAMETERS:
             self.manager.add_model_change(flag)

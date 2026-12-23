@@ -60,7 +60,7 @@ class NativeEntry(NamedTuple):
 
 
 class Binding:
-    def __init__(self, world, entry: NativeEntry, native, *, overrides=()):
+    def __init__(self, world, entry: NativeEntry, native, *, overrides=(), slot_source=None):
         _, authored, fixed, pose, joints, bodies, self.empty_frames, self.pinned_base, frozen_fixed_base = entry
         ir = authored.with_pinned_scene_base() if self.pinned_base else authored
         self.world, self.ir, self._native, self.fixed = world, ir, native, fixed
@@ -187,6 +187,8 @@ class Binding:
         self.eager = bool(self.explicit)
         self.saved = None
         self.parked = None
+        self.slot_source = slot_source
+        self.park_write = None
         self.has_floating = any(nq == 7 for _, nq, _, _ in self.body_to_joint.values())
         self.scalar = all(nq == nv == 1 for _, nq, _, nv in self.body_to_joint.values())
 
@@ -278,9 +280,18 @@ class Binding:
             poses.index_copy_(1, self._anchor_ids, fixed)
         return poses
 
-    def freeze(self, rows, pose):
-        if not len(rows):
+    def refresh_parking(self):
+        # Only membership edits and checkpoint restores need to pack the mask.
+        # Dynamic bodies still need the same pose and zero twist after every tick.
+        if self.fixed or self.parked is None:
             return
+        rows = self.parked.nonzero().flatten()
+        self.park_write = None
+        if len(rows):
+            pose = self.world.slot_parking_pose(*self.slot_source, len(rows))
+            self.park_write = rows, {f.ROOT_POSE: pose, f.ROOT_TWIST: self.world._zeros(len(rows), 6)}
+
+    def freeze(self, rows, pose):
         if self.saved is None:
             self.saved = self.read(self.world._rows(None))
             self.parked = torch.zeros(self.world.batch_size, dtype=torch.bool, device=self.world.device)
@@ -288,14 +299,17 @@ class Binding:
         if len(fresh):
             for field, value in self.read(fresh).items():
                 self.saved[field][fresh] = value
-        self.parked[rows] = True
+            self.parked.index_fill_(0, fresh, True)
+            self.refresh_parking()
         self.write(rows, {f.ROOT_POSE: pose, f.ROOT_TWIST: self.world._zeros(len(rows), 6)})
+        return fresh
 
     def thaw(self, rows):
         if self.parked is not None:
             rows = rows[self.parked[rows]]
             if len(rows):
-                self.parked[rows] = False
+                self.parked.index_fill_(0, rows, False)
+                self.refresh_parking()
                 self.write(rows, {field: value[rows] for field, value in self.saved.items()})
 
     def read(self, rows):
