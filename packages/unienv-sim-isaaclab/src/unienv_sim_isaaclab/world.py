@@ -53,6 +53,8 @@ class IsaacWorld(SimWorld, Renderer):
         device = cuda_device(device)
         if scene is None:
             Renderer.__init__(self, num_envs=num_envs, device=device, backend_name=backend_name)
+            # Renderer-only worlds do not run SimWorld.__init__.
+            self._world_debug = self._debug_from_env()
             self.options = {}
         else:
             if self.uses_newton:
@@ -193,6 +195,8 @@ class IsaacWorld(SimWorld, Renderer):
         sim, self._sim = self._sim, None
         try:
             if self.uses_newton:
+                if self._cameras:
+                    self._cameras.flush_cells()
                 if self._park_callback is not None:
                     sim.backend_manager.unregister_post_solver_substep_callback(self._park_callback)
                     self._park_callback = None
@@ -681,15 +685,17 @@ class IsaacWorld(SimWorld, Renderer):
 
                 raise unavailable(f"renderer initialization failed: {exc}", self.backend_name) from exc
             raise
+        render_options = {}
         if self._cameras and "optix" in self._cameras.passes:
+            cells = self._cameras.passes["optix"].cells
+            if cells.extent is not None:
+                render_options["optix"] = {"extent": cells.extent}
             # Verify every registered camera backend, including distinct semantic filters.
             for _, cfg in self._cameras.passes["optix"].configs:
                 renderer = self._sim.get_or_create_backend(cfg.renderer_cfg)
                 if renderer.newton_sensor.backend != "optix":
                     raise optix_unavailable("Newton did not select OptiX; refusing Warp fallback")
         if self._cameras and "ovrtx" in self._cameras.passes:
-            from unienv_sim.world.native_options import publish
-
             from ._ovrtx import tune_products
 
             capture = self._cameras.passes["ovrtx"]
@@ -704,7 +710,11 @@ class IsaacWorld(SimWorld, Renderer):
                 self._native_visual_proofs = {name: read_attachment(self._sim.stage, plan, path)
                                               for name, (plan, path) in self._native_visual_plans.items()}
                 self._native_visual_plans.clear()
-            publish(self, "render", {"ovrtx": {"async_rendering": self._cameras.ovrtx_async}})
+            render_options["ovrtx"] = {"async_rendering": self._cameras.ovrtx_async}
+        if render_options:
+            from unienv_sim.world.native_options import publish
+
+            publish(self, "render", render_options)
         self._update_splats(self._build_sample, self._rows(None))
         if "physics" not in self.roles:
             return
@@ -1016,6 +1026,8 @@ class IsaacWorld(SimWorld, Renderer):
 
     def reset_envs(self, mask=None):
         rows = self._rows(mask)
+        if self._cameras and len(rows) == self.batch_size:
+            self._cameras.flush_cells()
         if self._solver_overflow is not None and (mask is None or self.debug):
             self._solver_overflow.flush(rows)
         for bind in self._rigids.values():
@@ -1141,6 +1153,10 @@ class IsaacWorld(SimWorld, Renderer):
 
     def update_scene(self, sample, mask=None):
         if self._cameras:
+            # Split reset packets also carry runtime camera edits. Only a
+            # reload unambiguously marks a split reporting boundary.
+            if sample.phase == "reload" and len(sample.env_ids) == self.batch_size:
+                self._cameras.flush_cells()
             if self._mirror.stains:
                 changed = False
                 for name in self._mirror.stains.keys() & sample.values.keys():

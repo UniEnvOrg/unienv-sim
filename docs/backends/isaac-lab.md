@@ -691,11 +691,37 @@ The [Newton OptiX renderer](https://isaac-sim.github.io/IsaacLab/v3.1.0/source/c
 runs camera queries eagerly. It supports rigid geometry only: no particles,
 deformables or Gaussian splats. It shares Warp's calibrated, unshadowed RGB,
 metric depth and label palette. Geometric normals are derived from depth.
-Large clone offsets and rays exactly on silhouettes can change edge hits
-between Warp and OptiX. In a pinhole view of two boxes across 256 environments,
-maximum depth disagreement on shared hits was 0.93 mm at the default 4 m
-spacing and 0.21 mm with `options={"env_spacing": 1.0}`. Only reduce spacing
-if the scene fits.
+
+Newton gives each OptiX world a cube of half-width *E* centred on the simulation
+origin. If a shape's bounding sphere crosses a face, **the whole shape disappears**
+until it returns. In a scene with `park` slots we exclude the offstage poses when
+sizing this cube at the first draw. Instead, we allow for the largest visible
+choice at each slot, double the largest local reach, use at least `env_spacing`,
+then add the largest absolute component of all environment origins. Without parked
+choices Newton keeps its automatic sizing.
+
+If objects travel far, reserve more space up front, for example
+`SceneSpec(..., render=RenderSpec(backends={"isaaclab-newton": {"optix": {"extent": 10.0}}}))`.
+This replaces the local allowance with **10 metres from each environment origin**
+(not a diameter); *E* still includes the clone offsets. Allow space for each
+shape's radius. A warning reports hidden active shapes on full reset, full reload
+or close, or on each affected draw with `debug=True`. A separate render-only
+world reports at full reload or close; set `UNIENV_SIM_DEBUG=1` in the renderer
+process to check each draw.
+
+Larger cells reduce float32 precision. For a close-up of a mug at 1,024 environments
+and 4 m spacing (maximum origin offset 124 m), we measured these maximum depth
+differences from Warp on shared interior pixels, excluding silhouettes and
+neighbouring depth jumps over 5 mm:
+
+| *E* (m) | 125 | 128 | 250 | 500 | 1,000 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Maximum difference (mm) | 0.51 | 0.51 | 1.13 | 2.43 | 2.78 |
+
+These are measurements, not bounds. A ray at the mug rim can switch to the far
+wall of the mug. In a two-box view across 256 environments, the maximum on all
+shared hits was 0.93 mm at *E* = 120.78 m (4 m spacing) and 0.21 mm at *E* = 30.78 m
+(`options={"env_spacing": 1.0}`). Only reduce spacing if the scene fits.
 
 #### Newton renderer comparison
 

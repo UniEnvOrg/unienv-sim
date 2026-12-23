@@ -281,4 +281,9 @@ def describe_native_options(name, describe_fields):
         "default": False, "type": "boolean", "needs_rebuild": True,
         "description": "Return the preceding capture (one frame of latency). Requires the legacy OVRTX scene path, not OVStage.",
     }}}
+    if name == "isaaclab-newton":
+        sections["render"]["optix"] = {"extent": {
+            "type": "number", "exclusiveMinimum": 0, "needs_rebuild": True,
+            "description": "Workspace half-width from each environment origin in metres. Larger cells reduce OptiX precision.",
+        }}
     return version_names, sections

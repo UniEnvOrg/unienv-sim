@@ -212,6 +212,14 @@
     "timestep"
   ],
   "render": {
+    "optix": {
+      "extent": {
+        "description": "Workspace half-width from each environment origin in metres. Larger cells reduce OptiX precision.",
+        "exclusiveMinimum": 0,
+        "needs_rebuild": true,
+        "type": "number"
+      }
+    },
     "ovrtx": {
       "async_rendering": {
         "default": false,

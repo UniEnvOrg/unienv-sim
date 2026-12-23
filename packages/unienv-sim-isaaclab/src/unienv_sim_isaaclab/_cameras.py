@@ -223,6 +223,11 @@ class CameraPass:
         self.hidden_from_camera = hidden_camera_assets(scene) if variant == "ovrtx" else frozenset()
         self.variant = variant
         self.is_rtx = variant == "ovrtx"
+        self.cells = None
+        if variant == "optix":
+            from ._optix import OptixCells
+
+            self.cells = OptixCells(owner.render_plan.requested_options.get("optix", {}).get("optix", {}).get("extent"))
         self.ovrtx_async = bool(owner.render_plan.requested_options.get("ovrtx", {}).get("ovrtx", {}).get("async_rendering", False))
         self.world = owner
         self.cameras = {}
@@ -426,6 +431,8 @@ class CameraPass:
                 return {name: {key: frames[name][key] for key in outputs} for name, outputs in requests.items()}
         chosen = {spec.name: spec for spec, _ in self.configs if spec.name in requests}
         select = slice(None) if rows is w._all_rows else rows
+        if self.cells and len(rows):
+            self.cells.prepare(w)
         rotations = self._draw(chosen, select, rows)
         if self.variant == "ovrtx" and len(rows):
             from isaaclab.sensors import Camera
@@ -437,6 +444,8 @@ class CameraPass:
             self._has_capture = True
         result = {name: self._gather(name, spec, requests[name], rows, select, rotations.get(name))
                   for name, spec in chosen.items()}
+        if self.cells and len(rows):
+            self.cells.observe(w)
         self._frame_cache = (requests, rows, result)
         return result
 
@@ -560,6 +569,10 @@ class Cameras:
     @property
     def cameras(self):
         return {name: camera for draw in self.passes.values() for name, camera in draw.cameras.items()}
+
+    def flush_cells(self):
+        if "optix" in self.passes:
+            self.passes["optix"].cells.flush()
 
     def label_visual(self, asset, prim, link, visual):
         table = self.usd_labels.table
