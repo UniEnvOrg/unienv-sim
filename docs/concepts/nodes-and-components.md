@@ -204,8 +204,11 @@ reached, even while the corresponding bit stays set:
 | Constraint rows | `nefc >= njmax` | Per world |
 | Other limits, including CCD | None (flag only) | As flagged |
 
-Check overflow on both tables. An explicit read warns once per world per kind
-of overflow and may synchronize the device. Increase `ContactPairsSpec.capacity`
+Check overflow on both tables. By default, the world accumulates overflow flags
+on the device and warns at the next reset (including a masked reset), reload or
+close. With [debug mode](#debug-mode), it checks on every read instead, which
+may synchronize the GPU. Both modes warn once per kind of overflow per build;
+the flags on each reading are unchanged. Increase `ContactPairsSpec.capacity`
 for canonical overflow (the first C sorted pairs were retained). For native
 overflow, increase `nconmax` or `njmax` on [standalone MJWarp](../backends/mujoco-warp.md#solver-capacity-and-overflow),
 or `newton_contact_capacity` or `solver.njmax` on Newton. The native warning gives

@@ -348,6 +348,8 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
 
     def reload(self, *, seed: Optional[int] = None, mask: Any = None, **kwargs) -> None:
         """Full reload samples all fields and calls build; masked reload calls reload_envs."""
+        if self._pair_reader is not None:
+            self._pair_reader.flush_overflow()
         if self.viz.enabled:
             self.viz.end_frame()
         full = mask is None or not self._compiled
@@ -428,6 +430,8 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
 
     def reset(self, *, seed: Optional[int] = None, mask: Any = None, **kwargs) -> None:
         """Reset selected envs from the retained initial scene and freshly sampled reset fields."""
+        if self._pair_reader is not None:
+            self._pair_reader.flush_overflow()
         if not self._compiled:
             raise RuntimeError("Build the world through reload() before calling reset() directly")
         if self.viz.enabled:
@@ -604,6 +608,8 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         return poses
 
     def close(self) -> None:
+        if self._pair_reader is not None:
+            self._pair_reader.flush_overflow()
         self._compiled = False
         self._native_objects = {}
         if self.render_pipeline is not None:

@@ -14,11 +14,11 @@ pytestmark = pytest.mark.skipif(not torch.cuda.is_available() or importlib.util.
                                 reason='requires MJWarp and CUDA')
 
 
-def _world(backend='mjwarp', *, count=2, capacity=8, union=True, forces=True, height=.0899, **options):
+def _world(backend='mjwarp', *, count=2, capacity=8, union=True, forces=True, height=.0899, debug=False, **options):
     scene = contact_scene()
     boxes = [ObjectSpec(f'box{i}', asset('box.urdf'), pose=Pose((.2 * i, 0, height))) for i in range(count)]
     scene = replace(scene, objects=[scene.objects[0], *boxes], contact_pairs=ContactPairsSpec(capacity, union, forces))
-    return initialize(make_world(scene, physics=backend, render=False, num_envs=2,
+    return initialize(make_world(scene, physics=backend, render=False, num_envs=2, debug=debug,
                                  options={'timestep': .002, **options}))
 
 
@@ -113,8 +113,30 @@ def test_scheduled_step_graph_collects_every_substep():
             assert host(w.contact_pairs().union_steps).tolist() == [2 * ticks] * 2
 
 
-def test_ordered_overflow_warns_once():
+def test_deferred_overflow_does_not_sync_on_read():
     with closing(_world(count=6, capacity=3)) as w:
+        w.step()
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', RuntimeWarning)
+            mode = torch.cuda.get_sync_debug_mode()
+            torch.cuda.set_sync_debug_mode('error')
+            try:
+                reading = w.contact_pairs()
+                w.contact_pairs()
+            finally:
+                torch.cuda.set_sync_debug_mode(mode)
+        assert host(reading.overflow).tolist() == [3, 3]
+        with pytest.warns(RuntimeWarning, match='Contact pairs overflow: increase contact_pairs.capacity') as caught:
+            w.reset(mask=[True, False])
+        assert len(caught) == 1
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', RuntimeWarning)
+            w.contact_pairs()
+            w.reset()
+
+
+def test_ordered_overflow_warns_once():
+    with closing(_world(count=6, capacity=3, debug=True)) as w:
         w.step()
         w.step()
         with pytest.warns(RuntimeWarning, match='contact_pairs.capacity') as caught:
@@ -129,7 +151,7 @@ def test_ordered_overflow_warns_once():
 
 @pytest.mark.parametrize('union', [False, True])
 def test_native_overflow(union):
-    with closing(_world(count=6, height=.2, nconmax=2, njmax=128, union=union)) as w:
+    with closing(_world(count=6, height=.2, nconmax=2, njmax=128, union=union, debug=True)) as w:
         w.write_state({f'box{i}': {'root_pose': [[.2 * i, 0., .0899, 1., 0., 0., 0.]] * 2} for i in range(6)})
         w.step()
         with pytest.warns(RuntimeWarning, match='nconmax from 2 to 4'):
@@ -141,7 +163,7 @@ def test_solver_warning_edges_and_unknown_capacity_bits():
     import warp as wp
     from unienv_sim.world._mjwarp_pairs import track_status
 
-    with closing(_world(union=False)) as w:
+    with closing(_world(union=False, debug=True)) as w:
         r = w._pair_reader
         _, d = w.native
         ls = int(mjw.OverflowType.LS_ITERATIONS)

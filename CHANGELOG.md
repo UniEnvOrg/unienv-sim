@@ -12,6 +12,7 @@ Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 - Faster control steps on MuJoCo, MJX and MJWarp: consecutive physics ticks run in one call when nothing needs to run between them.
 - **Performance:** New tuning guide and clearer guidance when `world.native` disables CPU MuJoCo batching.
 - **Debug mode:** `make_world(debug=True)` or `UNIENV_SIM_DEBUG=1` checks actions for non-finite values and enables MJWarp and MJX-Warp solver checks.
+- **Debug mode:** `make_world(debug=True)` or `UNIENV_SIM_DEBUG=1` checks actions for non-finite values, enables MJWarp and MJX-Warp solver checks, and reports contact-pair overflow on every read. By default, overflow warnings now appear at the next reset, reload or close instead of on the read that overflowed.
 - **OVRTX 0.5.x:** Prevent [stale partition bounds](docs/backends/isaac-lab.md#ovrtx-051-partition-bounds) from clipping moving cloth in batched split renders.
 - **MJX:** Faster joint observations when `JointStateNode` reads all joints.
 - **MJX:** also supports JAX 0.12.2 (tested range 0.12.1–0.12.2).

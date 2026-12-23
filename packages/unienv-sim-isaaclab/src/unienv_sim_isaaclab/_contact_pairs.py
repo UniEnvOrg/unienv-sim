@@ -24,7 +24,7 @@ class NewtonPairs(WarpPairReader):
                               'contact_pairs requires the verified rigid CUDA MJWarp solver, update_data_interval=1 '
                               'and newton_contact_pipeline="mujoco"; Newton conversion can silently clamp contacts',
                               consumer='isaaclab-newton:physics', role='physics')
-        super().__init__(world.scene.contact_pairs, ())
+        super().__init__(world, ())
         self.solver = None
         self.first = True
         manager = world.native.physics_manager

@@ -11,12 +11,12 @@ pytestmark = [pytest.mark.gpu, pytest.mark.newton]
 
 
 def _build(factory, backend, count=1, *, capacity=512, union=True, union_forces=True, height=.0899,
-           sensor=False, **options):
+           sensor=False, debug=False, **options):
     scene = contact_scene()
     boxes = [ObjectSpec(f'box{i}', asset('box.urdf'), pose=Pose((.2 * i, 0, height))) for i in range(count)]
     pairs = ContactPairsSpec(capacity, union, union_forces)
     scene = replace(scene, objects=[scene.objects[0], *boxes], contact_pairs=pairs)
-    world = factory(scene, physics=backend, render=False, num_envs=2,
+    world = factory(scene, physics=backend, render=False, num_envs=2, debug=debug,
                     options={'timestep': .002, 'solver': {'enable_multiccd': True}, **options})
     if sensor:
         from unienv_sim import NativeElement
@@ -96,7 +96,7 @@ def test_compaction_preserves_native_order(isaac_backend):
 
 
 def test_overflow(isaac_backend, isaac_world):
-    w = _build(isaac_world, isaac_backend, 6, capacity=4)
+    w = _build(isaac_world, isaac_backend, 6, capacity=4, debug=True)
     w.step()
     w.step()
     with pytest.warns(RuntimeWarning, match='capacity') as caught:
@@ -110,7 +110,7 @@ def test_overflow(isaac_backend, isaac_world):
 
 
 def test_native_overflow(isaac_backend, isaac_world):
-    w = _build(isaac_world, isaac_backend, 6, newton_contact_capacity=2, union=False, height=.2)
+    w = _build(isaac_world, isaac_backend, 6, newton_contact_capacity=2, union=False, height=.2, debug=True)
     w.write_state({f"box{i}": {"root_pose": [[.2 * i, 0, .0899, 1, 0, 0, 0]] * 2} for i in range(6)})
     w.step()
     with pytest.warns(RuntimeWarning, match='newton_contact_capacity from 2 to 4'):
@@ -174,7 +174,7 @@ def test_native_flags(isaac_backend, isaac_world, caplog):
     from unienv_sim.world._mjwarp_pairs import _overflow_masks, reduce_pairs
 
     assert _overflow_masks(object())[:2] == (0, -1)
-    w = _build(isaac_world, isaac_backend)
+    w = _build(isaac_world, isaac_backend, debug=True)
     r = w._pair_reader
     ls = int(mjw.OverflowType.LS_ITERATIONS)
     it = int(mjw.OverflowType.ITERATIONS)

@@ -1,5 +1,6 @@
 from contextlib import closing
 from dataclasses import replace
+import warnings
 
 import numpy as np
 import pytest
@@ -9,12 +10,12 @@ from unienv_sim_mujoco._contact_pairs import _Chunk, _Lookup, _merge, _normal_fo
 from unienv_sim_mujoco.model import mj
 
 
-def _world(n=1, *, count=1, capacity=512, union=True, union_forces=True, substeps=1):
+def _world(n=1, *, count=1, capacity=512, union=True, union_forces=True, substeps=1, debug=False):
     scene = contact_scene()
     boxes = [ObjectSpec(f'box{i}', asset('box.urdf'), pose=Pose((.2 * i, 0, .0899))) for i in range(count)]
     pairs = ContactPairsSpec(capacity, union, union_forces)
     scene = replace(scene, objects=[scene.objects[0], *boxes], contact_pairs=pairs)
-    return initialize(make_world(scene, physics='mujoco', render=False, num_envs=n,
+    return initialize(make_world(scene, physics='mujoco', render=False, num_envs=n, debug=debug,
                                  options={'timestep': .002, 'substeps': substeps}))
 
 
@@ -106,8 +107,27 @@ def test_transient_in_one_step_and_clear():
         assert w.contact_pairs().union.count[0] == 0
 
 
+@pytest.mark.parametrize('boundary', ['reset', 'reload', 'close'])
+def test_default_warns_at_boundary_even_if_reading_is_changed(boundary):
+    w = _world(count=6, capacity=4)
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', RuntimeWarning)
+            w.step()
+            reading = w.contact_pairs()
+            assert reading.overflow[0] == 2
+            reading.overflow.fill(0)
+            reading.union.overflow.fill(0)
+        with pytest.warns(RuntimeWarning, match='Contact pairs overflow: increase contact_pairs.capacity') as caught:
+            getattr(w, boundary)()
+        assert len(caught) == 1
+    finally:
+        if boundary != 'close':
+            w.close()
+
+
 def test_capacity_counts_distinct_pairs():
-    with closing(_world(count=6, capacity=4)) as w:
+    with closing(_world(count=6, capacity=4, debug=True)) as w:
         w.step()
         w.step()
         with pytest.warns(RuntimeWarning, match='capacity') as caught:

@@ -231,7 +231,7 @@ class CpuPairs(PairReader):
             self.flex_ids = np.full(model.nflex + 1, -1, np.int32)
             for flex in world._flexes.values():
                 self.flex_ids[flex.id] = model.ngeom + flex.id
-        super().__init__(world.scene.contact_pairs, tuple(sorted(set(table) - {None})))
+        super().__init__(world, tuple(sorted(set(table) - {None})))
         indices = {key: i for i, key in enumerate(self.names)}
         self.lookup = _Lookup([indices.get(key, -1) for key in table], len(indices), ngeom=model.ngeom)
         self.pyramid = world._host.opt.cone == _PYRAMID

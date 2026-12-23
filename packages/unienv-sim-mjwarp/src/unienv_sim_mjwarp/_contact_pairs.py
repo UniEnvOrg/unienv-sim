@@ -14,7 +14,7 @@ class MjwarpPairs(WarpPairReader):
         self.host = world.host_model
         self.model, self.data = world._model, world._data
         table = contact_identity(self.host, world._parts, world._flexes)
-        super().__init__(world.scene.contact_pairs, tuple(sorted(set(table) - {None})))
+        super().__init__(world, tuple(sorted(set(table) - {None})))
         self._allocate(world, table, self.data.naconmax, mjw, logging.getLogger(__name__))
         ncon, nj = self.data.naconmax // self.n, self.data.njmax
         self.native_budget = (f'nconmax from {ncon} to {2 * ncon} or njmax from {nj} to {2 * nj} '
