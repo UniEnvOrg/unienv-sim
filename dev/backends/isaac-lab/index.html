@@ -2274,6 +2274,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#passive-park-slots-on-ovphysx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Passive park slots on OvPhysX
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#collisions-between-fixed-bodies" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3189,6 +3200,8 @@
       
         
       
+        
+      
     
     
     
@@ -3305,6 +3318,34 @@
     
   
     Newton Equality Transient
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../upstream/repros/ovrtx-lidar-partitions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ovrtx Lidar Partitions
   
 
     
@@ -11029,6 +11070,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#passive-park-slots-on-ovphysx" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Passive park slots on OvPhysX
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#collisions-between-fixed-bodies" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11746,6 +11798,17 @@ external wrenches, obtain <code>world.native_assets</code> <strong>before</stron
 This opts the built world back into per-tick writes and updates until the
 assets are rebuilt. First acquiring the handle midway through an interval
 can only give the average acceleration since the previous asset update.</p>
+<h3 id="passive-park-slots-on-ovphysx">Passive park slots on OvPhysX<a class="headerlink" href="#passive-park-slots-on-ovphysx" title="Permanent link">&para;</a></h3>
+<p>For shared-layout slots of free, single-body objects, OvPhysX batches state
+reads and switches. It parks inactive choices at separate offstage poses with
+zero velocity and gravity disabled. Activation restores each body's authored
+gravity setting. L0 restores and resets use the same switch path. Split,
+fixed, jointed or driven choices keep individual writes, as do scenes with
+native elements or deformable attachments. For direct forces or native
+edits, first obtain <code>world.native_assets</code>: this restores the authored flags
+and switches back to per-tick parking until the next build. In debug mode,
+a full reset warns if a parked body moved and switches that slot back to
+individual writes.</p>
 <h3 id="collisions-between-fixed-bodies">Collisions between fixed bodies<a class="headerlink" href="#collisions-between-fixed-bodies" title="Permanent link">&para;</a></h3>
 <p>On <code>isaaclab-newton</code>, Newton's <code>kinematic_root_mode="mocap"</code> represents
 eligible fixed props as mocap bodies rather than locked free joints. They
@@ -13491,6 +13554,14 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td><code>test_ovrtx_replay.py::test_tiled_room_isolation</code></td>
 </tr>
 <tr>
+<td><code>render.ovrtx.lidar</code></td>
+<td><strong>refused</strong>: Use RangeNode with lidar_directions for geometric lidar.</td>
+<td>With showAllPartitionsByDefault=true, tiled lidar sees neighbouring environments. With false (needed for camera isolation), it misses even its own targets. Explicit omni:scenePartition tokens on the lidars did not help. A short range isolates rows only if their spacing exceeds that range plus the reach of moving sensors and geometry. See repros/ovrtx-lidar-partitions.py.</td>
+<td><code>isaaclab 3.1.0</code>, <code>ovrtx 0.7.0.1794596436</code></td>
+<td>A new OVRTX or Isaac Lab version isolates lidar with showAllPartitionsByDefault=false.</td>
+<td>—</td>
+</tr>
+<tr>
 <td><code>render.ovrtx.ovstage_override</code></td>
 <td><strong>refused</strong>: Leave ISAAC_LAB_OVRTX_USE_OVSTAGE and ISAAC_LAB_SHARE_OVSTAGE unset.</td>
 <td>Lab 3.1 isaaclab_ov/cloner/replicate.py adds explicit shared-stage selection. Our per-product readbacks and runtime light edits target the detached SDK renderer, not a shared OVStage.</td>
@@ -13697,6 +13768,14 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td><code>isaaclab 3.1.0</code>, <code>ovrtx 0.7.0.1794596436</code></td>
 <td>Lab changes the detached viewer defaults or overlapping room floors pass isolation without this write.</td>
 <td><code>test_ovrtx_replay.py::test_tiled_room_isolation</code></td>
+</tr>
+<tr>
+<td><code>render.ovrtx.lidar</code></td>
+<td><strong>refused</strong>: Use RangeNode with lidar_directions for geometric lidar.</td>
+<td>With showAllPartitionsByDefault=true, tiled lidar sees neighbouring environments. With false (needed for camera isolation), it misses even its own targets. Explicit omni:scenePartition tokens on the lidars did not help. A short range isolates rows only if their spacing exceeds that range plus the reach of moving sensors and geometry. See repros/ovrtx-lidar-partitions.py.</td>
+<td><code>isaaclab 3.1.0</code>, <code>ovrtx 0.7.0.1794596436</code></td>
+<td>A new OVRTX or Isaac Lab version isolates lidar with showAllPartitionsByDefault=false.</td>
+<td>—</td>
 </tr>
 <tr>
 <td><code>render.ovrtx.ovstage_override</code></td>

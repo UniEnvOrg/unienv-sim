@@ -2547,6 +2547,8 @@
       
         
       
+        
+      
     
     
     
@@ -2663,6 +2665,34 @@
     
   
     Newton Equality Transient
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../backends/upstream/repros/ovrtx-lidar-partitions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ovrtx Lidar Partitions
   
 
     
@@ -10421,6 +10451,7 @@
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <p>Nothing has been released yet; every package is at <code>0.0.1</code>. What is on <code>main</code>:</p>
 <ul>
+<li><strong>OvPhysX:</strong> Batch reads, swaps and resets of passive rigid park slots. Inactive choices no longer need a pose write every step.</li>
 <li><strong>Behaviour change — object slots:</strong> On Genesis, Newton and OvPhysX, changing an occupied shared slot now preserves omitted fields as on MuJoCo and MJWarp. An empty slot starts at the selected choice’s sampled defaults. Conflicting reload choices raise <code>SelectionError</code> on the host or in debug mode.</li>
 <li><strong>Range sensors:</strong> <code>lidar_directions</code> generates channel-major scan patterns, and derived <code>RangeNode</code> supports active choices in park and reload slots.</li>
 <li><strong>Breaking — Isaac Lab:</strong> Removed the <code>isaaclab</code> (Isaac Sim / Kit) backend, <code>isaaclab.rtx</code> renderer, <code>kit</code> extra and <code>UNIENV_SIM_KIT_AUDIT_ROOT</code> audit setting. Use <code>physics="ovphysx"</code> with <code>ovphysx.ovrtx</code> for PhysX and OVRTX. The last commit with Kit is <code>b2cde0758</code>.</li>

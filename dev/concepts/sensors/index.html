@@ -2660,6 +2660,8 @@
       
         
       
+        
+      
     
     
     
@@ -2776,6 +2778,34 @@
     
   
     Newton Equality Transient
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../backends/upstream/repros/ovrtx-lidar-partitions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ovrtx Lidar Partitions
   
 
     
@@ -10599,6 +10629,7 @@
 </tbody>
 </table>
 <h3 id="geometric-lidar">Geometric lidar<a class="headerlink" href="#geometric-lidar" title="Permanent link">&para;</a></h3>
+<p>Rendered lidar is not offered because the OVRTX setting that keeps cameras isolated across environments makes lidar miss its own targets, while the other setting exposes neighbouring environments.</p>
 <div class="language-python highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.nodes</span><span class="w"> </span><span class="kn">import</span> <span class="n">RangeNode</span><span class="p">,</span> <span class="n">lidar_directions</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">rays</span> <span class="o">=</span> <span class="n">lidar_directions</span><span class="p">(</span><span class="n">horizontal</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">90</span><span class="p">,</span> <span class="mi">90</span><span class="p">),</span> <span class="n">resolution</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">elevations</span><span class="o">=</span><span class="p">[</span><span class="o">-</span><span class="mi">8</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">5</span><span class="p">])</span>

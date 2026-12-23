@@ -470,6 +470,13 @@
   checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436'}
   recheck_when: Lab changes the detached viewer defaults or overlapping room floors pass isolation without this write.
   probe: test_ovrtx_replay.py::test_tiled_room_isolation
+- feature: render.ovrtx.lidar
+  rung: refused
+  fallback: Use RangeNode with lidar_directions for geometric lidar.
+  reason: With showAllPartitionsByDefault=true, tiled lidar sees neighbouring environments. With false (needed for camera isolation), it misses even its own targets. Explicit omni:scenePartition tokens on the lidars did not help. A short range isolates rows only if their spacing exceeds that range plus the reach of moving sensors and geometry. See repros/ovrtx-lidar-partitions.py.
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436'}
+  recheck_when: A new OVRTX or Isaac Lab version isolates lidar with showAllPartitionsByDefault=false.
+  probe: null
 - feature: render.ovrtx.ovstage_override
   rung: refused
   fallback: Leave ISAAC_LAB_OVRTX_USE_OVSTAGE and ISAAC_LAB_SHARE_OVSTAGE unset.
