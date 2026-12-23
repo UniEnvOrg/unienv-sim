@@ -55,9 +55,7 @@ class DeviceClamp:
             reject(entity, next(iter(per_joint)), "device clamp is not verified for the installed Newton runtime")
         cfg = world._sim.cfg.physics.solver_cfg
         self.manager = world._sim.backend_manager
-        if (not isinstance(cfg, MJWarpSolverCfg) or cfg.use_mujoco_cpu
-                or not callable(getattr(self.manager, "register_state_force_callback", None))
-                or not callable(getattr(self.manager, "register_post_step_callback", None))):
+        if not isinstance(cfg, MJWarpSolverCfg) or cfg.use_mujoco_cpu:
             reject(entity, next(iter(per_joint)), "requires the CUDA MJWarp solver with synchronized state hooks")
         self.device = world.device
         self.indices = None
@@ -68,8 +66,6 @@ class DeviceClamp:
 
         from ._speed_kernel import clamp_velocities
 
-        self.manager.register_state_force_callback(self.before_substep)
-        self.manager.register_post_step_callback(self.after_step)
         self.kernel = clamp_velocities
         model = self.manager.backend.model
         starts = model.articulation_start.numpy()
@@ -116,19 +112,22 @@ class DeviceClamp:
         self.articulations = wp.array(sorted(arts), dtype=wp.int32, device=self.device)
         self.model = model
 
-    def before_substep(self, state):
-        if self.indices is not None:
-            import warp as wp
+        self.manager.register_pre_actuator_callback(self.before_step)
+        self.manager.register_post_solver_substep_callback(self.after_solve)
 
-            wp.launch(self.kernel, dim=len(self.indices), inputs=[state.joint_qd, self.indices, self.limits],
-                      device=self.device)
+    def _clamp(self, state):
+        import warp as wp
 
-    def after_step(self):
-        if self.indices is not None:
-            import newton
+        wp.launch(self.kernel, dim=len(self.indices), inputs=[state.joint_qd, self.indices, self.limits],
+                  device=self.device)
 
-            state = self.manager.backend.state_0
-            self.before_substep(state)
-            # Keep public body twists consistent with the clamped generalized
-            # velocities, before Lab publishes any reordered state or sensors.
-            newton.eval_fk(self.model, state.joint_q, state.joint_qd, state, indices=self.articulations)
+    def before_step(self):
+        # State writes may start the first solve outside the limit.
+        self._clamp(self.manager.backend.state_0)
+
+    def after_solve(self, contacts, observables, state, dt):
+        import newton
+
+        self._clamp(state)
+        # This is the solved state, before Lab swaps buffers or reads sensors.
+        newton.eval_fk(self.model, state.joint_q, state.joint_qd, state, indices=self.articulations)

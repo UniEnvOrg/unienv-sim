@@ -226,7 +226,7 @@ def render_decisions(world, rows, variants, sample):
                     if spec.representation == "rod":
                         record("deformable_warp_cable_color", rgb_outputs)
                     else:
-                        detail = "Synthetic soft-triangle hits cannot address native shape colours."
+                        detail = "Newton reads per-face display colours from Model.tri_color."
                         if spec.representation == "cloth":
                             detail += " Back faces retain the winding normal and may appear dark; use OVRTX for two-sided shading."
                         record("deformable_warp_material", rgb_outputs, detail)

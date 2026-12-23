@@ -53,7 +53,7 @@ RENDER_RULES = ParityRules("output", (
     ParityRule("output.isaac.dome_latlong_orientation", "lighting.dome.orientation", "baked",
                "reindex the source lat-long texels for RTX's native sky and image-based lighting"),
     ParityRule("output.isaac.rtx_normal_texture", "material.normal_texture", "approximated", "evaluate tangent-space Preview Surface normal mapping"),
-    ParityRule("output.isaac.deformable_warp_material", "deformable.color", "dropped", "retain native Warp fallback shading on triangles"),
+    ParityRule("output.isaac.deformable_warp_material", "deformable.color", "mapped", "read Newton triangle colours"),
     ParityRule("output.isaac.deformable_warp_cable_color", "deformable.color", "mapped", "author displayColor on native capsule labels"),
     ParityRule("output.isaac.deformable_warp_opacity", "deformable.opacity", "dropped", "render Warp surfaces as opaque"),
     ParityRule("output.isaac.deformable_warp", "deformable.surface", "mapped", "draw native VBD meshes and capsules in Warp"),

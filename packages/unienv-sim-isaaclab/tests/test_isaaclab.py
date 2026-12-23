@@ -385,6 +385,26 @@ def _scalar_joint_asset(name, joint_type, *, armature=0., friction=0., speed=Non
                          tendons=tendons))
 
 
+@pytest.mark.gpu
+@pytest.mark.newton
+def test_newton_velocity_clamp_after_solve(isaac_backend, isaac_world):
+    from unienv_sim import ObjectSpec, SceneSpec
+    from unienv_sim.conformance.scenes import host, initialize
+
+    a = _scalar_joint_asset("limited", "prismatic", speed=.1)
+    scene = SceneSpec(.02, objects=[ObjectSpec("limited", a, fixed=True)])
+    w = initialize(isaac_world(scene, physics=isaac_backend, render=False, num_envs=2))
+    w.write_state({"limited": {"joint_vel": [[1.], [-1.]]}})
+    w.set_actuator_targets("limited", "effort", np.array([[100.], [-100.]]))
+    for _ in range(8):
+        w.step()
+        np.testing.assert_allclose(host(w.state()["limited"]["joint_vel"])[:, 0], [.1, -.1], atol=1.e-6)
+        backend = w.native.backend_manager.backend
+        # State buffers can swap; do not retain a state reference between steps.
+        velocity = backend.state_0.body_qd.numpy().reshape(2, -1, 6)
+        np.testing.assert_allclose(velocity[:, -1, 0], [.1, -.1], atol=1.e-6)
+
+
 def test_newton_rejects_physical_speed_limit_at_freeze():
     from unienv_sim import ObjectSpec, SceneSpec, make_world
 
@@ -1145,13 +1165,10 @@ def test_deformable_warp_rgb_depth(isaac_backend, isaac_world, kind, depth):
     assert observed[0, y, 32] >= camera.far
     assert np.max(np.abs(rgb[0, y, x].astype(int) - rgb[0, y, 32])) > 8
     hit = rgb[0, y, x].astype(int)
-    if kind == "rod":
-        assert hit[0] - max(hit[1:]) > 20, hit
-    else:
-        assert hit[0] - max(hit[1:]) < 20, hit  # synthetic particle hits have no material
+    assert hit[0] - max(hit[1:]) > 20, hit
     rule = "deformable_warp_cable_color" if kind == "rod" else "deformable_warp_material"
     material, = [row for row in world.build_report()["isaac_parity"] if row["rule_id"] == f"output.isaac.{rule}"]
-    assert material["category"] == ("mapped" if kind == "rod" else "dropped")
+    assert material["category"] == "mapped"
     if kind == "cloth":
         assert "two-sided shading" in material["detail"]
     assert any(row["rule_id"] == "output.isaac.deformable_warp_opacity" and row["category"] == "dropped"
@@ -1338,7 +1355,7 @@ def test_deformable_warp_segmentation_refused():
 
 @pytest.mark.gpu
 @pytest.mark.newton
-@pytest.mark.parametrize("ids", [(0,), (0, 1), (3,)])
+@pytest.mark.parametrize("ids", [(0, 1), (3,)])
 def test_newton_native_cable_pin(isaac_backend, isaac_world, ids):
     from unienv_sim import Attachment, DeformableMaterial, DeformableSpec, ObjectSpec, Pose, Rod, SceneSpec
     from unienv_sim.conformance.scenes import asset, host, initialize
@@ -1358,16 +1375,30 @@ def test_newton_native_cable_pin(isaac_backend, isaac_world, ids):
         drift = max(drift, float(np.linalg.norm(pos[:, ids] - start[:, ids], axis=-1).max()))
         tip.append(pos[:, -1, 2].copy())
     print(f"native pin {ids}: maximum drift={drift:.3g} m, minimum tip height={np.min(tip):.4f} m")
-    assert drift < (1.e-3 if ids != (0,) else 1.e-5)
+    assert drift < 1.e-3
     assert np.min(tip) < .96
     cable_policy, = [row for row in world.build_report()["decisions"]
                      if row["rule_id"] == "deformable.cable.self_contact"]
     assert cable_policy["category"] == "approximated"
 
 
+@pytest.mark.parametrize("end,damping", [(0, 0.), (8, 0.), (0, 5.)])
+def test_newton_refuses_single_cable_endpoint(end, damping):
+    from unienv_sim import (Attachment, DeformableMaterial, DeformableSpec, ObjectSpec, Rod,
+                            SceneSpec, make_world)
+    from unienv_sim.conformance.scenes import asset
+    from unienv_sim.errors import UnsupportedError
+
+    mount = ObjectSpec("mount", asset("box.urdf"), fixed=True)
+    rod = DeformableSpec("rope", "rod", Rod(.4, 9), attachments=[Attachment((end,), "mount", "box")],
+                         material=DeformableMaterial(youngs_modulus=2.e4, damping=damping))
+    with pytest.raises(UnsupportedError, match="rope.*single endpoint.*interior vertex.*direction"):
+        make_world(SceneSpec(.004, objects=[mount], deformables=[rod]), physics="isaaclab-newton").freeze_scene()
+
+
 @pytest.mark.gpu
 @pytest.mark.newton
-def test_newton_cable_damping_changes_trajectory(isaac_backend, isaac_world):
+def test_newton_clamped_cable_damping_changes_trajectory(isaac_backend, isaac_world):
     from unienv_sim import Attachment, DeformableMaterial, DeformableSpec, ObjectSpec, Pose, Rod, SceneSpec
     from unienv_sim.conformance.scenes import asset, host, initialize
 
@@ -1376,7 +1407,7 @@ def test_newton_cable_damping_changes_trajectory(isaac_backend, isaac_world):
         mount = ObjectSpec("mount", asset("box.urdf"), fixed=True, pose=Pose((0., 2., 1.)))
         rod = DeformableSpec("rod", "rod", Rod(.4, 9), pose=Pose((0., 0., 1.)),
                              material=DeformableMaterial(youngs_modulus=2.e4, damping=damping),
-                             attachments=[Attachment((0,), "mount", "box")])
+                             attachments=[Attachment((0, 1), "mount", "box")])
         world = initialize(isaac_world(SceneSpec(.004, objects=[mount], deformables=[rod]), physics=isaac_backend))
         trace = []
         for _ in range(150):

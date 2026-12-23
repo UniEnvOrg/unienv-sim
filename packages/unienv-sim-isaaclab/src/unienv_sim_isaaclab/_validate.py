@@ -112,6 +112,15 @@ def _validate_deformables(scene, assets, backend):
             if backend == "isaaclab-newton" and spec.representation == "rod":
                 if not getattr(target, "fixed", False) or assets[target.name].ir.movable_joints:
                     refuse_deformable(backend, spec, "attachment", "needs a fixed non-articulated cable pin mount")
+                if len(spec.attachments) == len(attachment.vertex_ids) == 1:
+                    from unienv_sim.assets.deformables import rest_geometry
+
+                    edges = rest_geometry(assets[spec.name].ir, spec.representation).elements
+                    if sum(attachment.vertex_ids[0] in edge for edge in edges) == 1:
+                        refuse_deformable(backend, spec, "attachment",
+                                          "cannot pin a single endpoint: Newton creates a ball joint but Lab's "
+                                          "CableObject requires a free root. Pin an interior vertex, or the first "
+                                          "or last two vertices (this also fixes the end direction, unlike a hinge).")
             pose = target.base_pose if attachment.entity in robots else target.pose
             handle = assets[attachment.entity]
             if (sampled(pose) or sampled(spec.pose) or getattr(target, "initial_joint_positions", {})
