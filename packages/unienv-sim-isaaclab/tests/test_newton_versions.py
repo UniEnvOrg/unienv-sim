@@ -3,7 +3,7 @@ import pytest
 
 from unienv_sim import SceneSpec
 from unienv_sim.errors import UnienvSimError
-from unienv_sim.plugins.upstream import satisfies
+from unienv_sim.plugins.upstream import satisfies, version_report, version_warnings
 from unienv_sim_isaaclab import _runtime
 from unienv_sim_isaaclab.spec import NEWTON
 
@@ -12,6 +12,9 @@ def test_newton_solver_versions():
     versions = NEWTON.verified_with
     for name, pin in (("isaaclab", "3.1.0"), ("newton", "1.9.0"), ("warp-lang", "1.20.1")):
         assert versions[name] == f"=={pin}"
+    assert versions["warp-optix"] == "==0.3.3"
+    assert not version_warnings(version_report(NEWTON, ["warp-optix=absent"]))
+    assert version_warnings(version_report(NEWTON, ["warp-optix==0.3.2"]))
     for name in ("mujoco", "mujoco-warp"):
         assert satisfies("4.1.0", versions[name])
         assert satisfies("4.1.1", versions[name])

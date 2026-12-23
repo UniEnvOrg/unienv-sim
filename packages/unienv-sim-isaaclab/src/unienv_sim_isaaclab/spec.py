@@ -120,7 +120,8 @@ def _backend(name, world, extra, *, validate, prepare):
             "ovstage": "0.4.0.1794520352", "warp-lang": "1.20.1",
         } if physx else {
             "isaaclab": "==3.1.0", "newton": "==1.9.0", "newton-usd-schemas": "0.9.0",
-            "mujoco": NEWTON_MUJOCO, "mujoco-warp": NEWTON_MUJOCO, "warp-lang": "==1.20.1", "open3d": "0.20.0",
+            "mujoco": NEWTON_MUJOCO, "mujoco-warp": NEWTON_MUJOCO, "warp-lang": "==1.20.1",
+            "warp-optix": "==0.3.3", "open3d": "0.20.0",
             "ovrtx": "0.7.0.1794596436", "ovstage": "0.4.0.1794520352",
         },
         native_handle="isaaclab.sim.SimulationContext (stage and physics manager)",
