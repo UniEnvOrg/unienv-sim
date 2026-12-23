@@ -124,15 +124,3 @@ def write_initial_state(self, ids, mask):
         self.write_state(fields, mask=mask)
     if any(spec.attachments for spec in self.scene.deformables):
         self.bind_deformable_attachments(mask=mask)
-
-    for slot in self.scene.slots:
-        if self.slot_modes[slot.name] != "park":
-            continue
-        indices = self._scene_values[slot.name]["choice"][ids]
-        for choice in range(len(slot.choices)):
-            inactive = ids[indices != choice]
-            if len(inactive):
-                selection = np.zeros(self.batch_size, dtype=bool)
-                selection[inactive] = True
-                self.park_slot_choice(slot.name, choice, self.slot_parking_pose(slot.name, choice, len(inactive)),
-                                      selection)

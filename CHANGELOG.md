@@ -28,6 +28,7 @@ Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 - **Genesis:** Faster full-batch Madrona draws with mounted cameras.
 - **MJWarp:** Faster full-batch state reads for rigid scenes.
 - **MJWarp:** Faster full-batch camera rendering for rigid scenes.
+- **Object slots:** Faster park-mode resets across backends and batched state reads and writes for passive rigid choices on Newton.
 - **Isaac Lab:** Faster stepping with parked object slots on Newton and OvPhysX.
 - Faster rotation math for controllers and derived sensors on PyTorch backends.
 - Faster batched episode recording when step info contains only elapsed time and success.

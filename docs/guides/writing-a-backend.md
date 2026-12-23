@@ -38,6 +38,8 @@ What you write:
 
 Optional hooks: `reset_envs(mask)` (clear warm starts and contact caches), `apply_reset_sample(sample, mask)` (apply reset-time non-state fields such as masses), `reload_envs(sample, mask)` (with the `masked_reload` capability), `park_slot_choice(slot, choice, pose, mask)` (park-mode [object slots](../concepts/scene-description.md#object-slots)), `seed_rng(seeds, mask)` (with `seeding="global"` or `"per_env"`).
 
+For park slots, `write_state` must park every inactive choice on the selected rows, even on the first write after build. A choice of `-1` parks them all. Preserve the saved variant state for later switches, and leave unselected rows untouched. The core resets slots through this same write; it does not call `park_slot_choice` again for each inactive variant.
+
 The core does the rest: it samples the scene per environment, writes the sampled initial state through `write_state` after compile and on every reset, computes `body_pose` by forward kinematics when you don't fill it, and checks capabilities before your module is imported.
 
 Declare object slots with `PhysicsCapabilities.slot_modes` (replaces the `heterogeneous_slots` flag;

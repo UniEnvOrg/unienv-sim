@@ -50,3 +50,25 @@ def test_park_slot_link_velocity(isaac_world, isaac_backend):
     actual = world.state()["item"]
     for key in held:
         np.testing.assert_array_equal(host(actual[key]), host(held[key]))
+
+
+@pytest.mark.gpu
+@pytest.mark.newton
+def test_park_slot_group_after_split(isaac_world, isaac_backend):
+    from unienv_sim import ObjectSlot, ObjectSpec, SceneSpec
+    from unienv_sim.conformance.scenes import asset, host, initialize
+
+    box = asset("box.urdf")
+    split = ObjectSlot("tools", [ObjectSpec("cube", box), ObjectSpec("arm", asset("arm.xml"))], mode="park")
+    shared = ObjectSlot("parts", [ObjectSpec(f"part{i}", box) for i in range(3)], mode="park")
+    scene = SceneSpec(.002, slots=[split, shared])
+    world = initialize(isaac_world(scene, physics=isaac_backend, render=False, num_envs=3))
+    assert set(world._rigid_slots) == {"parts"}
+    world.write_state({"tools": {"choice": [0, 1, 0]}})
+    before = world.state()["tools"]
+    poses = [[0., 0., z, 1., 0., 0., 0.] for z in (2., 3., 4.)]
+    world.write_state({"parts": {"choice": [2, 0, 1], "root_pose": poses}})
+    state = world.state()
+    np.testing.assert_array_equal(host(state["parts"]["root_pose"]), poses)
+    for key in before:
+        np.testing.assert_array_equal(host(state["tools"][key]), host(before[key]))

@@ -696,8 +696,9 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     def park_slot_choice(self, slot: str, choice: int, pose: Any, mask: Any) -> None:
         """Move, freeze and hide an inactive choice for the selected rows in park mode.
 
-        A write of slot ``choice`` activates/unhides the named variant; builds in park
-        mode must create all variants. The canonical state exposes only the active one.
+        Park builds create every variant. A slot write must unhide the chosen
+        variant and park every inactive one on the selected rows, including
+        on the first reset. The core does not issue a second parking pass.
         """
         raise NotImplementedError("This backend has not implemented park-mode slots")
 
