@@ -52,6 +52,8 @@ class Range(RangeNode):
 
     @staticmethod
     def prefer_portable_sensor(world, *, mount, **kwargs):
+        if RangeNode.prefer_portable_sensor(world):
+            return True
         if isinstance(mount, str) or len(mount) != 2:
             return False  # the ordinary sensor validation supplies the diagnostic
         entity, link = mount

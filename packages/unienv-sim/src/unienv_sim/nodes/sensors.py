@@ -288,6 +288,44 @@ class JointForceNode(_ScalarJoints):
         return {"force": self.cast_sensor_reading("force", self._read_force())}
 
 
+def lidar_directions(horizontal=(-180., 180.), vertical=None, channels=None, resolution=0.4, *, elevations=None):
+    """Return unit rays (R, 3) in channel-major order, +X forward and +Z up.
+
+    Angles are degrees. Azimuth increases toward +Y by ``resolution``,
+    including the end of a partial sector if it falls on a step. A full
+    circle never repeats its first ray. By default 16 channels span -15
+    to +15 degrees, endpoints included (one channel uses the midpoint).
+    Alternatively, specify just ``elevations`` in the desired channel order.
+    """
+    lo, hi = _vector(horizontal, 2, "horizontal")
+    span = hi - lo
+    if not 0 < span <= 360 or not math.isfinite(resolution) or resolution <= 0:
+        raise ValueError("Expected horizontal span in (0, 360] and positive finite resolution")
+    steps = span / resolution
+    if math.isclose(steps, round(steps), rel_tol=1e-14):
+        steps = round(steps)
+    count = math.ceil(steps) if span == 360 else math.floor(steps) + 1
+    az = np.deg2rad(lo + np.arange(count) * resolution)
+    if elevations is not None:
+        if vertical is not None or channels is not None:
+            raise ValueError("elevations replaces both vertical and channels")
+        angles = np.asarray(elevations, dtype=float)
+        if angles.ndim != 1 or not len(angles) or not np.all(np.abs(angles) <= 90):
+            raise ValueError("elevations must be a nonempty sequence in [-90, 90]")
+    else:
+        low, high = _vector((-15., 15.) if vertical is None else vertical, 2, "vertical")
+        channels = 16 if channels is None else channels
+        if not -90 <= low <= high <= 90:
+            raise ValueError("Expected vertical limits -90 <= low <= high <= 90")
+        if isinstance(channels, bool) or not isinstance(channels, (int, np.integer)) or channels < 1:
+            raise ValueError("channels must be a positive integer")
+        angles = np.linspace(low, high, channels) if channels > 1 else [(low + high) / 2]
+    el = np.deg2rad(angles)[:, None]
+    radius = np.cos(el)
+    x, y = radius * np.cos(az), radius * np.sin(az)
+    return np.stack((x, y, np.broadcast_to(np.sin(el), x.shape)), axis=-1).reshape(-1, 3)
+
+
 class RangeNode(_Mounted):
     """Distance along unit rays (metres) in caller order. Miss or beyond max range is +inf."""
 
@@ -310,10 +348,22 @@ class RangeNode(_Mounted):
         self.max_range = float(max_range)
         self._register(**self.sensor_mount_config(), directions=self.directions.tolist(), max_range=self.max_range)
 
+    @staticmethod
+    def prefer_portable_sensor(world, **kwargs):
+        return bool(world.scene.slots)
+
     def validate_sensor_scene(self, scene, assets):
+        from ..world.capabilities import resolve_slot_modes
+
         super().validate_sensor_scene(scene, assets)
-        if scene.slots or scene.deformables:
-            raise ValueError(f"Sensor {self.name!r}: range is restricted to ordinary rigid collision geometry")
+        if scene.deformables:
+            raise ValueError(f"Sensor {self.name!r}: range is restricted to rigid collision geometry")
+        if scene.slots:
+            if self.computed != "derived":
+                raise ValueError(f"Sensor {self.name!r}: native range with slots is unsupported; use impl='generic'")
+            modes = resolve_slot_modes(scene, self.world.capabilities, self.world.backend_name)
+            if not set(modes.values()) <= {"park", "reload"}:
+                raise ValueError(f"Sensor {self.name!r}: range supports only park and reload slots")
 
     def after_reload(self, *, priority=0, mask=None):
         self._bind_mount()

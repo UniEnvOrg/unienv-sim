@@ -186,3 +186,57 @@ def test_joint_force_gravity(sim_backend, physics, sensor_world, quantity):
         assert list(meta["units"]) == ["N*m"] and list(meta["names"]) == ["pivot"]
     finally:
         env.close()
+
+
+@pytest.mark.parametrize(("mode", "split"), [("park", False), ("park", True), ("reload", False)])
+def test_range_slots(physics, sensor_world, mode, split):
+    from unienv_sim import ObjectSlot
+    from unienv_sim.nodes import RangeNode
+
+    from .helpers import _block
+
+    if mode not in physics.capabilities.slot_modes or "Range" not in physics.capabilities.derived_sensors:
+        pytest.skip(f"derived Range with {mode} slots not declared")
+    eye = ObjectSpec("eye", _block("eye"), fixed=True)
+    other = asset("arm.xml") if split else _block("b", (.4, .2, .2))
+    slot = ObjectSlot("target", [ObjectSpec("a", _block("a", (.2, .2, .2))), ObjectSpec("b", other)],
+                      p=[1, 0], mode=mode, pose=Pose((1.2345, 0., 0.)), allow_empty=mode == "park")
+    world = sensor_world(SceneSpec(.01, objects=[eye], slots=[slot]), num_envs=3)
+    # An inactive mesh must not shorten a nearby hit, even at long range.
+    node = RangeNode(world, "scan", mount=("eye", "eye"), directions=[(1, 0, 0), (1, 1, -1)], max_range=2e6)
+    assert node.computed == "derived"
+
+    def check(expected):
+        reading = host(node.get_observation()["range"])
+        np.testing.assert_allclose(reading[:, 0], expected, atol=1e-6, rtol=0)
+        assert np.isposinf(reading[:, 1]).all()  # toward choice 0’s parking pose
+
+    with make_env(world, [node]) as env:
+        env.reset()
+        check([1.1345] * 3)
+        if mode == "park":
+            # A newly activated choice may have its own retained pose. Specify
+            # the pose rather than assuming it inherits the previous choice’s.
+            world.write_state({"target": {f.SLOT_CHOICE: [1], f.ROOT_POSE: [[1.2345, 0, 0, 1, 0, 0, 0]]}},
+                              mask=[False, True, False])
+            world.write_state({"target": {f.SLOT_CHOICE: [-1]}}, mask=[False, False, True])
+            distance = 1.1545 if split else 1.0345
+            check([1.1345, distance, np.inf])
+            env.reset(mask=np.array([False, False, True]))
+            check([1.1345, distance, 1.1345])
+
+
+def test_range_slots_explicit_native(sim_backend, physics, sensor_world):
+    from unienv_sim import ObjectSlot
+    from unienv_sim.nodes import RangeNode
+
+    from .helpers import _block
+
+    if "Range" not in physics.overrides or "reload" not in physics.capabilities.slot_modes:
+        pytest.skip("native Range or reload slots not declared")
+    slot = ObjectSlot("slot", [ObjectSpec("box", asset("box.urdf"))], mode="reload")
+    eye = ObjectSpec("eye", _block("eye"), fixed=True)
+    world = sensor_world(SceneSpec(.01, objects=[eye], slots=[slot]))
+    node = RangeNode(world, "scan", mount=("eye", "eye"), impl=backends()[sim_backend].distribution)
+    with pytest.raises(ValueError, match="native range with slots"):
+        make_env(world, [node])

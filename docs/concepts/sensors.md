@@ -28,6 +28,19 @@ All arrays start with the batch dimension. Mounts name an ordinary rigid `(entit
 | `TactileNode` | `pressure (N,ny,nx)` | Positive compressive pressure in Pa, defined by the planar taxel grid below. |
 | `ClothContactNode` | `force (N,3)`, `normal_load (N,1)` | Resultant world-frame contact force on one rigid link from one cloth, and sum of compressive normal loads (both N). |
 
+### Geometric lidar
+
+```python
+from unienv_sim.nodes import RangeNode, lidar_directions
+
+rays = lidar_directions(horizontal=(-90, 90), resolution=0.5, elevations=[-8, -2, 0, 5])
+scan = RangeNode(world, "lidar", mount=("robot", "base"), directions=rays, max_range=50)
+```
+
+`lidar_directions()` returns unit vectors with +X forward, +Z up, and azimuth increasing toward +Y. All angles are in degrees. The default scan is one full circle from −180°, spaced by 0.4°, for each of 16 channels uniformly spanning −15° to +15°. A partial sector includes its upper limit if it lands on a step; a full circle does not repeat its first ray. Set `vertical=(low, high)` and `channels=n` for uniform elevations (one channel uses the midpoint), **or** use `elevations` for explicit angles. All azimuths for the first channel come first, then the second channel, and so on.
+
+In scenes with `park` or `reload` object slots, automatic selection uses the derived raycaster. Each row sees only its active choice; empty slots cannot be hit. Explicit native providers, native slot mode and deformables remain unsupported in this combination. The mount must still be an ordinary rigid object or robot.
+
 ### Cloth contact
 
 `ClothContactNode(world, "grip", cloth="towel", mount=("hand", "finger"))`
@@ -56,7 +69,7 @@ A pad is a surface region of **one link**, not new collision geometry. Its XY pl
 | OvPhysX | Native / derived | Native | — | Derived | — |
 | Reference (testing) | — | — | — | Derived | — |
 
-MuJoCo-family native rangefinders use ray visibility, not collision masks. They require visible colliders and invisible non-colliders apart from the excluded mounting link. Use a compatible backend-supplied MJCF or force `impl="generic"` with converted or separate visual assets. MJX’s JAX solver additionally requires at least one movable degree of freedom in the scene. Genesis requires a collision-free mounting link and no materials opted into visual ray casting for the native version. Range nodes currently reject scenes with slots or deformable/particle entities. The derived Warp raycaster uses the asset's rigid collision geometry; curved primitives are tessellated, planes intersected analytically, and convex decompositions are rejected rather than approximated as one shape. Install `unienv-sim[sensors]` when using it outside a simulator environment with Warp and mesh support.
+MuJoCo-family native rangefinders use ray visibility, not collision masks. They require visible colliders and invisible non-colliders apart from the excluded mounting link. Use a compatible backend-supplied MJCF or force `impl="generic"` with converted or separate visual assets. MJX’s JAX solver additionally requires at least one movable degree of freedom in the scene. Genesis requires a collision-free mounting link and no materials opted into visual ray casting for the native version. Range nodes reject scenes with deformable or particle entities. The derived Warp raycaster uses the asset's rigid collision geometry; curved primitives are tessellated, planes intersected analytically, and convex decompositions are rejected rather than approximated as one shape. Install `unienv-sim[sensors]` when using it outside a simulator environment with Warp and mesh support.
 
 `JointForceNode(world, "load", entity="arm", joints=["elbow"], quantity="smooth")` ports legacy Genesis `joint_torque`. It reads unconstrained generalized force: actuator and passive terms minus the dynamics bias (including gravity). Genesis's public API excludes externally applied forces as well as contacts and constraints; the MuJoCo `qfrc_smooth` term can also include externally applied forces. Legacy `joint_motor_torque` corresponds to `JointTorqueNode`'s separate `effort` output (`get_dofs_control_force` on Genesis). For a stationary gravity-compensated arm, `smooth` is near zero but `effort` still includes the holding torque. Both use N·m for hinges and N for slides.
 

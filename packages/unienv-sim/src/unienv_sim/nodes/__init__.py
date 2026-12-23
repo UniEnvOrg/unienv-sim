@@ -17,6 +17,7 @@ from .sensors import (
     JointTorqueNode,
     RangeNode,
     TactileNode,
+    lidar_directions,
     sensor_from_config,
 )
 from .task import TaskNode, TaskSignals
@@ -43,6 +44,7 @@ __all__ = (
     'JointTorqueNode',
     'RangeNode',
     'TactileNode',
+    'lidar_directions',
     'sensor_from_config',
     'TaskNode',
     'TaskSignals',
