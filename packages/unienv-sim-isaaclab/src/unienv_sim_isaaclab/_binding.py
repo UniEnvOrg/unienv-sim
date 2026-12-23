@@ -64,6 +64,7 @@ class Binding:
         ir = authored.with_pinned_scene_base() if self.pinned_base else authored
         self.world, self.ir, self._native, self.fixed = world, ir, native, fixed
         self._pending_ticks = 0
+        self.pending_slot = None
         self.dirty = bool(ir.actuators)
         self.pose = world._array(pose).clone()
         self.targets = {key: world._zeros(world.batch_size, len(ir.actuators)) for key in TARGET.values()} if ir.actuators else {}
@@ -186,7 +187,17 @@ class Binding:
             self._native.update(self._pending_ticks * self.world.world_timestep)
             self._pending_ticks = 0
 
+        if self.pending_slot is not None:
+            # Grouped FK was already scheduled for the selected rows. Only
+            # invalidate the lazy Lab views here, matching the individual
+            # velocity setter's acceleration reset on the written rows.
+            empty, zero_acc = self.pending_slot
+            self._native.invalidate_state_mask(env_mask=empty)
+            self._native.data.body_com_acc_w.torch.masked_fill_(zero_acc, 0.)
+            self.pending_slot = None
+
     def advance(self, defer):
+        self.pending_slot = None  # The next Lab update supersedes the write.
         self._pending_ticks += 1
         if not defer or self.eager:
             self.flush()

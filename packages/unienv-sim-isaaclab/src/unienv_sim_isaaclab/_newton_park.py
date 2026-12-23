@@ -5,7 +5,10 @@ from itertools import groupby
 import numpy as np
 import torch
 import warp as wp
-from isaaclab_newton.assets.kernels import get_link_vel_from_root_com_vel_func
+from isaaclab_newton.assets.kernels import (
+    get_link_vel_from_root_com_vel_func,
+    get_link_velocity_in_com_frame_func,
+)
 from unienv_sim.state import fields as f
 
 from ._identity import mjwarp_solver
@@ -62,6 +65,9 @@ def _canonical(pose: wp.transform, origin: wp.vec3):
 class _Slot:
     roots: wp.array2d[wp.vec4i]
     parked: wp.array2d[wp.bool]
+    pose: wp.array2d[Pose7]
+    parking: wp.array[Pose7]
+    zero_acc: wp.array2d[wp.bool]
     saved_pose: wp.array2d[Pose7]
     saved_body: wp.array2d[Pose7]
     saved_twist: wp.array2d[wp.spatial_vector]
@@ -86,14 +92,73 @@ def _gather(choice: wp.array[int], slot: _Slot, origins: wp.array[wp.vec3],
         twists[row] = get_link_vel_from_root_com_vel_func(_twist(qd, root[1]), pose, com[root[2]])
 
 
+@wp.kernel
+def _scatter(rows: wp.array[wp.int64], choice: wp.array[int], slot: _Slot, origins: wp.array[wp.vec3],
+             poses: wp.array[Pose7], twists: wp.array[wp.spatial_vector],
+             q: wp.array[float], qd: wp.array[float], com: wp.array[wp.vec3],
+             warmstart: wp.array2d[float], changed: wp.array[wp.bool]):
+    i, j = wp.tid()
+    row = int(rows[j])
+    if i == 0:
+        changed[row] = True
+    root = slot.roots[i, row]
+    was_parked = slot.parked[i, row]
+    inactive = choice[row] != i
+    slot.parked[i, row] = inactive
+    if inactive and not was_parked:
+        # Save exactly the pose and link twist that Binding.freeze would read.
+        old = _pose(q, root[0])
+        slot.saved_pose[i, row] = _canonical(old, origins[row])
+        slot.saved_body[i, row] = slot.saved_pose[i, row]
+        slot.saved_twist[i, row] = get_link_vel_from_root_com_vel_func(_twist(qd, root[1]), old, com[root[2]])
+
+    if inactive or poses or was_parked:
+        p = slot.parking[i]
+        if not inactive:
+            p = slot.saved_pose[i, row]
+            if poses:
+                p = poses[j]
+        slot.pose[i, row] = p
+        for d in range(3):
+            q[root[0] + d] = p[d] + origins[row][d]
+            q[root[0] + 3 + d] = p[d + 4]
+        q[root[0] + 6] = p[3]
+
+    # A pose-only patch leaves COM velocity alone, just like Lab's setter.
+    if inactive or twists or was_parked:
+        velocity = wp.spatial_vector()
+        if not inactive:
+            v = slot.saved_twist[i, row]
+            if twists:
+                v = twists[j]
+            velocity = get_link_velocity_in_com_frame_func(v, _pose(q, root[0]), com[root[2]])
+        for d in range(6):
+            qd[root[1] + d] = velocity[d]
+            if inactive and root[3] >= 0:
+                warmstart[row, root[3] + d] = 0.0
+        slot.zero_acc[i, row] = True
+
+
 class RigidSlot:
     """One shared alias over passive rigid variants, indexed like the pin callback."""
 
-    def __init__(self, world, name, members, roots, masks):
-        self.backend = world.native.backend_manager.backend
+    def __init__(self, world, name, members, roots, masks, poses, arts, warmstart):
+        self.manager = world.native.backend_manager
+        self.backend = self.manager.backend
+        self.members = members
+        self.warmstart = warmstart
+        self.arts = wp.array(arts.T.copy(), dtype=int, device=world.device)
+        self.changed = wp.zeros(world.batch_size, dtype=wp.bool, device=world.device)
+        self.zero_acc = torch.zeros_like(masks)
+        empty = wp.zeros_like(self.changed)
+        self.pending = [(b, (empty, self.zero_acc[i, :, None, None])) for i, b in enumerate(members)]
         self.slot = _Slot()
         self.slot.roots = roots
         self.slot.parked = wp.from_torch(masks)
+        self.slot.zero_acc = wp.from_torch(self.zero_acc)
+        self.slot.pose = wp.from_torch(poses, dtype=Pose7)
+        self.slot.parking = wp.array([world._parking_pose(name, i) for i in range(len(members))],
+                                     dtype=Pose7, device=world.device)
         # As for the step graph, native checkpoints and the individual
         # bindings must keep using the same storage as the grouped kernels.
         pose = torch.stack([b.saved[f.ROOT_POSE] for b in members])
@@ -118,8 +183,25 @@ class RigidSlot:
                           wp.from_torch(alias[f.ROOT_TWIST], dtype=wp.spatial_vector),
                           wp.from_torch(alias[f.BODY_POSE][:, 0], dtype=Pose7)])
 
+    def write(self, rows, patch):
+        # Choice changes already have complete poses/twists from core. Here
+        # a missing field normally means a partial write to a live choice.
+        def packed(field, dtype):
+            return wp.from_torch(patch[field].contiguous(), dtype=dtype) if field in patch else None
 
-def _groups(world, bindings, roots, masks, children):
+        if all(b.pending_slot is None for b in self.members):
+            self.zero_acc.zero_()
+        state = self.backend.state_0
+        wp.launch(_scatter, dim=(len(self.members), len(rows)), device=self.choices.device,
+                  inputs=[wp.from_torch(rows), self.choices, self.slot, self.origins,
+                          packed(f.ROOT_POSE, Pose7), packed(f.ROOT_TWIST, wp.spatial_vector),
+                          state.joint_q, state.joint_qd, self.backend.model.body_com, self.warmstart, self.changed])
+        self.manager.invalidate_fk(env_mask=self.changed, articulation_ids=self.arts, consume_mask=True)
+        for binding, pending in self.pending:
+            binding.pending_slot = pending
+
+
+def _groups(world, bindings, roots, masks, children, poses, arts, warmstart):
     # Bindings are contiguous in slot/choice order, excluding fixed bodies.
     first = 0
     for name, group in groupby(bindings, key=lambda b: b.slot_source[0]):
@@ -129,7 +211,8 @@ def _groups(world, bindings, roots, masks, children):
                 and not children[first:last].any()
                 and all(not (b.eager or b.targets or b.scene_base or b.pinned_base or b.joints)
                         and b.has_link_poses and len(b.ir.links) == 1 for b in members)):
-            world._rigid_slots[name] = RigidSlot(world, name, members, roots[first:last], masks[first:last])
+            world._rigid_slots[name] = RigidSlot(
+                world, name, members, roots[first:last], masks[first:last], poses[first:last], arts[first:last], warmstart)
         first = last
 
 
@@ -170,7 +253,7 @@ def bind_parking(world):
     # A free rigid root is already in world coordinates. Only articulations
     # with descendants need an FK pass to carry the parked root to the links.
     children = model.articulation_end.numpy()[arts] > starts + 1
-    _groups(world, bindings, roots, masks, children)
+    _groups(world, bindings, roots, masks, children, poses, arts, warmstart)
     linked = fk = None
     if children.any():
         linked = wp.array(np.where(children, arts, -1), dtype=int, device=world.device)

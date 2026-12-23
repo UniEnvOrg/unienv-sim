@@ -10,6 +10,7 @@ def test_park_slot_link_velocity(isaac_world, isaac_backend):
     from unienv_sim import Asset, ObjectSlot, ObjectSpec, SceneSpec
     from unienv_sim.assets.ir import AssetIR, Box, CollisionGeom, Inertial, Link
     from unienv_sim.conformance.scenes import host, initialize
+    from unienv_sim.state.layout import slot_asset_key
 
     def choice(i):
         mass = Inertial(.2, com=(.01, -.004, .002 * i), inertia=(.001, .001, .001, 0., 0., 0.))
@@ -33,9 +34,19 @@ def test_park_slot_link_velocity(isaac_world, isaac_backend):
     checkpoint = world.native_state()
     world.step()
     world.write_native_state(checkpoint)
+    for key, value in world.state()["item"].items():
+        np.testing.assert_array_equal(host(value), host(held[key]))
+    # Multiple writes before a read must invalidate Lab caches on both rows.
+    for mask in ([False, True, False, False], [False, False, True, False]):
+        world.write_state({"item": {"root_twist": spin[:1]}}, mask=mask)
     # Exposing assets opts out of grouping. Compare independent packing on
     # the very same tick, without a solver step masking stale native caches.
-    assert world.native_assets
+    assets = world.native_assets
+    for row, variant in ((1, "item1"), (2, "item0")):
+        data = assets[slot_asset_key("item", variant)].data
+        np.testing.assert_allclose(host(data.root_link_vel_w.torch[row]), spin[0], atol=1e-7)
+        assert not host(data.body_com_acc_w.torch[row]).any()
+    world.write_native_state(checkpoint)
     actual = world.state()["item"]
     for key in held:
         np.testing.assert_array_equal(host(actual[key]), host(held[key]))

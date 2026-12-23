@@ -96,6 +96,8 @@ def plan_slot_writes(world, rows, updates):
                 chosen = assign_active_choices(previous, ((i, fields.get(f.ACTIVE)) for i, fields in enumerate(variants)),
                                                assign=lambda choice, flag, i: torch.where(flag, i, choice))
         changes[name] = chosen
+        if name in world._rigid_slots and not world._raw_assets:
+            continue
         for i, (obj, fields) in enumerate(zip(slot.choices, variants, strict=True)):
             active = chosen == i
             key = slot_asset_key(name, obj.name)

@@ -900,9 +900,12 @@ class IsaacWorld(SimWorld, Renderer):
                 self._valid_contacts.index_fill_(0, rows, False)
             if self._pair_reader is not None:
                 self._pair_reader.invalidate(rows)
+            poses_changed = False
             for name, choice in changes.items():
                 self._choices[name][rows] = choice
-            poses_changed = False
+                if name in self._rigid_slots and not self._raw_assets:
+                    self._rigid_slots[name].write(rows, updates[name])
+                    poses_changed = True
             for name, selected, patch, active in actions:
                 bind = self._rigids.get(name)
                 if not len(selected):
