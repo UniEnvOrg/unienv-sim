@@ -126,7 +126,7 @@ def partition_light(prim, row):
         raise RuntimeError(f"Could not set RTX scene partition on {prim.GetPath()}")
 
 
-# Newton 1.6.1 SolverMuJoCo custom shape attributes. RAW is the mode generated
+# Newton 1.9.0 SolverMuJoCo custom shape attributes. RAW is the mode generated
 # by the public MujocoCollisionCfg fragment for an explicitly authored solref.
 SOLREF = "mujoco.solref"
 SOLREF_MODE = "mujoco.solref_mode"

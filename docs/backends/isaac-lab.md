@@ -126,8 +126,9 @@ can only give the average acceleration since the previous asset update.
 
 ### Collisions between fixed bodies
 
-On `isaaclab-newton`, fixed props can be kinematic free bodies instead of
-world welds. A bolted bracket overlapping the fixed base of a robot would
+On `isaaclab-newton`, Newton's `kinematic_root_mode="mocap"` represents
+eligible fixed props as mocap bodies rather than locked free joints. They
+contribute no DOFs, but are not necessarily in the same weld group. A bolted bracket overlapping the fixed base of a robot would
 then generate contacts. Before model finalization the adapter excludes
 collisions between distinct immovable weld groups in each world. These
 include static geometry, world-welded bases, locked kinematic bodies and
@@ -184,7 +185,7 @@ not the distance-sign error discussed below. Study traces on the lab server:
 
 For rigid colliders the USD exporter writes **non-default**
 `ContactParams.backends["mujoco"]` values `solref`, `solimp`, `priority`,
-`condim`, `gap`, `margin` and `solmix` on the collision prim. The bound
+`condim`, `gap` and `margin` on the collision prim. The bound
 physics material uses the portable `ContactParams.friction` for sliding and
 receives non-default torsional and rolling coefficients independently.
 An exported `solref` takes precedence over the adapter's 20 ms restitution
@@ -198,10 +199,10 @@ full MuJoCo default parity. With MuJoCo's default reference safety
 limit, use a physics step no greater than half the positive time constant
 (e.g. ≤2 ms for `solref=[0.004, 1]`). This does not tune cloth or flex contacts.
 
-Newton 1.6.1 can zero all margins for native contact generation when the model
-contains a box, or a mesh with multiCCD enabled (Newton #2106). Newton 1.9
-retains these margins, but unlike 1.6.1 ignores per-geom `solmix` with
-MuJoCo 4.1. See the [upstream limitations](upstream/isaaclab-newton.yaml).
+Newton 1.9 preserves margins in the box/sphere probe (Newton #2106 on
+1.6.1). MuJoCo 4.1 removed per-geom `solmix`. The adapter refuses non-default
+weights. Use equal mixing or set different priorities if one surface should
+dominate. See the [upstream limitations](upstream/isaaclab-newton.yaml).
 These extensions are for export to Newton; the USD-to-IR importer reads
 standard material fields only.
 
@@ -285,8 +286,8 @@ Thin-prop contact failures vary between runs.
 
 #### Cause of the kettle support losses
 
-The support losses come from MJWarp 3.12, which Isaac Lab 3.0.0 pins
-through Newton 1.6.1. At some nearly flush poses its box-to-convex-mesh
+The support losses were observed with MJWarp 3.12 on the earlier
+Isaac Lab 3.0 stack. At some nearly flush poses its box-to-convex-mesh
 collision reports a small positive distance for a hull that overlaps the
 counter top, so the contact gets no constraint row and no force for that
 step. Contact capacity, pair filtering and the counter's shape are not
@@ -300,8 +301,7 @@ UniEnv.
 Giving that one contact pair the MJCF exporter's `solref`/`solimp` kept the
 free-running kettle steady, but only because it led the kettle through
 different poses: it did not fix any of the 18 wrong distances. We do not
-retune contacts, margins or capacity to work around this; recheck when
-Isaac Lab supports a newer MJWarp.
+retune contacts, margins or capacity to work around this historical issue.
 
 ### Opt-in Newton contact generation
 
@@ -386,14 +386,21 @@ Neither S0 nor the first step bounds later peaks or other sampled layouts.
 Treat an “exceeded MJWarp limit” message as a failed run even if stepping
 continues; increase the indicated capacity and retry.
 
+Newton 1.9 clears overflow flags before each solve. On rigid MJWarp scenes
+the adapter counts capacity errors on the device after every substep, including
+inside CUDA graphs. Pending errors are reported on reset, rebuild or close,
+even without a read. With `debug=True` the checks also run on `state()` for
+solver capacity and `contact_pairs()` for pair overflow. A partial reset only
+drains the affected rows; global errors cannot be attributed to one row.
+
 ## Newton: CPU MuJoCo queries and previews
 
 On a compiled local `isaaclab-newton` rigid world, `world.mujoco_sidecar()`
 returns a `MujocoSidecar` backed by the CPU model Newton compiled for MJWarp.
 It does **not** translate the scene again or change the running simulation.
 Check `world.capabilities.mujoco_sidecar` for backend support. This requires
-Lab 3.0.0, Newton 1.6.1, MJWarp 3.12.0 and Warp 1.17.0, one solver world
-per row, no sleeping and `update_data_interval=1`. Other backends, hosted
+Lab 3.1.0, Newton 1.9.0, MuJoCo and MJWarp 4.1.0 and Warp 1.20.1, one solver
+world per row and no sleeping. Other backends, hosted
 physics and deformable scenes (including VBD, proxy cloth and flex) are not
 supported. Reacquire the sidecar after rebuilding the world.
 
@@ -448,20 +455,13 @@ sidecar.sync(0)  # discard the hypothetical state
   pending Lab commands. Model changes queued in Lab are visible once the
   solver receives them.
 
-**CPU solver overrides:** Newton can lock a free joint with `1e10` armature.
-CPU MuJoCo 3.12 normalizes the convergence tests for an island by the sum
-of its mass-matrix diagonal. A locked table can therefore make the test
-pass at **zero iterations** on impact, leaving a light object in free fall
-or launching it on the next step ([`engine_solver.c` lines 2380–2420](https://github.com/google-deepmind/mujoco/blob/3.12.0/src/engine/engine_solver.c#L2380-L2420)).
-For the supported non-sleeping worlds, MJWarp solves the whole world and,
-with positive iterations, starts an iteration before testing convergence
-(`mujoco_warp/_src/solver.py` lines 3689–3735 in 3.12). The sidecar sets
-`mjDSBL_ISLAND`. Even the live global `stat.meaninertia` can include a
-massive kinematic floor's physical inertia. On rows with both kinematic
-and dynamic DOFs the sidecar substitutes the mean of the template's
-`dof_M0` over dynamic DOFs only. This scales convergence, not the masses,
-armatures or inertia tensors. The statistic is fixed at build, even if
-per-row mass edits are made later. Newton's own solver is unchanged.
+**CPU solver overrides:** The sidecar sets `mjDSBL_ISLAND` for a whole-world
+solve like MJWarp's. MJWarp 4.1 scales convergence by the inverse trace of the
+active inertia matrix (`mujoco_warp/_src/solver.py:233–272`), not a static
+model statistic. CPU MuJoCo 4.1 no longer needs a `stat.meaninertia` correction.
+Use the solver's actual joint and mocap indices, not an assumed six DOFs for
+each kinematic root: a moving table and fixed floor under a free ball give
+six DOFs **total** and two mocaps.
 
 **Contact timing:** `sync(i)` describes the current state, i.e. *after*
 integration if just stepped. A contact readback after `world.step()` describes
@@ -471,7 +471,7 @@ that snapshot with the CPU contacts without syncing again. For multiple
 substeps the last substep's input is generally not the initial state.
 
 **Active contacts:** raw `d.contact` can include predictions at positive
-separation. In MuJoCo 3.12, detection extends to `margin + gap`, but the
+separation. In MuJoCo 4.1, detection extends to `margin + gap`, but the
 force threshold is `margin`. For example, a pair separated by 9.13 mm
 may appear with `efc_address == -1` and no force. After position or full
 forward, use `[c for c in d.contact if c.efc_address >= 0]` for contacts
@@ -480,7 +480,7 @@ included in the solve, as in `world.contact_pairs()`.
 **Which contacts to trust:** the sidecar runs CPU MuJoCo's narrow phase.
 Use `world.contact_pairs()` with `ContactPairsSpec` for what Newton actually
 solved. Even at matching poses, mesh hull contact distances can disagree by
-several tenths of a millimetre on individual frames. For example, on a settled
+several tenths of a millimetre on individual frames. Historically, on a settled
 tabletop hull, CPU `mj_geomDistance` and the lowest transformed vertex both
 gave −0.261 mm. MJWarp 3.12 reported +0.014 mm and excluded the contact
 from the solve. The sidecar does not change either solver's contacts.
@@ -497,7 +497,6 @@ once if a limitation affects previews.
 | `scheduled_targets`, `speed_clamp`, `parked_slots` | No command scheduling/latency, DeviceClamp callback or re-pinning of inactive choices. |
 | `newton_contacts` | CPU queries use MuJoCo collisions, not Newton-injected contacts. |
 | `islands` | CPU constraint islands are disabled to match MJWarp's whole-world solve. |
-| `meaninertia` | Kinematic DOFs are omitted from the CPU convergence scale; the record gives the CPU and live values at build. |
 | `inactive_contacts` | Positive gap can add inactive predictions to `d.contact`. Filter by `efc_address >= 0`. |
 | `mesh_size` | For meshes, Newton's `geom_size` is the scale (often `(1, 1, 1)`), not the extents in a standalone CPU compile. Use `geom_aabb` or mesh vertices for bounds. |
 | `mesh_narrow_phase` | CPU and MJWarp may disagree on mesh contact inclusion and response, even at the same pose. |
@@ -549,7 +548,7 @@ OVRTX measures ray distance starting at the near point. The adapter adds the nea
 ```python
 world = make_world(scene, physics="isaaclab-newton")  # OVRTX
 world = make_world(scene, physics="isaaclab-newton", renderer="warp")
-world = make_world(scene, physics="isaaclab-newton", renderer="optix")  # separate Lab 3.1 environment
+world = make_world(scene, physics="isaaclab-newton", renderer="optix")
 ```
 
 A camera output can also name `isaaclab-newton.ovrtx`, `isaaclab-newton.warp`
@@ -633,33 +632,11 @@ and does not need this workaround.
 
 ### Experimental: `isaaclab-newton.optix`
 
-Use a separate Python 3.12 environment, an RTX GPU and an OptiX-capable driver
-(tested on Linux with 595.99). Lab 3.0.0 does not ship `NewtonOptixRendererCfg`.
-Do not combine `[optix]` with `[newton]`, `[newton-warp]` or `[ovphysx]`.
-From the unienv-sim checkout root, build the aggregate Lab wheel from the
-`release/3.1.0` branch (tested at `2a1c47fc2b8c2e34247431cdf4b1fa9924fc577e`):
-
-```bash
-micromamba create -y -n unienv-sim-newton-optix -c conda-forge python=3.12 pip
-micromamba activate unienv-sim-newton-optix
-lab=$(mktemp -d)
-git clone --filter=blob:none --depth 1 --sparse --branch release/3.1.0 \
-  https://github.com/isaac-sim/IsaacLab.git "$lab/IsaacLab"
-git -C "$lab/IsaacLab" sparse-checkout set source tools apps examples scripts
-python -m pip wheel --no-deps "$lab/IsaacLab/tools/wheel_builder" -w "$lab"
-python -m pip install torch==2.11.0 torchvision==0.26.0 --index-url https://download.pytorch.org/whl/cu130
-python -m pip install "$lab/isaaclab-3.1.0-py3-none-any.whl" -e packages/unienv-sim \
-  -e 'packages/unienv-sim-isaaclab[optix]'
-python -m pip check
-```
-
-The stack uses Newton 1.9.0, MuJoCo Warp 4.1.0, Warp 1.20.0 and warp-optix
-0.3.2. OVRTX is not needed. Select the route explicitly; the
-Newton default is still OVRTX. An unavailable OptiX runtime or an unexpected
-Warp backend raises `UnsupportedError`. For the optional nightly MuJoCo split
-pairing, pass `--python isaaclab-newton.optix=/absolute/path/to/optix/python`
-or quote `"isaaclab-newton.optix"` as a `[python]` key. This does not replace
-the normal `isaaclab-newton` interpreter.
+Use an RTX GPU and an OptiX-capable driver. Install
+`unienv-sim-isaaclab[optix]` with the NVIDIA package index. The same
+Lab 3.1 environment can serve OVRTX, Warp and OptiX (tested with
+Newton 1.9.0, Warp 1.20.1 and warp-optix 0.3.3). Choose `renderer="optix"`
+explicitly. There is no automatic fallback if the runtime is unavailable.
 
 The [Newton OptiX renderer](https://isaac-sim.github.io/IsaacLab/main/source/concepts/renderers.html)
 runs camera queries eagerly. It supports rigid geometry only: no particles,
@@ -669,9 +646,6 @@ Large clone offsets and rays exactly on silhouettes can change edge hits
 between the two implementations. In a 256-environment box scene, maximum
 depth disagreement on shared hits fell from 1.52 mm to 0.52 mm or less with
 `options={"env_spacing": 1.0}`; only reduce spacing if the scene fits.
-The 3.1 setup is for renderer evaluation. Native option schemas still target
-3.0 and issue a version warning; use the pinned 3.0 stack for full native
-checkpoint and speed-clamp support.
 
 ## OvPhysX
 
@@ -829,12 +803,12 @@ dynamics across solvers.
   if nodal self-contact is enabled, the self-contact flag and radius.
   For cloth with explicit `contact_thickness`, Newton uses half the value for
   rigid-contact particle radius but **all** of it for VBD self-contact distance.
-  Isaac Lab 3.0 exposes that distance as `particle_self_contact_radius`; its
+  Isaac Lab 3.1 exposes that distance as `particle_self_contact_radius`; its
   detection query margin is twice that distance. A legacy `radius` instead
   supplies both radii unchanged. Do not mix the modes in a self-contact scene.
   PhysX uses half the explicit thickness for its collision rest offset.
-- **Newton coupling:** Isaac Lab 3.0 ships experimental-public `CouplerProxyCfg` in
-  `isaaclab_contrib.coupling`. In a mixed scene, MJWarp owns rigid bodies and retains
+- **Newton coupling:** Isaac Lab 3.1 ships experimental-public `CouplerProxyCfg` in
+  `isaaclab_newton.physics.coupling`. In a mixed scene, MJWarp owns rigid bodies and retains
   its normal solver options; VBD owns cloth and volume particles or the cable
   segments. There is no implicit switch of rigid objects to VBD. The proxy moves
   from MJWarp to VBD; `two_way` gives lagged, under-relaxed force feedback (0.15),
@@ -854,16 +828,15 @@ dynamics across solvers.
   importer does. Writes reconstruct fixed-length segment poses and
   linear/angular velocities. Axial state and twist are not conserved; the rest centerline and vertex IDs
   are unchanged. Young's modulus and its isotropic shear modulus map to the
-  elastic settings. Lab's 3.0.0 `CableMaterialCfg` has no damping fields; the
-  Newton USD schema 0.8.0 exposes them, and the adapter applies the requested
-  damping to stretch, shear, bend and twist. Static point pins use Newton's
-  documented `PhysicsAttachment` import. Two native vertex constraints give a
-  cantilever without a post-step projection; this is not an orientation weld.
-  In the two-clone, 120-tick probe, the one-point, two-point and middle pins
-  drifted at most 2.87, 0.72 and 2.39 µm respectively. Newton warns that parallel
-  ball joints on one segment can behave differently in other configurations.
-  With damping 5 instead of zero, the test tip reached a minimum and final
-  height of 0.825 m instead of 0.499 m and 0.839 m.
+  elastic settings. Lab's 3.1.0 `CableMaterialCfg` has no damping fields; the
+  Newton USD schema 0.9.0 exposes them, and the adapter applies the requested
+  damping to stretch, shear, bend and twist. Fixed mounts use Newton's
+  `PhysicsAttachment` import. A single hard endpoint pin is **refused** in Lab
+  3.1: an endpoint ball joint breaks `CableObject`'s required free-root
+  topology. Pin an interior vertex or clamp the first or last two vertices.
+  The clamp fixes the end direction as well as its position, unlike a hinge.
+  In a 120-tick probe the interior pin drifted at most 4.28 µm and the
+  two-vertex clamp 5.74 µm.
   Articulated and moving cable mounts remain refused because the importer has
   no verified reaction path through the MJWarp/VBD proxy. Cable self-contact cannot be selected
   independently of capsule collision: the BuildReport records that nonadjacent
@@ -884,7 +857,7 @@ dynamics across solvers.
   labels for cloth, volume and rods; normals are approximated from depth.
   The USD Preview Surface retains the authored cloth and volume colour.
   Fused Warp draws RGB, metric depth and normals for cloth, volume and rods;
-  Warp drops cloth and volume colour and all deformable opacity. With culling
+  Warp draws authored colours but drops deformable opacity. With culling
   off, Warp sees both sides of a sheet but keeps the winding normal on back
   hits. With a single overhead light and no dome, a flipped patch stayed at
   0.40 m depth but went from grey (181) to black (0). The fused Warp camera
@@ -951,7 +924,7 @@ validates an unwelded articulation with exactly N−2 cable joints for N vertice
 Multiple pinned positions are not equivalent to a native end fitting. The
 [VBD guide](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/how-to/solver_tuning_vbd.html#newton-vbd-proxy-coupling)
 and [coupled solvers concept](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/coupled_solvers.html)
-locate `isaaclab_contrib.coupling` and state the contact-sensor restriction, which
+locate `isaaclab_newton.physics.coupling` and state the contact-sensor restriction, which
 is also implemented by the installed coupling manager. The adapter does not use
 experimental ADMM attachments or expose a general inter-solver attachment.
 

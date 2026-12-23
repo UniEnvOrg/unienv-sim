@@ -131,7 +131,7 @@ class CableBinding:
 
         def join(left, right):
             line = torch.cat((left[:, :1], (right[:, :-1] + left[:, 1:]) * .5, right[:, -1:]), dim=1)
-            # The 1.6.1 curve attachment pins the incoming endpoint at an
+            # The 1.9.0 curve attachment pins the incoming endpoint at an
             # interior vertex. The adjoining segment can still deflect.
             line[:, self.inner_pins] = right[:, self.inner_pins - 1]
             return line[:, self.inverse]

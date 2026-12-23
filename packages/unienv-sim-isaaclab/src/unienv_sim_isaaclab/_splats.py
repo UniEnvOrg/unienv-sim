@@ -16,7 +16,7 @@ def _read_ply(path):
     import open3d as o3d
     from newton import Gaussian
 
-    # Open3D 0.20 presents grouped 3DGS attributes; Newton 1.6.1's loader
+    # Open3D 0.20 presents grouped 3DGS attributes; Newton 1.9.0's loader
     # only recognizes scalar columns and otherwise silently defaults to white
     # unit Gaussians. Older Open3D builds may still expose separate columns.
     attrs = {key: value.numpy() for key, value in o3d.t.io.read_point_cloud(str(path)).point.items()}

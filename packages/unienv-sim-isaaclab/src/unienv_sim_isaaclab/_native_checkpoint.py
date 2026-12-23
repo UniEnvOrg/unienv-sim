@@ -9,7 +9,7 @@ from unienv_sim.world.native_checkpoint import NativeCheckpoint
 from ._newton_upstream import checkpoint_solver_arrays
 from .components import _contact_sample
 
-_STATE = ('joint_q', 'joint_qd', 'body_q', 'body_qd', 'body_f', 'body_qdd', 'body_parent_f')
+_STATE = ('joint_q', 'joint_qd', 'body_q', 'body_qd', 'body_f')
 _CONTROL = ('joint_f', 'joint_target_q', 'joint_target_qd', 'joint_act')
 _PARAMETERS = (
     (ModelFlags.BODY_INERTIAL_PROPERTIES, ('body_mass', 'body_inv_mass', 'body_inertia', 'body_inv_inertia', 'body_com')),
@@ -23,6 +23,8 @@ class NewtonCheckpoint(NativeCheckpoint):
     """A replicated rigid restart with a checked MJWarp warm-start path."""
 
     def __init__(self, world):
+        import mujoco
+
         self.world = world
         self.manager = world.native.backend_manager
         self.model = self.manager.backend.model
@@ -40,7 +42,8 @@ class NewtonCheckpoint(NativeCheckpoint):
         self.solver = checkpoint_solver_arrays(self.manager, self.n)
         if not self.solver:
             raise ValueError("Newton checkpoint needs the verified rigid MJWarp warm-start path")
-        engines = {k: version(k) for k in ('isaaclab', 'newton', 'mujoco', 'mujoco-warp', 'warp-lang')}
+        engines = {k: version(k) for k in ('isaaclab', 'newton', 'mujoco-warp', 'warp-lang')}
+        engines['mujoco'] = mujoco.__version__
         super().__init__(world, engines, rung='approximated')
 
     def _replicated(self, array):
