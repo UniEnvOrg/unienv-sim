@@ -888,11 +888,11 @@ class IsaacWorld(SimWorld, Renderer):
                         self._write_binding(name, vis, {f.ROOT_POSE: bind.pose[vis]})
                 else:
                     self._write_binding(name, selected, patch)
-            if self.uses_newton and poses_changed and self._native_sensors:
+            if poses_changed and self._native_sensors:
                 # Ray samplers are due by time. Teleporting rows advances no clock.
-                from isaaclab_newton.sensors.ray_caster.newton_raycast_sensor import NewtonRaycastSensor
+                from isaaclab.sensors.ray_caster.base_ray_caster import BaseRayCaster
                 for sensor in self._native_sensors:
-                    if isinstance(sensor, NewtonRaycastSensor):
+                    if isinstance(sensor, BaseRayCaster):
                         sensor.reset(env_ids=rows)
             if self.uses_ovphysx and poses_changed and self._cameras and self._cameras.passes:
                 # Publish geometric edits required by an active camera pass only.
