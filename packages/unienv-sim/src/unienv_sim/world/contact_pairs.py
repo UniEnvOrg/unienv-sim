@@ -66,6 +66,12 @@ class PairReader:
         return reading
 
     def flush_overflow(self, rows=None):
+        # Masked episode boundaries can occur every tick. Keep all pending
+        # flags on device until a full boundary unless debugging.
+        if rows is None or self._debug:
+            self._flush_overflow(rows)
+
+    def _flush_overflow(self, rows):
         for field, knob in (('overflow', 'contact_pairs.capacity'), ('native_overflow', self.native_budget)):
             flags = self._pending_overflow.pop(field, None)
             if flags is None:
@@ -78,4 +84,5 @@ class PairReader:
             if flags.any():
                 if rows is None:
                     self._warned.add(field)
-                warnings.warn(f'Contact pairs {field}: increase {knob}', RuntimeWarning, stacklevel=4)
+                warnings.warn(f'Contact pairs {field}: increase {knob} (overflow since the last report)',
+                              RuntimeWarning, stacklevel=5)

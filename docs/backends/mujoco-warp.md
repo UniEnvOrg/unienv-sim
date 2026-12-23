@@ -86,9 +86,9 @@ See the [shared field and reset contract](../concepts/nodes-and-components.md#so
 Pair overflow is independent of the solver's `overflow` option below. Check
 `overflow` (canonical pair budget) and `native_overflow` (native limits) on
 both tables. Pair reads separate `ITERATIONS` and `LS_ITERATIONS` into solver
-warnings, not capacity overflow. Capacity warnings appear at the next reset,
-reload or close. With `debug=True` they appear on read, which can synchronize
-the GPU; stepping does not.
+warnings, not capacity overflow. Pair capacity warnings appear at the next full
+reset, full reload or close. Masked resets defer these warnings to avoid a
+host sync. With `debug=True`, checks also run on reads and masked resets.
 
 ### CPU MuJoCo sidecar
 

@@ -54,7 +54,7 @@ class NewtonPairs(WarpPairReader):
         self.substep = (self.substep + 1) % self.substeps
         self._accumulate(self.substep == 0 or (self.spec.union and self.spec.union_forces))
 
-    def flush_overflow(self, rows=None):
+    def _flush_overflow(self, rows):
         if hasattr(self, 'snapshot'):
             counts = wp.to_torch(self.snapshot.pending)
             for col, field in enumerate(('overflow', 'native_overflow')):
@@ -64,7 +64,7 @@ class NewtonPairs(WarpPairReader):
                 counts.zero_()
             else:
                 counts[rows] = 0
-        super().flush_overflow(rows)
+        super()._flush_overflow(rows)
 
     def _accumulate(self, forces=True):
         if self.solver is None:

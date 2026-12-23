@@ -58,4 +58,4 @@ class SolverOverflow:
         if any(values):
             affected = {row: n for row, n in zip(rows.tolist(), values) if n}
             warnings.warn(f'Newton solver capacity overflow: substeps per row {affected}, global (shared) '
-                          f'{values[-1]}; check newton_contact_capacity and solver.njmax', RuntimeWarning, stacklevel=3)
+                          f'{values[-1]} since the last report; check newton_contact_capacity and solver.njmax', RuntimeWarning, stacklevel=3)

@@ -118,6 +118,7 @@ def test_default_warns_at_boundary_even_if_reading_is_changed(boundary):
             assert reading.overflow[0] == 2
             reading.overflow.fill(0)
             reading.union.overflow.fill(0)
+            w.reset(mask=[True])  # explicit masks never force a readback
         with pytest.warns(RuntimeWarning, match='Contact pairs overflow: increase contact_pairs.capacity') as caught:
             getattr(w, boundary)()
         assert len(caught) == 1

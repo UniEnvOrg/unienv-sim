@@ -991,7 +991,7 @@ class IsaacWorld(SimWorld, Renderer):
 
     def reset_envs(self, mask=None):
         rows = self._rows(mask)
-        if self._solver_overflow is not None:
+        if self._solver_overflow is not None and (mask is None or self.debug):
             self._solver_overflow.flush(rows)
         for bind in self._rigids.values():
             bind.flush()

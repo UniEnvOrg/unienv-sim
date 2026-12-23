@@ -1,6 +1,7 @@
 """Small graph-replay checks. Full CPU/adapter matrix: scripts/contact_pairs_parity.py."""
 from dataclasses import replace
 from itertools import product
+import warnings
 
 import numpy as np
 import pytest
@@ -325,16 +326,20 @@ def test_broadphase_capacity(isaac_backend, isaac_world, caplog, explicit):
 
 
 @pytest.mark.parametrize('union', [False, True])
-def test_unread_overflow_during_graph_replay(isaac_backend, isaac_world, union):
+@pytest.mark.parametrize('boundary', ['reset', 'reload', 'close'])
+def test_unread_overflow_during_graph_replay(isaac_backend, isaac_world, union, boundary):
     w = _build(isaac_world, isaac_backend, 6, capacity=4, union=union)
     for _ in range(3):
         w.step()
     # Neither invalidation nor an intervening clean solve can erase the warning.
     w.write_state({f'box{i}': {'root_pose': [[.2 * i, 0, .3, 1, 0, 0, 0]] * 2} for i in range(6)})
     w.step()
-    for mask in ([True, False], [False, True]):
-        with pytest.warns(RuntimeWarning, match='contact_pairs.capacity'):
+    with warnings.catch_warnings():
+        warnings.simplefilter('error', RuntimeWarning)
+        for mask in ([True, False], [False, True]):
             w.reset(mask=mask)
+    with pytest.warns(RuntimeWarning, match='contact_pairs.capacity .*since the last report'):
+        getattr(w, boundary)()
 
 
 @pytest.mark.parametrize('debug', [False, True])
@@ -343,13 +348,18 @@ def test_solver_overflow_masked_flush(isaac_backend, isaac_world, debug):
     w.write_state({f'box{i}': {'root_pose': [[.2 * i, 0, .0899, 1, 0, 0, 0]] * 2} for i in range(6)})
     for _ in range(2):
         w.step()
-    for i in range(2):
-        mask = [i == 0, i == 1]
-        with pytest.warns(RuntimeWarning, match='Newton solver capacity overflow: substeps per row {' + str(i) + ':'):
-            if debug:
-                w.state(mask=mask)
-            else:
-                w.reset(mask=mask)
+    if debug:
+        with pytest.warns(RuntimeWarning, match=r'substeps per row \{0: [0-9]+\}'):
+            w.state(mask=[True, False])
+        with pytest.warns(RuntimeWarning, match=r'substeps per row \{1: [0-9]+\}'):
+            w.reset(mask=[False, True])
+    else:
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', RuntimeWarning)
+            w.reset(mask=[True, False])
+            w.reset(mask=[False, True])
+        with pytest.warns(RuntimeWarning, match=r'substeps per row \{0: [0-9]+, 1: [0-9]+\}.*since the last report'):
+            w.close()
 
 
 @pytest.mark.parametrize('nativeccd', [False, True])

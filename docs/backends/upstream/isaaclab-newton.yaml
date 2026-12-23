@@ -383,7 +383,7 @@
   probe: test_mujoco_sidecar.py::test_sidecar_kinematic_drop
 - feature: physics.contact_overflow
   rung: mapped
-  fallback: Count on-device at every solver substep. Report on reset, rebuild or close, and also on state and contact-pair reads in debug mode.
+  fallback: Count on-device at every solver substep. Report on full reset, rebuild or close. In debug mode report also on masked resets and state and contact-pair reads.
   reason: Newton solver_mujoco.py:5547–5549 clears overflow before solving. The last solve alone cannot reveal earlier capacity loss. Lab's post-solver substep callback captures flags before that clear.
   checked_with: {isaaclab: '3.1.0', newton: '1.9.0', mujoco-warp: '4.1.0'}
   recheck_when: Newton changes flag lifetime, layout or callback timing.

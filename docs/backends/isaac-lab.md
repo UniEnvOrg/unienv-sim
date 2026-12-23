@@ -114,6 +114,26 @@ scenes have no MJWarp entry and reject `solver` overrides. Inspect
 `build_report()["native_options"]["physics"]["effective"]["solver"]` when a
 rigid solver is present. Additional contact rows cost GPU memory.
 
+For smaller rigid scenes `solver.enable_multiccd` defaults to `False`.
+Turning it on can improve support for resting convex hulls. In Lab 3.1
+probes the worst final penetration (mm, off → on) was 0.26 → 0.15 for a
+mug, 0.54 → 0.13 for a bowl, 1.10 → 0.19 for a bottle and 12.2 → 0.58
+for a kettle. The cost depends on mesh complexity and contact capacity.
+At 1,024 environments on an RTX PRO 6000, step time and process GPU memory
+changed as follows (no rendering; these are examples, not sizing bounds):
+
+| Scene | Step, ms (off → on) | Memory, MiB (off → on) |
+|---|---:|---:|
+| Box on box | 0.278 → 0.277 | 846 → 846 |
+| Kettle on support | 1.150 → 1.123 | 1,358 → 1,584 |
+| Shadow closing on a fixed YCB marker | 2.874 → 3.145 | 11,414 → 46,198 |
+
+MJWarp 4.1 sizes polygon clipping buffers for the largest mesh and the
+whole CCD pool. Newton 1.9 does not expose a separate CCD capacity, so
+this pool follows `nconmax` even when few pairs use the mesh path. If you
+set a smaller budget, check both the candidate and contact counts and
+monitor overflow across the entire task, not just the initial scene.
+
 On the 2026-12-12.32 `dining_0` layout, the native 300-row default overflowed
 103 times in 500 steps at N=16. A 12 cm plate drop at N=1 produced a non-finite
 pose. With the new defaults neither batch overflowed and the dropped plate
@@ -403,10 +423,12 @@ continues; increase the indicated capacity and retry.
 
 Newton 1.9 clears overflow flags before each solve. On rigid MJWarp scenes
 the adapter counts capacity errors on the device after every substep, including
-inside CUDA graphs. Pending errors are reported on reset, rebuild or close,
-even without a read. With `debug=True` the checks also run on `state()` for
-solver capacity and `contact_pairs()` for pair overflow. A partial reset only
-drains the affected rows; global errors cannot be attributed to one row.
+inside CUDA graphs. Full reset, full reload and close report pending errors,
+even without a read. Masked resets leave the counts accumulating on the GPU.
+If a loop uses only masked resets, expect warnings at close; use `debug=True`
+for immediate checks on `state()` (solver) and `contact_pairs()` (pairs).
+In debug mode a masked reset also drains the selected rows. Global errors
+cannot be attributed to one row.
 
 ## Newton: CPU MuJoCo queries and previews
 

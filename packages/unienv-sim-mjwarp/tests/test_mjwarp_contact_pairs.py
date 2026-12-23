@@ -126,8 +126,12 @@ def test_deferred_overflow_does_not_sync_on_read():
             finally:
                 torch.cuda.set_sync_debug_mode(mode)
         assert host(reading.overflow).tolist() == [3, 3]
-        with pytest.warns(RuntimeWarning, match='Contact pairs overflow: increase contact_pairs.capacity') as caught:
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', RuntimeWarning)
             w.reset(mask=[True, False])
+            w.reset(mask=[False, True])
+        with pytest.warns(RuntimeWarning, match='Contact pairs overflow: increase contact_pairs.capacity') as caught:
+            w.reset()
         assert len(caught) == 1
         with warnings.catch_warnings():
             warnings.simplefilter('error', RuntimeWarning)
