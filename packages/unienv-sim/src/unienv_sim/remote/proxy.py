@@ -450,7 +450,7 @@ class RemoteSimWorld(_Remote, SimWorld):
         return self._host_caches.nodes
 
     @contextmanager
-    def control_interval(self, ticks, dt, *, defer_targets=False, return_state=False):
+    def control_interval(self, ticks, dt, *, defer_targets=False, return_state=False, fold=False):
         previous = self._interval
         self._interval = _Interval(ticks, dt, return_state, [] if defer_targets else None)
         try:

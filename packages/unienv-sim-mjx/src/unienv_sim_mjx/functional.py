@@ -121,6 +121,7 @@ class MjxFuncWorld(FuncWorld):
         # Compile per topology, not per call. When traced inside a larger policy these
         # calls are still JAX primitives and can be optimized with the enclosing scan.
         self._advance = jax.jit(self._advance)
+        self._advance_ticks = jax.jit(self._advance_ticks, static_argnames=("ticks",))
         self._scheduled_tick = jax.jit(self._scheduled_tick, static_argnames=("controls",))
         self._command_tick = jax.jit(self._command_tick, static_argnames=("controls", "fields"))
         self._write = jax.jit(self._write)
@@ -210,6 +211,10 @@ class MjxFuncWorld(FuncWorld):
         for (entity, kind, ids), (values, k) in zip(controls, commands):
             state = self._set_targets(state, entity, kind, values, ids, None, (tick == ticks) & (k == ticks))
         return state, tick
+
+    def _advance_ticks(self, state, ticks):
+        # Preserve the single-tick rounding boundary (notably on CPU XLA).
+        return jax.lax.fori_loop(0, ticks, lambda _, s: jax.lax.optimization_barrier(self._advance(s)), state)
 
     def _advance(self, state):
         def advance(params, data):

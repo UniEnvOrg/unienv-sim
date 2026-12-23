@@ -448,10 +448,20 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
     bind_mount_wrench_reader = wrench
     bind_tactile_reader = tactile
 
+    def _can_fold(self):
+        return self._target_schedule is None
+
     def step(self):
+        ticks = self._fold_ticks()
+        if not ticks:
+            return self.world_timestep
         self._cached = self._contact_cache = None
         self._staging_ticks = 0
         schedule = self._target_schedule
+        if ticks > 1:
+            self.func_world._prepare_warp_capture()
+            self.world_state = self.func_world._advance_ticks(self._require_state(), ticks)
+            return self.world_timestep
         if schedule is None:
             return FuncWorldBasedWorld.step(self)
         if schedule.device_state is None:

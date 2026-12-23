@@ -916,7 +916,18 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
     bind_tactile_reader = tactile
     bind_cloth_contact_reader = cloth_contact
 
+    def _can_fold(self):
+        return (self._target_schedule is None and self._speed_clamp is None and not any(self._parked)
+                and not (self._pair_reader is not None and self._pair_reader.spec.union)
+                and not self._host.nplugin and not any(get() is not None for get in (
+                    mj.get_mjcb_act_bias, mj.get_mjcb_act_dyn, mj.get_mjcb_act_gain, mj.get_mjcb_control,
+                    mj.get_mjcb_passive, mj.get_mjcb_sensor, mj.get_mjcb_time, mj.get_mjcb_contactfilter,
+                    mj.get_mju_user_warning, mj.get_mju_user_malloc, mj.get_mju_user_free)))
+
     def step(self):
+        ticks = self._fold_ticks()
+        if not ticks:
+            return self.world_timestep
         schedule = self._target_schedule
         self._staging_ticks = 0
         if schedule is not None:
@@ -943,7 +954,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             if clamp is not None:
                 self._sim.step_clamped(self._substeps, clamp)
             else:
-                self._sim.step(self._substeps, contacts=self._body_contacts or pairs is not None)
+                self._sim.step(ticks * self._substeps, contacts=self._body_contacts or pairs is not None)
             if pairs is not None:
                 pairs.accumulate(self)
         if self._body_contacts:

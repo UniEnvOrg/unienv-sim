@@ -152,7 +152,7 @@ class _SimWorldEnv(WorldEnv):
         if self.world.viz.enabled:
             self.world.viz.end_frame()
         copies = [recorder.before_step(self, action) for recorder in self._recorders]
-        with self.world.control_interval(self._n_world_substeps, self._update_dt,
+        with self.world.control_interval(self._n_world_substeps, self._update_dt, fold=True,
                                          defer_targets=self._defer_targets, return_state=self._return_state):
             for latency in self._latencies:
                 latency.begin()

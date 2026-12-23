@@ -9,6 +9,7 @@ Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 - **Isaac Lab:** Faster stepping with parked object slots on Newton, OvPhysX and Kit.
 - Faster rotation math for controllers and derived sensors on PyTorch backends.
 - Faster batched episode recording when step info contains only elapsed time and success.
+- Faster control steps on MuJoCo, MJX and MJWarp: consecutive physics ticks run in one call when nothing needs to run between them.
 - **OVRTX 0.5.x:** Prevent [stale partition bounds](docs/backends/isaac-lab.md#ovrtx-051-partition-bounds) from clipping moving cloth in batched split renders.
 - **MJX:** Faster joint observations when `JointStateNode` reads all joints.
 - **MJX:** also supports JAX 0.12.2 (tested range 0.12.1–0.12.2).

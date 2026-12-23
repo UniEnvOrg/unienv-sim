@@ -76,14 +76,17 @@ _LOG = logging.getLogger("unienv_sim.build")
 class _ControlInterval:
     """Reusable marker for the staging window, not an allocation per control step."""
 
-    def __init__(self, world, ticks):
+    def __init__(self, world, ticks, fold):
         self.world = world
-        self.ticks = ticks
+        self.ticks, self.fold = ticks, fold
 
     def __enter__(self):
         world = self.world
         self.previous_ticks = world._staging_ticks
         self.previous_schedule = world._target_schedule
+        self.previous_group = world._fold_group
+        world._fold_group = self if self.fold and self.ticks > 1 else None
+        self.position = 0
         world._begin_target_period(self.ticks)
 
     def __exit__(self, exc_type, exc, tb):
@@ -96,6 +99,7 @@ class _ControlInterval:
         finally:
             world._target_schedule = self.previous_schedule
             world._staging_ticks = self.previous_ticks
+            world._fold_group = self.previous_group
 
 
 class SimWorld(World, RenderInputs, RecordingState, ABC):
@@ -271,6 +275,24 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     _target_schedule = None
     _staging_ticks = 0  # writable only between interval entry and the first tick
     _control_scope = None
+    _fold_group = None
+
+    def _can_fold(self):
+        return False
+
+    def _fold_ticks(self):
+        # One control interval can span several node updates. Recheck after
+        # each update's pre-step hooks; only the first call runs the group.
+        group = self._fold_group
+        if group is None:
+            return 1
+        first = group.position == 0
+        if first:
+            group.folded = self._can_fold()
+        group.position = (group.position + 1) % group.ticks
+        if not group.folded:
+            return 1
+        return group.ticks if first else 0
 
     def _make_position_ramp(self, entity, cache):
         return PositionRamps(cache)
@@ -289,14 +311,15 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
             if self._linear_targets:
                 self._begin_target_period(schedule.ticks)
 
-    def control_interval(self, ticks, dt, *, defer_targets=False, return_state=False):
+    def control_interval(self, ticks, dt, *, defer_targets=False, return_state=False, fold=False):
         """Scope consecutive physics ticks and any staged actuator switches."""
         if type(ticks) is not int or ticks < 1:
             raise ValueError("Expected a positive tick count")
-        if self._staging_ticks or self._target_schedule is not None:  # preserve outer staging on nesting
-            return _ControlInterval(self, ticks)
-        if self._control_scope is None or self._control_scope.ticks != ticks:
-            self._control_scope = _ControlInterval(self, ticks)
+        if self._staging_ticks or self._target_schedule is not None or self._fold_group is not None:
+            return _ControlInterval(self, ticks, fold)  # preserve outer staging on nesting
+        scope = self._control_scope
+        if scope is None or scope.ticks != ticks or scope.fold != fold:
+            self._control_scope = _ControlInterval(self, ticks, fold)
         return self._control_scope
 
     def stage_targets(self, actuators, values, *, switch_tick):

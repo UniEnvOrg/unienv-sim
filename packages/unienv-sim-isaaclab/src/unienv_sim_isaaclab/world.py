@@ -1075,7 +1075,7 @@ class IsaacWorld(SimWorld, Renderer):
         return projected_joint_force(self, entity, names)
 
     @contextmanager
-    def control_interval(self, ticks, dt, *, defer_targets=False, return_state=False):
+    def control_interval(self, ticks, dt, *, defer_targets=False, return_state=False, fold=False):
         with super().control_interval(ticks, dt, defer_targets=defer_targets, return_state=return_state) as scope:
             previous = self._interval_remaining
             self._interval_remaining = ticks

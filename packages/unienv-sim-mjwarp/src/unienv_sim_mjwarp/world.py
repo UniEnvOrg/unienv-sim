@@ -475,12 +475,12 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._wp_sensor_frames = wp.full((self.batch_size, len(bids), 7), float("nan"), dtype=wp.float32)
             self._sensor_frames = wp.to_torch(self._wp_sensor_frames)
 
-    def _step_graph(self):
+    def _step_graph(self, ticks=1):
         m, d = self._model, self._data
-        for tick in range(self._substeps):
+        for tick in range(ticks * self._substeps):
             mjw.step(m, d)
             if self._pair_reader is not None:
-                self._pair_reader.collect(last=tick + 1 == self._substeps)
+                self._pair_reader.collect(last=tick + 1 == ticks * self._substeps)
             for p in self._parked:
                 wp.launch(kernels.park, (self.batch_size, p.park_dim),
                           [*p.park_args, d.qpos, d.qvel, d.qacc_warmstart])
@@ -527,7 +527,14 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             schedule.device_state = self._scheduled_step
         return schedule.device_state.graph
 
+    def _can_fold(self):
+        return (self._target_schedule is None and not self._parked
+                and not (self._pair_reader is not None and self._pair_reader.spec.union))
+
     def step(self):
+        ticks = self._fold_ticks()
+        if not ticks:
+            return self.world_timestep
         self._staging_ticks = 0
         if self._native_sensor_rows_dirty:
             self._native_sensor_rows.zero_()
@@ -535,13 +542,14 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         if self._target_schedule is not None:
             graph = self._scheduled_graph(self._target_schedule)
         else:
-            if "step" not in self._graphs:
+            key = "step" if ticks == 1 else ("step", ticks)
+            if key not in self._graphs:
                 # CUDA capture records launches without executing them. Launch the
                 # recorded graph exactly once below, as with eager capture.
                 start = time.perf_counter()
-                self._graphs["step"] = self._capture(self._step_graph)
+                self._graphs[key] = self._capture(lambda: self._step_graph(ticks))
                 self.graph_capture_seconds += time.perf_counter() - start
-            graph = self._graphs["step"]
+            graph = self._graphs[key]
         self._launch(graph)
         if self._target_schedule is not None:
             self._finish_target_tick(self._target_schedule)
