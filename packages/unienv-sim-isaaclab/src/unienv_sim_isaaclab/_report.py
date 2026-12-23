@@ -99,9 +99,6 @@ def physics_decisions(world):
                 return DEFORMABLE_RULES.decide(rule, f"deformable/{spec.name}",
                                               consumer=consumer, role="physics", detail=detail)
 
-            if not spec.self_collision:
-                yield cable("deformable.cable.self_contact",
-                            "nonadjacent capsule pairs may contact even without a portable self-contact request")
             if spec.friction is not None:
                 yield cable("deformable.cable.friction",
                             "requested friction sets the scene default; explicitly authored shape materials take precedence")

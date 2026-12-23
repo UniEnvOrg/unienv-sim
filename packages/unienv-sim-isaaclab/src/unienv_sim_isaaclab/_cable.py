@@ -31,6 +31,7 @@ def author_cable(world, spec, index):
     from isaaclab.assets import CableObjectCfg
     from isaaclab.sim import CableCfg, CableMaterialCfg, PreviewSurfaceCfg, UsdPhysicsCollisionCfg
     from isaaclab.utils.string import string_to_callable
+    from pxr import Gf, Sdf, UsdGeom
 
     from ._upstream import cable_damping
     from ._visual_mirror import ENV0, REGEX
@@ -45,13 +46,15 @@ def author_cable(world, spec, index):
                      collision_props=UsdPhysicsCollisionCfg(collision_enabled=True))
     spawn_fn = string_to_callable(spawn.func) if isinstance(spawn.func, str) else spawn.func
     spawn_fn(ENV0 + suffix, spawn, translation=tuple(pose[:3]), orientation=tuple(pose[[4, 5, 6, 3]]))
+    # Newton's USD importer controls nonadjacent segments on the curve;
+    # CableCfg.collision_props would also switch off collisions with rigid bodies.
+    curve = world.native.stage.GetPrimAtPath(ENV0 + suffix + "/geometry/mesh")
+    if not curve.CreateAttribute("newton:selfCollisionEnabled", Sdf.ValueTypeNames.Bool).Set(spec.self_collision):
+        refuse(world.backend_name, spec, "self_collision", "could not set per-curve self-contact")
     if spec.material.damping and not cable_damping(world.native.stage, ENV0 + suffix + "/geometry/physics_material",
                                                     spec.material.damping):
         refuse(world.backend_name, spec, "material", "needs NewtonCurvesDeformableMaterialAPI cable damping")
     if world._cameras and world._cameras.configs:
-        from pxr import Gf, Sdf, UsdGeom
-
-        curve = world.native.stage.GetPrimAtPath(ENV0 + suffix + "/geometry/mesh")
         world._cameras.label_visual(spec.name, curve, "surface", "surface")
         # Newton's ray tracer returns genuine capsule shape IDs; Lab resolves
         # semantics from these shape-label paths on the USD stage.

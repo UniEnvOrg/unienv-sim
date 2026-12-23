@@ -88,7 +88,6 @@ DEFORMABLE_RULES = ParityRules("deformable", (
     ParityRule("deformable.state.canonical", "deformable.state", "exact", "transfer canonical nodal state"),
     ParityRule("deformable.state.cable", "deformable.state", "approximated", "project segment poses and velocities onto canonical vertices"),
     ParityRule("deformable.material.cable", "deformable.material", "mapped", "map cable diameter, density and elastic moduli"),
-    ParityRule("deformable.cable.self_contact", "deformable.self_collision", "approximated", "retain capsule collision filtering"),
     ParityRule("deformable.cable.friction", "deformable.friction", "approximated", "set the Newton default shape friction"),
     ParityRule("deformable.material.cable_damping", "deformable.damping", "mapped", "map damping to stretch, shear, bend and twist"),
     ParityRule("deformable.attachment.cable_pin", "deformable.attachments", "native", "pin specified cable vertices to static Xforms"),

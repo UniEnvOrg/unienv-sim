@@ -1445,9 +1445,37 @@ def test_newton_native_cable_pin(isaac_backend, isaac_world, ids):
     print(f"native pin {ids}: maximum drift={drift:.3g} m, minimum tip height={np.min(tip):.4f} m")
     assert drift < 1.e-3
     assert np.min(tip) < .96
-    cable_policy, = [row for row in world.build_report()["decisions"]
-                     if row["rule_id"] == "deformable.cable.self_contact"]
-    assert cable_policy["category"] == "approximated"
+
+
+@pytest.mark.gpu
+@pytest.mark.newton
+@pytest.mark.parametrize("enabled", [True, False])
+def test_newton_cable_self_contact(isaac_backend, isaac_world, enabled):
+    import newton
+    from unienv_sim import DeformableSpec, ObjectSpec, Pose, Rod, SceneSpec
+    from unienv_sim.conformance.scenes import asset, initialize
+
+    rod = DeformableSpec("rod", "rod", Rod(.3, 4), self_collision=enabled)
+    box = ObjectSpec("box", asset("box.urdf"), fixed=True, pose=Pose((0., 0., -.098)))
+    scene = SceneSpec(.004, objects=[box], deformables=[rod])
+    world = initialize(isaac_world(scene, physics=isaac_backend, render=False))
+    # Fold the three 10 cm segments into a triangle. Both ends overlap
+    # each other and the box; only the first contact should switch.
+    vertices = [[0., 0., 0.], [.1, 0., 0.], [.05, np.sqrt(.0075), 0.], [0., 0., .001]]
+    world.write_state({"rod": {"vertex_pos": np.array([vertices])}})
+    # Collide Lab's loaded model and state before the solver separates the ends.
+    backend = world.native.backend_manager.backend
+    pipeline = newton.CollisionPipeline(backend.model)
+    contacts = pipeline.contacts()
+    pipeline.collide(backend.state_0, contacts)
+    n = int(contacts.rigid_contact_count.numpy()[0])
+    a = contacts.rigid_contact_shape0.numpy()[:n]
+    b = contacts.rigid_contact_shape1.numpy()[:n]
+    pairs = {frozenset(pair) for pair in zip(a, b, strict=True)}
+    first, middle, last = (i for i, name in enumerate(backend.model.shape_label) if "edge_capsule_" in name)
+    box_id, = set(range(backend.model.shape_count)) - {first, middle, last}
+    assert {box_id, first} in pairs and {box_id, last} in pairs
+    assert ({first, last} in pairs) == enabled
 
 
 @pytest.mark.parametrize("end,damping", [(0, 0.), (8, 0.), (0, 5.)])

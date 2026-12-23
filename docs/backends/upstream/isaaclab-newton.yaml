@@ -265,12 +265,12 @@
   recheck_when: The coupled manager publishes scene contact forces and passes masked sensor reset and force probes.
   probe: test_isaaclab.py::test_newton_coupled_contacts_refused
 - feature: deformable.cable_self_contact_control
-  rung: approximated
-  fallback: Use the native capsule collision policy, or choose a backend with independent self-contact control.
-  reason: The Isaac Lab 3.0.0 cable collision documentation describes one collision switch with non-adjacent segment contacts. The installed CableCfg and CableObjectCfg do not separate those contacts from rigid collisions.
-  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
-  recheck_when: A public cable setting independently controls non-adjacent segment contact and can be verified with paired folded cables.
-  probe: test_isaaclab.py::test_newton_native_cable_pin
+  rung: native
+  fallback: Set newton:selfCollisionEnabled on the cable BasisCurves prim before import.
+  reason: Lab CableCfg controls collision as a whole. Newton 1.9.0 documents the per-curve switch in utils/import_usd.py:452 and tests it in tests/test_import_usd_deformable_cable.py:178. The folded cable loses only the nonadjacent pair when disabled; both ends still contact the box.
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0'}
+  recheck_when: Lab exposes a per-cable self-contact field or Newton changes its importer.
+  probe: test_isaaclab.py::test_newton_cable_self_contact
 - feature: render.warp.mdl
   rung: refused
   fallback: Select a portable Preview Surface or base-colour alternative instead of evaluating MDL.

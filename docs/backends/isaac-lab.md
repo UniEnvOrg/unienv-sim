@@ -814,7 +814,7 @@ dynamics across solvers.
 | OvPhysX | Rod | Refused | Refused | Refused | Refused | Refused |
 | Newton | Volume | Exact | Mapped fixed targets; approximated driven pins | Native, shared scene settings | Approximated, lagged proxy | Approximated OVRTX RGB/depth/IDs and depth-derived normals (visibility). Warp RGB/depth/normals, IDs refused |
 | Newton | Cloth | Exact | Mapped fixed targets; approximated driven pins | Native, shared scene settings | Approximated, lagged proxy | Approximated OVRTX RGB/depth/IDs and depth-derived normals (visibility). Warp RGB/depth/normals, IDs refused |
-| Newton | Rod | Approximated | Native position pins on fixed mounts | Native nonadjacent contact; disabling it alone is approximated | Approximated, lagged proxy | Mapped RGB/depth/normals/IDs |
+| Newton | Rod | Approximated | Native position pins on fixed mounts | Native, per cable | Approximated, lagged proxy | Mapped RGB/depth/normals/IDs |
 
 - **OvPhysX:** explicit vertex IDs bind to an exposed rigid/robot link at its authored offset.
   Driven links follow the constraint; a fixed single-body mount stays at its bind pose.
@@ -868,9 +868,9 @@ dynamics across solvers.
   In a 120-tick probe the interior pin drifted at most 4.28 µm and the
   two-vertex clamp 5.74 µm.
   Articulated and moving cable mounts remain refused because the importer has
-  no verified reaction path through the MJWarp/VBD proxy. Cable self-contact cannot be selected
-  independently of capsule collision: the BuildReport records that nonadjacent
-  capsules may contact even when portable self-collision was not requested.
+  no verified reaction path through the MJWarp/VBD proxy. Set `self_collision=True`
+  to enable nonadjacent capsule contact. Disabling self-contact (the default)
+  does not disable contact with rigid bodies.
   Explicit cable friction also sets the scene's default shape friction, so may
   affect rigid shapes without an authored material. Installed PhysX has
   no `CableObject` implementation, and the upstream cable lift is Newton-only.
@@ -947,9 +947,9 @@ The versioned [cable collision](https://isaac-sim.github.io/IsaacLab/v3.1.0/sour
 and [cable limitations](https://isaac-sim.github.io/IsaacLab/v3.1.0/source/concepts/deformables.html#cable-limitations)
 sections describe non-adjacent segment contact, position-only ball pins, and no Lab cable
 material damping fields. `NewtonCurvesDeformableMaterialAPI` in Newton USD Schemas
-0.9.0 and Newton 1.9.0 cable material import supply the damping mapping. The installed `CableCfg`/`CableObjectCfg` do not expose a switch
-that separates cable self-contact from rigid contact; the portable adapter does not
-advertise independent cable self-contact control. The installed `CableObject`
+0.9.0 and Newton 1.9.0 cable material import supply the damping mapping. The adapter sets
+`newton:selfCollisionEnabled` on `BasisCurves` before Newton imports the stage;
+Lab's `CableCfg` does not expose this per-curve switch. The installed `CableObject`
 validates an unwelded articulation with exactly N−2 cable joints for N vertices.
 Multiple pinned positions are not equivalent to a native end fitting. The
 [VBD guide](https://isaac-sim.github.io/IsaacLab/v3.1.0/source/how-to/solver_tuning_vbd.html#newton-vbd-proxy-coupling)
