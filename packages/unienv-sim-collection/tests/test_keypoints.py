@@ -30,7 +30,7 @@ from unienv_sim_collection.sensors.keypoints import (
 )
 
 _ROUTES = {"mujoco": "mujoco.filament", "mjwarp": "mjwarp.raytrace", "mjx": "mujoco.filament",
-           "genesis": "genesis.raster", "isaaclab": "isaaclab.rtx", "isaaclab-newton": "isaaclab-newton.warp",
+           "genesis": "genesis.raster", "isaaclab-newton": "isaaclab-newton.warp",
            "ovphysx": "ovphysx.ovrtx"}
 
 
@@ -55,7 +55,7 @@ def test_rigid_keypoints(collection_backend, record_property):
         scene.slots = [ObjectSlot("slot", (spec,), mode="park", pose=Pose((-.75, 0., 1.9)), allow_empty=True)]
     # RTX has temporal depth reconstruction at this small resolution. The
     # near and far box faces are .30 m apart, above the 8 cm test tolerance.
-    tolerance = .08 if backend in {"isaaclab", "ovphysx"} else .02
+    tolerance = .08 if backend == "ovphysx" else .02
     counts = []
     uniform = UniformPixelProposer()
 

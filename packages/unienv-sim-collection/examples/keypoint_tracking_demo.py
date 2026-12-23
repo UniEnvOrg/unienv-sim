@@ -78,7 +78,7 @@ def build(*, backend='mujoco', seed=83, num_envs=1, directory=None, preview=Fals
                        render_options={'mujoco': {'device': 'cpu'}} if backend in {'mujoco', 'mjx'} else None)
     try:
         drives = [ActuatorTargetNode(world, f'{name}_drive', name, ('slide',)) for name in BOXES]
-        tolerance = .06 if backend in {'isaaclab', 'ovphysx'} else .02
+        tolerance = .06 if backend == 'ovphysx' else .02
         trackers = [KeypointTrackerNode(world, f'{name}_points', CAMERA, entities=(name,), max_points=12,
                                         depth_tolerance=tolerance) for name in BOXES]
         task = TrackTask(world, trackers[0])

@@ -15,7 +15,7 @@ from statistics import median
 from time import perf_counter_ns
 
 POLICIES = ('goto', 'pickplace', 'open_joint')
-BACKENDS = ('mujoco', 'mjwarp', 'mjx', 'genesis', 'isaaclab', 'isaaclab-newton', 'ovphysx')
+BACKENDS = ('mujoco', 'mjwarp', 'mjx', 'genesis', 'isaaclab-newton', 'ovphysx')
 MODES = ('policy', 'env_policy')
 DT = .02
 CUBE_SIZE = .04

@@ -226,6 +226,7 @@ def stage(arm_library: Path, menagerie: Path, root: Path) -> Path:
     directory = root / ASSEMBLY
     directory.mkdir(parents=True)
     usd = _isaac_usd(Asset.compose(recipe, name=name), directory)
+    # Reproduce the published package, including its historical source key and digest.
     sources = {f"{backend}:physics": usd for backend in ("isaaclab", "isaaclab-newton", "ovphysx")}
     realization = {"tool": "unienv_sim_collection.stage_robotiq._isaac_usd", "version": "3",
                    "recipe": "Export the canonical Physics USD graft and declare its 1:1 driver using NewtonMimicAPI; "

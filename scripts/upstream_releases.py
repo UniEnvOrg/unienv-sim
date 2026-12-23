@@ -25,7 +25,7 @@ GIT_SOURCES = {}
 
 BACKEND_DOCS = Path(__file__).resolve().parents[1] / "docs/backends"
 DIRECT_PACKAGES = frozenset({
-    "genesis-world", "mujoco", "mujoco-mjx", "mujoco-warp", "newton", "isaaclab", "isaacsim", "ovphysx",
+    "genesis-world", "mujoco", "mujoco-mjx", "mujoco-warp", "newton", "isaaclab", "ovphysx",
     "gs-madrona", "ovrtx", "bpy",
 })
 # These ledgers are YAML lists of mappings, with inline or indented field values.

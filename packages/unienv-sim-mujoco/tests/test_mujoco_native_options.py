@@ -15,7 +15,7 @@ def test_effective_mjoption_and_recording(hosted, grouped):
     scene.physics.backends = {'mujoco': {'option': {'noslip_iterations': 3, 'disableflags': ['warmstart'],
                                                    'o_solref': [0.03, 1.0], 'fricmix': 'geometric',
                                                    'solmix': 'series'}, 'timestep': .001},
-                              'isaaclab': {'physx': {'enable_ccd': True}}}
+                              'ovphysx': {'ovphysx': {'enable_enhanced_determinism': True}}}
     if grouped:
         options = scene.physics.backends['mujoco']
         options['adapter'] = {'timestep': options.pop('timestep')}
@@ -39,7 +39,7 @@ def test_effective_mjoption_and_recording(hosted, grouped):
         build_report = world.build_report()
         assert build_report['version'] == 5
         report = build_report['native_options']
-        assert report['physics']['sections'] == {'mujoco': 'applied', 'isaaclab': 'not applied'}
+        assert report['physics']['sections'] == {'mujoco': 'applied', 'ovphysx': 'not applied'}
         values = report['physics']['effective']['option']
         assert values['noslip_iterations'] == 3 and values['disableflags'] == ['warmstart']
         assert values['o_solref'] == [.03, 1.] and values['timestep'] == .001 and values['integrator'] == 'implicitfast'

@@ -17,19 +17,16 @@ from unienv_sim.state.kinematics import link_pose_map
 from unienv_sim_collection.embodiments import Embodiment
 from unienv_sim_collection.stage_leap_v1 import ARM, ASSEMBLY, HAND, KP, KD, PADS, VERSION
 
-_ISAAC = ("isaaclab", "isaaclab-newton", "ovphysx")
+_ISAAC = ("isaaclab-newton", "ovphysx")
 
 
 def _prepare(backend, device):
     if backend in _ISAAC:
-        from unienv_sim_isaaclab._runtime import prepare_kit_assets, prepare_newton_assets, prepare_ovphysx_assets
+        from unienv_sim_isaaclab._runtime import prepare_newton_assets, prepare_ovphysx_assets
 
-        if backend == "isaaclab":
-            prepare_kit_assets(device=device)
-        else:
-            prepare_newton_assets()
-            if backend == "ovphysx":
-                prepare_ovphysx_assets()
+        prepare_newton_assets()
+        if backend == "ovphysx":
+            prepare_ovphysx_assets()
 
 
 def _poses(named, frames):

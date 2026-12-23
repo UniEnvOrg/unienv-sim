@@ -100,7 +100,6 @@ def bench(args, card, specifications):
                OPENBLAS_NUM_THREADS=str(args.threads))
     env.pop('PYTHONPATH', None)
     env.pop('JAX_PLATFORMS', None)
-    env.pop('UNIENV_SIM_KIT_AUDIT_ROOT', None)
     driver = (subprocess.check_output(['nvidia-smi', '--query-gpu=driver_version', '--format=csv,noheader',
                                        '-i', card.uuid], text=True, timeout=5).strip() if card else None)
     report = {'schema_version': 1, 'status': 'running', 'profile': 'cpu_smoke' if args.cpu else 'benchmark',
@@ -124,8 +123,6 @@ def bench(args, card, specifications):
                            '--steps', str(args.steps), '--runs', str(args.runs), '--warmup', str(args.warmup),
                            '--seed', str(args.seed), '--out', receipt, '--backend', backend, '--asset', args.asset]
                 child_env = dict(env, PYTHONPATH=os.pathsep.join(map(str, current_paths)), PYTHONNOUSERSITE='1')
-                if backend == 'isaaclab':
-                    child_env['UNIENV_SIM_KIT_AUDIT_ROOT'] = str(logs / f'{label}-kit')
                 cell_gpu = card if device.startswith('cuda') else None
                 if cell_gpu:
                     child_env.update(cell_gpu.environment())

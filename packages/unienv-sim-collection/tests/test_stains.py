@@ -240,7 +240,7 @@ def test_tiled_stains_shared_lighting():
 
     backend = os.environ.get("UNIENV_ISAAC_BACKEND")
     if backend not in ("isaaclab-newton", "ovphysx"):
-        pytest.skip("requires a Kit-less OVRTX runtime selected by UNIENV_ISAAC_BACKEND")
+        pytest.skip("requires a OVRTX runtime selected by UNIENV_ISAAC_BACKEND")
     pytest.importorskip("ovrtx")
     spec = StainRecipe().spec("spot", Pose((0., 0., .7506)))
     scene = SceneSpec(.01, objects=[_table_spec("table", TableRecipe(), Pose())],

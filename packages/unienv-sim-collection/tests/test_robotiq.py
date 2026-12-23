@@ -28,7 +28,7 @@ from unienv_sim_collection.stage_robotiq import (
     VERSION,
 )
 
-_ISAAC = {"isaaclab", "isaaclab-newton", "ovphysx"}
+_ISAAC = {"isaaclab-newton", "ovphysx"}
 
 
 def _library():
@@ -116,17 +116,13 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
     device = None if backend == "mujoco" else "cuda:0"
     if backend in _ISAAC:
         from unienv_sim_isaaclab._runtime import (
-            prepare_kit_assets,
             prepare_newton_assets,
             prepare_ovphysx_assets,
         )
 
-        if backend == "isaaclab":
-            prepare_kit_assets(device=device)
-        else:
-            prepare_newton_assets()
-            if backend == "ovphysx":
-                prepare_ovphysx_assets()
+        prepare_newton_assets()
+        if backend == "ovphysx":
+            prepare_ovphysx_assets()
     emb = Embodiment.from_assembled(f"local://{ASSEMBLY}@{VERSION}")
     assert emb.asset.composition.parts["body"].name == FR3.rsplit("/", 1)[1]
     hand = emb.asset.composition.parts["eef_arm"]

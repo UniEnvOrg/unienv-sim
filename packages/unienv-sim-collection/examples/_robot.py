@@ -27,7 +27,7 @@ PUBLIC = LicensePolicy(public_only=True)
 CAM = 'overview'
 INTRINSICS = (480., 480., 320., 240.)
 ROUTES = {'mujoco': 'mujoco.filament', 'mjwarp': 'mjwarp.raytrace', 'mjx': 'mujoco.filament',
-          'genesis': 'genesis.raster', 'isaaclab': 'isaaclab.rtx', 'isaaclab-newton': 'isaaclab-newton.warp',
+          'genesis': 'genesis.raster', 'isaaclab-newton': 'isaaclab-newton.warp',
           'ovphysx': 'ovphysx.ovrtx'}
 
 

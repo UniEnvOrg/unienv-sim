@@ -20,7 +20,7 @@ from _repo import ROOT
 HOST_LIMIT = 24_000_000_000
 HOST_RSS_STOP = 23_500_000_000  # Leave headroom between RSS samples.
 GPU_LIMIT = 20_000_000_000
-BACKENDS = ('mujoco', 'mjwarp', 'genesis', 'isaaclab', 'isaaclab-newton', 'mjx')
+BACKENDS = ('mujoco', 'mjwarp', 'genesis', 'isaaclab-newton', 'mjx')
 
 
 def git(*args):
@@ -113,7 +113,7 @@ def _reserve(ready):
 
     # Reserve against total, not currently free, memory: unrelated users
     # could release their allocations while the sweep is running. This gives a physical bound
-    # below even 20 decimal GB, including non-CUDA/Kit graphics allocations.
+    # below even 20 decimal GB, including non-CUDA graphics allocations.
     free, capacity = torch.cuda.mem_get_info()
     if capacity > 22 * 1024**3:
         raise RuntimeError('Select a GPU with at most 22 GiB total VRAM')
@@ -301,16 +301,12 @@ def main():
         cli.error('Provide a source or package and unique backend names')
     if set(args.backends) - {'mujoco'} and args.gpu_index is None:
         cli.error('GPU backends require --gpu-index')
-    if 'isaaclab' in args.backends:
-        os.environ.setdefault('OMNI_KIT_ACCEPT_EULA', 'YES')  # Approved for this verification launcher.
-        if os.environ['OMNI_KIT_ACCEPT_EULA'].upper() != 'YES':
-            cli.error('Kit is selected but NVIDIA’s EULA was explicitly declined')
     try:
         hosted = python_paths(args.host_python, args.backends)
         workers = python_paths(args.worker_python, args.backends)
     except ValueError as exc:
         cli.error(str(exc))
-    if {'isaaclab', 'isaaclab-newton'} & set(args.backends) - hosted.keys():
+    if 'isaaclab-newton' in set(args.backends) - hosted.keys():
         cli.error('Provide an explicit --host-python for each Isaac backend')
     try:
         open_pid, _ = _pidfd_api()

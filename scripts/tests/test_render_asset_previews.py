@@ -759,7 +759,7 @@ def test_export_inspection_notes_for_current_and_exact_legacy_readback():
     note = {"check": "collision_geometry", "detail": detail, "ledger_key": ledger_key}
     item = {**note, "status": "unavailable", "cause": "coverage"}
     row = {"status": "passed", "admissible": True, "cause": None, "inspection_notes": [note]}
-    assert rap._parity_inspection(row, "isaaclab", "cube") == {"inspection_notes": [note]}
+    assert rap._parity_inspection(row, "ovphysx", "cube") == {"inspection_notes": [note]}
 
     legacy = {"status": "incomplete", "admissible": True, "cause": "coverage", "rung": "loaded",
               "checks": {"native_build": {"passed": 1}}, "evidence": {"items": [item]}}

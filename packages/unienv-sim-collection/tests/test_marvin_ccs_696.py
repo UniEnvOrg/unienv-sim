@@ -23,21 +23,18 @@ from unienv_sim_collection.embodiments import Embodiment, assemble, marvin_ccs_6
 from unienv_sim_collection.stage_marvin_ccs_696 import DUAL, STAND, VERSION
 
 _ROUTES = {"mujoco": "mujoco.filament", "mjwarp": "mjwarp.raytrace", "mjx": "mujoco.filament",
-           "genesis": "genesis.raster", "isaaclab": "isaaclab.rtx", "isaaclab-newton": "isaaclab-newton.warp",
+           "genesis": "genesis.raster", "isaaclab-newton": "isaaclab-newton.warp",
            "ovphysx": "ovphysx.ovrtx"}
 _SIDES = ("left", "right")
 
 
 def _prepare(backend, device):
-    if backend in {"isaaclab", "isaaclab-newton", "ovphysx"}:
-        from unienv_sim_isaaclab._runtime import prepare_kit_assets, prepare_newton_assets, prepare_ovphysx_assets
+    if backend in {"isaaclab-newton", "ovphysx"}:
+        from unienv_sim_isaaclab._runtime import prepare_newton_assets, prepare_ovphysx_assets
 
-        if backend == "isaaclab":
-            prepare_kit_assets(device=device)
-        else:
-            prepare_newton_assets()
-            if backend == "ovphysx":
-                prepare_ovphysx_assets()
+        prepare_newton_assets()
+        if backend == "ovphysx":
+            prepare_ovphysx_assets()
 
 
 def _matrix_poses(root, frames, poses):

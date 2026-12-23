@@ -14,14 +14,10 @@ free_mib = 12288
 # pairings remain eligible there.
 suite_primary_only = true
 
-[isaaclab]
-free_mib = 24576
-primary_only = true
-
 [isaaclab-newton]
 free_mib = 10240
 
-# Kit-less PhysX + OVRTX can use either verification GPU.
+# OvPhysX + OVRTX can use either verification GPU.
 [ovphysx]
 free_mib = 10240
 

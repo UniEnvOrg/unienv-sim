@@ -155,7 +155,7 @@ def test_backend_and_generated_mjcf_do_not_claim_fixed_sum(tmp_path):
     from unienv_sim.world.sim_world import SimWorld
     from types import SimpleNamespace
     with pytest.raises(UnsupportedError, match='no compiled named actuator'):
-        SimWorld.bind_actuator_actions(SimpleNamespace(backend_name='isaaclab'),'hand','position',['sum_drive'])
+        SimWorld.bind_actuator_actions(SimpleNamespace(backend_name='ovphysx'),'hand','position',['sum_drive'])
 
 
 def test_separate_effort_group_and_no_action_fixed_hold(tmp_path):

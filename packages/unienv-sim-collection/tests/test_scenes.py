@@ -89,7 +89,7 @@ def _hdr_fixture(path):
 
 
 _ROUTES = {"mujoco": "mujoco.filament", "mjwarp": "mjwarp.raytrace", "mjx": "mujoco.filament",
-           "genesis": "genesis.raster", "isaaclab": "isaaclab.rtx", "isaaclab-newton": "isaaclab-newton.warp",
+           "genesis": "genesis.raster", "isaaclab-newton": "isaaclab-newton.warp",
            "ovphysx": "ovphysx.ovrtx"}
 
 

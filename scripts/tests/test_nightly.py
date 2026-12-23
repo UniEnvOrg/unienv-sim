@@ -89,10 +89,10 @@ def test_rejects_success_exit_if_kit_report_failed(tmp_path):
     path = tmp_path / "report.json"
     report = {"schema_version": 1, "exit_code": 1, "results": [{"outcome": "failed", "id": "test"}],
               "counts": {"failed": 1}, "collection_errors": [], "discovery_error": None,
-              "backends": {"isaaclab": {"enabled": True}}}
+              "backends": {"ovphysx": {"enabled": True}}}
     nightly.write_json(path, report)
     job = {"status": "passed", "returncode": 0}
-    assert nightly.conformance_report("isaaclab", path, job) == report
+    assert nightly.conformance_report("ovphysx", path, job) == report
     assert job["status"] == "failed"
 
 
@@ -103,7 +103,7 @@ def test_overlay_carries_all_entry_point_groups(tmp_path, monkeypatch):
 
     installed = {d.metadata["Name"]: d for d in distributions(path=[str(paths[0])])}
     handlers = {e.name for e in installed["unienv-sim-isaaclab"].entry_points if e.group == group}
-    assert handlers == {"isaaclab.sensor", "isaaclab-newton.sensor", "ovphysx.sensor"}
+    assert handlers == {"isaaclab-newton.sensor", "ovphysx.sensor"}
 
 
 def test_execute_records_timeout_and_defers_busy_gpu(tmp_path, monkeypatch):
@@ -145,8 +145,8 @@ def test_plan_starts_no_simulator(tmp_path, capsys):
     assert nightly.main(["--plan", "--output-dir", str(tmp_path / "absent")]) == 0
     plan = json.loads(capsys.readouterr().out)
     assert set(plan["interpreters"]) == set(nightly.BACKENDS)
-    assert set(plan["gpu"]["pinned_to_gpu0"]) == {"isaaclab", "genesis"}
-    assert plan["gpu"]["pairing_roles_pinned_to_gpu0"] == ["isaaclab"]
+    assert set(plan["gpu"]["pinned_to_gpu0"]) == {"genesis"}
+    assert plan["gpu"]["pairing_roles_pinned_to_gpu0"] == []
     assert not (tmp_path / "absent").exists()
 
 
@@ -189,7 +189,7 @@ def test_configured_ovphysx_dispatches_suite_and_native_audit(tmp_path, monkeypa
 
 def test_missing_report_does_not_hide_admission_failure(tmp_path):
     job = {"status": "failed", "reason": "GPU admission: nvidia-smi not found"}
-    assert nightly.conformance_report("isaaclab", tmp_path / "no-report.json", job) is None
+    assert nightly.conformance_report("ovphysx", tmp_path / "no-report.json", job) is None
     assert job["reason"] == "GPU admission: nvidia-smi not found"
 
 
@@ -254,16 +254,6 @@ def test_relative_admission_prefers_primary_then_falls_back(monkeypatch):
     assert nightly_gpu.admit(nightly.need("mjwarp"), **{**args, "threshold": 39})[0] == spare
 
 
-def test_kit_and_kit_pair_ignore_fallback_even_with_other_preferred(monkeypatch):
-    primary = nightly_gpu.GPU(0, "GPU-first", "RTX PRO 6000", "0x2BB410DE", 16000, 10)
-    spare = nightly_gpu.GPU(1, "GPU-second", "RTX 3080", "0x220610DE", 50000, 0)
-    monkeypatch.setattr(nightly_gpu, "probe", lambda **_: {0: primary, 1: spare})
-    for requirement in (nightly.need("isaaclab"), nightly.need("mujoco", "isaaclab")):
-        with pytest.raises(nightly.Deferred, match=r"GPU 0: 16000 MiB free, 10% busy") as exc:
-            nightly_gpu.admit(requirement, preferred=1, fallbacks=(0,), threshold=50, timeout=.015, poll=.005)
-        assert "GPU 1" not in str(exc.value)
-
-
 def test_genesis_suite_pins_gpu0_without_pinning_split_pairings(monkeypatch):
     primary = nightly_gpu.GPU(0, "GPU-first", "RTX PRO 6000", "0x2BB410DE", 21000, 10)
     spare = nightly_gpu.GPU(1, "GPU-second", "RTX 3080", "0x220610DE", 18000, 2)
@@ -306,7 +296,7 @@ def test_deferred_full_run_preserves_snapshot_and_is_not_a_failure(tmp_path, mon
     directory = tmp_path / "run"
     directory.mkdir()
     args.reports_dir.mkdir()
-    snapshot = args.reports_dir / "isaaclab.json"
+    snapshot = args.reports_dir / "isaaclab-newton.json"
     snapshot.write_text("previous evidence")
     specs = {name: {"physics": name != "blender", "renderers": [], "verified_with": {name: "1"}}
              for name in nightly.BACKENDS}
@@ -335,13 +325,13 @@ def test_deferred_full_run_preserves_snapshot_and_is_not_a_failure(tmp_path, mon
     assert nightly.run(args, directory) == 0
     outcome = nightly.load_json(directory / "summary.json")
     assert outcome["status"] == "deferred" and not outcome["failures"] and not outcome["regressions"]
-    assert outcome["backends"]["isaaclab"]["drift"]["status"] == "deferred"
+    assert outcome["backends"]["isaaclab-newton"]["drift"]["status"] == "deferred"
     assert outcome["backends"]["ovphysx"]["drift"]["status"] == "deferred"
     assert outcome["backends"]["ovphysx"]["checks"]["asset-loaded-ovphysx"] == "deferred"
     assert next(job for job in outcome["pairings"] if job["renderer"] == "ovphysx.ovrtx")["status"] == "deferred"
     assert "no [python].ovphysx interpreter" in (directory / "ovphysx.log").read_text()
     assert outcome["backends"]["mjx"]["checks"][loaded["name"]] == "deferred"
-    assert loaded["name"] not in outcome["backends"]["isaaclab"]["checks"]
+    assert loaded["name"] not in outcome["backends"]["isaaclab-newton"]["checks"]
     assert outcome["upstream_advisories"] == [advisory]
     assert f"## Upstream releases (advisory)\n\n- {advisory}" in (directory / "summary.md").read_text()
     assert snapshot.read_text() == "previous evidence" and len(list(args.reports_dir.iterdir())) == 1
@@ -469,7 +459,7 @@ def test_documented_coverage_binds_reported_check_to_current_ledger(backend):
     row = {"source": "fixture.xml", "status": "passed_with_documented_gaps", "items": [item]}
     assert nightly.documented_coverage([row], backend) == [
         {"source": "fixture.xml", "ledger_keys": ["asset_parity.live_constraint_rows"]}]
-    assert nightly.documented_coverage([row], "isaaclab") == []
+    assert nightly.documented_coverage([row], "ovphysx") == []
     assert nightly.documented_coverage([{**row, "items": [{**item, "check": "actuator_response"}]}], backend) == []
     assert nightly.documented_coverage([{**row, "items": [item, {**item, "limitation": None}]}], backend) == []
 
@@ -516,10 +506,10 @@ def test_legacy_coverage_keeps_exact_scope_and_backend():
     assert nightly.documented_coverage([row], "genesis") == [
         {"source": "fixture.xml", "ledger_keys": [item["ledger_key"]]}]
     assert nightly.documented_coverage([{**row, "items": [{**item, "check": "actuator_response"}]}], "genesis") == []
-    assert nightly.documented_coverage([row], "isaaclab") == []
+    assert nightly.documented_coverage([row], "ovphysx") == []
     for check in ("collision_geometry", "collision_filter"):
         cooked = {**item, "check": check, "ledger_key": "asset_parity.cooked_collision_readback"}
-        assert nightly.documented_coverage([{**row, "items": [cooked]}], "isaaclab") == [
+        assert nightly.documented_coverage([{**row, "items": [cooked]}], "ovphysx") == [
             {"source": "fixture.xml", "ledger_keys": [cooked["ledger_key"]]}]
 
 

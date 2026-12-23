@@ -32,19 +32,15 @@ def prepared_asset(ref, backend, device):
 
     from unienv_sim import Asset
 
-    if backend.startswith('isaaclab') or backend == 'ovphysx':
+    if backend in ('isaaclab-newton', 'ovphysx'):
         from unienv_sim_isaaclab._runtime import (
-            prepare_kit_assets,
             prepare_newton_assets,
             prepare_ovphysx_assets,
         )
 
-        if backend == 'isaaclab':
-            prepare_kit_assets(device=device)
-        else:
-            prepare_newton_assets()
-            if backend == 'ovphysx':
-                prepare_ovphysx_assets(device=device)
+        prepare_newton_assets()
+        if backend == 'ovphysx':
+            prepare_ovphysx_assets(device=device)
     asset = Asset.load(ref)
     if backend == 'ovphysx' and asset.composition.sources:
         # Same portable realization as P3: the clone adapter cannot load the
@@ -198,7 +194,7 @@ def run(args, count):
             'physics_substep_s': timestep, 'controller_solver': controller,
             'versions': identity(('unienv-sim', 'unienv-sim-collection', 'unienv', 'mujoco', 'mujoco-mjx',
                                   'mujoco-warp', 'jax', 'warp-lang', 'torch', 'genesis-world', 'isaaclab',
-                                  'isaacsim', 'newton', 'ovphysx')), 'modes': modes}
+                                  'newton', 'ovphysx')), 'modes': modes}
 
 
 def main():

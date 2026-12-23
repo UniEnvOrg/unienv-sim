@@ -40,9 +40,9 @@ def cache_dir():
 # Pairings actually in use. Fused and reference-split paths are covered by the
 # renderer's own kit. Each entry here involves a different real physics engine.
 DEFAULT_PAIRS = (
-    ("mujoco", "blender.cycles"), ("mujoco", "blender.eevee"), ("mujoco", "isaaclab.rtx"),
+    ("mujoco", "blender.cycles"), ("mujoco", "blender.eevee"),
     ("mujoco", "isaaclab-newton.warp"), ("mujoco", "mjwarp.raytrace"),
-    ("mjx", "mujoco.gl"), ("genesis", "mujoco.filament"), ("isaaclab-newton", "isaaclab.rtx"),
+    ("mjx", "mujoco.gl"), ("genesis", "mujoco.filament"),
 )
 # Experimental renderers need their own interpreter, not the sibling backend's.
 # List them in --plan even on installations that have not opted in.

@@ -11,37 +11,21 @@ from time import perf_counter
 def main():
     start = perf_counter()
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("physics", choices=("isaacsim_physx", "newton_mjwarp"))
-    parser.add_argument("renderer", choices=("rtx", "warp"))
-    args = parser.parse_args()
+    parser.parse_args()
 
     from isaaclab.app import launch_simulation
     from isaaclab.sim import SimulationCfg, SimulationContext
     from isaaclab.sensors.camera import CameraCfg
-    from isaaclab.utils.version import has_kit
+    from isaaclab_newton.physics import NewtonCfg
+    from isaaclab_newton.renderers import NewtonWarpRendererCfg
 
-    if args.physics == "isaacsim_physx":
-        from isaaclab_physx.physics import PhysxCfg
+    physics = NewtonCfg()
 
-        physics = PhysxCfg()
-    else:
-        from isaaclab_newton.physics import NewtonCfg
-
-        physics = NewtonCfg()
-    if args.renderer == "rtx":
-        from isaaclab_physx.renderers import IsaacRtxRendererCfg
-
-        renderer = IsaacRtxRendererCfg(colorize_semantic_segmentation=False)
-    else:
-        from isaaclab_newton.renderers import NewtonWarpRendererCfg
-
-        renderer = NewtonWarpRendererCfg()
+    renderer = NewtonWarpRendererCfg()
     cfg = SimulationCfg(physics=physics, device="cuda:0", dt=.005, create_stage_in_memory=True)
     camera_cfg = CameraCfg(prim_path="/World/Env[^/]+/Cam", width=64, height=48, renderer_cfg=renderer,
                            data_types=["rgb", "distance_to_image_plane", "semantic_segmentation", "normals"], spawn=None)
-    rtx = args.renderer == "rtx"
-    launch_args = dict(headless=True, require_kit=rtx, enable_cameras=rtx, device="cuda:0",
-                       kit_args="--/renderer/multiGpu/enabled=false" if rtx else "")
+    launch_args = dict(headless=True, require_kit=False, enable_cameras=False, device="cuda:0")
     with launch_simulation(cfg, launch_args):
         print("LAUNCH", perf_counter() - start, flush=True)
         import numpy as np
@@ -53,7 +37,7 @@ def main():
         from isaaclab.utils import instantiate
 
         packages = ("isaaclab", "newton", "warp-lang", "torch", "mujoco")
-        print("VERSIONS", {p: version(p) for p in packages}, "KIT", has_kit(), flush=True)
+        print("VERSIONS", {p: version(p) for p in packages}, flush=True)
         sim = SimulationContext(cfg)
         try:
             stage = sim.stage

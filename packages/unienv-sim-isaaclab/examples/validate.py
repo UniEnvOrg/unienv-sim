@@ -1,6 +1,6 @@
 """Run on one backend/process; print JSON records prefixed with RESULT.
 
-Usage: python validate.py --backend isaaclab --menagerie /path/to/mujoco_menagerie
+Usage: python validate.py --backend ovphysx --menagerie /path/to/mujoco_menagerie
        python validate.py --backend isaaclab-newton --benchmark
        python validate.py --backend mujoco --trace build/mujoco-trace.json
 """
@@ -160,7 +160,7 @@ def compare(reference_path, candidate_path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--backend", choices=("isaaclab", "isaaclab-newton", "mujoco"))
+    parser.add_argument("--backend", choices=("ovphysx", "isaaclab-newton", "mujoco"))
     parser.add_argument("--menagerie", type=Path)
     parser.add_argument("--benchmark", action="store_true")
     parser.add_argument("--trace", type=Path)

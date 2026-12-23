@@ -129,7 +129,6 @@ RENDERERS = {
     # Rendered once, kept in stores, not shown: the cards compare one renderer per rendering class.
     "mjwarp.raytrace": Renderer("MJWarp ray tracer", None, "mjwarp", 1),
     "genesis.raster": Renderer("Genesis rasterizer", None, "genesis", 1),
-    "isaaclab.rtx": Renderer("Isaac Sim RTX (Kit)", None, "isaaclab", 2),
     "blender.cycles": Renderer("Blender Cycles", None, "mujoco", 1),
     # No simulator: the package's own image (an HDRI as a tonemapped panorama, a texture as its swatch).
     "media.preview": Renderer("Package image", None, "none", 1),
@@ -1190,7 +1189,7 @@ def _versions(renderer):
     from importlib.metadata import PackageNotFoundError, version
 
     names = {"mujoco": ("mujoco",), "mjwarp": ("mujoco", "mujoco-warp"), "genesis": ("genesis-world",),
-             "isaaclab": ("isaaclab", "isaacsim"), "isaaclab-newton": ("isaaclab", "newton", "ovrtx"),
+             "isaaclab-newton": ("isaaclab", "newton", "ovrtx"),
              "ovphysx": ("isaaclab", "ovphysx", "ovrtx", "ovstage"),
              "blender": ("bpy",), "g13": ("mujoco", "unienv-sim-assets"),
              "media": ("pillow", "numpy", "unienv-sim")}[renderer.split(".")[0]]
@@ -2426,7 +2425,6 @@ def _inspection_ledger(backend):
 _LEGACY_INSPECTIONS = {
     ("collision_geometry", "PhysX tensor view does not expose cooked hulls", "asset_parity.cooked_collision_readback"),
     ("collision_filter", "PhysX tensor view does not expose per-pair cooked filter state", "asset_parity.cooked_collision_readback"),
-    ("collision_filter", "RepX contains per-shape filter data, not the eligible pair table", "asset_parity.cooked_collision_pair_table"),
     ("actuator_response.impedance", "No public readback of same-pose live constraint impedance", "asset_parity.live_constraint_rows"),
     ("equality_parameters", "Checked part references do not pin the loaded USD closure for the transient oracle",
      "asset_parity.referenced_equality_oracle"),

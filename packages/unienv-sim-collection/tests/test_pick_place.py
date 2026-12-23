@@ -66,19 +66,15 @@ def _embodiment(variant, backend, request, root, monkeypatch):
     monkeypatch.setenv('UNIENV_SIM_ASSETS_LOCAL', os.pathsep.join((str(root), str(workspace))))
     # Both the staged Menagerie robot and the fixture cube are public.
     monkeypatch.setenv('UNIENV_SIM_ASSETS_POLICY', 'public-only')
-    if backend in {'isaaclab', 'isaaclab-newton', 'ovphysx'}:
+    if backend in {'isaaclab-newton', 'ovphysx'}:
         from unienv_sim_isaaclab._runtime import (
-            prepare_kit_assets,
             prepare_newton_assets,
             prepare_ovphysx_assets,
         )
 
-        if backend == 'isaaclab':
-            prepare_kit_assets(device='cuda:0')
-        else:
-            prepare_newton_assets()
-            if backend == 'ovphysx':
-                prepare_ovphysx_assets()
+        prepare_newton_assets()
+        if backend == 'ovphysx':
+            prepare_ovphysx_assets()
     asset = Asset.load(f'local://{ASSEMBLY}@0.1.0')
     if backend == 'ovphysx':
         # The cloned rigid route refuses nested collision groups in supplied
