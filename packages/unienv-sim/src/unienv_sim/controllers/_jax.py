@@ -50,6 +50,6 @@ def configure_jax_memory():
 def warn_cpu_jax():
     warnings.warn(
         "PyRoki is solving batched IK on CPU JAX. For NVIDIA GPU acceleration, install "
-        "'jax[cuda12]' (or the extra matching your CUDA version) and make a GPU visible to JAX.",
+        "'jax[cuda12]<0.12.2' (or the extra matching your CUDA version) and make a GPU visible to JAX.",
         IKCPUWarning, stacklevel=3,
     )

@@ -50,7 +50,7 @@ def test_pyroki_warns_once_when_solving_on_cpu():
             for _ in range(2):
                 np.testing.assert_allclose(solver.solve(target, seed), .1, atol=1e-5)
         cpu = [w for w in seen if w.category is IKCPUWarning]
-        assert len(cpu) == 1 and "jax[cuda12]" in str(cpu[0].message)
+        assert len(cpu) == 1 and "jax[cuda12]<0.12.2" in str(cpu[0].message)
         assert solver.name == "pyroki"
     finally:
         _jax.warn_cpu_jax.cache_clear()

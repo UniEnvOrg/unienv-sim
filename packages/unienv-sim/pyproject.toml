@@ -35,6 +35,7 @@ overlay = ["warp-lang>=1.19"]     # CUDA debug overlay; NumPy on CPU
 ik = [
     "unienv-sim[mjcf]",  # kinematics model for mink, using the same MJCF exporter
     "mink==1.4.0",
+    "jax<0.12.2",  # jaxlie 1.5 (used by PyRoki) imports a private JAX name that 0.12.2 removed
     "pyroki @ git+https://github.com/chungmin99/pyroki.git@388e43e1fc0d0ee382968d3dd72970fd62a0450c",
 ]
 dev = ["pytest", "PyYAML>=6"]  # verification tool tests also validate the upstream ledger
