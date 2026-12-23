@@ -21,8 +21,8 @@ from unienv_sim_collection.policies import ActionMap, ObsMap, PoseObservation, R
 from unienv_sim_collection.stage_robotiq import CONTACT_OPTIONS
 
 ASSETS = Path(__file__).with_name('assets')
-FR3_ROBOTIQ = ('hf://UniEnvOrg/unienv-sim-assets/robots/assembled/fr3__robotiq_2f85@0.2.1'
-               '#sha256:a5200f3f88b630880659efb9d9530042188c22755859ebdaeeaf4c803d87c955')
+FR3_ROBOTIQ = ('hf://UniEnvOrg/unienv-sim-assets/robots/assembled/fr3__robotiq_2f85@0.3.1'
+               '#sha256:961a2d064b122300c93ee280c054668515f8f3084db922cbea3aa8bb977daa4f')
 PUBLIC = LicensePolicy(public_only=True)
 CAM = 'overview'
 INTRINSICS = (480., 480., 320., 240.)
