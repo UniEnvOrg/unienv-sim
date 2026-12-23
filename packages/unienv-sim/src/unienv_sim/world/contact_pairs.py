@@ -65,9 +65,17 @@ class PairReader:
             self.flush_overflow()
         return reading
 
-    def flush_overflow(self):
+    def flush_overflow(self, rows=None):
         for field, knob in (('overflow', 'contact_pairs.capacity'), ('native_overflow', self.native_budget)):
             flags = self._pending_overflow.pop(field, None)
-            if flags is not None and flags.any():
-                self._warned.add(field)
+            if flags is None:
+                continue
+            if rows is not None:
+                self._pending_overflow[field] = flags
+                selected = flags[rows]
+                flags[rows] = 0
+                flags = selected
+            if flags.any():
+                if rows is None:
+                    self._warned.add(field)
                 warnings.warn(f'Contact pairs {field}: increase {knob}', RuntimeWarning, stacklevel=4)

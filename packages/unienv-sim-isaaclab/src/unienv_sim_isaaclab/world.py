@@ -80,6 +80,7 @@ class IsaacWorld(SimWorld, Renderer):
         if not math.isfinite(self._spacing) or self._spacing <= 0:
             raise ValueError("env_spacing must be positive and finite")
         self.world_timestep = self._dt
+        self._solver_overflow = None
         self._warned_multiccd_step = False
         self._native_sensors = []
         self._soft_cfgs, self._deformables = {}, {}
@@ -189,6 +190,10 @@ class IsaacWorld(SimWorld, Renderer):
         sim, self._sim = self._sim, None
         try:
             if self.uses_newton:
+                if self._solver_overflow is not None:
+                    self._solver_overflow.flush()
+                    sim.backend_manager.release_solver_observables(self._solver_overflow)
+                    self._solver_overflow = None
                 sim.backend_manager.release_solver_observables(self)
             self._mirror.close_writer()
             type(sim).clear_instance()
@@ -639,6 +644,10 @@ class IsaacWorld(SimWorld, Renderer):
                 from ._contact_pairs import NewtonPairs
 
                 self._pair_reader = NewtonPairs(self)
+            if not self.scene.deformables and not self._sim.cfg.physics.solver_cfg.use_mujoco_cpu:
+                from ._newton_overflow import SolverOverflow
+
+                self._solver_overflow = SolverOverflow(self)
         try:
             if self.uses_newton and "physics" in self.roles:
                 from ._newton_immovable import reset_with_filters
@@ -752,6 +761,8 @@ class IsaacWorld(SimWorld, Renderer):
             self._speed_clamp.bind(self, self._rigids)
         if self.uses_newton and "physics" in self.roles and not self.scene.deformables:
             self._first_step_data = _native_options.bind_newton_capacity(self)
+            if self._first_step_data is not None:
+                self._solver_overflow.bind(self, self._first_step_data)
         if self._pair_reader is not None:
             self._pair_reader.bind(self)
         for slot in self.scene.slots:
@@ -812,6 +823,8 @@ class IsaacWorld(SimWorld, Renderer):
     def state(self, mask=None, *, include_native=False):
         if include_native:
             return {**self.state(mask), **self.native_state(mask)}
+        if self._solver_overflow is not None and self.debug:
+            self._solver_overflow.flush(self._rows(mask))
         if self._cache is None:
             rows = self._rows(None)
             self._cache = {key: binding.read(rows) for key, binding in self._rigids.items() if key not in self._slot_sources}
@@ -979,6 +992,8 @@ class IsaacWorld(SimWorld, Renderer):
 
     def reset_envs(self, mask=None):
         rows = self._rows(mask)
+        if self._solver_overflow is not None:
+            self._solver_overflow.flush(rows)
         for bind in self._rigids.values():
             bind.flush()
             bind.dirty = bool(bind.targets)

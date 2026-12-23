@@ -216,7 +216,8 @@ def test_native_flags(isaac_backend, isaac_world, caplog):
     with pytest.warns(RuntimeWarning, match='newton_contact_capacity'):
         assert host(w.contact_pairs().native_overflow).all()
     inject(flags)
-    assert not host(w.contact_pairs().native_overflow).any()
+    assert host(w.contact_pairs().native_overflow).all()  # flags are fresh on every Newton solve
+    flags = [0, 0]
     for _ in range(2):
         inject(flags, nefc=(10, 1))
         assert host(w.contact_pairs().native_overflow).tolist() == [True, False]
@@ -318,3 +319,31 @@ def test_broadphase_capacity(isaac_backend, isaac_world, caplog, explicit):
         assert report['newton_collision_s0_peak'] == 16
         assert report['newton_contact_rebuilt'] and report['newton_contact_capacity'] == 64
         assert not warnings
+
+
+@pytest.mark.parametrize('union', [False, True])
+def test_unread_overflow_during_graph_replay(isaac_backend, isaac_world, union):
+    w = _build(isaac_world, isaac_backend, 6, capacity=4, union=union)
+    for _ in range(3):
+        w.step()
+    # Neither invalidation nor an intervening clean solve can erase the warning.
+    w.write_state({f'box{i}': {'root_pose': [[.2 * i, 0, .3, 1, 0, 0, 0]] * 2} for i in range(6)})
+    w.step()
+    for mask in ([True, False], [False, True]):
+        with pytest.warns(RuntimeWarning, match='contact_pairs.capacity'):
+            w.reset(mask=mask)
+
+
+@pytest.mark.parametrize('debug', [False, True])
+def test_solver_overflow_masked_flush(isaac_backend, isaac_world, debug):
+    w = _build(isaac_world, isaac_backend, 6, debug=debug, solver={'njmax': 4}, height=.2)
+    w.write_state({f'box{i}': {'root_pose': [[.2 * i, 0, .0899, 1, 0, 0, 0]] * 2} for i in range(6)})
+    for _ in range(2):
+        w.step()
+    for i in range(2):
+        mask = [i == 0, i == 1]
+        with pytest.warns(RuntimeWarning, match='Newton solver capacity overflow: substeps per row {' + str(i) + ':'):
+            if debug:
+                w.state(mask=mask)
+            else:
+                w.reset(mask=mask)

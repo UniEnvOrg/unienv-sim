@@ -21,6 +21,10 @@ class Table:
     size: wp.array[int]
     skipped: wp.array[int]
     native: wp.array[int]
+    # Only Newton clears flags on every solve. Also retain unread overflows
+    # there, separately from the last snapshot and the clearable union.
+    per_solve: bool
+    pending: wp.array2d[int]
     previous_flags: wp.array[int]
     solver_bits: wp.array[int]
     seen: wp.array2d[int]
@@ -112,7 +116,7 @@ def _status(row: int, nacon: wp.array[int], ncollision: wp.array[int], overflow:
     # Without a known solver mask keep treating every nonzero flag as overflow.
     flags = overflow[row]
     raised = flags
-    if solver_mask != 0:
+    if not snapshot.per_solve and solver_mask != 0:
         raised = flags & (flags ^ snapshot.previous_flags[row])
     snapshot.previous_flags[row] = flags
     snapshot.solver_bits[row] = snapshot.solver_bits[row] | (raised & solver_mask)
@@ -203,6 +207,11 @@ def reduce_pairs(nacon: wp.array[int], ncollision: wp.array[int], overflow: wp.a
                         if (bits & (int(1) << j)) != 0:
                             _mark(history, row, k * 32 + j)
                 snapshot.seen[row, k] = 0
+    if snapshot.per_solve:
+        if snapshot.size[row] > count or (accumulate and history.size[row] > snapshot.keys.shape[1]):
+            snapshot.pending[row, 0] += 1
+        if snapshot.native[row] != 0:
+            snapshot.pending[row, 1] += 1
 
 
 def _overflow_masks(mjw):

@@ -26,15 +26,14 @@ class NewtonPairs(WarpPairReader):
                               consumer='isaaclab-newton:physics', role='physics')
         super().__init__(world, ())
         self.solver = None
-        self.first = True
+        self.substep = 0
 
     def bind(self, world):
         import mujoco_warp
 
         manager = world.native.backend_manager
-        if self.spec.union:
-            manager.register_state_force_callback(self.before_substep)
-        manager.register_post_step_callback(self.after_step)
+        self.substeps = world.native.cfg.physics.num_substeps
+        manager.register_post_solver_substep_callback(self.after_solve)
 
         self.contact_force = mujoco_warp.contact_force
         self.solver = mjwarp_solver(world)
@@ -42,21 +41,30 @@ class NewtonPairs(WarpPairReader):
         self.names = table.names
         capacity = self.solver.mjw_data.naconmax
         self._allocate(world, table.geom_identity, capacity, mujoco_warp, _LOG)
+        self.snapshot.per_solve = True
+        self.snapshot.pending = wp.zeros((self.n, 2), dtype=int, device=self.device)
         per_world = capacity // self.n
         njmax = self.solver.mjw_data.njmax
         self.native_budget = (f'newton_contact_capacity from {per_world} to {2 * per_world} '
                               f'or solver.njmax from {njmax} to {2 * njmax} for constraint overflow')
 
-    def before_substep(self, state):
-        # This is host control flow at graph *construction*, not a device flag.
-        # Never consume stale data on entry, including after reset/write/clear.
-        if not self.first:
-            self._accumulate(self.spec.union_forces)
-        self.first = False
+    def after_solve(self, contacts, observables, state, dt):
+        # Lab records exactly num_substeps calls per graph. Even without a
+        # union, retain capacity errors before the next solve clears them.
+        self.substep = (self.substep + 1) % self.substeps
+        self._accumulate(self.substep == 0 or (self.spec.union and self.spec.union_forces))
 
-    def after_step(self):
-        self._accumulate()
-        self.first = True
+    def flush_overflow(self, rows=None):
+        if hasattr(self, 'snapshot'):
+            counts = wp.to_torch(self.snapshot.pending)
+            for col, field in enumerate(('overflow', 'native_overflow')):
+                if field not in self._warned:
+                    self._pending_overflow[field] = (counts[:, col] > 0) | self._pending_overflow.get(field, False)
+            if rows is None:
+                counts.zero_()
+            else:
+                counts[rows] = 0
+        super().flush_overflow(rows)
 
     def _accumulate(self, forces=True):
         if self.solver is None:
@@ -72,7 +80,6 @@ class NewtonPairs(WarpPairReader):
                      c.geom, c.dist, c.frame, force, snapshot, accumulate, steps, valid)
 
     def reset(self, rows):
-        # Lab can reset the environment without clearing MJWarp's sticky flags.
         self._reset(rows, self.solver.mjw_data.overflow)
 
     def collision(self, world):

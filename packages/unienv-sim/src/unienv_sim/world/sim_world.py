@@ -348,12 +348,12 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
 
     def reload(self, *, seed: Optional[int] = None, mask: Any = None, **kwargs) -> None:
         """Full reload samples all fields and calls build; masked reload calls reload_envs."""
-        if self._pair_reader is not None:
-            self._pair_reader.flush_overflow()
-        if self.viz.enabled:
-            self.viz.end_frame()
         full = mask is None or not self._compiled
         ids = self.env_ids(mask)
+        if self._pair_reader is not None:
+            self._pair_reader.flush_overflow(None if full else ids)
+        if self.viz.enabled:
+            self.viz.end_frame()
         if full:
             self._target_ramps = None
             self._parity.begin()
@@ -430,13 +430,13 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
 
     def reset(self, *, seed: Optional[int] = None, mask: Any = None, **kwargs) -> None:
         """Reset selected envs from the retained initial scene and freshly sampled reset fields."""
-        if self._pair_reader is not None:
-            self._pair_reader.flush_overflow()
         if not self._compiled:
             raise RuntimeError("Build the world through reload() before calling reset() directly")
         if self.viz.enabled:
             self.viz.end_frame()
         ids = self.env_ids(mask)
+        if self._pair_reader is not None:
+            self._pair_reader.flush_overflow(None if mask is None else ids)
         if len(ids):
             sample = self._sample("reset", seed, ids)
             self._seed_simulator(ids, mask=mask, explicit_seed=seed is not None)
