@@ -1,28 +1,20 @@
 - feature: contact.nearly_aligned_convex_meshes
   rung: approximated
   fallback: Use multiCCD for resting mesh contacts. Newton's own contact pipeline avoided these misses but has other limitations on drops.
-  reason: |-
-    https://github.com/google-deepmind/mujoco_warp/issues/1851: GJK can
-    miss a small penetration. Disabling native CCD changes box–box only.
-    On CUDA, replace a free box with its convex hull. Use 222 near-aligned
-    poses **selected for box–box failure**, not a typical workload. After
-    239 steps, count zero active contacts over 500 steps (111000 row-steps),
-    with >2 µm overlap throughout. Entries are misses / worst sink in mm.
-
-    | Contact path | Support | multiCCD off | multiCCD on |
-    |---|---|---:|---:|
-    | Newton + MJWarp | box | 301 / 2.807 | 143 / 1.240 |
-    | Newton + MJWarp | mesh | 65 / 2.704 | 0 / .108 |
-    | Newton contacts | either | 0 / .108 | 0 / .108 |
-    | MJWarp standalone | box | 66 / 2.616 | 0 / .108 |
-    | MJWarp standalone | mesh | 49 / 2.777 | 0 / .108 |
-
-    Zero settled misses is not immunity. Even with multiCCD, the initial
-    mesh-on-box query missed 222/222 on Newton + MJWarp and 94/222 on
-    standalone MJWarp. No capacity overflow. No mesh substitution.
+  reason: >-
+    GJK can miss a small penetration (https://github.com/google-deepmind/mujoco_warp/issues/1851).
+    Disabling native CCD changes box–box pairs only. Probe (CUDA, 2 ms steps): an 80 × 140 × 180 mm
+    box, replaced by its convex hull, on a 10 m support, in 222 nearly aligned poses selected because
+    box–box contact failed there, so not a typical workload. After 239 steps we counted steps without
+    any active contact over 500 steps (111000 row-steps). Misses / worst sink, multiCCD off → on:
+    Newton + MJWarp on a box 301 / 2.81 mm → 143 / 1.24 mm, on a mesh 65 / 2.70 mm → 0 / 0.108 mm;
+    MJWarp alone on a box 66 / 2.62 mm → 0 / 0.108 mm, on a mesh 49 / 2.78 mm → 0 / 0.108 mm;
+    Newton's own contact pipeline 0 / 0.108 mm in every case. Zero settled misses is not immunity:
+    even with multiCCD the first mesh-on-box query missed 222/222 on Newton + MJWarp and 94/222 on
+    MJWarp alone. There was no capacity overflow.
   checked_with: {isaaclab: '3.1.0', newton: '1.9.0', mujoco-warp: '4.1.0'}
   recheck_when: Recheck on CUDA when mujoco_warp issue 1851 is fixed.
-  probe: Near-aligned 80 × 140 × 180 mm convex box on a 10 m support, 2 ms steps.
+  probe: null
 - feature: contact.resting_box_support
   rung: mapped
   fallback: Disable native CCD on the MuJoCo contact pipeline to use MJWarp's box–box primitive. Set newton_nativeccd=true to restore upstream generic CCD.
@@ -57,7 +49,7 @@
     clear of the cabinet across the joint ranges (minimum gap 16 mm).
   checked_with: {isaaclab: '3.1.0', newton: '1.9.0'}
   recheck_when: Newton changes how it expands tree joint exclusions over fixed descendants.
-  probe: G7 collision_filter on fixtures/molmospaces/ikeacabinet_1@0.2.1
+  probe: null
 - feature: contact.rigid_pipeline
   rung: approximated
   fallback: Keep newton_contact_pipeline=mujoco and use 2.5 ms steps for thin props. Opt in to newton only for resting or controlled manipulation without drops.
