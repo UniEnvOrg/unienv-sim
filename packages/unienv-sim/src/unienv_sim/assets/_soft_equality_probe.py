@@ -662,9 +662,13 @@ def referenced_signature_matches(expected, actual, *, point_atol):
 
 def _newton_scene_options(opt, observed):
     # Neither options nor equalities for the solve come from runtime.
-    couplings = {'impratio_invsqrt': opt.impratio ** -.5, 'run_collision_detection': True,
+    # MJWarp 4.1 put_model: all 13 overflow bits, no deterministic reductions,
+    # and no post-constraint RNE without acceleration/wrench observables.
+    # SolverMuJoCo overrides run_qacc_smooth to False by default (Newton 1.9).
+    couplings = {'deterministic': 0, 'run_rne_postconstraint': False, 'run_qacc_smooth': False,
+                 'impratio_invsqrt': opt.impratio ** -.5, 'run_collision_detection': True,
                  'graph_conditional': True, 'broadphase': 0, 'broadphase_filter': 11,
-                 'contact_sensor_maxmatch': 64, 'warn_overflow': True}
+                 'contact_sensor_maxmatch': 64, 'warn_overflow': (1 << 13) - 1}
     canon = {}
     for key, value in observed.items():
         if key in couplings:
@@ -748,6 +752,8 @@ def _apply_requested(mj, opt, backend, requested):
         for field in ('iterations', 'ls_iterations', 'ccd_iterations', 'impratio'):
             if field in solver:
                 setattr(opt, field, solver.pop(field))
+        if values.pop('newton_nativeccd', False):
+            opt.disableflags &= ~int(mj.mjtDisableBit.mjDSBL_NATIVECCD)
         if solver.pop('enable_multiccd', False):
             opt.disableflags &= ~int(mj.mjtDisableBit.mjDSBL_MULTICCD)
         if 'tolerance' in solver:
@@ -778,7 +784,10 @@ def _reference_options(mj, asset, backend, step, requested=None):
     opt.integrator, opt.solver = mj.mjtIntegrator.mjINT_IMPLICITFAST, mj.mjtSolver.mjSOL_NEWTON
     opt.cone = mj.mjtCone.mjCONE_PYRAMIDAL
     if backend == 'isaaclab-newton':
-        opt.disableflags |= int(mj.mjtDisableBit.mjDSBL_MULTICCD)
+        # SolverMuJoCo 1.9 exports exclusions, disabling the implicit parent
+        # filter. Lab disables multiCCD; the adapter prefers primitive box-box.
+        opt.disableflags |= int(mj.mjtDisableBit.mjDSBL_FILTERPARENT | mj.mjtDisableBit.mjDSBL_MULTICCD
+                                | mj.mjtDisableBit.mjDSBL_NATIVECCD)
         opt.tolerance = 1e-6  # SolverMuJoCo convergence default, independent of readback
     else:
         opt.disableflags |= int(mj.mjtDisableBit.mjDSBL_FILTERPARENT)

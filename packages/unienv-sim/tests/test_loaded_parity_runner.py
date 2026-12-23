@@ -1293,7 +1293,8 @@ def test_newton_referenced_assembly_measures_equality_without_transient_oracle(t
               'objects': ['g_' + name for name in fingers]}
     observed = {'solver': 'SolverMuJoCo', 'fixed': True, 'scale': 1., 'checked_referenced_usd': True,
                 'scene_options': {'timestep': .002, 'integrator': int(mj.mjtIntegrator.mjINT_IMPLICITFAST),
-                                  'disableflags': int(mj.mjtDisableBit.mjDSBL_MULTICCD), 'run_collision_detection': True},
+                                  'disableflags': int(mj.mjtDisableBit.mjDSBL_MULTICCD | mj.mjtDisableBit.mjDSBL_FILTERPARENT
+                                                      | mj.mjtDisableBit.mjDSBL_NATIVECCD), 'run_collision_detection': True},
                 'equalities': {'native-label': native}}
     initial = {ROOT_POSE: np.array([[0., 0., 0., 1., 0., 0., 0.]])}
 
@@ -1321,7 +1322,9 @@ def test_newton_referenced_assembly_measures_equality_without_transient_oracle(t
         assert all('ledger_key' not in item for item in report['items'])
     for rows in ({}, {'first': deepcopy(native), 'duplicate': native}):
         assert probe({**observed, 'equalities': rows})['status'] == 'failed'
-    for changed in ({'checked_referenced_usd': False}, {'scale': .9}, {'scene_options': {}}):
+    flags = observed['scene_options']['disableflags']
+    wrong = {**observed['scene_options'], 'disableflags': flags ^ int(mj.mjtDisableBit.mjDSBL_NATIVECCD)}
+    for changed in ({'checked_referenced_usd': False}, {'scale': .9}, {'scene_options': {}}, {'scene_options': wrong}):
         report = probe({**observed, **changed})
         assert report['checks']['equality_parameters'] == {'unavailable': 1}
         assert 'ledger_key' not in report['items'][0]
