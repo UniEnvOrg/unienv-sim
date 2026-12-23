@@ -8,7 +8,7 @@ import warp as wp
 @wp.kernel
 def _count(flags: wp.array[int], local_mask: int, shared_mask: int, counts: wp.array[int]):
     i = wp.tid()
-    # Newton broadcasts pipeline and nconmax flags to all rows. Count once.
+    # Both solvers broadcast shared pool flags to all rows. Count once.
     if i == 0:
         global_bits = flags[0] & shared_mask
         if flags.shape[0] == counts.shape[0]:
@@ -26,7 +26,10 @@ class SolverOverflow:
         from newton.solvers import SolverMuJoCo
 
         self.counts = wp.zeros(world.batch_size + 1, dtype=int, device=str(world.device))
-        self.shared = int(SolverMuJoCo.OverflowBits.CONTACT_PIPELINE | SolverMuJoCo.OverflowBits.SOLVER_NCONMAX)
+        # MJWarp itself checks batch-wide ncollision[0] / nacon[0]
+        # against naconmax in forward.py (rigid scenes only).
+        self.shared = (int(mjw.OverflowType.BROADPHASE | mjw.OverflowType.NARROWPHASE)
+                       | int(SolverMuJoCo.OverflowBits.CONTACT_PIPELINE | SolverMuJoCo.OverflowBits.SOLVER_NCONMAX))
         self.local = ~(self.shared | int(mjw.OverflowType.ITERATIONS | mjw.OverflowType.LS_ITERATIONS))
         self.external = not world.native.cfg.physics.solver_cfg.use_mujoco_contacts
         if self.external:

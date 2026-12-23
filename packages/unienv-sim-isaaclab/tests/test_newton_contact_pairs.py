@@ -117,6 +117,9 @@ def test_native_overflow(isaac_backend, isaac_world):
         r = w.contact_pairs()
     assert host(r.native_overflow).all()
     assert r.union is r.union_steps is None
+    # MJWarp broadcasts the shared pool flag. No row can be blamed for it.
+    with pytest.warns(RuntimeWarning, match=r'substeps per row \{\}, global \(shared\) [1-9]'):
+        w.state(mask=[True, False])
 
 
 def test_refuse_unobservable_overflow(isaac_backend, isaac_world):
