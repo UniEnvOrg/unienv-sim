@@ -8,7 +8,7 @@ Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
 - **Breaking — Isaac Lab:** Removed the `isaaclab` (Isaac Sim / Kit) backend, `isaaclab.rtx` renderer, `kit` extra and `UNIENV_SIM_KIT_AUDIT_ROOT` audit setting. Use `physics="ovphysx"` with `ovphysx.ovrtx` for PhysX and OVRTX. The last commit with Kit is `b2cde0758`.
 - **OvPhysX and OVRTX:** Require Isaac Lab 3.1, OvPhysX 0.8.1 and OVRTX 0.7. OVRTX uses camera-origin ranges, native cloned camera partitions and per-environment analytic lights. Domes remain shared; async rendering remains opt-in.
-- **Newton:** `TactileNode` now reads rigid-link pressure on the default MuJoCo contact pipeline.
+- **Newton:** `TactileNode` now reads rigid-link pressure on the default MuJoCo contact pipeline. MJWarp and Newton read multiple pads in one pass.
 - **Newton:** Cables no longer collide with themselves unless `self_collision=True`. Cable contact with rigid bodies is unchanged.
 - **Newton:** Use MJWarp's box–box primitive by default to prevent intermittent loss of support on nearly aligned boxes. Set `newton_nativeccd=True` to restore the upstream generic collider.
 - **Newton:** `isaaclab-newton.optix` is supported for rigid scenes. Nightly runs it with the Newton interpreter. OVRTX remains the default.

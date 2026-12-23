@@ -171,7 +171,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._contexts.clear()
         self._graphs.clear()
         self._state_graphs = {}
-        self._pair_reader = None
+        self._pair_reader = self._tactile = None
+        self._checkpoint_sensors = {}
         self._target_metadata.clear()
         self._scheduled_step = None
         self._cached = None
@@ -337,6 +338,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._reset_mask = wp.to_torch(self._wp_reset)
             self._parked = tuple(p for p in self._parts.values() if p.park_dim)
             self._apply_scene_properties(self.sampled_scene(), None)
+            self._tactile = None
             self._checkpoint_sensors = {}
             self._native_sensor_rows = torch.zeros(self.batch_size, device=self.device, dtype=torch.bool)
             self._native_sensor_rows_dirty = False
@@ -575,6 +577,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 self.graph_capture_seconds += time.perf_counter() - start
             graph = self._graphs[key]
         self._launch(graph)
+        if self._tactile is not None:
+            self._tactile.pending = True
         if self._target_schedule is not None:
             self._finish_target_tick(self._target_schedule)
         if self._pair_reader is not None:
@@ -600,6 +604,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         if self._pair_reader is not None:
             # A masked reset may clear the *whole batch* native contact count.
             self._pair_reader.flush()
+        if self._tactile is not None and mask is not None:
+            self._tactile.flush()
         self._launch(self._graphs["reset"])
         if self._pair_reader is not None:
             rows = self._all_rows if mask is None else self._rows(mask)

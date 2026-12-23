@@ -271,3 +271,33 @@ def test_explicit_disableflags_replace_box_default(caplog):
             assert bool(model.opt.disableflags & int(mj.mjtDisableBit.mjDSBL_NATIVECCD)) == ('nativeccd' in flags)
             assert bool(model.opt.disableflags & int(mj.mjtDisableBit.mjDSBL_WARMSTART)) == ('warmstart' in flags)
     assert caplog.text.count('explicit option.disableflags replaces the default') == 1
+
+
+def test_tactile_batch_retains_unreset_row_and_held_reading():
+    from unienv_sim import make_env
+    from unienv_sim.conformance.helpers import MASS, G, sensor_case
+    from unienv_sim.nodes import TactileNode
+
+    scene, params = sensor_case('Tactile')
+    w = make_world(scene, physics='mjwarp', render=False, num_envs=2, options={'timestep': .002})
+    pad = TactileNode(w, 'pad', **params)
+    with make_env(w, [pad]) as env:
+        env.reset()
+        for _ in range(100):
+            w.step()
+        held = pad.get_observation()['pressure']
+        expected = host(held).copy()
+        late = w.bind_tactile_reader(*pad.mount, pad.pose, pad.size, (1, 1), pad.depth)
+        np.testing.assert_allclose(host(late())[:, 0, 0] * .64, MASS * G, atol=.4)
+        second = np.array([False, True])
+        state = w.native_state(second)
+        w.step()  # unread; a partial reset may clear the solver's whole contact array
+        env.reset(mask=second)
+        assert np.isnan(host(late())[1]).all()
+        np.testing.assert_allclose(host(late())[0] * .64, MASS * G, atol=.4)
+        w.write_native_state(state, second)
+        np.testing.assert_allclose(host(late())[1] * .64, MASS * G, atol=.4)
+        w.write_state({'box': {'root_pose': [[.18, .18, .4, 1., 0., 0., 0.]]}}, mask=second)
+        w.step()
+        assert not host(late())[1].any()
+        np.testing.assert_array_equal(host(held), expected)

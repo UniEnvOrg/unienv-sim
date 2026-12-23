@@ -65,11 +65,15 @@ def test_tactile_last_solve(isaac_backend, isaac_world, sphere):
         assert np.isnan(sample()).all()
         for _ in range(100):
             env.step(None)  # five 2 ms solves; not an accumulated load
-        expected = sample()
+        held = lower.get_observation()['pressure']
+        expected = host(held).copy()
         np.testing.assert_allclose(expected[:, 1, 1], MASS * G / .16, rtol=0, atol=2.5)
         assert not expected[:, 0].any() and not expected[:, 1, 0].any()
         np.testing.assert_allclose(sample(upper)[:, 0, 0], expected[:, 1, 1], atol=.001)
 
+        # Register a different grid after the first projection, on this same solve.
+        late = w.bind_tactile_reader(*lower.mount, lower.pose, lower.size, (1, 1), lower.depth)
+        np.testing.assert_allclose(host(late())[:, 0, 0] * 4, expected[:, 1, 1], atol=.001)
         second = np.array([False, True])
         checkpoint = w.native_state(second)
         env.reset(mask=second)
@@ -85,6 +89,7 @@ def test_tactile_last_solve(isaac_backend, isaac_world, sphere):
         for _ in range(30):
             env.step(None)
         assert sample()[1, 0, 0] > 0 and sample()[1, 1, 1] == 0
+        np.testing.assert_array_equal(host(held), expected)  # never return the reusable output buffer
 
 
 @pytest.mark.gpu
