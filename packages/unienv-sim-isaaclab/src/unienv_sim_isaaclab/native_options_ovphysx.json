@@ -253,23 +253,18 @@
         "needs_rebuild": true
       },
       "solver_type": {
-        "anyOf": [
-          {
-            "enum": [
-              0,
-              1
-            ]
-          },
-          {
-            "enum": [
-              null
-            ]
-          }
-        ],
+        "aliases": {
+          "pgs": 0,
+          "tgs": 1
+        },
         "default": null,
         "description": "Scene solver: 0 for PGS or 1 for TGS. ``None`` preserves the stage value.",
-        "needs_rebuild": true,
-        "reserved": "Backend owns the simulator implementation and device."
+        "enum": [
+          0,
+          1,
+          null
+        ],
+        "needs_rebuild": true
       }
     }
   },

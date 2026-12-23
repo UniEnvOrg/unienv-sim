@@ -250,8 +250,11 @@ def describe_native_options(name, describe_fields):
         group, version_names = "solver", ["isaaclab", "newton"]
     fields = {}
     for key, row in describe_fields(cls, "Isaac Lab"):
-        if key in {"class_type", "device", "solver_type"}:
+        if key in {"class_type", "device"} or (group == "solver" and key == "solver_type"):
             row["reserved"] = "Backend owns the simulator implementation and device."
+        if group == "ovphysx" and key == "solver_type":
+            row.pop("anyOf")
+            row.update(enum=[0, 1, None], aliases={"pgs": 0, "tgs": 1})
         if group == "solver":
             if key == "integrator":
                 row.update(enum=["euler", "rk4", "implicitfast"], default="implicitfast")

@@ -41,6 +41,30 @@ def test_native_solver_values(isaac_backend, isaac_world, caplog):
         assert not any("first step used" in m for m in caplog.messages)
 
 
+@pytest.mark.gpu
+@pytest.mark.physx
+@pytest.mark.parametrize("solver", ["PGS", "TGS"])
+def test_ovphysx_solver_type(isaac_backend, isaac_world, solver):
+    scene = arm_scene()
+    scene.physics = PhysicsSpec(backends={"ovphysx": {"ovphysx": {"solver_type": solver}}})
+    world = initialize(isaac_world(scene, physics=isaac_backend))
+    world.step()
+    prim = world.native.stage.GetPrimAtPath(world.native.cfg.physics_prim_path)
+    attr = prim.GetAttribute("physxScene:solverType")
+    assert attr.HasAuthoredValueOpinion() and attr.Get() == solver
+
+
+def test_ovphysx_invalid_solver_type():
+    scene = arm_scene()
+    scene.physics = PhysicsSpec(backends={"ovphysx": {"ovphysx": {"solver_type": 2}}})
+    world = make_world(scene, physics="ovphysx")
+    try:
+        with pytest.raises(ValueError, match=r"solver_type.*expected one of"):
+            world.freeze_scene()
+    finally:
+        world.close()
+
+
 @pytest.mark.parametrize("interval", [0, 2])
 def test_newton_requires_per_step_state_sync(interval):
     scene = arm_scene()
