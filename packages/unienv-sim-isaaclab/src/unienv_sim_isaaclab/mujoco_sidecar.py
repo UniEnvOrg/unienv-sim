@@ -211,6 +211,9 @@ class MujocoSidecar:
         m, d = self.env(i)
         i = index(i)
         self._check_preview()
+        # Lab batches property writes (e.g. passive damping) until forward().
+        # Publish them before a pre-step preview without advancing the scene.
+        self._world.native.backend_manager.backend.notify_model_changes()
         # The solver's arrays have stable addresses for a native build. Batch
         # the many small device-to-host copies separately from Lab's step graph.
         stream = wp.get_stream(self._solver.mjw_data.qpos.device)

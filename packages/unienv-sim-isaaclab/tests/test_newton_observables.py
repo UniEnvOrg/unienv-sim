@@ -85,8 +85,18 @@ def test_spring_units(isaac_backend, isaac_world, tmp_path, kind, rest):
     scene = SceneSpec(.002, objects=[ObjectSpec('generated', asset, fixed=True),
                                    ObjectSpec('referenced', reference, Pose((1., 0., 0.)), fixed=True)])
     w = initialize(isaac_world(scene, physics=isaac_backend, render=False))
+    sidecar = w.mujoco_sidecar()
+    cpu, _ = sidecar.sync(0)
+    np.testing.assert_allclose(cpu.qpos_spring, rest, atol=1.e-6)
+    np.testing.assert_allclose(cpu.dof_damping, .00125, atol=1.e-7)
     m = w.native.backend_manager.backend.solver.mjw_model
     assert m.nq == 2
     np.testing.assert_allclose(m.qpos_spring.numpy(), rest, atol=1.e-6)
     np.testing.assert_allclose(m.jnt_stiffness.numpy(), .05, atol=1.e-7)
     np.testing.assert_allclose(m.dof_damping.numpy(), .00125, atol=1.e-7)
+    # Changes queued after build must also reach the preview without a step.
+    w.native_assets['generated'].write_joint_viscous_friction_coefficient_to_sim_index(
+        joint_viscous_friction_coeff=.025)
+    cpu, _ = sidecar.sync(0)
+    np.testing.assert_allclose(sorted(cpu.dof_damping), [.00125, .025], atol=1.e-7)
+    np.testing.assert_allclose(m.dof_damping.numpy()[0], cpu.dof_damping)
