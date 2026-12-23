@@ -67,9 +67,6 @@ def test_default_and_variant_settings_are_recordable(declared):
     cfgs, _ = render_groups(declared['blender'], restored.render.backends, ('cycles', 'eevee'))
     assert cfgs == {'cycles': {'cycles': {'samples': 3}, 'view': {'exposure': 0.5}},
                     'eevee': {'eevee': {'taa_render_samples': 32}, 'view': {'exposure': 0.5}}}
-    groups, _ = resolve(declared['isaaclab'], 'physics',
-                        {'isaaclab': {'physx': {'solver_type': 'PGS'}, 'adapter': {'timestep': .002}}})
-    assert groups == {'physx': {'solver_type': 0}, 'adapter': {'timestep': .002}}
 
 
 def test_schema_version_warning_is_process_local(declared, monkeypatch):
@@ -164,7 +161,7 @@ def test_legacy_scene_document_replays_with_grouped_adapter_options(version):
 
 def test_authored_flat_options_warn_once_and_v2_requires_groups():
     raw = {'mujoco': {'timestep': .002, 'threads': 1, 'option': {'iterations': 7}},
-           'isaaclab': {'env_spacing': 3.}}
+           'ovphysx': {'env_spacing': 3.}}
     with pytest.warns(DeprecationWarning, match=r"threads.*timestep.*\['adapter'\].*env_spacing") as warnings:
         physics = PhysicsSpec(backends=raw)
     assert len(warnings) == 1

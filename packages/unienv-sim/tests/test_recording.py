@@ -118,6 +118,12 @@ def demo(tmp_path):
         yield episode
 
 
+def test_historical_episode_preserves_retired_physics_selectors(demo):
+    policy = {"isaaclab": {"joint.velocity_limit": ["reject"]}}
+    demo.metadata["scene"]["fallback_policy"] = policy
+    assert demo.scene().to_dict()["fallback_policy"] == policy
+
+
 def test_recorded_step_info_matches_per_lane_encoder(tmp_path):
     pytest.importorskip("h5py")
     from unienv_sim.recording.episode import json_text, row_info

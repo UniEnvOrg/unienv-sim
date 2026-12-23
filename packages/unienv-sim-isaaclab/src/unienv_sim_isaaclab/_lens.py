@@ -20,7 +20,7 @@ def lens_profile(camera, variant):
     """Effective valid domain and calibration provenance for one equidistant route."""
     coeff, error = ftheta_coefficients(camera, variant)
     if coeff is None and variant == 'ovrtx':
-        camera, info = limited_camera(camera, 'front' if variant == 'ovrtx' else 'horizontal_radius')
+        camera, info = limited_camera(camera, 'front')
     else:
         info = {'clipped_pixels': 0, 'clipped_fraction': 0.}
     info['backend_lens_path'] = 'ftheta' if coeff is not None else 'opencv_fisheye'

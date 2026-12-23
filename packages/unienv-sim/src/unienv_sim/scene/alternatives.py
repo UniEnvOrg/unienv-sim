@@ -139,7 +139,7 @@ def check_override_keys(alternatives: Any, known: Collection[str], *, what: str 
     """Reject override keys that name no installed backend, renderer variant, family or role.
 
     ``known`` is the complete set of valid keys, ``"*"`` included, built by the caller from the
-    plugin registry, so a typo (``"isaac"`` for ``"isaaclab"``) can't silently never match.
+    plugin registry, so a typo (``"newton"`` for ``"isaaclab-newton"``) can't silently never match.
     """
     if not isinstance(alternatives, Alternatives):
         return

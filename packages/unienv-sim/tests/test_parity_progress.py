@@ -71,7 +71,7 @@ while not Path(sys.argv[2]).exists():
         assert log.read() == b'unrelated backend message\n'
 
 
-def test_latest_is_bounded_and_distinguishes_phases_pairs_and_runs(tmp_path):
+def test_latest_is_bounded_and_distinguishes_pairs_and_runs(tmp_path):
     cfg = _cfg(tmp_path / 'private')
     latest = _path(cfg)
     note = progress.worker_notes(cfg)
@@ -84,19 +84,17 @@ def test_latest_is_bounded_and_distinguishes_phases_pairs_and_runs(tmp_path):
     assert event['stage'] == 'check.kinematics.begin' and latest.stat().st_size < 256
     assert list(latest.parent.iterdir()) == [latest]
     assert progress.new_run(latest.parent.parent)(progress._MAX_PAIRS + 1) == {}
-    # Model stock sequential phases using real disposable subprocesses (the old
-    # worker is gone before the new phase can write, unlike parallel worlds).
     script = '''
 import json, sys, time
 from unienv_sim.assets._parity_progress import worker_notes
-worker_notes(json.loads(sys.argv[1]), surrogate=sys.argv[2]=='surrogate')('worker.entry')
+worker_notes(json.loads(sys.argv[1]))('worker.entry')
 time.sleep(.12)
 '''
-    for number, phase in [(1, 'surrogate'), (2, 'primary')]:
-        child = subprocess.run([sys.executable, '-c', script, json.dumps({**cfg, 'pair': number}), phase], timeout=5)
+    for number in (1, 2):
+        child = subprocess.run([sys.executable, '-c', script, json.dumps({**cfg, 'pair': number})], timeout=5)
         assert child.returncode == 0
         event = _read(latest)
-        assert (event['pair'], event['phase'], event['sequence']) == (number, phase, 1)
+        assert (event['pair'], event['phase'], event['sequence']) == (number, 'primary', 1)
     new = progress.new_run(Path(cfg['base']))(1)['progress']
     assert new['run'] != cfg['run'] and not _path(new).exists()
     assert progress.worker_notes({**cfg, 'run': '../untrusted'}) is None

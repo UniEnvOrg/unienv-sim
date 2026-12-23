@@ -1213,7 +1213,7 @@ class _Reader:
                 return preferred
         if not shader or shader.GetIdAttr().Get() != "UsdPreviewSurface":
             if mat and (mat.GetSurfaceOutput("mdl") or (shader and shader.GetImplementationSource() == "sourceAsset")):
-                self.f.loss("USD_MDL_UNSUPPORTED", "mdl_material", "MDL surface needs Omniverse Kit; using displayColor when available",
+                self.f.loss("USD_MDL_UNSUPPORTED", "mdl_material", "MDL surface is not portable; using displayColor when available",
                             _loc(mat.GetPrim()), "Bake MDL to UsdPreviewSurface textures or author displayColor.")
             elif mat:
                 self.loss(mat.GetPrim(), "usd_shader", "unsupported surface shader; using displayColor when available")

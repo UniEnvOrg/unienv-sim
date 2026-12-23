@@ -132,12 +132,6 @@ def classify_build(backend, detail, *, imported=True):
             return 'upstream'
     if backend == 'mjwarp' and 'notimplementederror: actuator plugins not supported.' in text:
         return 'upstream'
-    if backend == 'isaaclab' and (
-        ('get_joint_acc_from_joint_vel' in text and 'proxyarray' in text)
-        or ("backend 'isaaclab': unsupported internal joint coordinates" in text
-            and any(coordinate in text for coordinate in ("'floating'", "'planar'")))
-    ):
-        return 'upstream'
     if backend == 'genesis' and ('only an exact fixed length can become an equality' in text
                                  or 'passive tendon springs and damping are not joint equalities' in text):
         return 'upstream'
@@ -146,7 +140,7 @@ def classify_build(backend, detail, *, imported=True):
                                  or ('does not reduce to one scalar coordinate' in text and 'tendon' in text)):
         return 'adapter_refusal'
     if (backend == 'genesis' and 'an analytic plane requires an immovable link' in text
-            or backend in ('isaaclab', 'isaaclab-newton') and 'isaac lab: fixed tendon dynamics are not supported' in text):
+            or backend == 'isaaclab-newton' and 'isaac lab: fixed tendon dynamics are not supported' in text):
         # The adapter refuses explicitly. That alone does not establish an
         # upstream engine limitation.
         return 'adapter_refusal'
@@ -162,7 +156,7 @@ def classify_build(backend, detail, *, imported=True):
             # a chain with massless intermediate bodies. Newton's bridge back
             # to MuJoCo cannot compile that chain as separate moving bodies.
             return 'adapter_refusal'
-    if backend in ('isaaclab', 'isaaclab-newton') and any(token in text for token in (
+    if backend == 'isaaclab-newton' and any(token in text for token in (
         'affine mimic needs axes with the same coordinate units',
         'joint dynamics mapping requires a scalar joint',
         'fixed tendon limits are not supported',

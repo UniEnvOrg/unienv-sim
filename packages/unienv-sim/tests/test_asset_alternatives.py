@@ -70,6 +70,13 @@ def test_fallback_selection_and_report(tmp_path, select, expected):
     assert len(info['considered']) == 2 and info['canonical']['source_path'] == str(small)
 
 
+def test_historical_asset_source_selectors_round_trip(tmp_path):
+    path = urdf(tmp_path, "old")
+    asset = Asset.load({"*": path, "isaaclab:physics": path, "isaaclab.rtx": path})
+    doc = json.loads(json.dumps(asset.to_dict()))
+    assert Asset.from_dict(doc).to_dict() == doc
+
+
 def test_retained_native_feature_is_not_an_asset_fallback(tmp_path):
     path = tmp_path / "native.usd"
     native = FallbackItem("asset.mdl_material", "shader", "retain", category="native")
@@ -249,7 +256,7 @@ def test_native_mdl_declaration_only_applies_to_verbatim_render_input(tmp_path, 
 
     preferred = urdf(tmp_path, "native")
     portable = urdf(tmp_path, "portable")
-    # Unit test the boundary independently of a Kit installation.
+    # Unit test the boundary independently of a simulator installation.
     real = asset_module._read
 
     def read(path, **kwargs):

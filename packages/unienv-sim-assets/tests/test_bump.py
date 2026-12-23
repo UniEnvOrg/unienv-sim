@@ -69,7 +69,7 @@ def _canonical_pair(tmp_path, monkeypatch, change):
     from unienv_sim_assets import bump
 
     # Two variants plus the default render consumer exercise report replay.
-    monkeypatch.setattr(bump, "_B7", {"mujoco": "unienv-sim-mujoco"})
+    monkeypatch.setattr(bump, "_PHYSICS_BACKENDS", {"mujoco": "unienv-sim-mujoco"})
     render = SimpleNamespace(asset_targets=(), native_asset_features=frozenset(),
                              capabilities=RenderCapabilities(renderers=("gl", "filament")))
 

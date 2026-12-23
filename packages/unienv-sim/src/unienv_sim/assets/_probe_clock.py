@@ -52,11 +52,8 @@ def loaded_clock(adapter, entity, *, read_solver=False):
                 substep = float(array(model.opt.timestep).reshape(-1)[0])
             if read_solver:
                 settings['solver_readback'] = solver_settings(model.opt, substep)
-    elif backend in {'isaaclab', 'ovphysx'}:
-        # These SimulationContext/PhysicsManager values are passed directly to
-        # PhysX simulate(dt) and OvPhysX step_sync(dt), one call per world tick.
-        sim = adapter.native
-        step = substep = (sim.get_physics_dt() if backend == 'isaaclab' else sim.physics_manager.get_physics_dt())
+    elif backend == 'ovphysx':
+        step = substep = adapter.native.physics_manager.get_physics_dt()
     else:
         raise ProbeUnavailable(f'no native timestep readback for {backend}')
     return {'native_timestep_s': float(step), 'native_subtimestep_s': float(substep), **settings}

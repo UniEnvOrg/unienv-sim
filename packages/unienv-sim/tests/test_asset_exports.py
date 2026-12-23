@@ -553,9 +553,9 @@ def test_sources_and_inconsistency(arm, tmp_path):
     assert asset.handle("genesis", "render").source_key == "*:render"
     assert not Asset.load(canonical).handle("mjx", "physics").supplied
     if "isaac" in families():
-        assert Asset.load({"*": canonical, "isaac": canonical}).handle("isaaclab", "physics").source_key == "isaac"
+        assert Asset.load({"*": canonical, "isaac": canonical}).handle("ovphysx", "physics").source_key == "isaac"
     else:
-        with pytest.raises(ValueError, match="Known backends:.*isaaclab"):
+        with pytest.raises(ValueError, match="Known backends:.*ovphysx"):
             Asset.load({"*": canonical, "isaac": native})
     with pytest.raises(ValueError, match="Canonical key"):
         Asset.load({"custom": canonical}, known_backends=("custom",))

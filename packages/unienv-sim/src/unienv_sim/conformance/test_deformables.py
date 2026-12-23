@@ -98,14 +98,13 @@ def test_deformable_attachment_follows_link(create_world, physics, kind):
 
 
 @pytest.mark.parametrize("pairing", ("fused", "split"))
-def test_deformable_surface_follows_state_and_labels(sim_backend, physics, pairing, request):
+def test_deformable_surface_follows_state_and_labels(sim_backend, physics, pairing):
     from unienv_sim import CameraSpec, Intrinsics, make_world
     from unienv_sim.plugins import get_backend
 
     spec = get_backend(sim_backend)
-    if pairing == "split" and not (sim_backend == "isaaclab" or
-                                  ("mujoco" in spec.families and spec.render
-                                   and "raytrace" in spec.render.capabilities.renderers)):
+    if pairing == "split" and not ("mujoco" in spec.families and spec.render
+                                   and "raytrace" in spec.render.capabilities.renderers):
         pytest.skip("split mesh probe uses CPU MuJoCo physics and a supported external renderer")
     role = get_backend(sim_backend).render
     if role is None or not role.capabilities.deformable_surfaces and not any(
@@ -125,19 +124,8 @@ def test_deformable_surface_follows_state_and_labels(sim_backend, physics, pairi
                                    outputs=dict.fromkeys(outputs, f"{sim_backend}.{variant}")))
     if not cams:
         pytest.skip("needs deformable RGB and metric depth")
-    placement = {}
-    if pairing == "split" and sim_backend == "isaaclab":
-        import importlib.util
-
-        from unienv_sim import HostConfig
-
-        anchor = request.config.getoption("--anchor-python")
-        if anchor is not None:
-            placement["physics_host"] = HostConfig(interpreter=anchor)
-        elif importlib.util.find_spec("mujoco") is None or importlib.util.find_spec("mujoco.batch") is None:
-            pytest.skip("split RTX test needs compatible MuJoCo; supply --anchor-python for a separate interpreter")
     world = make_world(SceneSpec(.01, deformables=[d], cameras=cams), render=sim_backend,
-                       physics=sim_backend if pairing == "fused" else "mujoco", num_envs=2, **placement)
+                       physics=sim_backend if pairing == "fused" else "mujoco", num_envs=2)
     try:
         initialize(world)
         mask = np.array([False, True])

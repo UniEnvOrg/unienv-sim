@@ -1,4 +1,4 @@
-"""Opt-in B7 acceptance with the legacy Franka Hand part (no network access)."""
+"""Opt-in backend acceptance with the legacy Franka Hand part (no network access)."""
 import json
 import math
 import os
@@ -18,7 +18,7 @@ from unienv_sim.conformance.scenes import initialize
 from unienv_sim_assets.spec import read_spec
 
 
-BACKENDS = ("mujoco", "mjwarp", "mjx", "genesis", "isaaclab", "isaaclab-newton", "ovphysx")
+BACKENDS = ("mujoco", "mjwarp", "mjx", "genesis", "isaaclab-newton", "ovphysx")
 RAIL = Path(__file__).resolve().parents[1] / "library/robots/parts/mounts/floating_6dof"
 AXES = ("x", "y", "z", "roll", "pitch", "yaw")
 BASE = Pose((0.0, 0.0, 0.65))
@@ -57,7 +57,7 @@ def test_floating_franka_hand(tmp_path, backend, record_property):
     try:
         initialize(world)
         ir = world.asset_ir("hand")
-        if backend in ("isaaclab", "isaaclab-newton", "ovphysx"):
+        if backend in ("isaaclab-newton", "ovphysx"):
             from unienv_sim.assets._loaded_model import snapshot
             from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _static
 

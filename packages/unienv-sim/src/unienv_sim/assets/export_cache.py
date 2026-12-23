@@ -22,7 +22,7 @@ def root():
 
 
 _NATIVE = {"mujoco": ("mujoco",), "mjwarp": ("mujoco", "mujoco-warp", "warp-lang"), "mjx": ("mujoco", "mujoco-mjx"),
-           "genesis": ("genesis-world", "quadrants"), "blender": ("bpy",), "isaaclab": ("isaaclab", "isaacsim"),
+           "genesis": ("genesis-world", "quadrants"), "blender": ("bpy",), "isaaclab": ("isaaclab",),
            "usd": ("usd-core",)}
 _TARGET = {"mjcf": "mujoco", "urdf+glb": "genesis", "usd": "usd"}
 

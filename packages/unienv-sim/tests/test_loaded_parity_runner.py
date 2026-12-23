@@ -116,9 +116,8 @@ def test_ovphysx_loaded_link_poses_do_not_certify_synthetic_scene_anchors(tmp_pa
         for _ in range(2) for name in ('world', 'curb_frame')]
 
 
-@pytest.mark.parametrize('backend,timeout,budget', [('isaaclab', 150., 300.), ('isaaclab', 400., 400.),
-                                                   ('ovphysx', 150., 150.)])
-def test_kit_audit_has_bounded_cold_start_budget(tmp_path, monkeypatch, backend, timeout, budget):
+def test_native_audit_has_bounded_budget(tmp_path, monkeypatch):
+    backend, timeout = 'ovphysx', 150.
     monkeypatch.setattr(runner, 'monotonic', lambda: 0.)
     seen = []
 
@@ -129,7 +128,7 @@ def test_kit_audit_has_bounded_cold_start_budget(tmp_path, monkeypatch, backend,
 
     monkeypatch.setattr(runner, '_run_process', blocked)
     result = runner._run_asset(tmp_path, dict(backend=backend, path='fixture.xml', timeout=timeout), None)
-    assert seen == [budget]
+    assert seen == [timeout]
     assert result['status'] == 'incomplete' and result['items'][0]['cause'] == 'worker_timeout'
 
 

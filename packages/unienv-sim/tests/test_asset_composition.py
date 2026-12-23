@@ -458,61 +458,57 @@ def test_mujoco_composite_second_build_reuses_check(tmp_path, monkeypatch):
         second.close()
 
 
-@pytest.mark.parametrize('composite', [False, True], ids=['file', 'graft'])
-@pytest.mark.parametrize('fault', [None, 'before_archive', 'after_archive'])
-def test_host_kit_sdf_refuses_a_lost_manifest_lock(tmp_path, composite, fault):
-    """The same source/IR can appear valid after losing the overlay's only lock."""
-    from unienv_sim.assets import Assets
-    from unienv_sim.assets._kit_sdf import authored_hulls, canonical_hull, triangle_hash
-    from unienv_sim.assets.ir import file_hash
+def test_hosted_g7_uses_effective_composition_after_override_fallback(tmp_path, monkeypatch):
+    pytest.importorskip('pxr')
+    pytest.importorskip('mujoco')
+    from types import SimpleNamespace
+    from unienv_sim.assets import _loaded_model
+    from unienv_sim.assets.asset import Assets
+    from unienv_sim.assets.loaded_parity import Audit, ParityTolerances, _publication_evidence
+    from unienv_sim.assets.overrides import ActuatorOverride, AssetOverrides
+    from unienv_sim.plugins.registry import get_backend
     from unienv_sim.remote.documents import archive_assets, open_assets
+    from unienv_sim_isaaclab._composition import composed_stage
 
-    pytest.importorskip('pxr.Usd')
-    kit = pytest.importorskip('unienv_sim_isaaclab.spec').KIT
-    recipe = _recipe(tmp_path)
-    # Use a genuine file-backed convex collider so the pinned source closure
-    # includes both the MJCF and the vendor mesh.
-    arm = tmp_path / 'arm'
-    mesh = arm / 'mesh.obj'
-    mesh.write_text('v 0 0 0\nv .1 0 0\nv 0 .1 0\nv 0 0 .1\n'
-                    'f 1 3 2\nf 1 2 4\nf 2 3 4\nf 3 1 4\n')
-    source = arm / 'model.xml'
-    xml = source.read_text().replace('<worldbody>', '<asset><mesh name="m" file="mesh.obj"/></asset><worldbody>')
-    source.write_text(xml.replace('type="box" size=".1 .1 .1"', 'type="mesh" mesh="m"'))
-    unpinned = Asset.load(source)
-    geom, = next(link.collisions for link in unpinned.ir.links if link.name == 'wrist')
-    digest = triangle_hash(*canonical_hull(unpinned.ir, geom))
-    package = arm / 'package.json'
-    package.write_text(json.dumps({'attribution': {'kit_sdf': {'wrist/wrist_shape': digest}}}))
-    manifest = arm / 'manifest.json'
-    form = json.loads(manifest.read_text())
-    form['hashes'] = {p.name: file_hash(p) for p in (source, mesh, package)}
-    manifest.write_text(json.dumps(form))
-    leaf = Asset.load(manifest)
-    asset = Asset.compose(replace(recipe, parts={**recipe.parts, 'arm': leaf}), name='arm_and_hand') if composite else leaf
-    before = authored_hulls(asset)
-    assert before == {('wrist', 'wrist_shape'): digest}
+    arm_dir, hand_dir = tmp_path / 'arm', tmp_path / 'hand'
+    arm_dir.mkdir()
+    hand_dir.mkdir()
+    arm_file, hand_file = arm_dir / 'arm.xml', hand_dir / 'hand.xml'
+    arm_file.write_text('<mujoco><worldbody><body name="arm"><geom type="box" size=".1 .1 .1"/>'
+                        '</body></worldbody></mujoco>')
+    hand_file.write_text('''<mujoco><worldbody><body name="hand"><body name="finger">
+      <joint name="hinge" range="-90 90"/><geom type="box" size=".05 .05 .05"/>
+      </body></body></worldbody><actuator><position name="drive" joint="hinge" kp="2"/></actuator></mujoco>''')
+    for path, role, link, frames in ((arm_file, 'arm', 'arm', ('flange',)), (hand_file, 'eef', 'hand', ('mount', 'tcp'))):
+        path.with_name('manifest.json').write_text(json.dumps({
+            'version': 1, 'sources': {'*': path.name},
+            'interface': {'role': role, 'frames': {name: {'link': link} for name in frames}}}))
+    arm, hand = Asset.load(arm_dir), Asset.load(hand_dir)
+    recipe = Composition('arm', {'arm': arm, 'hand': hand}, (Mount('hand', 'arm', 'flange', prefix='g_'),))
+    # As on FR3×Allegro, a graft-level hand drive override forces the
+    # adapter to flatten what the pre-build client selects as verbatim.
+    a = Asset.compose(recipe, name='demo', overrides=AssetOverrides(actuators={'g_hinge': ActuatorOverride(kp=3)}))
+    client = a.handle('ovphysx', 'physics')
+    archive = archive_assets(get_backend('ovphysx'), Assets({'asset': client}, 'physics'), Assets({}, 'render'), {'physics'})
+    hosted = open_assets(json.loads(json.dumps(archive)))[0]['asset']
+    assert client.native and client.composition.realization == 'verbatim'
+    _, _, paths = composed_stage(hosted, consumer='ovphysx', newton=False)
+    assert paths and hosted.composition.realization == 'generated' and not hosted.native and hosted.consistency_passed
 
-    def remove_lock():
-        del form['hashes']['package.json']
-        manifest.write_text(json.dumps(form))
-        assert authored_hulls(asset) == before  # The client's known lock remains.
-        assert Asset.load(manifest).ir.content_hash() == leaf.ir.content_hash()
-
-    if fault == 'before_archive':
-        remove_lock()
-    handle = asset.handle('isaaclab', 'physics')
-    doc = archive_assets(kit, Assets({'asset': handle}, 'physics'), Assets({}, 'render'), {'physics'})
-    wire = json.loads(json.dumps(doc))
-    if fault == 'after_archive':
-        remove_lock()
-    if fault is not None:
-        with pytest.raises(ValueError, match='Hosted Kit SDF lock.*differs from the client'):
-            open_assets(wire)
-    else:
-        handles, _ = open_assets(wire)
-        hosted = handles['asset']
-        assert authored_hulls(hosted._asset if composite else hosted.kit_sdf_asset) == before
+    # Only the simulator array reader is stubbed. Exercise the real hosted
+    # handle selection, host snapshot serializer and client G7 consumer.
+    monkeypatch.setattr(_loaded_model, '_isaac', lambda *_: {})
+    world = SimpleNamespace(_compiled=True, index={'asset': None}, backend_name='ovphysx', physics_assets={'asset': hosted})
+    snapshot = _loaded_model.snapshot(world, 'asset')
+    audit = Audit('ovphysx', a.ir, ParityTolerances())
+    key = 'ovphysx:physics'
+    audit.evidence['asset_selection'] = {key: client.provenance.to_metadata()}
+    _publication_evidence(audit, client, snapshot, 0, assembled=True)
+    effective = audit.evidence['asset_selection'][key]
+    assert effective == hosted.provenance.to_metadata() and effective['target'] == 'usd' and not effective['native']
+    assert 'asset.composition.generated' in {item['rule_id'] for item in effective['decisions']}
+    assert audit.evidence['realization']['status'] == 'passed'
+    assert client.composition.realization == 'verbatim'  # not the authority
 
 
 def test_camera_mount_graft_uses_declared_mechanical_frame(tmp_path):

@@ -25,19 +25,6 @@ def scene_document(scene):
                    slots=tuple(replace(s, choices=tuple(map(strip, s.choices))) for s in scene.slots)).to_dict()
 
 
-def _kit_sdf_lock(asset):
-    from ..assets._kit_sdf import authored_hulls
-
-    # The tuple of identities in the IR isn't enough: an unchanged geometry
-    # file can be opened under a manifest that no longer declares its overlay.
-    return sorted((link, geom, digest) for (link, geom), digest in authored_hulls(asset).items())
-
-
-def _require_kit_sdf_lock(asset, expected):
-    if _kit_sdf_lock(asset) != [tuple(row) for row in expected]:
-        raise ValueError(f"Hosted Kit SDF lock for {asset.name!r} differs from the client's verified colliders")
-
-
 def archive_assets(spec, physics, visual, roles, *, target_versions=None):
     archive = {}
     bundles = {}
@@ -51,7 +38,6 @@ def archive_assets(spec, physics, visual, roles, *, target_versions=None):
             if id(handle) in by_handle:
                 docs[name] = by_handle[id(handle)]
                 continue
-            kitsdf = _kit_sdf_lock(handle._asset) if targets and role == "physics" and spec.name == "isaaclab" else None
             if (targets and role == "physics" and handle.composition is not None and
                     any(verbatim_composition(spec.name, role, _FORMATS.get(t, t)) for t in targets)):
                 # The host runs the same realization and check, including for a
@@ -62,8 +48,6 @@ def archive_assets(spec, physics, visual, roles, *, target_versions=None):
                               "replaying": handle.composition.replaying, "versions": target_versions}
                 if quality := getattr(handle, 'export_quality', {}):
                     docs[name]['export_quality'] = quality
-                if kitsdf is not None:
-                    docs[name]["kit_sdf_lock"] = kitsdf
                 by_handle[id(handle)] = docs[name]
                 continue
             # A prepared ranked handle is already bound to this consumer and
@@ -99,9 +83,6 @@ def archive_assets(spec, physics, visual, roles, *, target_versions=None):
                          isfinite(j.limits.lower) and isfinite(j.limits.upper) for j in ir.movable_joints))
             if role == 'physics' and (ir.spatial_tendon_drives or stops) and handle.canonical_source_path is not None:
                 docs[name]['canonical_source_path'] = str(handle.canonical_source_path.absolute())
-            if kitsdf:
-                docs[name]["kit_sdf_manifest"] = str(handle._asset.manifest.path)
-                docs[name]["kit_sdf_lock"] = kitsdf
             by_handle[id(handle)] = docs[name]
     return archive
 
@@ -145,14 +126,6 @@ class FileHandle:
     def ir(self):
         return self._load_ir(self._doc["ir"])
 
-    @cached_property
-    def kit_sdf_asset(self):
-        if expected := self._doc.get("kit_sdf_lock"):
-            asset = Asset.load(self._doc["kit_sdf_manifest"])
-            _require_kit_sdf_lock(asset, expected)
-            return asset
-        return None
-
     def file(self, target):
         try:
             path = Path(self._doc["files"][target])
@@ -178,18 +151,11 @@ def open_assets(archive):
 
     def open_handle(doc, role):
         if "composition" not in doc:
-            handle = FileHandle(doc, load)
-            # Check before passing this handle to anyone who may rebuild an
-            # ordinary USD collider from the same IR.
-            if doc.get("kit_sdf_lock"):
-                _ = handle.kit_sdf_asset
-            return handle
+            return FileHandle(doc, load)
         cache_key = id(doc), role
         if cache_key in handles:
             return handles[cache_key]
         asset = Asset.from_dict(doc["composition"], replaying=doc["replaying"])
-        if doc["backend"] == "isaaclab" and role == "physics":
-            _require_kit_sdf_lock(asset, doc.get("kit_sdf_lock", ()))
         handle = asset.handle(doc["backend"], role, **doc.get("export_quality", {}))
         if doc["versions"] is not None:
             handle.for_target_versions(doc["versions"])

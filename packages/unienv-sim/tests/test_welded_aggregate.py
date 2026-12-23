@@ -78,9 +78,9 @@ def test_welded_aggregate_keeps_unmeasured_coverage():
     assert audit.result()['checks'] == {'inertia': {'unavailable': 1}}
 
 
-@pytest.mark.parametrize('backend', ['isaaclab', 'ovphysx'])
 @pytest.mark.parametrize('fault', [None, 'mass', 'wrong_path'])
-def test_physx_checks_welded_observations_instead_of_skipping_inertia(backend, fault, monkeypatch):
+def test_physx_checks_welded_observations_instead_of_skipping_inertia(fault, monkeypatch):
+    backend = 'ovphysx'
     world, bind, placement = _fixture()
     root = '/World/peg'
     path = '/World/other' if fault == 'wrong_path' else root
@@ -98,39 +98,29 @@ def test_physx_checks_welded_observations_instead_of_skipping_inertia(backend, f
     world.numbered_path = lambda value, row: value
     world.uses_newton = False
     world.backend_name = backend
-    world.uses_kit = backend == 'isaaclab'
-    if world.uses_kit:
-        view = NS(count=1, prim_paths=[path], get_transforms=lambda: transform, get_masses=lambda: masses,
-                  get_coms=lambda: np.c_[com, [[0., 0., 0., 1.]]], get_inertias=lambda: inertia)
-        world.native = NS(physics_sim_view=NS(create_rigid_body_view=lambda chosen: view))
-    else:
-        # Mix path order by column so a fixed row-index fetch cannot pass.
-        def read(kind, requested):
-            assert kind == 'rigid' and set(requested) == {'position', 'orientation', 'mass', 'centerOfMassPosition', 'inertia'}
-            columns = {'position': transform[:, :3], 'orientation': transform[:, 3:], 'mass': masses[:, 0],
-                       'centerOfMassPosition': com, 'inertia': inertia}
-            groups = []
-            for i, (name, value) in enumerate(columns.items()):
-                values = [(path, value[0]), ('/World/unrelated', np.zeros_like(value[0]))]
-                if i % 2:
-                    values.reverse()
-                prims, data = zip(*values)
-                groups.append(NS(attribute=name, is_array=False, prim_list=prims, tensors=[np.asarray(data)],
-                                 index_map=None, prim_index_map=None))
-            return nullcontext(NS(groups=groups))
-        dictionary = NS(get_path_strings=lambda paths: paths, token_to_string=lambda token: token)
-        monkeypatch.setitem(sys.modules, 'ovstage', NS(PathDictionary=lambda stage: nullcontext(dictionary)))
-        monkeypatch.setitem(sys.modules, 'ovphysx.types', NS(SimObjectType=NS(RIGID_BODY='rigid')))
-        world.native = NS(physics_manager=NS(backend=NS(stage=object()), get_physx_instance=lambda: NS(read=read)))
+    # Mix path order by column so a fixed row-index fetch cannot pass.
+    def read(kind, requested):
+        assert kind == 'rigid' and set(requested) == {'position', 'orientation', 'mass', 'centerOfMassPosition', 'inertia'}
+        columns = {'position': transform[:, :3], 'orientation': transform[:, 3:], 'mass': masses[:, 0],
+                   'centerOfMassPosition': com, 'inertia': inertia}
+        groups = []
+        for i, (name, value) in enumerate(columns.items()):
+            values = [(path, value[0]), ('/World/unrelated', np.zeros_like(value[0]))]
+            if i % 2:
+                values.reverse()
+            prims, data = zip(*values)
+            groups.append(NS(attribute=name, is_array=False, prim_list=prims, tensors=[np.asarray(data)],
+                             index_map=None, prim_index_map=None))
+        return nullcontext(NS(groups=groups))
+    dictionary = NS(get_path_strings=lambda paths: paths, token_to_string=lambda token: token)
+    monkeypatch.setitem(sys.modules, 'ovstage', NS(PathDictionary=lambda stage: nullcontext(dictionary)))
+    monkeypatch.setitem(sys.modules, 'ovphysx.types', NS(SimObjectType=NS(RIGID_BODY='rigid')))
+    world.native = NS(physics_manager=NS(backend=NS(stage=object()), get_physx_instance=lambda: NS(read=read)))
     model = _isaac(world, 'peg')
     audit = Audit(backend, bind.ir, ParityTolerances())
     _static(audit, model, placement)
     result = audit.result()
-    if backend == 'isaaclab':
-        # Geometry and filter membership are collected later by terminal RepX.
-        assert 'collision_geometry' not in result['checks'] and 'collision_filter' not in result['checks']
-    else:
-        assert result['checks']['collision_geometry'] == result['checks']['collision_filter'] == {'unavailable': 1}
+    assert result['checks']['collision_geometry'] == result['checks']['collision_filter'] == {'unavailable': 1}
     if fault == 'wrong_path':
         assert 'welded_body' not in model and result['checks']['inertia'] == {'unavailable': 1}
     else:
@@ -138,11 +128,10 @@ def test_physx_checks_welded_observations_instead_of_skipping_inertia(backend, f
         assert result['checks']['kinematics.position'] == result['checks']['kinematics.orientation'] == {'passed': 1}
         assert result['checks']['inertia.com'] == result['checks']['inertia.tensor'] == {'passed': 1}
         assert result['checks']['inertia.mass'] == {('failed' if fault == 'mass' else 'passed'): 1}
-        assert result['status'] == ('failed' if fault == 'mass' else
-                                    'passed' if backend == 'isaaclab' else 'incomplete')
+        assert result['status'] == ('failed' if fault == 'mass' else 'incomplete')
 
 
-@pytest.mark.parametrize('backend', ['isaaclab', 'isaaclab-newton', 'ovphysx'])
+@pytest.mark.parametrize('backend', ['isaaclab-newton', 'ovphysx'])
 @pytest.mark.parametrize('supplied', [False, True])
 def test_generated_weld_preserves_mass_without_rewriting_native_usd(tmp_path, supplied, backend):
     pytest.importorskip('pxr')

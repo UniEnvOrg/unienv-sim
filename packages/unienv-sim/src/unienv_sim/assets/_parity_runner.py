@@ -206,12 +206,6 @@ def _run(args):
         with TemporaryDirectory(prefix='unienv-loaded-parity-') as d:
             tmp = Path(d)
             for backend in backends:
-                if backend == 'isaaclab' and os.environ.get('OMNI_KIT_ACCEPT_EULA', '').upper() != 'YES':
-                    detail = 'PhysX host not started: set OMNI_KIT_ACCEPT_EULA=YES only if you accept NVIDIA’s EULA'
-                    reports.extend(_error(path, backend, detail, cause='environment') for path in paths
-                                   if (backend, path) not in done)
-                    _publish(args.out, reports, requested=requested)
-                    continue
                 config = {'backend': backend, 'device': devices.get(backend, args.device),
                           'timeout': args.timeout, 'visual': args.visuals,
                           'samples': args.samples, 'seed': args.seed,
@@ -247,85 +241,55 @@ def _run(args):
     return int(bool(failed or interrupted or (args.require_coverage and (incomplete or excluded))))
 
 
-def _pair_timeout(backend, timeout):
-    # A fresh Kit audit cache can spend >150 s compiling shaders before the
-    # probe starts. Cache presence cannot establish that this cell is warm.
-    return max(300., timeout) if backend == 'isaaclab' else timeout
-
-
 def _run_asset(tmp, config, host_env, *, worker_python=None):
     from contextlib import ExitStack
 
     path, backend, timeout = config['path'], config['backend'], config['timeout']
     host_python = config.get('host_python')
-    config = {k: v for k, v in config.items() if k != 'host_python'}
-    deadline = monotonic() + _pair_timeout(backend, timeout)
+    packet = {k: v for k, v in config.items() if k != 'host_python'}
+    deadline = monotonic() + timeout
     request, result = tmp / 'request.json', tmp / 'result.json'
 
-    def phase(*, surrogate=False):
-        # The supervisor owns one host at a time. RepX consumes its process;
-        # even a new lease at the old address cannot make it safe to reuse.
-        result.unlink(missing_ok=True)
-        budget = deadline - monotonic()
-        if budget <= 0.:
-            return _not_run(path, backend, 'Native audit pair deadline expired', timeout=True)
-        packet = {**config, 'disposable': not surrogate, 'surrogate_only': surrogate}
-        if backend == 'isaaclab' and not surrogate:
-            packet['defer_surrogate'] = True
-        try:
-            with ExitStack() as stack:
-                if host_env or host_python:
-                    from ..plugins import get_backend
-                    from ..remote import HostConfig
-                    from ..remote.launch import Session
+    result.unlink(missing_ok=True)
+    budget = deadline - monotonic()
+    if budget <= 0.:
+        return _not_run(path, backend, 'Native audit pair deadline expired', timeout=True)
+    try:
+        with ExitStack() as stack:
+            if host_env or host_python:
+                from ..plugins import get_backend
+                from ..remote import HostConfig
+                from ..remote.launch import Session
 
-                    host = Session(get_backend(backend), HostConfig(env=host_env, interpreter=host_python,
-                                   startup_timeout=budget, call_timeout=budget), kill_on_owner_exit=True,
-                                   disposable_asset_audit=backend == 'isaaclab' and not surrogate)
-                    stack.callback(host.close)
-                    packet['address'] = host.address
-                packet['timeout'] = max(.001, deadline - monotonic())
-                request.write_text(json.dumps(packet))
-                command = [worker_python or sys.executable, '-m', 'unienv_sim.assets._parity_runner',
-                           '--owner', str(os.getpid()), str(request), str(result)]
-                with (tmp / ('surrogate.log' if surrogate else 'worker.log')).open('w+b') as log:
-                    try:
-                        if backend == 'isaaclab' and 'address' not in packet:
-                            root = stack.enter_context(TemporaryDirectory(prefix='kit-', dir=tmp))
-                            _run_process(command, log, packet['timeout'], kit_audit_root=root)
-                        else:
-                            _run_process(command, log, packet['timeout'])
-                    except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
-                        log.seek(max(0, log.seek(0, os.SEEK_END) - 4096))
-                        detail = f'{type(exc).__name__}: {exc}\n' + log.read().decode(errors='replace')
-                        return _not_run(path, backend, detail, timeout=isinstance(exc, subprocess.TimeoutExpired))
-                report = json.loads(result.read_text())
-                if report['source'] != path or report['backend'] != backend:
-                    raise ValueError('worker returned a result for a different asset/backend pair')
-                return report
-        except (OSError, ValueError, KeyError, RuntimeError) as exc:
-            detail = f'{type(exc).__name__}: {exc}'
-            timed_out = isinstance(exc, TimeoutError) or ' host did not start (exit=None).' in detail
-            return _not_run(path, backend, detail, timeout=timed_out)
-
-    report = phase()
-    if report.pop('_request_surrogate', False):
-        # Keep all original outcomes. Diagnostic results cannot turn the loaded
-        # asset's failed or missing measurements into passing observations.
-        assert backend == 'isaaclab'
-        diagnostic = phase(surrogate=True)
-        report.setdefault('evidence', {})['actuator_surrogate'] = {
-            'evidence_only': True, 'fresh_process_after_repx': True,
-            **{k: diagnostic[k] for k in ('status', 'checks', 'items', 'evidence') if k in diagnostic},
-        }
-    return report
+                host = Session(get_backend(backend), HostConfig(env=host_env, interpreter=host_python,
+                               startup_timeout=budget, call_timeout=budget), kill_on_owner_exit=True)
+                stack.callback(host.close)
+                packet['address'] = host.address
+            packet['timeout'] = max(.001, deadline - monotonic())
+            request.write_text(json.dumps(packet))
+            command = [worker_python or sys.executable, '-m', 'unienv_sim.assets._parity_runner',
+                       '--owner', str(os.getpid()), str(request), str(result)]
+            with (tmp / 'worker.log').open('w+b') as log:
+                try:
+                    _run_process(command, log, packet['timeout'])
+                except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as exc:
+                    log.seek(max(0, log.seek(0, os.SEEK_END) - 4096))
+                    detail = f'{type(exc).__name__}: {exc}\n' + log.read().decode(errors='replace')
+                    return _not_run(path, backend, detail, timeout=isinstance(exc, subprocess.TimeoutExpired))
+            report = json.loads(result.read_text())
+            if report['source'] != path or report['backend'] != backend:
+                raise ValueError('worker returned a result for a different asset/backend pair')
+            return report
+    except (OSError, ValueError, KeyError, RuntimeError) as exc:
+        detail = f'{type(exc).__name__}: {exc}'
+        timed_out = isinstance(exc, TimeoutError) or ' host did not start (exit=None).' in detail
+        return _not_run(path, backend, detail, timeout=timed_out)
 
 
-def _run_process(command, log, timeout, *, kit_audit_root=None):
+def _run_process(command, log, timeout):
     # The worker may start a compiler/converter. On timeout close the whole
     # worker process group before the next asset, not just the Python parent.
-    env = None if kit_audit_root is None else {**os.environ, 'UNIENV_SIM_KIT_AUDIT_ROOT': kit_audit_root}
-    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=log, stderr=log, env=env,
+    with subprocess.Popen(command, stdin=subprocess.PIPE, stdout=log, stderr=log,
                           start_new_session=os.name == 'posix') as proc:
         try:
             code = proc.wait(timeout=timeout)
@@ -346,7 +310,7 @@ def _worker(config, result):
     if 'progress' in config:
         from ._parity_progress import worker_notes
 
-        note = worker_notes(config['progress'], surrogate=config.get('surrogate_only', False))
+        note = worker_notes(config['progress'])
     if note is not None:
         note('worker.entry')
     from .asset import Asset
@@ -376,20 +340,15 @@ def _worker(config, result):
             note('audit.setup.begin')
         from ..remote import HostConfig
         from ..remote.launch import HostCallUncertain
-        from .loaded_parity import run_loaded, run_actuator_surrogate
+        from .loaded_parity import run_loaded
 
         host = HostConfig(address=address, startup_timeout=timeout, call_timeout=timeout) if address else None
         overrides = {'physics_options': config['physics_options']} if 'physics_options' in config else {}
         try:
-            if config.get('surrogate_only'):
-                report = run_actuator_surrogate(asset, backend, device=config['device'], host=host,
-                                                seed=config['seed'], **overrides)
-            else:
-                report = run_loaded(asset, backend, device=config['device'], host=host, samples=config['samples'],
-                                    seed=config['seed'], visual=config['visual'], disposable=config['disposable'],
-                                    defer_surrogate=config.get('defer_surrogate', False),
-                                    ovphysx_smoke=config.get('ovphysx_smoke', False), **overrides,
-                                    **({'_progress': note} if note is not None else {}))
+            report = run_loaded(asset, backend, device=config['device'], host=host, samples=config['samples'],
+                                seed=config['seed'], visual=config['visual'],
+                                ovphysx_smoke=config.get('ovphysx_smoke', False), **overrides,
+                                **({'_progress': note} if note is not None else {}))
             report['source'] = path
         except HostCallUncertain as exc:
             # A timed-out or disconnected call can have committed. Report the

@@ -235,7 +235,7 @@ def verify(staging, *, catalog, backends=parity.RELEASE_BACKENDS, host_env=(), l
            supervisor=None, disposition_rows=(), ovrtx_store=None, published_renders=None, support_hold=False):
     backends = tuple(backends)
     if len(set(backends)) != len(backends) or not set(backends) <= set(parity.BACKENDS):
-        raise ValueError("Expected all, none, or a comma-separated list of distinct B7 backends")
+        raise ValueError("Expected all, none, or a comma-separated list of distinct physics backends")
     unknown = [value for value in host_env if value.partition("=")[0] not in backends or not value.partition("=")[2]]
     if unknown:
         raise ValueError(f"Expected --host-env BACKEND=ENV for selected backends: {unknown}")

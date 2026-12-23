@@ -39,7 +39,8 @@ from .overrides import AssetOverrides, apply_overrides, disables_colliders, merg
 if TYPE_CHECKING:
     from .composition import Composition, CompositionHandle, PartInterface
 
-_BUILTIN_BACKENDS = ("mujoco", "mjx", "mjwarp", "genesis", "isaaclab", "blender")
+# Keep historical asset source selectors readable independently of installed plugins.
+_BUILTIN_BACKENDS = ("mujoco", "mjx", "mjwarp", "genesis", "isaaclab-newton", "ovphysx", "isaaclab", "blender")
 _BUILTIN_FAMILIES = {"mujoco": ("mujoco", "mjx", "mjwarp")}
 _FORMATS = {"xml": "mjcf", "mjcf": "mjcf", "urdf": "urdf+glb", "glb": "gltf", "gltf": "gltf",
             "usd": "usd", "usda": "usd", "usdc": "usd", "usdz": "usd", "json": "ir-json", "urdf-glb": "urdf+glb"}
@@ -368,7 +369,10 @@ class Asset:
         allowed = set(known) | set(families) | {"*"}
         supplied = isinstance(source, (Mapping, Alternatives))
         sources = dict(source) if isinstance(source, Mapping) else {"*": source}
-        variants = {k for k in installed_keys(backends) if "." in k}
+        selectors = installed_keys(backends)
+        if "isaaclab" in known:
+            selectors.update(("isaaclab", "isaaclab:physics", "isaaclab:render", "isaaclab.rtx"))
+        variants = {k for k in selectors if "." in k}
         allowed.update(variants)
         for key in sources:
             base, _, role = key.partition(":") if isinstance(key, str) else (None, "", "")
@@ -382,7 +386,7 @@ class Asset:
             raise ValueError(f"Canonical key {canonical!r} not found; select one of: {', '.join(sources)}")
         def normalize(value):
             if isinstance(value, Alternatives):
-                check_override_keys(value, installed_keys(backends), what="asset source alternatives")
+                check_override_keys(value, selectors, what="asset source alternatives")
                 return replace(value, options=tuple(replace(o, value=normalize_path(o.value)) for o in value.options))
             return normalize_path(value)
 

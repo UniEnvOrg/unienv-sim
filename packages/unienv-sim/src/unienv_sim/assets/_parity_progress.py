@@ -11,7 +11,7 @@ from time import monotonic
 from uuid import uuid4
 
 
-# At most two worker phases per pair; never queue more than one pending sample.
+# Never queue more than one pending sample.
 _MAX_PAIRS = 256
 _MAX_UPDATES = 48
 _STAGES = frozenset({
@@ -68,7 +68,7 @@ def _replace(fd, payload):
     os.replace(tmp, 'latest.json', src_dir_fd=fd, dst_dir_fd=fd)
 
 
-def worker_notes(config, *, surrogate=False):
+def worker_notes(config):
     """Write on an unjoined daemon. A slow target never backpressures the audit."""
     if (os.name != 'posix' or not hasattr(os, 'O_NOFOLLOW') or not hasattr(os, 'O_DIRECTORY')
             or not isinstance(config, dict)
@@ -80,7 +80,6 @@ def worker_notes(config, *, surrogate=False):
         return None
     condition, start = Condition(), monotonic()
     pending, disabled, count = None, False, 0
-    phase = 'surrogate' if surrogate else 'primary'
 
     def writer():
         nonlocal pending, disabled
@@ -115,7 +114,7 @@ def worker_notes(config, *, surrogate=False):
             if disabled:
                 return
             count += 1
-            pending = (json.dumps({'schema': 1, 'pair': pair, 'phase': phase, 'sequence': count, 'stage': stage,
+            pending = (json.dumps({'schema': 1, 'pair': pair, 'phase': 'primary', 'sequence': count, 'stage': stage,
                                    'worker_elapsed_s': round(elapsed, 6)}, separators=(',', ':')) + '\n').encode('ascii')
             condition.notify()
 

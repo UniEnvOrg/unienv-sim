@@ -11,12 +11,12 @@ from dataclasses import dataclass, fields, replace
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
 
-from ..bump import _B7, _content, _dynamics_changes, _geometry_equal
+from ..bump import _PHYSICS_BACKENDS, _content, _dynamics_changes, _geometry_equal
 from ..external import external_files
 from ..store import read_json
 from .checks import scrub
 
-BACKENDS = tuple(_B7)
+BACKENDS = tuple(_PHYSICS_BACKENDS)
 RELEASE_BACKENDS = ('mujoco', 'ovphysx')
 PASS = {"passed", "passed_with_approximation"}
 UNSUPPORTED_PHYSICS = "unsupported_physics"
@@ -144,8 +144,6 @@ class SupervisedRunner:
         return self._run_cells(tree, output, backends, cwd, base_env, ovphysx_smoke)
 
     def _run_cells(self, tree, output, backends, cwd, base_env, ovphysx_smoke):
-        from unienv_sim.assets._parity_runner import _pair_timeout
-
         from .common import write
 
         if not backends:
@@ -158,7 +156,6 @@ class SupervisedRunner:
                 env = {**base_env, **dict(cell.env)}
 
                 def attempt(timeout, tag):
-                    timeout = _pair_timeout(backend, timeout)
                     path = Path(tmp) / f"{backend}-{tag}.json"
                     command = _command(tree, path, interpreter=cell.interpreter, backends=(backend,),
                                        host_python=cell.host_python, device=cell.device, timeout=timeout, ovphysx_smoke=ovphysx_smoke)
@@ -694,7 +691,7 @@ _PHYSX_OBSERVATION_GAPS = {
 
 
 def _observation_gap(backend, raw, items, checks):
-    gaps = _PHYSX_OBSERVATION_GAPS if backend in {"isaaclab", "ovphysx"} else {}
+    gaps = _PHYSX_OBSERVATION_GAPS if backend == "ovphysx" else {}
     # Core stores successful observations as counters, not in `items`.
     passed = {name for name, counts in checks.items() if counts.get("passed", 0) > 0}
     if (raw != "incomplete" or not items or "native_build" not in passed or not passed - {"native_build"}
@@ -705,13 +702,6 @@ def _observation_gap(backend, raw, items, checks):
         if item.get("status") != "unavailable" or item.get("cause") != "coverage":
             return False
         check, detail = item.get("check"), item.get("detail")
-        if (backend == "isaaclab" and check == "collision_filter"
-                and detail == "RepX contains per-shape filter data, not the eligible pair table"):
-            # The terminal readback must have produced both actual cooked
-            # counts and filter membership. The remainder is the same
-            # unavailable eligible-pair table, not a new geometry waiver.
-            return (item.get("ledger_key") == "asset_parity.cooked_collision_pair_table"
-                    and {"collision_geometry.count", "collision_filter.shape_pair_membership"} <= passed)
         return (check in gaps and detail == gaps[check]
                 and item.get("ledger_key") == "asset_parity.cooked_collision_readback")
 
@@ -739,23 +729,6 @@ def _inspection_notes(backend, report, items, raw_items):
         notes.append({"check": item["check"], "detail": detail if _described(detail) else ledger[key]["reason"],
                       "ledger_key": key})
     return notes
-
-def _kit_sdf_pair_table_gap(backend, report, items, evidence, asset):
-    """Use the exact existing RepX limitation only after every other shape check."""
-    if not evidence.get("kit_sdf"):
-        return True  # This restriction applies only to the locked Kit path.
-    from unienv_sim import _coverage_ledger
-
-    count = len(asset.ir.links)
-    checks = report.get("checks", {})
-    key = "asset_parity.cooked_collision_pair_table"
-    return (backend == "isaaclab" and _blocking_items_complete(report, items)
-            and checks.get("collision_geometry.count") == {"passed": count}
-            and checks.get("collision_filter.shape_pair_membership") == {"passed": count}
-            and len(items) == 1 and items[0].get("check") == "collision_filter"
-            and items[0].get("ledger_key") == key
-            and _coverage_ledger.observation_key(items[0], backend, _coverage_ledger.entries(backend), legacy=True) == key)
-
 
 def _all_drives_measured(items, checks, raw_items, drive_count):
     if (not items or not drive_count or not _blocking_items_complete({"checks": checks}, items)
@@ -1006,176 +979,6 @@ def _part_geometry_items(items, links, asset):
     return True
 
 
-def _kit_sdf_part_paths(asset):
-    """Expected owners and colliders for Kit's generated USD part references."""
-    from unienv_sim.assets.exporters.primitives import usd_identifier
-
-    # Kit's one-entity audit instantiates each part USD at MountN/SourceN
-    # in graft order. For portable exports the USD writer's /Asset/Li_name
-    # owner is namespace-edited to /Asset/PartN_Li_name. Pin the entire path
-    # against that recipe and the exact part IR, not a receipt-owned alias.
-    parts = asset.composition.parts
-    order = dict.fromkeys(asset.composition_names[link.name][0] for link in asset.ir.links)
-    owners, colliders = {}, {}
-    for n, name in enumerate(order):
-        part = parts[name]
-        if (part.composition is not None or part.has_alternatives
-                or any(Path(source).suffix.lower() in {'.usd', '.usda', '.usdc', '.usdz'} for source in part.sources.values())):
-            return None  # No deterministic portable-export namespace to attest.
-        by_inner = {inner: outer for outer, (owner, inner) in asset.composition_names.items() if owner == name}
-        for i, link in enumerate(part.ir.links):
-            outer = by_inner[link.name]
-            prefix = outer.removesuffix(link.name)
-            relative = f'Asset/Mount{n}/Source{n}/Asset/Part{n}_L{i}_{usd_identifier(link.name)}'
-            path = owners[outer] = f'/World/envs/env_0/Entity0/{relative}'
-            for slot, geom in enumerate(link.collisions):
-                colliders[outer, prefix + geom.name] = f'{path}/C{slot}_{usd_identifier(geom.name)}'
-    return owners, colliders
-
-
-def _kit_sdf_generated_paths(ir):
-    """Expected owner and shape names for the portable full-graft USD export."""
-    from unienv_sim.assets.exporters.primitives import usd_identifier
-
-    owners, colliders = {}, {}
-    for i, link in enumerate(ir.links):
-        path = owners[link.name] = f'/World/envs/env_0/Entity0/Asset/Asset/L{i}_{usd_identifier(link.name)}'
-        for slot, geom in enumerate(link.collisions):
-            colliders[link.name, geom.name] = f'{path}/C{slot}_{usd_identifier(geom.name)}'
-    return owners, colliders
-
-
-def _kit_reference_path(path):
-    return isinstance(path, str) and re.match(r"^/World/envs/env_0/Entity0/Asset/Mount\d+/Source\d+/", path)
-
-
-def _kit_sdf_repx_inventory(ir, repx, expected_paths=None):
-    """Join the full native shape inventory to the opaque RepX filter words."""
-    from unienv_sim.assets.exporters.primitives import usd_identifier
-
-    if expected_paths is not None:
-        owners, collider_paths = expected_paths
-        observed = repx['observed_owners']
-        required = {owners[link.name] for link in ir.links if link.collisions}
-        if not isinstance(observed, list) or len(observed) != len(set(observed)) or not required <= set(observed):
-            return {}
-    elif any(_kit_reference_path(path) for path in repx.get('observed_owners', ())):
-        return {}  # Native references cannot use the flattened basename check.
-
-    shapes = repx["shapes"]
-    if shapes.keys() != {link.name for link in ir.links}:
-        return {}
-    by_path, by_slot = {}, {}
-    for link in ir.links:
-        native = shapes[link.name]
-        if len(native) != len(link.collisions):
-            return {}
-        for shape in native:
-            slot, path = shape.get("canonical_slot"), shape.get("shape")
-            if (type(slot) is not int or not 0 <= slot < len(link.collisions)
-                    or not isinstance(path, str) or not path.startswith("/") or path in by_path
-                    or (link.name, slot) in by_slot):
-                return {}
-            geom = link.collisions[slot]
-            canonical = f"C{slot}_{usd_identifier(geom.name)}"
-            basename = path.rsplit("/", 1)[-1]
-            # Locked overlays are articulations, not welded shapes with an
-            # original_name alias. Check the native path itself.
-            if expected_paths is not None:
-                if path != collider_paths.get((link.name, geom.name)):
-                    return {}
-            elif basename != canonical or _kit_reference_path(path):
-                return {}
-            by_path[path] = link.name, slot
-            by_slot[link.name, slot] = shape
-    words_by_path, nonzero = set(), Counter()
-    for row in repx["filter_words"]:
-        path, slot, words = row["shape"], row["canonical_slot"], row["words"]
-        if (path in words_by_path or type(slot) is not int or by_path.get(path) != (row["link"], slot)
-                or not isinstance(words, list) or len(words) != 4
-                or any(type(word) is not int or not 0 <= word < 2**32 for word in words)):
-            return {}
-        words_by_path.add(path)
-        if words[1] != 0:
-            nonzero[row["link"]] += 1
-    exclusions = {link for pair in ir.collision_filter.exclude_pairs for link in pair}
-    if (words_by_path != by_path.keys() or any(nonzero[link.name] != (len(link.collisions) if link.name in exclusions else 0)
-                                              for link in ir.links)):
-        return {}
-    return by_slot
-
-
-def _kit_sdf_evidence(backend, asset, evidence, checks):
-    """An overlay is never admitted on the ordinary RepX coverage gap alone."""
-    witnessed = evidence.get("kit_sdf", {})
-    if backend != "isaaclab" or asset is None:
-        return not witnessed
-    from unienv_sim.assets._kit_sdf import authored_hulls, bounded_witness, canonical_hull, triangle_hash
-    from unienv_sim.assets.loaded_parity import ParityTolerances
-
-    try:
-        locked = authored_hulls(asset)
-        if not locked:
-            return not witnessed
-        if (not isinstance(witnessed, dict) or witnessed.keys() != {f"{a}/{b}" for a, b in locked}
-                or checks.get("collision_geometry.sdf") != {"passed": len(locked)}
-                or checks.get("collision_filter.stage_declarations", {}).get("passed", 0) < 1):
-            return False
-        tol = ParityTolerances()
-        geometry = {(link.name, geom.name): (slot, geom) for link in asset.ir.links
-                    for slot, geom in enumerate(link.collisions)}
-        selection = evidence.get("asset_selection", {}).get("isaaclab:physics", {})
-        realization = evidence.get("realization", {})
-        # Bind either generated Kit route to the exact authored USD
-        # namespace for every collider. Do not infer the route from paths.
-        expected_paths = None
-        rules = {item.get("rule_id") for item in selection.get("decisions", ())}
-        reference = "asset.composition.verbatim" in rules
-        generated = "asset.composition.generated" in rules
-        if reference and generated:
-            return False
-        if (asset.composition is not None and not reference and not generated
-                and not (selection.get("native") is True and selection.get("source_key") in asset.sources
-                         and realization.get("supplied", {}).get("source_key") == selection.get("source_key"))):
-            return False  # Missing effective route, not a checked supplied USD.
-        if reference or generated:
-            if (asset.composition is None or selection.get("target") != "usd" or selection.get("source_key") != "*"
-                    or realization.get("supplied") is not None or realization.get("status") != "passed"
-                    or realization.get("differences") != [] or realization.get("native_differences") != []):
-                return False
-            from unienv_sim.assets.convert import AssetError
-
-            try:
-                canonical_mode = asset.handle("isaaclab", "physics").composition.realization
-            except AssetError:
-                return False
-        if reference:
-            if canonical_mode != "verbatim" or selection.get("native") is not True or selection.get("path") is not None:
-                return False
-            expected_paths = _kit_sdf_part_paths(asset)
-            if expected_paths is None:
-                return False
-        elif generated:
-            path = selection.get("path")
-            if (canonical_mode not in ("verbatim", "generated") or selection.get("native") is not False
-                    or not isinstance(path, str) or PurePosixPath(path).suffix not in (".usd", ".usda", ".usdc")):
-                return False
-            expected_paths = _kit_sdf_generated_paths(asset.ir)
-        inventory = _kit_sdf_repx_inventory(asset.ir, evidence.get("physx_repx", {}), expected_paths)
-        for (link, name), digest in locked.items():
-            row = witnessed[f"{link}/{name}"]
-            slot, geom = geometry[link, name]
-            shape = inventory.get((link, slot), {})
-            if (not bounded_witness(row, digest, tol.hull_distance_m, tol.hull_volume_rtol)
-                    or triangle_hash(*canonical_hull(asset.ir, geom)) != digest
-                    or shape.get("shape") != row.get("shape")
-                    or shape.get("type") not in {"mesh", "repx_unserialized"}):
-                return False
-        return True
-    except (AttributeError, KeyError, OSError, TypeError, ValueError, RuntimeError):
-        return False
-
-
 def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, locked=None, resolve_part=None):
     """Normalize measured and explicitly bound administrative rows."""
     require_defaults(payload)  # Also applies when publish reopens bound raw evidence.
@@ -1242,9 +1045,7 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
         if spec.composition is not None:
             realization = realization or {"status": "not_run", "reason": "runner recorded no native check_realization"}
             evidence["realization"] = realization
-        invalid_evidence = not _kit_sdf_evidence(backend, asset, evidence, report.get("checks", {}))
-        if invalid_evidence:
-            errors.append(f"{backend}: pinned canonical Kit SDF lacks complete in-tolerance native evidence")
+        invalid_evidence = False
         if measured.get("source_key") not in (None, key):
             errors.append(f"{backend}: selection and measured variant sources disagree")
             invalid_evidence = True
@@ -1347,7 +1148,6 @@ def evaluate(payload, spec, asset, physics_class, *, digest, selected=BACKENDS, 
 
             status, cause, admissible = "incomplete", TRANSIENT_CAUSE, True
         elif (cause in (None, "coverage") and _observation_gap(backend, raw, items, report.get("checks", {}))
-              and _kit_sdf_pair_table_gap(backend, report, items, evidence, asset)
               and not variant.get("changed") and not part_changed and not measured.get("different")):
             status, cause, admissible, inspection = "incomplete", "coverage", True, True
         elif status in PASS:

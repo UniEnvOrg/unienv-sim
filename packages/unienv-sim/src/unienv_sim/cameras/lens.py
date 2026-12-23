@@ -152,19 +152,6 @@ def limited_camera(camera, rule):
         degrees = 90.
         bound = np.nextafter(degrees, 0.)
         description = "theta < 90 degrees"
-    elif rule == "horizontal_radius":
-        # Kit clips the normalized KB4 radius at the horizontal half-width,
-        # including for anamorphic lenses. Invert within the monotonic domain.
-        radius = camera.resolution[0] / (2 * camera.intrinsics.fx)
-        lo, hi = 0., min(radians(100), _limit(lens.model, lens.coefficients, None))
-        for _ in range(52):
-            mid = .5 * (lo + hi)
-            if _radius(mid, lens.coefficients) <= radius:
-                lo = mid
-            else:
-                hi = mid
-        degrees = bound = float(np.degrees(lo))
-        description = "theta_d <= width / (2 * fx) and theta <= 100 degrees"
     else:
         raise ValueError(f"Unknown equidistant lens limit {rule!r}")
     effective = camera

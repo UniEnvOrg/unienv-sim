@@ -297,6 +297,15 @@ def test_g7_refuses_in_memory_recipe_even_if_all_measurements_pass(project):
     assert not parity.has_release_pass({r["backend"]: dict(r, admissible=True) for r in project.rows})
 
 
+def test_historical_loaded_parity_reports_are_readable(tmp_path):
+    report = {"reports": [{"backend": "isaaclab", "status": "incomplete",
+                            "evidence": {"physx_repx": {"shapes": {}}}}]}
+    path = tmp_path / "loaded.json"
+    write(path, report)
+    assert parity._collect(path, 0) == report
+    assert "isaaclab" not in parity.BACKENDS
+
+
 def test_g7_rejects_stamped_envelopes_and_never_reuses_stamped_rows(project):
     path = project.base / "receipt.json"
     write(path, {"reports": project.rows, "options": "custom"})
@@ -430,7 +439,7 @@ def test_g7_physx_observation_gap(project, extra, ok):
     p = project
     p.author()
     for row in p.rows:
-        if row["backend"] not in {"isaaclab", "ovphysx"}:
+        if row["backend"] != "ovphysx":
             continue
         row.update(status="incomplete", checks={"native_build": {"passed": 1}, "inertia.mass": {"passed": 1},
                                                 "collision_geometry": {"unavailable": 1}, "collision_filter": {"unavailable": 1}}, items=[
@@ -440,27 +449,24 @@ def test_g7_physx_observation_gap(project, extra, ok):
              "detail": "PhysX tensor view does not expose per-pair cooked filter state",
              "ledger_key": "asset_parity.cooked_collision_readback"},
         ])
-        if row["backend"] == "ovphysx":
-            if extra == "kinematics":
-                row["items"].append({"check": "kinematics", "status": "unavailable", "cause": "coverage",
-                                     "detail": "backend does not expose loaded link poses"})
-            elif extra:
-                row["items"].append({"check": "actuator_response", "status": extra,
-                                     "cause": "unexplained" if extra == "failed" else "coverage"})
+        if extra == "kinematics":
+            row["items"].append({"check": "kinematics", "status": "unavailable", "cause": "coverage",
+                                 "detail": "backend does not expose loaded link poses"})
+        elif extra:
+            row["items"].append({"check": "actuator_response", "status": extra,
+                                 "cause": "unexplained" if extra == "failed" else "coverage"})
     envelope, = p.stage()
     report, = p.verify()
     assert report["ok"] is ok
-    for backend in ("isaaclab", "ovphysx"):
-        row = report["parity"][backend]
-        pass_with_notes = ok or backend == "isaaclab"
-        assert row["admissible"] is pass_with_notes
-        assert row["status"] == ("passed" if pass_with_notes else "incomplete")
-        if pass_with_notes:
-            assert row["cause"] is None
-            assert row["inspection_notes"] == [{k: i[k] for k in ("check", "detail", "ledger_key")}
-                                                for i in row["evidence"]["items"]]
-        else:
-            assert "inspection_notes" not in row
+    row = report["parity"]["ovphysx"]
+    assert row["admissible"] is ok
+    assert row["status"] == ("passed" if ok else "incomplete")
+    if ok:
+        assert row["cause"] is None
+        assert row["inspection_notes"] == [{k: i[k] for k in ("check", "detail", "ledger_key")}
+                                            for i in row["evidence"]["items"]]
+    else:
+        assert "inspection_notes" not in row
     if ok:
         assert p.publish(dry_run=True)["packages"][0]["parity"]["ovphysx"] == report["parity"]["ovphysx"]
         assert LOADED_REPORT in report["inputs"]
@@ -834,7 +840,7 @@ reference = "issue.md"
     if scenario in invalid:
         assert invalid[scenario] in report["gates"]["G7"]["detail"]
         return
-    assert len(report["parity"]) == 7
+    assert len(report["parity"]) == len(parity.BACKENDS)
     assert all("variant" in row for row in report["parity"].values())
     if scenario == "nonrigid":
         assert report["parity"]["mjx"]["cause"] == "unexplained"
@@ -2382,9 +2388,9 @@ def test_supervised_stock_commands_and_dispatch_snapshot(project, monkeypatch, h
     def popen(command, *, cwd, env, stdout, stderr, start_new_session):
         backend = command[command.index("--backends") + 1]
         assert command[:5] == [sys.executable, "-m", "unienv_sim", "assets", "parity"]
-        assert command[-4:] == ["--device", "cpu", "--timeout", "300.0" if backend == "isaaclab" else "120.0"]
-        if hosted and backend == "isaaclab":
-            assert command[-6:-4] == ["--host-python", f"isaaclab={host_python}"]
+        assert command[-4:] == ["--device", "cpu", "--timeout", "120.0"]
+        if hosted and backend == "ovphysx":
+            assert command[-6:-4] == ["--host-python", f"ovphysx={host_python}"]
         else:
             assert "--host-python" not in command
         assert cwd == original and env["PYTHONPATH"] == "expected-path"
@@ -2414,7 +2420,7 @@ def test_supervised_stock_commands_and_dispatch_snapshot(project, monkeypatch, h
     if hosted:
         from dataclasses import replace
 
-        cells["isaaclab"] = replace(cells["isaaclab"], host_python=host_python)
+        cells["ovphysx"] = replace(cells["ovphysx"], host_python=host_python)
 
     def before(backend):
         monkeypatch.chdir(foreign)
@@ -2920,208 +2926,6 @@ def test_non_layout_legal_basename_accepts_rst(project, name):
     project.stage()
     report, = project.verify()
     assert report['ok'], report['gates']
-
-
-@pytest.mark.parametrize('fault', [None, 'missing_cooked_counts', 'wrong_marker', 'filter_failure',
-                                   'approximated_geometry', 'missing_geometry', 'stage_pair_failure',
-                                   'sdf_valid', 'sdf_missing', 'sdf_bad_hash', 'sdf_bad_sign', 'sdf_bad_distance',
-                                   'sdf_bad_volume', 'sdf_no_filters', 'sdf_wrong_shape',
-                                   'sdf_missing_item', 'sdf_wrong_scope', 'sdf_partial_membership',
-                                   'sdf_missing_filter_words', 'sdf_wrong_filter_word', 'sdf_missing_unlocked_shape',
-                                   'sdf_leaf_name', 'sdf_forged_alias', 'sdf_unchecked_reference',
-                                   'sdf_wrong_owner', 'sdf_wrong_unlocked_owner', 'sdf_wrong_route',
-                                   'sdf_no_reference_marker', 'sdf_reference_as_flattened',
-                                   'sdf_flattened', 'sdf_flattened_wrong_owner', 'sdf_flattened_missing_route',
-                                   'sdf_flattened_from_supplied'])
-def test_g7_repx_pair_gap_requires_actual_cooked_readback(project, fault, monkeypatch):
-    sdf = fault is not None and fault.startswith('sdf_')
-    removed_marker = fault in {'sdf_no_reference_marker', 'sdf_reference_as_flattened'}
-    flattened = fault is not None and fault.startswith('sdf_flattened')
-    composed = removed_marker or flattened or fault in {'sdf_leaf_name', 'sdf_forged_alias', 'sdf_unchecked_reference',
-                                                        'sdf_wrong_owner', 'sdf_wrong_unlocked_owner', 'sdf_wrong_route'}
-    if sdf:
-        from unienv_sim import Asset
-        from unienv_sim.assets._kit_sdf import canonical_hull, triangle_hash
-
-        xml = ('<mujoco><asset><mesh name="m" file="mesh.obj"/></asset><worldbody><body name="base">'
-               '<geom name="hull" type="mesh" mesh="m"/><body name="pad">'
-               '<geom name="tip" type="box" size=".1 .1 .1"/></body></body></worldbody>'
-               '<contact><exclude body1="base" body2="pad"/></contact></mujoco>')
-        inputs = project.base / 'inputs'
-        inputs.mkdir()
-        (inputs / 'mesh.obj').write_text('v 0 0 0\nv 1 0 0\nv 0 1 0\nv 0 0 1\n'
-                                         'f 1 3 2\nf 1 2 4\nf 2 3 4\nf 3 1 4\n')
-        (inputs / 'model.xml').write_text(xml)
-        a = Asset.load(inputs / 'model.xml')
-        g, = next(link.collisions for link in a.ir.links if link.name == 'base')
-        digest = triangle_hash(*canonical_hull(a.ir, g))
-        hand = 'robots/parts/eefs/test'
-        root = project.author(id=hand if composed else ID, kind='eef' if composed else 'object',
-                              xml=xml, file_extra='"mesh.obj" = "repo:mesh.obj"',
-                              attribution=f'[attribution.kit_sdf]\n"base/hull" = "{digest}"',
-                              extra='''[interface]
-role = "eef"
-frames.mount = { link = "base" }
-frames.tcp = { link = "pad" }
-''' if composed else '')
-        shutil.copyfile(inputs / 'mesh.obj', root / 'mesh.obj')
-        if composed:
-            arm, robot = 'robots/parts/arms/test', 'robots/assembled/test'
-            project.author(id=arm, kind='arm', extra='''[interface]
-role = "arm"
-frames.flange = { link = "base" }
-''')
-            supplied = fault == 'sdf_flattened_from_supplied'
-            source = '"isaaclab:physics" = "supplied.usda"' if supplied else ''
-            packaging = '"supplied.usda" = "repo:supplied.usda"' if supplied else ''
-            assembly = project.author(id=robot, kind='assembled', sources=source, file_extra=packaging, extra=f'''[composition]
-root = "arm"
-parts = {{ arm = "{arm}@0.1.0", hand = "{hand}@0.1.0" }}
-mounts = [{{ child = "hand", parent = "arm", at = "flange", prefix = "g_" }}]
-''')
-            if supplied:
-                pytest.importorskip('pxr')
-                from unienv_sim.assets import Frame
-                from unienv_sim.assets.composition import Composition, Mount, PartInterface
-
-                arm_asset = Asset.load(project.library / arm / 'model.xml')
-                arm_asset._interface = PartInterface('arm', {'flange': Frame('flange', 'base')})
-                a._interface = PartInterface('eef', {'mount': Frame('mount', 'base'), 'tcp': Frame('tcp', 'pad')})
-                recipe = Composition('arm', {'arm': arm_asset, 'hand': a}, (Mount('hand', 'arm', 'flange', prefix='g_'),))
-                usd = Asset.compose(recipe, name='test').export('usd', assembly, role='physics').path
-                usd.rename(assembly / 'supplied.usda')
-            project.stage(arm, hand, robot)
-            catalog = project.catalog()
-            for file in project.out.rglob(SIDECAR):
-                catalog.add(file.parent, store.read_json(file))
-            envelope = project.out / robot / '0.1.0'
-            a = Asset.load(catalog.recipe_tree(envelope / 'tree', store.read_json(envelope / SIDECAR), inputs))
-    else:
-        project.author()
-    kit = next(row for row in project.rows if row['backend'] == 'isaaclab')
-    item = dict(check='collision_filter', status='unavailable', cause='coverage',
-                detail='RepX contains per-shape filter data, not the eligible pair table',
-                ledger_key='asset_parity.cooked_collision_pair_table')
-    checks = {'native_build': {'passed': 1}, 'collision_geometry.count': {'passed': 1},
-              'collision_filter.shape_pair_membership': {'passed': 1}, 'collision_filter': {'unavailable': 1}}
-    kit.update(status='incomplete', items=[item], checks=checks)
-    if fault == 'stage_pair_failure':
-        checks['collision_filter.stage_declarations'] = {'failed': 1}
-        kit['items'].append(dict(check='collision_filter.stage_declarations', status='failed', cause='unexplained'))
-    if fault == 'missing_cooked_counts':
-        del checks['collision_geometry.count']
-    elif fault == 'wrong_marker':
-        item['ledger_key'] = 'asset_parity.cooked_collision_readback'
-    elif fault == 'filter_failure':
-        checks['collision_filter.shape_pair_membership']['failed'] = 1
-    elif fault == 'approximated_geometry':
-        checks['collision_geometry.volume'] = {'approximated': 1}
-        kit['items'].append(dict(check='collision_geometry.volume', status='approximated', cause='physx_gpu_hull_cap'))
-    elif fault == 'missing_geometry':
-        kit['items'].append(dict(check='collision_geometry', status='unavailable', cause='coverage',
-                                 detail='RepX contains this shape and its filter data but no solver geometry'))
-    if sdf:
-        checks['collision_geometry.count'] = {'passed': len(a.ir.links)}
-        checks['collision_filter.shape_pair_membership'] = {'passed': len(a.ir.links)}
-        checks['collision_geometry.sdf'] = {'passed': 1}
-        if fault == 'sdf_missing_item':
-            checks['collision_geometry'] = {'unavailable': 1}
-        elif fault == 'sdf_partial_membership':
-            assert len(a.ir.links) > 1
-            checks['collision_filter.shape_pair_membership']['passed'] = 1
-        elif fault == 'sdf_wrong_scope':
-            from unienv_sim import _coverage_ledger
-
-            records = _coverage_ledger.entries('isaaclab')
-            records[item['ledger_key']]['coverage_checks'] = ['collision_geometry']
-            monkeypatch.setattr(_coverage_ledger, 'entries', lambda _: records)
-        if fault != 'sdf_no_filters':
-            checks['collision_filter.stage_declarations'] = {'passed': 1}
-        prefix = 'g_' if composed else ''
-        if composed:
-            from unienv_sim.assets.exporters.primitives import usd_identifier
-
-            base_path = '/World/envs/env_0/Entity0/Asset'
-            owners = {name: f'{base_path}/Mount{part}/Source{part}/Asset/Part{part}_L{i}_{leaf}'
-                      for name, part, i, leaf in [('base', 0, 1, 'base'), ('g_base', 1, 1, 'base'), ('g_pad', 1, 2, 'pad')]}
-            arm_geom = next(link.collisions[0] for link in a.ir.links if link.name == 'base')
-            path = owners['base' if fault == 'sdf_wrong_owner' else 'g_base'] + ('/C0_g_hull' if removed_marker else '/C0_hull')
-            if fault == 'sdf_forged_alias':
-                path += '_unrelated'
-            pad = owners['base' if fault == 'sdf_wrong_unlocked_owner' or removed_marker else 'g_pad']
-            paths = {'base': f"{owners['base']}/C0_{usd_identifier(arm_geom.name)}", 'g_base': path,
-                     'g_pad': pad + ('/C0_g_tip' if removed_marker else '/C0_tip')}
-            if flattened:
-                owners = {link.name: f'{base_path}/Asset/L{i}_{usd_identifier(link.name)}'
-                          for i, link in enumerate(a.ir.links)}
-                path = owners['g_base'] + '/C0_g_hull'
-                pad = owners['base' if fault == 'sdf_flattened_wrong_owner' else 'g_pad']
-                paths = {'base': f"{owners['base']}/C0_{usd_identifier(arm_geom.name)}", 'g_base': path,
-                         'g_pad': pad + '/C0_g_tip'}
-        else:
-            path = '/World/Env/asset/base/C0_hull'
-            paths = {'base': path, 'pad': '/World/Env/asset/pad/C0_tip'}
-        witness = dict(shape=path, triangles_sha256='0'*64 if fault == 'sdf_bad_hash' else digest, resolution=384, band=.05,
-                       max_surface_residual_m=.0003, max_sampled_distance_error_m=.01 if fault == 'sdf_bad_distance' else .0005,
-                       inside_median_m=.001 if fault == 'sdf_bad_sign' else -.001, outside_median_m=.001,
-                       surface_samples=24, distance_samples=48, volume_samples_per_trial=16384,
-                       paired_volume_error_fractions=[.001, .001, -.003, .06 if fault == 'sdf_bad_volume' else -.001])
-        if fault != 'sdf_missing':
-            kit['evidence']['kit_sdf'] = {f'{prefix}base/{prefix}hull': witness}
-            if composed:
-                kit['evidence']['asset_selection']['isaaclab:physics'].update(
-                    native=fault != 'sdf_reference_as_flattened',
-                    decisions=[] if removed_marker else [dict(rule_id='asset.composition.verbatim')],
-                    target='obj' if fault == 'sdf_wrong_route' else 'usd',
-                    source_key='other' if fault == 'sdf_wrong_route' else '*')
-                if flattened:
-                    kit['evidence']['asset_selection']['isaaclab:physics'].update(
-                        native=False, path='/cache/asset.usdc',
-                        decisions=[] if fault == 'sdf_flattened_missing_route' else [dict(rule_id='asset.composition.generated')])
-                kit['evidence']['realization'] = dict(
-                    status='not_run' if fault == 'sdf_unchecked_reference' else 'passed', differences=[], native_differences=[])
-                kit['evidence']['part_selections'] = [
-                    dict(part=list(part), source_key='*', different=False, links=links)
-                    for part, links in parity._recipe_links(a, {link.name: link.name for link in a.ir.links})]
-            observed = {link.name: [] for link in a.ir.links}
-            filter_words = []
-            excluded = {name for pair in a.ir.collision_filter.exclude_pairs for name in pair}
-            for link, name in paths.items():
-                if fault == 'sdf_missing_unlocked_shape' and link == 'pad':
-                    continue
-                name += 'other' if link == 'base' and fault == 'sdf_wrong_shape' else ''
-                observed[link].append(dict(shape=name, canonical_slot=0,
-                                           type='repx_unserialized' if link == f'{prefix}base' else 'box'))
-                if fault == 'sdf_forged_alias' and link == f'{prefix}base':
-                    observed[link][0]['original_name'] = 'C0_g_hull'
-                word = int(link in excluded and not (link == 'base' and fault == 'sdf_wrong_filter_word'))
-                filter_words.append(dict(link=link, shape=name, canonical_slot=0, words=[0, word, 0, 0]))
-            repx = kit['evidence']['physx_repx'] = dict(shapes=observed, filter_words=filter_words)
-            if composed:
-                repx['observed_owners'] = sorted(owners.values())
-            if fault == 'sdf_missing_filter_words':
-                del repx['filter_words']
-    if composed:
-        if fault == 'sdf_flattened_from_supplied':
-            # A real selected supplied layer cannot be relabelled as a
-            # generated graft even when the underlying USD paths coincide.
-            supplied = a.handle('isaaclab', 'physics')
-            assert supplied.composition.realization == 'supplied'
-            original = kit['evidence']
-            genuine = {**original, 'asset_selection': {'isaaclab:physics': {
-                'native': True, 'target': 'usd', 'source_key': 'isaaclab:physics',
-                'path': str(supplied.input_path), 'decisions': [{'rule_id': 'asset.composition.supplied'}]}},
-                'realization': {**original['realization'], 'supplied': {'source_key': 'isaaclab:physics'}}}
-            assert parity._kit_sdf_evidence('isaaclab', a, genuine, checks)
-        report = next(row for row in project.verify() if row['id'] == robot)
-    else:
-        project.stage()
-        report, = project.verify()
-    okay = fault in (None, 'sdf_valid', 'sdf_leaf_name', 'sdf_flattened')
-    assert report['ok'] is okay, report['gates']['G7']
-    assert report['parity']['isaaclab']['status'] == ('passed' if okay else 'incomplete')
-    assert report['parity']['isaaclab']['admissible'] is okay
-    assert ('inspection_notes' in report['parity']['isaaclab']) is okay
 
 
 def test_g6_reuses_already_read_sources_but_checks_unselected_ranked_options(tmp_path, monkeypatch):

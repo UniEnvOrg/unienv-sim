@@ -675,91 +675,6 @@ def collision_hull_metrics(expected, actual, before, after):
             "max_sampled_signed_distance_difference_m": distance}
 
 
-def _convex_polygon_count(hull):
-    """Count support planes, not the triangles returned by Qhull."""
-    points = hull.points[hull.vertices]
-    normals = hull.equations[:, :3]
-    extent = np.linalg.norm(np.ptp(points, axis=0))
-    offsets = (hull.equations[:, 3] + normals @ points.mean(axis=0)) / extent
-    # Merge adjacent coplanar triangles with a conservative angular/offset
-    # threshold. Counting tessellation triangles would misclassify a box.
-    roots = list(range(len(normals)))
-
-    def root(i):
-        while roots[i] != i:
-            roots[i] = roots[roots[i]]
-            i = roots[i]
-        return i
-
-    for i, row in enumerate(hull.neighbors):
-        for j in row:
-            if j > i and np.linalg.norm(normals[i] - normals[j]) <= 1e-4 and abs(offsets[i] - offsets[j]) <= 1e-5:
-                roots[root(j)] = root(i)
-    return len({root(i) for i in range(len(roots))})
-
-
-def _physx_hull_cap(canonical, loaded):
-    n, m = len(canonical.vertices), len(loaded.vertices)
-    if not 4 <= m < n or m > 64:
-        return None
-    if 2 * n - 4 <= 64:  # Euler's upper bound rules out both caps.
-        return None
-    faces = _convex_polygon_count(canonical)
-    if n <= 64 and faces <= 64:
-        return None
-    cooked_faces = _convex_polygon_count(loaded)
-    if cooked_faces > 64:
-        return None
-    return {'ledger': 'docs/backends/upstream/isaaclab.yaml:asset_parity.physx_convex_cooking',
-            'canonical_vertices': n, 'cooked_vertices': m,
-            'canonical_polygons': faces, 'cooked_polygons': cooked_faces,
-            'gpu_vertex_cap': 64, 'gpu_polygon_cap': 64}
-
-
-def _physx_thin_hull(canonical, loaded):
-    # Separate the thin-hull cooker fallback from vertex/polygon reduction.
-    # Compare the projections in the *same* plane and normal, so a small
-    # ordinary hull or a different/misplaced collider cannot qualify on volume.
-    before, after = (h.points[h.vertices] for h in (canonical, loaded))
-    if len(before) > 64 or _convex_polygon_count(canonical) > 64 or len(after) > 64:
-        return None
-    _, _, axes = np.linalg.svd(before - before.mean(axis=0), full_matrices=False)
-    p, q = before @ axes.T, after @ axes.T
-    size, cooked = np.ptp(p, axis=0), np.ptp(q, axis=0)
-    offset = ((q.max(axis=0) + q.min(axis=0)) - (p.max(axis=0) + p.min(axis=0))) * .5
-    # The witnessed cooker increases the minor extent by around 0.7 mm.
-    # This also covers sub-millimetre splinters, but not ordinary hulls
-    # reduced by general cooking tolerances or solids with shifted centers.
-    growth = cooked[2] - size[2]
-    if not (0. < size[2] <= .0004 and max(size[:2]) >= 100. * size[2]
-            and .0005 <= growth <= .0009 and cooked[2] >= 2. * size[2]
-            and abs(offset[2]) <= cooked[2] * .5
-            and np.all((cooked[:2] >= size[:2] * .75) & (cooked[:2] <= size[:2] + .001))
-            and np.all(np.abs(offset[:2]) <= size[:2] * .25 + .00025) and loaded.volume >= 2. * canonical.volume):
-        return None
-    return {'ledger': 'docs/backends/upstream/isaaclab.yaml:asset_parity.physx_thin_convex_cooking',
-            'canonical_vertices': len(before), 'cooked_vertices': len(after), 'normal': axes[2].tolist(),
-            'canonical_extents_m': size.tolist(), 'cooked_extents_m': cooked.tolist(),
-            'bounds_center_offset_m': offset.tolist()}
-
-
-def _physx_cooking_loss(source_geom, shape, canonical, loaded):
-    from .ir import Mesh
-
-    if (not isinstance(source_geom.geometry, Mesh) or source_geom.mesh_approximation in ('mesh', 'convex_decomposition')
-            or shape['type'] != 'convex_mesh' or 'canonical_slot' not in shape):
-        return None
-    if evidence := _physx_hull_cap(canonical, loaded):
-        cause = 'physx_gpu_hull_cap'
-        detail = 'GPU convex cooking reduced a hull whose vertex or polygon count exceeds the cap'
-    elif evidence := _physx_thin_hull(canonical, loaded):
-        cause = 'physx_degenerate_hull_inflation'
-        detail = 'GPU convex cooking thickened a near-planar collider whose counts are below the GPU cap'
-    else:
-        return None
-    return cause, detail, dict(evidence, native_shape=shape.get('shape_path'))
-
-
 def _canonical_mjcf_pairs(asset):
     """Read only canonical native pair identities. Never derive them from the loaded model."""
     from .overrides import disables_colliders
@@ -867,7 +782,7 @@ def _named_collider_pairs(names, native):
             yield i, j
 
 
-def _collisions(a, model, seed, *, losses=(), asset=None, sdf=None, native_explicit_pairs=None):
+def _collisions(a, model, seed, *, losses=(), asset=None, native_explicit_pairs=None):
     canonical_pairs = ()
     if asset is not None and 'explicit_pairs' in model:
         try:
@@ -940,13 +855,9 @@ def _collisions(a, model, seed, *, losses=(), asset=None, sdf=None, native_expli
         # Match any unavailable native representation by its original geom
         # identity before assigning other hulls geometrically. Otherwise an
         # omitted shape can steal the correspondence of a measurable one.
-        slots = {geom.name: i for i, (_, geom, _) in enumerate(expected)}
         canonical_slots = {}
         for j, shape in enumerate(native):
-            if (sdf_id := shape.get('sdf_collider')) is not None and sdf is not None:
-                if sdf_id[0] == name and sdf_id[1] in slots:
-                    canonical_slots[slots[sdf_id[1]]] = j
-            elif 'canonical_slot' in shape:
+            if 'canonical_slot' in shape:
                 canonical_slots[shape['canonical_slot']] = j
         reserved = set(canonical_slots.values())
         for i, j in _named_collider_pairs((geom.name for _, geom, _ in expected), native):
@@ -965,28 +876,6 @@ def _collisions(a, model, seed, *, losses=(), asset=None, sdf=None, native_expli
         for i,j in decided:
             u,v = want[i],got[j]
             subject, geom, pose = expected[i]
-            if sdf is not None and (name, geom.name) in sdf:
-                from ._kit_sdf import bounded_witness
-
-                row = native[j].get('sdf_witness')
-                if row is not None and native[j].get('sdf_collider') == [name, geom.name]:
-                    row = dict(row, shape=native[j]['shape_path'])
-                    a.evidence.setdefault('kit_sdf', {})[subject] = row
-                okay = (row is not None and native[j].get('sdf_collider') == [name, geom.name]
-                        and bounded_witness(row, sdf[name, geom.name], a.tol.hull_distance_m, a.tol.hull_volume_rtol))
-                a.item('collision_geometry.sdf', subject, 'passed' if okay else 'failed',
-                       detail='signed distances and paired volume from the live GPU SDF of the pinned convex hull',
-                       expected=sdf[name, geom.name], actual=row)
-                continue
-            if native[j].get('sdf_witness') is not None:
-                a.item('collision_geometry.sdf', subject, 'failed', detail='unexpected native Kit SDF collider')
-                continue
-            limitation = native[j].get('observation_limit')
-            if limitation:
-                a.item('collision_geometry', subject, 'unavailable', cause='upstream_observation_unavailable',
-                       detail='RepX contains this shape and its filter data but no solver geometry',
-                       limitation=f'docs/backends/upstream/isaaclab.yaml:{limitation}')
-                continue
             if isinstance(geom.geometry, Plane):
                 a.compare('collision_geometry.plane', subject, 'plane', native[j]['type'])
                 if native[j]['type'] == 'plane':
@@ -1007,24 +896,12 @@ def _collisions(a, model, seed, *, losses=(), asset=None, sdf=None, native_expli
             # Keep the volume and signed-distance gates even for documented
             # approximations. The result retains the actual out-of-gate metric.
             distance = _hull_distance(u, v, h1, h2, seed)
-            volume_gate = 1e-10 + a.tol.hull_volume_rtol * h1.volume
             metrics = (('volume', h1.volume, h2.volume, 1e-10, a.tol.hull_volume_rtol, None),
                        ('signed_distance', 0., distance, a.tol.hull_distance_m, 0.,
                         '48 uniform probes plus up to 48 vertices from each convex hull'))
-            cooking = None
-            if (a.backend == 'isaaclab' and model.get('collision_source') == 'PhysX RepX'
-                    and (abs(h1.volume - h2.volume) > volume_gate or distance > a.tol.hull_distance_m)):
-                cooking = _physx_cooking_loss(geom, native[j], h1, h2)
             for metric, target, actual, atol, rtol, detail in metrics:
                 check = f'collision_geometry.{metric}'
-                if cooking and abs(target - actual) > atol + rtol * abs(target):
-                    cause, reason, evidence = cooking
-                    a.item(check, subject, 'approximated', expected=target, actual=actual,
-                           tolerance={'absolute': atol, 'relative': rtol}, cause=cause, detail=reason,
-                           explanation=dict(evidence, canonical_volume_m3=h1.volume, cooked_volume_m3=h2.volume,
-                                            signed_distance_m=distance, residual=actual-target))
-                else:
-                    a.compare(check, subject, target, actual, atol=atol, rtol=rtol, detail=detail, canonical_rtol=True)
+                a.compare(check, subject, target, actual, atol=atol, rtol=rtol, detail=detail, canonical_rtol=True)
     if 'filters' not in model:
         return
     rules = a.ir.collision_filter
@@ -1189,7 +1066,7 @@ def _compare_impedance(authored, loaded):
 
 def _has_contact(observation):
     return bool(observation and (observation.get('active_pairs') or observation.get('active_contacts')
-                                 or observation.get('net_normal_force_n') or observation.get('strongest_contacts')))
+                                 or observation.get('strongest_contacts')))
 
 
 def _contact_free(observation):
@@ -1823,7 +1700,7 @@ def _actuator_probe(a, asset, world, initial, *, host, seed, contact_sensor=Fals
     observe_contacts = read('contacts', contact_evidence)
     neutralize = read('neutral_drives', neutralize_unprobed_drives)
     stepped = (read('stepped_contacts', stepped_contact_evidence)
-               if contact_sensor or a.backend not in ('isaaclab', 'isaaclab-newton') else lambda: None)
+               if contact_sensor or a.backend != 'isaaclab-newton' else lambda: None)
 
     def configuration(projection, command, hard_tree):
         evidence = a.evidence['actuator_probe_sampling'] = {}
@@ -1876,88 +1753,6 @@ def _actuator_probe(a, asset, world, initial, *, host, seed, contact_sensor=Fals
                    host=host, stepped_contacts=stepped, neutralize=neutralize, isolated_root_pin=isolated_root_pin)
 
 
-def _kit_stage_pairs(a, observed):
-    """Compare mapped live USD declarations without certifying the cooked pair table."""
-    check = 'collision_filter.stage_declarations'
-    if reason := observed.get('stage_pair_readback_unavailable'):
-        a.item(check, a.ir.name, 'unavailable', cause='coverage', detail=reason)
-        return
-    if 'stage_excluded_pairs' not in observed:
-        return
-    from .exporters.primitives import collision_groups_exclude, groups_for
-
-    filt = a.ir.collision_filter
-    whole = {frozenset(pair) for pair in filt.exclude_pairs}
-    if not filt.parent_child_collisions:
-        # The portable USD writer expresses tree opt-outs as stage pairs;
-        # the world anchor alone is not a pair declaration.
-        whole.update(frozenset((j.parent, j.child)) for j in a.ir.joints if j.parent != 'world')
-    colliders = [((link.name, g.name), groups_for(filt, link.name, g)) for link in a.ir.links for g in link.collisions]
-    if len(colliders) > 512:
-        a.item(check, a.ir.name, 'unavailable', cause='oracle_geometry_budget',
-               detail='canonical USD collider pair comparison exceeds audit budget')
-        return
-    expected = [(key, other) for (key, groups), (other, other_groups) in combinations(colliders, 2)
-                if key[0] != other[0] and (frozenset((key[0], other[0])) in whole
-                                          or collision_groups_exclude(filt.group_exclusions, groups, other_groups))]
-    _compare_pair_ids(a, check, expected, observed['stage_excluded_pairs'],
-                      'exact unordered collider exclusions declared on the live USD stage; not cooked pair evidence')
-
-
-def _audit_kit_repx(a, adapter, host, seed, *, losses=(), handle=None):
-    """Final observation of a world owned by the one-pair audit process."""
-    from ..remote.launch import HostCallUncertain
-
-    try:
-        if host is not None:
-            observed = adapter._loaded_parity('asset', 'terminal_repx')
-        else:
-            from unienv_sim_isaaclab._repx import snapshot_disposable_kit_world
-
-            observed = snapshot_disposable_kit_world(adapter, 'asset')
-        for feature, detail in observed.get('unavailable', {}).items():
-            a.item(feature, a.ir.name, 'unavailable', detail=detail,
-                   cause=observed.get('unavailable_cause', {}).get(feature, 'native_observation_unavailable'))
-        a.evidence['physx_repx'] = {k: v for k, v in observed.items() if k != 'geoms'}
-        # Keep the observed vertex counts even when the shape comparison
-        # passes (its detailed numeric rows are otherwise reduced to counts).
-        if 'geoms' in observed:
-            a.evidence['physx_repx']['shapes'] = {
-                link: [{'type': g['type'], 'cooked_vertex_count': len(g['hull']) if 'hull' in g else None,
-                        'shape': g.get('shape_path'), 'canonical_slot': g.get('canonical_slot'),
-                        'original_name': g.get('original_name')} for g in shapes]
-                for link, shapes in observed['geoms'].items()
-            }
-        from ._kit_sdf import authored_hulls
-
-        sdf = authored_hulls(handle._asset) if handle is not None else {}
-        _collisions(a, observed, seed, losses=losses, sdf=sdf)
-        _kit_stage_pairs(a, observed)
-        if handle is not None and 'geoms' in observed:
-            # Retain the worker's realization from the nonterminal snapshot;
-            # the terminal packet adds only the selected cooked shape observation.
-            selected = _selected_ir(handle)
-            if a.ir.content_hash() != selected.content_hash():
-                _publication_evidence(a, handle, observed, seed, assembled=False, transport_losses=losses)
-        # Only word1's nonzero incidence is comparable. The value itself is
-        # an opaque runtime identity, not the serialized pair table.
-        exclusions = {link for pair in a.ir.collision_filter.exclude_pairs for link in pair}
-        if 'geoms' in observed:
-            for link in a.ir.links:
-                expected = len(link.collisions) if link.name in exclusions else 0
-                native = observed['geoms'].get(link.name, ())
-                count = sum(shape['filter_words'][1] != 0 for shape in native)
-                a.compare('collision_filter.shape_pair_membership', link.name, expected, count,
-                          detail='number of solver shapes carrying a per-shape pair-filter identity, not the pair table')
-            a.item('collision_filter', a.ir.name, 'unavailable', cause='coverage',
-                   detail='RepX contains per-shape filter data, not the eligible pair table',
-                   ledger_key='asset_parity.cooked_collision_pair_table')
-    except HostCallUncertain:
-        raise
-    except Exception as exc:
-        a.item('collision_geometry', a.ir.name, 'unavailable', detail=f'RepX: {type(exc).__name__}: {exc}')
-
-
 def _rigid_probe_options(backend, ir):
     # The actuator transient oracle uses ideal bounded dry friction. Use the
     # native unregularized friction pass where the MuJoCo rigid solver offers
@@ -1982,20 +1777,15 @@ def _probe_options(options, clock, overrides):
 def _probe_sensors(backend, ir, enabled):
     from .. import NativeElement
 
-    if not enabled or len(ir.links) > 96:
+    if backend != 'isaaclab-newton' or not enabled or len(ir.links) > 96:
         return ()
-    if backend == 'isaaclab':
-        bodies = None
-    elif backend == 'isaaclab-newton':
-        # One ordinary sensor enables the public per-pair buffer for the
-        # entire world. No need to allocate a Lab sensor on every link.
-        mobile = set(ir.mobile_links) if ir.scene_base else {link.name for link in ir.links}
-        first = next((link.name for link in ir.links if link.name in mobile and link.collisions), None)
-        if first is None:
-            return ()
-        bodies = (first,)
-    else:
+    # One ordinary sensor enables the public per-pair buffer for the
+    # entire world. No need to allocate a Lab sensor on every link.
+    mobile = set(ir.mobile_links) if ir.scene_base else {link.name for link in ir.links}
+    first = next((link.name for link in ir.links if link.name in mobile and link.collisions), None)
+    if first is None:
         return ()
+    bodies = (first,)
     return (NativeElement('loaded_parity_contacts', f'{backend}:physics', 'sensor',
                           {'type': 'contact_group', 'entity': 'asset', 'bodies': bodies}),)
 
@@ -2244,7 +2034,7 @@ def _ovphysx_rest(a, world, state, model, placement, observe, *, joint_poses=Non
 
 
 def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, visual=False, tolerances=None,
-               disposable=False, defer_surrogate=False, ovphysx_smoke=False, physics_options=None, _progress=None):
+               ovphysx_smoke=False, physics_options=None, _progress=None):
     """Return JSON-safe evidence for one asset × backend; unavailable is never a pass."""
     from .. import ObjectSpec, PhysicsSpec, Pose, RobotSpec, SceneSpec, make_world
     from ..plugins import get_backend
@@ -2340,7 +2130,7 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
         # links, but has no runtime placement DoFs. Compare the loaded model
         # to the *expected* weld, not to the adapter's realized topology.
         if not free_base and a.ir.standalone_scene_base is not None and backend in (
-                'mujoco', 'mjwarp', 'mjx', 'isaaclab', 'isaaclab-newton', 'ovphysx', 'genesis'):
+                'mujoco', 'mjwarp', 'mjx', 'isaaclab-newton', 'ovphysx', 'genesis'):
             original = a.ir
             a.ir = original.with_pinned_scene_base()
             # The fixed MuJoCo build already removed this placement joint. Use
@@ -2464,12 +2254,6 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
             except Exception as exc:
                 a.item('actuator_response', asset.name, 'unavailable', cause='coverage',
                        detail=f'pinned probe build: {type(exc).__name__}: {exc}')
-        if backend == 'isaaclab':
-            if not disposable:
-                a.item('collision_geometry', asset.name, 'unavailable', cause='native_observation_unavailable',
-                       detail='RepX capture is destructive and requires an isolated audit process')
-            else:
-                _audit_kit_repx(a, adapter, host, seed, losses=collision_losses, handle=handle)
     except HostCallUncertain:
         raise
     except ProbeUnavailable as exc:
@@ -2522,13 +2306,9 @@ def run_loaded(asset, backend, *, device=None, host=None, samples=4, seed=0, vis
     if pin and loaded:
         a.item('actuator_response', 'asset', 'unavailable', cause='coverage',
                detail='no verified native pin of the selected model; a diagnostic surrogate cannot establish parity')
-        if not defer_surrogate and backend != 'isaaclab':
-            a.evidence['actuator_surrogate'] = {'evidence_only': True, **run_actuator_surrogate(
-                asset, backend, device=device, host=host, seed=seed, tolerances=a.tol, physics_options=physics_options)}
+        a.evidence['actuator_surrogate'] = {'evidence_only': True, **run_actuator_surrogate(
+            asset, backend, device=device, host=host, seed=seed, tolerances=a.tol, physics_options=physics_options)}
     from ._soft_equality_probe import finish_referenced_equality
 
     finish_referenced_equality(a)
-    report = a.result()
-    if pin and loaded and defer_surrogate and disposable and backend == 'isaaclab':
-        report['_request_surrogate'] = True
-    return report
+    return a.result()

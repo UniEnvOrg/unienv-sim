@@ -267,12 +267,12 @@ def test_usd_density_is_used_in_portable_ir_not_reauthored_to_native(tmp_path):
     }
     ''')
     original = path.read_bytes()
-    asset = Asset.load({'*': path, 'isaaclab': path})
+    asset = Asset.load({'*': path, 'ovphysx': path})
     body = next(l for l in asset.ir.links if l.collisions)
     assert body.inertial.mass == pytest.approx(2700 * .2**3)
     assert body.inertial.inertia == pytest.approx((body.inertial.mass * .2**2 / 6,) * 3 + (0.,) * 3)
     assert any(d.code == 'USD_INERTIA_COMPUTED' for d in asset.diagnostics)
-    handle = asset.handle('isaaclab', 'physics')
+    handle = asset.handle('ovphysx', 'physics')
     assert handle.file('usd') == path and handle.native and path.read_bytes() == original
 
 

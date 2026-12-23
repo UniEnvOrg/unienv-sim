@@ -62,8 +62,6 @@ def test_angular_domains_and_masked_output_semantics():
     _, mask = rays(front.resolution, K, front.distortion)
     np.testing.assert_array_equal(mask, valid & (dirs[..., 2] > 0))
     assert info['clipped_pixels'] == (valid & ~mask).sum() > 0
-    _, info = limited_camera(camera, 'horizontal_radius')
-    assert info['backend_max_angle_deg'] == pytest.approx(np.degrees(79 / 50))
     distance = np.ones((1, 39, 79), np.float32)
     z = mask_lens(distance * dirs[..., 2], camera, 'depth')
     np.testing.assert_array_equal(np.isnan(z[0]), ~mask)

@@ -28,7 +28,7 @@ _CONTRACTS["Contact"] = "1.1"
 _RUNTIME: dict[str, BackendSpec] = {}
 # Scene documents can name official optional physics providers even when
 # loaded in a minimal client. Keep these IDs in sync with the package entry points.
-_STOCK_PHYSICS_IDS = frozenset({"mujoco", "mjx", "mjwarp", "genesis", "isaaclab", "isaaclab-newton", "ovphysx", "reference"})
+_STOCK_PHYSICS_IDS = frozenset({"mujoco", "mjx", "mjwarp", "genesis", "isaaclab-newton", "ovphysx", "reference"})
 _STOCK_RENDER_ONLY_IDS = frozenset({"blender", "reference-camera"})
 
 

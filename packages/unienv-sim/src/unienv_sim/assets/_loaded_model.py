@@ -55,7 +55,7 @@ def snapshot(world, entity):
         raise ValueError(f'No compiled physics binding for {entity!r}')
     name = world.backend_name
     inspectors = dict.fromkeys(('mujoco', 'mjwarp', 'mjx'), _mujoco)
-    inspectors.update(dict.fromkeys(('isaaclab', 'isaaclab-newton', 'ovphysx'), _isaac), genesis=_genesis)
+    inspectors.update(dict.fromkeys(('isaaclab-newton', 'ovphysx'), _isaac), genesis=_genesis)
     result = (inspectors[name](world, entity) if name in inspectors else
               {'unavailable': {'model': f'No native inspection adapter for {name}'}})
     handle = world.physics_assets[entity]
@@ -102,8 +102,6 @@ def contact_evidence(world, entity):
         return result
     if world.backend_name == 'isaaclab-newton':
         return None  # Public contact buffers are not a same-q solver query.
-    if world.backend_name == 'isaaclab':
-        return _physx_drive_inputs(world, entity)
     if world.backend_name not in ('mujoco', 'mjwarp', 'mjx'):
         return None
     if world.batch_size != 1 or tuple(world.scene.entity_names()) != ('asset',) or entity != 'asset':
@@ -284,9 +282,8 @@ def stepped_contact_evidence(world, entity):
     if entity != 'asset' or world.batch_size != 1:
         return None
     # A last-substep readback cannot rule out contact in an earlier substep.
-    # PhysX's diagnostic is positive-only and never certifies absence.
     backend = world.backend_name
-    if backend != 'isaaclab' and getattr(world, '_substeps', 1) != 1:
+    if getattr(world, '_substeps', 1) != 1:
         return None
     try:
         if backend == 'mujoco':
@@ -313,46 +310,12 @@ def stepped_contact_evidence(world, entity):
             return audit_newton_contacts(world)
     except (ImportError, AttributeError, IndexError, KeyError, TypeError, ValueError):
         return None  # If the API cannot prove absence, don't certify the mismatch.
-    if backend != 'isaaclab':
-        return None
-    sensors = world.native_element('loaded_parity_contacts')
-    if not sensors:
-        return None
-    measured = 0
-    hits = {}
-    for name, sensor in sensors.items():
-        if not sensor.is_initialized:
-            continue
-        forces = getattr(sensor.data, 'net_normal_forces_w', None)
-        if forces is None:
-            continue
-        force = float(np.linalg.norm(array(forces)[0]))
-        if np.isfinite(force):
-            measured += 1
-            if force > 1e-4:
-                hits[name] = force
-    return {'engine': 'physx', 'net_normal_force_n': hits, 'bodies_read': measured} if measured else None
-
-
-def _physx_drive_inputs(world, entity):
-    """Drive readback independent of the resulting step; no contact certification."""
-    binding = world._rigids[entity]
-    if not binding.fixed or not binding.scalar or not binding.ir.actuators:
-        return None
-    data = binding.native.data
-    ids = array(binding.dofs)
-    props = ('joint_stiffness', 'joint_damping', 'joint_armature', 'joint_viscous_friction_coeff')
-    if not all(getattr(data, field, None) is not None for field in props):
-        return None
-    values = {field: array(getattr(data, field))[0, ids].astype(float).tolist() for field in props}
-    return {'engine': 'physx', 'active_pairs': None, 'penetrating_pairs': None,
-            'drive_inputs': dict(zip(binding.index.joint_names, map(list, zip(*values.values(), strict=True)), strict=True)),
-            'drive_input_fields': list(values)}
+    return None
 
 
 def link_poses(world, entity):
     """Native pose readback for backends omitting body poses from public state."""
-    if world.backend_name not in ('isaaclab', 'isaaclab-newton', 'ovphysx') or entity not in world.index:
+    if world.backend_name not in ('isaaclab-newton', 'ovphysx') or entity not in world.index:
         return None
     bind = world._rigids.get(entity)
     if bind is None or bind.native is None or bind.welded_static:
@@ -497,11 +460,11 @@ def _isaac(world, entity):
         result['fixed_links'] = sorted(fixed_links)
     if binding.anchored:
         result['static_links'] = sorted(binding.anchored)
-    if not world.uses_kit and not world.uses_newton:
+    if not world.uses_newton:
         unavailable.update(collision_geometry='PhysX tensor view does not expose cooked hulls',
                            collision_filter='PhysX tensor view does not expose per-pair cooked filter state')
         result['coverage_ledger'] = dict.fromkeys(unavailable, 'asset_parity.cooked_collision_readback')
-    elif world.uses_newton:
+    else:
         from newton import __version__
 
         result['newton_version'] = __version__
@@ -516,8 +479,7 @@ def _isaac(world, entity):
     if not binding.welded_static:
         masses = array(data.body_mass).reshape(world.batch_size, -1)[0]
         inertia = array(data.body_inertia).reshape(world.batch_size, -1, 3, 3)[0]
-        width = 7 if world.uses_kit else 3
-        com = array(data.body_com_pose_b if world.uses_kit else data.body_com_pos_b).reshape(world.batch_size, -1, width)[0]
+        com = array(data.body_com_pos_b).reshape(world.batch_size, -1, 3)[0]
         # The PhysX tensor API already reconstructs inertia in the body frame
         # (a non-axis-aligned COM orientation is separate). Do not rotate twice.
         bodies = {n: body(masses[i], com[i, :3], inertia[i])
@@ -530,7 +492,6 @@ def _isaac(world, entity):
             try:
                 aggregate = _physx_welded_body(world, entity, binding)
             except Exception as exc:
-                # The Kit tensor view can raise plain Exception on native read errors.
                 detail += f': {type(exc).__name__}: {exc}'
                 aggregate = None
         if aggregate is None:
@@ -596,22 +557,13 @@ def _physx_welded_body(world, entity, binding):
             or tuple(index.native_body_ids) != (0,) * len(links)):
         return None
     path = world.numbered_path(world._sensor_paths[entity][ir.root], 0)
-    if world.uses_kit:
-        view = world.native.physics_sim_view.create_rigid_body_view(path)
-        if view.count != 1 or tuple(view.prim_paths) != (path,):
-            return None
-        pose = array(view.get_transforms())[0]
-        mass = array(view.get_masses()).reshape(1)[0]
-        com = array(view.get_coms())[0, :3]
-        inertia = array(view.get_inertias())[0]
-    else:
-        values = _ovphysx_rigid_columns(world.native.physics_manager, path)
-        if values is None:
-            return None
-        pose = np.r_[values['position'], values['orientation']]
-        mass = values['mass'].item()
-        com = values['centerOfMassPosition']
-        inertia = values['inertia']
+    values = _ovphysx_rigid_columns(world.native.physics_manager, path)
+    if values is None:
+        return None
+    pose = np.r_[values['position'], values['orientation']]
+    mass = values['mass'].item()
+    com = values['centerOfMassPosition']
+    inertia = values['inertia']
     # PhysX already returns the inertia about COM in the prim's axes. The COM
     # orientation is a separate readback, not a rotation to apply to inertia.
     pose = np.asarray(pose, dtype=float)

@@ -401,7 +401,7 @@ def test_mjcf_disk_import_cache_checks_include_and_mesh(tmp_path, monkeypatch):
     assert len(calls) == 3
 
 
-def test_simready_omnipbr_inputs_without_kit(tmp_path):
+def test_simready_omnipbr_inputs_without_compiler(tmp_path):
     pytest.importorskip('pxr')
     from pxr import Gf, Sdf, Usd, UsdGeom, UsdShade
 
@@ -412,7 +412,7 @@ def test_simready_omnipbr_inputs_without_kit(tmp_path):
     UsdGeom.BasisCurves.Define(stage, '/Box/GraspGuide').CreatePurposeAttr('guide')
     mat = UsdShade.Material.Define(stage, '/Box/Surface')
     shader = UsdShade.Shader.Define(stage, '/Box/Surface/Shader')
-    # Deliberately no MDL file: inputs are data and need no compiler/Kit.
+    # Deliberately no MDL file: inputs are data and need no compiler.
     shader.SetSourceAsset(Sdf.AssetPath('OmniPBR.mdl'), 'mdl')
     shader.SetSourceAssetSubIdentifier('OmniPBR', 'mdl')
     mat.CreateSurfaceOutput('mdl').ConnectToSource(shader.ConnectableAPI(), 'out')
@@ -617,7 +617,7 @@ def test_usd_isolated_body_uses_scene_placement_and_keeps_stage_datum(tmp_path, 
     assert asset.ir.frames[0].origin.position == pytest.approx((1, 4, 3) if offset else (2, 0, 0))
     from unienv_sim.plugins import backends
 
-    for backend in ("isaaclab", "isaaclab-newton", "ovphysx"):
+    for backend in ("isaaclab-newton", "ovphysx"):
         if backend not in backends():
             continue
         handle = asset.handle(backend, "physics")

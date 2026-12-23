@@ -27,9 +27,9 @@ from .ref import Version
 
 Bump = Literal["none", "revision", "minor", "major"]
 _RANK = {"none": 0, "revision": 1, "minor": 2, "major": 3}
-_B7 = {
+_PHYSICS_BACKENDS = {
     "mujoco": "unienv-sim-mujoco", "mjwarp": "unienv-sim-mjwarp", "mjx": "unienv-sim-mjx",
-    "genesis": "unienv-sim-genesis", "isaaclab": "unienv-sim-isaaclab",
+    "genesis": "unienv-sim-genesis",
     "isaaclab-newton": "unienv-sim-isaaclab", "ovphysx": "unienv-sim-isaaclab",
 }
 
@@ -46,15 +46,15 @@ def release_bump(required: Bump, current: Version) -> Bump:
 
 
 class MissingBackendSpec(UnienvSimError):
-    """A B7 source selection cannot be certified without its adapter declaration."""
+    """A backend source selection cannot be certified without its adapter declaration."""
 
 
 def _require_backend_specs(*assets):
-    missing = {name: package for name, package in _B7.items()
+    missing = {name: package for name, package in _PHYSICS_BACKENDS.items()
                if any(name not in asset._backends or asset._backends[name].physics is None for asset in assets)}
     if missing:
         need = ", ".join(f"{name} ({package})" for name, package in missing.items())
-        raise MissingBackendSpec(f"Version comparison needs B7 physics specs for {need}. Install unienv-sim-assets[publish].")
+        raise MissingBackendSpec(f"Version comparison needs physics specs for {need}. Install unienv-sim-assets[publish].")
 
 
 @dataclass(frozen=True)
@@ -465,7 +465,7 @@ def _same_except_inertials(old, new, a, b):
 
 
 def required_bump(old: Asset, new: Asset, *, tolerances: BumpTolerances = BumpTolerances()) -> BumpReport:
-    """Compare canonical IR, effective B7 variants, and shared literal source options.
+    """Compare canonical IR, effective physics variants, and shared literal source options.
 
     Expects already materialized assets; performs no network access and opens
     no simulator worlds. A source or solid union that cannot be verified is
@@ -528,7 +528,7 @@ def required_bump(old: Asset, new: Asset, *, tolerances: BumpTolerances = BumpTo
             findings.append(BumpFinding("major" if physics else "minor", keys[1] or keys[0] or "*", None,
                                         f"effective source unverified: {exc}", consumer, keys[0]))
 
-    for backend in (_B7 if use_backends else ()):
+    for backend in (_PHYSICS_BACKENDS if use_backends else ()):
         compare_consumer(backend, "physics")
         renders = tuple(render for asset in (old, new) if (render := asset._backends[backend].render) is not None)
         if renders:

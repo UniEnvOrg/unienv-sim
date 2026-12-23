@@ -33,7 +33,8 @@ def normalize_fallback_policy(policy):
             if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]*(?::physics)?", selector):
                 raise ValueError(f"Invalid fallback backend selector {selector!r}; use '*' or '<backend>[:physics]'")
             backend = selector.removesuffix(":physics")
-            if backend not in known:
+            # Retired selectors can occur in the scene document of a recording.
+            if backend not in known and backend != "isaaclab":
                 raise ValueError(f"Unknown fallback physics backend {backend!r}; known: {', '.join(sorted(known))}")
         if backend in rules:
             raise ValueError(f"Duplicate fallback backend {backend!r} (bare/role-qualified selectors are aliases)")
