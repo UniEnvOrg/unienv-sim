@@ -82,6 +82,7 @@ from itertools import groupby
 import json
 import os
 import posixpath
+import random
 import re
 import shutil
 import subprocess
@@ -3049,6 +3050,49 @@ def _hub_render_key(api, pid, version, recipes, cache):
     return cache[key]
 
 
+# Hub paths-info accepts 1,000 form parameters: get_paths_info sends expand plus up to 999 paths.
+_PATHS_PER_REQUEST = 999
+
+
+def _check_metadata(repo, revision, writes):
+    from huggingface_hub import HfApi, RepoFile
+
+    api = HfApi(token=False)
+    paths = sorted(writes)
+    for start in range(0, len(paths), _PATHS_PER_REQUEST):
+        batch = paths[start:start + _PATHS_PER_REQUEST]
+        missing = set(batch)
+        for item in api.get_paths_info(repo, batch, repo_type="dataset", revision=revision):
+            if not isinstance(item, RepoFile) or item.path not in missing:
+                raise SystemExit(f"export-docs: unexpected metadata entry for {item.path} at {revision}")
+            missing.remove(item.path)
+            data = writes[item.path]
+            if item.lfs is not None:
+                matches = item.lfs.size == len(data) and item.lfs.sha256 == sha256(data).hexdigest()
+            else:
+                matches = item.blob_id == _blob_sha(data)
+            if item.size != len(data) or not matches:
+                raise SystemExit(f"export-docs: metadata readback failed for {item.path} at {revision}")
+        if missing:
+            raise SystemExit(f"export-docs: metadata readback missing {min(missing)} at {revision}")
+
+
+def _readback(api, repo, revision, writes, remote, mode):
+    paths = writes.keys()
+    if mode == "metadata":
+        _check_metadata(repo, revision, writes)
+        # Exercise anonymous serving as well as Git/LFS identity. Seed by the immutable commit.
+        required = {p for p in writes if p in remote or p.startswith("catalog/") or p == "renders/README"}
+        others = sorted(paths - required)
+        sample = random.Random(revision).sample(others, min(64, len(others)))
+        _say(f"byte readback: {len(required)} required, {len(sample)} sampled; seed={revision}")
+        paths = sorted(required) + sample
+    for path in paths:
+        readback = api.hf_hub_download(repo, path, repo_type="dataset", revision=revision, token=False)
+        if Path(readback).read_bytes() != writes[path]:
+            raise SystemExit(f"export-docs: byte readback failed for {path} at {revision}")
+
+
 def _media_batches(writes, limit):
     """Keep each class's media and record together, with the version table last."""
     if type(limit) is not int or limit < 1:
@@ -3115,7 +3159,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                 refresh_motion=(), historic_motion_cards=(), refresh_gl_stills=False, historic_gl_cards=(),
                 refresh_filament_stills=False, adopt_filament_stills=False, support_only=(), preview_pending=None,
                 audit_all_render_records=False, rerender=None,
-                max_files_per_commit: int = MAX_FILES_PER_COMMIT) -> dict:
+                max_files_per_commit: int = MAX_FILES_PER_COMMIT, readback: str = "metadata") -> dict:
     """Upload the displayed media of each package's latest stable version in bounded commits,
     then write the card snapshot with URLs pinned to the last media commit.
 
@@ -3128,6 +3172,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     from huggingface_hub import CommitOperationAdd, HfApi
     from unienv_sim_assets.ref import Version
 
+    if readback not in ("metadata", "full"):
+        raise ValueError("readback must be metadata or full")
     if adopt_filament_stills and not refresh_filament_stills:
         raise SystemExit("export-docs: --adopt-filament-stills requires --refresh-filament-stills")
     api = HfApi()
@@ -3664,10 +3710,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
         result = api.create_commit(repo, [CommitOperationAdd(path, data) for path, data in sorted(writes.items())],
                                    commit_message=message, repo_type="dataset", parent_commit=parent)
         if live:
-            for path, data in writes.items():
-                readback = api.hf_hub_download(repo, path, repo_type="dataset", revision=result.oid, token=False)
-                if Path(readback).read_bytes() != data:
-                    raise SystemExit(f"export-docs: byte readback failed for {path} at {result.oid}")
+            _readback(api, repo, result.oid, writes, remote, readback)
         if api.repo_info(repo, repo_type="dataset").sha != result.oid:
             raise SystemExit(f"export-docs: unexpected HEAD after {message}; expected {result.oid}")
         return result.oid
@@ -3940,6 +3983,8 @@ def main(argv=None):
                         help="export higher-epoch simulated motion for exact released renders of this route")
     parser.add_argument("--historic-motion-cards", type=Path,
                         help="with --refresh-motion: additional exact historical versions to check")
+    parser.add_argument("--readback", choices=("metadata", "full"), default="metadata",
+                        help="with --export-docs: verify all hashes and selected bytes (default), or all bytes")
     parser.add_argument("--max-files-per-commit", type=int, default=MAX_FILES_PER_COMMIT,
                         help="with --export-docs: maximum files per media commit (default %(default)s)")
     parser.add_argument("--dry-run", action="store_true", help="with --export-docs: list the upload, write nothing")
@@ -3999,7 +4044,7 @@ def main(argv=None):
         stage_roots = (args.stages or os.environ.get("UNIENV_SIM_ASSETS_STAGES", "")).split(os.pathsep)
         print(json.dumps(export_docs(store, roots, dry_run=args.dry_run, exclude=args.exclude, hold=args.hold,
                                      stage_roots=stage_roots, live=True, catalogue_seed=args.catalogue_seed,
-                                     max_files_per_commit=args.max_files_per_commit,
+                                     max_files_per_commit=args.max_files_per_commit, readback=args.readback,
                                      filament_pending=args.filament_pending, support_only=args.support_only,
                                      **({"audit_all_render_records": True} if args.audit_all_render_records else {}),
                                      **({"preview_pending": json.loads(args.preview_pending.read_bytes())}

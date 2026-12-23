@@ -14,4 +14,6 @@ Review `scripts/render_asset_previews.py --export-docs --dry-run --store <store>
 
 The export writes and reads back the media before publishing `catalog/index.json` and its shards in one final commit. Media URLs use exact commits, and the browser pins all shards to the revision that supplied the live index. Release-specific previews or media commits can be compared without publishing the catalogue. For the one-time migration, `--catalogue-seed` takes a validated legacy snapshot; after the first catalogue commit the exporter reads the live catalogue and rejects a seed.
 
+After each commit, `--readback metadata` (the default) anonymously checks the size and Git blob ID or LFS SHA-256 of every written file at that exact commit. It also compares downloaded bytes for all catalogue files, the version README, every updated path and up to 64 other files per commit (seeded by the logged commit SHA). Use `--readback full` to download and compare every written file instead.
+
 Use optional authored `[metadata.catalog] min_unienv_sim = "<semver>"` and `asset_spec = <integer>` to document requirements above the normal asset spec. A card marks these when its minimum exceeds the loader version or asset spec supported by the docs build being viewed. `[metadata.catalog] group = "test"` puts a package in Test assets, outside the regular counts.

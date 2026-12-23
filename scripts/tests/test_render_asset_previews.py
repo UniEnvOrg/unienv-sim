@@ -1840,8 +1840,9 @@ def test_nested_visual_still_and_catalogue_proof(tmp_path, route, old, epoch):
         assert rap._remote_identity(motion, key, route, 'object', None).items() <= motion.items()
 
 
+@pytest.mark.parametrize('full', [False, True])
 @pytest.mark.parametrize('failure', [None, 'before', 'after', 'readback'])
-def test_live_export_chains_media_commits_before_catalogue(tmp_path, monkeypatch, failure):
+def test_live_export_chains_media_commits_before_catalogue(tmp_path, monkeypatch, failure, full):
     hf = pytest.importorskip('huggingface_hub')
     import _asset_catalogue as catalogue
     from types import SimpleNamespace
@@ -1855,6 +1856,14 @@ def test_live_export_chains_media_commits_before_catalogue(tmp_path, monkeypatch
 
     class Api:
         head = initial
+
+        def __init__(self, *, token=None):
+            self.token = token
+
+        def get_paths_info(self, repo, paths, *, revision, repo_type):
+            assert not full and self.token is False and repo_type == 'dataset'
+            assert revision == str(len(commits)) * 40 and set(paths) == unread
+            return [hf.RepoFile(path=p, oid=rap._blob_sha(b), size=len(b)) for p, b in commits[-1].items()]
 
         def repo_info(self, repo, **kwargs):
             return SimpleNamespace(sha='f' * 40 if failure == 'before' else self.head)
@@ -1893,6 +1902,8 @@ def test_live_export_chains_media_commits_before_catalogue(tmp_path, monkeypatch
     monkeypatch.setattr(rap, '_card', card)
     monkeypatch.setattr(rap, '_readme', lambda *a: 'readme')
     options = dict(live=True, max_files_per_commit=2)
+    if full:
+        options['readback'] = 'full'
     assert rap.export_docs(None, dry_run=True, **options)['media_commit_files'] == [2, 2]
     assert not commits
     if failure:
@@ -2061,3 +2072,76 @@ def test_render_inventory_uses_pinned_unexpanded_tree():
     assert rap._remote(Repo(), rap.RENDERS_REPO) == (head, {
         'renders/still.webp': (DIGEST, 'a' * 40), 'renders/render.json': (None, 'b' * 40),
     })
+
+
+@pytest.mark.parametrize('error', [None, 'missing', 'folder', 'duplicate', 'blob', 'sha256', 'size', 'lfs_size'])
+def test_anonymous_commit_metadata(monkeypatch, error):
+    from hashlib import sha1, sha256
+
+    hf = pytest.importorskip('huggingface_hub')
+    writes = {'record': b'abc', 'image': b'webp'}
+    blob = sha1(b'blob 3\0abc').hexdigest()
+    lfs = dict(oid=sha256(b'webp').hexdigest(), size=4, pointerSize=123)
+    if error == 'sha256':
+        lfs['oid'] = 'f' * 64
+    if error == 'lfs_size':
+        lfs['size'] += 1
+
+    class Api:
+        def __init__(self, *, token):
+            assert token is False
+
+        def get_paths_info(self, repo, paths, *, revision, repo_type):
+            assert (repo, revision, repo_type) == (rap.RENDERS_REPO, 'b' * 40, 'dataset')
+            assert set(paths) == writes.keys()
+            yield hf.RepoFile(path='record', oid='a' * 40 if error == 'blob' else blob, size=3)
+            if error == 'folder':
+                yield hf.RepoFolder(path='image', oid='d' * 40)
+            elif error != 'missing':
+                yield hf.RepoFile(path='image', oid='d' * 40, size=5 if error == 'size' else 4, lfs=lfs)
+            if error == 'duplicate':
+                yield hf.RepoFile(path='record', oid=blob, size=3)
+
+    monkeypatch.setattr(hf, 'HfApi', Api)
+    if not error:
+        rap._check_metadata(rap.RENDERS_REPO, 'b' * 40, writes)
+    else:
+        with pytest.raises(SystemExit, match='metadata'):
+            rap._check_metadata(rap.RENDERS_REPO, 'b' * 40, writes)
+
+
+def test_readback_chunks_and_samples_by_commit(tmp_path, monkeypatch, capsys):
+    hf = pytest.importorskip('huggingface_hub')
+    data = tmp_path / 'file'
+    data.write_bytes(b'content')
+    mandatory = {'renders/README', 'catalog/index.json', 'catalog/objects.json', 'updated'}
+    paths = [f'new/{n}' for n in range(1000)] + sorted(mandatory)
+    calls, downloads = [], []
+
+    class Api:
+        def __init__(self, *, token=False):
+            assert token is False
+
+        def get_paths_info(self, repo, paths, **kwargs):
+            calls.append(len(paths))
+            return [hf.RepoFile(path=p, oid=rap._blob_sha(b'content'), size=7) for p in reversed(paths)]
+
+        def hf_hub_download(self, repo, path, **kwargs):
+            assert kwargs == dict(token=False, revision='c' * 40, repo_type='dataset')
+            downloads.append(path)
+            return data
+
+    monkeypatch.setattr(hf, 'HfApi', Api)
+
+    def check(order, mode):
+        calls.clear()
+        downloads.clear()
+        rap._readback(Api(), rap.RENDERS_REPO, 'c' * 40, dict.fromkeys(order, b'content'), {'updated': ()}, mode)
+        return list(downloads)
+
+    first = check(paths, 'metadata')
+    assert calls == [999, 5]
+    assert mandatory <= set(first) and len(set(first) - mandatory) == 64
+    assert 'seed=' + 'c' * 40 in capsys.readouterr().err
+    assert check(reversed(paths), 'metadata') == first
+    assert check(paths, 'full') == paths and not calls
