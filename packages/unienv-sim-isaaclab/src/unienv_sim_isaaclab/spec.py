@@ -61,6 +61,15 @@ def _renderers(caps, physx):
                    variants={"ovrtx": ovrtx, "warp": caps, "optix": optix})
 
 
+def select_capabilities(base, options):
+    """Pressure requires the native MJWarp contact stream."""
+    solver = options.get("solver", {})
+    if (options.get("newton_contact_pipeline") == "newton" or not solver.get("use_mujoco_contacts", True)
+            or solver.get("disable_contacts") or solver.get("use_mujoco_cpu")):
+        return replace(base, derived_sensors=base.derived_sensors - {"Tactile"})
+    return base
+
+
 def _backend(name, world, extra, *, validate, prepare):
     factory = f"unienv_sim_isaaclab.world:{world}"
     physx = name == "ovphysx"
@@ -83,7 +92,7 @@ def _backend(name, world, extra, *, validate, prepare):
             actuator_kinds=frozenset({"position", "velocity", "effort"} | ({"pid"} if not physx else set())),
             fixed_tendon_features=frozenset({"spring", "damping", "rest_point", "limits", "rest_interval"}),
             mimic_forms=frozenset({"affine_scalar"}),
-            derived_sensors=frozenset({"IMU", "Range"} | ({"JointForce"} if physx else set())),
+            derived_sensors=frozenset({"IMU", "Range"} | ({"JointForce"} if physx else {"Tactile"})),
             joint_force_quantities=frozenset({"projected"} if physx else ()),
             scene_base_lowering=True,
             unsupported_internal_joints=frozenset({"planar", "floating"} if physx else ()),
@@ -102,7 +111,8 @@ def _backend(name, world, extra, *, validate, prepare):
             **({"Range": "unienv_sim_isaaclab.sensors:NewtonRange",
                 "JointTorque": "unienv_sim_isaaclab.sensors:NewtonJointTorque"} if not physx else {}),
             "EEFPoseController": "unienv_sim_isaaclab.controllers:IsaacEEFPoseController",
-        }, validate_scene=f"unienv_sim_isaaclab._validate:{validate}"),
+        }, validate_scene=f"unienv_sim_isaaclab._validate:{validate}",
+        select_capabilities=None if physx else "unienv_sim_isaaclab.spec:select_capabilities"),
         render=RenderRole(factory, _renderers(RenderCapabilities(renderers=("warp",), deformable_surfaces=True,
                           material_channels=BASE_COLOR_CHANNELS,
                           deformable_outputs={kind: frozenset(surface_passes | (seg if kind == "rod" else set()))

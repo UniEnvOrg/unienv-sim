@@ -52,6 +52,8 @@ A pad is a surface region of **one link**, not new collision geometry. Its XY pl
 | MJWarp | Native / derived | Native / derived | Native / derived | Native (restricted) / derived | Derived |
 | MJX | Native / derived | Native / derived | Native / derived | Native (restricted) / derived | Derived (JAX only) |
 | Genesis | Native / derived | Derived estimate | Derived | Native (restricted) / derived | Derived |
+| Isaac Lab on Newton | Native / derived | Native | Native | Native (restricted) / derived | Derived (MuJoCo contacts) |
+| OvPhysX | Native / derived | Native | — | Derived | — |
 | Reference (testing) | — | — | — | Derived | — |
 
 MuJoCo-family native rangefinders use ray visibility, not collision masks. They require visible colliders and invisible non-colliders apart from the excluded mounting link. Use a compatible backend-supplied MJCF or force `impl="generic"` with converted or separate visual assets. MJX’s JAX solver additionally requires at least one movable degree of freedom in the scene. Genesis requires a collision-free mounting link and no materials opted into visual ray casting for the native version. Range nodes currently reject scenes with slots or deformable/particle entities. The derived Warp raycaster uses the asset's rigid collision geometry; curved primitives are tessellated, planes intersected analytically, and convex decompositions are rejected rather than approximated as one shape. Install `unienv-sim[sensors]` when using it outside a simulator environment with Warp and mesh support.

@@ -176,6 +176,8 @@ class IsaacWorld(SimWorld, Renderer):
         return mask.nonzero().flatten()
 
     def _drop(self):
+        self._tactile = None
+        self._checkpoint_sensors = {}
         self._first_step_data = None
         self._pair_reader = None
         self._sidecar = None
@@ -364,7 +366,8 @@ class IsaacWorld(SimWorld, Renderer):
         self._native_checkpoint_refusal = None
         self._valid_contacts = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
         self._checkpoint_contacts = {}
-        self._checkpoint_imus = {}
+        self._checkpoint_sensors = {}
+        self._tactile = None
         self._checkpoint_contact_rows = torch.zeros_like(self._valid_contacts)
 
     def _scale_asset(self, handle, scale, name):
@@ -1046,6 +1049,8 @@ class IsaacWorld(SimWorld, Renderer):
             _native_options.publish_newton_peaks(self, self._first_step_data)
             self._first_step_data = None
         self._did_step = True
+        if self._tactile is not None:
+            self._tactile.pending = True
         self._valid_contacts.fill_(True)
         self._checkpoint_contact_rows.zero_()
         for sensor in self._native_sensors:
@@ -1207,6 +1212,13 @@ class _NewtonRamps:
 class NewtonWorld(IsaacWorld):
     uses_newton = True
     physics_options_group = "solver"
+
+    def bind_tactile_reader(self, entity, link, pose, size, shape, depth):
+        from ._tactile import NewtonTactile
+
+        if self._tactile is None:
+            self._tactile = NewtonTactile(self, entity)
+        return self._tactile.bind(entity, link, pose, size, shape, depth)
 
     def _position_target_cache(self, entity):
         return self._rigids[entity].targets[f.ACTUATOR_TARGET_POS]

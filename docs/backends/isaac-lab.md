@@ -339,6 +339,16 @@ free-running kettle steady, but only because it led the kettle through
 different poses: it did not fix any of the 18 wrong distances. We do not
 retune contacts, margins or capacity to work around this historical issue.
 
+### Pressure on a rigid link
+
+Use [`TactileNode`](../concepts/sensors.md#taxel-region) with the default
+`newton_contact_pipeline="mujoco"` on the verified CUDA solver. Like MJWarp,
+Newton projects the **last substep's** contact forces into the pad frame and
+reports compressive pressure in Pa. A reset or teleport invalidates the affected
+rows (NaN); a solved pad with no contact reads zero. This node is unavailable
+with Newton-generated contacts, disabled contacts, sleeping, deformables or
+OvPhysX. It does not measure deformation.
+
 ### Opt-in Newton contact generation
 
 **Keep the default for drops or impacts.** For resting scenes or controlled

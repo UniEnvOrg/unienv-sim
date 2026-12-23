@@ -172,8 +172,11 @@ Both stacks provide `ForceTorqueNode` for a non-root articulated cut. It
 expresses the incoming parent-on-child wrench about the sensor origin and in
 the sensor frame. Collapsed welds are refused. Newton provides a native
 `JointTorqueNode` for implicit servos, from the solver’s `qfrc_actuator`;
-explicit efforts use a different native channel. PhysX joint torque and tactile
-are not declared.
+explicit efforts use a different native channel. Newton also provides derived
+`TactileNode` pressure on the verified CUDA solver with MuJoCo contacts in
+rigid scenes. The grid sums compressive point loads from the last solve, not
+from all physics ticks in the control step. OvPhysX does not provide joint
+torque or tactile pressure.
 
 ## Capabilities and validation
 
