@@ -139,6 +139,36 @@ def _assert_fixed_box_teleport_moves_collision(backend, isaac_world):
 
 
 @pytest.mark.gpu
+@pytest.mark.newton
+def test_newton_collision_groups(isaac_backend, isaac_world):
+    from unienv_sim import Asset, Pose, RobotSpec, SceneSpec
+    from unienv_sim.assets import AssetIR, Box, CollisionFilter, CollisionGeom, Inertial, Joint, Link
+    from unienv_sim.conformance.scenes import host, initialize
+
+    # Two vertical sliders drop onto the same shelf. Only one is excluded.
+    inertia = Inertial(1., inertia=(.01, .01, .01, 0., 0., 0.))
+    links, joints = [Link("frame", inertia)], []
+    for name, x in [("shelf", 0.), ("blocked", -.2), ("free", .2)]:
+        shelf = name == "shelf"
+        box = Box((.8 if shelf else .1, .1, .1))
+        links.append(Link(name, inertia, collisions=(CollisionGeom(name, box),)))
+        joints.append(Joint("slide_" + name, "prismatic", "frame", name, Pose((x, 0., 0. if shelf else .2)),
+                            axis=(1., 0., 0.) if shelf else (0., 0., 1.)))
+    filt = CollisionFilter(groups={"a": ("shelf",), "b": ("free",)}, group_exclusions=(("a", "b"),),
+                           parent_child_collisions=True)
+    asset = Asset(AssetIR("sliders", "frame", tuple(links), tuple(joints), collision_filter=filt))
+    scene = SceneSpec(.002, robots=[RobotSpec("sliders", asset)])
+    world = initialize(isaac_world(scene, physics=isaac_backend, num_envs=2,
+                                   render=False, options={"env_spacing": .04}))
+    assert any(prim.GetTypeName() == "PhysicsCollisionGroup" for prim in world.native.stage.Traverse())
+    for _ in range(140):
+        world.step()
+    z = host(world.body_poses("sliders"))[:, :, 2]
+    np.testing.assert_allclose(z[:, -2], .1, atol=.003)
+    assert (z[:, -1] < -.1).all()
+
+
+@pytest.mark.gpu
 @pytest.mark.physx
 def test_ovphysx_verbatim_collision_groups(tmp_path, isaac_backend, isaac_world):
     from unienv_sim import Asset, ObjectSpec, SelectionError, SceneSpec

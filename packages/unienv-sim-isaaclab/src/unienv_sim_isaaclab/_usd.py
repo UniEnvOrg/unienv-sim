@@ -804,7 +804,7 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
     prims = list(Usd.PrimRange(root))
     if newton and (not handle.native or resolved is not None):
         _tune_newton_colliders(prims)
-    if not handle.native and (newton or isolate_clones):
+    if not handle.native and isolate_clones:
         _lower_collision_groups(stage, links, prims, handle.ir)
     elif isolate_clones and any(p.IsA(UsdPhysics.CollisionGroup) for p in prims):
         reason = ("the OvPhysX rigid replicator does not support native nested groups; full-stage deformables use a clone filter"
