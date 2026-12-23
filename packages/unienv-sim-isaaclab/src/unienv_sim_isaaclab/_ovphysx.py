@@ -77,34 +77,3 @@ def material_views(world, entity, bind, paths):
                                f"ovphysx: cannot bind the authored collision shapes on {entity}/{link}")
         result[col] = view, count
     return result
-
-
-def author_deformable_schema(stage, root, cloth):
-    """Apply the wheel's public schemas to pre-authored meshes (no remeshing)."""
-    from ovphysx.utils import codeless, deformable
-    from pxr import UsdGeom
-
-    surface = root + "/surface"
-    simulation = root + "/sim_mesh"
-    if cloth:
-        mesh = UsdGeom.Mesh.Define(stage, simulation)
-        original = UsdGeom.Mesh.Get(stage, surface)
-        mesh.CreatePointsAttr(original.GetPointsAttr().Get())
-        mesh.CreateFaceVertexCountsAttr(original.GetFaceVertexCountsAttr().Get())
-        mesh.CreateFaceVertexIndicesAttr(original.GetFaceVertexIndicesAttr().Get())
-        return deformable.create_auto_surface_deformable_hierarchy(stage, root, simulation, surface, False, True)
-    if not deformable.create_auto_volume_deformable_hierarchy(stage, root, simulation, simulation,
-                                                              surface, False, False, True):
-        return False
-    # The helper also requests automatic cooking from the render surface.
-    # Remove that opinion: this adapter supplies the simulation and collider
-    # tets itself and checks their native readback before exposing state.
-    body = stage.GetPrimAtPath(root)
-    body.RemoveAppliedSchema("PhysxAutoDeformableBodyAPI")
-    body.RemoveProperty("physxDeformableBody:cookingSourceMesh")
-    mesh = UsdGeom.TetMesh.Get(stage, simulation)
-    codeless.set_attr(mesh.GetPrim(), "omniphysics:restShapePoints", mesh.GetPointsAttr().Get())
-    codeless.set_attr(mesh.GetPrim(), "omniphysics:restTetVtxIndices", mesh.GetTetVertexIndicesAttr().Get())
-    mesh.GetPrim().CreateAttribute("deformablePose:default:omniphysics:points",
-                                   mesh.GetPointsAttr().GetTypeName()).Set(mesh.GetPointsAttr().Get())
-    return True

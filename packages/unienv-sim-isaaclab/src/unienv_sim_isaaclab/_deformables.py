@@ -194,12 +194,7 @@ def author(world, spec, index):
 
         cls = NewtonSurfaceDeformableBodyMaterialCfg if cloth else NewtonDeformableBodyMaterialCfg
     apply = apply_surface_deformable_properties if cloth else apply_volume_deformable_properties
-    if world.uses_ovphysx:
-        from ._ovphysx import author_deformable_schema
-
-        if not author_deformable_schema(stage, path, cloth):
-            refuse(world.backend_name, spec, "topology", "could not author the canonical OvPhysX deformable hierarchy")
-    if not apply(path, fragments, create_if_missing=not world.uses_ovphysx, stage=stage):
+    if not apply(path, fragments, create_if_missing=True, stage=stage):
         refuse(world.backend_name, spec, "topology", "could not author its canonical simulation mesh")
     if not world.uses_newton and radius is not None:
         from isaaclab.sim.schemas import apply_collision_properties

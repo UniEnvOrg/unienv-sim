@@ -1569,13 +1569,13 @@ def test_newton_bent_cable_round_trip(isaac_backend, isaac_world):
 
 
 @pytest.mark.gpu
-@pytest.mark.newton
-def test_newton_multiple_nodal_deformables(isaac_backend, isaac_world):
+def test_multiple_nodal_deformables(isaac_backend, isaac_world):
     from unienv_sim import ClothGrid, DeformableSpec, Pose, SceneSpec, VolumeGrid
     from unienv_sim.conformance.scenes import host, initialize
 
     cloth = DeformableSpec("cloth", "cloth", ClothGrid((.2, .2), (3, 3)), pose=Pose((-.3, 0., 1.)), self_collision=True)
-    volume = DeformableSpec("volume", "volume", VolumeGrid((.14, .12, .10), (3, 2, 2)),
+    # Keep interior nodes: a recooked surface would not preserve this volume topology.
+    volume = DeformableSpec("volume", "volume", VolumeGrid((.14, .12, .10), (4, 3, 3)),
                             pose=Pose((.3, 0., 1.)), self_collision=True)
     world = initialize(isaac_world(SceneSpec(.004, deformables=[cloth, volume]), physics=isaac_backend, num_envs=2))
     initial = {name: host(world.state()[name]["vertex_pos"]).copy() for name in ("volume", "cloth")}

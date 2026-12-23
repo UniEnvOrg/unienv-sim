@@ -706,7 +706,7 @@ and [release notes](https://github.com/isaac-sim/IsaacLab/releases/tag/v3.1.0)
 cover the standalone runtime, OVRTX, cloning, sensor and deformable paths. The
 installed `isaaclab_ov.physics.OvPhysxManager` publishes rigid poses and
 cloth/volume points through its scene-data provider. The adapter uses the
-public `ovphysx.utils.deformable` USD utility for pretriangulated or
+Isaac Lab `setup_deformable_body` path for pretriangulated or
 tetrahedralized meshes and checks the native rest mesh before exporting state.
 
 In the OvPhysX volume self-contact probe (2 mm radius, 0.25 m/s approach),

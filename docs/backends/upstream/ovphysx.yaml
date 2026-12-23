@@ -39,13 +39,6 @@
   checked_with: {isaaclab: '3.1.0', ovphysx: '0.8.1.45833638316', ovstage: '0.4.0.1794520352', ovrtx: '0.7.0.1794596436'}
   recheck_when: Isaac Lab registers both USD schema registries before its first OVStage population, or the OVRTX and OvPhysX runtime merges its schema discovery paths.
   probe: test_render.py::test_projection_metric_depth_and_labels
-- feature: deformable.topology
-  rung: exact
-  fallback: Bind canonical pre-authored simulation and collision topology without requesting volume cooking; validate native readback at build.
-  reason: The adapter supplies explicit rest points and faces or tets to ovphysx.utils.deformable. Lab 3.1 now implements setup_deformable_body, but the equivalent topology through that path has not been verified. Automatic volume cooking may change the nodal count.
-  checked_with: {isaaclab: '3.1.0', ovphysx: '0.8.1.45833638316'}
-  recheck_when: Lab setup_deformable_body is shown to preserve the canonical simulation and collision topology.
-  probe: test_deformables.py::test_deformable_l0_round_trip
 - feature: deformable.rod
   rung: refused
   fallback: Use isaaclab-newton for cable rods.
