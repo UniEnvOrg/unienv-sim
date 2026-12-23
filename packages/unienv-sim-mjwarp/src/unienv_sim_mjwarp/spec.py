@@ -107,7 +107,8 @@ BACKEND = BackendSpec(
                         'unienv_sim_mjwarp._pid:physics_speed.rules'),
     native_options_schema="unienv_sim_mjwarp:native_options_mjwarp.json",
     native_handle="MjSpec before compilation; (mujoco_warp.Model, mujoco_warp.Data) afterwards",
-    verified_with={"mujoco": ">=4.1.0,<4.3", "mujoco-warp": ">=4.1.0,<4.3", "warp-lang": ">=1.19.0,<1.21"},
+    verified_with={"mujoco": ">=4.1.0,<4.3", "mujoco-warp": ">=4.1.0,<4.3", "warp-lang": ">=1.19.0,<1.21",
+                   "warp-optix": ">=0.3.2,<0.3.4"},
 )
 
 
