@@ -181,6 +181,10 @@ class JointStateNode(GenericNode):
         observations = {}
         for name, key in self._fields.items():
             field = fields[key]
+            if name in self._all and getattr(self.world, "_immutable_state_leaves", False):
+                # Shared immutable JAX snapshot: callers must not donate it or mutate it via DLPack.
+                observations[name] = field
+                continue
             # Restrict zero-copy to immutable, owning NumPy snapshots. A
             # renderer/host may otherwise reuse a writable simulator buffer
             # while the wire encoder is attaching it.

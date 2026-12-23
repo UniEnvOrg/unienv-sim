@@ -142,6 +142,7 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
     """SimWorld-facing facade over UniEnv's state holder and the pure MJX world."""
 
     family_name = "mjx"
+    _immutable_state_leaves = True
     capabilities = BACKEND.physics.capabilities
     # SimWorld owns these descriptors before a functional model is compiled.
     backend = JaxComputeBackend

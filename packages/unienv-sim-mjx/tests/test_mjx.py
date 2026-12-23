@@ -32,6 +32,33 @@ from unienv_sim_mjx.nodes import (
 )
 
 
+def test_joint_observations_share_only_full_immutable_snapshots():
+    world = initialize(make_world(arm_scene(), physics="mjx", num_envs=3))
+    try:
+        full = JointStateNode(world, "all", "arm")
+        elbow = JointStateNode(world, "elbow", "arm", joints=["elbow"])
+        full.after_reload()
+        elbow.after_reload()
+        world.set_actuator_targets("arm", "position", jnp.full((3, 2), .25))
+        world.step()
+        state = world.state()["arm"]
+        retained = full.get_observation()
+        subset = elbow.get_observation()
+        expected = {}
+        for name, key in (("joint_position", "joint_pos"), ("joint_velocity", "joint_vel")):
+            expected[name] = np.asarray(state[key][:, jnp.array([0, 1])])
+            assert retained[name] is state[key]
+            np.testing.assert_array_equal(retained[name], expected[name])
+            np.testing.assert_array_equal(subset[name], expected[name][:, 1:])
+        for _ in range(3):
+            world.step()
+        assert not np.array_equal(full.get_observation()["joint_position"], expected["joint_position"])
+        for name, value in retained.items():
+            np.testing.assert_array_equal(value, expected[name])
+    finally:
+        world.close()
+
+
 def test_pure_rollout_matches_adapter_and_masked_lifecycle():
     world = initialize(make_world(arm_scene(), physics="mjx", num_envs=3, seed=4))
     try:
