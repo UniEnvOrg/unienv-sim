@@ -821,6 +821,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#geometric-lidar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Geometric lidar
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#cloth-contact" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10445,6 +10456,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#geometric-lidar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Geometric lidar
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#cloth-contact" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10576,6 +10598,14 @@
 </tr>
 </tbody>
 </table>
+<h3 id="geometric-lidar">Geometric lidar<a class="headerlink" href="#geometric-lidar" title="Permanent link">&para;</a></h3>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.nodes</span><span class="w"> </span><span class="kn">import</span> <span class="n">RangeNode</span><span class="p">,</span> <span class="n">lidar_directions</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">rays</span> <span class="o">=</span> <span class="n">lidar_directions</span><span class="p">(</span><span class="n">horizontal</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mi">90</span><span class="p">,</span> <span class="mi">90</span><span class="p">),</span> <span class="n">resolution</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">elevations</span><span class="o">=</span><span class="p">[</span><span class="o">-</span><span class="mi">8</span><span class="p">,</span> <span class="o">-</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">5</span><span class="p">])</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">scan</span> <span class="o">=</span> <span class="n">RangeNode</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"lidar"</span><span class="p">,</span> <span class="n">mount</span><span class="o">=</span><span class="p">(</span><span class="s2">"robot"</span><span class="p">,</span> <span class="s2">"base"</span><span class="p">),</span> <span class="n">directions</span><span class="o">=</span><span class="n">rays</span><span class="p">,</span> <span class="n">max_range</span><span class="o">=</span><span class="mi">50</span><span class="p">)</span>
+</code></pre></div>
+<p><code>lidar_directions()</code> returns unit vectors with +X forward, +Z up, and azimuth increasing toward +Y. All angles are in degrees. The default scan is one full circle from −180°, spaced by 0.4°, for each of 16 channels uniformly spanning −15° to +15°. A partial sector includes its upper limit if it lands on a step; a full circle does not repeat its first ray. Set <code>vertical=(low, high)</code> and <code>channels=n</code> for uniform elevations (one channel uses the midpoint), <strong>or</strong> use <code>elevations</code> for explicit angles. All azimuths for the first channel come first, then the second channel, and so on.</p>
+<p>In scenes with <code>park</code> or <code>reload</code> object slots, automatic selection uses the derived raycaster. Each row sees only its active choice; empty slots cannot be hit. Explicit native providers, native slot mode and deformables remain unsupported in this combination. The mount must still be an ordinary rigid object or robot.</p>
 <h3 id="cloth-contact">Cloth contact<a class="headerlink" href="#cloth-contact" title="Permanent link">&para;</a></h3>
 <p><code>ClothContactNode(world, "grip", cloth="towel", mount=("hand", "finger"))</code>
 selects a cloth and a rigid link. Use one node per finger. <code>normal_load &gt; 0</code> detects
@@ -10659,7 +10689,7 @@ rather than reporting unfiltered rigid forces.</p>
 </tr>
 </tbody>
 </table>
-<p>MuJoCo-family native rangefinders use ray visibility, not collision masks. They require visible colliders and invisible non-colliders apart from the excluded mounting link. Use a compatible backend-supplied MJCF or force <code>impl="generic"</code> with converted or separate visual assets. MJX’s JAX solver additionally requires at least one movable degree of freedom in the scene. Genesis requires a collision-free mounting link and no materials opted into visual ray casting for the native version. Range nodes currently reject scenes with slots or deformable/particle entities. The derived Warp raycaster uses the asset's rigid collision geometry; curved primitives are tessellated, planes intersected analytically, and convex decompositions are rejected rather than approximated as one shape. Install <code>unienv-sim[sensors]</code> when using it outside a simulator environment with Warp and mesh support.</p>
+<p>MuJoCo-family native rangefinders use ray visibility, not collision masks. They require visible colliders and invisible non-colliders apart from the excluded mounting link. Use a compatible backend-supplied MJCF or force <code>impl="generic"</code> with converted or separate visual assets. MJX’s JAX solver additionally requires at least one movable degree of freedom in the scene. Genesis requires a collision-free mounting link and no materials opted into visual ray casting for the native version. Range nodes reject scenes with deformable or particle entities. The derived Warp raycaster uses the asset's rigid collision geometry; curved primitives are tessellated, planes intersected analytically, and convex decompositions are rejected rather than approximated as one shape. Install <code>unienv-sim[sensors]</code> when using it outside a simulator environment with Warp and mesh support.</p>
 <p><code>JointForceNode(world, "load", entity="arm", joints=["elbow"], quantity="smooth")</code> ports legacy Genesis <code>joint_torque</code>. It reads unconstrained generalized force: actuator and passive terms minus the dynamics bias (including gravity). Genesis's public API excludes externally applied forces as well as contacts and constraints; the MuJoCo <code>qfrc_smooth</code> term can also include externally applied forces. Legacy <code>joint_motor_torque</code> corresponds to <code>JointTorqueNode</code>'s separate <code>effort</code> output (<code>get_dofs_control_force</code> on Genesis). For a stationary gravity-compensated arm, <code>smooth</code> is near zero but <code>effort</code> still includes the holding torque. Both use N·m for hinges and N for slides.</p>
 <table>
 <thead>

@@ -10421,9 +10421,10 @@
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <p>Nothing has been released yet; every package is at <code>0.0.1</code>. What is on <code>main</code>:</p>
 <ul>
+<li><strong>Range sensors:</strong> <code>lidar_directions</code> generates channel-major scan patterns, and derived <code>RangeNode</code> supports active choices in park and reload slots.</li>
 <li><strong>Breaking — Isaac Lab:</strong> Removed the <code>isaaclab</code> (Isaac Sim / Kit) backend, <code>isaaclab.rtx</code> renderer, <code>kit</code> extra and <code>UNIENV_SIM_KIT_AUDIT_ROOT</code> audit setting. Use <code>physics="ovphysx"</code> with <code>ovphysx.ovrtx</code> for PhysX and OVRTX. The last commit with Kit is <code>b2cde0758</code>.</li>
 <li><strong>OvPhysX and OVRTX:</strong> Require Isaac Lab 3.1, OvPhysX 0.8.1 and OVRTX 0.7. OVRTX uses camera-origin ranges, native cloned camera partitions and per-environment analytic lights. Domes remain shared; async rendering remains opt-in.</li>
-<li><strong>Newton:</strong> <code>TactileNode</code> now reads rigid-link pressure on the default MuJoCo contact pipeline.</li>
+<li><strong>Newton:</strong> <code>TactileNode</code> now reads rigid-link pressure on the default MuJoCo contact pipeline. MJWarp and Newton read multiple pads in one pass.</li>
 <li><strong>Newton:</strong> Cables no longer collide with themselves unless <code>self_collision=True</code>. Cable contact with rigid bodies is unchanged.</li>
 <li><strong>Newton:</strong> Use MJWarp's box–box primitive by default to prevent intermittent loss of support on nearly aligned boxes. Set <code>newton_nativeccd=True</code> to restore the upstream generic collider.</li>
 <li><strong>Newton:</strong> <code>isaaclab-newton.optix</code> is supported for rigid scenes. Nightly runs it with the Newton interpreter. OVRTX remains the default.</li>

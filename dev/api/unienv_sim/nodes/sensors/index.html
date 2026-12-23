@@ -7632,6 +7632,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.nodes.sensors.RangeNode.prefer_portable_sensor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;prefer_portable_sensor
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.nodes.sensors.RangeNode.validate_sensor_scene" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -8082,6 +8093,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;normalized_sensor_pose
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unienv_sim.nodes.sensors.lidar_directions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;lidar_directions
       
     </span>
   </a>
@@ -12297,6 +12319,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.nodes.sensors.RangeNode.prefer_portable_sensor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;prefer_portable_sensor
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.nodes.sensors.RangeNode.validate_sensor_scene" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -12754,6 +12787,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unienv_sim.nodes.sensors.lidar_directions" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;lidar_directions
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#unienv_sim.nodes.sensors.tactile_key" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -12917,6 +12961,14 @@
               <td>
                 <div class="doc-md-description">
                   
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            lidar_directions (unienv_sim.nodes.sensors.lidar_directions)" href="#unienv_sim.nodes.sensors.lidar_directions">lidar_directions</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Return unit rays (R, 3) in channel-major order, +X forward and +Z up.</p>
                 </div>
               </td>
             </tr>
@@ -14906,6 +14958,19 @@ is not interchangeable with either dynamics term. See backend capabilities.</p>
       </thead>
       <tbody>
             <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            prefer_portable_sensor
+
+
+  
+      staticmethod
+   (unienv_sim.nodes.sensors.RangeNode.prefer_portable_sensor)" href="#unienv_sim.nodes.sensors.RangeNode.prefer_portable_sensor">prefer_portable_sensor</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="            validate_sensor_scene (unienv_sim.nodes.sensors.RangeNode.validate_sensor_scene)" href="#unienv_sim.nodes.sensors.RangeNode.validate_sensor_scene">validate_sensor_scene</a></code></td>
               <td>
                 <div class="doc-md-description">
@@ -15227,6 +15292,28 @@ is not interchangeable with either dynamics term. See backend capabilities.</p>
 
 
 
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="unienv_sim.nodes.sensors.RangeNode.prefer_portable_sensor" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">prefer_portable_sensor</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-staticmethod"><code>staticmethod</code></small>
+  </span>
+
+<a href="#unienv_sim.nodes.sensors.RangeNode.prefer_portable_sensor" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">prefer_portable_sensor</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="o">**</span><span class="n">kwargs</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+
+    </div>
+
+</div>
 
 <div class="doc doc-object doc-function">
 
@@ -16474,6 +16561,38 @@ are NaN before the first solve after build, reset or state write.</p>
 </code></pre></div>
 
     <div class="doc doc-contents ">
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="unienv_sim.nodes.sensors.lidar_directions" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">lidar_directions</span>
+
+
+<a href="#unienv_sim.nodes.sensors.lidar_directions" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">lidar_directions</span><span class="p">(</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">horizontal</span><span class="o">=</span><span class="p">(</span><span class="o">-</span><span class="mf">180.0</span><span class="p">,</span> <span class="mf">180.0</span><span class="p">),</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">vertical</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">channels</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">resolution</span><span class="o">=</span><span class="mf">0.4</span><span class="p">,</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="o">*</span><span class="p">,</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">elevations</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Return unit rays (R, 3) in channel-major order, +X forward and +Z up.</p>
+<p>Angles are degrees. Azimuth increases toward +Y by <code>resolution</code>,
+including the end of a partial sector if it falls on a step. A full
+circle never repeats its first ray. By default 16 channels span -15
+to +15 degrees, endpoints included (one channel uses the midpoint).
+Alternatively, specify just <code>elevations</code> in the desired channel order.</p>
 
 
     </div>
