@@ -18,7 +18,7 @@ def physx_armature(prim, kind):
     value = authored('NewtonJointAPI', 'newton:armature')
     legacy = authored('PhysxJointAPI', 'physxJoint:armature')
     if value is not None and legacy is not None and value != legacy:
-        raise ValueError(f'{prim.GetPath()}: conflicting newton:armature ({value}) and physxJoint:armature ({legacy})')
+        raise ValueError(f'<{prim.GetPath()}>: conflicting newton:armature ({value}) and physxJoint:armature ({legacy})')
     if value is None:
         value = legacy
     override = authored(f'PhysxJointAxisAPI:{axis}', f'physxJointAxis:{axis}:armature')

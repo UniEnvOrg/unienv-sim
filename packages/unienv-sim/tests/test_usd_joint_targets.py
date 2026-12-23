@@ -343,5 +343,10 @@ def test_conflicting_armature_names_the_joint(mesh_target):
         prim.CreateAttribute(name + ':armature', Sdf.ValueTypeNames.Float).Set(2.)
     assert physx_armature(prim, 'revolute') == 2.
     prim.GetAttribute('newton:armature').Set(3.)
-    with pytest.raises(ValueError, match='/Tool/Hinge: conflicting'):
-        physx_armature(prim, 'revolute')
+    stage.GetRootLayer().Save()
+    from unienv_sim.assets.convert import AssetError
+
+    with pytest.raises(AssetError, match='/Tool/Hinge>: conflicting') as exc:
+        Asset.load(mesh_target)
+    assert any(d.code == 'USD_READ_ERROR' and d.element == '/Tool/Hinge'
+               for d in exc.value.diagnostics)
