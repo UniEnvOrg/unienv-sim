@@ -43,9 +43,10 @@ class StatePacking:
                                       body_pose=ir is not None)
 
         spaces, index = {}, {}
-        for entity in (*self.scene.robots, *self.scene.objects):
-            bind = self._rigids[entity.name]
-            spaces[entity.name], index[entity.name] = schema(bind.ir), bind.index
+        self._ordinary_names = tuple(entity.name for entity in (*self.scene.robots, *self.scene.objects))
+        for name in self._ordinary_names:
+            bind = self._rigids[name]
+            spaces[name], index[name] = schema(bind.ir), bind.index
         for slot in self.scene.slots:
             name = slot.name
             split = name in self.split_slots
@@ -100,7 +101,7 @@ class StatePacking:
     def state(self, mask: Mask = None, *, include_native: bool = False) -> StateDict:
         if self._cache is None:
             rows = self._rows(None)
-            state = {name: bind.read(None) for name, bind in self._rigids.items() if "/" not in name or name in self.scene.entity_names()}
+            state = {name: self._rigids[name].read(None) for name in self._ordinary_names}
             for name, slot in self.slot_specs.items():
                 self._pack_slot(state, name, slot)
             state.update({name: bind.read(rows) for name, bind in self._soft.items()})
