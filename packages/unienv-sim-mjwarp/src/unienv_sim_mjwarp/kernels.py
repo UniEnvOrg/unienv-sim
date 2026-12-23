@@ -9,7 +9,7 @@ def contact_sum(cone: int, frame: wp.array[wp.mat33], friction: wp.array[vec5],
                 dim: wp.array[int], address: wp.array2d[int], world: wp.array[int],
                 adhesion: wp.array[float], geom: wp.array[wp.vec2i],
                 efc_force: wp.array2d[float], count: wp.array[int],
-                body: wp.array[int], out: wp.array2d[wp.vec3]):
+                body: wp.array[int], out: wp.array2d[wp.vec3], taxel_forces: wp.array[wp.spatial_vector]):
     i = wp.tid()
     if i >= count[0]:
         return
@@ -19,6 +19,8 @@ def contact_sum(cone: int, frame: wp.array[wp.mat33], friction: wp.array[vec5],
     row = world[i]
     f = contact_force_fn(cone, frame, friction, dim, address, adhesion, efc_force,
                          count, row, i, True)
+    if taxel_forces:
+        taxel_forces[i] = f
     force = wp.vec3(f[0], f[1], f[2])
     if g[0] >= 0:
         wp.atomic_sub(out, row, body[g[0]], force)

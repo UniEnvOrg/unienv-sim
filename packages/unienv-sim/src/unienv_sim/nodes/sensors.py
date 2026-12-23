@@ -3,13 +3,14 @@
 from __future__ import annotations
 
 import math
+from hashlib import sha256
 
 import numpy as np
 from unienv_interface.space.space_utils.metadata_utils import metadata
 
 from ..errors import unsupported
 from ..scene import NativeElement, Pose
-from ..state.kinematics import cross, rotate, compose_pose
+from ..state.kinematics import compose_pose, cross, rotate
 from ..world.build_report import SENSOR_RULES
 from .generic import GenericNode, resolve_names
 
@@ -358,6 +359,10 @@ class ClothContactNode(_Mounted):
         loads = self._read_contact()
         return {"force": self.cast_sensor_reading("force", loads[:, :3]),
                 "normal_load": self.cast_sensor_reading("normal_load", loads[:, 3:])}
+
+
+def tactile_key(entity, link, pose, size, shape, depth):
+    return 'tactile:' + sha256(repr((entity, link, pose, tuple(size), tuple(shape), depth)).encode()).hexdigest()
 
 
 class TactileNode(_Mounted):

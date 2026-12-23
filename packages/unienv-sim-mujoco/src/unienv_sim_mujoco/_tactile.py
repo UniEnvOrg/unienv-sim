@@ -1,9 +1,7 @@
 """Use MuJoCo's dense contact sensor as a batched transport, not as a pressure model."""
-from hashlib import sha256
-
 import numpy as np
-from unienv_sim.nodes.sensors import inverse_rotate
-from unienv_sim.state.kinematics import rotate, compose_pose
+from unienv_sim.nodes.sensors import inverse_rotate, tactile_key
+from unienv_sim.state.kinematics import compose_pose, rotate
 
 from ._checkpoint_sensor import SolvedSensor
 from .model import mj
@@ -39,10 +37,6 @@ def prepare(world):
 def tactile(world, entity, link, pose, size, shape, depth):
     key = tactile_key(entity, link, pose, size, shape, depth)
     return SolvedSensor(world, key, shape, _tactile(world, entity, link, pose, size, shape, depth), dtype=np.float64)
-
-
-def tactile_key(entity, link, pose, size, shape, depth):
-    return 'tactile:' + sha256(repr((entity, link, pose, tuple(size), tuple(shape), depth)).encode()).hexdigest()
 
 
 def _tactile(world, entity, link, pose, size, shape, depth):
