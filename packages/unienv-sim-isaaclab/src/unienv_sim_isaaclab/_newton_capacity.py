@@ -73,7 +73,7 @@ def size_initial_contacts(world):
         if rows > njmax:
             cfg.njmax = rows
         start = perf_counter()
-        sim.physics_manager.initialize_solver()
+        sim.backend_manager.initialize_solver()
         rebuild_time = perf_counter() - start
         physics = {**physics, 'newton_contact_capacity_source': 'auto_s0', NEWTON_CAPACITY: target,
                    'solver': {**physics['solver'], 'nconmax': target, 'njmax': cfg.njmax}}

@@ -71,7 +71,7 @@ def reset_with_filters(world):
                                    'newton_immovable_pair_count': bodies,
                                    'newton_immovable_shape_pair_count': shapes})
 
-    handle = sim.physics_manager.register_callback(on_model_init, PhysicsEvent.MODEL_INIT)
+    handle = sim.backend_manager.register_callback(on_model_init, PhysicsEvent.MODEL_INIT)
     try:
         sim.reset()
         size_initial_contacts(world)

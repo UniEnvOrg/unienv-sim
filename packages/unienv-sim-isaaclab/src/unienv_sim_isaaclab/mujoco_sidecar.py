@@ -23,24 +23,9 @@ class Difference:
     affects_preview: bool = True
 
 
-def _dynamic_inertia(solver, model):
-    """Normalize CPU convergence by the template's moving DOFs only."""
-    from newton import BodyFlags
-
-    template = solver.mj_model
-    bodies = solver.mjc_body_to_newton.numpy()[:, template.dof_bodyid]
-    flags = model.body_flags.numpy()
-    result = {}
-    for row, ids in enumerate(bodies):
-        locked = (ids >= 0) & ((flags[ids] & int(BodyFlags.KINEMATIC)) != 0)
-        if locked.any() and not locked.all():
-            result[row] = float(template.dof_M0[~locked].mean())
-    return result
-
-
 def _differences(world, solver):
     yield Difference('islands', 'MJWarp solves the whole world, not separate contact islands',
-                     'CPU mjDSBL_ISLAND avoids premature convergence on kinematic supports', False)
+                     'CPU mjDSBL_ISLAND matches the live whole-world solve', False)
     for name, bind in world._rigids.items():
         for _, drive, *_ in bind.explicit:
             yield Difference('explicit_actuator', f'{name}/{drive.name} is evaluated by the adapter',
@@ -101,7 +86,7 @@ _STATE = ('time', 'qpos', 'qvel', 'act', 'ctrl', 'history', 'userdata', 'mocap_p
 def _model_fields(model):
     # MJWarp's dataclass array metadata marks broadcastable world axes with
     # '*'. Testing size alone would e.g. mistake nbody == nworld for batching.
-    for prefix, block in (('', model), ('opt', model.opt), ('stat', model.stat)):
+    for prefix, block in (('', model), ('opt', model.opt)):
         for field in fields(block):
             if getattr(field.type, 'shape', ())[:1] == ('*',):
                 yield prefix, field.name, getattr(block, field.name)
@@ -137,25 +122,17 @@ class MujocoSidecar:
         self._world = world
         self._solver = solver = mjwarp_solver(world)
         data = solver.mjw_data
-        if data.nworld != world.batch_size or solver.enable_sleeping or solver.update_data_interval != 1:
-            raise RuntimeError('Sidecar requires one MJWarp world per row, no sleeping and update_data_interval=1')
+        if data.nworld != world.batch_size or solver.enable_sleeping:
+            raise RuntimeError('Sidecar requires one MJWarp world per row and no sleeping')
         self._bvh = BodyBvh(solver.mj_model)
         self._envs = {}
         self._readbacks = {}
         identity = geom_identity(world)
         self._geoms = identity.geom_identity
-        model = world.native.physics_manager.get_model()
+        model = world.native.backend_manager.backend.model
         self._bodies = tuple(_names(world, model.body_label, solver.mjc_body_to_newton, 'bodies'))
         self._joints = tuple(_names(world, model.joint_label, solver.mjc_jnt_to_newton_jnt, 'joints'))
         self.differences = list(_differences(world, solver))
-        self._inertia = _dynamic_inertia(solver, model)
-        if self._inertia:
-            live = solver.mjw_model.stat.meaninertia.numpy()
-            values = {(mean, float(live[i % len(live)])) for i, mean in self._inertia.items()}
-            for mean, original in sorted(values):
-                self.differences.append(Difference('meaninertia', 'Kinematic locking armature excluded',
-                                                   f'CPU {mean:g} vs live {original:g} at build; solver scaling '
-                                                   'uses dynamic template DOFs only'))
         for item in identity.unresolved:
             self.differences.append(Difference('unresolved_identity', str(item), 'No canonical geom name', False))
         self._transfers = []
@@ -211,14 +188,6 @@ class MujocoSidecar:
     def joint_ids(self, entity, joint):
         return _ids(self._joints, (entity, joint))
 
-    def _solver_options(self, i, model):
-        # CPU island normalization includes Newton's locking armature and
-        # can stop at zero iterations. Even the global live mean includes
-        # the physical inertia of kinematic supports (e.g. a massive floor).
-        model.opt.disableflags |= mj.mjtDisableBit.mjDSBL_ISLAND
-        if i in self._inertia:
-            model.stat.meaninertia = self._inertia[i]
-
     def env(self, i: int) -> tuple[mj.MjModel, mj.MjData]:
         """Return row i's independent, mutable CPU pair. Does not synchronize."""
         if self._world._sidecar is not self:
@@ -231,7 +200,7 @@ class MujocoSidecar:
             # Use explicit transforms, never the template's frame shortcuts.
             for flags in (model.body_sameframe, model.geom_sameframe, model.site_sameframe):
                 flags.fill(mj.mjtSameFrame.mjSAMEFRAME_NONE)
-            self._solver_options(i, model)
+            model.opt.disableflags |= mj.mjtDisableBit.mjDSBL_ISLAND
             self._envs[i] = model, mj.MjData(model)
         return self._envs[i]
 
@@ -252,10 +221,10 @@ class MujocoSidecar:
             self._readbacks[i] = capture.graph
         wp.capture_launch(self._readbacks[i], stream=stream)
         wp.synchronize_stream(stream)
-        blocks = {'': m, 'data': d, 'opt': m.opt, 'stat': m.stat}
+        blocks = {'': m, 'data': d, 'opt': m.opt}
         for transfer in self._transfers:
             transfer.apply(blocks[transfer.block])
-        self._solver_options(i, m)
+        m.opt.disableflags |= mj.mjtDisableBit.mjDSBL_ISLAND
         self._bvh.refit(m)
         if not self._world._valid_contacts[i] or self._world._checkpoint_contact_rows[i]:
             from ._sidecar_state import written_state

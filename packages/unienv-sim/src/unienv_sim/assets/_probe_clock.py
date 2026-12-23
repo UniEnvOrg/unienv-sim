@@ -41,10 +41,10 @@ def loaded_clock(adapter, entity, *, read_solver=False):
         sim = adapter.native
         # NewtonManager passes this installed substep to Solver.step. With
         # SolverMuJoCo it sets opt.timestep inside that call, not at build.
-        manager = sim.physics_manager
-        substep = manager.get_solver_dt()
+        backend_data = sim.backend_manager.backend
+        substep = backend_data.solver_dt
         step = substep * sim.cfg.physics.num_substeps
-        solver = getattr(manager, '_solver', None)
+        solver = backend_data.solver
         stepped = sim.get_physics_step_count()
         if (stepped or read_solver) and type(solver).__name__ == 'SolverMuJoCo':
             model = solver.mj_model if solver.use_mujoco_cpu else solver.mjw_model

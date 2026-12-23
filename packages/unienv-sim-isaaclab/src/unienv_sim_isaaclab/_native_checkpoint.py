@@ -1,4 +1,4 @@
-"""Isaac Lab 3 / Newton 1.6 public State, Control and Model checkpoint boundary."""
+"""Isaac Lab 3 / Newton 1.9 public State, Control and Model checkpoint boundary."""
 from importlib.metadata import version
 
 import torch
@@ -24,8 +24,8 @@ class NewtonCheckpoint(NativeCheckpoint):
 
     def __init__(self, world):
         self.world = world
-        self.manager = world.native.physics_manager
-        self.model = self.manager.get_model()
+        self.manager = world.native.backend_manager
+        self.model = self.manager.backend.model
         self.n = world.batch_size
         # The cloner copies one rigid prototype per world, with no dynamic
         # global objects. Check that before treating the model arrays as rows.
@@ -58,10 +58,10 @@ class NewtonCheckpoint(NativeCheckpoint):
 
     def layout(self):
         w, manager = self.world, self.manager
-        current, following = manager.get_state_0(), manager.get_state_1()
+        current, following = manager.backend.state_0, manager.backend.state_1
         out = {'current': self._fields_of(current, _STATE),
                'next': self._fields_of(following, _STATE),
-               'control': self._fields_of(manager.get_control(), _CONTROL),
+               'control': self._fields_of(manager.backend.control, _CONTROL),
                'model_parameters': {flag.name: self._fields_of(self.model, names) for flag, names in _PARAMETERS},
                'origin': w._origins,
                'controllers': w.native_controller_arrays(),
@@ -78,10 +78,9 @@ class NewtonCheckpoint(NativeCheckpoint):
                                                               for (i, field), value in binding._actuator_draws.items()}}
             if binding.parked is not None:
                 data['parked'], data['saved'] = binding.parked, binding.saved
-        value = getattr(getattr(current, 'mujoco', None), 'qfrc_actuator', None)
-        if value is not None and value.size:
-            for name, source in (('current', current), ('next', following)):
-                out[name].update(self._fields_of(source.mujoco, ('qfrc_actuator',)))
+        outputs = manager.get_solver_observables()
+        if outputs is not None:
+            out['effort'] = self._fields_of(outputs, ('qfrc_actuator',))
         return out
 
     def capture(self, rows):
@@ -136,7 +135,9 @@ class NewtonCheckpoint(NativeCheckpoint):
 
         # Publish the change and flush any pending solver/FK work before the
         # authoritative body transforms and control buffers are copied back.
-        self.manager.invalidate_body_state(env_ids=wp.from_torch(rows.int()))
+        mask = torch.zeros(self.n, dtype=torch.bool, device=rows.device)
+        mask[rows] = True
+        self.manager.invalidate_body_state(env_mask=wp.from_torch(mask))
         self.manager.forward()
         write(layout, data)
         for entity, ramp in (w._target_ramps or {}).items():

@@ -25,10 +25,10 @@ def mjwarp_solver(world, *, required=True):
     if not _verified_runtime():
         if not required:
             return None
-        raise RuntimeError('Newton geom identity requires the verified Lab 3.0 / Newton 1.6.1 / MJWarp 3.12 runtime')
+        raise RuntimeError('Newton geom identity requires the verified Lab 3.1 / Newton 1.9 / MJWarp 4.1 runtime')
     from newton.solvers import SolverMuJoCo
 
-    solver = getattr(world.native.physics_manager, '_solver', None)
+    solver = world.native.backend_manager.backend.solver
     if not isinstance(solver, SolverMuJoCo) or solver.use_mujoco_cpu:
         if not required:
             return None
@@ -111,6 +111,6 @@ def geom_identity(world) -> GeomIdentity:
     """Resolve once per native build. MJWarp contact geom IDs index the template, not the batch."""
     if world._geom_identity is None:
         solver = mjwarp_solver(world)
-        model = world.native.physics_manager.get_model()
+        model = world.native.backend_manager.backend.model
         world._geom_identity = _build(world, model.shape_label, solver.mjc_geom_to_newton_shape.numpy()[0])
     return world._geom_identity

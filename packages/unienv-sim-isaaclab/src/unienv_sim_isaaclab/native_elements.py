@@ -21,8 +21,12 @@ def _joint_effort(context, data):
     entry = world.native_entry(data["entity"])
     if entry is None or not entry.joints:
         raise ValueError("Joint effort needs a native articulation")
-    world.native.physics_manager.request_extended_state_attribute("mujoco:qfrc_actuator")
-    return {"entity": data["entity"], "attribute": "mujoco:qfrc_actuator"}
+    from newton.solvers import SolverMuJoCo
+
+    # The build owns this single DOF array, shared by all effort channels.
+    kind = SolverMuJoCo.ObservableKind.QFRC_ACTUATOR
+    world.native.backend_manager.request_solver_observables(kind, owner=world)
+    return {"entity": data["entity"], "attribute": kind}
 
 
 def _resolve_mount(context, data, kind):
@@ -105,7 +109,7 @@ def _range(world, data, entity, link, path, pose):
     for i in range(world.batch_size):
         prim = UsdGeom.Xform.Define(world.native.stage, world.numbered_path(frame, i)).GetPrim()
         set_pose(prim, (*pose.position, *pose.quat))
-    args = dict(prim_path=frame, spawn=None, max_distance=far,
+    args = dict(prim_path=frame, max_distance=far,
                 pattern_cfg=PatternBaseCfg(func=partial(_ray_pattern, directions)))
     if not world.uses_newton:
         target = data["mesh_prim_path"]

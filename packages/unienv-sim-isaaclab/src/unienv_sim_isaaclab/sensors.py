@@ -215,6 +215,8 @@ class NewtonJointTorque(JointTorqueNode):
         import warp as wp
 
         w = self.world
-        state = w.native.physics_manager.get_state_0()
-        effort = wp.to_torch(self._native_view.get_attribute("mujoco.qfrc_actuator", state)[:, 0])[:, self._columns]
+        # Reacquire after solver (re)initialization. The view maps Newton's
+        # JOINT_DOF observable, not the differently indexed MJWarp columns.
+        outputs = w.native.backend_manager.get_solver_observables()
+        effort = wp.to_torch(self._native_view.get_attribute("qfrc_actuator", outputs)[:, 0])[:, self._columns]
         return {"effort": torch.where(w._valid_contacts[:, None], effort, torch.nan)}

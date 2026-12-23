@@ -78,7 +78,7 @@ class BodyProperties(BodyPropertiesContract):
 
         view = bind.native.root_view
         body_ids = bind.index.native_body_ids
-        model = self.world.native.physics_manager.get_model()
+        model = self.world.native.backend_manager.backend.model
         data = wp.to_torch(view.get_attribute("shape_material_mu", model)[:, 0])[..., None]
         groups = [view.body_shapes[i] for i in body_ids]
         channels = (0,)
@@ -132,7 +132,7 @@ class BodyProperties(BodyPropertiesContract):
             return torch.stack(columns, dim=-1)
         if prop == "restitution" and self.world.uses_newton:
             view = native.root_view
-            ref, mode = newton_solref(view, self.world.native.physics_manager.get_model())
+            ref, mode = newton_solref(view, self.world.native.backend_manager.backend.model)
             valid = (mode == SOLREF_RAW) & (ref[..., 0] > 0.) & (ref[..., 1] >= 0.)
             xp = self.world.backend
             data = xp.where(valid, solref_restitution(ref[..., 1], xp), 0.)[..., None]
@@ -214,7 +214,7 @@ class BodyProperties(BodyPropertiesContract):
                     data[indices[:, None], idx, channel] = values[:, column, None]
             from newton import ModelFlags
 
-            w.native.physics_manager.add_model_change(ModelFlags.SHAPE_PROPERTIES)
+            w.native.backend_manager.add_model_change(ModelFlags.SHAPE_PROPERTIES)
             return
         self.set_mass(bind, cols, rows, values)
 
@@ -240,8 +240,8 @@ class BodyProperties(BodyPropertiesContract):
         from newton import ModelFlags
 
         w = self.world
-        manager = w.native.physics_manager
-        model = manager.get_model()
+        manager = w.native.backend_manager
+        model = manager.backend.model
         refs, modes = newton_solref(view, model)
         # Stage both edits before writing, and use set_attribute so even a
         # gathered ArticulationView scatters back into the live model.

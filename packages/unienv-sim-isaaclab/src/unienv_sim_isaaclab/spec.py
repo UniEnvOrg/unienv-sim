@@ -31,8 +31,8 @@ def _deformable_rules(physx):
 
 
 PYTHON_VERSION = (3, 12)
-# Newton 1.6.1's [sim] extra requires the 3.12 patch line for both wheels.
-NEWTON_MUJOCO = "~=3.12.0"
+# Newton 1.9's [sim] extra requires the 4.1 patch line for both wheels.
+NEWTON_MUJOCO = "~=4.1.0"
 
 _RTX = LightingCapabilities(lights=frozenset({"distant", "point", "spot", "rect", "disk"}),
                             soft_shadows=True, per_env=frozenset({"lights"}), dome=frozenset({"uniform", "texture"}),
@@ -123,9 +123,9 @@ def _backend(name, world, extra, *, validate, prepare):
             "isaaclab": "3.0.0", "ovphysx": "0.6.4.72118723", "ovrtx": "0.5.1.385782",
             "ovstage": "0.2.1.385922", "warp-lang": "1.17.0",
         } if physx else {
-            "isaaclab": "==3.0.0", "newton": "==1.6.1", "newton-usd-schemas": "0.8.0",
-            "mujoco": NEWTON_MUJOCO, "mujoco-warp": NEWTON_MUJOCO, "warp-lang": "==1.17.0", "open3d": "0.20.0",
-            "ovrtx": "0.5.1.385782", "ovstage": "0.2.1.385922",
+            "isaaclab": "==3.1.0", "newton": "==1.9.0", "newton-usd-schemas": "0.9.0",
+            "mujoco": NEWTON_MUJOCO, "mujoco-warp": NEWTON_MUJOCO, "warp-lang": "==1.20.1", "open3d": "0.20.0",
+            "ovrtx": "0.7.0.1794596436", "ovstage": "0.4.0.1794520352",
         },
         native_handle="isaaclab.sim.SimulationContext (stage and physics manager)",
         parity_rule_tables=('unienv_sim_isaaclab._parity:PHYSICS_RULES', 'unienv_sim_isaaclab._parity:RENDER_RULES',

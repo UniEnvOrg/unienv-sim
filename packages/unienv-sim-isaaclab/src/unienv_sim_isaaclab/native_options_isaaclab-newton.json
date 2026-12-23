@@ -29,11 +29,18 @@
         "type": "integer"
       },
       "class_type": {
-        "default": "isaaclab_newton.physics.mjwarp_manager:NewtonMJWarpManager",
-        "description": "Manager class for the MuJoCo Warp solver.",
+        "anyOf": [
+          {
+            "unsupported": "This native field is not a portable scalar or container."
+          },
+          {
+            "type": "string"
+          }
+        ],
+        "default": "isaaclab_newton.physics.mjwarp_solver:MJWarpSolver",
+        "description": "Solver class that builds and drives Newton's solver, e.g. ``instantiate(cfg, model, mode).step(...)``.",
         "needs_rebuild": true,
-        "reserved": "Backend owns the simulator implementation and device.",
-        "unsupported": "This native field is not a portable scalar or container."
+        "reserved": "Backend owns the simulator implementation and device."
       },
       "cone": {
         "default": "pyramidal",
@@ -69,7 +76,7 @@
       },
       "disable_sensors": {
         "default": false,
-        "description": "Whether to disable MuJoCo Warp internal sensor computation. Must be false for native IMU and joint wrench sensors, which require solver-computed acceleration and interaction wrench, respectively.",
+        "description": "Whether to disable MuJoCo Warp's internal sensor computation.\n\nA determinism guarantee (:attr:`NewtonCfg.deterministic_mode`) disables it automatically. Isaac Lab sensors use\nNewton state and solver observables and do not depend on MuJoCo Warp's internal sensor data.",
         "needs_rebuild": true,
         "type": "boolean"
       },
@@ -104,19 +111,22 @@
         "needs_rebuild": true,
         "type": "integer"
       },
+      "kinematic_root_mode": {
+        "default": "mocap",
+        "description": "How kinematic root bodies are exported to MuJoCo. Can be \"mocap\" or \"weld\".\n\nWith ``\"mocap\"`` (default), a root that is kinematic in every environment when the solver is created is exported\nas a MuJoCo mocap body without degrees of freedom or constraint rows. It cannot become dynamic at runtime, and its\nvelocity enters contact friction but not the contact normal, so it suits roots that are re-posed and otherwise\nrest, such as tables and fixtures, or that move along their surface. With ``\"weld\"``, a kinematic root with mass\nkeeps its degrees of freedom and a weld constraint holds it, so it can become dynamic at runtime and contacts see\nits velocity. See :class:`newton.solvers.SolverMuJoCo` for the roots that keep the weld in either mode.",
+        "enum": [
+          "mocap",
+          "weld"
+        ],
+        "needs_rebuild": true,
+        "type": "string"
+      },
       "ls_iterations": {
         "default": 50,
         "description": "Number of line search iterations for the solver.",
         "minimum": 0,
         "needs_rebuild": true,
         "type": "integer"
-      },
-      "ls_parallel": {
-        "default": false,
-        "description": "Deprecated parallel line search option.\n\nSetting this to ``True`` emits a :class:`DeprecationWarning` and is ignored.\nMuJoCo Warp is dropping support for parallel line search; Isaac Lab uses\niterative line search for performance.",
-        "needs_rebuild": true,
-        "type": "boolean",
-        "unsupported": "Isaac Lab deprecates this field and ignores True."
       },
       "nconmax": {
         "anyOf": [
@@ -179,15 +189,6 @@
         "needs_rebuild": true,
         "type": "number"
       },
-      "update_data_interval": {
-        "default": 1,
-        "description": "UniEnv requires per-step synchronization so indexed state writes are visible to MuJoCo Warp on the next step.",
-        "enum": [
-          1
-        ],
-        "needs_rebuild": true,
-        "type": "integer"
-      },
       "use_mujoco_contacts": {
         "default": true,
         "description": "Whether to use MuJoCo's internal contact solver.\n\nIf ``True`` (default), MuJoCo handles collision detection and contact resolution internally.\nIf ``False``, Newton's :class:`CollisionPipeline` is used instead.  A default pipeline\n(``broad_phase=\"explicit\"``) is created automatically when :attr:`NewtonCfg.collision_cfg`\nis ``None``.  Set :attr:`NewtonCfg.collision_cfg` to a :class:`NewtonCollisionPipelineCfg`\nto customize pipeline parameters (broad phase, contact limits, hydroelastic, etc.).\n\n.. note::\n    Setting ``collision_cfg`` while ``use_mujoco_contacts=True`` raises\n    :class:`ValueError` because the two collision modes are mutually exclusive.",
@@ -221,7 +222,7 @@
   },
   "schema_version": 1,
   "versions": {
-    "isaaclab": "3.0.0",
-    "newton": "1.6.1"
+    "isaaclab": "==3.1.0",
+    "newton": "==1.9.0"
   }
 }

@@ -6,15 +6,19 @@ def audit_newton_contacts(world):
 
     if not world.native_element('loaded_parity_contacts'):
         return None
-    buffer = world.native.physics_manager.get_contacts()
-    if buffer is None or buffer.force is None:
+    backend = world.native.backend_manager.backend
+    outputs = backend.contact_observables  # final solve, including SensorContact's own requests
+    if outputs is None or outputs.contact_f is None:
+        return None
+    buffer = outputs.contacts
+    if buffer is None or buffer is not backend.contacts:
         return None
     count = int(buffer.rigid_contact_count.numpy()[0])
     if not 0 <= count <= min(buffer.rigid_contact_max, 16_384):
         return None
     if count == 0:
         return {'engine': 'newton', 'reported_pairs': 0, 'active_contacts': 0, 'strongest_contacts': []}
-    force = buffer.force[:count].numpy()[:, :3]
+    force = outputs.contact_f[:count].numpy()[:, :3]
     if not np.isfinite(force).all():
         return None
     magnitudes = np.linalg.norm(force, axis=-1)
@@ -49,8 +53,8 @@ def vertex_attachment(stage, path, sim_mesh, link, indices, positions):
 
 
 def newton_proxy_config(rigid, vbd, *, cable, one_way, proxy_bodies):
-    """Isaac Lab 3.0's experimental-public authored-task coupling preset."""
-    from isaaclab_contrib.coupling import CouplerEntryCfg, CouplerProxyCfg, CouplerProxyMappingCfg
+    """Isaac Lab's experimental-public authored-task coupling preset."""
+    from isaaclab_newton.physics.coupling import CouplerEntryCfg, CouplerProxyCfg, CouplerProxyMappingCfg
     from isaaclab_newton.physics import NewtonCollisionPipelineCfg
 
     entities = r"/World/envs/env_[^/]+/Entity[0-9]+"

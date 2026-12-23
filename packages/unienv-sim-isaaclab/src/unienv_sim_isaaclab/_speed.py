@@ -10,12 +10,15 @@ from ._refusals import NEWTON_SPEED_CAP, refuse
 DEVICE_CLAMP = "device_substep_clamp"
 # Only this installed combination has been measured for actual state mutation,
 # callback ordering and stock CUDA graph replay. Native adapters are unaffected.
-VERIFIED_RUNTIME = {"isaaclab": "3.0.0", "newton": "1.6.1", "mujoco-warp": "3.12.0", "warp-lang": "1.17.0"}
+VERIFIED_RUNTIME = ("isaaclab", "newton", "mujoco-warp", "warp-lang")
 
 
 def _verified_runtime():
+    from unienv_sim.plugins.upstream import satisfies
+    from .spec import NEWTON
+
     try:
-        return all(version(name) == expected for name, expected in VERIFIED_RUNTIME.items())
+        return all(satisfies(version(name), NEWTON.verified_with[name]) for name in VERIFIED_RUNTIME)
     except PackageNotFoundError:
         return False
 
@@ -42,7 +45,7 @@ def capped(ir):
 
 
 class DeviceClamp:
-    """Install graph-safe boundary updates before Lab registers state publication."""
+    """Install graph-safe boundary updates before Lab publishes state."""
 
     def __init__(self, world, caps):
         from isaaclab_newton.physics import MJWarpSolverCfg
@@ -51,15 +54,13 @@ class DeviceClamp:
         if not _verified_runtime():
             reject(entity, next(iter(per_joint)), "device clamp is not verified for the installed Newton runtime")
         cfg = world._sim.cfg.physics.solver_cfg
-        self.manager = world._sim.physics_manager
-        if (not isinstance(cfg, MJWarpSolverCfg) or cfg.use_mujoco_cpu or cfg.update_data_interval != 1
+        self.manager = world._sim.backend_manager
+        if (not isinstance(cfg, MJWarpSolverCfg) or cfg.use_mujoco_cpu
                 or not callable(getattr(self.manager, "register_state_force_callback", None))
                 or not callable(getattr(self.manager, "register_post_step_callback", None))):
             reject(entity, next(iter(per_joint)), "requires the CUDA MJWarp solver with synchronized state hooks")
         self.device = world.device
         self.indices = None
-        self.manager.register_state_force_callback(self.before_substep)
-        self.manager.register_post_step_callback(self.after_step)
 
     def bind(self, world, bindings):
         import numpy as np
@@ -67,8 +68,10 @@ class DeviceClamp:
 
         from ._speed_kernel import clamp_velocities
 
+        self.manager.register_state_force_callback(self.before_substep)
+        self.manager.register_post_step_callback(self.after_step)
         self.kernel = clamp_velocities
-        model = self.manager.get_model()
+        model = self.manager.backend.model
         starts = model.articulation_start.numpy()
         ends = model.articulation_end.numpy()
         dofs = model.joint_qd_start.numpy()
@@ -124,7 +127,7 @@ class DeviceClamp:
         if self.indices is not None:
             import newton
 
-            state = self.manager.get_state_0()
+            state = self.manager.backend.state_0
             self.before_substep(state)
             # Keep public body twists consistent with the clamped generalized
             # velocities, before Lab publishes any reordered state or sensors.

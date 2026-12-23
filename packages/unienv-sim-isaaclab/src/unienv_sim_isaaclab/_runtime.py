@@ -51,10 +51,8 @@ def require_optix(device):
 
 
 def require_newton_mujoco():
-    """Newton 1.6.1 uses add_geom(solmix=...) and the 3.12 contact_force_fn signature."""
+    """Check the solver bindings against Newton's [sim] requirements."""
     newton = installed_version("newton")
-    if not newton or not satisfies(newton, "==1.6.1"):
-        return  # Other Newton releases (e.g. the OptiX stack) have different requirements.
     # MuJoCo 4.x can install the bindings via mujoco-core without the metapackage.
     core = installed_version("mujoco-core")
     mujoco = core or installed_version("mujoco") or "not installed"

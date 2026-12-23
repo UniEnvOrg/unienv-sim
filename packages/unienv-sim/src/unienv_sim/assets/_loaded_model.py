@@ -606,7 +606,7 @@ def _ovphysx_rigid_columns(manager, path):
 def _newton_collisions(world, entity, binding):
     from newton import GeoType, ShapeFlags
 
-    model = world.native.physics_manager.get_model()
+    model = world.native.backend_manager.backend.model
     index = binding.index
     layouts = binding.native.root_view.frequency_layouts
     layout = next(v for k, v in layouts.items() if k.name == 'BODY')

@@ -121,7 +121,7 @@ def newton_config(scene, options, proxy_bodies):
                                          proxy_bodies=proxy_bodies)
         except (ImportError, AttributeError, TypeError) as exc:
             refuse("isaaclab-newton", deformables[0], "rigid_coupling",
-                   f"requires the experimental-public isaaclab_contrib CouplerProxyCfg shipped in Isaac Lab 3.0.x: {exc}")
+                   f"requires the experimental-public isaaclab_newton CouplerProxyCfg shipped in Isaac Lab 3.1: {exc}")
     elif options.get("solver"):
         refuse("isaaclab-newton", deformables[0], "rigid_coupling", "has no rigid entry for MJWarp solver overrides")
     cfg = NewtonCfg(solver_cfg=solver, num_substeps=4 if cable else 2,

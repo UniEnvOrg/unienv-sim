@@ -25,10 +25,10 @@ def _poses(world, sidecar):
     import mujoco as mj
     from scipy.spatial.transform import Rotation
 
-    manager = world.native.physics_manager
+    manager = world.native.backend_manager
     mapping = mjwarp_solver(world).mjc_geom_to_newton_shape.numpy()
-    model = manager.get_model()
-    bodies = manager.get_state_0().body_q.numpy().astype(float)
+    model = manager.backend.model
+    bodies = manager.backend.state_0.body_q.numpy().astype(float)
     owners = model.shape_body.numpy()
     local = model.shape_transform.numpy().astype(float)
     errors = []
@@ -165,7 +165,7 @@ def _check_contact_fields(sidecar, solver):
     for m in copies:
         assert m.opt.enableflags == model.opt.enableflags
         assert m.opt.disableflags == (model.opt.disableflags | mj.mjtDisableBit.mjDSBL_ISLAND)
-    for name in ('geom_margin', 'geom_gap', 'geom_solref', 'geom_solimp', 'geom_solmix', 'geom_friction',
+    for name in ('geom_margin', 'geom_gap', 'geom_solref', 'geom_solimp', 'geom_friction',
                  'geom_condim', 'geom_priority', 'geom_contype', 'geom_conaffinity', 'geom_size',
                  'geom_rbound', 'geom_aabb', 'geom_pos', 'geom_quat', 'geom_dataid', 'body_ipos',
                  'body_iquat', 'body_rootid', 'body_weldid', 'mesh_vert'):
@@ -429,14 +429,20 @@ def test_sidecar_refuses_deformables(isaac_backend, isaac_world):
 
 
 def test_sidecar_resting_normal_force(isaac_backend, isaac_world):
-    """The kinematic support's per-world armature isn't in the raw CPU template."""
+    """The current per-world mass matrix, not the template statistic, scales the solve."""
     import mujoco as mj
     import mujoco_warp as mjw
     import warp as wp
 
     w = initialize(isaac_world(contact_scene(), physics=isaac_backend, render=False, num_envs=2,
                                options={'timestep': .002}))
-    w.write_state({'box': {'root_pose': np.tile([0., 0., .0899, 1., 0., 0., 0.], (2, 1))}})
+    from unienv_sim_isaaclab.components import BodyProperties
+
+    masses = np.array([.5, 2.])
+    BodyProperties(w).set('box', 'mass', masses[:, None])
+    w.step()  # publish randomized masses to the solver before sync
+    w.write_state({'box': {'root_pose': np.tile([0., 0., .0899, 1., 0., 0., 0.], (2, 1)),
+                           'root_twist': np.zeros((2, 6))}})
     solver = mjwarp_solver(w)
     sidecar = w.mujoco_sidecar()
     forces = []
@@ -462,7 +468,7 @@ def test_sidecar_resting_normal_force(isaac_backend, isaac_world):
     native = np.bincount(data.contact.worldid.numpy()[:n], weights=output.numpy()[:, 0], minlength=w.batch_size)
     print('sidecar_force', forces, 'mjwarp', native)
     np.testing.assert_allclose(forces, native, rtol=.05)
-    np.testing.assert_allclose(forces, 2 * 9.81, rtol=.05)
+    np.testing.assert_allclose(forces, masses * 9.81, rtol=.05)
 
 
 @pytest.mark.parametrize('linear', [False, True])
@@ -680,13 +686,13 @@ def test_sidecar_kinematic_drop(isaac_backend, isaac_world):
     solver = mjwarp_solver(w)
     table, = sidecar.body_ids('table', 'base')
     target, = sidecar.body_ids('target', 'base')
-    flags = w.native.physics_manager.get_model().body_flags.numpy()
+    flags = w.native.backend_manager.backend.model.body_flags.numpy()
     assert flags[solver.mjc_body_to_newton.numpy()[0, table]] & int(BodyFlags.KINEMATIC)
     m, d = sidecar.sync(0)
-    assert m.body_dofnum[table] == 6
+    assert m.nv == 6 and m.nmocap == 2
+    assert m.body_dofnum[table] == 0 and m.body_mocapid[table] >= 0
     assert m.opt.disableflags & mj.mjtDisableBit.mjDSBL_ISLAND
-    assert {'meaninertia', 'islands'} <= {diff.what for diff in sidecar.differences}
-    assert m.stat.meaninertia == pytest.approx(solver.mj_model.dof_M0[m.dof_bodyid == target].mean())
+    assert 'islands' in {diff.what for diff in sidecar.differences}
     assert m.opt.timestep == pytest.approx(dt)
     z = m.jnt_qposadr[m.body_jntadr[target]] + 2
     v = m.body_dofadr[target] + 2
@@ -704,8 +710,10 @@ def test_sidecar_kinematic_drop(isaac_backend, isaac_world):
     assert forces[0][0] == pytest.approx(forces[0][1], rel=.05)
     np.testing.assert_allclose(forces[-1], mass * 9.81, rtol=.05)
     assert errors[67] < 5e-6 and max(errors) < 1e-5
-    m.stat.meaninertia = 1e10
     m.opt.disableflags &= ~int(mj.mjtDisableBit.mjDSBL_ISLAND)
-    sidecar.sync(0)
+    # Re-pose the kinematic table without stepping. Its position and rotation
+    # now live in mocap, not in the generalized coordinates.
+    w.write_state({'table': {'root_pose': [[.1, .3, -.05, .5, .5, .5, .5]]}})
+    _first_step(w, sidecar, [0])
+    np.testing.assert_allclose(d.mocap_pos[m.body_mocapid[table]], [.1, .3, -.05], atol=1e-6)
     assert m.opt.disableflags & mj.mjtDisableBit.mjDSBL_ISLAND
-    assert m.stat.meaninertia == pytest.approx(solver.mj_model.dof_M0[m.dof_bodyid == target].mean())

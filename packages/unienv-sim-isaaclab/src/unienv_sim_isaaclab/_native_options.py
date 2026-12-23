@@ -113,14 +113,13 @@ def configure(*, options=None, ovphysx=False):
     return NewtonCfg(solver_cfg=solver)
 
 
-def validate_newton_sensors(options, native_plan):
-    if not options.get("solver", {}).get("disable_sensors"):
-        return
-    for element, _, role, _, _ in native_plan:
-        if (role == "physics" and element.recordable and element.kind == "sensor"
-                and element.data.get("type") in {"imu", "joint_wrench"}):
-            raise ValueError(f"isaaclab-newton: solver.disable_sensors conflicts with native "
-                             f"{element.data['type']} element {element.name!r}")
+def validate_newton_contacts(assets):
+    for name, asset in assets.items():
+        for link in asset.ir.links:
+            for geom in link.collisions:
+                if geom.contact.backends.get("mujoco", {}).get("solmix", 1.) != 1.:
+                    raise ValueError(f"isaaclab-newton: {name}/{link.name}/{geom.name}: per-geom solmix "
+                                     "is unsupported by MJWarp 4.1; only equal mixing is available")
 
 
 def _newton_report(world, solver, num_substeps):
@@ -261,17 +260,10 @@ def describe_native_options(name, describe_fields):
                 row["enum"] = ["pyramidal", "elliptic"]
             if key in {"njmax", "iterations", "ls_iterations", "ccd_iterations"}:
                 row["minimum"] = 0
-            if key == "update_data_interval":
-                row.update(enum=[1], description="UniEnv requires per-step synchronization so indexed state writes "
-                           "are visible to MuJoCo Warp on the next step.")
-            if key == "disable_sensors":
-                row["description"] = ("Whether to disable MuJoCo Warp internal sensor computation. "
-                                      "Must be false for native IMU and joint wrench sensors, which require "
-                                      "solver-computed acceleration and interaction wrench, respectively.")
             if key == "impratio":
                 row["exclusiveMinimum"] = 0
-            if key == "ls_parallel":
-                row["unsupported"] = "Isaac Lab deprecates this field and ignores True."
+            if key == "kinematic_root_mode":
+                row["enum"] = ["mocap", "weld"]
             if key in {"use_mujoco_cpu", "default_actuator_gear", "actuator_gears", "save_to_mjcf"}:
                 row["reserved"] = "Managed simulator device, actuator transmission or filesystem output."
         fields[key] = row

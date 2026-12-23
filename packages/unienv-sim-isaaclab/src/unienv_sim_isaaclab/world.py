@@ -188,6 +188,8 @@ class IsaacWorld(SimWorld, Renderer):
             return
         sim, self._sim = self._sim, None
         try:
+            if self.uses_newton:
+                sim.backend_manager.release_solver_observables(self)
             self._mirror.close_writer()
             type(sim).clear_instance()
         finally:
@@ -257,7 +259,7 @@ class IsaacWorld(SimWorld, Renderer):
                 proxy_bodies = [f"{_REGEX}/Entity{i}" for i, name in enumerate(names)
                                 if any(link.collisions for link in physics_assets[name].ir.links)]
         if self.uses_newton and "physics" in roles:
-            _native_options.validate_newton_sensors(self.options, self.native_inputs.bindings)
+            _native_options.validate_newton_contacts(physics_assets)
         self._drop()
         self._built_visual_assets = visual_assets
         routes = self.render_plan.routes if "render" in roles else {}
@@ -874,6 +876,12 @@ class IsaacWorld(SimWorld, Renderer):
                         self._write_binding(name, vis, {f.ROOT_POSE: bind.pose[vis]})
                 else:
                     self._write_binding(name, selected, patch)
+            if self.uses_newton and poses_changed and self._native_sensors:
+                # Ray samplers are due by time. Teleporting rows advances no clock.
+                from isaaclab_newton.sensors.ray_caster.newton_raycast_sensor import NewtonRaycastSensor
+                for sensor in self._native_sensors:
+                    if isinstance(sensor, NewtonRaycastSensor):
+                        sensor.reset(env_ids=rows)
             if self.uses_ovphysx and poses_changed and self._cameras and self._cameras.passes:
                 # Publish geometric edits required by an active camera pass only.
                 self._sim.forward()

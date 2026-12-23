@@ -28,8 +28,8 @@ def _rotate(q, v):
 
 def written_state(world, solver, row, m, d):
     """The cloner repeats one template. SolverMuJoCo updates qpos/qvel only at step entry."""
-    manager = world.native.physics_manager
-    model, state = manager.get_model(), manager.get_state_0()
+    manager = world.native.backend_manager
+    model, state = manager.backend.model, manager.backend.state_0
     n = world.batch_size
 
     def read(array, count):
@@ -74,9 +74,14 @@ def written_state(world, solver, row, m, d):
         for k, joint in enumerate(solver.mjc_mocap_to_newton_jnt.numpy()[row]):
             if joint >= 0:
                 j = joint - row * (nj // n)
-                pose = _compose(_pose(parent[j]), _inverse(_pose(child[j])))
+                anchor = _pose(parent[j])
+                # Newton compiles kinematic free roots as mocap bodies.
+                if types[j] == JointType.FREE:
+                    a = q_start[j]
+                    anchor = _compose(anchor, _pose(q[a:a+7]))
+                pose = _compose(anchor, _inverse(_pose(child[j])))
                 d.mocap_pos[k], d.mocap_quat[k] = pose[:3], pose[3:]
     # MJWarp's timestep is assigned by step(), not at template compilation.
-    m.opt.timestep = manager.get_solver_dt()
+    m.opt.timestep = manager.backend.solver_dt
     if not world._checkpoint_contact_rows[row]:
         d.qacc_warmstart.fill(0.)

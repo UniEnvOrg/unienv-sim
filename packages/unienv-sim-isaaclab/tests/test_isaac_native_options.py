@@ -41,40 +41,18 @@ def test_native_solver_values(isaac_backend, isaac_world, caplog):
         assert not any("first step used" in m for m in caplog.messages)
 
 
-@pytest.mark.parametrize("interval", [0, 2])
-def test_newton_requires_per_step_state_sync(interval):
+def test_newton_removed_solver_interval():
     scene = arm_scene()
-    scene.physics = PhysicsSpec(backends={"isaaclab-newton": {"solver": {"update_data_interval": interval}}})
+    scene.physics = PhysicsSpec(backends={"isaaclab-newton": {"solver": {"update_data_interval": 1}}})
     world = make_world(scene, physics="isaaclab-newton")
-    with pytest.raises(ValueError, match=r'update_data_interval.*expected one of \[1\]'):
+    with pytest.raises(ValueError, match="update_data_interval"):
         world.freeze_scene()
-
-
-@pytest.mark.parametrize("kind", ["imu", "joint_wrench"])
-def test_newton_disabled_sensors_conflict_before_solver_launch(kind, monkeypatch):
-    from unienv_sim import NativeElement
-    from unienv_sim_isaaclab import world as adapter
-
-    def unexpected_launch(**options):
-        pytest.fail("must reject incompatible sensor options before launching Newton")
-
-    monkeypatch.setattr(adapter, "launch", unexpected_launch)
-    scene = arm_scene()
-    scene.physics = PhysicsSpec(backends={"isaaclab-newton": {"solver": {"disable_sensors": True}}})
-    world = make_world(scene, physics="isaaclab-newton")
-    try:
-        world.scene.add_native_element(NativeElement("sensor", "isaaclab-newton:physics", "sensor",
-                                                      {"type": kind, "mount": ["arm", "link1"]}))
-        with pytest.raises(ValueError, match=rf'disable_sensors conflicts with native {kind}'):
-            world.reload()
-    finally:
-        world.close()
 
 
 @pytest.mark.gpu
 @pytest.mark.newton
 def test_mjwarp_options_preserved_with_deformable(isaac_backend, isaac_world):
-    from isaaclab_contrib.coupling import CouplerProxyCfg
+    from isaaclab_newton.physics.coupling import CouplerProxyCfg
     from isaaclab_newton.physics import MJWarpSolverCfg, VBDSolverCfg
     from unienv_sim import ClothGrid, DeformableSpec, Pose
 
@@ -147,15 +125,13 @@ def test_newton_mesh_multiccd_manifold(isaac_backend):
             n = int(data.nacon.numpy()[0])
             counts.append((sum(c.efc_address >= 0 for c in cpu.contact),
                            int((data.contact.efc_address.numpy()[:n, 0] >= 0).sum())))
-    # On 3.12 a positive gap changes CPU multiCCD, but MJWarp already
-    # returns one point at zero gap. The matched 4.1 stack gives four on both.
-    expected = [(4, 1), (1, 1), (1, 1)] if mj.__version__.startswith("3.12.") else [(4, 4)] * 3
-    assert counts == expected
+    assert counts == [(4, 4)] * 3
 
 
 @pytest.mark.gpu
 @pytest.mark.newton
-def test_newton_mjwarp_geom_contact_parameters(isaac_backend, isaac_world):
+@pytest.mark.parametrize("solmix", [1., .45])
+def test_newton_mjwarp_geom_contact_parameters(isaac_backend, isaac_world, solmix):
     import numpy as np
     from unienv_sim import Asset, ObjectSpec, Pose, SceneSpec
     from unienv_sim.assets import (
@@ -170,7 +146,7 @@ def test_newton_mjwarp_geom_contact_parameters(isaac_backend, isaac_world):
     # Include an untouched shape and an explicit reference alongside restitution.
     bead = {"solref": [.004, 1.], "priority": 1}
     tuned = dict(bead, priority=2, solimp=(.8, .9, .002, .5, 2.), condim=6,
-                 friction=(.61, .009, .002), gap=0., margin=.0003, solmix=.45)
+                 friction=(.61, .009, .002), gap=0., margin=.0003, solmix=solmix)
     contacts = [ContactParams(), ContactParams(backends={"mujoco": bead}), ContactParams(.72, .1, {"mujoco": tuned})]
     objects = []
     for i, contact in enumerate(contacts):
@@ -178,10 +154,15 @@ def test_newton_mjwarp_geom_contact_parameters(isaac_backend, isaac_world):
         geom = CollisionGeom(name, Sphere(.01), contact=contact)
         link = Link("root", Inertial(.01, inertia=(4e-7, 4e-7, 4e-7, 0., 0., 0.)), collisions=(geom,))
         objects.append(ObjectSpec(name, Asset(AssetIR(name, "root", (link,))), pose=Pose((i * .1, 0., .5))))
-    world = initialize(isaac_world(SceneSpec(.001, objects=objects), physics=isaac_backend, render=False))
+    world = isaac_world(SceneSpec(.001, objects=objects), physics=isaac_backend, render=False)
+    if solmix != 1.:
+        with pytest.raises(ValueError, match="per-geom solmix"):
+            initialize(world)
+        return
+    initialize(world)
     world.step()
     # Read the solver's device arrays, not the USD stage or the Newton shape model.
-    model = world.native.physics_manager._solver.mjw_model
+    model = world.native.backend_manager.backend.solver.mjw_model
     priority = model.geom_priority.numpy()
     order = np.argsort(priority)
     np.testing.assert_array_equal(priority[order], [0, 1, 2])
@@ -193,7 +174,6 @@ def test_newton_mjwarp_geom_contact_parameters(isaac_backend, isaac_world):
     # A compiled MJCF zero is the MuJoCo default, not a request to change Lab's gap.
     assert model.geom_gap.numpy()[0, index] == pytest.approx(.01)
     assert model.geom_margin.numpy()[0, index] == pytest.approx(.0003)
-    assert model.geom_solmix.numpy()[0, index] == pytest.approx(.45)
 
 
 def test_newton_large_rigid_contact_defaults_do_not_override_explicit_budgets():
