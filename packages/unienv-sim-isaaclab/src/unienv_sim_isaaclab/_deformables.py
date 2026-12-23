@@ -100,7 +100,7 @@ def newton_contact_settings(deformables):
 def newton_config(scene, options, proxy_bodies):
     from isaaclab_newton.physics import NewtonCfg, NewtonShapeCfg, NewtonSoftContactCfg, VBDSolverCfg
 
-    from ._native_options import configure
+    from ._native_options import NEWTON_NATIVECCD, configure
     from ._upstream import newton_proxy_config
 
     deformables = scene.deformables
@@ -122,7 +122,7 @@ def newton_config(scene, options, proxy_bodies):
         except (ImportError, AttributeError, TypeError) as exc:
             refuse("isaaclab-newton", deformables[0], "rigid_coupling",
                    f"requires the experimental-public isaaclab_newton CouplerProxyCfg shipped in Isaac Lab 3.1: {exc}")
-    elif options.get("solver"):
+    elif options.get("solver") or NEWTON_NATIVECCD in options:
         refuse("isaaclab-newton", deformables[0], "rigid_coupling", "has no rigid entry for MJWarp solver overrides")
     cfg = NewtonCfg(solver_cfg=solver, num_substeps=4 if cable else 2,
                     soft_contact_cfg=NewtonSoftContactCfg(soft_contact_ke=8.e3, soft_contact_kd=1.e-2,

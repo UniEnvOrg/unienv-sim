@@ -208,6 +208,7 @@
     "env_spacing",
     "newton_contact_capacity",
     "newton_contact_pipeline",
+    "newton_nativeccd",
     "timestep"
   ],
   "render": {

@@ -60,14 +60,20 @@ def reset_with_filters(world):
     from isaaclab_newton.physics import NewtonBuilderCfg
     from unienv_sim.world.native_options import effective_native_options, publish
 
+    from ._native_options import NEWTON_NATIVECCD
     from ._newton_capacity import size_initial_contacts
 
     sim = world.native
 
     def on_model_init(_):
         builder = sim.get_or_create_backend(NewtonBuilderCfg(physics_cfg=sim.cfg.physics))
+        physics = effective_native_options(world)['physics']
+        # MJWarp 4.1's generic CCD can lose all four points on a resting box.
+        # Prefer the dedicated box-box path. Skip VBD and Newton contacts.
+        if physics.get(NEWTON_NATIVECCD) is not None:
+            builder.custom_attributes['mujoco:flag_nativeccd'].values[0] = physics[NEWTON_NATIVECCD]
         bodies, shapes = filter_immovable(builder)
-        publish(world, 'physics', {**effective_native_options(world)['physics'],
+        publish(world, 'physics', {**physics,
                                    'newton_immovable_pair_count': bodies,
                                    'newton_immovable_shape_pair_count': shapes})
 

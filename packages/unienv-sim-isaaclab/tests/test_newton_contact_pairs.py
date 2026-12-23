@@ -350,3 +350,34 @@ def test_solver_overflow_masked_flush(isaac_backend, isaac_world, debug):
                 w.state(mask=mask)
             else:
                 w.reset(mask=mask)
+
+
+@pytest.mark.parametrize('nativeccd', [False, True])
+def test_resting_box_nativeccd(isaac_backend, isaac_world, nativeccd):
+    """Near-aligned boxes that lost support with generic CCD, including at the origin."""
+    import mujoco as mj
+    from unienv_sim_isaaclab._identity import mjwarp_solver
+
+    scene = replace(contact_scene(), contact_pairs=ContactPairsSpec(8))
+    options = {'env_spacing': 16., 'timestep': .002}
+    if nativeccd:
+        options['newton_nativeccd'] = True
+    world = initialize(isaac_world(scene, physics=isaac_backend, render=False, num_envs=4, options=options))
+    solver = mjwarp_solver(world)
+    bit = mj.mjtDisableBit.mjDSBL_NATIVECCD
+    assert bool(solver.mjw_model.opt.disableflags & bit) is not nativeccd
+    recorded = world.recorded_scene()
+    assert recorded.metadata['native_options']['physics']['effective']['newton_nativeccd'] is nativeccd
+    if nativeccd:
+        assert recorded.physics.backends['isaaclab-newton:physics']['adapter']['newton_nativeccd'] is True
+    # Preintegration pose from a standalone 4.1 box-box CCD failure (0.596 mm penetration).
+    pose = [0., 0., .089403607, 1., 3.0019994e-8, -1.5974178e-8, -3.5016718e-8]
+    world.write_state({'box': {'root_pose': np.tile(pose, (4, 1))}})
+    sidecar = world.mujoco_sidecar()
+    models = [sidecar.sync(i) for i in range(4)]
+    assert all(bool(m.opt.disableflags & bit) is not nativeccd for m, _ in models)
+    if not nativeccd:
+        assert set(solver.mjw_data.mocap_pos.numpy()[:, 0, 0]) == {0., 16.}
+        assert all(d.ncon == 4 for _, d in models)
+        world.step()
+        np.testing.assert_array_equal(host(world.contact_pairs().points)[:, 0], 4)

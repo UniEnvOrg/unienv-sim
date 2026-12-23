@@ -13,6 +13,7 @@ PHYSX_LIMIT_STIFFNESS = 5e5
 PHYSX_LIMIT_OPTION = "fixed_tendon_limit_stiffness"
 PHYSX_CONTACT_FLOOR = "convex_contact_offset_floor"
 NEWTON_PIPELINE = "newton_contact_pipeline"
+NEWTON_NATIVECCD = "newton_nativeccd"
 NEWTON_CAPACITY = "newton_contact_capacity"
 OVPHYSX_HOST_MATERIALS = "runtime_materials_on_cpu"
 
@@ -20,7 +21,7 @@ OVPHYSX_HOST_MATERIALS = "runtime_materials_on_cpu"
 def adapter_keys(name):
     keys = ("timestep", "env_spacing")
     if name == "isaaclab-newton":
-        keys += (NEWTON_PIPELINE, NEWTON_CAPACITY)
+        keys += (NEWTON_PIPELINE, NEWTON_CAPACITY, NEWTON_NATIVECCD)
     if name == "ovphysx":
         keys += (PHYSX_CONTACT_FLOOR, PHYSX_LIMIT_OPTION, OVPHYSX_HOST_MATERIALS)
     return keys
@@ -56,7 +57,7 @@ def _configure(cls, values, name, group):
 
 def newton_contact_options(options):
     """Translate adapter keys without silently overriding native solver settings."""
-    if NEWTON_PIPELINE not in options and NEWTON_CAPACITY not in options:
+    if not options.keys() & {NEWTON_PIPELINE, NEWTON_CAPACITY, NEWTON_NATIVECCD}:
         return options
     solver = dict(options.get("solver", {}))
     if NEWTON_PIPELINE in options:
@@ -66,6 +67,10 @@ def newton_contact_options(options):
             raise ValueError(f"{NEWTON_PIPELINE} conflicts with solver.use_mujoco_contacts")
         if not native and solver.get("nconmax") is not None:
             validate(solver["nconmax"], {"type": "integer", "minimum": 1}, "solver.nconmax")
+    if NEWTON_NATIVECCD in options:
+        validate(options[NEWTON_NATIVECCD], {"type": "boolean"}, NEWTON_NATIVECCD)
+        if not solver.get("use_mujoco_contacts", True):
+            raise ValueError(f"{NEWTON_NATIVECCD} requires {NEWTON_PIPELINE}='mujoco'")
     if NEWTON_CAPACITY in options:
         capacity = validate(options[NEWTON_CAPACITY], {"type": "integer", "minimum": 1}, NEWTON_CAPACITY)
         if solver.setdefault("nconmax", capacity) != capacity:
@@ -135,6 +140,7 @@ def _newton_report(world, solver, num_substeps):
     source = "upstream" if solver.nconmax is None else "static"
     return {**friction_hold_options(assets),
             NEWTON_PIPELINE: "mujoco" if solver.use_mujoco_contacts else "newton",
+            NEWTON_NATIVECCD: world.options.get(NEWTON_NATIVECCD, False) if solver.use_mujoco_contacts else None,
             "newton_mjcf_limit_count": world._limit_count,
             NEWTON_CAPACITY: solver.nconmax,
             "newton_contact_capacity_source": "explicit" if explicit else source,

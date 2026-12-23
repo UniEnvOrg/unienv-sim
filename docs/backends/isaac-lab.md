@@ -81,6 +81,21 @@ For drop-heavy tasks try `options={"timestep": 0.0025}` and verify
 representative drops. For a 5 ms control period, take two physics steps if
 calling `world.step()` directly.
 
+## Box contacts on Newton
+
+For `newton_contact_pipeline="mujoco"`, Newton now uses the dedicated
+MuJoCo Warp box–box collider by default, like `mjwarp`. Generic convex
+collision detection can miss all contacts between two almost aligned
+boxes, even at the origin. The issue depends on tilt and penetration, not
+just clone spacing. In MJWarp 4.1 this switch does not change mesh pairs.
+It is independent of `solver.enable_multiccd`.
+
+To restore the upstream generic path, set `options={"newton_nativeccd": True}`
+(or `adapter.newton_nativeccd` in the backend's native physics settings).
+This boolean defaults to `False`. Do not set it with Newton-generated contacts:
+the flag has no effect there and the adapter rejects that combination.
+The CPU sidecar inherits the flag; CPU and GPU narrow phases still differ.
+
 ## Dense Newton rigid scenes
 
 The default pipeline (`newton_contact_pipeline="mujoco"`) uses MuJoCo Warp

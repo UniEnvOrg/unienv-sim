@@ -265,7 +265,13 @@ def test_newton_contact_overrides():
         rigid_contact_options,
     )
 
-    keys = {"newton_contact_pipeline", "newton_contact_capacity"}
+    keys = {"newton_contact_pipeline", "newton_contact_capacity", "newton_nativeccd"}
+    for value in (0, 1, "true", None):
+        with pytest.raises(ValueError, match="newton_nativeccd"):
+            newton_contact_options({"newton_nativeccd": value})
+    for options in ({"newton_contact_pipeline": "newton"}, {"solver": {"use_mujoco_contacts": False}}):
+        with pytest.raises(ValueError, match="newton_nativeccd requires newton_contact_pipeline"):
+            newton_contact_options({**options, "newton_nativeccd": False})
     assert keys.issubset(adapter_keys("isaaclab-newton"))
     assert keys.isdisjoint(adapter_keys("ovphysx"))
     assert newton_contact_options({}) == {}
