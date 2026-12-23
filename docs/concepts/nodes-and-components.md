@@ -134,7 +134,7 @@ finally:
 ```
 
 Supported locally on `mujoco` (CPU), `mjwarp` (CUDA), and `isaaclab-newton`
-(verified rigid CUDA MJWarp solver, `newton_contact_pipeline="mujoco"`, `update_data_interval=1`).
+(verified rigid CUDA MJWarp solver, `newton_contact_pipeline="mujoco"`).
 Other physics providers refuse the request. In particular, the Newton contact
 conversion pipeline can silently clamp results, so it is not supported. No
 `Contact` sensor is required. Asking a world built without this option for pairs

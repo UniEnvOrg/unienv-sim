@@ -1,6 +1,6 @@
 # Isaac Lab 3
 
-For native settings, see the generated [Newton](native-options/isaaclab-newton.md) and [OvPhysX](native-options/ovphysx.md) option reference. The Newton adapter requires `solver.update_data_interval=1` so indexed state writes take effect on the next step. Leave `solver.disable_sensors=false` when using a native IMU or joint wrench; both need quantities computed by the solver.
+For native settings, see the generated [Newton](native-options/isaaclab-newton.md) and [OvPhysX](native-options/ovphysx.md) option reference. Leave `solver.disable_sensors=false` when using a native IMU or joint wrench; both need quantities computed by the solver.
 
 `unienv-sim-isaaclab` registers two stateful, CUDA-batched backends. They
 share the portable scene and state contracts but use different runtimes:
@@ -10,7 +10,7 @@ share the portable scene and state contracts but use different runtimes:
 | `ovphysx` | OvPhysX | `ovphysx.ovrtx` | Standalone |
 | `isaaclab-newton` | Newton with MuJoCo Warp (rigid-only) or MJWarp + experimental VBD proxy (mixed scenes) | `isaaclab-newton.ovrtx` | Standalone; Warp and experimental OptiX are opt-in |
 
-Install Isaac Lab 3 in its own Python 3.12 environment. See the
+Install Isaac Lab 3.1 in its own Python 3.12 environment. See the
 package's README for commands, licences and pinned versions.
 
 The [support matrix](support-matrix.md) is the source for capability and
@@ -630,7 +630,7 @@ Lab 3.1 environment can serve OVRTX, Warp and OptiX (tested with
 Newton 1.9.0, Warp 1.20.1 and warp-optix 0.3.3). Choose `renderer="optix"`
 explicitly. There is no automatic fallback if the runtime is unavailable.
 
-The [Newton OptiX renderer](https://isaac-sim.github.io/IsaacLab/main/source/concepts/renderers.html)
+The [Newton OptiX renderer](https://isaac-sim.github.io/IsaacLab/v3.1.0/source/concepts/renderers.html)
 runs camera queries eagerly. It supports rigid geometry only: no particles,
 deformables or Gaussian splats. It shares Warp's calibrated, unshadowed RGB,
 metric depth and label palette. Geometric normals are derived from depth.
@@ -897,33 +897,33 @@ Every frame must supply `vertex_pos` in canonical order. This route refuses
 unset or use `"smooth"`. Split volume and rod surfaces still raise
 `output.deformables.unsupported`.
 
-### Upstream checks at Isaac Lab 3.0.0
+### Upstream checks at Isaac Lab 3.1.0
 
-The [3.0.0 release notes](https://github.com/isaac-sim/IsaacLab/releases/tag/v3.0.0)
+The [3.1.0 release notes](https://github.com/isaac-sim/IsaacLab/releases/tag/v3.1.0)
 list VBD, rigid/deformable coupling, Warp cameras and cable examples. The versioned
-[deformables and cables](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/deformables.html)
-concept and [deformable object how-to](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/how-to/run_deformable_object.html)
+[deformables and cables](https://isaac-sim.github.io/IsaacLab/v3.1.0/source/concepts/deformables.html)
+concept and [deformable object how-to](https://isaac-sim.github.io/IsaacLab/v3.1.0/source/how-to/run_deformable_object.html)
 cover the asset paths.
 
-The versioned [cable collision](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/deformables.html#cable-collision)
-and [cable limitations](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/deformables.html#cable-limitations)
+The versioned [cable collision](https://isaac-sim.github.io/IsaacLab/v3.1.0/source/concepts/deformables.html#cable-collision)
+and [cable limitations](https://isaac-sim.github.io/IsaacLab/v3.1.0/source/concepts/deformables.html#cable-limitations)
 sections describe non-adjacent segment contact, position-only ball pins, and no Lab cable
 material damping fields. `NewtonCurvesDeformableMaterialAPI` in Newton USD Schemas
-0.8.0 and Newton 1.6.1 cable material import supply the damping mapping. The installed `CableCfg`/`CableObjectCfg` do not expose a switch
+0.9.0 and Newton 1.9.0 cable material import supply the damping mapping. The installed `CableCfg`/`CableObjectCfg` do not expose a switch
 that separates cable self-contact from rigid contact; the portable adapter does not
 advertise independent cable self-contact control. The installed `CableObject`
 validates an unwelded articulation with exactly N−2 cable joints for N vertices.
 Multiple pinned positions are not equivalent to a native end fitting. The
-[VBD guide](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/how-to/solver_tuning_vbd.html#newton-vbd-proxy-coupling)
-and [coupled solvers concept](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/coupled_solvers.html)
+[VBD guide](https://isaac-sim.github.io/IsaacLab/v3.1.0/source/how-to/solver_tuning_vbd.html#newton-vbd-proxy-coupling)
+and [coupled solvers concept](https://isaac-sim.github.io/IsaacLab/v3.1.0/source/concepts/coupled_solvers.html)
 locate `isaaclab_newton.physics.coupling` and state the contact-sensor restriction, which
 is also implemented by the installed coupling manager. The adapter does not use
 experimental ADMM attachments or expose a general inter-solver attachment.
 
-The versioned [renderers concept and examples](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/renderers.html)
-and [camera output guide](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/sensors/camera.html)
+The versioned [renderers concept and examples](https://isaac-sim.github.io/IsaacLab/v3.1.0/source/concepts/renderers.html)
+and [camera output guide](https://isaac-sim.github.io/IsaacLab/v3.1.0/source/concepts/sensors/camera.html)
 list Warp segmentation in general, not per-deformable identity. The installed
-Newton 1.6.1 ray tracer broadcasts one synthetic triangle hit ID for soft meshes;
+Newton 1.9.0 ray tracer broadcasts one synthetic triangle hit ID for soft meshes;
 the installed Lab Warp semantic mapper marks synthetic hits unlabelled. This
 agrees with the RGB/depth hit and missing-ID probes. The installed cable geometry
 provider and deformable simulation data use the physics clone plan; the adapter
@@ -1018,9 +1018,9 @@ Other fit starts and bounds (`initial,low,high`, five optimizer evaluations exce
   `[0, 1]`. Host values are checked before upload; device values go straight
   to the device damping conversion without a validation readback.
   Time-varying USD restitution is
-  refused: the [3.0.0 Newton schema API](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/api/lab_newton/isaaclab_newton.sim.schemas.html)
+  refused: the [3.1.0 Newton schema API](https://isaac-sim.github.io/IsaacLab/v3.1.0/source/api/lab_newton/isaaclab_newton.sim.schemas.html)
   and installed `apply_mujoco_collision` write constant `mjc:solref` values;
-  the v3.0.0 release notes do not expose a USD restitution animation path.
+  the v3.1.0 release notes do not expose a USD restitution animation path.
 - **Internal floating joints (approximated):** three noncolliding parent-frame
   slides and a native quaternion ball implement portable translation, orientation
   and child-local twist. Readback uses a nonnegative quaternion scalar. No Euler
@@ -1029,9 +1029,9 @@ Other fit starts and bounds (`initial,low,high`, five optimizer evaluations exce
   energy changed by about 0.34% at both 1.5 rad and π/2 − 0.0001 rad. A floating
   root continues to use root state.
 - **Lighting:** upstream hard shadows for a single directional light are
-  available in the [Isaac Lab 3.0.0 renderer API](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/api/lab_newton/isaaclab_newton.renderers.html)
-  and installed `NewtonWarpRendererCfg`. The 3.0.0 release notes and the
-  installed Newton 1.6.1 sensor do not expose per-light visibility for
+  available in the [Isaac Lab 3.1.0 renderer API](https://isaac-sim.github.io/IsaacLab/v3.1.0/source/api/lab_newton/isaaclab_newton.renderers.html)
+  and installed `NewtonWarpRendererCfg`. The 3.1.0 release notes and the
+  installed Newton 1.9.0 sensor do not expose per-light visibility for
   independent per-clone light rigs. The portable Warp compositor keeps
   sampled and masked per-clone lighting and drops cast shadows rather than
   drawing a shadow in the wrong direction. Choose OVRTX if you need occlusion.

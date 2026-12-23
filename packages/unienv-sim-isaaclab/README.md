@@ -14,13 +14,10 @@ USD, Newton, or OvPhysX.
 Linux x86-64, Python 3.12, CUDA-capable NVIDIA driver and GPU.
 Do not install these stacks into an existing UniEnv environment. Follow the
 [Isaac Lab 3 wheel instructions][lab-install].
-Isaac Lab 3.0.0 pins `newton[sim]==1.6.1`
-and `warp-lang==1.17.0`. Newton requires both `mujoco~=3.12.0` and
-`mujoco-warp~=3.12.0`. Keep the standalone MuJoCo 4.x stack in a separate
-environment: its geometry and contact APIs are incompatible with this solver.
-
-The experimental `[optix]` extra requires **another** environment with Isaac Lab
-3.1.0 and Newton 1.9.0, not the 3.0.0 environments below. See the
+Use Isaac Lab 3.1. The tested release (3.1.0) pins `newton[sim]==1.9.0`
+and `warp-lang==1.20.1`; Newton requires `mujoco-core~=4.1.0` and
+`mujoco-warp~=4.1.0`. For OptiX in the same environment, add the
+experimental `[optix]` extra. See the
 [OptiX setup](../../docs/backends/isaac-lab.md#experimental-isaaclab-newtonoptix).
 
 From the unienv-sim checkout root:
@@ -40,14 +37,14 @@ From the unienv-sim checkout root:
 ```
 
 The `[newton]` extra uses Isaac Lab's `[ovrtx]` extra, which pins
-`ovrtx==0.5.1.385782` and `ovstage==0.2.1.385922`. The OVRTX wheel is served by
+`ovrtx==0.7.0.1794596436` and `ovstage==0.4.0.1794520352`. The OVRTX wheel is served by
 NVIDIA's index (`https://pypi.nvidia.com`). The NVIDIA Software License Agreement
 and Product Specific Terms for Omniverse apply to both wheels; see the `LICENSE`
 files packaged with them. `ovphysx` is not needed and is not pulled in by this
 extra. OVRTX needs a supported RTX GPU and [driver][ovrtx-driver].
 Warp is an explicit selection, not a fallback.
 For `physics="ovphysx"`, use the `[ovphysx]` extra in the install command
-above instead of `[newton]`; Isaac Lab also pins `ovphysx==0.6.4.72118723`.
+above instead of `[newton]`; Isaac Lab also pins `ovphysx==0.8.1.45833638316`.
 The same NVIDIA licences and index apply. OVRTX is the fused renderer for
 OvPhysX; the Warp ray tracer belongs to the Newton backend.
 
@@ -65,15 +62,12 @@ use this path. The loaded stage must prove the same transform and bindings;
 otherwise it cannot produce a native-aligned still receipt. No source file is
 rewritten.
 
-Validated package versions: Python 3.12.16, Isaac Lab 3.0.0,
-Newton 1.6.1, Torch 2.11.0+cu130,
-Torchvision 0.26.0+cu130, Warp 1.17.0, MuJoCo/MuJoCo Warp 3.12.0. The
-standalone CPU drift reference uses MuJoCo 4.0.1 in a separate process. Do not
-install `unienv-sim[conformance]` into the Isaac environments: that extra
-requires MuJoCo 4.x and would replace the upstream solver dependency. Pytest
-plus the locally installed core provides the same test entry point.
+Validated package versions: Python 3.12.16, Isaac Lab 3.1.0,
+Newton 1.9.0, Torch 2.11.0+cu130, Torchvision 0.26.0+cu130,
+Warp 1.20.1, MuJoCo and MuJoCo Warp 4.1.0. Run the CPU drift
+reference in a separate process with the conformance environment.
 
-[lab-install]: https://isaac-sim.github.io/IsaacLab/v3.0.0/source/isaaclab/installation.html
+[lab-install]: https://isaac-sim.github.io/IsaacLab/v3.1.0/source/isaaclab/installation.html
 
 ## Use
 
@@ -191,4 +185,4 @@ Both runtimes have one live context per process.
 For Newton, keep solver state synchronized at each step, and leave
 solver sensors enabled for native IMU and joint-wrench observations.
 
-[ovrtx-driver]: https://nvidia-omniverse.github.io/ovrtx/0.5.1/driver_requirements.html
+[ovrtx-driver]: https://nvidia-omniverse.github.io/ovrtx/0.7.0/driver_requirements.html
