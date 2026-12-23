@@ -3386,3 +3386,43 @@ def test_pre_flange_band_blocks_only_near_seat_overshoot(project, reach, status)
     row, = (r for r in gate["evidence"]["colliders"] if r["component"] == "pre-flange")
     assert row["status"] == status and row["max_z_m"] == pytest.approx(reach - .01)
     assert report["ok"] == (status == "reported")
+
+
+@pytest.mark.parametrize('change', ['equal', 'value', 'kind', 'unknown', 'sample'])
+def test_native_contact_opinions_need_matching_canonical_usd(tmp_path, change):
+    pytest.importorskip('pxr')
+    from pxr import Sdf, Usd, UsdGeom, UsdPhysics, UsdShade
+
+    def write_stage(path, supplied):
+        stage = Usd.Stage.CreateNew(str(path))
+        joint = UsdPhysics.RevoluteJoint.Define(stage, '/Joint').GetPrim()
+        joint.AddAppliedSchema('NewtonJointAPI')
+        joint.AddAppliedSchema('PhysxJointAxisAPI:angular')
+        joint.CreateAttribute('newton:armature', Sdf.ValueTypeNames.Float).Set(.005)
+        for field in ('static', 'dynamic'):
+            joint.CreateAttribute(f'physxJointAxis:angular:{field}FrictionEffort', Sdf.ValueTypeNames.Float).Set(.44)
+        shape = UsdGeom.Cube.Define(stage, '/Pad').GetPrim()
+        UsdPhysics.CollisionAPI.Apply(shape)
+        shape.CreateAttribute('mjc:condim', Sdf.ValueTypeNames.Int).Set(4)
+        ref = shape.CreateAttribute('mjc:solref', Sdf.ValueTypeNames.DoubleArray)
+        ref.Set([.005 if supplied and change == 'value' else .004, 1])
+        if supplied and change == 'sample':
+            ref.Set([.005, 1], 1.)
+        mat = UsdShade.Material.Define(stage, '/Pad/PhysicsMaterial').GetPrim()
+        UsdPhysics.MaterialAPI.Apply(mat)
+        mat.CreateAttribute('mjc:torsionalfriction', Sdf.ValueTypeNames.Double).Set(.0044)
+        # Even equality cannot authorize a new namespace member or misplaced setting.
+        if change == 'kind':
+            shape.CreateAttribute('newton:armature', Sdf.ValueTypeNames.Float).Set(.005)
+        if change == 'unknown':
+            joint.CreateAttribute('newton:unverified', Sdf.ValueTypeNames.Float).Set(.005)
+        stage.GetRootLayer().Save()
+
+    source, canonical = tmp_path / 'source.usda', tmp_path / 'canonical.usda'
+    write_stage(source, True)
+    write_stage(canonical, False)
+    if change == 'equal':
+        parity._require_auditable_usd_contact(source, canonical)
+    else:
+        with pytest.raises(ValueError, match='unverified native collision/contact opinion'):
+            parity._require_auditable_usd_contact(source, canonical)

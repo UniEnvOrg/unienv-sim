@@ -456,13 +456,46 @@ def _compliance_evidence(spec, asset):
             'declared_calibration': spec.attribution.get('physics', {}).get('compliance')}
 
 
-def _require_auditable_usd_contact(path):
+def _canonical_native_opinions(prim, reference):
+    """Only the exporter's static joint dynamics and pad tuning, on the same prim."""
+    from pxr import UsdPhysics, UsdShade
+
+    if not reference or reference.GetTypeName() != prim.GetTypeName():
+        return set(), set()
+    schemas = set()
+    if prim.IsA(UsdPhysics.RevoluteJoint) or prim.IsA(UsdPhysics.PrismaticJoint):
+        schemas.add("NewtonJointAPI")
+        names = {"newton:armature"}
+        if prim.IsA(UsdPhysics.RevoluteJoint):
+            schemas.add("PhysxJointAxisAPI:angular")
+            names.update(("physxJointAxis:angular:staticFrictionEffort", "physxJointAxis:angular:dynamicFrictionEffort"))
+    elif prim.HasAPI(UsdPhysics.CollisionAPI) and reference.HasAPI(UsdPhysics.CollisionAPI):
+        names = {"mjc:condim", "mjc:priority", "mjc:solimp", "mjc:solref"}
+    elif (prim.IsA(UsdShade.Material) and prim.HasAPI(UsdPhysics.MaterialAPI)
+          and reference.HasAPI(UsdPhysics.MaterialAPI)):
+        names = {"mjc:torsionalfriction"}
+    else:
+        return set(), set()
+    applied = reference.GetMetadata("apiSchemas")
+    schemas.intersection_update(applied.GetAppliedItems() if applied else ())
+    verified = set()
+    for name in names:
+        actual, expected = prim.GetAttribute(name), reference.GetAttribute(name)
+        if (actual and expected and actual.HasAuthoredValueOpinion() and expected.HasAuthoredValueOpinion()
+                and actual.GetTypeName() == expected.GetTypeName()
+                and not actual.GetConnections() and not actual.GetNumTimeSamples() and actual.Get() == expected.Get()):
+            verified.add(name)
+    return schemas, verified
+
+
+def _require_auditable_usd_contact(path, canonical=None):
     """Refuse vendor-native contact opinions not checked by the portable import."""
     from pxr import Usd, UsdPhysics
 
     stage = Usd.Stage.Open(str(path))
     if not stage:
         raise ValueError("cannot open supplied USD to inspect native collision and contact opinions")
+    reference = Usd.Stage.Open(str(canonical)) if canonical else None
     # These native opinions are checked as joint/rigid-body data, not contact
     # settings. The equality/shape tuning namespaces otherwise fail closed.
     mimic = {"newton:mimicCoef0", "newton:mimicCoef1", "newton:mimicJoint"}
@@ -472,10 +505,14 @@ def _require_auditable_usd_contact(path):
     for prim in stage.Traverse(Usd.TraverseInstanceProxies()):
         allowed = (mimic | springs if prim.IsA(UsdPhysics.Joint) else
                    rigid if prim.HasAPI(UsdPhysics.RigidBodyAPI) else set())
+        apis, verified = _canonical_native_opinions(prim, reference and reference.GetPrimAtPath(prim.GetPath()))
+        allowed = allowed | verified
+        if prim.IsA(UsdPhysics.Joint):
+            apis.add("NewtonMimicAPI")
         schemas = prim.GetMetadata("apiSchemas")
         # Raw composed tokens also include APIs unknown to this USD installation.
         for name in schemas.GetAppliedItems() if schemas is not None else ():
-            if name.lower().startswith(prefixes) and not (name == "NewtonMimicAPI" and prim.IsA(UsdPhysics.Joint)):
+            if name.lower().startswith(prefixes) and name not in apis:
                 raise ValueError(f"unverified native collision/contact API {name!r} at {prim.GetPath()}")
         for prop in prim.GetAuthoredProperties():
             name = prop.GetName()
@@ -510,7 +547,7 @@ def _realization_finding(asset, source, declaration):
     # tuning with no UsdPhysics counterpart is separately reported as loss.
     _require_exact_collision((*_blocking_source_losses(asset), *(entry for entry in canonical.loss.entries
                               if entry.feature != "contact_parameter" or entry.collision_exact is False)))
-    _require_auditable_usd_contact(source)
+    _require_auditable_usd_contact(source, canonical.path)
     imported = tuple(_read(path, cached=True) for path in (canonical.path, source))
     for result in imported:
         _require_exact_collision(result.loss.entries)
