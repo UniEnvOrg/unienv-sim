@@ -104,7 +104,8 @@
     const chips = el('ul');
     const notes = details('Notes per backend', 'av-details av-notes');
     const list = el('ul', 'av-notes-list');
-    for (const [backend, name] of Object.entries(backends)) {
+    const labels = rows.isaaclab ? { ...backends, isaaclab: 'Isaac Sim (retired)' } : backends;
+    for (const [backend, name] of Object.entries(labels)) {
       const row = rows[backend] || {};
       const [css, status] = showStatus(row);
       const line = el('li', `av-note--${css}`);

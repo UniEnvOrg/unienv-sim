@@ -125,6 +125,8 @@ def resolver(tmp_path, monkeypatch):
 def test_asset_package_ref_scene_round_trip(tmp_path, resolver):
     path, data = package(tmp_path)
     del data["sources"]["mujoco"]
+    # A published package can still name a retired physics consumer.
+    data["sources"]["isaaclab:physics"] = data["sources"]["*"]
     ref = "test:part@1.0.0"
     data["package"] = {"ref": ref, "recipe": {"nested": [1, False, None]}, "library-specific": True}
     path.write_text(json.dumps(data))
@@ -136,6 +138,7 @@ def test_asset_package_ref_scene_round_trip(tmp_path, resolver):
     assert restored.name == asset.name == "authored-name"
     assert restored.ir.content_hash() == asset.ir.content_hash()
     assert restored.manifest.package == data["package"]
+    assert restored.manifest.sources["isaaclab:physics"] == tmp_path / "canonical.urdf"
     assert restored.to_dict()["ref"] == ref
     assert restored.to_dict()["package"] == data["package"]
     from unienv_test_asset_resolver import calls
