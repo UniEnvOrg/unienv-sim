@@ -5,6 +5,7 @@ path order. API pages are generated for every public module of the packages in P
 """
 
 from pathlib import Path
+import re
 import sys
 
 import mkdocs_gen_files
@@ -24,6 +25,7 @@ PACKAGES = (
 DOCS_DIR = Path("docs")
 INDEX_PATH = Path("api", "index.md")
 SUMMARY_PATH = Path("SUMMARY.md")
+REPO_BLOB = "https://github.com/UniEnvOrg/unienv-sim/blob/main/"
 #: Page -> nav title, in nav order. Section titles come from their index.md entry.
 DOC_ORDER = {
     "index.md": "Home",
@@ -170,3 +172,9 @@ with mkdocs_gen_files.open(SUMMARY_PATH, "w") as summary_file:
         for line in api_navs[package].build_literate_nav():
             # 4 spaces: Python-Markdown nests a list item only at 4+ spaces of indent.
             summary_file.write("    " + line.replace("](", "](api/", 1))
+
+# The changelog's links are relative to the repository root so that they work on GitHub.
+changelog = Path("CHANGELOG.md").read_text().replace("](docs/", "](")
+changelog = re.sub(r"\]\((?=(?:scripts|packages|examples|library)/)", f"]({REPO_BLOB}", changelog)
+with mkdocs_gen_files.open("changelog.md", "w") as f:
+    f.write(changelog)
