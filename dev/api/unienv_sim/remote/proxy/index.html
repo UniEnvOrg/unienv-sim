@@ -9167,6 +9167,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.remote.proxy.RemoteSimWorld.check_reload_choice" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;check_reload_choice
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.remote.proxy.RemoteSimWorld.complete_slot_writes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;complete_slot_writes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.remote.proxy.RemoteSimWorld.stage_controller_write" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -13437,6 +13459,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.remote.proxy.RemoteSimWorld.check_reload_choice" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;check_reload_choice
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.remote.proxy.RemoteSimWorld.complete_slot_writes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;complete_slot_writes
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.remote.proxy.RemoteSimWorld.stage_controller_write" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -15394,6 +15438,22 @@
               <td>
                 <div class="doc-md-description">
                   <p>Backend helper: overlay controller L1 state (outside the backend's native state cache).</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            check_reload_choice (unienv_sim.remote.proxy.RemoteSimWorld.check_reload_choice)" href="#unienv_sim.remote.proxy.RemoteSimWorld.check_reload_choice">check_reload_choice</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Reload topology is batch-wide. Validate host echoes without reading back device state.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            complete_slot_writes (unienv_sim.remote.proxy.RemoteSimWorld.complete_slot_writes)" href="#unienv_sim.remote.proxy.RemoteSimWorld.complete_slot_writes">complete_slot_writes</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Complete checked, backend-owned patches before any state mutation.</p>
                 </div>
               </td>
             </tr>
@@ -18166,6 +18226,49 @@ shared state schema. Use the qualified name for that variant's geometry.</p>
     <div class="doc doc-contents ">
 
         <p>Backend helper: overlay controller L1 state (outside the backend's native state cache).</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="unienv_sim.remote.proxy.RemoteSimWorld.check_reload_choice" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">check_reload_choice</span>
+
+
+<a href="#unienv_sim.remote.proxy.RemoteSimWorld.check_reload_choice" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">check_reload_choice</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">choice</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Reload topology is batch-wide. Validate host echoes without reading back device state.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="unienv_sim.remote.proxy.RemoteSimWorld.complete_slot_writes" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">complete_slot_writes</span>
+
+
+<a href="#unienv_sim.remote.proxy.RemoteSimWorld.complete_slot_writes" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">complete_slot_writes</span><span class="p">(</span><span class="n">fields</span><span class="p">,</span> <span class="n">patches</span><span class="p">,</span> <span class="n">rows</span><span class="p">,</span> <span class="n">mask</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Complete checked, backend-owned patches before any state mutation.</p>
+<p>Shared slots are single entities, not a collection of independent poses.
+One packed read suffices for all partial switches; full resets and
+snapshot restores never read state. Split choices keep their own fields.</p>
 
 
     </div>

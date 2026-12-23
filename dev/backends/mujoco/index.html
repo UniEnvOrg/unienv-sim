@@ -10796,14 +10796,14 @@
 <td>A two-choice fixture compares reset, direct choice switch and step.<br><code>mujoco.park</code> · reset all: 1.498 ms / 9.63 ms / 125.3 ms<br><code>mujoco.park</code> · reset masked: 1.369 ms / 5.665 ms / 64.01 ms<br><code>mujoco.park</code> · setter all: 0.5096 ms / 4.941 ms / 63.79 ms<br><code>mujoco.park</code> · setter masked: 0.5106 ms / 2.753 ms / 32.46 ms<br><code>mujoco.park</code> · step ms: 0.04041 ms / 1.143 ms / 11.47 ms</td>
 <td>Use park for row-local geometry changes. Avoid redrawing the choice on every reset unless needed. With no slots no parking work or storage is used.</td>
 <td>opt-in</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_world.py#L92">test_world.py::test_park_slots</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_world.py#L138">test_world.py::test_park_slots</a></td>
 </tr>
 <tr>
 <td>A reload-mode slot changes one topology for the whole batch. Object scale changes the compiled geometry and inertias.</td>
 <td>Masked reload cannot change shared topology. A full reload compiles the selected model.<br><code>mujoco.rebuild</code> · reload all: 13.67 ms / 17.97 ms / 86.28 ms<br><code>mujoco.rebuild</code> · step ms: 0.009808 ms / 0.1402 ms / 0.8406 ms</td>
 <td>Use a fixed uniform scale or pre-scaled park choices for per-environment variety. Do not use a scale distribution.</td>
 <td>refused</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_world.py#L385">test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim/src/unienv_sim/conformance/test_world.py#L438">test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload</a></td>
 </tr>
 <tr>
 <td>Native checkpoint restore writes packed integration and row-local model state.</td>
