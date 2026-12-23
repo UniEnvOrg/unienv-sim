@@ -369,6 +369,39 @@ def test_fused_command_tick_matches_separate_masked_calls_and_validates_before_s
         world.close()
 
 
+def test_masked_host_writes_and_resets_do_not_compile_per_row_count(caplog):
+    world = initialize(make_world(arm_scene(), physics="mjx", num_envs=64, seed=4))
+    try:
+        initial = world.state()["arm"]
+        order = np.random.default_rng(4).permutation(64)
+        values = np.linspace(.05, .3, 128, dtype=np.float32).reshape(64, 2)
+        for k in (32, 1, 2, 3, 5, 17, 31, 30, 63, 64):
+            selected = order < k
+            mask = jax.device_put(selected, world.device) if k % 2 else selected
+            before = world.state()["arm"]
+            caplog.clear()
+            with jax.log_compiles(True):
+                world.reset(mask=mask)
+                reset = world.world_state
+                world.write_state({"arm": {"joint_pos": values[selected]}}, mask=selected)
+                world.set_actuator_targets("arm", "position", -values[selected], mask=selected)
+            if k != 32:  # the first iteration warms every masked write signature
+                assert not [msg for msg in caplog.messages if "Compiling jit(" in msg]
+            for name, value in world.func_world.state(reset)["arm"].items():
+                expected = np.array(before[name], copy=True)
+                expected[selected] = np.asarray(initial[name])[selected]
+                np.testing.assert_array_equal(value, expected)
+            compact = world.state(mask=selected)["arm"]
+            np.testing.assert_array_equal(compact["joint_pos"], values[selected])
+            np.testing.assert_array_equal(compact["actuator_target_pos"], -values[selected])
+            np.testing.assert_array_equal(np.asarray(world.state()["arm"]["joint_pos"])[~selected],
+                                          np.asarray(before["joint_pos"])[~selected])
+        with pytest.raises(ValueError, match="expected packed shape"):
+            world.write_state({"arm": {"joint_pos": values}}, mask=order < 3)
+    finally:
+        world.close()
+
+
 def test_bucketed_checkpoint_packing_and_scatter_preserve_mask_and_order():
     from unienv_sim_mjx.world import _bucket_ids
 

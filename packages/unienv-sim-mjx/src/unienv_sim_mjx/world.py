@@ -417,6 +417,17 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         if full:
             self.func_world._initial = self.world_state
 
+    def convert_initial_state_array(self, value, space):
+        # Keep sampled rows on the host until _packed expands them to the batch shape.
+        return np.asarray(value, dtype=space.dtype)
+
+    def write_initial_state(self, ids, mask):
+        if isinstance(mask, jax.Array):
+            # Core already resolved these rows for sampling; avoid a device-side compact slice.
+            mask = np.zeros(self.batch_size, dtype=bool)
+            mask[ids] = True
+        super().write_initial_state(ids, mask)
+
     def reset_envs(self, mask: jax.Array | np.ndarray | None = None) -> None:
         FuncWorldBasedWorld.reset(self, mask=self._mask(mask))
         self._cached = None
@@ -543,9 +554,15 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         return gathered if len(padded) == len(ids) else _trim_rows(gathered, len(ids))
 
     def _packed(self, values, row_ids, shape, dtype):
-        value = self.backend.asarray(values, dtype=dtype, device=self.device)
+        host = (len(row_ids) != self.batch_size and isinstance(values, np.ndarray)
+                and isinstance(row_ids, np.ndarray))
+        value = values if host else self.backend.asarray(values, dtype=dtype, device=self.device)
         if value.shape != (len(row_ids), *shape):
             raise ValueError(f"mjx: expected packed shape {(len(row_ids), *shape)}, got {value.shape}")
+        if host:
+            full = np.zeros((self.batch_size, *shape), dtype=dtype)
+            full[row_ids] = value
+            return self.backend.asarray(full, dtype=dtype, device=self.device)
         if len(row_ids) != self.batch_size:
             value = jnp.zeros_like(value, shape=(self.batch_size, *shape)).at[row_ids].set(value)
         return value
