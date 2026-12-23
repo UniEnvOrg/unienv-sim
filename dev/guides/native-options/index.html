@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://unienvorg.github.io/unienv-sim/dev/guides/native-options/">
       
       
-        <link rel="prev" href="../remote-hosting/">
+        <link rel="prev" href="../performance/">
       
       
         <link rel="next" href="../hosted-assets/">
@@ -599,6 +599,8 @@
       
         
       
+        
+      
     
     
     
@@ -1071,6 +1073,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1088,6 +1118,8 @@
   
     
     
+      
+        
       
         
       
@@ -1469,6 +1501,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2250,8 +2310,6 @@
       
         
       
-        
-      
     
     
     
@@ -2368,34 +2426,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../backends/native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -10450,7 +10480,7 @@ settings in <code>RenderSpec.backends</code>:</p>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>        <span class="s2">"mujoco"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"solver"</span><span class="p">:</span> <span class="s2">"newton"</span><span class="p">,</span> <span class="s2">"noslip_iterations"</span><span class="p">:</span> <span class="mi">3</span><span class="p">}},</span>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>        <span class="s2">"mjwarp"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"option"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"iterations"</span><span class="p">:</span> <span class="mi">20</span><span class="p">}},</span>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>        <span class="s2">"genesis"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"rigid"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"noslip_iterations"</span><span class="p">:</span> <span class="mi">5</span><span class="p">}},</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        <span class="s2">"isaaclab"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"physx"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"solver_type"</span><span class="p">:</span> <span class="s2">"TGS"</span><span class="p">}},</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>        <span class="s2">"ovphysx"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"ovphysx"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"enable_enhanced_determinism"</span><span class="p">:</span> <span class="kc">True</span><span class="p">}},</span>
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>        <span class="s2">"isaaclab-newton"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"solver"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"iterations"</span><span class="p">:</span> <span class="mi">30</span><span class="p">}},</span>
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="p">}),</span>
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n">render</span><span class="o">=</span><span class="n">RenderSpec</span><span class="p">(</span><span class="n">backends</span><span class="o">=</span><span class="p">{</span>
@@ -10496,8 +10526,7 @@ override fields and MJX's JAX solver does not implement the no-slip pass.
 Genesis uses its existing <code>LegacyCouplerOptions</code>; the adapter does not switch
 coupling implementations. Isaac Newton uses its existing <code>MJWarpSolverCfg</code>;
 selecting a different Newton solver or CPU engine would change the backend
-and is not an option passthrough. Kit rejects PhysX CCD because Isaac Lab
-turns it off on GPU. Blender does not expose read-only RNA or nested RNA
+and is not an option passthrough. Blender does not expose read-only RNA or nested RNA
 objects (for example, a curve-mapping object); scalar settings are listed in
 the schema. The other plugins keep their existing graphics-path API; no
 additional renderer-native groups are declared for them.</p>
@@ -10507,7 +10536,6 @@ additional renderer-native groups are declared for them.</p>
 <li><a href="../../backends/native-options/mjwarp/">MuJoCo Warp</a></li>
 <li><a href="../../backends/native-options/mjx/">MJX</a></li>
 <li><a href="../../backends/native-options/genesis/">Genesis</a></li>
-<li><a href="../../backends/native-options/isaaclab/">Isaac Lab with Kit</a></li>
 <li><a href="../../backends/native-options/isaaclab-newton/">Isaac Lab with Newton</a></li>
 <li><a href="../../backends/native-options/blender/">Blender</a></li>
 </ul>
@@ -10547,7 +10575,7 @@ load or contact can exceed the cap <em>during</em> integration, affecting that
 substep's displacement, forces and contacts. It does not clamp acceleration,
 actuator commands, or arbitrary writes before the next physics step. It does
 not support coupled or tendon-driven joints, loop closures, deformable scenes,
-or unbound velocity opinions in supplied USD. Kit and OvPhysX retain their
+or unbound velocity opinions in supplied USD. OvPhysX retains its
 native scalar DOF caps independently of the fallback order.</p>
 <p>CPU MuJoCo supports <code>device_substep_clamp</code> for supported scalar coordinates:
 its physics state already resides on the CPU. This is not host staging of
@@ -10608,7 +10636,7 @@ record the versioned impact inventory.</p>
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../remote-hosting/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Remote Hosting">
+          <a href="../performance/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Improving Simulation Performance">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -10618,7 +10646,7 @@ record the versioned impact inventory.</p>
                 Previous
               </span>
               <div class="md-ellipsis">
-                Remote Hosting
+                Improving Simulation Performance
               </div>
             </div>
           </a>

@@ -599,6 +599,8 @@
       
         
       
+        
+      
     
     
     
@@ -1071,6 +1073,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1086,6 +1116,8 @@
   
     
     
+      
+        
       
         
       
@@ -1464,6 +1496,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2165,8 +2225,6 @@
       
         
       
-        
-      
     
     
     
@@ -2283,34 +2341,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../backends/native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -11038,6 +11068,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.SceneContributions.set_backdrop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;set_backdrop
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.SceneContributions.set_lighting" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -13676,6 +13717,56 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#unienv_sim.MeshBackdrop.semantic" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;semantic
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.MeshBackdrop.visual_layer" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;visual_layer
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unienv_sim.CompositeBackdrop" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-class"></code>&nbsp;CompositeBackdrop
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label=" CompositeBackdrop">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.CompositeBackdrop.items" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;items
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -13957,6 +14048,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;min_collision_quality
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.ObjectSpec.render_visibility" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;render_visibility
       
     </span>
   </a>
@@ -14461,6 +14563,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;min_collision_quality
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.RobotSpec.target_interpolation" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;target_interpolation
       
     </span>
   </a>
@@ -15720,6 +15833,19 @@
             </td>
           </tr>
           <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            CompositeBackdrop
+
+
+  
+      dataclass
+   (unienv_sim.CompositeBackdrop)" href="#unienv_sim.CompositeBackdrop">CompositeBackdrop</a></code></td>
+            <td>
+              <div class="doc-md-description">
+                <p>Simultaneous backdrops; one static asset per renderer slot.</p>
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
             <td><code><a class="autorefs autorefs-internal" title="            ObjectSlot
 
 
@@ -16340,7 +16466,12 @@
 
   
       dataclass
-   (unienv_sim.scene.spec.HDRIBackdrop)" href="scene/spec/#unienv_sim.scene.spec.HDRIBackdrop">HDRIBackdrop</a></span><span class="p">]</span>
+   (unienv_sim.scene.spec.HDRIBackdrop)" href="scene/spec/#unienv_sim.scene.spec.HDRIBackdrop">HDRIBackdrop</a></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-internal" title="            CompositeBackdrop
+
+
+  
+      dataclass
+   (unienv_sim.scene.spec.CompositeBackdrop)" href="scene/spec/#unienv_sim.scene.spec.CompositeBackdrop">CompositeBackdrop</a></span><span class="p">]</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -16617,7 +16748,6 @@
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Alternative.name)" href="#unienv_sim.Alternative.name">name</a></code></td>
             <td>
@@ -16701,7 +16831,6 @@
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16910,7 +17039,6 @@ Unknown keys are rejected when the world is made, against the installed backends
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Alternatives.select)" href="#unienv_sim.Alternatives.select">select</a></code></td>
             <td>
@@ -16932,7 +17060,6 @@ Unknown keys are rejected when the world is made, against the installed backends
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Alternatives.fallback)" href="#unienv_sim.Alternatives.fallback">fallback</a></code></td>
             <td>
@@ -16954,7 +17081,6 @@ Unknown keys are rejected when the world is made, against the installed backends
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Alternatives.overrides)" href="#unienv_sim.Alternatives.overrides">overrides</a></code></td>
             <td>
@@ -17026,7 +17152,6 @@ Unknown keys are rejected when the world is made, against the installed backends
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -17054,7 +17179,6 @@ Unknown keys are rejected when the world is made, against the installed backends
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -17082,7 +17206,6 @@ Unknown keys are rejected when the world is made, against the installed backends
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -17317,7 +17440,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.FallbackItem.detail)" href="#unienv_sim.FallbackItem.detail">detail</a></code></td>
             <td>
@@ -17334,7 +17456,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.FallbackItem.category)" href="#unienv_sim.FallbackItem.category">category</a></code></td>
             <td>
@@ -17356,7 +17477,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.FallbackItem.rule_id)" href="#unienv_sim.FallbackItem.rule_id">rule_id</a></code></td>
             <td>
@@ -17373,7 +17493,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.FallbackItem.subject_id)" href="#unienv_sim.FallbackItem.subject_id">subject_id</a></code></td>
             <td>
@@ -17390,7 +17509,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.FallbackItem.consumer)" href="#unienv_sim.FallbackItem.consumer">consumer</a></code></td>
             <td>
@@ -17407,7 +17525,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.FallbackItem.role)" href="#unienv_sim.FallbackItem.role">role</a></code></td>
             <td>
@@ -17429,7 +17546,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.FallbackItem.requires_opt_in)" href="#unienv_sim.FallbackItem.requires_opt_in">requires_opt_in</a></code></td>
             <td>
@@ -17446,7 +17562,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.FallbackItem.opted_in)" href="#unienv_sim.FallbackItem.opted_in">opted_in</a></code></td>
             <td>
@@ -17463,7 +17578,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.FallbackItem.refusal)" href="#unienv_sim.FallbackItem.refusal">refusal</a></code></td>
             <td>
@@ -17601,7 +17715,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -17624,7 +17737,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -17652,7 +17764,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -17675,7 +17786,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -17698,7 +17808,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -17721,7 +17830,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -17749,7 +17857,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -17772,7 +17879,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -17795,7 +17901,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -18122,7 +18227,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Selection.considered)" href="#unienv_sim.Selection.considered">considered</a></code></td>
             <td>
@@ -18308,7 +18412,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -18602,6 +18705,14 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
               <td>
                 <div class="doc-md-description">
                   <p>Register a control-step consumer of contact pair normal forces.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            set_backdrop (unienv_sim.SceneContributions.set_backdrop)" href="#unienv_sim.SceneContributions.set_backdrop">set_backdrop</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  
                 </div>
               </td>
             </tr>
@@ -18916,6 +19027,24 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
     <div class="doc doc-contents ">
 
         <p>Register a control-step consumer of contact pair normal forces.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="unienv_sim.SceneContributions.set_backdrop" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_backdrop</span>
+
+
+<a href="#unienv_sim.SceneContributions.set_backdrop" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">set_backdrop</span><span class="p">(</span><span class="n">backdrop</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">owner</span><span class="o">=</span><span class="s1">'base'</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
 
 
     </div>
@@ -19259,7 +19388,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Choice.p)" href="#unienv_sim.Choice.p">p</a></code></td>
             <td>
@@ -19316,7 +19444,6 @@ display <code>subject</code> and its stable <code>subject_id</code>.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -19815,7 +19942,6 @@ available for callers with an ordinary NumPy generator.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Normal.low)" href="#unienv_sim.Normal.low">low</a></code></td>
             <td>
@@ -19832,7 +19958,6 @@ available for callers with an ordinary NumPy generator.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Normal.high)" href="#unienv_sim.Normal.high">high</a></code></td>
             <td>
@@ -19911,7 +20036,6 @@ available for callers with an ordinary NumPy generator.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -19934,7 +20058,6 @@ available for callers with an ordinary NumPy generator.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -20134,7 +20257,6 @@ available for callers with an ordinary NumPy generator.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.PlanarPose.yaw)" href="#unienv_sim.PlanarPose.yaw">yaw</a></code></td>
             <td>
@@ -20240,7 +20362,6 @@ available for callers with an ordinary NumPy generator.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -20769,7 +20890,6 @@ available for callers with an ordinary NumPy generator.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.NativeBuildContext.variant)" href="#unienv_sim.NativeBuildContext.variant">variant</a></code></td>
             <td>
@@ -20914,7 +21034,6 @@ available for callers with an ordinary NumPy generator.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -21041,7 +21160,6 @@ available for callers with an ordinary NumPy generator.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.NativeElement.data)" href="#unienv_sim.NativeElement.data">data</a></code></td>
             <td>
@@ -21058,7 +21176,6 @@ available for callers with an ordinary NumPy generator.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.NativeElement.callback)" href="#unienv_sim.NativeElement.callback">callback</a></code></td>
             <td>
@@ -21174,7 +21291,6 @@ available for callers with an ordinary NumPy generator.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -21197,7 +21313,6 @@ available for callers with an ordinary NumPy generator.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -21325,7 +21440,6 @@ available for callers with an ordinary NumPy generator.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ParityRefusal.requested_category)" href="#unienv_sim.ParityRefusal.requested_category">requested_category</a></code></td>
             <td>
@@ -21392,7 +21506,6 @@ available for callers with an ordinary NumPy generator.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -21558,7 +21671,6 @@ available for callers with an ordinary NumPy generator.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ParityRule.requires_opt_in)" href="#unienv_sim.ParityRule.requires_opt_in">requires_opt_in</a></code></td>
             <td>
@@ -21575,7 +21687,6 @@ available for callers with an ordinary NumPy generator.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ParityRule.refusal_code)" href="#unienv_sim.ParityRule.refusal_code">refusal_code</a></code></td>
             <td>
@@ -21708,7 +21819,6 @@ available for callers with an ordinary NumPy generator.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -21731,7 +21841,6 @@ available for callers with an ordinary NumPy generator.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -23056,7 +23165,6 @@ first sample of a phase, draws preview that phase's first episode.
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Background.color)" href="#unienv_sim.Background.color">color</a></code></td>
             <td>
@@ -23078,7 +23186,6 @@ first sample of a phase, draws preview that phase's first episode.
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Background.gradient)" href="#unienv_sim.Background.gradient">gradient</a></code></td>
             <td>
@@ -23100,7 +23207,6 @@ first sample of a phase, draws preview that phase's first episode.
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Background.texture)" href="#unienv_sim.Background.texture">texture</a></code></td>
             <td>
@@ -23122,7 +23228,6 @@ first sample of a phase, draws preview that phase's first episode.
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Background.layout)" href="#unienv_sim.Background.layout">layout</a></code></td>
             <td>
@@ -23139,7 +23244,6 @@ first sample of a phase, draws preview that phase's first episode.
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Background.rotation)" href="#unienv_sim.Background.rotation">rotation</a></code></td>
             <td>
@@ -23161,7 +23265,6 @@ first sample of a phase, draws preview that phase's first episode.
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Background.intensity)" href="#unienv_sim.Background.intensity">intensity</a></code></td>
             <td>
@@ -23201,7 +23304,6 @@ first sample of a phase, draws preview that phase's first episode.
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -23229,7 +23331,6 @@ first sample of a phase, draws preview that phase's first episode.
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -23257,7 +23358,6 @@ first sample of a phase, draws preview that phase's first episode.
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -23285,7 +23385,6 @@ first sample of a phase, draws preview that phase's first episode.
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -23308,7 +23407,6 @@ first sample of a phase, draws preview that phase's first episode.
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -23336,7 +23434,6 @@ first sample of a phase, draws preview that phase's first episode.
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -23556,7 +23653,6 @@ corresponding route or the default renderer. Neither source needs publishing.</p
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.CameraSpec.pose)" href="#unienv_sim.CameraSpec.pose">pose</a></code></td>
             <td>
@@ -23583,7 +23679,6 @@ corresponding route or the default renderer. Neither source needs publishing.</p
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.CameraSpec.mount)" href="#unienv_sim.CameraSpec.mount">mount</a></code></td>
             <td>
@@ -23600,7 +23695,6 @@ corresponding route or the default renderer. Neither source needs publishing.</p
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.CameraSpec.outputs)" href="#unienv_sim.CameraSpec.outputs">outputs</a></code></td>
             <td>
@@ -23622,7 +23716,6 @@ corresponding route or the default renderer. Neither source needs publishing.</p
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.CameraSpec.near)" href="#unienv_sim.CameraSpec.near">near</a></code></td>
             <td>
@@ -23639,7 +23732,6 @@ corresponding route or the default renderer. Neither source needs publishing.</p
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.CameraSpec.far)" href="#unienv_sim.CameraSpec.far">far</a></code></td>
             <td>
@@ -23656,7 +23748,6 @@ corresponding route or the default renderer. Neither source needs publishing.</p
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.CameraSpec.period)" href="#unienv_sim.CameraSpec.period">period</a></code></td>
             <td>
@@ -23673,7 +23764,6 @@ corresponding route or the default renderer. Neither source needs publishing.</p
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.CameraSpec.resample_on)" href="#unienv_sim.CameraSpec.resample_on">resample_on</a></code></td>
             <td>
@@ -23695,7 +23785,6 @@ corresponding route or the default renderer. Neither source needs publishing.</p
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.CameraSpec.runtime_control)" href="#unienv_sim.CameraSpec.runtime_control">runtime_control</a></code></td>
             <td>
@@ -23712,7 +23801,6 @@ corresponding route or the default renderer. Neither source needs publishing.</p
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.CameraSpec.distortion)" href="#unienv_sim.CameraSpec.distortion">distortion</a></code></td>
             <td>
@@ -23734,7 +23822,6 @@ corresponding route or the default renderer. Neither source needs publishing.</p
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.CameraSpec.oversample)" href="#unienv_sim.CameraSpec.oversample">oversample</a></code></td>
             <td>
@@ -23840,7 +23927,6 @@ corresponding route or the default renderer. Neither source needs publishing.</p
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -23878,7 +23964,6 @@ corresponding route or the default renderer. Neither source needs publishing.</p
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -23901,7 +23986,6 @@ corresponding route or the default renderer. Neither source needs publishing.</p
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -23931,7 +24015,6 @@ corresponding route or the default renderer. Neither source needs publishing.</p
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -23954,7 +24037,6 @@ corresponding route or the default renderer. Neither source needs publishing.</p
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -23977,7 +24059,6 @@ corresponding route or the default renderer. Neither source needs publishing.</p
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -24000,7 +24081,6 @@ corresponding route or the default renderer. Neither source needs publishing.</p
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -24028,7 +24108,6 @@ corresponding route or the default renderer. Neither source needs publishing.</p
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -24051,7 +24130,6 @@ corresponding route or the default renderer. Neither source needs publishing.</p
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -24084,7 +24162,6 @@ corresponding route or the default renderer. Neither source needs publishing.</p
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -24350,7 +24427,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableMaterial.density)" href="#unienv_sim.DeformableMaterial.density">density</a></code></td>
             <td>
@@ -24367,7 +24443,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableMaterial.damping)" href="#unienv_sim.DeformableMaterial.damping">damping</a></code></td>
             <td>
@@ -24384,7 +24459,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableMaterial.youngs_modulus)" href="#unienv_sim.DeformableMaterial.youngs_modulus">youngs_modulus</a></code></td>
             <td>
@@ -24401,7 +24475,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableMaterial.poisson_ratio)" href="#unienv_sim.DeformableMaterial.poisson_ratio">poisson_ratio</a></code></td>
             <td>
@@ -24418,7 +24491,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableMaterial.stretch_stiffness)" href="#unienv_sim.DeformableMaterial.stretch_stiffness">stretch_stiffness</a></code></td>
             <td>
@@ -24435,7 +24507,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableMaterial.shear_stiffness)" href="#unienv_sim.DeformableMaterial.shear_stiffness">shear_stiffness</a></code></td>
             <td>
@@ -24452,7 +24523,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableMaterial.bend_stiffness)" href="#unienv_sim.DeformableMaterial.bend_stiffness">bend_stiffness</a></code></td>
             <td>
@@ -24469,7 +24539,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableMaterial.thickness)" href="#unienv_sim.DeformableMaterial.thickness">thickness</a></code></td>
             <td>
@@ -24486,7 +24555,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableMaterial.radius)" href="#unienv_sim.DeformableMaterial.radius">radius</a></code></td>
             <td>
@@ -24503,7 +24571,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableMaterial.viscosity)" href="#unienv_sim.DeformableMaterial.viscosity">viscosity</a></code></td>
             <td>
@@ -24520,7 +24587,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableMaterial.surface_tension)" href="#unienv_sim.DeformableMaterial.surface_tension">surface_tension</a></code></td>
             <td>
@@ -24537,7 +24603,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableMaterial.friction_angle)" href="#unienv_sim.DeformableMaterial.friction_angle">friction_angle</a></code></td>
             <td>
@@ -24554,7 +24619,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableMaterial.cohesion)" href="#unienv_sim.DeformableMaterial.cohesion">cohesion</a></code></td>
             <td>
@@ -24571,7 +24635,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableMaterial.overrides)" href="#unienv_sim.DeformableMaterial.overrides">overrides</a></code></td>
             <td>
@@ -24588,7 +24651,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableMaterial.calibration)" href="#unienv_sim.DeformableMaterial.calibration">calibration</a></code></td>
             <td>
@@ -24605,7 +24667,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableMaterial.contact_thickness)" href="#unienv_sim.DeformableMaterial.contact_thickness">contact_thickness</a></code></td>
             <td>
@@ -24640,7 +24701,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -24663,7 +24723,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -24686,7 +24745,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -24709,7 +24767,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -24732,7 +24789,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -24755,7 +24811,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -24778,7 +24833,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -24801,7 +24855,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -24824,7 +24877,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -24847,7 +24899,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -24870,7 +24921,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -24893,7 +24943,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -24916,7 +24965,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -24939,7 +24987,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -24962,7 +25009,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -24985,7 +25031,6 @@ the calibrated overrides produced by the calibration suite.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -25189,7 +25234,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableSpec.material)" href="#unienv_sim.DeformableSpec.material">material</a></code></td>
             <td>
@@ -25211,7 +25255,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableSpec.pose)" href="#unienv_sim.DeformableSpec.pose">pose</a></code></td>
             <td>
@@ -25238,7 +25281,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableSpec.max_particles)" href="#unienv_sim.DeformableSpec.max_particles">max_particles</a></code></td>
             <td>
@@ -25255,7 +25297,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableSpec.attachments)" href="#unienv_sim.DeformableSpec.attachments">attachments</a></code></td>
             <td>
@@ -25277,7 +25318,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableSpec.self_collision)" href="#unienv_sim.DeformableSpec.self_collision">self_collision</a></code></td>
             <td>
@@ -25294,7 +25334,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableSpec.resample_on)" href="#unienv_sim.DeformableSpec.resample_on">resample_on</a></code></td>
             <td>
@@ -25316,7 +25355,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableSpec.semantic)" href="#unienv_sim.DeformableSpec.semantic">semantic</a></code></td>
             <td>
@@ -25333,7 +25371,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableSpec.particle_kind)" href="#unienv_sim.DeformableSpec.particle_kind">particle_kind</a></code></td>
             <td>
@@ -25355,7 +25392,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableSpec.initial_particles)" href="#unienv_sim.DeformableSpec.initial_particles">initial_particles</a></code></td>
             <td>
@@ -25372,7 +25408,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableSpec.topology_seed)" href="#unienv_sim.DeformableSpec.topology_seed">topology_seed</a></code></td>
             <td>
@@ -25389,7 +25424,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableSpec.friction)" href="#unienv_sim.DeformableSpec.friction">friction</a></code></td>
             <td>
@@ -25406,7 +25440,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableSpec.coupling)" href="#unienv_sim.DeformableSpec.coupling">coupling</a></code></td>
             <td>
@@ -25423,7 +25456,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableSpec.color)" href="#unienv_sim.DeformableSpec.color">color</a></code></td>
             <td>
@@ -25440,7 +25472,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableSpec.visual_material)" href="#unienv_sim.DeformableSpec.visual_material">visual_material</a></code></td>
             <td>
@@ -25457,7 +25488,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableSpec.uv_tile_m)" href="#unienv_sim.DeformableSpec.uv_tile_m">uv_tile_m</a></code></td>
             <td>
@@ -25474,7 +25504,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DeformableSpec.uv_offset)" href="#unienv_sim.DeformableSpec.uv_offset">uv_offset</a></code></td>
             <td>
@@ -25585,7 +25614,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -25618,7 +25646,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -25656,7 +25683,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -25679,7 +25705,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -25707,7 +25732,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -25730,7 +25754,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -25758,7 +25781,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -25781,7 +25803,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -25809,7 +25830,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -25832,7 +25852,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -25855,7 +25874,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -25878,7 +25896,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -25901,7 +25918,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -25924,7 +25940,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -25947,7 +25962,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -25970,7 +25984,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -26103,7 +26116,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DiskLight.pose)" href="#unienv_sim.DiskLight.pose">pose</a></code></td>
             <td>
@@ -26130,7 +26142,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DiskLight.color)" href="#unienv_sim.DiskLight.color">color</a></code></td>
             <td>
@@ -26152,7 +26163,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DiskLight.temperature_k)" href="#unienv_sim.DiskLight.temperature_k">temperature_k</a></code></td>
             <td>
@@ -26169,7 +26179,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DiskLight.cast_shadows)" href="#unienv_sim.DiskLight.cast_shadows">cast_shadows</a></code></td>
             <td>
@@ -26186,7 +26195,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DiskLight.runtime_control)" href="#unienv_sim.DiskLight.runtime_control">runtime_control</a></code></td>
             <td>
@@ -26203,7 +26211,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DiskLight.power)" href="#unienv_sim.DiskLight.power">power</a></code></td>
             <td>
@@ -26225,7 +26232,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DiskLight.radius)" href="#unienv_sim.DiskLight.radius">radius</a></code></td>
             <td>
@@ -26282,7 +26288,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -26320,7 +26325,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -26348,7 +26352,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -26371,7 +26374,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -26394,7 +26396,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -26417,7 +26418,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -26445,7 +26445,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -26578,7 +26577,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DistantLight.pose)" href="#unienv_sim.DistantLight.pose">pose</a></code></td>
             <td>
@@ -26605,7 +26603,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DistantLight.color)" href="#unienv_sim.DistantLight.color">color</a></code></td>
             <td>
@@ -26627,7 +26624,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DistantLight.temperature_k)" href="#unienv_sim.DistantLight.temperature_k">temperature_k</a></code></td>
             <td>
@@ -26644,7 +26640,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DistantLight.cast_shadows)" href="#unienv_sim.DistantLight.cast_shadows">cast_shadows</a></code></td>
             <td>
@@ -26661,7 +26656,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DistantLight.runtime_control)" href="#unienv_sim.DistantLight.runtime_control">runtime_control</a></code></td>
             <td>
@@ -26678,7 +26672,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DistantLight.illuminance)" href="#unienv_sim.DistantLight.illuminance">illuminance</a></code></td>
             <td>
@@ -26700,7 +26693,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DistantLight.angle)" href="#unienv_sim.DistantLight.angle">angle</a></code></td>
             <td>
@@ -26757,7 +26749,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -26795,7 +26786,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -26823,7 +26813,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -26846,7 +26835,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -26869,7 +26857,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -26892,7 +26879,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -26920,7 +26906,6 @@ once by the asset pipeline and cached, so every backend uses the same topology.<
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -27026,7 +27011,6 @@ cameras also see it as the background.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DomeLight.texture)" href="#unienv_sim.DomeLight.texture">texture</a></code></td>
             <td>
@@ -27048,7 +27032,6 @@ cameras also see it as the background.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DomeLight.layout)" href="#unienv_sim.DomeLight.layout">layout</a></code></td>
             <td>
@@ -27065,7 +27048,6 @@ cameras also see it as the background.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DomeLight.color)" href="#unienv_sim.DomeLight.color">color</a></code></td>
             <td>
@@ -27087,7 +27069,6 @@ cameras also see it as the background.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DomeLight.intensity)" href="#unienv_sim.DomeLight.intensity">intensity</a></code></td>
             <td>
@@ -27109,7 +27090,6 @@ cameras also see it as the background.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DomeLight.rotation)" href="#unienv_sim.DomeLight.rotation">rotation</a></code></td>
             <td>
@@ -27131,7 +27111,6 @@ cameras also see it as the background.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DomeLight.visible)" href="#unienv_sim.DomeLight.visible">visible</a></code></td>
             <td>
@@ -27148,7 +27127,6 @@ cameras also see it as the background.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DomeLight.cast_shadows)" href="#unienv_sim.DomeLight.cast_shadows">cast_shadows</a></code></td>
             <td>
@@ -27165,7 +27143,6 @@ cameras also see it as the background.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.DomeLight.runtime_control)" href="#unienv_sim.DomeLight.runtime_control">runtime_control</a></code></td>
             <td>
@@ -27200,7 +27177,6 @@ cameras also see it as the background.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -27228,7 +27204,6 @@ cameras also see it as the background.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -27251,7 +27226,6 @@ cameras also see it as the background.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -27279,7 +27253,6 @@ cameras also see it as the background.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -27307,7 +27280,6 @@ cameras also see it as the background.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -27335,7 +27307,6 @@ cameras also see it as the background.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -27358,7 +27329,6 @@ cameras also see it as the background.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -27381,7 +27351,6 @@ cameras also see it as the background.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -27475,7 +27444,6 @@ cameras also see it as the background.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Gradient.zenith)" href="#unienv_sim.Gradient.zenith">zenith</a></code></td>
             <td>
@@ -27497,7 +27465,6 @@ cameras also see it as the background.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Gradient.horizon)" href="#unienv_sim.Gradient.horizon">horizon</a></code></td>
             <td>
@@ -27519,7 +27486,6 @@ cameras also see it as the background.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Gradient.ground)" href="#unienv_sim.Gradient.ground">ground</a></code></td>
             <td>
@@ -27559,7 +27525,6 @@ cameras also see it as the background.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -27587,7 +27552,6 @@ cameras also see it as the background.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -27615,7 +27579,6 @@ cameras also see it as the background.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -27820,7 +27783,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ContactPairsSpec.capacity)" href="#unienv_sim.ContactPairsSpec.capacity">capacity</a></code></td>
             <td>
@@ -27837,7 +27799,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ContactPairsSpec.union)" href="#unienv_sim.ContactPairsSpec.union">union</a></code></td>
             <td>
@@ -27854,7 +27815,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ContactPairsSpec.union_forces)" href="#unienv_sim.ContactPairsSpec.union_forces">union_forces</a></code></td>
             <td>
@@ -27889,7 +27849,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -27912,7 +27871,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -27935,7 +27893,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -28021,7 +27978,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Distortion.model)" href="#unienv_sim.Distortion.model">model</a></code></td>
             <td>
@@ -28038,7 +27994,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Distortion.coefficients)" href="#unienv_sim.Distortion.coefficients">coefficients</a></code></td>
             <td>
@@ -28055,7 +28010,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Distortion.max_angle)" href="#unienv_sim.Distortion.max_angle">max_angle</a></code></td>
             <td>
@@ -28072,7 +28026,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Distortion.mask)" href="#unienv_sim.Distortion.mask">mask</a></code></td>
             <td>
@@ -28123,7 +28076,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -28152,7 +28104,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -28175,7 +28126,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -28198,7 +28148,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -28640,7 +28589,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Light.pose)" href="#unienv_sim.Light.pose">pose</a></code></td>
             <td>
@@ -28667,7 +28615,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Light.color)" href="#unienv_sim.Light.color">color</a></code></td>
             <td>
@@ -28689,7 +28636,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Light.temperature_k)" href="#unienv_sim.Light.temperature_k">temperature_k</a></code></td>
             <td>
@@ -28706,7 +28652,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Light.cast_shadows)" href="#unienv_sim.Light.cast_shadows">cast_shadows</a></code></td>
             <td>
@@ -28723,7 +28668,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Light.runtime_control)" href="#unienv_sim.Light.runtime_control">runtime_control</a></code></td>
             <td>
@@ -28780,7 +28724,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -28818,7 +28761,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -28846,7 +28788,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -28869,7 +28810,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -28892,7 +28832,6 @@ skips the union force calculation (NaN), not the solved snapshot forces.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -28999,7 +28938,6 @@ each camera output's metadata (<code>"lighting"</code>).</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Lighting.background)" href="#unienv_sim.Lighting.background">background</a></code></td>
             <td>
@@ -29021,7 +28959,6 @@ each camera output's metadata (<code>"lighting"</code>).</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Lighting.dome)" href="#unienv_sim.Lighting.dome">dome</a></code></td>
             <td>
@@ -29043,7 +28980,6 @@ each camera output's metadata (<code>"lighting"</code>).</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Lighting.lights)" href="#unienv_sim.Lighting.lights">lights</a></code></td>
             <td>
@@ -29065,7 +29001,6 @@ each camera output's metadata (<code>"lighting"</code>).</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Lighting.exposure_ev100)" href="#unienv_sim.Lighting.exposure_ev100">exposure_ev100</a></code></td>
             <td>
@@ -29100,7 +29035,6 @@ each camera output's metadata (<code>"lighting"</code>).</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -29128,7 +29062,6 @@ each camera output's metadata (<code>"lighting"</code>).</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -29161,7 +29094,6 @@ each camera output's metadata (<code>"lighting"</code>).</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -29189,7 +29121,6 @@ each camera output's metadata (<code>"lighting"</code>).</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -29227,12 +29158,14 @@ each camera output's metadata (<code>"lighting"</code>).</p>
   </span>
 
 <a href="#unienv_sim.MeshBackdrop" class="headerlink" title="Permanent link">&para;</a></h2>
-<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">MeshBackdrop</span><span class="p">(</span><span class="n">asset</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            AssetSource
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">MeshBackdrop</span><span class="p">(</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    <span class="n">asset</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            AssetSource
 
 
   
       module-attribute
-   (unienv_sim.scene.spec.AssetSource)" href="scene/spec/#unienv_sim.scene.spec.AssetSource">AssetSource</a></span><span class="p">,</span> <span class="n">pose</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            Value
+   (unienv_sim.scene.spec.AssetSource)" href="scene/spec/#unienv_sim.scene.spec.AssetSource">AssetSource</a></span><span class="p">,</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    <span class="n">pose</span><span class="p">:</span> <span class="n"><a class="autorefs autorefs-internal" title="            Value
 
 
   
@@ -29247,7 +29180,10 @@ each camera output's metadata (<code>"lighting"</code>).</p>
 
   
       dataclass
-   (unienv_sim.scene.spec.Pose)" href="scene/spec/#unienv_sim.scene.spec.Pose">Pose</a></span><span class="p">())</span>
+   (unienv_sim.scene.spec.Pose)" href="scene/spec/#unienv_sim.scene.spec.Pose">Pose</a></span><span class="p">(),</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">semantic</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">visual_layer</span><span class="p">:</span> <span class="n"><span title="typing.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -29305,7 +29241,6 @@ each camera output's metadata (<code>"lighting"</code>).</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.MeshBackdrop.pose)" href="#unienv_sim.MeshBackdrop.pose">pose</a></code></td>
             <td>
@@ -29320,6 +29255,38 @@ each camera output's metadata (<code>"lighting"</code>).</p>
   
       dataclass
    (unienv_sim.scene.spec.Pose)" href="scene/spec/#unienv_sim.scene.spec.Pose">Pose</a>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            semantic
+
+
+  
+      instance-attribute
+   (unienv_sim.MeshBackdrop.semantic)" href="#unienv_sim.MeshBackdrop.semantic">semantic</a></code></td>
+            <td>
+                  <code><span title="str">str</span> | None</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            visual_layer
+
+
+  
+      instance-attribute
+   (unienv_sim.MeshBackdrop.visual_layer)" href="#unienv_sim.MeshBackdrop.visual_layer">visual_layer</a></code></td>
+            <td>
+                  <code><span title="typing.Mapping">Mapping</span>[<span title="str">str</span>, <span title="str">str</span>] | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -29377,7 +29344,6 @@ each camera output's metadata (<code>"lighting"</code>).</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -29398,6 +29364,203 @@ each camera output's metadata (<code>"lighting"</code>).</p>
   
       dataclass
    (unienv_sim.scene.spec.Pose)" href="scene/spec/#unienv_sim.scene.spec.Pose">Pose</a></span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.MeshBackdrop.semantic" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">semantic</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.MeshBackdrop.semantic" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">semantic</span><span class="p">:</span> <span class="n"><span title="str">str</span></span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.MeshBackdrop.visual_layer" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">visual_layer</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.MeshBackdrop.visual_layer" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">visual_layer</span><span class="p">:</span> <span class="n"><span title="typing.Mapping">Mapping</span></span><span class="p">[</span><span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+
+
+
+
+
+  </div>
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-class">
+
+
+
+<h2 id="unienv_sim.CompositeBackdrop" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">CompositeBackdrop</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
+  </span>
+
+<a href="#unienv_sim.CompositeBackdrop" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">CompositeBackdrop</span><span class="p">(</span><span class="n">items</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="typing.Union">Union</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="            SplatBackdrop
+
+
+  
+      dataclass
+   (unienv_sim.scene.spec.SplatBackdrop)" href="scene/spec/#unienv_sim.scene.spec.SplatBackdrop">SplatBackdrop</a></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-internal" title="            MeshBackdrop
+
+
+  
+      dataclass
+   (unienv_sim.scene.spec.MeshBackdrop)" href="scene/spec/#unienv_sim.scene.spec.MeshBackdrop">MeshBackdrop</a></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-internal" title="            HDRIBackdrop
+
+
+  
+      dataclass
+   (unienv_sim.scene.spec.HDRIBackdrop)" href="scene/spec/#unienv_sim.scene.spec.HDRIBackdrop">HDRIBackdrop</a></span><span class="p">],</span> <span class="o">...</span><span class="p">])</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+
+
+        <p>Simultaneous backdrops; one static asset per renderer slot.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<p><span class="doc-section-title">Attributes:</span></p>
+    <table>
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Type</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            items
+
+
+  
+      instance-attribute
+   (unienv_sim.CompositeBackdrop.items)" href="#unienv_sim.CompositeBackdrop.items">items</a></code></td>
+            <td>
+                  <code><span title="tuple">tuple</span>[<span title="typing.Union">Union</span>[<a class="autorefs autorefs-internal" title="            SplatBackdrop
+
+
+  
+      dataclass
+   (unienv_sim.scene.spec.SplatBackdrop)" href="scene/spec/#unienv_sim.scene.spec.SplatBackdrop">SplatBackdrop</a>, <a class="autorefs autorefs-internal" title="            MeshBackdrop
+
+
+  
+      dataclass
+   (unienv_sim.scene.spec.MeshBackdrop)" href="scene/spec/#unienv_sim.scene.spec.MeshBackdrop">MeshBackdrop</a>, <a class="autorefs autorefs-internal" title="            HDRIBackdrop
+
+
+  
+      dataclass
+   (unienv_sim.scene.spec.HDRIBackdrop)" href="scene/spec/#unienv_sim.scene.spec.HDRIBackdrop">HDRIBackdrop</a>], ...]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+      </tbody>
+    </table>
+
+
+
+
+<div class="doc doc-children">
+
+
+
+
+
+
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.CompositeBackdrop.items" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">items</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.CompositeBackdrop.items" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">items</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="typing.Union">Union</span></span><span class="p">[</span><span class="n"><a class="autorefs autorefs-internal" title="            SplatBackdrop
+
+
+  
+      dataclass
+   (unienv_sim.scene.spec.SplatBackdrop)" href="scene/spec/#unienv_sim.scene.spec.SplatBackdrop">SplatBackdrop</a></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-internal" title="            MeshBackdrop
+
+
+  
+      dataclass
+   (unienv_sim.scene.spec.MeshBackdrop)" href="scene/spec/#unienv_sim.scene.spec.MeshBackdrop">MeshBackdrop</a></span><span class="p">,</span> <span class="n"><a class="autorefs autorefs-internal" title="            HDRIBackdrop
+
+
+  
+      dataclass
+   (unienv_sim.scene.spec.HDRIBackdrop)" href="scene/spec/#unienv_sim.scene.spec.HDRIBackdrop">HDRIBackdrop</a></span><span class="p">],</span> <span class="o">...</span><span class="p">]</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -29554,7 +29717,6 @@ sampling still selects one of the authored choices.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ObjectSlot.p)" href="#unienv_sim.ObjectSlot.p">p</a></code></td>
             <td>
@@ -29571,7 +29733,6 @@ sampling still selects one of the authored choices.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ObjectSlot.mode)" href="#unienv_sim.ObjectSlot.mode">mode</a></code></td>
             <td>
@@ -29593,7 +29754,6 @@ sampling still selects one of the authored choices.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ObjectSlot.pose)" href="#unienv_sim.ObjectSlot.pose">pose</a></code></td>
             <td>
@@ -29620,7 +29780,6 @@ sampling still selects one of the authored choices.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ObjectSlot.resample_on)" href="#unienv_sim.ObjectSlot.resample_on">resample_on</a></code></td>
             <td>
@@ -29642,7 +29801,6 @@ sampling still selects one of the authored choices.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ObjectSlot.allow_empty)" href="#unienv_sim.ObjectSlot.allow_empty">allow_empty</a></code></td>
             <td>
@@ -29726,7 +29884,6 @@ sampling still selects one of the authored choices.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -29749,7 +29906,6 @@ sampling still selects one of the authored choices.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -29777,7 +29933,6 @@ sampling still selects one of the authored choices.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -29815,7 +29970,6 @@ sampling still selects one of the authored choices.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -29843,7 +29997,6 @@ sampling still selects one of the authored choices.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -29948,7 +30101,8 @@ sampling still selects one of the authored choices.</p>
 <a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="n">collision_quality</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="n">min_visual_quality</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="n">min_collision_quality</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="p">)</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a>    <span class="n">render_visibility</span><span class="p">:</span> <span class="n"><span title="typing.Literal">Literal</span></span><span class="p">[</span><span class="s2">"normal"</span><span class="p">,</span> <span class="s2">"hidden_from_camera"</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"normal"</span><span class="p">,</span>
+<a id="__codelineno-0-19" name="__codelineno-0-19" href="#__codelineno-0-19"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -30026,7 +30180,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ObjectSpec.pose)" href="#unienv_sim.ObjectSpec.pose">pose</a></code></td>
             <td>
@@ -30053,7 +30206,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ObjectSpec.fixed)" href="#unienv_sim.ObjectSpec.fixed">fixed</a></code></td>
             <td>
@@ -30070,7 +30222,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ObjectSpec.scale)" href="#unienv_sim.ObjectSpec.scale">scale</a></code></td>
             <td>
@@ -30097,7 +30248,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ObjectSpec.mass)" href="#unienv_sim.ObjectSpec.mass">mass</a></code></td>
             <td>
@@ -30119,7 +30269,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ObjectSpec.friction)" href="#unienv_sim.ObjectSpec.friction">friction</a></code></td>
             <td>
@@ -30141,7 +30290,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ObjectSpec.restitution)" href="#unienv_sim.ObjectSpec.restitution">restitution</a></code></td>
             <td>
@@ -30163,7 +30311,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ObjectSpec.overrides)" href="#unienv_sim.ObjectSpec.overrides">overrides</a></code></td>
             <td>
@@ -30180,7 +30327,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ObjectSpec.resample_on)" href="#unienv_sim.ObjectSpec.resample_on">resample_on</a></code></td>
             <td>
@@ -30202,7 +30348,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ObjectSpec.semantic)" href="#unienv_sim.ObjectSpec.semantic">semantic</a></code></td>
             <td>
@@ -30219,7 +30364,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ObjectSpec.disable_gravity)" href="#unienv_sim.ObjectSpec.disable_gravity">disable_gravity</a></code></td>
             <td>
@@ -30236,7 +30380,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ObjectSpec.visual_quality)" href="#unienv_sim.ObjectSpec.visual_quality">visual_quality</a></code></td>
             <td>
@@ -30253,7 +30396,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ObjectSpec.collision_quality)" href="#unienv_sim.ObjectSpec.collision_quality">collision_quality</a></code></td>
             <td>
@@ -30270,7 +30412,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ObjectSpec.min_visual_quality)" href="#unienv_sim.ObjectSpec.min_visual_quality">min_visual_quality</a></code></td>
             <td>
@@ -30287,11 +30428,26 @@ authored world attachment and anchor the object in place.</p>
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.ObjectSpec.min_collision_quality)" href="#unienv_sim.ObjectSpec.min_collision_quality">min_collision_quality</a></code></td>
             <td>
                   <code><span title="typing.Optional">Optional</span>[<span title="unienv_sim._quality.Quality">Quality</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            render_visibility
+
+
+  
+      instance-attribute
+   (unienv_sim.ObjectSpec.render_visibility)" href="#unienv_sim.ObjectSpec.render_visibility">render_visibility</a></code></td>
+            <td>
+                  <code><span title="typing.Literal">Literal</span>[&#39;normal&#39;, &#39;hidden_from_camera&#39;]</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -30371,7 +30527,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -30409,7 +30564,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -30432,7 +30586,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -30465,7 +30618,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -30493,7 +30645,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -30521,7 +30672,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -30549,7 +30699,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -30572,7 +30721,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -30600,7 +30748,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -30623,7 +30770,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -30646,7 +30792,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -30669,7 +30814,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -30692,7 +30836,6 @@ authored world attachment and anchor the object in place.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -30715,12 +30858,33 @@ authored world attachment and anchor the object in place.</p>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
 <a href="#unienv_sim.ObjectSpec.min_collision_quality" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">min_collision_quality</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.ObjectSpec.render_visibility" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">render_visibility</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.ObjectSpec.render_visibility" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">render_visibility</span><span class="p">:</span> <span class="n"><span title="typing.Literal">Literal</span></span><span class="p">[</span><span class="s1">'normal'</span><span class="p">,</span> <span class="s1">'hidden_from_camera'</span><span class="p">]</span> <span class="o">=</span> <span class="s1">'normal'</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -30924,7 +31088,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.PhysicsSpec.gravity)" href="#unienv_sim.PhysicsSpec.gravity">gravity</a></code></td>
             <td>
@@ -30946,7 +31109,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.PhysicsSpec.backends)" href="#unienv_sim.PhysicsSpec.backends">backends</a></code></td>
             <td>
@@ -30981,7 +31143,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -31009,7 +31170,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -31142,7 +31302,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.PointLight.pose)" href="#unienv_sim.PointLight.pose">pose</a></code></td>
             <td>
@@ -31169,7 +31328,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.PointLight.color)" href="#unienv_sim.PointLight.color">color</a></code></td>
             <td>
@@ -31191,7 +31349,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.PointLight.temperature_k)" href="#unienv_sim.PointLight.temperature_k">temperature_k</a></code></td>
             <td>
@@ -31208,7 +31365,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.PointLight.cast_shadows)" href="#unienv_sim.PointLight.cast_shadows">cast_shadows</a></code></td>
             <td>
@@ -31225,7 +31381,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.PointLight.runtime_control)" href="#unienv_sim.PointLight.runtime_control">runtime_control</a></code></td>
             <td>
@@ -31242,7 +31397,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.PointLight.power)" href="#unienv_sim.PointLight.power">power</a></code></td>
             <td>
@@ -31264,7 +31418,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.PointLight.radius)" href="#unienv_sim.PointLight.radius">radius</a></code></td>
             <td>
@@ -31321,7 +31474,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -31359,7 +31511,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -31387,7 +31538,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -31410,7 +31560,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -31433,7 +31582,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -31456,7 +31604,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -31484,7 +31631,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -31569,7 +31715,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Pose.position)" href="#unienv_sim.Pose.position">position</a></code></td>
             <td>
@@ -31591,7 +31736,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.Pose.quat)" href="#unienv_sim.Pose.quat">quat</a></code></td>
             <td>
@@ -31631,7 +31775,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -31659,7 +31802,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -31802,7 +31944,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.RectLight.pose)" href="#unienv_sim.RectLight.pose">pose</a></code></td>
             <td>
@@ -31829,7 +31970,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.RectLight.color)" href="#unienv_sim.RectLight.color">color</a></code></td>
             <td>
@@ -31851,7 +31991,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.RectLight.temperature_k)" href="#unienv_sim.RectLight.temperature_k">temperature_k</a></code></td>
             <td>
@@ -31868,7 +32007,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.RectLight.cast_shadows)" href="#unienv_sim.RectLight.cast_shadows">cast_shadows</a></code></td>
             <td>
@@ -31885,7 +32023,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.RectLight.runtime_control)" href="#unienv_sim.RectLight.runtime_control">runtime_control</a></code></td>
             <td>
@@ -31902,7 +32039,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.RectLight.power)" href="#unienv_sim.RectLight.power">power</a></code></td>
             <td>
@@ -31924,7 +32060,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.RectLight.size)" href="#unienv_sim.RectLight.size">size</a></code></td>
             <td>
@@ -31986,7 +32121,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -32024,7 +32158,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -32052,7 +32185,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -32075,7 +32207,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -32098,7 +32229,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -32121,7 +32251,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -32149,7 +32278,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -32229,7 +32357,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.RenderSpec.backends)" href="#unienv_sim.RenderSpec.backends">backends</a></code></td>
             <td>
@@ -32264,7 +32391,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -32348,7 +32474,8 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 <a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n">collision_quality</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="n">min_visual_quality</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
 <a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a>    <span class="n">min_collision_quality</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
-<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a><span class="p">)</span>
+<a id="__codelineno-0-17" name="__codelineno-0-17" href="#__codelineno-0-17"></a>    <span class="n">target_interpolation</span><span class="p">:</span> <span class="n"><span title="typing.Literal">Literal</span></span><span class="p">[</span><span class="s2">"linear"</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span><span class="p">,</span>
+<a id="__codelineno-0-18" name="__codelineno-0-18" href="#__codelineno-0-18"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -32422,7 +32549,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.RobotSpec.base_pose)" href="#unienv_sim.RobotSpec.base_pose">base_pose</a></code></td>
             <td>
@@ -32449,7 +32575,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.RobotSpec.fixed_base)" href="#unienv_sim.RobotSpec.fixed_base">fixed_base</a></code></td>
             <td>
@@ -32466,7 +32591,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.RobotSpec.initial_joint_positions)" href="#unienv_sim.RobotSpec.initial_joint_positions">initial_joint_positions</a></code></td>
             <td>
@@ -32488,7 +32612,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.RobotSpec.overrides)" href="#unienv_sim.RobotSpec.overrides">overrides</a></code></td>
             <td>
@@ -32505,7 +32628,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.RobotSpec.resample_on)" href="#unienv_sim.RobotSpec.resample_on">resample_on</a></code></td>
             <td>
@@ -32527,7 +32649,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.RobotSpec.semantic)" href="#unienv_sim.RobotSpec.semantic">semantic</a></code></td>
             <td>
@@ -32544,7 +32665,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.RobotSpec.disable_gravity)" href="#unienv_sim.RobotSpec.disable_gravity">disable_gravity</a></code></td>
             <td>
@@ -32561,7 +32681,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.RobotSpec.visual_quality)" href="#unienv_sim.RobotSpec.visual_quality">visual_quality</a></code></td>
             <td>
@@ -32578,7 +32697,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.RobotSpec.collision_quality)" href="#unienv_sim.RobotSpec.collision_quality">collision_quality</a></code></td>
             <td>
@@ -32595,7 +32713,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.RobotSpec.min_visual_quality)" href="#unienv_sim.RobotSpec.min_visual_quality">min_visual_quality</a></code></td>
             <td>
@@ -32612,11 +32729,26 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.RobotSpec.min_collision_quality)" href="#unienv_sim.RobotSpec.min_collision_quality">min_collision_quality</a></code></td>
             <td>
                   <code><span title="typing.Optional">Optional</span>[<span title="unienv_sim._quality.Quality">Quality</span>]</code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            target_interpolation
+
+
+  
+      instance-attribute
+   (unienv_sim.RobotSpec.target_interpolation)" href="#unienv_sim.RobotSpec.target_interpolation">target_interpolation</a></code></td>
+            <td>
+                  <code><span title="typing.Literal">Literal</span>[&#39;linear&#39;] | None</code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -32696,7 +32828,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -32734,7 +32865,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -32757,7 +32887,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -32787,7 +32916,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -32810,7 +32938,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -32838,7 +32965,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -32861,7 +32987,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -32884,7 +33009,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -32907,7 +33031,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -32930,7 +33053,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -32953,12 +33075,33 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
 <a href="#unienv_sim.RobotSpec.min_collision_quality" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">min_collision_quality</span><span class="p">:</span> <span class="n"><span title="typing.Optional">Optional</span></span><span class="p">[</span><span class="n"><span title="unienv_sim._quality.Quality">Quality</span></span><span class="p">]</span> <span class="o">=</span> <span class="kc">None</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.RobotSpec.target_interpolation" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">target_interpolation</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.RobotSpec.target_interpolation" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">target_interpolation</span><span class="p">:</span> <span class="n"><span title="typing.Literal">Literal</span></span><span class="p">[</span><span class="s1">'linear'</span><span class="p">]</span> <span class="o">|</span> <span class="kc">None</span> <span class="o">=</span> <span class="kc">None</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -33347,7 +33490,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SceneSpec.robots)" href="#unienv_sim.SceneSpec.robots">robots</a></code></td>
             <td>
@@ -33369,7 +33511,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SceneSpec.objects)" href="#unienv_sim.SceneSpec.objects">objects</a></code></td>
             <td>
@@ -33391,7 +33532,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SceneSpec.slots)" href="#unienv_sim.SceneSpec.slots">slots</a></code></td>
             <td>
@@ -33413,7 +33553,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SceneSpec.deformables)" href="#unienv_sim.SceneSpec.deformables">deformables</a></code></td>
             <td>
@@ -33435,7 +33574,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SceneSpec.cameras)" href="#unienv_sim.SceneSpec.cameras">cameras</a></code></td>
             <td>
@@ -33457,7 +33595,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SceneSpec.lighting)" href="#unienv_sim.SceneSpec.lighting">lighting</a></code></td>
             <td>
@@ -33489,7 +33626,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SceneSpec.splats)" href="#unienv_sim.SceneSpec.splats">splats</a></code></td>
             <td>
@@ -33511,7 +33647,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SceneSpec.physics)" href="#unienv_sim.SceneSpec.physics">physics</a></code></td>
             <td>
@@ -33533,7 +33668,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SceneSpec.metadata)" href="#unienv_sim.SceneSpec.metadata">metadata</a></code></td>
             <td>
@@ -33550,7 +33684,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SceneSpec.native_elements)" href="#unienv_sim.SceneSpec.native_elements">native_elements</a></code></td>
             <td>
@@ -33572,7 +33705,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SceneSpec.owners)" href="#unienv_sim.SceneSpec.owners">owners</a></code></td>
             <td>
@@ -33589,7 +33721,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SceneSpec.backdrop)" href="#unienv_sim.SceneSpec.backdrop">backdrop</a></code></td>
             <td>
@@ -33616,7 +33747,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SceneSpec.render)" href="#unienv_sim.SceneSpec.render">render</a></code></td>
             <td>
@@ -33638,7 +33768,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SceneSpec.fallback_policy)" href="#unienv_sim.SceneSpec.fallback_policy">fallback_policy</a></code></td>
             <td>
@@ -33655,7 +33784,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SceneSpec.visual_quality)" href="#unienv_sim.SceneSpec.visual_quality">visual_quality</a></code></td>
             <td>
@@ -33672,7 +33800,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SceneSpec.collision_quality)" href="#unienv_sim.SceneSpec.collision_quality">collision_quality</a></code></td>
             <td>
@@ -33689,7 +33816,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SceneSpec.contact_pairs)" href="#unienv_sim.SceneSpec.contact_pairs">contact_pairs</a></code></td>
             <td>
@@ -33711,7 +33837,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SceneSpec.stains)" href="#unienv_sim.SceneSpec.stains">stains</a></code></td>
             <td>
@@ -33773,7 +33898,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -33801,7 +33925,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -33829,7 +33952,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -33857,7 +33979,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -33885,7 +34006,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -33913,7 +34033,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -33956,7 +34075,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -33984,7 +34102,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -34017,7 +34134,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -34040,7 +34156,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -34068,7 +34183,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -34091,7 +34205,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -34124,7 +34237,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -34157,7 +34269,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -34182,7 +34293,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -34205,7 +34315,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -34228,7 +34337,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -34256,7 +34364,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -34568,7 +34675,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SplatSpec.pose)" href="#unienv_sim.SplatSpec.pose">pose</a></code></td>
             <td>
@@ -34657,7 +34763,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -34807,7 +34912,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SpotLight.pose)" href="#unienv_sim.SpotLight.pose">pose</a></code></td>
             <td>
@@ -34834,7 +34938,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SpotLight.color)" href="#unienv_sim.SpotLight.color">color</a></code></td>
             <td>
@@ -34856,7 +34959,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SpotLight.temperature_k)" href="#unienv_sim.SpotLight.temperature_k">temperature_k</a></code></td>
             <td>
@@ -34873,7 +34975,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SpotLight.cast_shadows)" href="#unienv_sim.SpotLight.cast_shadows">cast_shadows</a></code></td>
             <td>
@@ -34890,7 +34991,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SpotLight.runtime_control)" href="#unienv_sim.SpotLight.runtime_control">runtime_control</a></code></td>
             <td>
@@ -34907,7 +35007,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SpotLight.power)" href="#unienv_sim.SpotLight.power">power</a></code></td>
             <td>
@@ -34929,7 +35028,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SpotLight.radius)" href="#unienv_sim.SpotLight.radius">radius</a></code></td>
             <td>
@@ -34946,7 +35044,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SpotLight.cone_angle)" href="#unienv_sim.SpotLight.cone_angle">cone_angle</a></code></td>
             <td>
@@ -34963,7 +35060,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.SpotLight.cone_softness)" href="#unienv_sim.SpotLight.cone_softness">cone_softness</a></code></td>
             <td>
@@ -35020,7 +35116,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -35058,7 +35153,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -35086,7 +35180,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -35109,7 +35202,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -35132,7 +35224,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -35155,7 +35246,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -35183,7 +35273,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -35206,7 +35295,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -35229,7 +35317,6 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -35478,7 +35565,7 @@ Unknown options for the matched backend are errors. The shared period is <code>S
 
         <p>Reject override keys that name no installed backend, renderer variant, family or role.</p>
 <p><code>known</code> is the complete set of valid keys, <code>"*"</code> included, built by the caller from the
-plugin registry, so a typo (<code>"isaac"</code> for <code>"isaaclab"</code>) can't silently never match.</p>
+plugin registry, so a typo (<code>"newton"</code> for <code>"isaaclab-newton"</code>) can't silently never match.</p>
 
 
     </div>

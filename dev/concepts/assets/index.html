@@ -601,6 +601,8 @@
       
         
       
+        
+      
     
     
     
@@ -845,6 +847,17 @@
   
     <nav class="md-nav" aria-label="The asset IR">
       <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#compliant-contact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compliant contact
+      
+    </span>
+  </a>
+  
+</li>
         
           <li class="md-nav__item">
   <a href="#passive-joint-springs" class="md-nav__link">
@@ -1228,6 +1241,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1243,6 +1284,8 @@
   
     
     
+      
+        
       
         
       
@@ -1621,6 +1664,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2322,8 +2393,6 @@
       
         
       
-        
-      
     
     
     
@@ -2440,34 +2509,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../backends/native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -10470,6 +10511,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#compliant-contact" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Compliant contact
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#passive-joint-springs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10631,6 +10683,36 @@
 </table>
 <p><code>ir.links</code> and <code>ir.joints</code> are in canonical order. That order defines the joint and body order of the entity's <a href="../state/">state</a> on every backend.</p>
 <p>You can author an IR directly and wrap it with <code>Asset(ir)</code>; <a href="../../getting-started/">Getting Started</a> does this for a two-link arm.</p>
+<h3 id="compliant-contact">Compliant contact<a class="headerlink" href="#compliant-contact" title="Permanent link">&para;</a></h3>
+<p>A single rigid object with positive mass can declare a force spring and damper
+<strong>per contact point</strong> in <code>package.toml</code>. This changes every collision on that
+body, including fingertips, not just the support surface. Do not mix it with
+material-class defaults, nonzero restitution or native solver tuning.</p>
+<div class="language-toml highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="k">[physics.compliance]</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="n">stiffness</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">250.0</span><span class="w">  </span><span class="c1"># N/m per point</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">damping</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2.0</span><span class="w">     </span><span class="c1"># N·s/m per point</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">priority</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">impedance</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.6</span>
+</code></pre></div>
+<p>For an unscaled body of mass <em>m</em> at constant impedance <em>d</em>, the MuJoCo mapping
+uses <code>solref = -(1-d)/m * (stiffness, damping)</code> and equal <code>solimp</code> endpoints.
+Use the <strong>elliptic</strong> cone on MuJoCo and MJWarp. For friction coefficient μ and
+<code>condim=3</code>, a flat, aligned, fixed-table fixture gives a pyramidal/elliptic
+static slope ratio of <code>2*impratio/(μ²*(1+μ²))</code>: about 4.08 at μ=0.6 and
+<code>impratio=1</code>, ten times that at <code>impratio=10</code>. Priority wins against a
+lower-priority table, including for friction. Explicit contact pairs, other
+manifolds, mass overrides and scaling invalidate this calibration.</p>
+<p>The sponge packages record the <strong>whole pad</strong> 0–5 mm slope and the number of
+points at 5 mm in <code>attribution.physics.compliance</code>. As a scale check, the
+<a href="https://recticelflexiblefoams.com/consumergoods/products/sweepexr.html">Recticel Sweepex S 28 EF</a>
+40% compression stress of 3.2–4.2 kPa gives 1.44–1.89 N/mm for a 60 × 90 × 30 mm
+pad. This is a secant estimate, not a wet-sponge measurement. The colliders
+represent the uncompressed shape. Around 5–10 N, overlap of several mm
+(roughly 5 mm) models compression; the visual mesh does not deform.</p>
+<p>USD exports carry the MuJoCo fields as <code>mjc:*</code> for Newton and force-mode
+<code>PhysxMaterialAPI</code> stiffness and damping. Parity checks the generated values,
+not equality of the force curves: PhysX manifold counts and effective
+stiffness differ. Recheck the hold and pinch after changing engines.</p>
 <h3 id="passive-joint-springs">Passive joint springs<a class="headerlink" href="#passive-joint-springs" title="Permanent link">&para;</a></h3>
 <p>A scalar hinge or slide can author <code>Joint.stiffness</code> and <code>Joint.springref</code>.
 The native restoring effort is <code>stiffness * (springref - q)</code>, independent of
@@ -10644,7 +10726,7 @@ plain URDF readers may ignore it. USD uses Newton's <code>mjc:stiffness</code> a
 <code>unienvSimPassiveSpring</code> as a passive spring, rather than guessing that an
 ordinary position drive is passive.</p>
 <p>Genesis uses its native zero-rest stiffness when possible, or binds a
-position drive to a fixed rest on an unactuated joint. Kit and OvPhysX use a
+position drive to a fixed rest on an unactuated joint. OvPhysX uses a
 fixed force drive on an unactuated joint. If a spring needs an independent
 drive which is already occupied by an actuator, the build reports a typed
 refusal. Newton uses a separate native passive term even on actuated joints.
@@ -10694,14 +10776,14 @@ or multi-DoF springs; the importer reports the loss when leaving native MJCF.</p
 <p><code>AssetOverrides</code> patches the imported IR with structured objects: link masses and materials, joint damping, actuator gains, geoms, extra frames, collision filters, a uniform scale. Targets are addressed by name or by a <code>re:</code> regular expression; a key that matches nothing is a warning. Overrides are plain data and serialize with the scene. See <a href="../../guides/asset-overrides/">Asset Overrides</a>.</p>
 <h2 id="one-file-or-one-per-backend">One file, or one per backend<a class="headerlink" href="#one-file-or-one-per-backend" title="Permanent link">&para;</a></h2>
 <p>An asset can be a single file, or a mapping from backend to file:</p>
-<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Asset.load({"*": "arm.xml", "mujoco:physics": "arm_tuned.xml"}, canonical="*")
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>Asset.load({"*": "arm.xml", "mujoco:physics": "arm_tuned.xml"}, canonical="*")
 </code></pre></div>
 <p>The canonical source (<code>"*"</code> by default) defines the IR, the joint and body order and the state space every backend agrees on. The other files are <strong>hand-tuned overrides of the generated exports</strong>, used verbatim by the backends they name. Keys are a backend (<code>"mujoco"</code>), a backend family, either with a role suffix (<code>":physics"</code>, <code>":render"</code>), or <code>"*"</code> / <code>"*:render"</code> as fallbacks. An unknown key is an error listing the installed backends, so a typo can't fall through to the fallback.</p>
 <p>Each supplied file is checked against the canonical IR when loaded: joint and body names (or explicit <code>joint_map</code> / <code>body_map</code> aliases), tree structure, forward kinematics at random configurations, joint limits, and inertia for physics files. A mismatch is an error; <code>strict=False</code> downgrades it to a load-time warning. Whether the source can be selected still depends on the role and checks below.</p>
 <p>To supply different colliders for a physics backend, set <code>strict: false</code> on its manifest source (or pass <code>strict_sources={"mjx:physics": False}</code> to <code>Asset.load</code>). Family and wildcard lookup still apply, but render consumers never use a physics variant. Shape replacement and decomposition are allowed; changed visuals, incompatible state layout, and contact-topology changes (including adding a link's first collider or removing its last) are refused. Strict sources compare mesh contents and their linked files, not the location of the source.</p>
 <p>When converting an opted-in source, core substitutes only the colliders and keeps canonical dynamics. When using a native source as supplied, core keeps the values read back from that source, reports non-geometry differences (such as mass, gravity compensation, or spring rest positions) with their actual values, and marks them <code>approximated</code>. The <code>assets</code> section of the build report names both sources and records per-link hull volumes and sampled signed-distance differences for single solid colliders. For decompositions, volumes are labelled as convex-envelope volumes, and piecewise distance is marked unmeasured. The measurements describe the change; they are not acceptance thresholds.</p>
 <p>For a composition, MuJoCo, MJWarp, and MJX prefer a supplied composed source. If every selected physics part is native MJCF, they attach the parts in memory with one collision namespace and the recipe's merged keyframes. Mixed formats, native name aliases, and collider-group overrides use one generated MJCF from the graft; a part whose import already lost physics features cannot take that path. The build report names the selected path and why it was used. Native and generated realizations are checked at build time, with the same reported export losses as standalone assets. Use <code>strict=False</code> on a composition to warn about a realization mismatch instead of refusing it. Hosted builds run the same check on the simulator host. Native MJCF <code>&lt;pair&gt;</code> contacts and their parameters are preserved by native attachment and reported separately from the portable collision filter; a supplied MJCF is checked against them, and generation refuses a part that would lose them.
-Isaac Lab (Kit and Newton) and OvPhysX prefer a supplied composed USD. Otherwise they reference the selected part USDs in one in-memory stage, author a fixed joint for each mount, and apply the graft's shared collision rules. The adapter checks the composed stage at build time and authors the final articulation root for the chosen runtime. If reference assembly cannot express the recipe, the build report explains why it used one generated USD instead.</p>
+Isaac Lab Newton and OvPhysX prefer a supplied composed USD. Otherwise they reference the selected part USDs in one in-memory stage, author a fixed joint for each mount, and apply the graft's shared collision rules. The adapter checks the composed stage at build time and authors the final articulation root for the chosen runtime. If reference assembly cannot express the recipe, the build report explains why it used one generated USD instead.</p>
 <h2 id="lazy-per-role-handles">Lazy per-role handles<a class="headerlink" href="#lazy-per-role-handles" title="Permanent link">&para;</a></h2>
 <p>A backend never receives finished files. It gets two <code>Assets</code> mappings, one per role, of lazy <code>AssetHandle</code>s:</p>
 <table>

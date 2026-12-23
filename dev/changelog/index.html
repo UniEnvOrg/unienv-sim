@@ -599,6 +599,8 @@
       
         
       
+        
+      
     
     
     
@@ -1071,6 +1073,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../concepts/procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1086,6 +1116,8 @@
   
     
     
+      
+        
       
         
       
@@ -1464,6 +1496,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2165,8 +2225,6 @@
       
         
       
-        
-      
     
     
     
@@ -2283,34 +2341,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../backends/native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -10385,22 +10415,108 @@
                   
 
 
-  
-  
-
 
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
 <p>All notable changes to this repository will be documented in this file. All packages in the repository (<code>unienv-sim</code>, <code>unienv-sim-mujoco</code>, <code>unienv-sim-genesis</code>, ...) are released together, with one version and one tag.</p>
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <p>Nothing has been released yet; every package is at <code>0.0.1</code>. What is on <code>main</code>:</p>
 <ul>
+<li><strong>Breaking — Isaac Lab:</strong> Removed the <code>isaaclab</code> (Isaac Sim / Kit) backend, <code>isaaclab.rtx</code> renderer, <code>kit</code> extra and <code>UNIENV_SIM_KIT_AUDIT_ROOT</code> audit setting. Use <code>physics="ovphysx"</code> with <code>ovphysx.ovrtx</code> for PhysX and OVRTX. The last commit with Kit is <code>b2cde0758</code>.</li>
+<li><strong>Genesis:</strong> Faster full-batch rigid scene updates for Nyx and other split renderers.</li>
+<li><strong>Genesis:</strong> Faster net contact force reads for full batches of ordinary rigid bodies.</li>
+<li><strong>Genesis:</strong> Faster full-batch Madrona draws with mounted cameras.</li>
+<li><strong>MJWarp:</strong> Faster full-batch state reads for rigid scenes.</li>
+<li><strong>MJWarp:</strong> Faster full-batch camera rendering for rigid scenes.</li>
+<li><strong>Isaac Lab:</strong> Faster stepping with parked object slots on Newton and OvPhysX.</li>
+<li>Faster rotation math for controllers and derived sensors on PyTorch backends.</li>
+<li>Faster batched episode recording when step info contains only elapsed time and success.</li>
+<li>Faster control steps on MuJoCo, MJX and MJWarp: consecutive physics ticks run in one call when nothing needs to run between them.</li>
+<li><strong>Performance:</strong> New tuning guide and clearer guidance when <code>world.native</code> disables CPU MuJoCo batching.</li>
+<li><strong>Debug mode:</strong> <code>make_world(debug=True)</code> or <code>UNIENV_SIM_DEBUG=1</code> checks actions for non-finite values, enables MJWarp and MJX-Warp solver checks, and reports contact-pair overflow on every read. By default, overflow warnings now appear at the next reset, reload or close instead of on the read that overflowed.</li>
+<li><strong>MJX:</strong> Faster masked resets and NumPy state writes when the number of selected environments changes.</li>
+<li><strong>OVRTX 0.5.x:</strong> Prevent <a href="../backends/isaac-lab/#ovrtx-051-partition-bounds">stale partition bounds</a> from clipping moving cloth in batched split renders.</li>
+<li><strong>MJX:</strong> Faster joint observations when <code>JointStateNode</code> reads all joints.</li>
+<li><strong>EEF control:</strong> The <code>ik</code> extra now requires <code>jax&lt;0.12.2</code>, because PyRoki, the batched IK solver, fails to import with JAX 0.12.2.</li>
+<li><strong>MJX:</strong> also supports JAX 0.12.2 (tested range 0.12.1–0.12.2).</li>
+<li><strong>ZED 2 camera 0.1.2:</strong> Move the lens glass 0.1 mm forward to avoid flicker against the front panel. Colliders and optical frames are unchanged.</li>
+<li><strong>Wrist mounts and ZED cameras:</strong> Explicit shading normals on nine parts; geometry, UVs and colliders are unchanged.</li>
+<li><strong>Sweep props 0.2.1:</strong> Explicit shading normals restore the threads and rims in MuJoCo renders. Geometry, UVs and colliders are unchanged.</li>
+<li><strong>Asset catalogue:</strong> <code>--parent-renders-git</code> verifies metadata-only parent stills against a pinned Git snapshot instead of fetching each render record and pointer from the Hub.</li>
+<li><strong>Asset publishing:</strong> <code>verify --published-renders DIR</code> can reuse the immediate parent’s published OVRTX card for a descriptive-only patch when its local store still is missing.</li>
+<li><strong>OVRTX RGB:</strong> Set and verify a <a href="../backends/isaac-lab/#ovrtx-ray-offset">30 µm secondary-ray offset</a> on each render product. This prevents dark shading near the first camera in large OVRTX 0.7 partitions. Single-view RGB may also change slightly.</li>
+<li><strong>Room dressing:</strong> V4 separates visual trim from the shell to prevent flickering at sills and jambs. <code>dress_room(layout)</code> now defaults to V4; pin <code>version='v3'</code> for V3 geometry. <code>build_room</code> remains undressed by default and <code>room_visual_layer</code> still defaults to V1.</li>
+<li><strong>OVRTX:</strong> Keep stains and both faces of cloth in their own clone during tiled rendering. Neighbouring meshes could appear in RGB, depth and segmentation.</li>
+<li><strong>MJWarp:</strong> Defer automatic Python cyclic garbage collection during CUDA graph capture so unrelated GPU finalizers cannot interrupt physics or ray-tracing capture.</li>
+<li><strong>OVRTX RGB:</strong> Refuse the <a href="../backends/isaac-lab/#ovrtx-rgb-on-rtx-3080">known black-frame configuration</a> based on GPU visibility and driver, including on OVRTX 0.7. Isolated RTX 3080 rendering and geometry-only requests remain available.</li>
+<li><strong>Procedural sponges:</strong> Generate <a href="../concepts/procedural-objects/#sponges">seeded kitchen sponges</a> with optional scour pads, metric pore textures, analytic mass properties and calibrated compliant contacts.</li>
+<li><strong>Procedural vessels:</strong> Generate replayable open <a href="../concepts/procedural-objects/#cups-mugs-and-bowls">cups, mugs and bowls</a>, with explicit mass properties, rim and floor dimensions, bounded convex colliders and a tintable speckled stoneware finish.</li>
+<li><strong>Pair-specific friction:</strong> The recordable <a href="../concepts/native-elements/#pair-specific-friction"><code>contact_pair</code> native element</a> changes friction between selected links of two entities on MuJoCo CPU, MJWarp and MJX without replacing their contact compliance or changing friction against other bodies.</li>
+<li><strong>Genesis:</strong> Support 1.7 with Quadrants 1.6, including native sensor attachment and whole-batch sensor checkpoints. Genesis 1.5.1 and 1.6 remain supported. Madrona stays at 0.0.10; Nyx still requires Genesis 1.5.1 or 1.6.</li>
+<li><strong>Control:</strong> <code>RobotSpec.target_interpolation="linear"</code> ramps joint-position commands over one update on MuJoCo CPU, MJWarp and Isaac Lab Newton, including hand drives. Ramps start at the <code>CommandLatency</code> release tick and may continue into the next interval. <a href="../concepts/controllers/#joint-target-interpolation">Stepped targets remain the default.</a></li>
+<li><strong>Native USD segmentation:</strong> Isaac Lab and Blender now match a mesh to the canonical visuals split from its material subsets. The native mesh uses the lexicographically first visual name, so the entity and link remain exact. <code>output_metadata(camera, "seg_visual")["merged_visual_ids"]</code>, when present, maps each representative ID to all visual IDs it covers (including itself). Use canonical export for separate per-material labels.</li>
+<li>
+<p><strong>MuJoCo GL segmentation:</strong> ID and depth passes now use a single sample; RGB keeps its configured antialiasing. At intersecting surfaces, resolving four samples blended IDs on 80 of 76,800 pixels in a two-box test, silently labeling invisible objects. In large rooms it could also exceed the segmentation palette.</p>
+</li>
+<li>
+<p><strong>Dex3 torque limits:</strong> Both hands and their FR3 and R1-D pairings move to <code>0.5.0</code>; the Marvin pairing moves to <code>0.7.0</code>. Use Unitree’s ideal torque as a provisional symmetric static-hold limit: ±1.498 N·m on <code>thumb_0</code>, ±0.76 N·m elsewhere. Scale passive damping proportionally to preserve free-closing speeds. PD gains, armature, signed target limits and contacts are unchanged.</p>
+</li>
+<li><strong>Dex3 target limits:</strong> Both hands and the FR3 and R1-D pairings move to <code>0.4.0</code>; the Marvin pairing moves to <code>0.6.0</code>. All seven finger position commands per hand now clamp at the corresponding signed joint limits, in radians. In-range commands, drive gains and force limits are unchanged. Recompute workstation parks for the new hand pins.</li>
+<li><strong>SimReady mass review:</strong> Reintegrate COM and inertia over the existing collision pieces. A = geometry corrections, B = reviewed material or contents assumptions. No collider changes.</li>
+<li><code>bottle_laboratory_b01@0.2.0</code>: 13.328 → 3.234 g. A: 0.741434 cm³ glass at 2450 kg/m³ after cavity subtraction, plus liquid and decal.</li>
+<li><code>cleaning_dishsoap_a01@0.2.0</code>: 2033.785 → 1046.638 g. A: count 965.780 cm³ of detergent at 1030 kg/m³ once, not both nested skins.</li>
+<li><code>decor_candleholder_a01@0.2.0</code>: 2917.639 → 320.297 g. A: glass insert and steel openwork at 2500 and 7850 kg/m³, not a solid dome.<ul>
+<li>OvPhysX rest residual over the final 0.5 s: 1.052 mm / 0.0036 rad at 2 ms, 0.792 mm / 0.0027 rad at 1 ms. This reflects solver/contact behavior; collision geometry is unchanged.</li>
+</ul>
+</li>
+<li><code>dishware_bowl_plastictransparent_a01@0.2.0</code>: 205.753 → 21.899 g. A: empty polymer bowl shell at 950 kg/m³.</li>
+<li><code>dishware_glass_shampagne_b01@0.2.0</code>: 868.350 → 133.752 g. A: empty glass stemware at 2500 kg/m³, no liquid modeled.<ul>
+<li>OvPhysX rest residual over the final 0.5 s: 0.284 mm / 0.0328 rad at 2 ms, 1.416 mm / 0.0946 rad at 1 ms. This reflects solver/contact behavior; collision geometry is unchanged.</li>
+</ul>
+</li>
+<li><code>dishware_glass_winewhite_b01@0.2.0</code>: 700.471 → 148.475 g. A: empty glass stemware at 2500 kg/m³, no liquid modeled.</li>
+<li><code>dishware_plastic_bigplate_a01@0.2.0</code>: 185.868 → 36.745 g. A: polymer plate shell at 950 kg/m³, not its convex fill.</li>
+<li><code>dishware_plastic_tray_a01@0.2.0</code>: 414.876 → 88.165 g. A: empty polymer tray shell at 950 kg/m³.</li>
+<li><code>hardware_gear_medium_a02@0.2.0</code>: 50.000 → 550.651 g. A: steelRaw binding, 70.147 cm³ of steel at 7850 kg/m³.</li>
+<li><code>hardware_gear_small_a02@0.2.0</code>: 25.683 → 103.042 g. A: locally closed steelRaw mesh, 13.126 cm³ at 7850 kg/m³.</li>
+<li><code>kitchenware_bowl_j01@0.2.0</code>: 1773.730 → 515.192 g. A: modeled wooden bowl at 700 kg/m³, not ceramic.</li>
+<li><code>kitchenware_bowl_k01@0.2.0</code>: 189.030 → 54.905 g. A: modeled wooden bowl at 700 kg/m³, not ceramic.</li>
+<li><code>kitchenware_bowl_p01@0.2.0</code>: 201.120 → 58.417 g. A: modeled wooden bowl at 700 kg/m³, not ceramic.</li>
+<li><code>ppe_gloves_chemical_a01@0.3.0</code>: 2156.897 → 134.196 g. A: one empty chemical gauntlet, 111.83 cm³ wall at 1200 kg/m³.</li>
+<li><code>ppe_gloves_chemical_a01_glove_02@0.3.0</code>: 2156.897 → 134.196 g. A: one empty chemical gauntlet, 111.83 cm³ wall at 1200 kg/m³.</li>
+<li><code>factory_bolt_m20_tight@0.2.0</code>: 10.708 → 204.353 g. B: M20 steel geometry and texture, 7850 rather than 2700 kg/m³.</li>
+<li><code>factory_nut_m20_loose@0.2.0</code>: 5.617 → 62.367 g. B: M20 steel geometry and texture, 7850 rather than 2700 kg/m³.</li>
+<li><code>factory_nut_m20_tight@0.2.0</code>: 5.659 → 63.382 g. B: M20 steel geometry and texture, 7850 rather than 2700 kg/m³.</li>
+<li><code>misc_slipper_blueleft_a01@0.3.0</code>: 1045.000 → 150.000 g. B: foamed EVA slide, half a 300 g pair, not solid rubber.</li>
+<li><code>misc_slipper_blueright_a01@0.3.0</code>: 1047.000 → 150.000 g. B: foamed EVA slide, half a 300 g pair, not solid rubber.</li>
+<li><code>misc_slipper_red_a01@0.3.0</code>: 1024.000 → 150.000 g. B: foamed EVA slide, half a 300 g pair, not solid rubber.</li>
+<li><code>misc_slipper_yellow_a01@0.3.0</code>: 1024.000 → 150.000 g. B: foamed EVA slide, half a 300 g pair, not solid rubber.</li>
+<li><code>personal_shoppingbag_plastic_a01@0.2.0</code>: 1195.050 → 99.804 g. B: empty modeled shopping bag shell at 950 kg/m³, no contents.</li>
+<li><code>ppe_gloves_lightduty_a01@0.3.0</code>: 927.615 → 52.000 g. B: light-duty pair, 0.45 mm wall at 1200 kg/m³, 26 g each.</li>
+<li><code>ppe_helmet_hardhat_faceshield_a01@0.2.0</code>: 2075.177 → 521.000 g. B: 521 g including harness; split by 110.055 cm³ polycarbonate × 1200 and 200.598 cm³ ABS × 1050 kg/m³.</li>
+<li><code>utensil_jar_large_a01@0.2.0</code>: 1979.877 → 564.747 g. B: empty glass lid and base, rubber seal and paper label at 2500, 1200 and 900 kg/m³; no fill.<ul>
+<li>OvPhysX rest residual over the final 0.5 s: 0.722 mm / 0.0142 rad at 2 ms, 0.748 mm / 0.0155 rad at 1 ms. This reflects solver/contact behavior; collision geometry is unchanged.</li>
+</ul>
+</li>
+<li><strong>Grasp-pad contact:</strong> Franka, Robotiq 2F-85, Dex3, Sharpa Wave, Shadow Hand, Wuji 2 (including cover and glove), LEAP v1, LEAP v2 Adv (right), Allegro, UMI and Tetheria Aero Hand Open use MuJoCo <code>condim=4</code> at the pads. The torsional coefficient is two-thirds of sliding friction times the estimated pad radius (metres), assuming a uniformly loaded disk. At equal priority the larger coefficient on either geom wins. Short names select the new minor versions. Requalify grasps and regenerate workstation park caches, or pin the previous hands and assemblies for replay.</li>
+<li><strong>OVRTX camera visibility:</strong> <code>ObjectSpec(render_visibility="hidden_from_camera")</code> hides an object in RGB while retaining depth and segmentation, including on replay. Other renderers warn and keep it visible. An <a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/scripts/shadow_composite/README.md">experimental offline compositor</a> estimates floor shadows from two replay passes.</li>
+<li><strong>MJWarp box contacts:</strong> Default <code>option.disableflags</code> to <code>["nativeccd"]</code> on MJWarp only. This uses primitive box–box collision to avoid inverted contacts on thin objects. An explicit list replaces the default: include <code>"nativeccd"</code> to retain the fix or use <code>[]</code> for the previous behavior.</li>
+<li><strong>Room work surfaces:</strong> <code>build_room</code> tunes fixed furniture tops across the workstation support run using reviewed material friction and table contact settings. Portable restitution retains its direct law. Use <code>tuned_contact=False</code> to leave furniture contacts unchanged and opt out for procedural tables.</li>
+<li><strong>Table contact:</strong> Procedural tables now use finish-based sliding friction and stiffer MuJoCo contacts, matched by the 19 sweep props at <code>0.2.0</code>. Old layouts without <code>tuned_contact</code> replay with the new defaults. For bit-identical legacy physics use <code>TableRecipe(tuned_contact=False)</code> (also via <code>build_room(..., table_recipes=...)</code>) and retain any <code>0.1.0</code> sweep prop pins.</li>
+<li><strong>SimReady restitution:</strong> At <code>0.2.0</code>, <code>food_prepared_hot_dog_0</code> uses 0.25 for the bun (was 0.7); five chemical, cloth and light-duty glove packages and the <code>ppe_eyeprotection_goggles_a01</code> rubber strap use 0.10 (was 0.3 or 0.8); four <code>misc_slipper_*_a01</code> packages use 0.25 (was 0.8). These are material priors, not measurements. Friction, mass, visuals and collision geometry are unchanged.</li>
+<li><strong>Breaking — portable restitution:</strong> MuJoCo, MJWarp and MJX use a stiffer direct contact (<code>K = 3000</code>) and phase-corrected damping. Requalify grasps and <a href="../backends/mujoco/#restitution-across-mujoco-family-solvers">retime old MJCF exports</a>. First-step overlap is still <code>O(v·h)</code>, not CCD; near-elastic impacts on legacy mixed pairs can gain energy.</li>
+<li><strong>Franka Hand:</strong> <code>franka_hand@0.3.0</code> owns the position drive on FR3, Panda and Marvin, replacing Marvin’s sweep override. Nominal 50 mm/s per jaw and 70 N steady compression; thin objects and impact forces differ. Repin assemblies and requalify grasps.</li>
+<li><strong>R1-D head cameras:</strong> <a href="../robots/unitree_r1_a7_d/#head-cameras">Mounting and replay guidance</a> now specifies a 40 mm near plane for either eye to keep the visor out of OVRTX images. The robot package and camera frames are unchanged.</li>
+<li><strong>Breaking — sponge collider physics:</strong> At <code>0.2.0</code>, six SimReady kitchen sponges, both YCB sponges and the GSO Big O pack use compliant, zero-restitution contacts. Friction, mass, collision shape and visual size are unchanged. Expect several mm of compression; use the elliptic cone and requalify grasps and hand–table clearance. See <a href="../concepts/assets/#compliant-contact">contact calibration</a>.</li>
+<li><strong>Breaking — hand drives:</strong> <code>dex3_right@0.2.0</code> now takes position targets in radians, <strong>not motor torque in N·m</strong>. Keep <code>0.1.1</code> for raw torque policies. Both Dex3 hands <code>0.2.0</code> use provisional torque caps. Both Sharpa Wave hands <code>0.2.0</code> also have new force/speed fits. The six updated assemblies, dynamic seats and Marvin pairings inherit the part drives instead of overriding them. Pin the old assemblies for legacy policies; regenerate drive descriptors and requalify grasp banks before switching. Park searches now key on the new hand pins.</li>
+<li><strong>Sweep props:</strong> Public asset <code>release/2026-12-18.17</code> adds 19 CC0 <a href="../concepts/scene-composition/#sweep-props">sweep objects</a> at <code>0.1.0</code> under <code>objects/props/</code>, including small hardware, snacks, caps, paper, toy bricks and stationery. Each size has its own canonical package. <code>scripts/measure_sweep_margin.py</code> measures sliding and tipping separately.</li>
 <li><strong>Workstation stands:</strong> <code>workstation_stand(style="lift")</code> fits the Gen3, iiwa 14, UR5e and xArm7 stations. In addition to the 25 mm foot disc (including its rubber ring) and column cylinder (including the flush top band), two cylinders cover the sleeve (+10 mm radius, from the foot to 80 mm below minimum height, 101 mm for iiwa 14) and its top 20 mm collar (+14 mm radius). The default <code>plain</code> stand is unchanged.</li>
 <li><strong>Cloth materials:</strong> <code>DeformableSpec.visual_material</code> and metric UVs on <code>ClothGrid</code> in MuJoCo GL and split OVRTX, including replay. <code>unienv_sim_collection.scenes.cloth_visual</code> loads a fabric package and its tile size.</li>
 <li><strong>Contact pairs:</strong> CPU MuJoCo and standalone MJWarp include solved flex contacts and peak union forces, including self contacts. Each flex is a single <code>(entity, "surface", "surface")</code> collider.</li>
 <li><strong>Wipeable stains:</strong> Add procedural coffee, sauce and water decals to table regions. Record and replay per-lane masks on MuJoCo GL and split OVRTX, or use <code>Wiper</code> on MuJoCo/MJWarp for force-gated sweeping. See <code>docs/concepts/scene-composition.md</code>.</li>
-<li><strong>OVRTX replay:</strong> Render recorded cloth, including MJWarp vertex packets, on both Kit-less Isaac routes. <code>EpisodeRenderer</code> clears temporal history on discontinuous seeks by default. Hosted clients and renderers must both use wire version 23.</li>
+<li><strong>OVRTX replay:</strong> Render recorded cloth, including MJWarp vertex packets, on both Isaac Lab routes. <code>EpisodeRenderer</code> clears temporal history on discontinuous seeks by default. Hosted clients and renderers must both use wire version 23.</li>
 <li><strong>Procedural tables:</strong> Seven optional <code>TableRecipe</code> archetypes add metric-UV finishes, edge profiles, support styles and decorative layers. Sample dimensions and finishes with <code>sample_table_recipe</code>, or choose a detailed workstation table at <code>build_room(..., table_recipes=...)</code> without changing its support box. The 13 CC0 materials shipped in <code>release/2026-12-18.15</code> at <code>0.1.0</code>. <code>release/2026-12-18.16</code> updates quartz, granite and white laminate to <code>0.1.1</code> to smooth the highlights, with polished quartz roughness reduced to 0.16. The default recipe still builds the original box table.</li>
 <li><strong>Robot finishes:</strong> Visual-only patch releases: Kinova Gen3 7-DoF and its A50 adapter <code>0.1.2</code>, UR5e <code>0.3.2</code>, KUKA iiwa 14 <code>0.2.2</code>, UFACTORY xArm7 <code>0.1.2</code> and Unitree R1-A7-D <code>0.1.2</code> update shell, joint and metal finishes. The R1 + Dex3 assembly <code>0.1.2</code> pins the new body and keeps the existing hands. Collision geometry, dynamics and frames are unchanged. Procgen stations pin the new arm versions.</li>
+<li><strong>Sweep goals:</strong> <code>dustpan</code> and <code>tray</code> add fixed or free single-body receptacles with sampled recipes and box colliders. The dustpan has a 0.4 mm entry and an inclined lip.</li>
 <li><strong>Robot catalogue:</strong> Shorter names and descriptions for 11 arm, mount, camera and assembly packages. The robot guides now cover control cycles, tooling, collider changes and camera datums. Patch releases update the package pins without changing geometry or physics.</li>
 <li><strong>Asset packages:</strong> Objects and fixtures can reference a published design by exact version and digest. Aliases reuse its model and stills, optionally resize it uniformly, and can specify a listing mass for movable objects.</li>
 <li><strong>MJWarp:</strong> Automatically budget rigid contact and constraint buffers even in small scenes. The <code>overflow</code> adapter option defaults to <code>"native"</code> (device prints, no adapter checks at reset, reload or close). Opt into <code>"raise"</code> or <code>"warn"</code> for boundary checks, or <code>"ignore"</code> to silence overflow notifications.</li>
@@ -10868,16 +10984,16 @@
 <li><strong>Loaded asset parity</strong> uses public native observations only for Genesis and Isaac Newton, and reports unavailable constraint or filter observations without waiving measured mismatches. Genesis accepts anchored world-link planes with moving descendants. PhysX GPU hull caps are documented and remain subject to the measured geometry gate. <code>assets parity --host-python BACKEND=/ABS/PYTHON</code> selects a separate native interpreter. Reports distinguish structurally excluded inputs from simulator failures; strict nightly coverage rejects exclusions. The revision-pinned sweep can run without systemd; it monitors local worker RSS and uses a dedicated memory cgroup for extra enforcement when available.</li>
 <li><strong>MuJoCo-family asset import</strong> preserves fitted primitive dimensions and poses when attaching a child MJCF with its own compiler settings. Embedded mocap bodies receive a typed refusal during planning. MJX JAX refuses non-finite cooked hull normals before stepping. Use <code>make_world(..., render=False)</code> to build without a renderer.</li>
 <li>
-<p><strong>Contact 1.1</strong>: <code>partner=(entity, bodies)</code> measures per-body world force from only the selected counterpart. Supported on MuJoCo, MJWarp, both MJX implementations (including <code>FuncContact</code>), Genesis and Isaac Lab Kit/Newton rigid solvers. A solved non-touching pair reports zero.</p>
+<p><strong>Contact 1.1</strong>: <code>partner=(entity, bodies)</code> measures per-body world force from only the selected counterpart. Supported on MuJoCo, MJWarp, both MJX implementations (including <code>FuncContact</code>), Genesis and the Isaac Lab Newton and OvPhysX rigid solvers. A solved non-touching pair reports zero.</p>
 </li>
 <li>
-<p><strong>Isaac HDRI orientation</strong>: Kit RTX and OVRTX now use the portable lat-long meridian, poles and positive Z rotation. The adapter caches a reindexed EXR at build, leaves the source untouched, and preserves native dome lighting and sky.</p>
+<p><strong>Isaac HDRI orientation</strong>: OVRTX now uses the portable lat-long meridian, poles and positive Z rotation. The adapter caches a reindexed EXR at build, leaves the source untouched, and preserves native dome lighting and sky.</p>
 </li>
 <li><strong>Collection tabletop scenes</strong>: fixed primitive tables and ground planes, oriented support regions with serializable continuous XY/yaw sampling, shared HDRI lighting, legacy ZED pinhole presets and a debug-only goal marker. <code>TabletopRecipe</code> composes these with optional authored objects and an embodiment.</li>
 <li><strong>Breaking: MuJoCo family 4.1.0</strong>: pins <code>mujoco</code>, <code>mujoco-warp</code> and <code>mujoco-mjx</code> to 4.1.0, Warp to 1.19.0 and JAX to 0.12.1. Per-geom and per-flex <code>solmix</code> were removed upstream; use the scene-wide native <code>option.solmix</code> / <code>option.fricmix</code> on MuJoCo and MJX where needed. MuJoCo and MJX adopt native multi-idler and spool tendons and the pull-only law for spatial <code>springlength="0 L"</code>; the standalone Warp wheel refuses those builds if it lacks the required law. Re-record native checkpoints made with 4.0.1; existing portable recordings are not native engine state.</li>
 <li><strong>MuJoCo-family rendering</strong>: Filament now uses 4.1's native linear material factors and PCSS point/spot light radii. MJWarp uses native per-context near/far clipping; raw MJX-Warp render contexts use model-wide clipping. Portable MJX cameras keep independent clip planes through their separate renderer.</li>
-<li><strong>Kit-less PhysX on Isaac Lab:</strong> opt into <code>physics="ovphysx"</code> with the <code>[ovphysx]</code> extra and OVRTX. The adapter shares the portable rigid and cloth/volume state contracts with Kit without loading Isaac Sim. The two PhysX routes expose different native configuration fields. Friction and restitution runtime access is a CPU-only opt-in; native mesh range targets track rigid motion.</li>
-<li><strong>Newton camera default changes to OVRTX:</strong> <code>isaaclab-newton</code> now uses Kit-less OVRTX for unspecified camera routes. Install the <code>newton</code> extra with NVIDIA's package index and a supported RTX driver. Select <code>renderer="warp"</code> (and optionally the <code>newton-warp</code> extra) for the previous renderer. No automatic fallback. OVRTX asynchronous capture is opt-in, has one capture of latency, and starts fresh after reset. Batched OVRTX accepts shared distant lights only, supports independent fixed-colour backgrounds and reports curved cloth/volume visibility as approximated. On cloth and volume OVRTX preserves authored RGB colour and uses native smooth shading at zero subdivision refinement.</li>
+<li><strong>OvPhysX on Isaac Lab:</strong> opt into <code>physics="ovphysx"</code> with the <code>[ovphysx]</code> extra and OVRTX. The adapter supports portable rigid and cloth/volume state. Friction and restitution runtime access is a CPU-only opt-in; native mesh range targets track rigid motion.</li>
+<li><strong>Newton camera default changes to OVRTX:</strong> <code>isaaclab-newton</code> now uses OVRTX for unspecified camera routes. Install the <code>newton</code> extra with NVIDIA's package index and a supported RTX driver. Select <code>renderer="warp"</code> (and optionally the <code>newton-warp</code> extra) for the previous renderer. No automatic fallback. OVRTX asynchronous capture is opt-in, has one capture of latency, and starts fresh after reset. Batched OVRTX 0.7 supports per-clone analytic lights with a shared dome; OVRTX 0.5.1 still requires shared distant lights. Both support independent fixed-colour backgrounds and report curved cloth/volume visibility as approximated. On cloth and volume OVRTX preserves authored RGB colour and uses native smooth shading at zero subdivision refinement.</li>
 <li><strong>Breaking: requires Genesis 1.5</strong>. The Genesis adapter targets <code>genesis-world==1.5.0</code>, Nyx SDK/plugin 0.1.12 and Madrona 0.0.10 (as required by Genesis on Linux x86-64). No 1.4.x API compatibility; Genesis L2 packets need to be recorded again, not converted. Authored passive joint effort limits of zero remain zero in UniEnv Sim, despite the new unbounded default for native URDF imports (Genesis #3503). Non-rigid masked resets now use the native API. Volume self-contact is an explicit scene-wide SAP opt-in in fp32; legacy coupling remains the default. SAP refuses terrain and scenes with more than one plane or a non-fixed or tilted plane. Nyx fixed-slot shared lights update in place. Portable DynamicTexture edits are a follow-up.</li>
 <li><strong>Genesis Nyx</strong>: the RGB-only render copy preserves multiple link visuals and materials without changing physics or segmentation. It fuses same-material visuals and separates distinct materials on fixed visual-only children. Textured domes now follow the portable +X meridian and +Z yaw.</li>
 <li><strong>Genesis L2 performance</strong>: use fused boundary capture for rigid integration state, and batch-copy the model parameters and last-solve arrays needed for exact observations. In a paired 32-environment CUDA probe, scene capture fell from 7.52 ms to 1.60 ms with byte-identical arrays. Whole-scene restore is unchanged.</li>
@@ -10892,12 +11008,11 @@
 <li><strong>Blender deformables</strong>: live and baked surfaces use native smooth shading by default, with a flat opt-out. Exports open as ordinary Blender projects with the recording scene active.</li>
 <li><strong>Blender recording export</strong>: bake L0 episodes into editable <code>.blend</code> files with verifiable <code>sim</code> animation, per-row Cycles and EEVEE light linking and native packed geometry bakes (optional relative cache bundles). Bake in-process or through a local Blender interpreter and render an optional live overview using the same batched layout as the Viewer. Identical suns are shared across large grids; verification now checks per-row light links and reports missing external bake directories.</li>
 <li><strong>Genesis GPU vendors</strong>: Genesis routes rigid ROCm PyTorch physics through upstream's experimental <code>gs.amdgpu</code> backend and records the unverified status. Nyx declares Vulkan interop on NVIDIA CUDA and upstream-documented AMD ROCm/HIP (AMD hardware unverified here), and accepts a scene-wide <code>gpu_vendor</code> option. Nyx reports <code>render_api="vulkan"</code> (<code>graphics="nyx"</code> remains accepted). Madrona stays NVIDIA CUDA-only; raster uses vendor-neutral OpenGL/EGL.</li>
-<li><strong>Isaac Lab deformables</strong>: canonical cloth and volume state on Kit/PhysX and Newton, plus approximate Newton cable state on canonical rod vertices. Isaac Lab's experimental proxy config keeps mixed-scene rigid bodies on MJWarp and deformables on VBD. Kit adds explicit link pins and RTX rendering; Newton adds fused Warp RGB and metric depth. Unsupported constraints and outputs are refused, and calibration reports measure solver differences.</li>
-<li><strong>Isaac Lab deformable parity</strong>: native PhysX cloth/volume self-contact, linear-in-batch clone collision grouping, Newton native cable pins and USD damping, Newton cloth/volume kinematic pins and self-contact, Warp normals and rod segmentation. Warp soft colours are reported as dropped. Batched Kit deformables size the PhysX pair buffer quadratically and raise the soft open-file limit automatically. Gap-limited PhysX volume self-contact is reported as approximated; loaded Newton nodal pins are not exact.</li>
-<li><strong>Isaac Lab parity</strong>: Kit RTX shares uniform distant lights and isolates clone-local analytic lights exactly without a light-sampled dome. Batched per-environment lights with a light-sampled dome are refused; opt in to dome strategy 3 only if diffuse dome lighting is not needed. Kit RTX supports opacity masks, tangent-space normal maps and depth-derived geometric normals. PhysX fixed-tendon bounds and slack rest intervals use a penalty spring; specifying both is refused. Kit rigid batches isolate by native PhysX environment ID without an inverted group graph; asset-local USD opt-out exclusions compile to pairwise filters. Newton maps restitution to contact damping and internal floating joints to three slides and a quaternion ball; both are approximations.</li>
-<li><strong>Kit RTX RGB</strong>: native DLAA now denoises RGB using two renderer-only subframes after resetting history. Depth and segmentation retain their original sampling. Fresh RGB captures cost more; cached observations and depth-only requests do not take extra subframes. Mixed RGB and depth-only cameras work, and atlases below the native 64×64 DLAA threshold are recorded in the BuildReport.</li>
-<li><strong>Isaac Lab deformable shading</strong>: native smooth Kit RTX cloth and volume shading at zero subdivision refinement, with an explicit flat override. Newton Warp keeps flat cloth and volume and drops their colour; native rod capsules now use authored RGB colour.</li>
-<li><strong>Native state (L2)</strong>: MuJoCo, MJWarp and MJX expose packed <code>native_state_space</code>, <code>native_state()</code> and <code>write_native_state()</code> with schema and index checks, controller leaves and two-process replay. Native packets have no scene or version fingerprint and load as-is into compatible array layouts; the caller is responsible for using the same scene and backend. MuJoCo's ordinary rigid Contact can opt into a dense native reduction without slowing the default step path and MJX checkpoints omit recomputable solver workspace. Genesis exposes deterministic whole-batch L2 for matching rigid models across processes. Isaac Lab Newton restores verified MJWarp warm starts and managed IMU/contact observations but remains approximate for general replay; Kit/PhysX remains portable-state only. <code>RecordingNode(level="L2", canonical=False)</code> and <code>NativeReplay</code> support native-only simulation passes and later split rendering.</li>
+<li><strong>Isaac Lab deformables</strong>: canonical cloth and volume state on OvPhysX and Newton, plus approximate Newton cable state on canonical rod vertices. Isaac Lab's experimental proxy config keeps mixed-scene rigid bodies on MJWarp and deformables on VBD. OvPhysX supports explicit link pins; Newton adds fused Warp RGB and metric depth. Unsupported constraints and outputs are refused, and calibration reports measure solver differences.</li>
+<li><strong>Isaac Lab deformable parity</strong>: native OvPhysX cloth/volume self-contact, Newton native cable pins and USD damping, Newton cloth/volume kinematic pins and self-contact, Warp normals and rod segmentation. Warp soft colours are reported as dropped. Gap-limited PhysX volume self-contact is reported as approximated; loaded Newton nodal pins are not exact.</li>
+<li><strong>Isaac Lab parity</strong>: OvPhysX fixed-tendon bounds and slack rest intervals use a penalty spring; specifying both is refused. Newton maps restitution to contact damping and internal floating joints to three slides and a quaternion ball; both are approximations.</li>
+<li><strong>Isaac Lab deformable shading</strong>: native smooth OVRTX cloth and volume shading at zero subdivision refinement, with an explicit flat override. Newton Warp keeps flat cloth and volume and drops their colour; native rod capsules now use authored RGB colour.</li>
+<li><strong>Native state (L2)</strong>: MuJoCo, MJWarp and MJX expose packed <code>native_state_space</code>, <code>native_state()</code> and <code>write_native_state()</code> with schema and index checks, controller leaves and two-process replay. Native packets have no scene or version fingerprint and load as-is into compatible array layouts; the caller is responsible for using the same scene and backend. MuJoCo's ordinary rigid Contact can opt into a dense native reduction without slowing the default step path and MJX checkpoints omit recomputable solver workspace. Genesis exposes deterministic whole-batch L2 for matching rigid models across processes. Isaac Lab Newton restores verified MJWarp warm starts and managed IMU/contact observations but remains approximate for general replay; OvPhysX remains portable-state only. <code>RecordingNode(level="L2", canonical=False)</code> and <code>NativeReplay</code> support native-only simulation passes and later split rendering.</li>
 <li><strong>MuJoCo-family restitution</strong>: MuJoCo, MJWarp and both MJX implementations bind portable collision restitution to direct <code>solref</code> at the actual physics substep and use stiff <code>solimp</code>. This replaces the unstable high-restitution damping-ratio conversion. Explicitly authored native <code>solref</code> still takes precedence. At equal priority two portable geoms mix by max(e). The default pyramidal cone is approximated on MJWarp and MJX; choose elliptic for the mapped route.</li>
 <li><strong>MuJoCo and MJWarp parked slots</strong>: explicit-pair constraints are disabled by row-local <code>pair_margin</code> when either endpoint is parked. MJWarp also uses batched geom margins for ordinary contacts, including under non-horizontal or downward-facing scene planes.</li>
 <li><strong>Rigid loaded-asset parity</strong>: the MuJoCo and MJWarp audits use three NoSlip iterations when a movable joint has authored dry friction. Ordinary worlds retain their old defaults.</li>
@@ -10919,7 +11034,7 @@
 <li><strong>Build report schema</strong>: version 3 adds <code>assets[consumer][entity].decisions</code> for native asset provenance, separate from <code>fallback_items</code>. Version 4 adds <code>assets[consumer][entity].collision_variant</code> for backend physics sources that explicitly opt into collision-only geometry changes (<code>strict: false</code>). The report preserves the source paths, approximation rung, and hull evidence. Conversions retain canonical dynamics; a native variant retains its own dynamics and reports the actual differences. Changes to visuals, state layout, or contact topology still fail at build.</li>
 <li><strong>Asset licence provenance</strong>: build report version 5 records package identity, licences and attribution per entity and composite part. Recordings retain this section; LeRobot exports carry licences, attribution and the non-commercial flag in their metadata and dataset card.</li>
 <li><strong>MuJoCo-family compositions</strong>: MuJoCo, MJWarp, and MJX use a supplied composed source when present, otherwise attach native MJCF parts in memory when possible, or generate one checked MJCF from a mixed-format graft. Native attachment preserves the parts' collision namespace and merged keyframes.</li>
-<li><strong>Isaac USD compositions</strong>: Kit, Newton, and OvPhysX check a supplied composed stage or assemble part USDs with in-memory references, fixed mounts, and one authoritative collision filter. They fall back to a single generated graft when the reference path cannot express the recipe.</li>
+<li><strong>Isaac USD compositions</strong>: Newton and OvPhysX check a supplied composed stage or assemble part USDs with in-memory references, fixed mounts, and one authoritative collision filter. They fall back to a single generated graft when the reference path cannot express the recipe.</li>
 <li><strong>Hosted MuJoCo</strong>: masked reloads of rod deformables keep their compiled fallback evidence and no longer fail while reconstructing a fallback item from a report row.</li>
 <li><strong>Runtime migration</strong>: <code>HostConfig(env=...)</code> resolves a Python executable without activating an environment; prefer <code>interpreter=...</code>. Applied fallback summaries are opt-in through the <code>unienv_sim.build</code> logger at <code>INFO</code>. Custom IK solvers are passed as <code>Solver</code> instances; the unused <code>unienv_sim.solvers</code> entry-point group was removed.</li>
 <li><strong>Asset artifacts and parity</strong>: generated USD cache entries now use validated binary <code>.usdc</code>; explicit USD exports still produce text <code>.usda</code>. Loaded parity starts a fresh worker and, with <code>--host-env</code>, a fresh host for each asset/backend pair. <code>--timeout</code> bounds each audit and separately bounds host startup. Reports publish periodically, after each backend, and at completion.</li>

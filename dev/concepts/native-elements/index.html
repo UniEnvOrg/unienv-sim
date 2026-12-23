@@ -601,6 +601,8 @@
       
         
       
+        
+      
     
     
     
@@ -783,6 +785,17 @@
     <span class="md-ellipsis">
       
         Build handlers
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#pair-specific-friction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pair-specific friction
       
     </span>
   </a>
@@ -1156,6 +1169,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1171,6 +1212,8 @@
   
     
     
+      
+        
       
         
       
@@ -1549,6 +1592,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2250,8 +2321,6 @@
       
         
       
-        
-      
     
     
     
@@ -2368,34 +2437,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../backends/native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -10397,6 +10438,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#pair-specific-friction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pair-specific friction
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#recording-and-the-escape-hatch" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10474,15 +10526,28 @@
 <h2 id="build-handlers">Build handlers<a class="headerlink" href="#build-handlers" title="Permanent link">&para;</a></h2>
 <p>A plugin registers an entry point under <code>unienv_sim.native_elements</code> named <code>backend.kind</code>. It implements <code>handler(context, element)</code>. <code>context</code> includes the backend and role, the open native <code>builder</code>, the owning world, the element's owner, and the render variant if applicable. The handler validates <code>element.data</code> and returns a handle, or an <code>AfterCompile</code> binder that turns its model-specific information into a final handle. Validators should name incorrect fields or targets; the composer adds the element name and owner to the error.</p>
 <p>MuJoCo, MJWarp, and MJX handlers share an <code>MjSpec</code>; a <code>sensor</code> contribution can resolve an existing site <code>[entity, site]</code>, create a site at a mount <code>[entity, link]</code>, or attach a scalar joint sensor to <code>[entity, joint]</code>. Genesis adds the sensor to its <code>Scene</code> before <code>Scene.build()</code>. Consult the handlers for their accepted kinds and data fields; a plugin need not implement unrelated kinds. Use <code>world.native_element(name)</code> <strong>after</strong> build and get the handle again after a full reload. With <a href="../../guides/remote-hosting/">hosted physics</a>, the host receives the frozen scene and runs its handlers locally; the client receives the dispositions in <code>world.build_report()</code>, not live simulator handles.</p>
+<h2 id="pair-specific-friction">Pair-specific friction<a class="headerlink" href="#pair-specific-friction" title="Permanent link">&para;</a></h2>
+<p>Use <code>contact_pair</code> to change the grip between two rigid entities without changing how either contacts the rest of the scene. For example, a compliant sponge can grip the thumb more strongly than the table:</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">NativeElement</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">grip</span> <span class="o">=</span> <span class="n">NativeElement</span><span class="p">(</span><span class="s2">"sponge_grip"</span><span class="p">,</span> <span class="s2">"mujoco"</span><span class="p">,</span> <span class="s2">"contact_pair"</span><span class="p">,</span> <span class="p">{</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>    <span class="s2">"a"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"sponge_0"</span><span class="p">,</span> <span class="kc">None</span><span class="p">],</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a>    <span class="s2">"b"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"robot"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"l_thumb_tip"</span><span class="p">]],</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>    <span class="s2">"friction"</span><span class="p">:</span> <span class="p">[</span><span class="mf">1.1</span><span class="p">],</span>
+<a id="__codelineno-2-7" name="__codelineno-2-7" href="#__codelineno-2-7"></a><span class="p">})</span>
+<a id="__codelineno-2-8" name="__codelineno-2-8" href="#__codelineno-2-8"></a><span class="c1"># Include grip in SceneSpec(..., native_elements=[grip]).</span>
+</code></pre></div>
+<p>Each endpoint is <code>[entity, links]</code>. Use canonical link names or <code>None</code> for all links. The entities must differ. Supply one to three nonnegative coefficients in order: sliding, torsional, rolling. Omitted coefficients inherit the normal contact mix. This does not raise the contact dimension: for example, a torsional coefficient only acts at <code>condim</code> 4 or 6.</p>
+<p>The <code>mujoco</code> family selector applies to MuJoCo CPU, MJWarp and MJX. Other physics backends ignore the element; check <code>world.build_report()["native_elements"]["sponge_grip"]["status"]</code> for <code>"built"</code> or <code>"ignored"</code>. See <a href="../../backends/mujoco/#pair-specific-friction">MuJoCo's explicit pair rules</a> for overlap, parking and property-write restrictions.</p>
 <h2 id="recording-and-the-escape-hatch">Recording and the escape hatch<a class="headerlink" href="#recording-and-the-escape-hatch" title="Permanent link">&para;</a></h2>
 <p><code>data</code> is a plain JSON object (tuples such as <code>mount</code> are normalized to JSON arrays). <code>world.scene.to_dict()</code> records the authored elements plus provenance; <code>world.build_report()["native_elements"]</code> records which were built or ignored. Deserializing via <code>SceneSpec.from_dict</code> preserves the data and lets the new backend decide whether to apply it. For local prototyping, <code>NativeElement(..., callback=handler)</code> replaces the entry-point lookup with an in-process callable. Such an element is explicitly non-recordable; serializing a scene containing one raises rather than silently dropping it.</p>
 <h2 id="lazy-native-node-variants">Lazy native node variants<a class="headerlink" href="#lazy-native-node-variants" title="Permanent link">&para;</a></h2>
 <p>A node class can declare <code>backends = {"blender"}</code>. When composition may skip the node, pass a <strong>factory</strong>, not a constructed object:</p>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">NativeNode</span><span class="p">,</span> <span class="n">NodeVariants</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
-<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">look</span> <span class="o">=</span> <span class="n">NodeVariants</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"look"</span><span class="p">,</span> <span class="n">blender</span><span class="o">=</span><span class="n">StudioLook</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="n">BasicLook</span><span class="p">)</span>
-<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">extras</span> <span class="o">=</span> <span class="n">NativeNode</span><span class="p">(</span><span class="n">OptionalBlenderCompositor</span><span class="p">,</span> <span class="s2">"composite"</span><span class="p">,</span> <span class="n">backends</span><span class="o">=</span><span class="s2">"blender"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">env</span> <span class="o">=</span> <span class="n">make_env</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="p">[</span><span class="n">look</span><span class="p">,</span> <span class="n">extras</span><span class="p">])</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">NativeNode</span><span class="p">,</span> <span class="n">NodeVariants</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">look</span> <span class="o">=</span> <span class="n">NodeVariants</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"look"</span><span class="p">,</span> <span class="n">blender</span><span class="o">=</span><span class="n">StudioLook</span><span class="p">,</span> <span class="n">default</span><span class="o">=</span><span class="n">BasicLook</span><span class="p">)</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">extras</span> <span class="o">=</span> <span class="n">NativeNode</span><span class="p">(</span><span class="n">OptionalBlenderCompositor</span><span class="p">,</span> <span class="s2">"composite"</span><span class="p">,</span> <span class="n">backends</span><span class="o">=</span><span class="s2">"blender"</span><span class="p">,</span> <span class="n">required</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">env</span> <span class="o">=</span> <span class="n">make_env</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="p">[</span><span class="n">look</span><span class="p">,</span> <span class="n">extras</span><span class="p">])</span>
 </code></pre></div>
 <p><code>NodeVariants</code> supplies <code>(world, name, **kwargs)</code> to the selected factory; a mapping argument handles backend names containing punctuation. If several match, physics wins, then the default renderer, then explicit camera routes already contributed. The chosen constructor can edit the open scene; rejected constructors are never invoked. A declaration without a matching variant and without a default errors unless <code>required=False</code>. Eager optional nodes that already contributed under their owner name are rejected rather than having their edits silently frozen.</p>
 <p><code>world.build_report()["native_nodes"]</code> records applied/skipped factories and whether any are native-required. A portable default does not make a task non-portable. These node factories run in the task process, not in a simulator host. For hosted Blender, a task-side node can contribute a declared JSON compositor element; it cannot read a hosted <code>bpy</code> object directly. To include a real task in the generated matrix, report <code>record_property("task_portability", {"task": task_name, **report})</code> from its conformance case; the matrix does not infer task portability from the simulator alone.</p>

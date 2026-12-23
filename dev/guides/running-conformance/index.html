@@ -599,6 +599,8 @@
       
         
       
+        
+      
     
     
     
@@ -1071,6 +1073,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1088,6 +1118,8 @@
   
     
     
+      
+        
       
         
       
@@ -1599,6 +1631,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2300,8 +2360,6 @@
       
         
       
-        
-      
     
     
     
@@ -2418,34 +2476,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../backends/native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -10722,15 +10752,14 @@ self-hosted GitHub runner and does not install packages:</p>
 For example, <code>mujoco = "/absolute/path/to/bin/python"</code>. <code>--config</code> selects another
 file; repeat <code>--python BACKEND=/absolute/path/to/bin/python</code> to supply or override
 entries. Configure OvPhysX with <code>ovphysx = "/absolute/path/to/bin/python"</code>
-using an interpreter with the Kit-less OvPhysX/OVRTX runtime. On the
+using an interpreter with the OvPhysX/OVRTX runtime. On the
 verification host this is the <code>unienv-sim-newton-ovrtx</code> environment, also used
 for OvPhysX G7 cells. If the <code>ovphysx</code> entry is absent, the nightly defers its
 conformance, loaded-asset checks, and any requested pairings that require it.
 Other backends still run; a deferred nightly does not publish support reports.
 <code>--plan</code> lists unconfigured interpreters without starting simulators.
 The remote Blender benchmark uses <code>[python].blender</code> or <code>--host-python</code>.</p>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="nb">export</span><span class="w"> </span><span class="nv">OMNI_KIT_ACCEPT_EULA</span><span class="o">=</span>YES<span class="w">  </span><span class="c1"># only if you accept NVIDIA's Isaac Sim EULA</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>python3<span class="w"> </span>scripts/nightly.py<span class="w"> </span>--output-dir<span class="w"> </span>build/nightly
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>python3<span class="w"> </span>scripts/nightly.py<span class="w"> </span>--output-dir<span class="w"> </span>build/nightly
 </code></pre></div>
 <p>Run from any working directory with Python 3.11+ and PyYAML on Linux. Install each backend's
 documented simulator extra and <code>pytest</code> in the corresponding interpreter. The
@@ -10745,9 +10774,8 @@ other work is running if it has enough free VRAM and its utilization is at or
 below <code>--max-gpu-utilization</code> (default 50%). <code>--plan</code> shows the per-backend
 VRAM floors; split pairings require the sum of the two budgets. These are
 admission checks, not reservations. The runner prefers physical GPU 0, falls
-back to GPU 1 where supported. Kit and its pairings are pinned to GPU 0 (Kit
-has not started reliably on this host's RTX 3080). The Genesis conformance
-job is also pinned to GPU 0: the 3080 ran the renderer probes, but other work
+back to GPU 1 where supported. The Genesis conformance job is
+pinned to GPU 0: the 3080 ran the renderer probes, but other work
 on the shared card left the full deformables/render suite without enough
 VRAM. Genesis split pairings still use normal admission. Use <code>--preferred-gpu</code>,
 repeatable <code>--fallback-gpu</code>, or <code>--no-gpu-fallback</code> to change selection for other
@@ -10832,7 +10860,7 @@ without requiring a change to the conformance plugin.</p>
 rest check (native mass, inertia and pose, plus five steps). A nonblank OVRTX
 still from the stock card renderer, bound to the exact package and part
 digests, is required. Run <code>--backends all</code> for the full diagnostic matrix.
-Default release rows on Genesis, Kit, Newton, MJX and MJWarp say
+Default release rows on Genesis, Newton, MJX and MJWarp say
 <code>not_verified</code> and do not count as passes; they can be verified later.</p>
 <p>Release verification takes fresh measurements for every selected backend that
 is not covered by an explicit disposition. The raw loaded matrix is bound to

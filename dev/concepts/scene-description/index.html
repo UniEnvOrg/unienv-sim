@@ -601,6 +601,8 @@
       
         
       
+        
+      
     
     
     
@@ -1239,6 +1241,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1254,6 +1284,8 @@
   
     
     
+      
+        
       
         
       
@@ -1632,6 +1664,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2333,8 +2393,6 @@
       
         
       
-        
-      
     
     
     
@@ -2451,34 +2509,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../backends/native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -10694,6 +10724,12 @@
 </tbody>
 </table>
 <p><code>asset</code> is a file path, a mapping of per-backend files, or an already loaded <code>Asset</code>; see <a href="../assets/">Assets</a>.</p>
+<p>Set <code>ObjectSpec(..., render_visibility="hidden_from_camera")</code> to hide a floor or
+other object from primary OVRTX RGB rays while retaining its depth, segmentation,
+indirect lighting and physics. This build-time option is recorded and replayed;
+<code>"normal"</code> is the default. Other renderers (including MuJoCo GL) warn and keep
+it visible. This does <strong>not</strong> cast shadows on the HDRI. For an experimental
+two-pass approximation see <code>scripts/shadow_composite/README.md</code> in the repository.</p>
 <p>Set <code>RobotSpec(..., disable_gravity=True)</code> or <code>ObjectSpec(..., disable_gravity=True)</code> to cancel gravity on that
 entity without changing scene gravity. An <code>Embodiment</code> also accepts <code>disable_gravity=True</code> in <code>robot_spec()</code> or
 <code>attach()</code>. The setting is fixed at build time, not sampled per environment. The default <code>False</code> leaves asset-authored

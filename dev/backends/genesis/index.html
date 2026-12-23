@@ -599,6 +599,8 @@
       
         
       
+        
+      
     
     
     
@@ -1071,6 +1073,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1086,6 +1116,8 @@
   
     
     
+      
+        
       
         
       
@@ -1464,6 +1496,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2495,8 +2555,6 @@
       
         
       
-        
-      
     
     
     
@@ -2616,34 +2674,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -10936,12 +10966,12 @@
 
 <h1 id="genesis">Genesis<a class="headerlink" href="#genesis" title="Permanent link">&para;</a></h1>
 <p>For native settings, see the generated <a href="../native-options/genesis/">Genesis</a> option reference.</p>
-<p><code>unienv-sim-genesis</code> runs rigid physics and cameras through one batched <a href="https://genesis-world.readthedocs.io">Genesis</a> scene. It supports <code>genesis-world&gt;=1.5.1,&lt;1.7</code> on Python 3.12 or newer.</p>
-<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">"packages/unienv-sim-genesis[sim]"</span><span class="w">     </span><span class="c1"># genesis-world &gt;=1.5.1,&lt;1.7</span>
+<p><code>unienv-sim-genesis</code> runs rigid physics and cameras through one batched <a href="https://genesis-world.readthedocs.io">Genesis</a> scene. It supports <code>genesis-world&gt;=1.5.1,&lt;1.8</code> on Python 3.12 or newer.</p>
+<div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">"packages/unienv-sim-genesis[sim]"</span><span class="w">     </span><span class="c1"># genesis-world &gt;=1.5.1,&lt;1.8</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">"packages/unienv-sim-genesis[batch]"</span><span class="w">   </span><span class="c1"># optional: the Madrona batch renderer</span>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>pip<span class="w"> </span>install<span class="w"> </span>-e<span class="w"> </span><span class="s2">"packages/unienv-sim-genesis[nyx]"</span><span class="w">     </span><span class="c1"># optional: the Nyx path tracer</span>
 </code></pre></div>
-<p>Use the matching renderer packages. Both Genesis releases pin Madrona 0.0.10 on Linux x86-64. The adapter rejects mismatched renderer versions before building a scene.</p>
+<p>Use the matching renderer packages. All three Genesis series pin Madrona 0.0.10 on Linux x86-64. The adapter rejects mismatched renderer versions before building a scene.</p>
 <table>
 <thead>
 <tr>
@@ -10964,9 +10994,16 @@
 <td>0.1.13</td>
 <td>0.1.12</td>
 </tr>
+<tr>
+<td>1.7.x</td>
+<td>0.0.10</td>
+<td>unavailable</td>
+<td>—</td>
+</tr>
 </tbody>
 </table>
-<p>The 1.5.1 minimum is required for native deformable descriptions and checkpoint input flags. Use the same engine version to record and restore a native checkpoint. The native option keys are unchanged: both versions accept the original rigid enum names (<code>SAP</code>, <code>ALL_VS_ALL</code>, <code>CG</code>, <code>Newton</code>, <code>Euler</code>) and their lowercase spellings. The Menagerie Robot Soccer Kit and Talos friction controls were measured on <strong>1.5.1 only</strong>; loaded parity does not apply those figures to other versions.</p>
+<p>Genesis 1.7.0 requires Quadrants 1.6.0; 1.5.1 and 1.6.0 require Quadrants 1.5.0. Use Genesis 1.6.x or 1.5.1 for Nyx: plugin 0.1.13 requires Genesis 1.6.x, not 1.7. Native sensor elements keep the same UniEnv Sim API. The adapter attaches sensors by entity or link on all three series. On 1.7, whole-batch checkpoints also include the engine’s sensor arrays.</p>
+<p>The 1.5.1 minimum is required for native deformable descriptions and checkpoint input flags. Use the same engine version to record and restore a native checkpoint. The native option keys are unchanged: all three accept the original rigid enum names (<code>SAP</code>, <code>ALL_VS_ALL</code>, <code>CG</code>, <code>Newton</code>, <code>Euler</code>) and their lowercase spellings. The Menagerie Robot Soccer Kit and Talos friction controls were measured on <strong>1.5.1 only</strong>; loaded parity does not apply those figures to other versions.</p>
 <p>Discovery does not import Genesis. The backend returns <strong>PyTorch tensors on its device</strong>, so write tasks with the world's array backend (<code>self.backend</code> in a node) rather than NumPy; Getting Started's task does. On NVIDIA, use <code>CUDA_VISIBLE_DEVICES</code> to control which GPUs PyTorch sees before starting the process; on AMD use <code>ROCR_VISIBLE_DEVICES</code>. Genesis initialization and its global seed are process-wide.</p>
 <h2 id="sharp-bits">Sharp bits<a class="headerlink" href="#sharp-bits" title="Permanent link">&para;</a></h2>
 <p>Measurements are in order of 1 / 64 / 1024 environments, on the <a href="../data/runtime-writes.json">audit hardware</a>. Timings include completion of device work.</p>
@@ -10987,7 +11024,7 @@
 <td>A scene with no such values uses shared solver tables. Only the link layout changes between these two fixtures.<br><code>genesis.baseline</code> · reset all: 5.175 ms / 5.443 ms / 5.723 ms<br><code>genesis.baseline</code> · step ms: 0.7263 ms / 0.774 ms / 0.7441 ms<br><code>genesis.enabled</code> · reset all: 5.419 ms / 5.423 ms / 5.62 ms<br><code>genesis.enabled</code> · step ms: 0.7598 ms / 0.9525 ms / 0.7331 ms</td>
 <td>Author a distribution to enable its layout automatically. Fixed masses use the shared solver table. For an ad hoc mass write use runtime_body_properties=True. Friction uses the native geometry-ratio setter and does not need the link layout.</td>
 <td>opt-in</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-genesis/tests/test_genesis.py#L204">test_genesis.py::test_contact_world_frame_and_mass_scaling</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-genesis/tests/test_genesis.py#L259">test_genesis.py::test_contact_world_frame_and_mass_scaling</a></td>
 </tr>
 <tr>
 <td>Rigid native checkpoints restore a whole batch using the upstream scene reset and refresh public sensor readings. Masked L2 writes are unsupported.</td>
@@ -11015,7 +11052,7 @@
 <td>Native pose and constraint updates scale with selected rows and variants.<br><code>genesis.park</code> · reset all: 12.55 ms / 25.49 ms / 25.42 ms<br><code>genesis.park</code> · reset masked: 15.08 ms / 30.79 ms / 30.84 ms<br><code>genesis.park</code> · setter all: 4.991 ms / 6.895 ms / 6.442 ms<br><code>genesis.park</code> · setter masked: 5.073 ms / 7.088 ms / 6.916 ms<br><code>genesis.park</code> · step ms: 2.016 ms / 2.148 ms / 2.041 ms</td>
 <td>Use park for a finite set of row-local alternatives, and keep choices fixed unless they need to change.</td>
 <td>default</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-genesis/tests/test_genesis.py#L172">test_genesis.py::test_parking_switch_and_segmentation</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-genesis/tests/test_genesis.py#L198">test_genesis.py::test_parking_switch_and_segmentation</a></td>
 </tr>
 </tbody>
 </table>
@@ -11026,7 +11063,7 @@
 <p><strong>How to read the result:</strong> Use measured drive response against the canonical hard-constraint oracle without certifying a resistance-based explanation.</p>
 <h5 id="inspection-genesis-asset_parity.collision_pair_readback"><code>asset_parity.collision_pair_readback</code><a class="headerlink" href="#inspection-genesis-asset_parity.collision_pair_readback" title="Permanent link">&para;</a></h5>
 <p><strong>Checks affected:</strong> <code>collision_filter</code>.</p>
-<p>The collider stores filtered, solver-global geom indices in _valid_collision_pairs (1.5.1) or _valid_geom_pairs (1.6.0). Read only the upper triangle and check it against the inverse geom_pair_idx on 1.6. All six four-bar collision_filter checks agree on both versions.</p>
+<p>The collider stores filtered, solver-global geom indices in _valid_collision_pairs (1.5.1) or _valid_geom_pairs (1.6.0 and 1.7.0). Read only the upper triangle and check it against the inverse geom_pair_idx since 1.6. All six four-bar collision_filter checks agree across all three releases.</p>
 <p><strong>How to read the result:</strong> If the built pair table is absent, report eligible pairs as unavailable. Do not infer them from contacts.</p>
 <h3 id="genesisraster"><code>genesis.raster</code><a class="headerlink" href="#genesisraster" title="Permanent link">&para;</a></h3>
 <table>
@@ -11045,7 +11082,7 @@
 <td>The second build is refused, regardless of build order. Both native renderers share an EGL display that does not survive the Madrona rebuild lifecycle.</td>
 <td>Use static Madrona lighting or separate simulator host processes.</td>
 <td>refused</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-genesis/tests/test_parity.py#L596">test_parity.py::test_fresh_raster_draws_after_successful_madrona_rebuild</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-genesis/tests/test_parity.py#L619">test_parity.py::test_fresh_raster_draws_after_successful_madrona_rebuild</a></td>
 </tr>
 </tbody>
 </table>
@@ -11536,7 +11573,7 @@ native geom hits directly to each camera's requested IDs.</p>
 <div class="language-bash highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="nv">CUDA_VISIBLE_DEVICES</span><span class="o">=</span><span class="m">0</span><span class="w"> </span><span class="nv">MUJOCO_GL</span><span class="o">=</span>egl<span class="w"> </span>python<span class="w"> </span>scripts/benchmark_segmentation.py<span class="w"> </span>genesis.batch
 </code></pre></div>
 <h3 id="runtime-edits-and-batch-memory">Runtime edits and batch memory<a class="headerlink" href="#runtime-edits-and-batch-memory" title="Permanent link">&para;</a></h3>
-<p>Neither supported Genesis series has a public way to update batch lights after build or reach the live Madrona adapter. UniEnv Sim coalesces edits and rebuilds Madrona only when a batch frame is requested, using the same architecture-scoped kernel cache as the initial build. On an RTX 3080 with Genesis 1.4.6, five rebuilds took 1.17–1.69 s each and raised process VRAM from 5,359 to 5,835 MiB (about 96 MiB per rebuild; Torch's allocator stayed flat). With Genesis 1.5.1 on an RTX PRO 6000, the same five rebuilds took 1.84–2.40 s each and raised process VRAM from 6,700 to 7,180 MiB, again with no change in the Torch allocator. Reproduce with <code>packages/unienv-sim-genesis/examples/benchmark_madrona_rebuild.py</code>. UniEnv Sim warns once at eight successful rebuilds per renderer. Monitor process VRAM and restart the renderer host before it runs low.</p>
+<p>No supported Genesis series has a public way to update batch lights after build or reach the live Madrona adapter. UniEnv Sim coalesces edits and rebuilds Madrona only when a batch frame is requested, using the same architecture-scoped kernel cache as the initial build. On an RTX 3080 with Genesis 1.4.6, five rebuilds took 1.17–1.69 s each and raised process VRAM from 5,359 to 5,835 MiB (about 96 MiB per rebuild; Torch's allocator stayed flat). With Genesis 1.5.1 on an RTX PRO 6000, the same five rebuilds took 1.84–2.40 s each and raised process VRAM from 6,700 to 7,180 MiB, again with no change in the Torch allocator. Reproduce with <code>packages/unienv-sim-genesis/examples/benchmark_madrona_rebuild.py</code>. UniEnv Sim warns once at eight successful rebuilds per renderer. Monitor process VRAM and restart the renderer host before it runs low.</p>
 <p>A batch draw that needs to rebuild lighting raises <code>GraphicsUnavailable</code> if a Genesis EGL raster renderer is already live in the same process: Madrona teardown would invalidate that raster context (<code>EGL_BAD_CONTEXT</code>). Raster-only draws still work. Keep batch lighting static or use separate simulator host processes.</p>
 <p>In a separate feasibility probe, re-calling the public gs-madrona adapter <code>init</code> on a live adapter with the same light count took 3.4–4.5 ms per edit, with no observed VRAM growth across eight edits. An existing raster context stayed usable in a mixed-renderer probe. Both probes reached the adapter through a private Genesis handle; UniEnv Sim does not use that path. A public Genesis light-update method or a public adapter handle would let the backend avoid teardown.</p>
 <p>Nyx refreshes visual state after a portable pose write or reset, even without stepping. Fixed-count shared light edits use <code>NyxCameraSensor.set_light</code> without rebuilding its interop buffers. This is not per-row lighting.</p>
@@ -11817,8 +11854,8 @@ was found in those engine/docs trees).</p>
 <tr>
 <td><code>asset_parity.collision_pair_readback</code></td>
 <td><strong>refused</strong>: If the built pair table is absent, report eligible pairs as unavailable. Do not infer them from contacts.</td>
-<td>The collider stores filtered, solver-global geom indices in _valid_collision_pairs (1.5.1) or _valid_geom_pairs (1.6.0). Read only the upper triangle and check it against the inverse geom_pair_idx on 1.6. All six four-bar collision_filter checks agree on both versions.</td>
-<td><code>genesis-world 1.6.0</code></td>
+<td>The collider stores filtered, solver-global geom indices in _valid_collision_pairs (1.5.1) or _valid_geom_pairs (1.6.0 and 1.7.0). Read only the upper triangle and check it against the inverse geom_pair_idx since 1.6. All six four-bar collision_filter checks agree across all three releases.</td>
+<td><code>genesis-world 1.7.0</code></td>
 <td>Genesis changes its pair indexing or exposes a public eligibility query.</td>
 <td><code>test_upstream_guards.py::test_collision_pair_table_excludes_same_link_and_fixed_pairs</code></td>
 </tr>
@@ -11857,8 +11894,8 @@ was found in those engine/docs trees).</p>
 <tr>
 <td><code>lighting.madrona_runtime_rebuild</code></td>
 <td><strong>exact</strong>: Coalesce changes; rebuild only when batch is next requested, using a kernel cache scoped to the CUDA architecture.</td>
-<td>Genesis exposes no public post-build light update or handle to its live Madrona adapter, so UniEnv Sim uses a synchronous rebuild. In 1.5.1 and 1.6.0, vis/batch_renderer.py leaves its one-shot geometry retriever built after destroy; verify the retriever type at build and bind a factory for a fresh retriever without changing the old build flag or cache. See the <a href="https://genesis-world.readthedocs.io/en/latest/api_reference/visualization/renderers/batch_renderer.html">BatchRenderer reference</a>. In a historical fixed-light-count probe on an RTX 3080, re-calling the public gs-madrona adapter init took 3.4 to 4.5 ms per update; the probe reached the adapter through a private Genesis handle.</td>
-<td><code>genesis-world 1.6.0</code>, <code>gs-madrona 0.0.10</code></td>
+<td>Genesis exposes no public post-build light update or handle to its live Madrona adapter, so UniEnv Sim uses a synchronous rebuild. In 1.5.1, 1.6.0 and 1.7.0, vis/batch_renderer.py leaves its one-shot geometry retriever built after destroy; verify the retriever type at build and bind a factory for a fresh retriever without changing the old build flag or cache. See the <a href="https://genesis-world.readthedocs.io/en/latest/api_reference/visualization/renderers/batch_renderer.html">BatchRenderer reference</a>. In a historical fixed-light-count probe on an RTX 3080, re-calling the public gs-madrona adapter init took 3.4 to 4.5 ms per update; the probe reached the adapter through a private Genesis handle.</td>
+<td><code>genesis-world 1.7.0</code>, <code>gs-madrona 0.0.10</code></td>
 <td>Genesis exposes a public batch-light update or a public handle to the live Madrona adapter.</td>
 <td><code>test_runtime_render.py::test_runtime_light_photometry</code></td>
 </tr>
@@ -11921,16 +11958,16 @@ was found in those engine/docs trees).</p>
 <tr>
 <td><code>adapter.canonical_deformable_entities</code></td>
 <td><strong>mapped</strong>: Construct native cloth and volume entities with canonical topology and register them with the solver.</td>
-<td>Simulator.add_entity(desc=...) accepts PBDClothDescription and FEMEntityDescription in 1.5.1 and 1.6.0. Genesis 1.6 renames edges_len_rest and inner_edges_len_rest to edges_len0 and inner_edges_len0. Supply canonical particles, edges, bending lengths and tetrahedra directly instead of letting the morph resolver remesh. Cap solver-wide support neighbours to the smallest canonical cloth.</td>
-<td><code>genesis-world 1.6.0</code></td>
+<td>Simulator.add_entity(desc=...) accepts PBDClothDescription and FEMEntityDescription in 1.5.1, 1.6.0 and 1.7.0. Genesis 1.6 renames edges_len_rest and inner_edges_len_rest to edges_len0 and inner_edges_len0. Supply canonical particles, edges, bending lengths and tetrahedra directly instead of letting the morph resolver remesh. Cap solver-wide support neighbours to the smallest canonical cloth.</td>
+<td><code>genesis-world 1.7.0</code></td>
 <td>The resolved description fields or solver registration contract changes.</td>
 <td><code>test_deformables.py::test_canonical_descriptions_preserve_mesh_and_rest_lengths</code></td>
 </tr>
 <tr>
 <td><code>adapter.cloth_rest_tags</code></td>
 <td><strong>mapped</strong>: Tag disconnected cloth components in the PBD rest-position field.</td>
-<td>PBD suppresses neighbouring-particle collisions using rest distance; connected-component tags express the authored self-collision intent. The rest field is particles.pos_rest in 1.5.1 and particles.pos0 in 1.6.0; the tagged positions agree exactly.</td>
-<td><code>genesis-world 1.6.0</code></td>
+<td>PBD suppresses neighbouring-particle collisions using rest distance; connected-component tags express the authored self-collision intent. The rest field is particles.pos_rest in 1.5.1 and particles.pos0 in 1.6.0 and 1.7.0; the tagged positions agree exactly.</td>
+<td><code>genesis-world 1.7.0</code></td>
 <td>PBD exposes per-cloth or per-component collision control.</td>
 <td><code>test_deformables.py::test_deformable_self_collision_separates_nearby_layers</code></td>
 </tr>
@@ -12033,8 +12070,8 @@ was found in those engine/docs trees).</p>
 <tr>
 <td><code>sensor.raycast_pattern</code></td>
 <td><strong>mapped</strong>: Implement the native custom ray-pattern extension hooks for explicit authored rays.</td>
-<td>The built-in patterns do not accept an arbitrary direction vector per ray.</td>
-<td><code>genesis-world 1.5.1</code></td>
+<td>The built-in patterns do not accept an arbitrary direction vector per ray. Attach Lidar to the link itself; the RaycastPattern hooks are unchanged despite the mount-frame fix (#4141).</td>
+<td><code>genesis-world 1.7.0</code></td>
 <td>The sensor offers an explicit directions pattern.</td>
 <td><code>test_sensors.py::test_sensor_analytics</code></td>
 </tr>
@@ -12042,7 +12079,7 @@ was found in those engine/docs trees).</p>
 <td><code>kernel_cache.lock</code></td>
 <td><strong>mapped</strong>: Ask Quadrants for its cache root and recover only a stale lock in the known layout.</td>
 <td>The default cache root and lock layout are not exposed in the public runtime API.</td>
-<td><code>quadrants 1.5.0</code></td>
+<td><code>quadrants 1.6.0</code></td>
 <td>Quadrants publishes its cache path or recovers its own stale locks.</td>
 <td><code>test_kernel_cache.py::test_remove_orphan_not_cache_files</code></td>
 </tr>
@@ -12105,8 +12142,8 @@ was found in those engine/docs trees).</p>
 <tr>
 <td><code>sensor.Contact</code></td>
 <td><strong>native</strong>: Use the boolean Contact sensor through a native element; it does not supply points or a force vector.</td>
-<td>Contact is a per-link threshold predicate, not a measurement of the contact-force vector.</td>
-<td><code>genesis-world 1.5.1</code></td>
+<td>Contact is a per-link threshold predicate, not a force vector. Use a link anchor across versions, including after the 1.7 array redesign (#3478).</td>
+<td><code>genesis-world 1.7.0</code></td>
 <td>Contact changes its link filtering or threshold semantics.</td>
 <td><code>test_parity.py::test_native_contact_reports_touch_and_mapped_force</code></td>
 </tr>
@@ -12114,7 +12151,7 @@ was found in those engine/docs trees).</p>
 <td><code>sensor.ContactForce</code></td>
 <td><strong>mapped</strong>: Rotate native link-local ContactForce to the world frame for the ordinary rigid Contact component.</td>
 <td>The native sensor reports local force and adds simulation and observation overhead. Opt in with Contact(native_force=True); default and point queries use the legacy solver path.</td>
-<td><code>genesis-world 1.5.1</code></td>
+<td><code>genesis-world 1.7.0</code></td>
 <td>ContactForce accepts a world-frame output option or adds contact point locations.</td>
 <td><code>test_parity.py::test_native_contact_reports_touch_and_mapped_force</code></td>
 </tr>
@@ -12137,8 +12174,8 @@ was found in those engine/docs trees).</p>
 <tr>
 <td><code>sensor.JointTorque</code></td>
 <td><strong>refused</strong>: Do not substitute the native shaft reading for actuator effort; keep JointTorqueNode on the portable provider.</td>
-<td>The <a href="https://genesis-world.readthedocs.io/en/v1.4.5/api_reference/engine/sensors/other.html">Genesis joint sensor API</a> and installed 1.5.1 engine/sensors/joint_torque.py define shaft effort including armature, damping and friction; <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases">GitHub release notes</a> through 1.5.1 do not add an actuator-only mode.</td>
-<td><code>genesis-world 1.5.1</code></td>
+<td>The <a href="https://genesis-world.readthedocs.io/en/v1.4.5/api_reference/engine/sensors/other.html">Genesis joint sensor API</a> and installed 1.7.0 engine/sensors/joint_torque.py define shaft effort including armature, damping and friction; <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases">GitHub release notes</a> through 1.7.0 do not add an actuator-only mode. Attach JointTorque to the entity and select local DOFs with gs.indices.Dof.at.</td>
+<td><code>genesis-world 1.7.0</code></td>
 <td>Native sensor exposes separately selectable shaft and actuator effort.</td>
 <td><code>test_parity.py::test_native_joint_torque_dynamic_residual</code></td>
 </tr>
@@ -12161,16 +12198,16 @@ was found in those engine/docs trees).</p>
 <tr>
 <td><code>adapter.batch_checkpoint</code></td>
 <td><strong>native</strong>: Use the array record for a matching rigid batch, or write a Genesis-only .gstraj file. Never deserialize a checkpoint object from a UniEnv packet.</td>
-<td>The installed 1.5.1 SceneCheckpoint copies solver arrays and validates the destination layout. The adapter checks the received array schema, including required per-solver modified and input_stale flags, before restoring arrays and flags against the destination template. No source model identifier or layout token travels in the packet. It saves managed last-solve sensor samples that the native restart clears. The <a href="https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/checkpoints.html">1.4.5 Checkpoints guide</a> describes the record and same-layout requirement. The <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.6">1.4.6 release/changelog</a> retains this API; 1.4.7 separately expands solver and coupler capability reporting (#3766).</td>
-<td><code>genesis-world 1.5.1</code>, <code>quadrants 1.5.0</code></td>
+<td>SceneCheckpoint copies simulation arrays and validates the destination layout. Since 1.7, Simulator.checkpoint_systems includes sensor arrays as well as active solvers and the coupler; omitting any owner fails check_checkpoint (#4111, #4138, #4146). The adapter checks the received array schema, including required per-solver modified and input_stale flags, before restoring arrays and flags against the destination template. No source model identifier or layout token travels in the packet. It separately saves managed last-solve readings, including on versions where native restart clears them. The <a href="https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/checkpoints.html">1.4.5 Checkpoints guide</a> describes the record and same-layout requirement. The <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.4.6">1.4.6 release/changelog</a> retains this API; 1.4.7 separately expands solver and coupler capability reporting (#3766).</td>
+<td><code>genesis-world 1.7.0</code>, <code>quadrants 1.6.0</code></td>
 <td>SceneCheckpoint layout changes or independent row restore is supported.</td>
 <td><code>test_checkpoint.py::test_genesis_native_checkpoint_cross_process</code></td>
 </tr>
 <tr>
 <td><code>adapter.batch_checkpoint.boundary</code></td>
 <td><strong>mapped</strong>: Capture STATE with the fused boundary API and also copy live INFO/DERIVED into the same full scene packet.</td>
-<td>Installed 1.5.1 BaseSolver.save_checkpoint(boundary_only=True) saves only DataKind.STATE. It omits runtime masses, inertias and last-solve data. Keep the destination template and the full SceneCheckpoint restore lifecycle. The capture plan uses the documented solver data descriptors and data_to_array views; group copies on-device and use Genesis copy_data for fields without a zero-copy view. Keep the native full capture on devices without zero-copy support. Both paths retain the input changelog flag so a restored step does not reapply consumed forces. The 1.5.0 32-row contact/arm probe retained all 153 rigid arrays and three coupler arrays bitwise. See the <a href="https://genesis-world.readthedocs.io/en/latest/user_guide/configuration/checkpoints.html">checkpoint guide</a> and the <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.5.0">1.5.0 release</a>.</td>
-<td><code>genesis-world 1.5.1</code>, <code>quadrants 1.5.0</code></td>
+<td>Through 1.7, save_checkpoint(boundary_only=True) saves only DataKind.STATE. It omits runtime masses, inertias and last-solve data. Keep the destination template and the full SceneCheckpoint restore lifecycle. The capture plan uses the documented solver data descriptors and data_to_array views; group copies on-device and use Genesis copy_data for fields without a zero-copy view. Keep the native full capture on devices without zero-copy support. Both paths retain the input changelog flag so a restored step does not reapply consumed forces. The 1.5.0 32-row contact/arm probe retained all 153 rigid arrays and three coupler arrays bitwise. See the <a href="https://genesis-world.readthedocs.io/en/latest/user_guide/configuration/checkpoints.html">checkpoint guide</a> and the <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.5.0">1.5.0 release</a>.</td>
+<td><code>genesis-world 1.7.0</code>, <code>quadrants 1.6.0</code></td>
 <td>The scene API offers fused full-kind capture with a matching restore lifecycle.</td>
 <td><code>test_parity.py::test_fused_checkpoint_retains_full_solver_arrays</code></td>
 </tr>
@@ -12201,7 +12238,7 @@ was found in those engine/docs trees).</p>
 <tr>
 <td><code>adapter.masked_checkpoint</code></td>
 <td><strong>refused</strong>: Use portable masked state or the existing masked MPM stress packet; omit the mask when loading a whole-batch checkpoint.</td>
-<td>Installed 1.5.1 Scene.reset(SimState, envs_idx) restores rigid STATE and warm starts per row. Reset omits INFO, restarts the global step cursor, zeros the selected simulation clocks, and replaces the registered initial state for subsequent ordinary resets, including for unselected rows. In the four-row contact/arm probe, restoring mass, inertia and selected clocks separately matched portable state and 20 later steps bitwise on CPU and CUDA, but selected contact force differed by up to 23.88 N at restore. The public get_links_net_contact_force() returns None after a state or model write for all rows until the next step (<a href="https://github.com/Genesis-Embodied-AI/genesis-world/pull/3863">upstream #3863</a>); zero-filling that missing observation lost up to 68.60 N on unselected rows. This is a granularity gap, not numerical corruption. Scene.<strong>setstate</strong> retains the solved data for the whole batch. See the <a href="https://genesis-world.readthedocs.io/en/latest/user_guide/configuration/checkpoints.html">checkpoint guide</a> and <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.5.0">1.5.0 release</a>.</td>
+<td>Installed 1.5.1 Scene.reset(SimState, envs_idx) restores rigid STATE and warm starts per row. Reset omits INFO, restarts the global step cursor, zeros the selected simulation clocks, and replaces the registered initial state for subsequent ordinary resets, including for unselected rows. In the four-row contact/arm probe, restoring mass, inertia and selected clocks separately matched portable state and 20 later steps bitwise on CPU and CUDA, but selected contact force differed by up to 23.88 N at restore. The public get_links_net_contact_force() returns None after a state or model write for all rows until the next step (<a href="https://github.com/Genesis-Embodied-AI/genesis-world/pull/3863">upstream #3863</a>); zero-filling that missing observation lost up to 68.60 N on unselected rows. This is a granularity gap, not numerical corruption. The 1.7 partial-reset fix (#4146) does not give Scene.<strong>setstate</strong> a row selector. Scene.<strong>setstate</strong> retains the solved data for the whole batch. See the <a href="https://genesis-world.readthedocs.io/en/latest/user_guide/configuration/checkpoints.html">checkpoint guide</a> and <a href="https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.5.0">1.5.0 release</a>.</td>
 <td><code>genesis-world 1.5.1</code></td>
 <td>Public masked restore preserves the registered initial state, last solve and unaffected observations without restarting the batch cursor.</td>
 <td><code>test_parity.py::test_masked_scene_reset_drops_last_contact_solve</code></td>
@@ -12225,8 +12262,8 @@ was found in those engine/docs trees).</p>
 <tr>
 <td><code>asset.mesh_collision</code></td>
 <td><strong>mapped</strong>: Pass uniform collision policy through FileMorph convexify and decompose thresholds, with optional CoACD tuning for decomposition.</td>
-<td>URDF has no portable collision-cooking mode. Genesis 1.5.1 FileMorph knobs are entity-wide; mixed or partly unspecified mesh requests still use default cooking and are approximated.</td>
-<td><code>genesis-world 1.5.1</code></td>
+<td>URDF has no portable collision-cooking mode. FileMorph knobs remain entity-wide, including after 1.7 closed-solid validation and disjoint-geometry fixes (#4075,</td>
+<td><code>genesis-world 1.7.0</code></td>
 <td>URDF transport can carry independently authored per-geom modes without using parser internals.</td>
 <td><code>test_parity.py::test_entity_wide_mesh_collision_mode</code></td>
 </tr>
@@ -12288,9 +12325,9 @@ was found in those engine/docs trees).</p>
 </tr>
 <tr>
 <td><code>render.batch.mutually_compatible_version</code></td>
-<td><strong>native</strong>: Use the mutually compatible Genesis 1.5.1 and gs-madrona 0.0.10 wheels on Linux x86-64.</td>
-<td>The installed Genesis 1.5.1 wheel metadata requires gs-madrona==0.0.10 on Linux x86-64. The 0.0.11 changelog fixes initialization under GPU contention and CUDA error surfacing, and a native smoke rendered the same modalities, but the standard resolver rejects that combination. Do not bypass it.</td>
-<td><code>genesis-world 1.5.1</code>, <code>gs-madrona 0.0.10</code></td>
+<td><strong>native</strong>: Use gs-madrona 0.0.10 on Linux x86-64 for all three supported Genesis series.</td>
+<td>Genesis 1.5.1, 1.6.0 and 1.7.0 wheel metadata all require gs-madrona==0.0.10 on Linux x86-64. The 0.0.11 changelog fixes initialization under GPU contention and CUDA error surfacing, and a native smoke rendered the same modalities, but the standard resolver rejects that combination. Do not bypass it.</td>
+<td><code>genesis-world 1.7.0</code>, <code>gs-madrona 0.0.10</code></td>
 <td>A released Genesis wheel permits gs-madrona 0.0.11 or newer and UniEnv CUDA conformance passes.</td>
 <td><code>test_parity.py::test_depth_miss_and_sparse_mask_with_overlay</code></td>
 </tr>
@@ -12321,9 +12358,9 @@ was found in those engine/docs trees).</p>
 <tr>
 <td><code>physics.contact_partner_filter</code></td>
 <td><strong>native</strong>: Omit native_force=True to use the native rigid solver query for a partner.</td>
-<td>Installed <code>RigidEntity.get_contacts(with_entity=..., is_padded=True)</code> selects the counterpart and exposes solved world forces for both sides with global link IDs and a device validity mask. The padded query avoids a host contact count with zero-copy enabled. <code>gs.sensors.ContactForce</code> does expose <code>filter_link_idx</code> (a deny-list of counterpart links), but calls the unpadded collider query in <code>engine/sensors/contact_force.py</code>. On CUDA, that reads <code>n_contacts.max().item()</code> and synchronizes, so UniEnv refuses <code>partner</code> with <code>native_force=True</code>. Optional <code>points</code> remain unfiltered.</td>
-<td><code>genesis-world 1.5.1</code></td>
-<td>ContactForce can use padded contact data without a host count, or Genesis changes the rigid query.</td>
+<td>Installed <code>RigidEntity.get_contacts(with_entity=..., is_padded=True)</code> selects the counterpart and exposes solved world forces for both sides with global link IDs and a device validity mask. The padded query avoids a host contact count with zero-copy enabled. <code>gs.sensors.ContactForce</code> does expose <code>filter_link_idx</code> (a deny-list of counterpart links). Through 1.6 its unpadded query reads <code>n_contacts.max().item()</code> and synchronizes on CUDA. In 1.7 the array kernel aggregates directly on device (#4112), but the adapter does not translate a partner into complement deny-lists. Keep <code>partner</code> on the solver path; optional <code>points</code> remain unfiltered.</td>
+<td><code>genesis-world 1.7.0</code></td>
+<td>ContactForce exposes a positive partner selector, or Genesis changes the rigid query.</td>
 <td><code>test_components.py::test_contact_lifecycle_space_and_mask</code></td>
 </tr>
 <tr>

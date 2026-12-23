@@ -599,6 +599,8 @@
       
         
       
+        
+      
     
     
     
@@ -1071,6 +1073,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../concepts/procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1086,6 +1116,8 @@
   
     
     
+      
+        
       
         
       
@@ -1464,6 +1496,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2165,8 +2225,6 @@
       
         
       
-        
-      
     
     
     
@@ -2283,34 +2341,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../backends/native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -10981,7 +11011,6 @@
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.state.compat.CompatibilityReport.mismatches)" href="#unienv_sim.state.compat.CompatibilityReport.mismatches">mismatches</a></code></td>
             <td>
@@ -11043,7 +11072,6 @@
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -11096,7 +11124,8 @@
 <p>The rule: ignoring <code>_native</code> and optional fields, every key the source carries must exist in
 the target with the same shape, dtype and semantic metadata (names, units,
 frame, rotation, link and slot-choice labels, deformable rest geometry). Descriptive provenance may
-differ. Mismatches are reported key by key, never guessed.</p>
+differ. If only the source carries coupling flags, the target can accept
+all-engaged packets; the writer checks the values at transfer time.</p>
 
 
     </div>

@@ -599,6 +599,8 @@
       
         
       
+        
+      
     
     
     
@@ -1071,6 +1073,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1088,6 +1118,8 @@
   
     
     
+      
+        
       
         
       
@@ -1621,6 +1653,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2322,8 +2382,6 @@
       
         
       
-        
-      
     
     
     
@@ -2440,34 +2498,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../backends/native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -10604,11 +10634,19 @@ A reload that changes the step schema closes this dataset and starts a new one. 
 <code>env.step()</code> appends one batch. Readers see contiguous segments in episode completion order,
 not the physical time-major layout. <code>record.episodes</code> lists <code>EpisodeRef(dataset, id)</code> values,
 <strong>not paths</strong>. An ID is local to a dataset and is not the environment index.</p>
+<p>CPU MuJoCo and standalone MJWarp store <code>coupling_active</code> for <strong>every</strong> entity
+with IR joint couplings, including existing mimic grippers. This adds a bool
+vector of length <code>len(ir.couplings)</code> to each lane's canonical initial and
+per-step state. Older recordings still play individually. A recorder starts
+a new dataset rather than resuming one from a previous run. Keep old and new
+schemas separate when batching episodes in <code>EpisodeRenderer</code> or exporting a
+common full-state feature layout: these operations require matching keys.</p>
 <p>The recorder samples its lane mask at episode boundaries. Changing <code>record.mask</code> does not cut
 an active episode or start recording a lane halfway through an episode. Masked resets close
 only affected rows. In automatic mode an episode ends on reset, reload, termination,
 truncation or close. A terminated or truncated lane waits for reset before recording again. No empty episode is published. Step <code>i</code> stores the <strong>action applied</strong> and the <strong>resulting</strong> state, reward, termination/truncation, <code>success</code> and <code>info</code>; the initial state is in the once-per-episode record. <code>observations=True</code> stores non-image observations; a string or sequence selects top-level keys. <code>level="L0"</code> means kinematics/geometry, while L1 additionally captures portable actuation and controller state. <code>level="L2"</code> adds a same-backend native checkpoint.</p>
 <p>The episode manifest records the versioned frozen <code>SceneSpec</code> and element ownership, selected asset sources and (for portable recordings only) asset content hashes, material/lighting/native-element/build provenance, backend and simulator versions, source env index, seed stream and phase counters, sampled scene values and outcome. References point to source files and cached artifacts; this is <strong>not</strong> a self-contained asset bundle. Keep the sources and licenses with the dataset if you need to move it. The recorder snapshots numeric camera and lighting values by default when cameras are present, so edits and sampled per-row poses survive replay. <code>include_render=False</code> opts out. Unsupported <code>info</code> objects must be made JSON-compatible; non-finite floats are tagged. Per-step <code>info</code> is limited to 16,384 JSON characters.</p>
+<p>New portable recordings check canonical physics assets with replay hash v3. It picks a consistent quaternion sign for each asset pose (the first <code>w, x, y, z</code> component of magnitude greater than <code>1e-9</code> is positive) before rounding floating-point values to <code>1e-9</code>. Referenced resource bytes still have to match exactly. Older recordings retain their original checks: v2 rounds without changing quaternion signs, and unversioned recordings compare exact hashes. Re-record on v3 to tolerate sign differences between importers. Asset and export cache keys are unchanged.</p>
 <p>Portable physics asset hashes cover the canonical IR and its resource bytes <strong>before</strong> backend-specific source selection. For example, a robot recorded with Genesis collision hulls can be rendered in MuJoCo without treating the hulls as part of its canonical geometry. Selected sources remain in the manifest. Older episodes that hashed a backend-specific representation still need its source files to reproduce and verify that hash.</p>
 <h3 id="command-latency">Command latency<a class="headerlink" href="#command-latency" title="Permanent link">&para;</a></h3>
 <p>When <a href="../../concepts/controllers/#command-latency">command latency</a> is enabled,

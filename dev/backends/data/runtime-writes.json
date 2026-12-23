@@ -37,11 +37,6 @@
       "isaaclab": "3.0.0",
       "ovphysx": "0.6.4.72118723",
       "ovstage": "0.2.1.385922"
-    },
-    "isaaclab": {
-      "isaaclab": "3.0.0",
-      "isaacsim": "6.2.0.0",
-      "warp-lang": "1.17.0"
     }
   },
   "method": "Warm median ms, 7 samples (3 for renderer rebuilds and full reloads), device-fenced. Contact box and floor plus an actuated arm; render cases add one 32x32 RGB camera. Mask selects alternating rows, including one row at N=1. Full reload is timed after the same asset cache is warm. Capture numbers include rendering, not just a setter. Process peaks are observed totals, not per-field allocation sizes. Mass cases enable runtime_body_properties explicitly; their GPU recheck used the RTX 3080. The MJX JAX mass row at N=64 was repeated on the RTX PRO 6000 using 31 samples; its median is reported with IQR and range. All other GPU cases used the RTX PRO 6000.",
@@ -1251,38 +1246,6 @@
         "peak": {
           "rss_gb": 3.352,
           "gpu_mib": 1454
-        }
-      }
-    },
-    "isaaclab.rebuild": {
-      "1": {
-        "step_ms": 4.374958,
-        "measurements_ms": {
-          "reload_all": 2217.863561
-        },
-        "peak": {
-          "rss_gb": 9.031,
-          "gpu_mib": 5968
-        }
-      },
-      "64": {
-        "step_ms": 4.198365,
-        "measurements_ms": {
-          "reload_all": 2418.888014
-        },
-        "peak": {
-          "rss_gb": 9.043,
-          "gpu_mib": 6480
-        }
-      },
-      "1024": {
-        "step_ms": 4.708417,
-        "measurements_ms": {
-          "reload_all": 5827.498852
-        },
-        "peak": {
-          "rss_gb": 9.371,
-          "gpu_mib": 6870
         }
       }
     },

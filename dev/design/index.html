@@ -599,6 +599,8 @@
       
         
       
+        
+      
     
     
     
@@ -1071,6 +1073,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../concepts/procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1086,6 +1116,8 @@
   
     
     
+      
+        
       
         
       
@@ -1464,6 +1496,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2165,8 +2225,6 @@
       
         
       
-        
-      
     
     
     
@@ -2283,34 +2341,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../backends/native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -11335,7 +11365,7 @@
 
 <p><strong>Design draft</strong> · <strong>UniEnv</strong> · <strong>2026-12-06</strong></p>
 <h1 id="unienv-sim-one-scene-many-simulators">UniEnv Sim: one scene, many simulators<a class="headerlink" href="#unienv-sim-one-scene-many-simulators" title="Permanent link">&para;</a></h1>
-<p>One scene description, one state, observation and action contract, and one control and visualization stack across MuJoCo, MJX, MuJoCo Warp, Genesis, Isaac Sim / Lab and Blender, while still letting a task use each simulator's own features.</p>
+<p>One scene description, one state, observation and action contract, and one control and visualization stack across MuJoCo, MJX, MuJoCo Warp, Genesis, Isaac Lab and Blender, while still letting a task use each simulator's own features.</p>
 <ul>
 <li><a href="#goals">1. Goals and principles</a></li>
 <li><a href="#arch">2. Architecture</a></li>
@@ -11759,7 +11789,7 @@ environments, even though some physical properties can be varied per row.</p>
 </table>
 <p>Material replacements use the declared channels of the specific renderer variant. For example, <code>PBRMaterial(occlusion_texture="ao.png", emissive=(.2, .1, 0.), bake={"emissive": True})</code> explicitly allows a renderer that cannot emit light to represent the glow as albedo. Texture arithmetic is in linear light for color and raw channels for occlusion/alpha/roughness/metallic. Packed-channel conversions are exact only when dimensions agree; differing dimensions are reported as resampled. Bakes are cached by input pixels' file content, material parameters and renderer channels. Per-channel choices appear in <code>asset_report()</code> and camera output metadata. Texture-less variants that can draw a constant color but do not expose vertex colors use the linear mean. A variant without an applicable channel or rule reports a drop rather than claiming support.</p>
 <h3 id="ranked-alternatives">Ranked alternatives<a class="headerlink" href="#ranked-alternatives" title="Permanent link">&para;</a></h3>
-<p>Some choices can't be made once for every simulator: an HDRI-lit look needs image-based lighting, a USD robot with MDL materials needs Kit, a Gaussian-splat backdrop needs a splat renderer. Rather than one value plus per-feature fallback rules, the user writes several <strong>complete options</strong>, ranks them, and the core picks one <strong>per consumer</strong> (a renderer variant such as <code>mujoco.gl</code>, or a backend role such as <code>genesis:physics</code>). The type is generic (<code>unienv_sim.scene.alternatives</code>); lighting is its first user, asset sources, materials and scene backdrops follow.</p>
+<p>Some choices can't be made once for every simulator: an HDRI-lit look needs image-based lighting, a Gaussian-splat backdrop needs a splat renderer. Rather than one value plus per-feature fallback rules, the user writes several <strong>complete options</strong>, ranks them, and the core picks one <strong>per consumer</strong> (a renderer variant such as <code>mujoco.gl</code>, or a backend role such as <code>genesis:physics</code>). The type is generic (<code>unienv_sim.scene.alternatives</code>); lighting is its first user, asset sources, materials and scene backdrops follow.</p>
 <div class="language-python highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">sun</span> <span class="o">=</span> <span class="n">DistantLight</span><span class="p">(</span><span class="s2">"sun"</span><span class="p">,</span> <span class="n">illuminance</span><span class="o">=</span><span class="mf">8e4</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mf">0.</span><span class="p">,</span> <span class="n">cast_shadows</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">lighting</span> <span class="o">=</span> <span class="n">Alternatives</span><span class="p">(</span>
 <a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="n">Alternative</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="n">Lighting</span><span class="p">(</span><span class="n">dome</span><span class="o">=</span><span class="n">DomeLight</span><span class="p">(</span><span class="n">texture</span><span class="o">=</span><span class="s2">"hdri/studio.exr"</span><span class="p">),</span> <span class="n">lights</span><span class="o">=</span><span class="p">()),</span> <span class="n">name</span><span class="o">=</span><span class="s2">"hdri"</span><span class="p">),</span>
@@ -12055,7 +12085,7 @@ and returns effective native values and unapplied sections in the build report.
 A recorded scene preserves the authored settings and the observed result. See
 <a href="../guides/native-options/">Native Simulator Options</a>.</p>
 <h2 id="4-asset-pipeline-and-conversion">4. Asset pipeline and conversion<a class="headerlink" href="#4-asset-pipeline-and-conversion" title="Permanent link">&para;</a></h2>
-<p>Every format loses something. URDF has no tendons, sites or actuators. MJCF loses PBR maps, at least in Genesis's importer. USD's MDL materials need Kit to bake. So the system keeps its own lightweight <strong>asset IR</strong> and treats files as import and export targets.</p>
+<p>Every format loses something. URDF has no tendons, sites or actuators. MJCF loses PBR maps, at least in Genesis's importer. So the system keeps its own lightweight <strong>asset IR</strong> and treats files as import and export targets.</p>
 <h3 id="asset-ir-in-code-serializable">Asset IR (in code, serializable)<a class="headerlink" href="#asset-ir-in-code-serializable" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong>Kinematic tree</strong>: links, joints (with limits, armature, damping, friction), mimic and coupled joints, tendons, sites / frames (TCPs, cameras, contact pads).</li>
@@ -12077,7 +12107,7 @@ A recorded scene preserves the authored settings and the observed result. See
 <p>Importers read every format into the same IR: MJCF (through MuJoCo's own <code>MjSpec</code> loader, so defaults and includes resolve exactly as in MuJoCo), URDF, USD and glTF. USD is only what we <em>write</em> when we store or exchange assets; any format works as input.</p>
 <p>On top of the imported IR, every property can be patched with structured Python objects, like Genesis's surface objects: <code>AssetOverrides(links={"re:finger_.*": LinkOverride(friction=1.2, material=MaterialOverride(roughness=0.3))}, joints={...}, actuators={...}, geoms={...}, add_frames=[...])</code>. Targets are addressed by name or <code>re:</code> regex; a key matching nothing is a warning (a likely typo). Physical properties on a path declared in <code>PhysicsCapabilities.per_env_overrides</code> may be distributions; the adapter applies each draw to its environment at the spec’s <code>resample_on</code> time. Undeclared distribution paths fail in <code>make_world</code>. Structural changes (geometry, frames) are static asset overrides. Overrides, the IR itself and <code>Asset</code> all serialize to and from JSON, so a SceneSpec with its assets and overrides is one JSON document plus the files it references. <code>RobotSpec</code> and <code>ObjectSpec</code> take <code>overrides=</code>.</p>
 <p>So there is one uniform asset class: <strong><code>Asset</code> = the IR imported from any format + overrides</strong>, handed to each backend through lazy per-role handles.</p>
-<p>Exporting is first-class too, not only an internal step for backends: <code>asset.export(target, out_dir)</code> writes an asset as MJCF (through <code>mjSpec</code>), URDF + GLB, USD, glTF, or <code>ir-json</code> (lossless: the IR as JSON plus its files), and <code>export_scene(scene, target, out_dir, env_id=0)</code> writes a whole scene as one file a tool opens directly, e.g. one MJCF for MuJoCo's viewer or a USD stage for Isaac Sim / Omniverse / Blender (URDF has no scenes, so it gets one URDF per entity plus a placement manifest). Every export returns its loss report and diagnostics.</p>
+<p>Exporting is first-class too, not only an internal step for backends: <code>asset.export(target, out_dir)</code> writes an asset as MJCF (through <code>mjSpec</code>), URDF + GLB, USD, glTF, or <code>ir-json</code> (lossless: the IR as JSON plus its files), and <code>export_scene(scene, target, out_dir, env_id=0)</code> writes a whole scene as one file a tool opens directly, e.g. one MJCF for MuJoCo's viewer or a USD stage for Isaac Lab / Omniverse / Blender (URDF has no scenes, so it gets one URDF per entity plus a placement manifest). Every export returns its loss report and diagnostics.</p>
 <h3 id="asset-sources-one-file-or-one-per-backend">Asset sources: one file, or one per backend<a class="headerlink" href="#asset-sources-one-file-or-one-per-backend" title="Permanent link">&para;</a></h3>
 <p>An asset can be given as a single file, or as a mapping from backend to file. In the mapping form, user-supplied files are <strong>hand-tuned overrides of the generated exports</strong>, used as they are, while one source stays <strong>canonical</strong>: the asset IR is built from it, and it defines the canonical joint and body order, the kinematics that generic nodes, render sync and the IK solvers rely on, and the state space every backend must agree with.</p>
 <div class="language-python highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"robots/marvin.usd"</span><span class="p">)</span>                               <span class="c1"># one source: IR + generated export per backend and role</span>
@@ -12086,7 +12116,7 @@ A recorded scene preserves the authored settings and the observed result. See
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>    <span class="s2">"*"</span><span class="p">:</span>             <span class="s2">"robots/marvin.xml"</span><span class="p">,</span>                      <span class="c1"># canonical by default; fallback for unlisted backends</span>
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>    <span class="s2">"mjx"</span><span class="p">:</span>           <span class="s2">"robots/marvin_mjx.xml"</span><span class="p">,</span>                  <span class="c1"># tuned for MJX (fewer contacts, simpler meshes)</span>
 <a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>    <span class="s2">"genesis"</span><span class="p">:</span>       <span class="s2">"robots/marvin.urdf"</span><span class="p">,</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="s2">"isaaclab"</span><span class="p">:</span>      <span class="s2">"robots/marvin.usd"</span><span class="p">,</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="s2">"ovphysx"</span><span class="p">:</span>       <span class="s2">"robots/marvin.usd"</span><span class="p">,</span>
 <a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="s2">"blender:render"</span><span class="p">:</span> <span class="s2">"robots/marvin_hero.glb"</span><span class="p">,</span>                <span class="c1"># role-specific: a high-detail visual model</span>
 <a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="p">},</span> <span class="n">canonical</span><span class="o">=</span><span class="s2">"*"</span><span class="p">)</span>
 </code></pre></div>
@@ -12100,7 +12130,7 @@ A recorded scene preserves the authored settings and the observed result. See
 <tbody>
 <tr>
 <td>Keys</td>
-<td>A registered backend name (<code>"genesis"</code>), a backend family declared by plugins (<code>"mujoco"</code> covers <code>mujoco</code>, <code>mjx</code>, <code>mjwarp</code>), either with a role suffix (<code>"genesis:physics"</code>, <code>"blender:render"</code>), or <code>"*"</code> / <code>"*:render"</code> as fallbacks. An unknown key is an error listing the installed backends, so a typo (<code>"isaac"</code> for <code>"isaaclab"</code>) can't silently fall through to the fallback.</td>
+<td>A registered backend name (<code>"genesis"</code>), a backend family declared by plugins (<code>"mujoco"</code> covers <code>mujoco</code>, <code>mjx</code>, <code>mjwarp</code>), either with a role suffix (<code>"genesis:physics"</code>, <code>"blender:render"</code>), or <code>"*"</code> / <code>"*:render"</code> as fallbacks. An unknown key is an error listing the installed backends, so a typo (<code>"isaac"</code> for <code>"ovphysx"</code>) can't silently fall through to the fallback.</td>
 </tr>
 <tr>
 <td>Lookup order</td>
@@ -12341,7 +12371,7 @@ Promotion to <code>1.0.0</code> is explicit and requires the user's approval.</p
 <td>Supplied composed MJCF; otherwise native parts attached in memory with <code>MjSpec.attach</code> when applicable; otherwise one MJCF generated from the graft.</td>
 </tr>
 <tr>
-<td>Isaac Kit PhysX, Newton, OvPhysX</td>
+<td>Isaac Lab Newton, OvPhysX</td>
 <td>Supplied composed USD; otherwise an anonymous stage referencing part USDs under mount Xforms, with fixed joints, one articulation root (on the base prim for OvPhysX), and filters from the graft; otherwise one USD generated from the graft.</td>
 </tr>
 <tr>
@@ -12773,7 +12803,7 @@ attachment on a missed grasp.</p>
 <p>A node can be written for one or more specific backends and declares e.g. <code>backends = {"blender"}</code>. In-process code can access the backend’s native handle (the <code>bpy</code> scene, Genesis <code>Scene</code>, Isaac stage, <code>mjModel</code> / <code>mjData</code>). Hosted native handles stay on the host: task-side nodes can contribute supported JSON native elements without receiving those handles. The composer:</p>
 <ul>
 <li>Accepts it only on matching backends. Elsewhere, either an error (<code>required=True</code>) or skipped with a note (<code>required=False</code>, for looks-only nodes).</li>
-<li>Supports <strong>variants</strong>: <code>NodeVariants(blender=StudioLook, isaacsim=RtxLook, default=BasicLook)</code> picks per backend, for example rich lighting in Blender and a plain default elsewhere.</li>
+<li>Supports <strong>variants</strong>: <code>NodeVariants(blender=StudioLook, ovphysx=OvrTXLook, default=BasicLook)</code> picks per backend, for example rich lighting in Blender and a plain default elsewhere.</li>
 <li>Marks a task that needs a native node as non-portable in the support matrix, automatically.</li>
 </ul>
 <h3 id="native-elements-what-nodes-put-into-the-simulator-before-the-build">Native elements: what nodes put into the simulator before the build<a class="headerlink" href="#native-elements-what-nodes-put-into-the-simulator-before-the-build" title="Permanent link">&para;</a></h3>
@@ -12979,7 +13009,7 @@ attachment on a missed grasp.</p>
 <th>MJX</th>
 <th>MJWarp</th>
 <th>Genesis</th>
-<th>Isaac Sim / Lab</th>
+<th>Isaac Lab</th>
 <th>Blender</th>
 </tr>
 </thead>
@@ -13026,7 +13056,7 @@ attachment on a missed grasp.</p>
 <td>🟡 XLA JIT</td>
 <td>🟡 Warp, cached</td>
 <td>🟡 Quadrants, cached</td>
-<td>🟡 Kit start / Warp</td>
+<td>🟡 Warp</td>
 <td>❌ n/a</td>
 </tr>
 <tr>
@@ -13089,7 +13119,7 @@ attachment on a missed grasp.</p>
 <td>❌ none: pair with one</td>
 <td>Warp ray tracer</td>
 <td>Rasterizer, batch (Madrona), Nyx</td>
-<td>RTX tiled, Newton Warp</td>
+<td>OVRTX, Newton Warp and OptiX</td>
 <td>Cycles, EEVEE</td>
 </tr>
 <tr>
@@ -13107,7 +13137,7 @@ attachment on a missed grasp.</p>
 <td>❌ n/a</td>
 <td>❌ base color only</td>
 <td>🟡 full raster; Nyx scalar r/m</td>
-<td>RTX: base color, scalar metallic/roughness, emissive (and native MDL); Warp: base color</td>
+<td>OVRTX: base color, scalar metallic/roughness, emissive; Warp: base color</td>
 <td>🟡 full metallic/roughness model except imported AO</td>
 </tr>
 <tr>
@@ -13116,7 +13146,7 @@ attachment on a missed grasp.</p>
 <td>❌ n/a</td>
 <td>❌ background only</td>
 <td>✅ Nyx</td>
-<td>RTX: native dome; Warp: uniform ambient, no texture lighting</td>
+<td>OVRTX: native dome; Warp: uniform ambient, no texture lighting</td>
 <td>✅ world HDRI</td>
 </tr>
 <tr>
@@ -13125,7 +13155,7 @@ attachment on a missed grasp.</p>
 <td>❌ n/a</td>
 <td>✅ RGB/depth</td>
 <td>✅ Nyx RGB only (build-time pose shared by all envs)</td>
-<td>Newton Warp: RGB, degree-zero SH; RTX/NuRec not exposed</td>
+<td>Newton Warp: RGB, degree-zero SH; OVRTX/NuRec not exposed</td>
 <td>✅ native Blender 5.3 RGB (.ply; .spz import available); geometry passes separate</td>
 </tr>
 <tr>
@@ -13143,7 +13173,7 @@ attachment on a missed grasp.</p>
 <td>n/a</td>
 <td>Warp on NVIDIA CUDA</td>
 <td>OpenGL via EGL or OSMesa; Madrona on NVIDIA CUDA; Nyx on Vulkan with NVIDIA CUDA or upstream-documented AMD ROCm/HIP</td>
-<td>Kit RTX (NVIDIA); Newton Warp on NVIDIA CUDA</td>
+<td>OVRTX (NVIDIA); Newton Warp on NVIDIA CUDA</td>
 <td>Cycles CPU/vendor compute; EEVEE Vulkan/OpenGL</td>
 </tr>
 <tr>
@@ -13236,7 +13266,7 @@ can force a documented path for verification.</p>
 </tr>
 <tr>
 <td>Isaac Lab PhysX / Newton</td>
-<td><code>Contact</code>, <code>BodyProperties</code> (Newton approximates restitution via <code>solref</code>); renderers Kit RTX / OVRTX (default) or Warp</td>
+<td><code>Contact</code>, <code>BodyProperties</code> (Newton approximates restitution via <code>solref</code>); renderers OVRTX (default), Newton Warp or OptiX</td>
 <td>IMU, joint-cut ForceTorque and differential-IK EEF; Newton also has native Range and solver JointTorque for implicit servos</td>
 </tr>
 <tr>
@@ -13248,11 +13278,11 @@ can force a documented path for verification.</p>
 </table>
 <p><a id="process"></a></p>
 <h2 id="11-processes-and-environments">11. Processes and environments<a class="headerlink" href="#11-processes-and-environments" title="Permanent link">&para;</a></h2>
-<p>Some simulator combinations need different environments: Isaac Sim pins its own Python, and GPU packages can pin different CUDA and NumPy stacks. Others can run together: MuJoCo, MJWarp and MJX all support the Python 3.13 version required by the <code>bpy</code> 5.3 pip wheel. UniEnv can mix environments through <strong>remote execution</strong> when necessary:</p>
+<p>Some simulator combinations need different environments: GPU packages can pin different CUDA and NumPy stacks. Others can run together: MuJoCo, MJWarp and MJX all support the Python 3.13 version required by the <code>bpy</code> 5.3 pip wheel. UniEnv can mix environments through <strong>remote execution</strong> when necessary:</p>
 <ul>
 <li>Each backend package runs in its own env, or Docker image, and can be hosted by a <code>RemoteServer</code>.</li>
 <li>The task process composes local and remote worlds, renderers and nodes: e.g. MJWarp physics locally and a remote Blender renderer.</li>
-<li>The asset converter runs where its tools are (USD → MDL baking needs Kit), writes to the shared cache, and everyone else reads from it.</li>
+<li>The asset converter runs where its tools are, writes to the shared cache, and everyone else reads from it.</li>
 <li>The universal viewer is just another remote subscriber.</li>
 </ul>
 <p><a id="verify"></a></p>
@@ -13369,7 +13399,7 @@ can force a documented path for verification.</p>
 <tbody>
 <tr>
 <td>Fail fast: a missing feature raises or warns, naming the backend.</td>
-<td>Breadth before verification: 12 backends, but only MuJoCo and Isaac Sim verified per release.</td>
+<td>Breadth before verification: 12 backends, but only MuJoCo and Isaac Lab verified per release.</td>
 </tr>
 <tr>
 <td>A replay gate and task health check before calling a task supported.</td>
@@ -13462,7 +13492,7 @@ can force a documented path for verification.</p>
 </table>
 <p>Native nodes (Section 9) need no registry: they are ordinary classes that declare <code>backends = {...}</code>, imported by whoever uses them.</p>
 <h3 id="the-backend-spec">The backend spec<a class="headerlink" href="#the-backend-spec" title="Permanent link">&para;</a></h3>
-<p>The spec module must import nothing heavy, so <code>python -m unienv_sim backends</code> can list every installed backend, its version, its capabilities, components and contract support without importing Isaac Sim or Genesis. The simulator is imported only when <code>make_world</code> asks for it.</p>
+<p>The spec module must import nothing heavy, so <code>python -m unienv_sim backends</code> can list every installed backend, its version, its capabilities, components and contract support without importing Isaac Lab or Genesis. The simulator is imported only when <code>make_world</code> asks for it.</p>
 <div class="language-python highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="c1"># unienv_sim_drake/spec.py: imports only unienv_sim, never pydrake</span>
 <a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.plugins</span><span class="w"> </span><span class="kn">import</span> <span class="n">BackendSpec</span><span class="p">,</span> <span class="n">PhysicsRole</span><span class="p">,</span> <span class="n">RenderRole</span><span class="p">,</span> <span class="n">PhysicsCapabilities</span><span class="p">,</span> <span class="n">RenderCapabilities</span><span class="p">,</span> <span class="n">Hosting</span>
 <a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a>
@@ -13562,7 +13592,7 @@ can force a documented path for verification.</p>
 </ul>
 <p>The JSON report (plugin version, core version, environment, results) ships with each plugin release. The support matrix reads it: a backend is <strong>conformant</strong> when its latest report passes on the current contracts, <strong>declared</strong> when it only has a spec, and <strong>experimental</strong> when it says so. The website lists every backend that registers.</p>
 <h3 id="backends-that-run-in-another-environment">Backends that run in another environment<a class="headerlink" href="#backends-that-run-in-another-environment" title="Permanent link">&para;</a></h3>
-<p>The spec's <code>hosting</code> field says what the simulator needs. The user's environment installs the plugin <em>without</em> its heavy extra (spec only); the hosting environment, Docker image or machine installs it <em>with</em> it and runs <code>python -m unienv_sim host drake</code>, a UniEnv <code>RemoteServer</code> for that backend. <code>make_world(scene, "drake", host="tcp://...")</code> then returns a remote World. Generic nodes run in the task process by default. A <a href="../guides/remote-hosting/#run-configured-nodes-on-the-host">configured <code>HostNode</code></a> places an installed generic or native action/observation provider in the physics host, with actions and observations piggybacked on physics ticks. On split render hosts such as Blender, installed native render nodes can access the native scene during host-local hooks. This is how Isaac Sim (pinned Python) and Blender (<code>bpy</code> on Python 3.13) fit next to a Genesis or MJWarp process.</p>
+<p>The spec's <code>hosting</code> field says what the simulator needs. The user's environment installs the plugin <em>without</em> its heavy extra (spec only); the hosting environment, Docker image or machine installs it <em>with</em> it and runs <code>python -m unienv_sim host drake</code>, a UniEnv <code>RemoteServer</code> for that backend. <code>make_world(scene, "drake", host="tcp://...")</code> then returns a remote World. Generic nodes run in the task process by default. A <a href="../guides/remote-hosting/#run-configured-nodes-on-the-host">configured <code>HostNode</code></a> places an installed generic or native action/observation provider in the physics host, with actions and observations piggybacked on physics ticks. On split render hosts such as Blender, installed native render nodes can access the native scene during host-local hooks. This is how Blender (<code>bpy</code> on Python 3.13) fits next to a Genesis or MJWarp process.</p>
 <blockquote>
 <p><strong>What a plugin author does.</strong> (1) For a physics role, write the World: build from SceneSpec, the lifecycle, <code>state()</code>, <code>write_state()</code>, joint targets and index maps. That alone gives joint state, end-effector control, tasks, recording and the viewer, and it can be paired with any existing renderer. For a render role, write the renderer: build visuals, <code>sync()</code>, <code>render()</code>; it can then render any existing physics backend. (2) Add components for what each role offers (contacts, extra camera outputs, ...). (3) Write a spec module and one entry point. (4) Pick an asset target the core already exports, or register an exporter. (5) Run the conformance kit and ship its report. Nothing in the core changes.</p>
 </blockquote>
@@ -13638,7 +13668,7 @@ can force a documented path for verification.</p>
 <tbody>
 <tr>
 <td>Python</td>
-<td>Core: <code>&gt;=3.10</code>. A backend package may narrow its range to what its simulator supports (Isaac Sim and Blender's <code>bpy</code> pin specific Python versions); remote hosting covers the mismatch.</td>
+<td>Core: <code>&gt;=3.10</code>. A backend package may narrow its range to what its simulator supports (Blender's <code>bpy</code> pins a specific Python version); remote hosting covers the mismatch.</td>
 </tr>
 <tr>
 <td>CUDA</td>
@@ -13761,12 +13791,12 @@ can force a documented path for verification.</p>
 <tr>
 <td>Default Newton renderer</td>
 <td>Isaac Lab OVRTX or Warp ray tracer</td>
-<td>Decided: OVRTX on <code>isaaclab-newton</code>; <code>renderer="warp"</code> remains explicit. Do not silently fall back or load Kit into the OVRTX process. Keep captures synchronous unless the caller opts into one capture of latency. The <code>newton</code> extra uses NVIDIA's package index (<code>https://pypi.nvidia.com</code>) for the OVRTX distribution; OVRTX and OVStage are governed by the NVIDIA Software License Agreement and Product Specific Terms for Omniverse. The <code>newton-warp</code> extra needs neither wheel.</td>
+<td>Decided: OVRTX on <code>isaaclab-newton</code>; <code>renderer="warp"</code> remains explicit. Do not silently fall back. Keep captures synchronous unless the caller opts into one capture of latency. The <code>newton</code> extra uses NVIDIA's package index (<code>https://pypi.nvidia.com</code>) for the OVRTX distribution; OVRTX and OVStage are governed by the NVIDIA Software License Agreement and Product Specific Terms for Omniverse. The <code>newton-warp</code> extra needs neither wheel.</td>
 </tr>
 <tr>
-<td>Kit-less PhysX route</td>
-<td>Keep Kit PhysX, or add OvPhysX without removing Newton</td>
-<td>Decided: opt into <code>physics="ovphysx"</code> using Isaac Lab's <code>OvPhysxCfg</code> with OVRTX. It does not import Kit or change the <code>isaaclab</code> route. NVIDIA's package index (<code>https://pypi.nvidia.com</code>) supplies the pinned wheels subject to the NVIDIA Software License Agreement and Product Specific Terms for Omniverse.</td>
+<td>PhysX route</td>
+<td>Use OvPhysX alongside Newton</td>
+<td>Decided: opt into <code>physics="ovphysx"</code> using Isaac Lab's <code>OvPhysxCfg</code> with OVRTX. NVIDIA's package index (<code>https://pypi.nvidia.com</code>) supplies the pinned wheels subject to the NVIDIA Software License Agreement and Product Specific Terms for Omniverse.</td>
 </tr>
 <tr>
 <td>Renderer hardware</td>

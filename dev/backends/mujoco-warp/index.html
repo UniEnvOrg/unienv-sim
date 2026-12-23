@@ -599,6 +599,8 @@
       
         
       
+        
+      
     
     
     
@@ -1071,6 +1073,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1086,6 +1116,8 @@
   
     
     
+      
+        
       
         
       
@@ -1464,6 +1496,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2417,8 +2477,6 @@
       
         
       
-        
-      
     
     
     
@@ -2538,34 +2596,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -10961,7 +10991,9 @@ See the <a href="../../concepts/nodes-and-components/#solved-geom-pairs">shared 
 <p>Pair overflow is independent of the solver's <code>overflow</code> option below. Check
 <code>overflow</code> (canonical pair budget) and <code>native_overflow</code> (native limits) on
 both tables. Pair reads separate <code>ITERATIONS</code> and <code>LS_ITERATIONS</code> into solver
-warnings, not capacity overflow. Reading may synchronize; stepping does not.</p>
+warnings, not capacity overflow. Capacity warnings appear at the next reset,
+reload or close. With <code>debug=True</code> they appear on read, which can synchronize
+the GPU; stepping does not.</p>
 <h3 id="cpu-mujoco-sidecar">CPU MuJoCo sidecar<a class="headerlink" href="#cpu-mujoco-sidecar" title="Permanent link">&para;</a></h3>
 <p>For a local, compiled physics world, query or dry-run one environment without
 advancing the GPU simulation:</p>
@@ -11344,8 +11376,8 @@ stay unchanged.</p>
 </tr>
 <tr>
 <td><code>contact.rigid_restitution</code></td>
-<td><strong>mapped</strong>: Use the elliptic cone for mapped direct solref; the default pyramidal cone is approximated.</td>
-<td>MuJoCo 4.1.0 <a href="https://mujoco.readthedocs.io/en/4.1.0/modeling.html#restitution">direct solref</a>, <a href="https://mujoco.readthedocs.io/en/4.1.0/computation/speculative.html">one-step damping</a> and the <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">changelog</a> describe the underlying constraint model. Installed <code>mujoco_warp._src.collision_core.contact_material_params</code> mixes equal-priority direct refs as max(e). On 4.0.1, all 72 realistic-inertia elliptic impacts matched CPU MuJoCo within .05. At sliding friction .05, all 72 pyramidal impacts were finite and matched within .003. In a 4.1.0 native recheck at 1 ms, the oblique box edge with sliding friction .01 still produced a non-finite Newton/pyramidal result; elliptic matched CPU MuJoCo within <code>7e-7</code> on that fixture. In the Warp pyramidal solver, contact weights grow with <code>impratio / mu²</code>; contact can cause float32 Newton Cholesky failure even without restitution. The adapter warns at build when compiled rigid pairs mix below the <code>.025 * sqrt(impratio)</code> heuristic. This is not a stability bound; dense contact can fail above it. Use elliptic, CG, or tune <code>impratio</code> (lowering it reduces these row weights). The default pyramidal result is reported as approximated. Optional <code>debug_checks</code> reads public <code>qpos</code>, <code>qvel</code> and <a href="https://mujoco.readthedocs.io/en/4.1.0/mjwarp/index.html#overflow-detection"><code>Data.overflow</code></a> on canonical state reads, with no default runtime checks. Native warnings remain enabled.</td>
+<td><strong>mapped</strong>: Use the elliptic cone for mapped direct solref <code>(-3000, -(1+g(e)-1500h²)/h)</code>; pyramidal is approximated.</td>
+<td>Here h is the physics substep and <code>g(e) = e - 0.4 max(0,e-0.9)</code>. The spring reduces static overlap; centring the elastic impulse and softening the near-elastic tail limit rebound bias but do not guarantee passivity on mixed native pairs. MuJoCo 4.1.0 <a href="https://mujoco.readthedocs.io/en/4.1.0/modeling.html#restitution">direct solref</a>, <a href="https://mujoco.readthedocs.io/en/4.1.0/computation/speculative.html">one-step damping</a> and the <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">changelog</a> describe the underlying constraint model. Installed <code>mujoco_warp._src.collision_core.contact_material_params</code> mixes equal-priority direct refs as max(e). On 4.0.1, all 72 realistic-inertia elliptic impacts matched CPU MuJoCo within .05. At sliding friction .05, all 72 pyramidal impacts were finite and matched within .003. In a 4.1.0 native recheck at 1 ms, the oblique box edge with sliding friction .01 still produced a non-finite Newton/pyramidal result; elliptic matched CPU MuJoCo within <code>7e-7</code> on that fixture. In the Warp pyramidal solver, contact weights grow with <code>impratio / mu²</code>; contact can cause float32 Newton Cholesky failure even without restitution. The adapter warns at build when compiled rigid pairs mix below the <code>.025 * sqrt(impratio)</code> heuristic. This is not a stability bound; dense contact can fail above it. Use elliptic, CG, or tune <code>impratio</code> (lowering it reduces these row weights). The default pyramidal result is reported as approximated. Optional <code>debug_checks</code> reads public <code>qpos</code>, <code>qvel</code> and <a href="https://mujoco.readthedocs.io/en/4.1.0/mjwarp/index.html#overflow-detection"><code>Data.overflow</code></a> on canonical state reads, with no default runtime checks. Native warnings remain enabled.</td>
 <td><code>mujoco 4.1.0</code>, <code>mujoco-warp 4.1.0</code></td>
 <td>The solver exposes an independent impact law or changes direct-solref integration or mixing.</td>
 <td><code>test_mjwarp.py::test_mjwarp_direct_restitution_impact_matrix</code></td>

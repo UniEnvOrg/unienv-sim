@@ -599,6 +599,8 @@
       
         
       
+        
+      
     
     
     
@@ -1071,6 +1073,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../concepts/procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1086,6 +1116,8 @@
   
     
     
+      
+        
       
         
       
@@ -1464,6 +1496,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2165,8 +2225,6 @@
       
         
       
-        
-      
     
     
     
@@ -2283,34 +2341,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../backends/native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -7358,6 +7388,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.tick_interpolated_targets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;tick_interpolated_targets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.loop_closure_kinds" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -7439,6 +7480,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;deformable_one_way
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.coupling_active" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;coupling_active
       
     </span>
   </a>
@@ -11697,6 +11749,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.tick_interpolated_targets" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;tick_interpolated_targets
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.loop_closure_kinds" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11778,6 +11841,17 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;deformable_one_way
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.coupling_active" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;coupling_active
       
     </span>
   </a>
@@ -12905,9 +12979,11 @@ before importing the simulator, and the generated support matrix is built from t
 <a id="__codelineno-0-36" name="__codelineno-0-36" href="#__codelineno-0-36"></a>    <span class="n">adapter_rules</span><span class="p">:</span> <span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="tuple">tuple</span></span><span class="p">[</span><span class="n"><span title="typing.Literal">Literal</span></span><span class="p">[</span><span class="s2">"slot"</span><span class="p">,</span> <span class="s2">"deformable"</span><span class="p">],</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">,</span> <span class="n"><span title="str">str</span></span><span class="p">],</span> <span class="o">...</span><span class="p">]</span> <span class="o">=</span> <span class="p">(),</span>
 <a id="__codelineno-0-37" name="__codelineno-0-37" href="#__codelineno-0-37"></a>    <span class="n">mujoco_sidecar</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
 <a id="__codelineno-0-38" name="__codelineno-0-38" href="#__codelineno-0-38"></a>    <span class="n">tick_scheduled_targets</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>    <span class="n">contact_pairs</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>    <span class="n">contact_partner_filter</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a><span class="p">)</span>
+<a id="__codelineno-0-39" name="__codelineno-0-39" href="#__codelineno-0-39"></a>    <span class="n">tick_interpolated_targets</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<a id="__codelineno-0-40" name="__codelineno-0-40" href="#__codelineno-0-40"></a>    <span class="n">coupling_active</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<a id="__codelineno-0-41" name="__codelineno-0-41" href="#__codelineno-0-41"></a>    <span class="n">contact_pairs</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<a id="__codelineno-0-42" name="__codelineno-0-42" href="#__codelineno-0-42"></a>    <span class="n">contact_partner_filter</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<a id="__codelineno-0-43" name="__codelineno-0-43" href="#__codelineno-0-43"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -12942,7 +13018,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.parallel_envs)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.parallel_envs">parallel_envs</a></code></td>
             <td>
@@ -12959,7 +13034,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.devices)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.devices">devices</a></code></td>
             <td>
@@ -12976,7 +13050,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.seeding)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.seeding">seeding</a></code></td>
             <td>
@@ -12993,7 +13066,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.deterministic)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.deterministic">deterministic</a></code></td>
             <td>
@@ -13010,7 +13082,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.slot_modes)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.slot_modes">slot_modes</a></code></td>
             <td>
@@ -13032,7 +13103,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.adapter_rules)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.adapter_rules">adapter_rules</a></code></td>
             <td>
@@ -13049,7 +13119,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.masked_reload)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.masked_reload">masked_reload</a></code></td>
             <td>
@@ -13066,7 +13135,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.native_checkpoint)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.native_checkpoint">native_checkpoint</a></code></td>
             <td>
@@ -13083,7 +13151,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.mujoco_sidecar)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.mujoco_sidecar">mujoco_sidecar</a></code></td>
             <td>
@@ -13100,7 +13167,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.native_batch_checkpoint)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.native_batch_checkpoint">native_batch_checkpoint</a></code></td>
             <td>
@@ -13117,7 +13183,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.body_pose_in_state)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.body_pose_in_state">body_pose_in_state</a></code></td>
             <td>
@@ -13134,7 +13199,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.per_env_collision_toggle)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.per_env_collision_toggle">per_env_collision_toggle</a></code></td>
             <td>
@@ -13151,7 +13215,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.actuator_kinds)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.actuator_kinds">actuator_kinds</a></code></td>
             <td>
@@ -13168,9 +13231,24 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.tick_scheduled_targets)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.tick_scheduled_targets">tick_scheduled_targets</a></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            tick_interpolated_targets
+
+
+  
+      instance-attribute
+   (unienv_sim.plugins.capabilities.PhysicsCapabilities.tick_interpolated_targets)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.tick_interpolated_targets">tick_interpolated_targets</a></code></td>
             <td>
                   <code><span title="bool">bool</span></code>
             </td>
@@ -13185,7 +13263,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.loop_closure_kinds)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.loop_closure_kinds">loop_closure_kinds</a></code></td>
             <td>
@@ -13202,7 +13279,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.tendon_kinds)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.tendon_kinds">tendon_kinds</a></code></td>
             <td>
@@ -13219,7 +13295,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.deformables)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.deformables">deformables</a></code></td>
             <td>
@@ -13241,7 +13316,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.particles)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.particles">particles</a></code></td>
             <td>
@@ -13263,7 +13337,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.deformable_attachments)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.deformable_attachments">deformable_attachments</a></code></td>
             <td>
@@ -13280,7 +13353,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.deformable_fixed_attachment_motion)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.deformable_fixed_attachment_motion">deformable_fixed_attachment_motion</a></code></td>
             <td>
@@ -13297,7 +13369,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.deformable_self_collision)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.deformable_self_collision">deformable_self_collision</a></code></td>
             <td>
@@ -13314,7 +13385,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.deformable_one_way)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.deformable_one_way">deformable_one_way</a></code></td>
             <td>
@@ -13327,11 +13397,26 @@ before importing the simulator, and the generated support matrix is built from t
             </td>
           </tr>
           <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            coupling_active
+
+
+  
+      instance-attribute
+   (unienv_sim.plugins.capabilities.PhysicsCapabilities.coupling_active)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.coupling_active">coupling_active</a></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
             <td><code><a class="autorefs autorefs-internal" title="            contact_pairs
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.contact_pairs)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.contact_pairs">contact_pairs</a></code></td>
             <td>
@@ -13348,7 +13433,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.contact_partner_filter)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.contact_partner_filter">contact_partner_filter</a></code></td>
             <td>
@@ -13365,7 +13449,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.body_properties_per_env)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.body_properties_per_env">body_properties_per_env</a></code></td>
             <td>
@@ -13382,7 +13465,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.per_env_overrides)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.per_env_overrides">per_env_overrides</a></code></td>
             <td>
@@ -13399,7 +13481,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.worlds_per_process)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.worlds_per_process">worlds_per_process</a></code></td>
             <td>
@@ -13416,7 +13497,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.unsupported_internal_joints)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.unsupported_internal_joints">unsupported_internal_joints</a></code></td>
             <td>
@@ -13433,7 +13513,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.scene_base_lowering)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.scene_base_lowering">scene_base_lowering</a></code></td>
             <td>
@@ -13450,7 +13529,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.derived_sensors)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.derived_sensors">derived_sensors</a></code></td>
             <td>
@@ -13467,7 +13545,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.joint_force_quantities)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.joint_force_quantities">joint_force_quantities</a></code></td>
             <td>
@@ -13484,7 +13561,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.native_sensor_approximations)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.native_sensor_approximations">native_sensor_approximations</a></code></td>
             <td>
@@ -13501,7 +13577,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.fixed_tendon_features)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.fixed_tendon_features">fixed_tendon_features</a></code></td>
             <td>
@@ -13518,7 +13593,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.PhysicsCapabilities.mimic_forms)" href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.mimic_forms">mimic_forms</a></code></td>
             <td>
@@ -13553,7 +13627,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -13576,7 +13649,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -13599,7 +13671,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -13622,7 +13693,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -13645,7 +13715,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -13673,7 +13742,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -13698,7 +13766,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -13721,7 +13788,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -13744,7 +13810,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -13767,7 +13832,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -13790,7 +13854,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -13813,7 +13876,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -13836,7 +13898,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -13859,7 +13920,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -13877,12 +13937,33 @@ before importing the simulator, and the generated support matrix is built from t
 
 
 
+<h3 id="unienv_sim.plugins.capabilities.PhysicsCapabilities.tick_interpolated_targets" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">tick_interpolated_targets</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.tick_interpolated_targets" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">tick_interpolated_targets</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="n"><span title="dataclasses.field">field</span></span><span class="p">(</span><span class="n"><span title="dataclasses.field(default)">default</span></span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n"><span title="dataclasses.field(kw_only)">kw_only</span></span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
 <h3 id="unienv_sim.plugins.capabilities.PhysicsCapabilities.loop_closure_kinds" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">loop_closure_kinds</span>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -13905,7 +13986,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -13928,7 +14008,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -13956,7 +14035,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -13984,7 +14062,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14007,7 +14084,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14030,7 +14106,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14053,7 +14128,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14071,12 +14145,33 @@ before importing the simulator, and the generated support matrix is built from t
 
 
 
+<h3 id="unienv_sim.plugins.capabilities.PhysicsCapabilities.coupling_active" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">coupling_active</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.plugins.capabilities.PhysicsCapabilities.coupling_active" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">coupling_active</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="n"><span title="dataclasses.field">field</span></span><span class="p">(</span><span class="n"><span title="dataclasses.field(default)">default</span></span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n"><span title="dataclasses.field(kw_only)">kw_only</span></span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
 <h3 id="unienv_sim.plugins.capabilities.PhysicsCapabilities.contact_pairs" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">contact_pairs</span>
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14099,7 +14194,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14122,7 +14216,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14145,7 +14238,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14168,7 +14260,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14191,7 +14282,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14214,7 +14304,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14237,7 +14326,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14260,7 +14348,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14285,7 +14372,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14308,7 +14394,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14333,7 +14418,6 @@ before importing the simulator, and the generated support matrix is built from t
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14449,7 +14533,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.LightingCapabilities.maps_exposure)" href="#unienv_sim.plugins.capabilities.LightingCapabilities.maps_exposure">maps_exposure</a></code></td>
             <td>
@@ -14466,7 +14549,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.LightingCapabilities.lights)" href="#unienv_sim.plugins.capabilities.LightingCapabilities.lights">lights</a></code></td>
             <td>
@@ -14488,7 +14570,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.LightingCapabilities.max_lights)" href="#unienv_sim.plugins.capabilities.LightingCapabilities.max_lights">max_lights</a></code></td>
             <td>
@@ -14505,7 +14586,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.LightingCapabilities.shadows)" href="#unienv_sim.plugins.capabilities.LightingCapabilities.shadows">shadows</a></code></td>
             <td>
@@ -14522,7 +14602,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.LightingCapabilities.soft_shadows)" href="#unienv_sim.plugins.capabilities.LightingCapabilities.soft_shadows">soft_shadows</a></code></td>
             <td>
@@ -14539,7 +14618,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.LightingCapabilities.background)" href="#unienv_sim.plugins.capabilities.LightingCapabilities.background">background</a></code></td>
             <td>
@@ -14556,7 +14634,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.LightingCapabilities.dome)" href="#unienv_sim.plugins.capabilities.LightingCapabilities.dome">dome</a></code></td>
             <td>
@@ -14573,7 +14650,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.LightingCapabilities.per_env)" href="#unienv_sim.plugins.capabilities.LightingCapabilities.per_env">per_env</a></code></td>
             <td>
@@ -14590,7 +14666,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.LightingCapabilities.shadow_lights)" href="#unienv_sim.plugins.capabilities.LightingCapabilities.shadow_lights">shadow_lights</a></code></td>
             <td>
@@ -14612,7 +14687,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.LightingCapabilities.dome_background_coupled)" href="#unienv_sim.plugins.capabilities.LightingCapabilities.dome_background_coupled">dome_background_coupled</a></code></td>
             <td>
@@ -14629,7 +14703,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.LightingCapabilities.native_dome_background)" href="#unienv_sim.plugins.capabilities.LightingCapabilities.native_dome_background">native_dome_background</a></code></td>
             <td>
@@ -14646,7 +14719,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.LightingCapabilities.texture_dome_shadows)" href="#unienv_sim.plugins.capabilities.LightingCapabilities.texture_dome_shadows">texture_dome_shadows</a></code></td>
             <td>
@@ -14663,7 +14735,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.LightingCapabilities.uniform_dome_shadows)" href="#unienv_sim.plugins.capabilities.LightingCapabilities.uniform_dome_shadows">uniform_dome_shadows</a></code></td>
             <td>
@@ -14680,7 +14751,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.LightingCapabilities.spot_profile)" href="#unienv_sim.plugins.capabilities.LightingCapabilities.spot_profile">spot_profile</a></code></td>
             <td>
@@ -14697,7 +14767,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.LightingCapabilities.light_angle_limits)" href="#unienv_sim.plugins.capabilities.LightingCapabilities.light_angle_limits">light_angle_limits</a></code></td>
             <td>
@@ -14719,7 +14788,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.LightingCapabilities.shared_shadow_switch)" href="#unienv_sim.plugins.capabilities.LightingCapabilities.shared_shadow_switch">shared_shadow_switch</a></code></td>
             <td>
@@ -14736,7 +14804,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.LightingCapabilities.soft_shadow_lights)" href="#unienv_sim.plugins.capabilities.LightingCapabilities.soft_shadow_lights">soft_shadow_lights</a></code></td>
             <td>
@@ -14758,7 +14825,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.LightingCapabilities.screen_space_dome_shadows)" href="#unienv_sim.plugins.capabilities.LightingCapabilities.screen_space_dome_shadows">screen_space_dome_shadows</a></code></td>
             <td>
@@ -14793,7 +14859,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14816,7 +14881,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14844,7 +14908,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14867,7 +14930,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14890,7 +14952,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14913,7 +14974,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14936,7 +14996,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14959,7 +15018,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -14982,7 +15040,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -15010,7 +15067,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -15033,7 +15089,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -15056,7 +15111,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -15079,7 +15133,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -15102,7 +15155,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -15125,7 +15177,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -15155,7 +15206,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -15178,7 +15228,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -15206,7 +15255,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -15313,7 +15361,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.Graphics.verified)" href="#unienv_sim.plugins.capabilities.Graphics.verified">verified</a></code></td>
             <td>
@@ -15392,7 +15439,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -15574,7 +15620,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.lens_models)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.lens_models">lens_models</a></code></td>
             <td>
@@ -15591,7 +15636,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.cubemap_faces)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.cubemap_faces">cubemap_faces</a></code></td>
             <td>
@@ -15608,7 +15652,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.lens_profile)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.lens_profile">lens_profile</a></code></td>
             <td>
@@ -15625,7 +15668,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.renderers)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.renderers">renderers</a></code></td>
             <td>
@@ -15642,7 +15684,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.outputs)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.outputs">outputs</a></code></td>
             <td>
@@ -15659,7 +15700,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.batched)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.batched">batched</a></code></td>
             <td>
@@ -15676,7 +15716,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.render_only)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.render_only">render_only</a></code></td>
             <td>
@@ -15693,7 +15732,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.lighting)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.lighting">lighting</a></code></td>
             <td>
@@ -15715,7 +15753,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.depth_normals)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.depth_normals">depth_normals</a></code></td>
             <td>
@@ -15732,7 +15769,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.deformable_surfaces)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.deformable_surfaces">deformable_surfaces</a></code></td>
             <td>
@@ -15749,7 +15785,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.deformable_outputs)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.deformable_outputs">deformable_outputs</a></code></td>
             <td>
@@ -15766,7 +15801,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.split_deformable_surfaces)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.split_deformable_surfaces">split_deformable_surfaces</a></code></td>
             <td>
@@ -15783,7 +15817,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.split_deformable_kinds)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.split_deformable_kinds">split_deformable_kinds</a></code></td>
             <td>
@@ -15800,7 +15833,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.cloth_material_routes)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.cloth_material_routes">cloth_material_routes</a></code></td>
             <td>
@@ -15817,7 +15849,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.particle_surfaces)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.particle_surfaces">particle_surfaces</a></code></td>
             <td>
@@ -15834,7 +15865,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.debug_draw_separate_pass)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.debug_draw_separate_pass">debug_draw_separate_pass</a></code></td>
             <td>
@@ -15851,7 +15881,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.output_devices)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.output_devices">output_devices</a></code></td>
             <td>
@@ -15868,7 +15897,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.graphics)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.graphics">graphics</a></code></td>
             <td>
@@ -15890,7 +15918,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.variants)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.variants">variants</a></code></td>
             <td>
@@ -15912,7 +15939,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.optional_renderer_dependencies)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.optional_renderer_dependencies">optional_renderer_dependencies</a></code></td>
             <td>
@@ -15929,7 +15955,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.material_channels)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.material_channels">material_channels</a></code></td>
             <td>
@@ -15951,7 +15976,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.splat_outputs)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.splat_outputs">splat_outputs</a></code></td>
             <td>
@@ -15968,7 +15992,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.classic_material)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.classic_material">classic_material</a></code></td>
             <td>
@@ -15985,7 +16008,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.classic_reflectance)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.classic_reflectance">classic_reflectance</a></code></td>
             <td>
@@ -16002,7 +16024,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.classic_pbr_factors)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.classic_pbr_factors">classic_pbr_factors</a></code></td>
             <td>
@@ -16019,7 +16040,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.base_color_emission)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.base_color_emission">base_color_emission</a></code></td>
             <td>
@@ -16036,7 +16056,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.linear_baked_base_color)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.linear_baked_base_color">linear_baked_base_color</a></code></td>
             <td>
@@ -16053,7 +16072,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.resolve_authored_materials)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.resolve_authored_materials">resolve_authored_materials</a></code></td>
             <td>
@@ -16070,7 +16088,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.preserve_native_material_formats)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.preserve_native_material_formats">preserve_native_material_formats</a></code></td>
             <td>
@@ -16087,7 +16104,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.material_alpha_test)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.material_alpha_test">material_alpha_test</a></code></td>
             <td>
@@ -16104,7 +16120,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.seg_levels)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.seg_levels">seg_levels</a></code></td>
             <td>
@@ -16126,7 +16141,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.backdrop_mesh)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.backdrop_mesh">backdrop_mesh</a></code></td>
             <td>
@@ -16143,7 +16157,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.backdrop_splats)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.backdrop_splats">backdrop_splats</a></code></td>
             <td>
@@ -16160,7 +16173,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.splat_segmentation)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.splat_segmentation">splat_segmentation</a></code></td>
             <td>
@@ -16177,7 +16189,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   
-      class-attribute
       instance-attribute
    (unienv_sim.plugins.capabilities.RenderCapabilities.rigid_segmentation_with_splats)" href="#unienv_sim.plugins.capabilities.RenderCapabilities.rigid_segmentation_with_splats">rigid_segmentation_with_splats</a></code></td>
             <td>
@@ -16228,7 +16239,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16251,7 +16261,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16274,7 +16283,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16297,7 +16305,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16320,7 +16327,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16343,7 +16349,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16366,7 +16371,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16389,7 +16393,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16422,7 +16425,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16445,7 +16447,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16468,7 +16469,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16493,7 +16493,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16516,7 +16515,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16539,7 +16537,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16564,7 +16561,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16587,7 +16583,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16610,7 +16605,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16633,7 +16627,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16661,7 +16654,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16689,7 +16681,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16714,7 +16705,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16747,7 +16737,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16770,7 +16759,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16793,7 +16781,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16816,7 +16803,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16839,7 +16825,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16862,7 +16847,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16885,7 +16869,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16908,7 +16891,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16931,7 +16913,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16954,7 +16935,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -16982,7 +16962,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -17005,7 +16984,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -17028,7 +17006,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 
@@ -17051,7 +17028,6 @@ fallback item (see <code>scene.alternatives</code>), resolved through the core's
 
 
   <span class="doc doc-labels">
-      <small class="doc doc-label doc-label-class-attribute"><code>class-attribute</code></small>
       <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
   </span>
 

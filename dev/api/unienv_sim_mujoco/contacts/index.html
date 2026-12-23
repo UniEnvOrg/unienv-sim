@@ -599,6 +599,8 @@
       
         
       
+        
+      
     
     
     
@@ -1071,6 +1073,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../concepts/procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1086,6 +1116,8 @@
   
     
     
+      
+        
       
         
       
@@ -1464,6 +1496,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2165,8 +2225,6 @@
       
         
       
-        
-      
     
     
     
@@ -2283,34 +2341,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../backends/native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -10061,6 +10091,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.contacts.retime_portable_restitution" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;retime_portable_restitution
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#unienv_sim_mujoco.contacts.uses_pyramidal_newton" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10946,6 +10987,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unienv_sim_mujoco.contacts.retime_portable_restitution" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;retime_portable_restitution
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#unienv_sim_mujoco.contacts.uses_pyramidal_newton" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11129,6 +11181,14 @@
               <td>
                 <div class="doc-md-description">
                   <p>Identify our direct format without treating arbitrary native damping as restitution.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            retime_portable_restitution (unienv_sim_mujoco.contacts.retime_portable_restitution)" href="#unienv_sim_mujoco.contacts.retime_portable_restitution">retime_portable_restitution</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Upgrade portable contacts on an exported MjSpec or MjModel in place.</p>
                 </div>
               </td>
             </tr>
@@ -12025,6 +12085,31 @@ JAX supplies <code>tiny</code> for a safe denominator with static shape under JI
     <div class="doc doc-contents ">
 
         <p>Identify our direct format without treating arbitrary native damping as restitution.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="unienv_sim_mujoco.contacts.retime_portable_restitution" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">retime_portable_restitution</span>
+
+
+<a href="#unienv_sim_mujoco.contacts.retime_portable_restitution" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">retime_portable_restitution</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">timestep</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">export_timestep</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Upgrade portable contacts on an exported MjSpec or MjModel in place.</p>
+<p>Pass the actual physics substep in seconds. The source step defaults to
+the object's timestep option; supply export_timestep if already changed.
+Does not change options. Returns the number of changed geoms. Only use on
+known exports: identical native values cannot be distinguished from the
+reserved marker without the asset IR.</p>
 
 
     </div>

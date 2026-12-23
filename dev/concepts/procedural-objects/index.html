@@ -10,31 +10,31 @@
       
       
       
-        <link rel="canonical" href="https://unienvorg.github.io/unienv-sim/dev/backends/native-options/isaaclab/">
+        <link rel="canonical" href="https://unienvorg.github.io/unienv-sim/dev/concepts/procedural-objects/">
       
       
-        <link rel="prev" href="../isaaclab-newton/">
+        <link rel="prev" href="../batching/">
       
       
-        <link rel="next" href="../mjwarp/">
+        <link rel="next" href="../../guides/">
       
       
         
       
       
-      <link rel="icon" href="../../../unienv/favicon.svg">
+      <link rel="icon" href="../../unienv/favicon.svg">
       <meta name="generator" content="mkdocs-ProperDocs 1.6.7, mkdocs-material-9.8.3">
     
     
       
-        <title>Isaaclab - UniEnv Sim</title>
+        <title>Procedural Objects - UniEnv Sim</title>
       
     
     
-      <link rel="stylesheet" href="../../../assets/stylesheets/main.57a0d79d.min.css">
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
       
         
-        <link rel="stylesheet" href="../../../assets/stylesheets/palette.fb2fffe2.min.css">
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
       
       
 
@@ -53,13 +53,13 @@
       
     
     
-      <link rel="stylesheet" href="../../../assets/_mkdocstrings.css">
+      <link rel="stylesheet" href="../../assets/_mkdocstrings.css">
     
-      <link rel="stylesheet" href="../../../unienv/unienv.css">
+      <link rel="stylesheet" href="../../unienv/unienv.css">
     
-      <link rel="stylesheet" href="../../../asset-library/viewer.css">
+      <link rel="stylesheet" href="../../asset-library/viewer.css">
     
-    <script>__md_scope=new URL("../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -84,7 +84,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#isaaclab-native-options" class="md-skip">
+        <a href="#procedural-objects" class="md-skip">
           Skip to content
         </a>
       
@@ -121,9 +121,9 @@
 
 <header class="md-header" data-md-component="header">
   <nav class="md-header__inner md-grid" aria-label="Header">
-    <a href="../../.." title="UniEnv Sim" class="md-header__button md-logo" aria-label="UniEnv Sim" data-md-component="logo">
+    <a href="../.." title="UniEnv Sim" class="md-header__button md-logo" aria-label="UniEnv Sim" data-md-component="logo">
       
-  <img src="../../../unienv/logo.svg" alt="logo">
+  <img src="../../unienv/logo.svg" alt="logo">
 
     </a>
     <label class="md-header__button md-icon" for="__drawer">
@@ -140,7 +140,7 @@
         <div class="md-header__topic" data-md-component="header-topic">
           <span class="md-ellipsis">
             
-              Isaaclab
+              Procedural Objects
             
           </span>
         </div>
@@ -254,7 +254,7 @@
   
   
     <li class="md-tabs__item">
-      <a href="../../.." class="md-tabs__link">
+      <a href="../.." class="md-tabs__link">
         
   
   
@@ -273,7 +273,7 @@
   
   
     <li class="md-tabs__item">
-      <a href="../../../getting-started/" class="md-tabs__link">
+      <a href="../../getting-started/" class="md-tabs__link">
         
   
   
@@ -290,9 +290,11 @@
   
   
   
+    
   
-    <li class="md-tabs__item">
-      <a href="../../../concepts/" class="md-tabs__link">
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="../" class="md-tabs__link">
         
   
   
@@ -311,7 +313,7 @@
   
   
     <li class="md-tabs__item">
-      <a href="../../../guides/" class="md-tabs__link">
+      <a href="../../guides/" class="md-tabs__link">
         
   
   
@@ -332,7 +334,7 @@
     
     
       <li class="md-tabs__item">
-        <a href="../../../robots/universal_robots_ur5e/" class="md-tabs__link">
+        <a href="../../robots/universal_robots_ur5e/" class="md-tabs__link">
           
   
   
@@ -350,11 +352,9 @@
   
   
   
-    
   
-  
-    <li class="md-tabs__item md-tabs__item--active">
-      <a href="../../" class="md-tabs__link">
+    <li class="md-tabs__item">
+      <a href="../../backends/" class="md-tabs__link">
         
   
   
@@ -373,7 +373,7 @@
   
   
     <li class="md-tabs__item">
-      <a href="../../../asset-library/" class="md-tabs__link">
+      <a href="../../asset-library/" class="md-tabs__link">
         
   
   
@@ -392,7 +392,7 @@
   
   
     <li class="md-tabs__item">
-      <a href="../../../design/" class="md-tabs__link">
+      <a href="../../design/" class="md-tabs__link">
         
   
   
@@ -411,7 +411,7 @@
   
   
     <li class="md-tabs__item">
-      <a href="../../../changelog/" class="md-tabs__link">
+      <a href="../../changelog/" class="md-tabs__link">
         
   
   
@@ -430,7 +430,7 @@
   
   
     <li class="md-tabs__item">
-      <a href="../../../contributing/" class="md-tabs__link">
+      <a href="../../contributing/" class="md-tabs__link">
         
   
   
@@ -449,7 +449,7 @@
   
   
     <li class="md-tabs__item">
-      <a href="../../../api/" class="md-tabs__link">
+      <a href="../../api/" class="md-tabs__link">
         
   
   
@@ -484,9 +484,9 @@
 
 <nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
   <label class="md-nav__title" for="__drawer">
-    <a href="../../.." title="UniEnv Sim" class="md-nav__button md-logo" aria-label="UniEnv Sim" data-md-component="logo">
+    <a href="../.." title="UniEnv Sim" class="md-nav__button md-logo" aria-label="UniEnv Sim" data-md-component="logo">
       
-  <img src="../../../unienv/logo.svg" alt="logo">
+  <img src="../../unienv/logo.svg" alt="logo">
 
     </a>
     UniEnv Sim
@@ -513,7 +513,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../.." class="md-nav__link">
+      <a href="../.." class="md-nav__link">
         
   
   
@@ -540,7 +540,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../getting-started/" class="md-nav__link">
+      <a href="../../getting-started/" class="md-nav__link">
         
   
   
@@ -564,8 +564,10 @@
       
   
   
+    
   
   
+  
     
     
       
@@ -599,24 +601,29 @@
       
         
       
+        
+      
     
     
     
+      
+        
+        
       
       
         
       
     
     
-    <li class="md-nav__item md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../concepts/" class="md-nav__link ">
+            <a href="../" class="md-nav__link ">
               
   
   
@@ -634,13 +641,13 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
           <label class="md-nav__title" for="__nav_3">
             <span class="md-nav__icon md-icon"></span>
             
@@ -658,7 +665,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../concepts/scene-description/" class="md-nav__link">
+      <a href="../scene-description/" class="md-nav__link">
         
   
   
@@ -686,7 +693,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../concepts/scene-composition/" class="md-nav__link">
+      <a href="../scene-composition/" class="md-nav__link">
         
   
   
@@ -714,7 +721,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../concepts/native-elements/" class="md-nav__link">
+      <a href="../native-elements/" class="md-nav__link">
         
   
   
@@ -742,7 +749,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../concepts/sensors/" class="md-nav__link">
+      <a href="../sensors/" class="md-nav__link">
         
   
   
@@ -770,7 +777,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../concepts/assets/" class="md-nav__link">
+      <a href="../assets/" class="md-nav__link">
         
   
   
@@ -798,7 +805,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../concepts/state/" class="md-nav__link">
+      <a href="../state/" class="md-nav__link">
         
   
   
@@ -826,7 +833,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../concepts/worlds-and-renderers/" class="md-nav__link">
+      <a href="../worlds-and-renderers/" class="md-nav__link">
         
   
   
@@ -854,7 +861,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../concepts/feature-parity/" class="md-nav__link">
+      <a href="../feature-parity/" class="md-nav__link">
         
   
   
@@ -882,7 +889,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../concepts/lighting-and-alternatives/" class="md-nav__link">
+      <a href="../lighting-and-alternatives/" class="md-nav__link">
         
   
   
@@ -910,7 +917,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../concepts/nodes-and-components/" class="md-nav__link">
+      <a href="../nodes-and-components/" class="md-nav__link">
         
   
   
@@ -938,7 +945,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../concepts/controllers/" class="md-nav__link">
+      <a href="../controllers/" class="md-nav__link">
         
   
   
@@ -966,7 +973,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../concepts/visualization/" class="md-nav__link">
+      <a href="../visualization/" class="md-nav__link">
         
   
   
@@ -994,7 +1001,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../concepts/plugins/" class="md-nav__link">
+      <a href="../plugins/" class="md-nav__link">
         
   
   
@@ -1022,7 +1029,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../concepts/conformance/" class="md-nav__link">
+      <a href="../conformance/" class="md-nav__link">
         
   
   
@@ -1050,7 +1057,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../concepts/batching/" class="md-nav__link">
+      <a href="../batching/" class="md-nav__link">
         
   
   
@@ -1066,6 +1073,103 @@
   
 
       </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#sponges" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sponges
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cups-mugs-and-bowls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cups, mugs and bowls
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
     </li>
   
 
@@ -1117,6 +1221,8 @@
       
         
       
+        
+      
     
     
     
@@ -1134,7 +1240,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../guides/" class="md-nav__link ">
+            <a href="../../guides/" class="md-nav__link ">
               
   
   
@@ -1176,7 +1282,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/importing-assets/" class="md-nav__link">
+      <a href="../../guides/importing-assets/" class="md-nav__link">
         
   
   
@@ -1204,7 +1310,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/asset-overrides/" class="md-nav__link">
+      <a href="../../guides/asset-overrides/" class="md-nav__link">
         
   
   
@@ -1232,7 +1338,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/exporting/" class="md-nav__link">
+      <a href="../../guides/exporting/" class="md-nav__link">
         
   
   
@@ -1260,7 +1366,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/asset-corpus/" class="md-nav__link">
+      <a href="../../guides/asset-corpus/" class="md-nav__link">
         
   
   
@@ -1288,7 +1394,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/writing-a-backend/" class="md-nav__link">
+      <a href="../../guides/writing-a-backend/" class="md-nav__link">
         
   
   
@@ -1316,7 +1422,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/running-conformance/" class="md-nav__link">
+      <a href="../../guides/running-conformance/" class="md-nav__link">
         
   
   
@@ -1344,7 +1450,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/debug-drawing-and-viewer/" class="md-nav__link">
+      <a href="../../guides/debug-drawing-and-viewer/" class="md-nav__link">
         
   
   
@@ -1372,7 +1478,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/eef-control/" class="md-nav__link">
+      <a href="../../guides/eef-control/" class="md-nav__link">
         
   
   
@@ -1400,7 +1506,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/recording/" class="md-nav__link">
+      <a href="../../guides/recording/" class="md-nav__link">
         
   
   
@@ -1428,7 +1534,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/blender-recording-export/" class="md-nav__link">
+      <a href="../../guides/blender-recording-export/" class="md-nav__link">
         
   
   
@@ -1456,7 +1562,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/remote-hosting/" class="md-nav__link">
+      <a href="../../guides/remote-hosting/" class="md-nav__link">
         
   
   
@@ -1484,7 +1590,35 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/native-options/" class="md-nav__link">
+      <a href="../../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/native-options/" class="md-nav__link">
         
   
   
@@ -1512,7 +1646,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/hosted-assets/" class="md-nav__link">
+      <a href="../../guides/hosted-assets/" class="md-nav__link">
         
   
   
@@ -1540,7 +1674,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/keep-outs/" class="md-nav__link">
+      <a href="../../guides/keep-outs/" class="md-nav__link">
         
   
   
@@ -1568,7 +1702,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../guides/motion-planning/" class="md-nav__link">
+      <a href="../../guides/motion-planning/" class="md-nav__link">
         
   
   
@@ -1669,7 +1803,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../robots/universal_robots_ur5e/" class="md-nav__link">
+      <a href="../../robots/universal_robots_ur5e/" class="md-nav__link">
         
   
   
@@ -1697,7 +1831,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../robots/kuka_iiwa_14/" class="md-nav__link">
+      <a href="../../robots/kuka_iiwa_14/" class="md-nav__link">
         
   
   
@@ -1725,7 +1859,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../robots/ufactory_xarm7/" class="md-nav__link">
+      <a href="../../robots/ufactory_xarm7/" class="md-nav__link">
         
   
   
@@ -1753,7 +1887,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../robots/kinova_gen3_7dof/" class="md-nav__link">
+      <a href="../../robots/kinova_gen3_7dof/" class="md-nav__link">
         
   
   
@@ -1781,7 +1915,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../robots/unitree_r1_a7_d/" class="md-nav__link">
+      <a href="../../robots/unitree_r1_a7_d/" class="md-nav__link">
         
   
   
@@ -1809,7 +1943,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../robots/marvin_ccs_696/" class="md-nav__link">
+      <a href="../../robots/marvin_ccs_696/" class="md-nav__link">
         
   
   
@@ -1841,10 +1975,8 @@
       
   
   
-    
   
   
-  
     
     
       
@@ -1872,23 +2004,20 @@
     
     
       
-        
-        
-      
       
         
       
     
     
-    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--nested">
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" checked>
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../" class="md-nav__link ">
+            <a href="../../backends/" class="md-nav__link ">
               
   
   
@@ -1906,13 +2035,13 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="">
+              <label class="md-nav__link " for="__nav_6" id="__nav_6_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="true">
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_6">
             <span class="md-nav__icon md-icon"></span>
             
@@ -1930,7 +2059,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../support-matrix/" class="md-nav__link">
+      <a href="../../backends/support-matrix/" class="md-nav__link">
         
   
   
@@ -1958,7 +2087,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../reference/" class="md-nav__link">
+      <a href="../../backends/reference/" class="md-nav__link">
         
   
   
@@ -1986,7 +2115,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../mujoco/" class="md-nav__link">
+      <a href="../../backends/mujoco/" class="md-nav__link">
         
   
   
@@ -2014,7 +2143,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../mujoco-warp/" class="md-nav__link">
+      <a href="../../backends/mujoco-warp/" class="md-nav__link">
         
   
   
@@ -2042,7 +2171,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../mjx/" class="md-nav__link">
+      <a href="../../backends/mjx/" class="md-nav__link">
         
   
   
@@ -2070,7 +2199,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../genesis/" class="md-nav__link">
+      <a href="../../backends/genesis/" class="md-nav__link">
         
   
   
@@ -2098,7 +2227,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../isaac-lab/" class="md-nav__link">
+      <a href="../../backends/isaac-lab/" class="md-nav__link">
         
   
   
@@ -2126,7 +2255,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../blender/" class="md-nav__link">
+      <a href="../../backends/blender/" class="md-nav__link">
         
   
   
@@ -2151,14 +2280,10 @@
                 
   
   
-    
   
   
-  
     
     
-      
-        
       
         
       
@@ -2179,21 +2304,18 @@
     
       
       
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_9" >
         
           
-          
-        
-      
-    
-    
-    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
-      
-        
-        
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_9" checked>
-        
-          
-          <label class="md-nav__link" for="__nav_6_9" id="__nav_6_9_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6_9" id="__nav_6_9_label" tabindex="0">
             
   
   
@@ -2211,7 +2333,7 @@
             <span class="md-nav__icon md-icon"></span>
           </label>
         
-        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_9_label" aria-expanded="true">
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_6_9_label" aria-expanded="false">
           <label class="md-nav__title" for="__nav_6_9">
             <span class="md-nav__icon md-icon"></span>
             
@@ -2229,7 +2351,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../blender/" class="md-nav__link">
+      <a href="../../backends/native-options/blender/" class="md-nav__link">
         
   
   
@@ -2257,7 +2379,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../genesis/" class="md-nav__link">
+      <a href="../../backends/native-options/genesis/" class="md-nav__link">
         
   
   
@@ -2285,7 +2407,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../isaaclab-newton/" class="md-nav__link">
+      <a href="../../backends/native-options/isaaclab-newton/" class="md-nav__link">
         
   
   
@@ -2310,96 +2432,10 @@
                 
   
   
-    
-  
-  
-  
-    <li class="md-nav__item md-nav__item--active">
-      
-      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
-      
-      
-        
-      
-      
-        <label class="md-nav__link md-nav__link--active" for="__toc">
-          
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
-  
-
-    
-  </span>
-  
-  
-
-          <span class="md-nav__icon md-icon"></span>
-        </label>
-      
-      <a href="./" class="md-nav__link md-nav__link--active">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-      
-        
-
-<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
-  
-  
-  
-    
-  
-  
-    <label class="md-nav__title" for="__toc">
-      <span class="md-nav__icon md-icon"></span>
-      Table of contents
-    </label>
-    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
-      
-        <li class="md-nav__item">
-  <a href="#physx" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        physx
-      
-    </span>
-  </a>
-  
-</li>
-      
-    </ul>
-  
-</nav>
-      
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
   
   
     <li class="md-nav__item">
-      <a href="../mjwarp/" class="md-nav__link">
+      <a href="../../backends/native-options/mjwarp/" class="md-nav__link">
         
   
   
@@ -2427,7 +2463,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../mjx/" class="md-nav__link">
+      <a href="../../backends/native-options/mjx/" class="md-nav__link">
         
   
   
@@ -2455,7 +2491,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../mujoco/" class="md-nav__link">
+      <a href="../../backends/native-options/mujoco/" class="md-nav__link">
         
   
   
@@ -2483,7 +2519,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../ovphysx/" class="md-nav__link">
+      <a href="../../backends/native-options/ovphysx/" class="md-nav__link">
         
   
   
@@ -2529,20 +2565,17 @@
       
       
         
-          
-          
-        
       
     
     
-    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+    <li class="md-nav__item md-nav__item--nested">
       
         
         
         <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6_10" >
         
           
-          <label class="md-nav__link" for="__nav_6_10" id="__nav_6_10_label" tabindex="">
+          <label class="md-nav__link" for="__nav_6_10" id="__nav_6_10_label" tabindex="0">
             
   
   
@@ -2640,7 +2673,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../upstream/repros/genesis-robotiq-equality-drift/" class="md-nav__link">
+      <a href="../../backends/upstream/repros/genesis-robotiq-equality-drift/" class="md-nav__link">
         
   
   
@@ -2668,7 +2701,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../upstream/repros/mjx-mesh-pair-compile/" class="md-nav__link">
+      <a href="../../backends/upstream/repros/mjx-mesh-pair-compile/" class="md-nav__link">
         
   
   
@@ -2696,7 +2729,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../upstream/repros/newton-equality-transient/" class="md-nav__link">
+      <a href="../../backends/upstream/repros/newton-equality-transient/" class="md-nav__link">
         
   
   
@@ -2724,7 +2757,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../upstream/repros/wuji2-mjx-collision-attempts/" class="md-nav__link">
+      <a href="../../backends/upstream/repros/wuji2-mjx-collision-attempts/" class="md-nav__link">
         
   
   
@@ -2808,7 +2841,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../asset-library/" class="md-nav__link ">
+            <a href="../../asset-library/" class="md-nav__link ">
               
   
   
@@ -2850,7 +2883,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../asset-library/robots/" class="md-nav__link">
+      <a href="../../asset-library/robots/" class="md-nav__link">
         
   
   
@@ -2878,7 +2911,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../asset-library/objects/" class="md-nav__link">
+      <a href="../../asset-library/objects/" class="md-nav__link">
         
   
   
@@ -2906,7 +2939,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../asset-library/fixtures/" class="md-nav__link">
+      <a href="../../asset-library/fixtures/" class="md-nav__link">
         
   
   
@@ -2934,7 +2967,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../asset-library/scenes/" class="md-nav__link">
+      <a href="../../asset-library/scenes/" class="md-nav__link">
         
   
   
@@ -2962,7 +2995,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../asset-library/hdri/" class="md-nav__link">
+      <a href="../../asset-library/hdri/" class="md-nav__link">
         
   
   
@@ -2990,7 +3023,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../asset-library/textures/" class="md-nav__link">
+      <a href="../../asset-library/textures/" class="md-nav__link">
         
   
   
@@ -3018,7 +3051,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../asset-library/tests/" class="md-nav__link">
+      <a href="../../asset-library/tests/" class="md-nav__link">
         
   
   
@@ -3084,7 +3117,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../design/" class="md-nav__link ">
+            <a href="../../design/" class="md-nav__link ">
               
   
   
@@ -3126,7 +3159,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../design/adapter-api/" class="md-nav__link">
+      <a href="../../design/adapter-api/" class="md-nav__link">
         
   
   
@@ -3154,7 +3187,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../design/control-validation/" class="md-nav__link">
+      <a href="../../design/control-validation/" class="md-nav__link">
         
   
   
@@ -3182,7 +3215,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../design/reference-policy-benchmarks/" class="md-nav__link">
+      <a href="../../design/reference-policy-benchmarks/" class="md-nav__link">
         
   
   
@@ -3210,7 +3243,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../design/core-performance/" class="md-nav__link">
+      <a href="../../design/core-performance/" class="md-nav__link">
         
   
   
@@ -3238,7 +3271,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../design/caches/" class="md-nav__link">
+      <a href="../../design/caches/" class="md-nav__link">
         
   
   
@@ -3266,7 +3299,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../design/genesis-deformables/" class="md-nav__link">
+      <a href="../../design/genesis-deformables/" class="md-nav__link">
         
   
   
@@ -3301,7 +3334,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../changelog/" class="md-nav__link">
+      <a href="../../changelog/" class="md-nav__link">
         
   
   
@@ -3353,7 +3386,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../contributing/" class="md-nav__link ">
+            <a href="../../contributing/" class="md-nav__link ">
               
   
   
@@ -3395,7 +3428,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../contributing/docs-versions/" class="md-nav__link">
+      <a href="../../contributing/docs-versions/" class="md-nav__link">
         
   
   
@@ -3423,7 +3456,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../contributing/asset-catalogue/" class="md-nav__link">
+      <a href="../../contributing/asset-catalogue/" class="md-nav__link">
         
   
   
@@ -3451,7 +3484,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../contributing/asset-naming/" class="md-nav__link">
+      <a href="../../contributing/asset-naming/" class="md-nav__link">
         
   
   
@@ -3509,7 +3542,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../api/" class="md-nav__link ">
+            <a href="../../api/" class="md-nav__link ">
               
   
   
@@ -3604,7 +3637,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../api/unienv_sim/" class="md-nav__link ">
+            <a href="../../api/unienv_sim/" class="md-nav__link ">
               
   
   
@@ -3725,7 +3758,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../api/unienv_sim/assets/" class="md-nav__link ">
+            <a href="../../api/unienv_sim/assets/" class="md-nav__link ">
               
   
   
@@ -3767,7 +3800,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/actuators/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/actuators/" class="md-nav__link">
         
   
   
@@ -3795,7 +3828,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/asset/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/asset/" class="md-nav__link">
         
   
   
@@ -3823,7 +3856,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/box_collider/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/box_collider/" class="md-nav__link">
         
   
   
@@ -3851,7 +3884,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/cache_store/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/cache_store/" class="md-nav__link">
         
   
   
@@ -3879,7 +3912,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/calibration/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/calibration/" class="md-nav__link">
         
   
   
@@ -3907,7 +3940,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/commands/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/commands/" class="md-nav__link">
         
   
   
@@ -3935,7 +3968,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/composition/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/composition/" class="md-nav__link">
         
   
   
@@ -3963,7 +3996,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/convert/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/convert/" class="md-nav__link">
         
   
   
@@ -3991,7 +4024,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/cookable_hull/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/cookable_hull/" class="md-nav__link">
         
   
   
@@ -4019,7 +4052,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/corpus/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/corpus/" class="md-nav__link">
         
   
   
@@ -4047,7 +4080,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/deformables/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/deformables/" class="md-nav__link">
         
   
   
@@ -4075,7 +4108,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/export/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/export/" class="md-nav__link">
         
   
   
@@ -4103,7 +4136,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/export_cache/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/export_cache/" class="md-nav__link">
         
   
   
@@ -4162,7 +4195,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../api/unienv_sim/assets/exporters/" class="md-nav__link ">
+            <a href="../../api/unienv_sim/assets/exporters/" class="md-nav__link ">
               
   
   
@@ -4204,7 +4237,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/exporters/gltf/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/exporters/gltf/" class="md-nav__link">
         
   
   
@@ -4232,7 +4265,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/exporters/ir_json/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/exporters/ir_json/" class="md-nav__link">
         
   
   
@@ -4260,7 +4293,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/exporters/mjcf/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/exporters/mjcf/" class="md-nav__link">
         
   
   
@@ -4288,7 +4321,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/exporters/primitives/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/exporters/primitives/" class="md-nav__link">
         
   
   
@@ -4316,7 +4349,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/exporters/urdf/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/exporters/urdf/" class="md-nav__link">
         
   
   
@@ -4344,7 +4377,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/exporters/usd/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/exporters/usd/" class="md-nav__link">
         
   
   
@@ -4380,7 +4413,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/handles/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/handles/" class="md-nav__link">
         
   
   
@@ -4439,7 +4472,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../api/unienv_sim/assets/importers/" class="md-nav__link ">
+            <a href="../../api/unienv_sim/assets/importers/" class="md-nav__link ">
               
   
   
@@ -4481,7 +4514,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/importers/gltf/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/importers/gltf/" class="md-nav__link">
         
   
   
@@ -4509,7 +4542,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/importers/mesh/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/importers/mesh/" class="md-nav__link">
         
   
   
@@ -4537,7 +4570,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/importers/mjcf/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/importers/mjcf/" class="md-nav__link">
         
   
   
@@ -4565,7 +4598,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/importers/primitives/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/importers/primitives/" class="md-nav__link">
         
   
   
@@ -4593,7 +4626,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/importers/urdf/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/importers/urdf/" class="md-nav__link">
         
   
   
@@ -4621,7 +4654,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/importers/usd/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/importers/usd/" class="md-nav__link">
         
   
   
@@ -4657,7 +4690,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/ir/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/ir/" class="md-nav__link">
         
   
   
@@ -4685,7 +4718,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/loaded_parity/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/loaded_parity/" class="md-nav__link">
         
   
   
@@ -4713,7 +4746,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/loss_policy/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/loss_policy/" class="md-nav__link">
         
   
   
@@ -4741,7 +4774,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/manifest/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/manifest/" class="md-nav__link">
         
   
   
@@ -4769,7 +4802,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/materials/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/materials/" class="md-nav__link">
         
   
   
@@ -4797,7 +4830,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/mesh_options/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/mesh_options/" class="md-nav__link">
         
   
   
@@ -4825,7 +4858,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/overrides/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/overrides/" class="md-nav__link">
         
   
   
@@ -4853,7 +4886,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/render_realization/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/render_realization/" class="md-nav__link">
         
   
   
@@ -4881,7 +4914,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/repair/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/repair/" class="md-nav__link">
         
   
   
@@ -4909,7 +4942,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/runtime_overrides/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/runtime_overrides/" class="md-nav__link">
         
   
   
@@ -4937,7 +4970,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/scaling/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/scaling/" class="md-nav__link">
         
   
   
@@ -4965,7 +4998,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/source_selection/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/source_selection/" class="md-nav__link">
         
   
   
@@ -4993,7 +5026,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/support_foot/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/support_foot/" class="md-nav__link">
         
   
   
@@ -5021,7 +5054,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/assets/validate/" class="md-nav__link">
+      <a href="../../api/unienv_sim/assets/validate/" class="md-nav__link">
         
   
   
@@ -5080,7 +5113,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../api/unienv_sim/cameras/" class="md-nav__link ">
+            <a href="../../api/unienv_sim/cameras/" class="md-nav__link ">
               
   
   
@@ -5122,7 +5155,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/cameras/calibration/" class="md-nav__link">
+      <a href="../../api/unienv_sim/cameras/calibration/" class="md-nav__link">
         
   
   
@@ -5150,7 +5183,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/cameras/lens/" class="md-nav__link">
+      <a href="../../api/unienv_sim/cameras/lens/" class="md-nav__link">
         
   
   
@@ -5209,7 +5242,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../api/unienv_sim/components/" class="md-nav__link ">
+            <a href="../../api/unienv_sim/components/" class="md-nav__link ">
               
   
   
@@ -5251,7 +5284,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/components/base/" class="md-nav__link">
+      <a href="../../api/unienv_sim/components/base/" class="md-nav__link">
         
   
   
@@ -5279,7 +5312,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/components/contracts/" class="md-nav__link">
+      <a href="../../api/unienv_sim/components/contracts/" class="md-nav__link">
         
   
   
@@ -5402,7 +5435,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../api/unienv_sim/conformance/" class="md-nav__link ">
+            <a href="../../api/unienv_sim/conformance/" class="md-nav__link ">
               
   
   
@@ -5444,7 +5477,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/conftest/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/conftest/" class="md-nav__link">
         
   
   
@@ -5472,7 +5505,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/controllers/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/controllers/" class="md-nav__link">
         
   
   
@@ -5500,7 +5533,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/deformable_cases/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/deformable_cases/" class="md-nav__link">
         
   
   
@@ -5528,7 +5561,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/drift_contract/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/drift_contract/" class="md-nav__link">
         
   
   
@@ -5556,7 +5589,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/fisheye/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/fisheye/" class="md-nav__link">
         
   
   
@@ -5584,7 +5617,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/helpers/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/helpers/" class="md-nav__link">
         
   
   
@@ -5612,7 +5645,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/parity_evidence/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/parity_evidence/" class="md-nav__link">
         
   
   
@@ -5640,7 +5673,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/planning_case/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/planning_case/" class="md-nav__link">
         
   
   
@@ -5668,7 +5701,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/published_reports/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/published_reports/" class="md-nav__link">
         
   
   
@@ -5696,7 +5729,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/pytest_plugin/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/pytest_plugin/" class="md-nav__link">
         
   
   
@@ -5724,7 +5757,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/render_probes/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/render_probes/" class="md-nav__link">
         
   
   
@@ -5752,7 +5785,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/resources/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/resources/" class="md-nav__link">
         
   
   
@@ -5780,7 +5813,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/scenes/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/scenes/" class="md-nav__link">
         
   
   
@@ -5808,7 +5841,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_actuation/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_actuation/" class="md-nav__link">
         
   
   
@@ -5836,7 +5869,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_asset_choices/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_asset_choices/" class="md-nav__link">
         
   
   
@@ -5864,7 +5897,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_capabilities/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_capabilities/" class="md-nav__link">
         
   
   
@@ -5892,7 +5925,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_checkpoint/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_checkpoint/" class="md-nav__link">
         
   
   
@@ -5920,7 +5953,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_components/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_components/" class="md-nav__link">
         
   
   
@@ -5948,7 +5981,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_controllers/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_controllers/" class="md-nav__link">
         
   
   
@@ -5976,7 +6009,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_cubemap/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_cubemap/" class="md-nav__link">
         
   
   
@@ -6004,7 +6037,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_deformables/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_deformables/" class="md-nav__link">
         
   
   
@@ -6032,7 +6065,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_drift/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_drift/" class="md-nav__link">
         
   
   
@@ -6060,7 +6093,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_filament_materials/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_filament_materials/" class="md-nav__link">
         
   
   
@@ -6088,7 +6121,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_free_root/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_free_root/" class="md-nav__link">
         
   
   
@@ -6116,7 +6149,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_lighting/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_lighting/" class="md-nav__link">
         
   
   
@@ -6144,7 +6177,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_overrides/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_overrides/" class="md-nav__link">
         
   
   
@@ -6172,7 +6205,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_planning/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_planning/" class="md-nav__link">
         
   
   
@@ -6200,7 +6233,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_recording/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_recording/" class="md-nav__link">
         
   
   
@@ -6228,7 +6261,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_render/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_render/" class="md-nav__link">
         
   
   
@@ -6256,7 +6289,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_runtime_render/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_runtime_render/" class="md-nav__link">
         
   
   
@@ -6284,7 +6317,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_scale/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_scale/" class="md-nav__link">
         
   
   
@@ -6312,7 +6345,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_sensors/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_sensors/" class="md-nav__link">
         
   
   
@@ -6340,7 +6373,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_viz/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_viz/" class="md-nav__link">
         
   
   
@@ -6368,7 +6401,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/conformance/test_world/" class="md-nav__link">
+      <a href="../../api/unienv_sim/conformance/test_world/" class="md-nav__link">
         
   
   
@@ -6429,7 +6462,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../api/unienv_sim/controllers/" class="md-nav__link ">
+            <a href="../../api/unienv_sim/controllers/" class="md-nav__link ">
               
   
   
@@ -6471,7 +6504,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/controllers/base/" class="md-nav__link">
+      <a href="../../api/unienv_sim/controllers/base/" class="md-nav__link">
         
   
   
@@ -6499,7 +6532,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/controllers/ik/" class="md-nav__link">
+      <a href="../../api/unienv_sim/controllers/ik/" class="md-nav__link">
         
   
   
@@ -6527,7 +6560,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/controllers/ik_model/" class="md-nav__link">
+      <a href="../../api/unienv_sim/controllers/ik_model/" class="md-nav__link">
         
   
   
@@ -6563,7 +6596,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/errors/" class="md-nav__link">
+      <a href="../../api/unienv_sim/errors/" class="md-nav__link">
         
   
   
@@ -6591,7 +6624,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/mujoco_gl/" class="md-nav__link">
+      <a href="../../api/unienv_sim/mujoco_gl/" class="md-nav__link">
         
   
   
@@ -6656,7 +6689,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../api/unienv_sim/nodes/" class="md-nav__link ">
+            <a href="../../api/unienv_sim/nodes/" class="md-nav__link ">
               
   
   
@@ -6698,7 +6731,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/nodes/bindings/" class="md-nav__link">
+      <a href="../../api/unienv_sim/nodes/bindings/" class="md-nav__link">
         
   
   
@@ -6726,7 +6759,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/nodes/deformables/" class="md-nav__link">
+      <a href="../../api/unienv_sim/nodes/deformables/" class="md-nav__link">
         
   
   
@@ -6754,7 +6787,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/nodes/fusion/" class="md-nav__link">
+      <a href="../../api/unienv_sim/nodes/fusion/" class="md-nav__link">
         
   
   
@@ -6782,7 +6815,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/nodes/generic/" class="md-nav__link">
+      <a href="../../api/unienv_sim/nodes/generic/" class="md-nav__link">
         
   
   
@@ -6810,7 +6843,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/nodes/latency/" class="md-nav__link">
+      <a href="../../api/unienv_sim/nodes/latency/" class="md-nav__link">
         
   
   
@@ -6838,7 +6871,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/nodes/native/" class="md-nav__link">
+      <a href="../../api/unienv_sim/nodes/native/" class="md-nav__link">
         
   
   
@@ -6866,7 +6899,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/nodes/recording/" class="md-nav__link">
+      <a href="../../api/unienv_sim/nodes/recording/" class="md-nav__link">
         
   
   
@@ -6894,7 +6927,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/nodes/sensors/" class="md-nav__link">
+      <a href="../../api/unienv_sim/nodes/sensors/" class="md-nav__link">
         
   
   
@@ -6922,7 +6955,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/nodes/task/" class="md-nav__link">
+      <a href="../../api/unienv_sim/nodes/task/" class="md-nav__link">
         
   
   
@@ -6979,7 +7012,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../api/unienv_sim/physics/" class="md-nav__link ">
+            <a href="../../api/unienv_sim/physics/" class="md-nav__link ">
               
   
   
@@ -7021,7 +7054,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/physics/materials/" class="md-nav__link">
+      <a href="../../api/unienv_sim/physics/materials/" class="md-nav__link">
         
   
   
@@ -7057,7 +7090,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/planning/" class="md-nav__link">
+      <a href="../../api/unienv_sim/planning/" class="md-nav__link">
         
   
   
@@ -7116,7 +7149,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../api/unienv_sim/plugins/" class="md-nav__link ">
+            <a href="../../api/unienv_sim/plugins/" class="md-nav__link ">
               
   
   
@@ -7158,7 +7191,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/plugins/capabilities/" class="md-nav__link">
+      <a href="../../api/unienv_sim/plugins/capabilities/" class="md-nav__link">
         
   
   
@@ -7186,7 +7219,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/plugins/parity/" class="md-nav__link">
+      <a href="../../api/unienv_sim/plugins/parity/" class="md-nav__link">
         
   
   
@@ -7214,7 +7247,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/plugins/registry/" class="md-nav__link">
+      <a href="../../api/unienv_sim/plugins/registry/" class="md-nav__link">
         
   
   
@@ -7242,7 +7275,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/plugins/spec/" class="md-nav__link">
+      <a href="../../api/unienv_sim/plugins/spec/" class="md-nav__link">
         
   
   
@@ -7270,7 +7303,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/plugins/torch_cuda/" class="md-nav__link">
+      <a href="../../api/unienv_sim/plugins/torch_cuda/" class="md-nav__link">
         
   
   
@@ -7298,7 +7331,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/plugins/upstream/" class="md-nav__link">
+      <a href="../../api/unienv_sim/plugins/upstream/" class="md-nav__link">
         
   
   
@@ -7359,7 +7392,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../api/unienv_sim/recording/" class="md-nav__link ">
+            <a href="../../api/unienv_sim/recording/" class="md-nav__link ">
               
   
   
@@ -7401,7 +7434,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/recording/episode/" class="md-nav__link">
+      <a href="../../api/unienv_sim/recording/episode/" class="md-nav__link">
         
   
   
@@ -7429,7 +7462,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/recording/render/" class="md-nav__link">
+      <a href="../../api/unienv_sim/recording/render/" class="md-nav__link">
         
   
   
@@ -7457,7 +7490,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/recording/replay/" class="md-nav__link">
+      <a href="../../api/unienv_sim/recording/replay/" class="md-nav__link">
         
   
   
@@ -7528,7 +7561,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../api/unienv_sim/remote/" class="md-nav__link ">
+            <a href="../../api/unienv_sim/remote/" class="md-nav__link ">
               
   
   
@@ -7570,7 +7603,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/remote/components/" class="md-nav__link">
+      <a href="../../api/unienv_sim/remote/components/" class="md-nav__link">
         
   
   
@@ -7598,7 +7631,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/remote/documents/" class="md-nav__link">
+      <a href="../../api/unienv_sim/remote/documents/" class="md-nav__link">
         
   
   
@@ -7626,7 +7659,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/remote/endpoint/" class="md-nav__link">
+      <a href="../../api/unienv_sim/remote/endpoint/" class="md-nav__link">
         
   
   
@@ -7654,7 +7687,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/remote/launch/" class="md-nav__link">
+      <a href="../../api/unienv_sim/remote/launch/" class="md-nav__link">
         
   
   
@@ -7682,7 +7715,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/remote/nodes/" class="md-nav__link">
+      <a href="../../api/unienv_sim/remote/nodes/" class="md-nav__link">
         
   
   
@@ -7710,7 +7743,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/remote/proxy/" class="md-nav__link">
+      <a href="../../api/unienv_sim/remote/proxy/" class="md-nav__link">
         
   
   
@@ -7738,7 +7771,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/remote/sensors/" class="md-nav__link">
+      <a href="../../api/unienv_sim/remote/sensors/" class="md-nav__link">
         
   
   
@@ -7766,7 +7799,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/remote/services/" class="md-nav__link">
+      <a href="../../api/unienv_sim/remote/services/" class="md-nav__link">
         
   
   
@@ -7845,7 +7878,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../api/unienv_sim/scene/" class="md-nav__link ">
+            <a href="../../api/unienv_sim/scene/" class="md-nav__link ">
               
   
   
@@ -7887,7 +7920,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/scene/alternatives/" class="md-nav__link">
+      <a href="../../api/unienv_sim/scene/alternatives/" class="md-nav__link">
         
   
   
@@ -7915,7 +7948,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/scene/contributions/" class="md-nav__link">
+      <a href="../../api/unienv_sim/scene/contributions/" class="md-nav__link">
         
   
   
@@ -7943,7 +7976,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/scene/dist/" class="md-nav__link">
+      <a href="../../api/unienv_sim/scene/dist/" class="md-nav__link">
         
   
   
@@ -7971,7 +8004,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/scene/fallbacks/" class="md-nav__link">
+      <a href="../../api/unienv_sim/scene/fallbacks/" class="md-nav__link">
         
   
   
@@ -7999,7 +8032,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/scene/intrinsics/" class="md-nav__link">
+      <a href="../../api/unienv_sim/scene/intrinsics/" class="md-nav__link">
         
   
   
@@ -8027,7 +8060,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/scene/lighting_math/" class="md-nav__link">
+      <a href="../../api/unienv_sim/scene/lighting_math/" class="md-nav__link">
         
   
   
@@ -8055,7 +8088,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/scene/material_channels/" class="md-nav__link">
+      <a href="../../api/unienv_sim/scene/material_channels/" class="md-nav__link">
         
   
   
@@ -8083,7 +8116,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/scene/native/" class="md-nav__link">
+      <a href="../../api/unienv_sim/scene/native/" class="md-nav__link">
         
   
   
@@ -8111,7 +8144,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/scene/parity/" class="md-nav__link">
+      <a href="../../api/unienv_sim/scene/parity/" class="md-nav__link">
         
   
   
@@ -8139,7 +8172,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/scene/sample/" class="md-nav__link">
+      <a href="../../api/unienv_sim/scene/sample/" class="md-nav__link">
         
   
   
@@ -8167,7 +8200,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/scene/spec/" class="md-nav__link">
+      <a href="../../api/unienv_sim/scene/spec/" class="md-nav__link">
         
   
   
@@ -8195,7 +8228,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/scene/stains/" class="md-nav__link">
+      <a href="../../api/unienv_sim/scene/stains/" class="md-nav__link">
         
   
   
@@ -8268,7 +8301,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../api/unienv_sim/state/" class="md-nav__link ">
+            <a href="../../api/unienv_sim/state/" class="md-nav__link ">
               
   
   
@@ -8310,7 +8343,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/state/arrays/" class="md-nav__link">
+      <a href="../../api/unienv_sim/state/arrays/" class="md-nav__link">
         
   
   
@@ -8338,7 +8371,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/state/compat/" class="md-nav__link">
+      <a href="../../api/unienv_sim/state/compat/" class="md-nav__link">
         
   
   
@@ -8366,7 +8399,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/state/fields/" class="md-nav__link">
+      <a href="../../api/unienv_sim/state/fields/" class="md-nav__link">
         
   
   
@@ -8394,7 +8427,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/state/kinematics/" class="md-nav__link">
+      <a href="../../api/unienv_sim/state/kinematics/" class="md-nav__link">
         
   
   
@@ -8422,7 +8455,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/state/layout/" class="md-nav__link">
+      <a href="../../api/unienv_sim/state/layout/" class="md-nav__link">
         
   
   
@@ -8450,7 +8483,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/state/links/" class="md-nav__link">
+      <a href="../../api/unienv_sim/state/links/" class="md-nav__link">
         
   
   
@@ -8478,7 +8511,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/state/restitution/" class="md-nav__link">
+      <a href="../../api/unienv_sim/state/restitution/" class="md-nav__link">
         
   
   
@@ -8506,7 +8539,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/state/slots/" class="md-nav__link">
+      <a href="../../api/unienv_sim/state/slots/" class="md-nav__link">
         
   
   
@@ -8534,7 +8567,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/state/spaces/" class="md-nav__link">
+      <a href="../../api/unienv_sim/state/spaces/" class="md-nav__link">
         
   
   
@@ -8599,7 +8632,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../api/unienv_sim/viz/" class="md-nav__link ">
+            <a href="../../api/unienv_sim/viz/" class="md-nav__link ">
               
   
   
@@ -8641,7 +8674,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/viz/api/" class="md-nav__link">
+      <a href="../../api/unienv_sim/viz/api/" class="md-nav__link">
         
   
   
@@ -8669,7 +8702,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/viz/layout/" class="md-nav__link">
+      <a href="../../api/unienv_sim/viz/layout/" class="md-nav__link">
         
   
   
@@ -8697,7 +8730,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/viz/overlay/" class="md-nav__link">
+      <a href="../../api/unienv_sim/viz/overlay/" class="md-nav__link">
         
   
   
@@ -8725,7 +8758,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/viz/remote/" class="md-nav__link">
+      <a href="../../api/unienv_sim/viz/remote/" class="md-nav__link">
         
   
   
@@ -8753,7 +8786,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/viz/viewer/" class="md-nav__link">
+      <a href="../../api/unienv_sim/viz/viewer/" class="md-nav__link">
         
   
   
@@ -8854,7 +8887,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../api/unienv_sim/world/" class="md-nav__link ">
+            <a href="../../api/unienv_sim/world/" class="md-nav__link ">
               
   
   
@@ -8896,7 +8929,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/actuator_binding/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/actuator_binding/" class="md-nav__link">
         
   
   
@@ -8924,7 +8957,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/backdrop/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/backdrop/" class="md-nav__link">
         
   
   
@@ -8952,7 +8985,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/build_report/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/build_report/" class="md-nav__link">
         
   
   
@@ -8980,7 +9013,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/camera_outputs/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/camera_outputs/" class="md-nav__link">
         
   
   
@@ -9008,7 +9041,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/capabilities/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/capabilities/" class="md-nav__link">
         
   
   
@@ -9036,7 +9069,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/contact_pairs/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/contact_pairs/" class="md-nav__link">
         
   
   
@@ -9064,7 +9097,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/env/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/env/" class="md-nav__link">
         
   
   
@@ -9092,7 +9125,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/gl/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/gl/" class="md-nav__link">
         
   
   
@@ -9120,7 +9153,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/graphics/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/graphics/" class="md-nav__link">
         
   
   
@@ -9148,7 +9181,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/image_passes/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/image_passes/" class="md-nav__link">
         
   
   
@@ -9176,7 +9209,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/index-module/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/index-module/" class="md-nav__link">
         
   
   
@@ -9204,7 +9237,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/light_texture/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/light_texture/" class="md-nav__link">
         
   
   
@@ -9232,7 +9265,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/lighting/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/lighting/" class="md-nav__link">
         
   
   
@@ -9260,7 +9293,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/make/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/make/" class="md-nav__link">
         
   
   
@@ -9288,7 +9321,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/native_checkpoint/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/native_checkpoint/" class="md-nav__link">
         
   
   
@@ -9316,7 +9349,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/native_elements/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/native_elements/" class="md-nav__link">
         
   
   
@@ -9344,7 +9377,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/native_options/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/native_options/" class="md-nav__link">
         
   
   
@@ -9372,7 +9405,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/pipeline/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/pipeline/" class="md-nav__link">
         
   
   
@@ -9400,7 +9433,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/plans/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/plans/" class="md-nav__link">
         
   
   
@@ -9428,7 +9461,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/renderer/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/renderer/" class="md-nav__link">
         
   
   
@@ -9456,7 +9489,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/segmentation/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/segmentation/" class="md-nav__link">
         
   
   
@@ -9484,7 +9517,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/sim_world/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/sim_world/" class="md-nav__link">
         
   
   
@@ -9512,7 +9545,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim/world/timing/" class="md-nav__link">
+      <a href="../../api/unienv_sim/world/timing/" class="md-nav__link">
         
   
   
@@ -9623,7 +9656,7 @@
         
           
           <div class="md-nav__link md-nav__container">
-            <a href="../../../api/unienv_sim_mujoco/" class="md-nav__link ">
+            <a href="../../api/unienv_sim_mujoco/" class="md-nav__link ">
               
   
   
@@ -9665,7 +9698,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/assembly/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/assembly/" class="md-nav__link">
         
   
   
@@ -9693,7 +9726,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/bindings/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/bindings/" class="md-nav__link">
         
   
   
@@ -9721,7 +9754,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/checkpoint/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/checkpoint/" class="md-nav__link">
         
   
   
@@ -9749,7 +9782,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/components/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/components/" class="md-nav__link">
         
   
   
@@ -9777,7 +9810,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/composition_overrides/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/composition_overrides/" class="md-nav__link">
         
   
   
@@ -9805,7 +9838,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/contacts/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/contacts/" class="md-nav__link">
         
   
   
@@ -9833,7 +9866,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/family/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/family/" class="md-nav__link">
         
   
   
@@ -9861,7 +9894,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/family_spec/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/family_spec/" class="md-nav__link">
         
   
   
@@ -9889,7 +9922,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/flex/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/flex/" class="md-nav__link">
         
   
   
@@ -9917,7 +9950,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/gpu/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/gpu/" class="md-nav__link">
         
   
   
@@ -9945,7 +9978,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/host_nodes/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/host_nodes/" class="md-nav__link">
         
   
   
@@ -9973,7 +10006,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/lighting/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/lighting/" class="md-nav__link">
         
   
   
@@ -10001,7 +10034,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/model/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/model/" class="md-nav__link">
         
   
   
@@ -10029,7 +10062,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/native_elements/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/native_elements/" class="md-nav__link">
         
   
   
@@ -10057,7 +10090,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/options/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/options/" class="md-nav__link">
         
   
   
@@ -10085,7 +10118,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/overrides/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/overrides/" class="md-nav__link">
         
   
   
@@ -10113,7 +10146,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/render_bind/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/render_bind/" class="md-nav__link">
         
   
   
@@ -10141,7 +10174,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/scaling/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/scaling/" class="md-nav__link">
         
   
   
@@ -10169,7 +10202,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/segmentation/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/segmentation/" class="md-nav__link">
         
   
   
@@ -10197,7 +10230,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/sensors/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/sensors/" class="md-nav__link">
         
   
   
@@ -10225,7 +10258,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/spec/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/spec/" class="md-nav__link">
         
   
   
@@ -10253,7 +10286,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/visual_materials/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/visual_materials/" class="md-nav__link">
         
   
   
@@ -10281,7 +10314,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/world/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/world/" class="md-nav__link">
         
   
   
@@ -10309,7 +10342,7 @@
   
   
     <li class="md-nav__item">
-      <a href="../../../api/unienv_sim_mujoco/world_hooks/" class="md-nav__link">
+      <a href="../../api/unienv_sim_mujoco/world_hooks/" class="md-nav__link">
         
   
   
@@ -10372,10 +10405,21 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#physx" class="md-nav__link">
+  <a href="#sponges" class="md-nav__link">
     <span class="md-ellipsis">
       
-        physx
+        Sponges
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cups-mugs-and-bowls" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Cups, mugs and bowls
       
     </span>
   </a>
@@ -10402,241 +10446,117 @@
   
 
 
-<h1 id="isaaclab-native-options">isaaclab native options<a class="headerlink" href="#isaaclab-native-options" title="Permanent link">&para;</a></h1>
-<p>Generated from <code>isaaclab 3.0.0</code>, <code>isaacsim 6.2.0.0</code>.</p>
-<p>See <a href="../../../guides/native-options/">Native Simulator Options</a> for precedence and recording. Defaults can be overridden by the adapter or derived from the scene; the build report gives the actual values.</p>
-<h2 id="physx"><code>physx</code><a class="headerlink" href="#physx" title="Permanent link">&para;</a></h2>
-<p>Set in <code>SceneSpec.physics.backends["isaaclab"]</code>.</p>
-<table>
-<thead>
-<tr>
-<th>Field</th>
-<th>Type / choices</th>
-<th>Default</th>
-<th>Range / aliases</th>
-<th>Rebuild</th>
-<th>Description</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><code>bounce_threshold_velocity</code></td>
-<td>number</td>
-<td><code>0.5</code></td>
-<td>—</td>
-<td>yes</td>
-<td>Relative velocity threshold for contacts to bounce (in m/s). Default is 0.5 m/s.</td>
-</tr>
-<tr>
-<td><code>class_type</code></td>
-<td>—</td>
-<td><code>"isaaclab_physx.physics.physx_manager:PhysxManager"</code></td>
-<td>—</td>
-<td>yes</td>
-<td><strong>Reserved.</strong> Backend owns the simulator implementation and device. The class type of the PhysxManager.</td>
-</tr>
-<tr>
-<td><code>deterministic</code></td>
-<td>boolean</td>
-<td><code>false</code></td>
-<td>—</td>
-<td>yes</td>
-<td>Whether to request reproducible physics from the backend. Defaults to False.  This is the backend-agnostic form of the request, set by the <code>--deterministic</code> command-line flag. Each physics manager translates it into its own settings when the simulation starts, and raises when its configuration cannot provide the guarantee. A backend-specific determinism attribute set explicitly, such as :attr:<code>~isaaclab_newton.physics.NewtonCfg.deterministic_mode</code>, is the more specific instruction and takes precedence.  Deterministic execution can increase memory use and reduce simulation performance.</td>
-</tr>
-<tr>
-<td><code>enable_ccd</code></td>
-<td>boolean</td>
-<td><code>false</code></td>
-<td>—</td>
-<td>yes</td>
-<td><strong>Unsupported.</strong> Isaac Lab disables PhysX CCD on CUDA; this plugin is GPU only. Enable a second broad-phase pass that makes it possible to prevent objects from tunneling through each other. Default is False.</td>
-</tr>
-<tr>
-<td><code>enable_enhanced_determinism</code></td>
-<td>boolean</td>
-<td><code>false</code></td>
-<td>—</td>
-<td>yes</td>
-<td>Enable/disable improved determinism at the expense of performance. Defaults to False.  For more information on PhysX determinism, please check <code>here</code>_.  .. _here: https://nvidia-omniverse.github.io/PhysX/physx/5.4.1/docs/RigidBodyDynamics.html#enhanced-determinism</td>
-</tr>
-<tr>
-<td><code>enable_external_forces_every_iteration</code></td>
-<td>boolean</td>
-<td><code>true</code></td>
-<td>—</td>
-<td>yes</td>
-<td>Enable/disable external forces every position iteration in the TGS solver. Default is True.  When using the TGS solver (:attr:<code>solver_type</code> is 1), this flag allows enabling external forces every solver position iteration. This can help improve the accuracy of velocity updates. Increasing the number of velocity iterations, together with this flag, can help improve the accuracy of velocity updates.  .. note::      This flag is ignored when using the PGS solver (:attr:<code>solver_type</code> is 0).  .. deprecated:: TBD      This flag is deprecated and will be removed in a future PhysX release.</td>
-</tr>
-<tr>
-<td><code>enable_scene_query_support</code></td>
-<td>boolean</td>
-<td><code>false</code></td>
-<td>—</td>
-<td>yes</td>
-<td>Enable/disable scene query support for collision shapes. Default is False.  This flag allows performing collision queries (raycasts, sweeps, and overlaps) on actors and attached shapes in the scene. This is useful for implementing custom collision detection logic outside of the physics engine.  If set to False, the physics engine does not create the scene query manager and the scene query functionality will not be available. However, this provides some performance speed-up.  Note:     This flag is overridden to True     when running the simulation with the GUI enabled. This is to allow certain GUI features     to work properly.</td>
-</tr>
-<tr>
-<td><code>enable_stabilization</code></td>
-<td>boolean</td>
-<td><code>false</code></td>
-<td>—</td>
-<td>yes</td>
-<td>Enable/disable additional stabilization pass in solver. Default is False.  .. note::      We recommend setting this flag to true only when the simulation step size is large     (i.e., less than 30 Hz or more than 0.0333 seconds).  .. warning::      Enabling this flag may lead to incorrect contact forces report from the contact sensor.</td>
-</tr>
-<tr>
-<td><code>friction_correlation_distance</code></td>
-<td>number</td>
-<td><code>0.025</code></td>
-<td>—</td>
-<td>yes</td>
-<td>Distance threshold for merging contacts into a single friction anchor point (in m). Default is 0.025 m.</td>
-</tr>
-<tr>
-<td><code>friction_offset_threshold</code></td>
-<td>number</td>
-<td><code>0.04</code></td>
-<td>—</td>
-<td>yes</td>
-<td>Threshold for contact point to experience friction force (in m). Default is 0.04 m.</td>
-</tr>
-<tr>
-<td><code>gpu_collision_stack_size</code></td>
-<td>integer</td>
-<td><code>67108864</code></td>
-<td>minimum <code>1</code></td>
-<td>yes</td>
-<td>Size of the collision stack buffer allocated in pinned host memory. Default is 2 ** 26.</td>
-</tr>
-<tr>
-<td><code>gpu_found_lost_aggregate_pairs_capacity</code></td>
-<td>integer</td>
-<td><code>33554432</code></td>
-<td>minimum <code>1</code></td>
-<td>yes</td>
-<td>Capacity of found and lost buffers in aggregate system allocated in GPU global memory. Default is 2 ** 25.  This is used for the found/lost pair reports in AABB manager.</td>
-</tr>
-<tr>
-<td><code>gpu_found_lost_pairs_capacity</code></td>
-<td>integer</td>
-<td><code>2097152</code></td>
-<td>minimum <code>1</code></td>
-<td>yes</td>
-<td>Capacity of found and lost buffers allocated in GPU global memory. Default is 2 ** 21.  This is used for the found/lost pair reports in the BP. For batched deformables, UniEnv derives a scene-dependent value unless explicitly supplied.</td>
-</tr>
-<tr>
-<td><code>gpu_heap_capacity</code></td>
-<td>integer</td>
-<td><code>67108864</code></td>
-<td>minimum <code>1</code></td>
-<td>yes</td>
-<td>Initial capacity of the GPU and pinned host memory heaps. Additional memory will be allocated if more memory is required. Default is 2 ** 26.</td>
-</tr>
-<tr>
-<td><code>gpu_max_num_partitions</code></td>
-<td>integer</td>
-<td><code>8</code></td>
-<td>minimum <code>1</code></td>
-<td>yes</td>
-<td>Limitation for the partitions in the GPU dynamics pipeline. Default is 8.  This variable must be power of 2. A value greater than 32 is currently not supported. Range: (1, 32)</td>
-</tr>
-<tr>
-<td><code>gpu_max_particle_contacts</code></td>
-<td>integer</td>
-<td><code>1048576</code></td>
-<td>minimum <code>1</code></td>
-<td>yes</td>
-<td>Size of particle contacts stream buffer allocated in pinned host memory. Default is 2 ** 20.</td>
-</tr>
-<tr>
-<td><code>gpu_max_rigid_contact_count</code></td>
-<td>integer</td>
-<td><code>8388608</code></td>
-<td>minimum <code>1</code></td>
-<td>yes</td>
-<td>Size of rigid contact stream buffer allocated in pinned host memory. Default is 2 ** 23.</td>
-</tr>
-<tr>
-<td><code>gpu_max_rigid_patch_count</code></td>
-<td>integer</td>
-<td><code>163840</code></td>
-<td>minimum <code>1</code></td>
-<td>yes</td>
-<td>Size of the rigid contact patch stream buffer allocated in pinned host memory. Default is 5 * 2 ** 15.</td>
-</tr>
-<tr>
-<td><code>gpu_max_soft_body_contacts</code></td>
-<td>integer</td>
-<td><code>1048576</code></td>
-<td>minimum <code>1</code></td>
-<td>yes</td>
-<td>Size of soft body contacts stream buffer allocated in pinned host memory. Default is 2 ** 20.</td>
-</tr>
-<tr>
-<td><code>gpu_temp_buffer_capacity</code></td>
-<td>integer</td>
-<td><code>16777216</code></td>
-<td>minimum <code>1</code></td>
-<td>yes</td>
-<td>Capacity of temp buffer allocated in pinned host memory. Default is 2 ** 24.</td>
-</tr>
-<tr>
-<td><code>gpu_total_aggregate_pairs_capacity</code></td>
-<td>integer</td>
-<td><code>2097152</code></td>
-<td>minimum <code>1</code></td>
-<td>yes</td>
-<td>Capacity of total number of aggregate pairs allocated in GPU global memory. Default is 2 ** 21.</td>
-</tr>
-<tr>
-<td><code>max_position_iteration_count</code></td>
-<td>integer</td>
-<td><code>255</code></td>
-<td>minimum <code>1</code>, maximum <code>255</code></td>
-<td>yes</td>
-<td>Maximum number of solver position iterations (rigid bodies, cloth, particles etc.). Default is 255.  .. note::      Each physics actor in Omniverse specifies its own solver iteration count. The solver takes     the number of iterations specified by the actor with the highest iteration and clamps it to     the range <code>[min_position_iteration_count, max_position_iteration_count]</code>.</td>
-</tr>
-<tr>
-<td><code>max_velocity_iteration_count</code></td>
-<td>integer</td>
-<td><code>255</code></td>
-<td>minimum <code>0</code>, maximum <code>255</code></td>
-<td>yes</td>
-<td>Maximum number of solver velocity iterations (rigid bodies, cloth, particles etc.). Default is 255.  .. note::      Each physics actor in Omniverse specifies its own solver iteration count. The solver takes     the number of iterations specified by the actor with the highest iteration and clamps it to     the range <code>[min_velocity_iteration_count, max_velocity_iteration_count]</code>.</td>
-</tr>
-<tr>
-<td><code>min_position_iteration_count</code></td>
-<td>integer</td>
-<td><code>1</code></td>
-<td>minimum <code>1</code>, maximum <code>255</code></td>
-<td>yes</td>
-<td>Minimum number of solver position iterations (rigid bodies, cloth, particles etc.). Default is 1.  .. note::      Each physics actor in Omniverse specifies its own solver iteration count. The solver takes     the number of iterations specified by the actor with the highest iteration and clamps it to     the range <code>[min_position_iteration_count, max_position_iteration_count]</code>.</td>
-</tr>
-<tr>
-<td><code>min_velocity_iteration_count</code></td>
-<td>integer</td>
-<td><code>0</code></td>
-<td>minimum <code>0</code>, maximum <code>255</code></td>
-<td>yes</td>
-<td>Minimum number of solver velocity iterations (rigid bodies, cloth, particles etc.). Default is 0.  .. note::      Each physics actor in Omniverse specifies its own solver iteration count. The solver takes     the number of iterations specified by the actor with the highest iteration and clamps it to     the range <code>[min_velocity_iteration_count, max_velocity_iteration_count]</code>.</td>
-</tr>
-<tr>
-<td><code>solve_articulation_contact_last</code></td>
-<td>boolean</td>
-<td><code>false</code></td>
-<td>—</td>
-<td>yes</td>
-<td>Changes the ordering inside the articulation solver. Default is False.  PhysX employs a strict ordering for handling constraints in an articulation. The outcome of each constraint resolution modifies the joint and associated link speeds. However, the default ordering may not be ideal for gripping scenarios because the solver favours the constraint types that are resolved last. This is particularly true of stiff constraint systems that are hard to resolve without resorting to vanishingly small simulation timesteps.  With dynamic contact resolution being such an important part of gripping, it may make more sense to solve dynamic contact towards the end of the solver rather than at the beginning. This parameter modifies the default ordering to enable this change.  For more information, please check <code>here &lt;https://docs.omniverse.nvidia.com/kit/docs/omni_physics/107.3/dev_guide/guides/articulation_stability_guide.html#articulation-solver-order&gt;</code>__.  .. versionadded:: v2.3     This parameter is only available with Isaac Sim 5.1.</td>
-</tr>
-<tr>
-<td><code>solver_type</code></td>
-<td><code>0</code>, <code>1</code></td>
-<td><code>1</code></td>
-<td><code>"pgs"</code> → <code>0</code>, <code>"tgs"</code> → <code>1</code></td>
-<td>yes</td>
-<td>The type of solver to use. Default is 1 (TGS).  Available solvers:  * :obj:<code>0</code>: PGS (Projective Gauss-Seidel) * :obj:<code>1</code>: TGS (Temporal Gauss-Seidel)</td>
-</tr>
-</tbody>
-</table>
+<h1 id="procedural-objects">Procedural objects<a class="headerlink" href="#procedural-objects" title="Permanent link">&para;</a></h1>
+<p>Install <code>unienv-sim-collection[procedural]</code> for pinned assets and convex hulls.</p>
+<p>Use <code>unienv_sim_collection.objects.procedural</code> to generate inline objects for
+<a href="../scene-composition/">scene composition</a>. A recipe describes a single object
+in SI units. Building its asset resolves the pinned material packages. Sampling,
+metadata and geometry queries need no download.</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">Pose</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim_collection.objects.procedural</span><span class="w"> </span><span class="kn">import</span> <span class="p">(</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    <span class="n">Recipe</span><span class="p">,</span> <span class="n">generate</span><span class="p">,</span> <span class="n">procedural_info</span><span class="p">,</span> <span class="n">procedural_metadata</span><span class="p">,</span> <span class="n">procedural_object</span><span class="p">,</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="p">)</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">name</span><span class="p">,</span> <span class="n">recipe</span> <span class="o">=</span> <span class="n">generate</span><span class="p">(</span><span class="s2">"sponge"</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">17</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">3</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="k">assert</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">"sponge_3"</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="n">copy</span> <span class="o">=</span> <span class="n">Recipe</span><span class="o">.</span><span class="n">from_dict</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">dumps</span><span class="p">(</span><span class="n">recipe</span><span class="o">.</span><span class="n">to_dict</span><span class="p">())))</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="n">info</span> <span class="o">=</span> <span class="n">procedural_info</span><span class="p">(</span><span class="n">copy</span><span class="p">)</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="n">spec</span> <span class="o">=</span> <span class="n">procedural_object</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">copy</span><span class="p">,</span> <span class="n">pose</span><span class="o">=</span><span class="n">Pose</span><span class="p">((</span><span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">.75</span><span class="p">)))</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="n">world</span><span class="o">.</span><span class="n">scene</span><span class="o">.</span><span class="n">add_object</span><span class="p">(</span><span class="n">spec</span><span class="p">,</span> <span class="n">owner</span><span class="o">=</span><span class="s2">"base"</span><span class="p">)</span>
+</code></pre></div>
+<p><code>generate(category, count, seed, *, start=1, **fixed)</code> assigns an independent
+NumPy stream to each <code>(seed, category, index)</code>. Changing batch size or generating
+another category does not shift any stream. Pass field values in <code>fixed</code> to pin
+them, or call the category sampler with your own NumPy <code>Generator</code>.</p>
+<p>The origin is at the centre of the underside, +Z up, +X front. Use
+<code>procedural_asset(recipe, name=...)</code> for the inline asset alone. A free object
+is the default; pass <code>fixed=True</code> to <code>procedural_object</code> to anchor it.
+<code>procedural_info</code> reports the local AABB, collider count, mass, COM and
+COM inertia in <code>(xx, yy, zz, xy, xz, yz)</code> order. <code>procedural_metadata(recipe)</code>
+returns <code>info.metadata</code>: noun, graspability, mass, language annotations, tags,
+collider notes and the versioned recipe. Save this separately to regenerate
+the recipe later. Replay uses the inline IR, not the generator.</p>
+<h2 id="sponges">Sponges<a class="headerlink" href="#sponges" title="Permanent link">&para;</a></h2>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim_collection.objects.procedural</span><span class="w"> </span><span class="kn">import</span> <span class="n">SpongeRecipe</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="c1"># Specify a pad directly, or pin only the requirements of a pinch gripper.</span>
+<a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">pad</span> <span class="o">=</span> <span class="n">SpongeRecipe</span><span class="p">(</span><span class="n">kind</span><span class="o">=</span><span class="s2">"cellulose"</span><span class="p">,</span> <span class="n">shape</span><span class="o">=</span><span class="s2">"rounded_box"</span><span class="p">,</span> <span class="n">scour</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
+<a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a>                   <span class="n">color</span><span class="o">=</span><span class="s2">"yellow"</span><span class="p">,</span> <span class="n">scour_color</span><span class="o">=</span><span class="s2">"dark_green"</span><span class="p">,</span> <span class="n">scour_thickness</span><span class="o">=</span><span class="mf">.006</span><span class="p">)</span>
+<a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">narrow</span> <span class="o">=</span> <span class="n">generate</span><span class="p">(</span><span class="s2">"sponge"</span><span class="p">,</span> <span class="n">count</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">11</span><span class="p">,</span> <span class="n">width</span><span class="o">=</span><span class="mf">.045</span><span class="p">,</span> <span class="n">thickness</span><span class="o">=</span><span class="mf">.015</span><span class="p">)</span>
+</code></pre></div>
+<p><code>sample_sponge_recipe(rng, **fixed)</code> samples a dry kitchen sponge. Length
+(+X) is 60–150 mm, width (+Y) 35–110 mm and at most 85% of length, and total
+thickness 10–45 mm. About one in five unconditioned samples fits both
+50 mm width and 18 mm thickness. <code>kind</code> selects coarse <code>cellulose</code> or fine
+<code>polyurethane</code>; <code>color</code> selects <code>yellow</code>, <code>blue</code>, <code>pink</code>, <code>green</code>, <code>orange</code>,
+<code>purple</code>, <code>natural_tan</code> or <code>grey</code>. The sampler adds a small HSV variation.</p>
+<p>Half the sampled sponges have a nonwoven scour layer on +Z. It is 3–8 mm
+thick, at most 40% of the sponge thickness, and always 3 mm for pads under
+14 mm thick. Choose <code>dark_green</code>, <code>green</code>, <code>grey</code>, <code>blue</code> or <code>white</code> for
+<code>scour_color</code>. <code>scour_face</code> names a frame at the centre of that surface.</p>
+<p><strong>Contact approximation.</strong> Each layer has a box collider, even on a
+<code>rounded_box</code>. The visual has a plan radius of 2–8 mm and an edge roll of
+1–3 mm (limited to 46% of the layer height). In plan the box corner protrudes
+by at most 0.42 times the corner radius, at most 3.4 mm. Use the box for
+contact planning. This gives four flat contact points on MuJoCo and MJWarp.
+The body is rigid: compliance affects contacts, not the visual shape.</p>
+<p>The mass, COM and inertia use the actual solids, including round-overs, and
+foam and scour densities of 25–60 and 80–160 kg/m³ respectively. Sliding
+friction is 0.6–1.0 for foam and 1.0 for scour. The sampled effective modulus
+is 3,590–8,892 Pa. For a flat load, total stiffness is modulus × footprint
+area / thickness; each point contributes one quarter. The default damping
+ratio is 3. For the calibrated response use <code>options={"cone": "elliptic",
+"timestep": .00025}</code> with <code>make_world</code>. The pyramidal cone changes effective
+stiffness as a function of friction, and a different contact count changes
+the total force.</p>
+<h2 id="cups-mugs-and-bowls">Cups, mugs and bowls<a class="headerlink" href="#cups-mugs-and-bowls" title="Permanent link">&para;</a></h2>
+<p>Use <code>"cup"</code> for both cups and mugs. The sampler adds a handle 60% of the time;
+pass <code>handle=None</code> for a tumbler or a <code>HandleRecipe</code> for a mug. Dimensions are
+in metres. For example, this makes a speckled, two-tone stoneware mug:</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim_collection.objects.procedural</span><span class="w"> </span><span class="kn">import</span> <span class="n">HandleRecipe</span><span class="p">,</span> <span class="n">generate</span><span class="p">,</span> <span class="n">procedural_info</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">name</span><span class="p">,</span> <span class="n">mug</span> <span class="o">=</span> <span class="n">generate</span><span class="p">(</span><span class="s2">"cup"</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">34</span><span class="p">,</span> <span class="n">material</span><span class="o">=</span><span class="s2">"stoneware"</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="s2">"sage"</span><span class="p">,</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a>                     <span class="n">diameter</span><span class="o">=</span><span class="mf">.084</span><span class="p">,</span> <span class="n">height</span><span class="o">=</span><span class="mf">.094</span><span class="p">,</span> <span class="n">handle</span><span class="o">=</span><span class="n">HandleRecipe</span><span class="p">(</span><span class="s2">"D"</span><span class="p">),</span> <span class="n">two_tone</span><span class="o">=</span><span class="kc">True</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+<a id="__codelineno-2-5" name="__codelineno-2-5" href="#__codelineno-2-5"></a><span class="n">info</span> <span class="o">=</span> <span class="n">procedural_info</span><span class="p">(</span><span class="n">mug</span><span class="p">)</span>
+<a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a><span class="nb">print</span><span class="p">(</span><span class="n">info</span><span class="o">.</span><span class="n">noun</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">interior_volume_ml</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">floor_height</span><span class="p">,</span> <span class="n">info</span><span class="o">.</span><span class="n">rim_inner_radius</span><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li>Cups have a 45–100 mm outer rim diameter, a 50–130 mm height and a base
+  diameter 65–100% of the rim. Profiles: <code>taper</code>, <code>belly</code>, <code>tulip</code>. The C or D
+  handle faces +X. Its nominal opening is at least 18 mm wide and 35–60 mm
+  tall. The section scales down to 6 × 4 mm on small mugs.</li>
+<li>Bowls have a 120–220 mm outer rim diameter and a height 30–50% of the
+  diameter. Profiles: <code>conical</code>, <code>superellipse</code>. The latter joins the base
+  tangentially and requires the base to be at least as thick as the wall.</li>
+<li>Materials: <code>ceramic</code>, <code>porcelain</code>, <code>stoneware</code>, <code>plastic</code>, <code>melamine</code>,
+  <code>stainless</code>. Ceramics can have an unglazed foot. Stainless is untinted;
+  other finishes can have an ivory interior. <code>stoneware</code>, <code>melamine</code> and
+  <code>stainless</code> resolve pinned material packages at build time.</li>
+</ul>
+<p><code>rim_center</code> is on the axis at <code>rim_height</code>. Only mugs have a <code>handle</code> frame,
+at the handle centroid, and <code>handle_axis=(1, 0, 0)</code>. Heights use the base
+frame: to place a sphere of radius <code>r</code> on the floor, start just above
+<code>floor_height + r</code>. Check the payload against <code>floor_inner_radius</code> (flat
+part only) and <code>rim_inner_radius</code>, allowing for <code>collider_tolerance</code>.
+<code>interior_volume_ml</code> is geometric capacity to the rounded lip, not a liquid
+simulation. A small payload may still need time to slide out at the final
+pour angle.</p>
+<p>Mass properties integrate the closed turned solid and, for a mug, the swept
+handle. Collision uses a solid polygonal base, convex sectors of the open
+wall and five handle capsules on mugs. The shallow foot recess is filled
+and handle root flares are visual only. Walls below 2 mm are thickened
+inwards <strong>only for collision</strong>. The wall approximation targets the larger
+of 1.5 mm and 40% of wall thickness; curved bowls in particular may need a
+larger tolerance. Cups use up to 40 pieces, bowls up to 64, assigning
+more angular sectors to steep walls than to the nearly flat floor.
+Check <code>info.collider_count</code> and <code>info.metadata["collider_note"]</code>.
+For payload clearance, <code>info.cavity_collider_offset</code> is the wall tolerance
+in metres (<code>info.collider_tolerance</code>), not a displacement of the entire
+floor. It sums <code>info.cavity_collider_sag</code> (geometric error allowance) and
+<code>info.cavity_collider_padding</code> (inward thickening).
+For dense batches on MJWarp, size contact and constraint buffers for the
+number of hulls and payload pieces, not just the vessel count.</p>
 
 
 
@@ -10672,7 +10592,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../isaaclab-newton/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Isaaclab Newton">
+          <a href="../batching/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Batching">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -10682,20 +10602,20 @@
                 Previous
               </span>
               <div class="md-ellipsis">
-                Isaaclab Newton
+                Batching
               </div>
             </div>
           </a>
         
         
           
-          <a href="../mjwarp/" class="md-footer__link md-footer__link--next" aria-label="Next: Mjwarp">
+          <a href="../../guides/" class="md-footer__link md-footer__link--next" aria-label="Next: Guides">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Mjwarp
+                Guides
               </div>
             </div>
             <div class="md-footer__button md-icon">
@@ -10748,14 +10668,14 @@
     
       
       
-      <script id="__config" type="application/json">{"annotate": null, "base": "../../..", "features": ["navigation.tabs", "navigation.footer", "navigation.tracking", "toc.follow", "content.code.annotate", "navigation.instant", "navigation.indexes", "navigation.sections", "navigation.top", "content.code.copy", "search.highlight", "search.suggest"], "search": "../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.tabs", "navigation.footer", "navigation.tracking", "toc.follow", "content.code.annotate", "navigation.instant", "navigation.indexes", "navigation.sections", "navigation.top", "content.code.copy", "search.highlight", "search.suggest"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": {"default": "latest", "provider": "mike"}}</script>
     
     
-      <script src="../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
       
-        <script src="../../../asset-library/viewer.js"></script>
+        <script src="../../asset-library/viewer.js"></script>
       
-        <script src="../../../asset-library/catalogue.js"></script>
+        <script src="../../asset-library/catalogue.js"></script>
       
     
   </body>

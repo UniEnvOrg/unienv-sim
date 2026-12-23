@@ -599,6 +599,8 @@
       
         
       
+        
+      
     
     
     
@@ -1071,6 +1073,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1086,6 +1116,8 @@
   
     
     
+      
+        
       
         
       
@@ -1464,6 +1496,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2165,8 +2225,6 @@
       
         
       
-        
-      
     
     
     
@@ -2283,34 +2341,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../backends/native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -10512,12 +10542,6 @@ and speed ratios against legacy on the same device class.</p>
 <td style="text-align: right;">9.33 / 56.69</td>
 </tr>
 <tr>
-<td>Isaac Lab (Kit)</td>
-<td style="text-align: right;">6.57 / 253.93</td>
-<td style="text-align: right;">15.26 / 290.62</td>
-<td style="text-align: right;">13.03 / 545.48</td>
-</tr>
-<tr>
 <td>Isaac Lab (Newton)</td>
 <td style="text-align: right;">4.79 / 90.57</td>
 <td style="text-align: right;">10.88 / 113.60</td>
@@ -10554,7 +10578,7 @@ to a specific component. Neither diagnostic substitutes for benchmark data.</p>
 <p>The benchmark and recovery batches ran from clean commit <code>504c436c</code> with the
 same fixture and per-cell timing settings. Recovery uses its own measured
 legacy denominator; the JSON records the run for each ratio. The final report
-keeps three superseded Kit receipts with observed graphics overlap and one
+keeps three superseded receipts with observed graphics overlap and one
 OvPhysX poll failure separate from their successful retries. Resumed runs
 record whole-cell CPU load and sampled GPU client overlap in <code>cell_telemetry</code>.
 None of the selected receipts had detected GPU0 overlap; polling cannot rule
@@ -10658,9 +10682,7 @@ from 63.9 to 4.2 MiB at N=1,024, but raised the post-warm-up baseline from
 batched tick) were 91.3 → 92.2 at N=256 and 270.8 → 270.3 at N=1,024. These
 are medians of six 100-tick repeats per setting after warm-up, seed 0, not
 new P5 matrix rows. Timing ranges overlapped at both sizes.</p>
-<p>Kit OpenJoint also flagged RSS growth at N=1 (20,849 B/tick)
-and N=1,024 (11,250 B/tick); those two findings still need longer confirmation.
-No sampled VRAM series met the sustained-growth criterion.</p>
+<p>No sampled VRAM series met the sustained-growth criterion.</p>
 
 
 

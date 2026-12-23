@@ -599,6 +599,8 @@
       
         
       
+        
+      
     
     
     
@@ -1071,6 +1073,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1086,6 +1116,8 @@
   
     
     
+      
+        
       
         
       
@@ -1464,6 +1496,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2108,6 +2168,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#pair-specific-friction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pair-specific friction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#physical-joint-speed-limits" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2384,8 +2455,6 @@
       
         
       
-        
-      
     
     
     
@@ -2505,34 +2574,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -10588,6 +10629,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#pair-specific-friction" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Pair-specific friction
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#physical-joint-speed-limits" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10817,6 +10869,9 @@
 </ul>
 <p>Components: <code>Contact</code> (per-body net contact force, NaN until the first step), <code>BodyProperties</code>, and <code>Deformables</code>.</p>
 <p><strong>Deformables.</strong> Native point-DOF flexes use the canonical rod edges, cloth triangles or volume tetrahedra unchanged. They support two-way rigid contact, cloth self-collision, link attachments and masked state writes/resets. Rods use native bending and a separate axial edge equality. By default it keeps segments near their rest lengths. Explicit <code>stretch_stiffness</code> sets axial rigidity <code>EA</code> in newtons (edge spring stiffness is <code>EA / rest_length</code>). One equality applies to the whole rod, so the fit is approximate for nonuniform edges. The pinned-rod test measures the extension under distributed gravity at two mesh resolutions and two stiffnesses. Cloth is an isotropic membrane and shell, not a material with three independently tunable moduli. Volumes use the discrete Neo-Hookean model. Use the discrete integrator and a suitably small timestep; no particle families or one-way coupling are declared. See <a href="../../design/#deform">deformable parity and calibration</a>.</p>
+<h3 id="pair-specific-friction">Pair-specific friction<a class="headerlink" href="#pair-specific-friction" title="Permanent link">&para;</a></h3>
+<p>The recordable <a href="../../concepts/native-elements/#pair-specific-friction"><code>contact_pair</code> native element</a> works on MuJoCo CPU, MJWarp and MJX; other physics backends ignore it and report <code>ignored</code> under <code>build_report()["native_elements"]</code>. It adds explicit pairs for <strong>all</strong> mask-compatible geom combinations between the selected bodies, respecting existing exclusions and MuJoCo’s static, welded and parent–child body filters. A body exclusion suppresses duplicate dynamic contacts. The pairs inherit the compiled contact mix (including priority, compliance, dimension, margin and gap) except for the supplied friction coefficients. A scene-wide MuJoCo contact override still takes precedence.</p>
+<p>Multiple elements can share a sponge or a hand link, but cannot cover the same geom pair, even in reverse order or if the pair was authored in MJCF. <code>BodyProperties</code> friction and restitution writes and sampled geom overrides of these fields refuse explicitly paired geoms. Set the coefficients at build time. Park slots on CPU and MJWarp suppress and restore these pairs just like native MJCF pairs; reload slots rebuild them for the selected choice.</p>
 <h3 id="physical-joint-speed-limits">Physical joint speed limits<a class="headerlink" href="#physical-joint-speed-limits" title="Permanent link">&para;</a></h3>
 <p>MuJoCo has no native passive speed constraint. The CPU adapter's default
 <code>device_substep_clamp</code> instead clips actual CPU-resident scalar hinge/slide
@@ -10978,9 +11033,39 @@ readback's quantization into contour bands, with no extra render pass or change
 to the normals. It also removes the old readback gain on native emissive contributions;
 RGB can differ from older recordings. Depth and label passes are unchanged.</p>
 <h3 id="restitution-across-mujoco-family-solvers">Restitution across MuJoCo-family solvers<a class="headerlink" href="#restitution-across-mujoco-family-solvers" title="Permanent link">&para;</a></h3>
-<p>MuJoCo, MJWarp and both MJX implementations use <code>solref = (-100, -(1+e)/physics_dt)</code> and
-<code>solimp = (0.995, 0.995, 0.001, 0.5, 2)</code> for the portable coefficient <code>e</code>.
-The batched impact probe covers <code>0.1</code> through <code>0.99</code>, sphere and box faces,
+<p>MuJoCo, MJWarp and both MJX implementations map a portable coefficient <code>e</code>
+to direct <code>solref = (-K, -B)</code> with <code>solimp = (0.995, 0.995, 0.001, 0.5, 2)</code>.
+For physics substep <code>h</code> in seconds (not the control period):</p>
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>K = 3000
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>g(e) = e - 0.4 max(0, e - 0.9)
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>B = (1 + g(e) - K h²/2) / h
+</code></pre></div>
+<p>The stiffer spring reduces sinking under sustained loads compared with the
+old <code>K = 100</code>. Subtracting half a step's spring impulse centres the response
+on a contact detected halfway through a step. The top tenth of the range
+is compressed to leave a stability margin. Property readback inverts the
+map and returns <code>e</code>, <strong>not</strong> the observed rebound. First-step overlap is still
+<code>O(v h)</code> at approach speed <code>v</code>: this is not continuous collision detection
+(CCD). Use smaller substeps for thin objects. Near-elastic impacts against
+legacy positive-format surfaces can gain energy. Requalify pinches: the
+old deeper overlap could mask rotation or change the sustained grip force.</p>
+<p>World assembly retimes exported contacts from the asset IR, preserving native
+<code>solref</code> values. When attaching standalone MJCF exports yourself, upgrade
+<strong>before</strong> attaching the child or changing its timestep:</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim_mujoco.contacts</span><span class="w"> </span><span class="kn">import</span> <span class="n">retime_portable_restitution</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">changed</span> <span class="o">=</span> <span class="n">retime_portable_restitution</span><span class="p">(</span><span class="n">child</span><span class="p">,</span> <span class="mi">1</span> <span class="o">/</span> <span class="mi">1020</span><span class="p">)</span>
+</code></pre></div>
+<p>This updates <code>solref</code> in place on an <code>MjSpec</code> or <code>MjModel</code> and returns the
+number of changed geoms. It does not change the simulator timestep or explicit
+pairs. If you already changed the option, pass <code>export_timestep=0.002</code> (or
+the actual source substep). For subsequent retimings supply the previous
+step. Only use this on known exports: without the IR a native value identical
+to the reserved marker is indistinguishable. The helper recognises the old
+<code>K = 100</code> and current mapping with the full impedance above and an in-range
+coefficient, skipping nonzero priorities and ordinary native contacts.
+Priority-2 compliant sponges keep their own direct contact parameters.</p>
+<p>The batched impact probe covers <code>0.1</code> through <code>0.99</code>, sphere and box faces,
 rotated contacts, oblique box edges and physics substeps of 1, 2 and 4 ms.
 At equal native <code>priority</code>, two portable geoms mix as <strong>max(e)</strong> with the default mixing options: the
 <a href="https://mujoco.readthedocs.io/en/4.1.0/modeling.html#contact-parameters">MuJoCo contact mix</a>
@@ -11093,8 +11178,8 @@ through those attributes.</p>
 </tr>
 <tr>
 <td><code>contact.rigid_restitution</code></td>
-<td><strong>mapped</strong>: Set direct solref <code>(-100, -(1+e)/physics_dt)</code> with stiff impedance on portable geoms.</td>
-<td>MuJoCo 4.1.0 <a href="https://mujoco.readthedocs.io/en/4.1.0/modeling.html#restitution">direct solref</a>, <a href="https://mujoco.readthedocs.io/en/4.1.0/computation/speculative.html">one-step damping</a> and the <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">changelog</a> describe the underlying constraint model. Verified against compiled <code>MjModel.geom_solref</code> and <code>geom_solimp</code>. Two portable direct refs at equal priority mix as max(e). Contact geometry, solver tolerance and mixing with native materials still affect rebound.</td>
+<td><strong>mapped</strong>: Set direct solref <code>(-3000, -(1+g(e)-1500h²)/h)</code> with stiff impedance on portable geoms.</td>
+<td>Here h is the physics substep and <code>g(e) = e - 0.4 max(0,e-0.9)</code>. The spring reduces static overlap; centring the elastic impulse and softening the near-elastic tail limit rebound bias but do not guarantee passivity on mixed native pairs. MuJoCo 4.1.0 <a href="https://mujoco.readthedocs.io/en/4.1.0/modeling.html#restitution">direct solref</a>, <a href="https://mujoco.readthedocs.io/en/4.1.0/computation/speculative.html">one-step damping</a> and the <a href="https://mujoco.readthedocs.io/en/4.1.0/changelog.html">changelog</a> describe the underlying constraint model. Verified against compiled <code>MjModel.geom_solref</code> and <code>geom_solimp</code>. Two portable direct refs at equal priority mix as max(e). Contact geometry, solver tolerance and mixing with native materials still affect rebound.</td>
 <td><code>mujoco 4.1.0</code></td>
 <td>The solver exposes an independent impact law or changes direct-solref integration or mixing.</td>
 <td><code>test_direct_restitution.py::test_direct_restitution_batched_impact</code></td>

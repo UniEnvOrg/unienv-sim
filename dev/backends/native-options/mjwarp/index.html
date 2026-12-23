@@ -13,7 +13,7 @@
         <link rel="canonical" href="https://unienvorg.github.io/unienv-sim/dev/backends/native-options/mjwarp/">
       
       
-        <link rel="prev" href="../isaaclab/">
+        <link rel="prev" href="../isaaclab-newton/">
       
       
         <link rel="next" href="../mjx/">
@@ -599,6 +599,8 @@
       
         
       
+        
+      
     
     
     
@@ -1071,6 +1073,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../concepts/procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1086,6 +1116,8 @@
   
     
     
+      
+        
       
         
       
@@ -1464,6 +1496,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2172,8 +2232,6 @@
       
         
       
-        
-      
     
     
     
@@ -2293,34 +2351,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -10462,10 +10492,10 @@
 <tr>
 <td><code>disableflags</code></td>
 <td>array of <code>"constraint"</code>, <code>"equality"</code>, <code>"frictionloss"</code>, <code>"limit"</code>, <code>"contact"</code>, <code>"spring"</code>, <code>"damper"</code>, <code>"gravity"</code>, <code>"clampctrl"</code>, <code>"warmstart"</code>, <code>"filterparent"</code>, <code>"actuation"</code>, <code>"refsafe"</code>, <code>"sensor"</code>, <code>"eulerdamp"</code>, <code>"nativeccd"</code>, <code>"island"</code>, <code>"multiccd"</code></td>
-<td><code>[]</code></td>
+<td><code>["nativeccd"]</code></td>
 <td>—</td>
 <td>yes</td>
-<td>MuJoCo mjOption.disableflags; see the MuJoCo XML option reference.</td>
+<td>MuJoCo mjOption.disableflags; see the MuJoCo XML option reference. An explicit list replaces the default; include nativeccd to keep primitive box-box contacts.</td>
 </tr>
 <tr>
 <td><code>enableflags</code></td>
@@ -10704,7 +10734,7 @@
       <nav class="md-footer__inner md-grid" aria-label="Footer" >
         
           
-          <a href="../isaaclab/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Isaaclab">
+          <a href="../isaaclab-newton/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Isaaclab Newton">
             <div class="md-footer__button md-icon">
               
               <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
@@ -10714,7 +10744,7 @@
                 Previous
               </span>
               <div class="md-ellipsis">
-                Isaaclab
+                Isaaclab Newton
               </div>
             </div>
           </a>

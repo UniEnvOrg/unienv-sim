@@ -599,6 +599,8 @@
       
         
       
+        
+      
     
     
     
@@ -1071,6 +1073,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../concepts/procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1086,6 +1116,8 @@
   
     
     
+      
+        
       
         
       
@@ -1464,6 +1496,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2165,8 +2225,6 @@
       
         
       
-        
-      
     
     
     
@@ -2283,34 +2341,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../../../backends/native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -8444,6 +8474,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unienv_sim.state.fields.COUPLING_ACTIVE" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;COUPLING_ACTIVE
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#unienv_sim.state.fields.BODY_POSE" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10715,6 +10756,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unienv_sim.state.fields.COUPLING_ACTIVE" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;COUPLING_ACTIVE
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#unienv_sim.state.fields.BODY_POSE" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10944,7 +10996,7 @@
 environment) at the leaves, described by a UniEnv <code>DictSpace</code> (<code>SimWorld.state_space</code>).
 Nesting stops at the field: joints, bodies, vertices and particles are arrays in canonical order,
 with their names in the space metadata. <code>"_native"</code> holds backend-only state (level L2).</p>
-<p>Levels: L0 (kinematic: poses, twists, joint positions / velocities, vertices, particles) and L1
+<p>Levels: L0 (kinematic: poses, twists, joint positions / velocities, coupling flags, vertices, particles) and L1
 (L0 plus actuation: joint targets, controller state) transfer between backends; L2 (<code>_native</code>)
 restores only on the same backend.</p>
 
@@ -11053,6 +11105,21 @@ restores only on the same backend.</p>
   
       module-attribute
    (unienv_sim.state.fields.JOINT_VEL)" href="#unienv_sim.state.fields.JOINT_VEL">JOINT_VEL</a></code></td>
+            <td>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            COUPLING_ACTIVE
+
+
+  
+      module-attribute
+   (unienv_sim.state.fields.COUPLING_ACTIVE)" href="#unienv_sim.state.fields.COUPLING_ACTIVE">COUPLING_ACTIVE</a></code></td>
             <td>
             </td>
             <td>
@@ -11480,6 +11547,28 @@ restores only on the same backend.</p>
 
 
 
+<h2 id="unienv_sim.state.fields.COUPLING_ACTIVE" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">COUPLING_ACTIVE</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-module-attribute"><code>module-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.state.fields.COUPLING_ACTIVE" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">COUPLING_ACTIVE</span> <span class="o">=</span> <span class="s1">'coupling_active'</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
 <h2 id="unienv_sim.state.fields.BODY_POSE" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">BODY_POSE</span>
 
@@ -11865,61 +11954,67 @@ restores only on the same backend.</p>
   
       module-attribute
    (unienv_sim.state.fields.JOINT_VEL)" href="#unienv_sim.state.fields.JOINT_VEL">JOINT_VEL</a></span><span class="p">,</span>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n"><a class="autorefs autorefs-internal" title="            BODY_POSE
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n"><a class="autorefs autorefs-internal" title="            COUPLING_ACTIVE
+
+
+  
+      module-attribute
+   (unienv_sim.state.fields.COUPLING_ACTIVE)" href="#unienv_sim.state.fields.COUPLING_ACTIVE">COUPLING_ACTIVE</a></span><span class="p">,</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n"><a class="autorefs autorefs-internal" title="            BODY_POSE
 
 
   
       module-attribute
    (unienv_sim.state.fields.BODY_POSE)" href="#unienv_sim.state.fields.BODY_POSE">BODY_POSE</a></span><span class="p">,</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n"><a class="autorefs autorefs-internal" title="            BODY_TWIST
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n"><a class="autorefs autorefs-internal" title="            BODY_TWIST
 
 
   
       module-attribute
    (unienv_sim.state.fields.BODY_TWIST)" href="#unienv_sim.state.fields.BODY_TWIST">BODY_TWIST</a></span><span class="p">,</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n"><a class="autorefs autorefs-internal" title="            VERTEX_POS
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n"><a class="autorefs autorefs-internal" title="            VERTEX_POS
 
 
   
       module-attribute
    (unienv_sim.state.fields.VERTEX_POS)" href="#unienv_sim.state.fields.VERTEX_POS">VERTEX_POS</a></span><span class="p">,</span>
-<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a>    <span class="n"><a class="autorefs autorefs-internal" title="            VERTEX_VEL
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n"><a class="autorefs autorefs-internal" title="            VERTEX_VEL
 
 
   
       module-attribute
    (unienv_sim.state.fields.VERTEX_VEL)" href="#unienv_sim.state.fields.VERTEX_VEL">VERTEX_VEL</a></span><span class="p">,</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a>    <span class="n"><a class="autorefs autorefs-internal" title="            PARTICLE_POS
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n"><a class="autorefs autorefs-internal" title="            PARTICLE_POS
 
 
   
       module-attribute
    (unienv_sim.state.fields.PARTICLE_POS)" href="#unienv_sim.state.fields.PARTICLE_POS">PARTICLE_POS</a></span><span class="p">,</span>
-<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a>    <span class="n"><a class="autorefs autorefs-internal" title="            PARTICLE_VEL
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n"><a class="autorefs autorefs-internal" title="            PARTICLE_VEL
 
 
   
       module-attribute
    (unienv_sim.state.fields.PARTICLE_VEL)" href="#unienv_sim.state.fields.PARTICLE_VEL">PARTICLE_VEL</a></span><span class="p">,</span>
-<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a>    <span class="n"><a class="autorefs autorefs-internal" title="            PARTICLE_ACTIVE
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n"><a class="autorefs autorefs-internal" title="            PARTICLE_ACTIVE
 
 
   
       module-attribute
    (unienv_sim.state.fields.PARTICLE_ACTIVE)" href="#unienv_sim.state.fields.PARTICLE_ACTIVE">PARTICLE_ACTIVE</a></span><span class="p">,</span>
-<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a>    <span class="n"><a class="autorefs autorefs-internal" title="            SLOT_CHOICE
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n"><a class="autorefs autorefs-internal" title="            SLOT_CHOICE
 
 
   
       module-attribute
    (unienv_sim.state.fields.SLOT_CHOICE)" href="#unienv_sim.state.fields.SLOT_CHOICE">SLOT_CHOICE</a></span><span class="p">,</span>
-<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a>    <span class="n"><a class="autorefs autorefs-internal" title="            ACTIVE
+<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a>    <span class="n"><a class="autorefs autorefs-internal" title="            ACTIVE
 
 
   
       module-attribute
    (unienv_sim.state.fields.ACTIVE)" href="#unienv_sim.state.fields.ACTIVE">ACTIVE</a></span><span class="p">,</span>
-<a id="__codelineno-0-15" name="__codelineno-0-15" href="#__codelineno-0-15"></a><span class="p">)</span>
+<a id="__codelineno-0-16" name="__codelineno-0-16" href="#__codelineno-0-16"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">

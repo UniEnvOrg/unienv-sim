@@ -601,6 +601,8 @@
       
         
       
+        
+      
     
     
     
@@ -878,6 +880,17 @@
     <span class="md-ellipsis">
       
         Fields
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#runtime-joint-couplings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Runtime joint couplings
       
     </span>
   </a>
@@ -1239,6 +1252,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1254,6 +1295,8 @@
   
     
     
+      
+        
       
         
       
@@ -1632,6 +1675,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2333,8 +2404,6 @@
       
         
       
-        
-      
     
     
     
@@ -2451,34 +2520,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../backends/native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -10491,6 +10532,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#runtime-joint-couplings" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Runtime joint couplings
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#generalized-coordinates" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10649,6 +10701,11 @@
 <td>Generalized coordinates in canonical joint order</td>
 </tr>
 <tr>
+<td><code>coupling_active</code></td>
+<td>(N, C) bool</td>
+<td>One activation flag per IR joint coupling, in IR order (local MuJoCo and MJWarp)</td>
+</tr>
+<tr>
 <td><code>body_pose</code>, <code>body_twist</code></td>
 <td>(N, B, 7), (N, B, 6)</td>
 <td>Link poses and twists; <strong>optional</strong></td>
@@ -10675,6 +10732,27 @@
 </tr>
 </tbody>
 </table>
+<h2 id="runtime-joint-couplings">Runtime joint couplings<a class="headerlink" href="#runtime-joint-couplings" title="Permanent link">&para;</a></h2>
+<p>For an entity with <code>AssetIR.couplings</code> on local CPU MuJoCo or standalone
+MJWarp, use the <strong>follower joint name</strong> to toggle one equality for the next
+physics solve. No joint coordinates are changed. Given a boolean environment
+mask, pass one boolean per selected lane, in increasing row order:</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">engaged</span> <span class="o">=</span> <span class="n">world</span><span class="o">.</span><span class="n">coupling_active</span><span class="p">(</span><span class="s2">"jar"</span><span class="p">,</span> <span class="s2">"lid_lift"</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">)</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">world</span><span class="o">.</span><span class="n">set_coupling_active</span><span class="p">(</span><span class="s2">"jar"</span><span class="p">,</span> <span class="s2">"lid_lift"</span><span class="p">,</span> <span class="n">engaged</span> <span class="o">&amp;</span> <span class="n">keep_engaged</span><span class="p">,</span> <span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">)</span>
+</code></pre></div>
+<p>Reads return an owned vector on the world's backend. Omit <code>mask</code> for all
+lanes. <code>world.state()[entity]["coupling_active"]</code> carries the whole table;
+its column names are the followers. <code>write_state</code>, recordings (including
+L0), native checkpoints and MJWarp sidecar sync preserve the flags. Reset
+re-engages the selected lanes. These controls are local-only and limited to
+IR joint equalities, not welds or arbitrary native constraints. Other physics
+backends raise <code>UnsupportedError</code> rather than silently ignoring the switch.</p>
+<p>When transferring canonical state into a backend without this field,
+<code>check_compatible</code> allows the missing key. The target writer drops all-True
+flags but raises <code>UnsupportedError</code> before applying a packet with any False
+flag. <code>StateReplay</code> and <code>write_record_state</code> interpret a missing field in
+older recordings as all True. In contrast, <code>write_state</code> is a partial write:
+omitting the field leaves the current coupling state untouched.</p>
 <h2 id="generalized-coordinates">Generalized coordinates<a class="headerlink" href="#generalized-coordinates" title="Permanent link">&para;</a></h2>
 <p>Joints follow MuJoCo's generalized coordinates. Each joint takes a fixed number of position and velocity coordinates:</p>
 <table>
@@ -10726,7 +10804,7 @@
 <tbody>
 <tr>
 <td><strong>L0</strong> kinematic</td>
-<td>Root poses and twists, joint positions and velocities, body poses, slot choices, deformable vertices, particles</td>
+<td>Root poses and twists, joint positions and velocities, coupling flags, body poses, slot choices, deformable vertices, particles</td>
 <td>Yes</td>
 </tr>
 <tr>
@@ -10789,8 +10867,8 @@ See the table for backend capability limits. Keys containing <code>/</code> or <
 <td><strong>Approximated.</strong> Records actual MJWarp warm starts and managed net contact/IMU samples on the verified rigid route. Fresh equal-origin restores matched L0/L1 and observations bitwise in the tested fixtures; continuation can vary at impact. A translated restore rounds on the destination float32 grid (for example 7.17×10⁻⁸ m immediately); the reviewer measured up to <strong>1.8 mm</strong> position error, <strong>0.08 m/s</strong> twist error and <strong>15 m/s²</strong> IMU error after a subsequent impact. These are measured residuals, not universal bounds.</td>
 </tr>
 <tr>
-<td>Isaac Lab Kit / PhysX</td>
-<td><strong>Refused.</strong> The installed tensor API has no supported restart for hidden state, unlike the Newton route that retains actual solver warm-start memory. The public L0/L1 probe matched within 2×10⁻⁷; that path intentionally invalidates last-contact observations until the next solve. RepX export does not restore a live tensor solver.</td>
+<td>OvPhysX</td>
+<td><strong>Refused.</strong> Native L2 checkpoints are not available.</td>
 </tr>
 </tbody>
 </table>
@@ -10908,8 +10986,8 @@ copies could reduce the overhead; array schema/index checks and derived transfor
 <p>The conformance fixture can also measure the effect of zeroing one checkpoint field at a time without
 changing the schema. Run it once in <code>capture</code> mode and then in <code>ablate</code> mode (both use two environments);
 replace <code>BACKEND</code> with <code>mujoco</code>, <code>mjwarp</code> or <code>mjx</code>:</p>
-<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a>python<span class="w"> </span>-m<span class="w"> </span>unienv_sim.conformance._native_state_process<span class="w"> </span>capture<span class="w"> </span>BACKEND<span class="w"> </span>/tmp/native-sample.npz
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>python<span class="w"> </span>-m<span class="w"> </span>unienv_sim.conformance._native_state_process<span class="w"> </span>ablate<span class="w"> </span>BACKEND<span class="w"> </span>/tmp/native-sample.npz
+<div class="language-sh highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>python<span class="w"> </span>-m<span class="w"> </span>unienv_sim.conformance._native_state_process<span class="w"> </span>capture<span class="w"> </span>BACKEND<span class="w"> </span>/tmp/native-sample.npz
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>python<span class="w"> </span>-m<span class="w"> </span>unienv_sim.conformance._native_state_process<span class="w"> </span>ablate<span class="w"> </span>BACKEND<span class="w"> </span>/tmp/native-sample.npz
 </code></pre></div>
 <p>Position, velocity, control, and mocap affect either the immediate L0/L1 result or its continuation.
 The filtered-actuator conformance branch separately checks nonzero activation memory. On the MJX
@@ -10924,77 +11002,77 @@ and a change in compiled batch width are separate from bitwise comparisons of th
 <p>Environment selection is a boolean mask of shape <code>(num_envs,)</code>, as in UniEnv's masked <code>reset</code>. <code>write_state</code>, <code>set_actuator_targets</code> and <code>state</code> take an optional <code>mask</code>; values for a mask hold only the selected rows, in env order, and <code>state(mask=...)</code> returns only those rows.</p>
 <h2 id="the-compatibility-rule">The compatibility rule<a class="headerlink" href="#the-compatibility-rule" title="Permanent link">&para;</a></h2>
 <p>A state recorded on backend A can be written to backend B when, ignoring <code>_native</code> and optional fields, <strong>every key A's state carries exists in B's <code>state_space</code> with the same shape, dtype and semantic metadata</strong> (names, units, frame, rotation, joint slices, actuator names). It is a space comparison, done before anything is written:</p>
-<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a>check_compatible(source_space, target_space) -&gt; CompatibilityReport(ok, mismatches)
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a>check_compatible(source_space, target_space) -&gt; CompatibilityReport(ok, mismatches)
 </code></pre></div>
 <p>Mismatches are reported key by key, never guessed. Optional fields that the target fills but the source lacks are recomputed by the target; for example a backend that does not fill <code>body_pose</code> gets link poses from the core's forward kinematics (<code>world.body_poses(entity)</code>).</p>
 <h2 id="example">Example<a class="headerlink" href="#example" title="Permanent link">&para;</a></h2>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="sd">"""The nested state dictionary, its space metadata, levels, masked writes and the compatibility rule."""</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">Asset</span><span class="p">,</span> <span class="n">Pose</span><span class="p">,</span> <span class="n">RobotSpec</span><span class="p">,</span> <span class="n">SceneSpec</span><span class="p">,</span> <span class="n">make_world</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.state</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_compatible</span><span class="p">,</span> <span class="n">select</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="kn">from</span><span class="w"> </span><span class="nn">_paths</span><span class="w"> </span><span class="kn">import</span> <span class="n">ASSETS</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="n">scene</span> <span class="o">=</span> <span class="n">SceneSpec</span><span class="p">(</span><span class="mf">0.02</span><span class="p">,</span> <span class="n">robots</span><span class="o">=</span><span class="p">[</span><span class="n">RobotSpec</span><span class="p">(</span><span class="s2">"arm"</span><span class="p">,</span> <span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">ASSETS</span> <span class="o">/</span> <span class="s2">"arm.xml"</span><span class="p">),</span> <span class="n">base_pose</span><span class="o">=</span><span class="n">Pose</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">)))])</span>
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>
-<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>
-<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a><span class="k">def</span><span class="w"> </span><span class="nf">build</span><span class="p">(</span><span class="n">physics</span><span class="p">):</span>
-<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>    <span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="n">physics</span><span class="p">,</span> <span class="n">num_envs</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
-<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a>    <span class="n">world</span><span class="o">.</span><span class="n">reload</span><span class="p">()</span>               <span class="c1"># make_env's first reset runs these three for you</span>
-<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>    <span class="n">world</span><span class="o">.</span><span class="n">reload_stage2</span><span class="p">()</span>
-<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a>    <span class="n">world</span><span class="o">.</span><span class="n">after_reload</span><span class="p">()</span>
-<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>    <span class="k">return</span> <span class="n">world</span>
-<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a>
-<a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a>
-<a id="__codelineno-3-21" name="__codelineno-3-21" href="#__codelineno-3-21"></a><span class="n">mujoco</span> <span class="o">=</span> <span class="n">build</span><span class="p">(</span><span class="s2">"mujoco"</span><span class="p">)</span>
-<a id="__codelineno-3-22" name="__codelineno-3-22" href="#__codelineno-3-22"></a><span class="n">state</span> <span class="o">=</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">state</span><span class="p">()</span>
-<a id="__codelineno-3-23" name="__codelineno-3-23" href="#__codelineno-3-23"></a><span class="k">for</span> <span class="n">entity</span><span class="p">,</span> <span class="n">fields</span> <span class="ow">in</span> <span class="n">state</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
-<a id="__codelineno-3-24" name="__codelineno-3-24" href="#__codelineno-3-24"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">value</span><span class="o">.</span><span class="n">shape</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">fields</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span>
-<a id="__codelineno-3-25" name="__codelineno-3-25" href="#__codelineno-3-25"></a>
-<a id="__codelineno-3-26" name="__codelineno-3-26" href="#__codelineno-3-26"></a><span class="n">meta</span> <span class="o">=</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">state_space</span><span class="p">[</span><span class="s2">"arm"</span><span class="p">][</span><span class="s2">"joint_pos"</span><span class="p">]</span><span class="o">.</span><span class="n">metadata</span>
-<a id="__codelineno-3-27" name="__codelineno-3-27" href="#__codelineno-3-27"></a><span class="nb">print</span><span class="p">(</span><span class="n">meta</span><span class="p">[</span><span class="s2">"joint_names"</span><span class="p">],</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"joint_slices"</span><span class="p">],</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"units"</span><span class="p">])</span>
-<a id="__codelineno-3-28" name="__codelineno-3-28" href="#__codelineno-3-28"></a><span class="nb">print</span><span class="p">(</span><span class="n">mujoco</span><span class="o">.</span><span class="n">state_space</span><span class="p">[</span><span class="s2">"arm"</span><span class="p">][</span><span class="s2">"actuator_target_pos"</span><span class="p">]</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"actuator_names"</span><span class="p">])</span>
-<a id="__codelineno-3-29" name="__codelineno-3-29" href="#__codelineno-3-29"></a>
-<a id="__codelineno-3-30" name="__codelineno-3-30" href="#__codelineno-3-30"></a><span class="c1"># L0 (kinematic) and L1 (L0 + actuation) are the levels that cross backends.</span>
-<a id="__codelineno-3-31" name="__codelineno-3-31" href="#__codelineno-3-31"></a><span class="n">l0</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="s2">"L0"</span><span class="p">)</span>
-<a id="__codelineno-3-32" name="__codelineno-3-32" href="#__codelineno-3-32"></a><span class="nb">print</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">l0</span><span class="p">[</span><span class="s2">"arm"</span><span class="p">]))</span>
-<a id="__codelineno-3-33" name="__codelineno-3-33" href="#__codelineno-3-33"></a>
-<a id="__codelineno-3-34" name="__codelineno-3-34" href="#__codelineno-3-34"></a><span class="c1"># Partial writes are subtrees; masks are boolean (num_envs,), values hold the selected rows.</span>
-<a id="__codelineno-3-35" name="__codelineno-3-35" href="#__codelineno-3-35"></a><span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="kc">False</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">True</span><span class="p">])</span>
-<a id="__codelineno-3-36" name="__codelineno-3-36" href="#__codelineno-3-36"></a><span class="n">mujoco</span><span class="o">.</span><span class="n">write_state</span><span class="p">({</span><span class="s2">"arm"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"joint_pos"</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.4</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.3</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">]])}},</span> <span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">)</span>
-<a id="__codelineno-3-37" name="__codelineno-3-37" href="#__codelineno-3-37"></a><span class="nb">print</span><span class="p">(</span><span class="n">mujoco</span><span class="o">.</span><span class="n">state</span><span class="p">()[</span><span class="s2">"arm"</span><span class="p">][</span><span class="s2">"joint_pos"</span><span class="p">]</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
-<a id="__codelineno-3-38" name="__codelineno-3-38" href="#__codelineno-3-38"></a><span class="nb">print</span><span class="p">(</span><span class="n">mujoco</span><span class="o">.</span><span class="n">state</span><span class="p">(</span><span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">)[</span><span class="s2">"arm"</span><span class="p">][</span><span class="s2">"joint_pos"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>   <span class="c1"># (2, 2): selected rows in env order</span>
-<a id="__codelineno-3-39" name="__codelineno-3-39" href="#__codelineno-3-39"></a>
-<a id="__codelineno-3-40" name="__codelineno-3-40" href="#__codelineno-3-40"></a><span class="c1"># The compatibility rule: a space comparison before anything is written.</span>
-<a id="__codelineno-3-41" name="__codelineno-3-41" href="#__codelineno-3-41"></a><span class="n">reference</span> <span class="o">=</span> <span class="n">build</span><span class="p">(</span><span class="s2">"reference"</span><span class="p">)</span>
-<a id="__codelineno-3-42" name="__codelineno-3-42" href="#__codelineno-3-42"></a><span class="n">report</span> <span class="o">=</span> <span class="n">check_compatible</span><span class="p">(</span><span class="n">reference</span><span class="o">.</span><span class="n">state_space</span><span class="p">,</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">state_space</span><span class="p">)</span>
-<a id="__codelineno-3-43" name="__codelineno-3-43" href="#__codelineno-3-43"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"reference -&gt; mujoco:"</span><span class="p">,</span> <span class="n">report</span><span class="o">.</span><span class="n">ok</span><span class="p">,</span> <span class="p">[(</span><span class="n">m</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="n">m</span><span class="o">.</span><span class="n">kind</span><span class="p">)</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">report</span><span class="o">.</span><span class="n">mismatches</span><span class="p">][:</span><span class="mi">3</span><span class="p">])</span>
-<a id="__codelineno-3-44" name="__codelineno-3-44" href="#__codelineno-3-44"></a><span class="n">report</span> <span class="o">=</span> <span class="n">check_compatible</span><span class="p">(</span><span class="n">mujoco</span><span class="o">.</span><span class="n">state_space</span><span class="p">,</span> <span class="n">reference</span><span class="o">.</span><span class="n">state_space</span><span class="p">)</span>
-<a id="__codelineno-3-45" name="__codelineno-3-45" href="#__codelineno-3-45"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"mujoco -&gt; reference:"</span><span class="p">,</span> <span class="n">report</span><span class="o">.</span><span class="n">ok</span><span class="p">)</span>   <span class="c1"># body_pose is optional: the target recomputes it</span>
-<a id="__codelineno-3-46" name="__codelineno-3-46" href="#__codelineno-3-46"></a>
-<a id="__codelineno-3-47" name="__codelineno-3-47" href="#__codelineno-3-47"></a><span class="c1"># So an L1 state recorded on MuJoCo can be written to the reference backend.</span>
-<a id="__codelineno-3-48" name="__codelineno-3-48" href="#__codelineno-3-48"></a><span class="n">reference</span><span class="o">.</span><span class="n">write_state</span><span class="p">(</span><span class="n">select</span><span class="p">(</span><span class="n">mujoco</span><span class="o">.</span><span class="n">state</span><span class="p">(),</span> <span class="s2">"L1"</span><span class="p">))</span>
-<a id="__codelineno-3-49" name="__codelineno-3-49" href="#__codelineno-3-49"></a><span class="nb">print</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">reference</span><span class="o">.</span><span class="n">state</span><span class="p">()[</span><span class="s2">"arm"</span><span class="p">][</span><span class="s2">"joint_pos"</span><span class="p">],</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">state</span><span class="p">()[</span><span class="s2">"arm"</span><span class="p">][</span><span class="s2">"joint_pos"</span><span class="p">]))</span>
-<a id="__codelineno-3-50" name="__codelineno-3-50" href="#__codelineno-3-50"></a><span class="n">mujoco</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
-<a id="__codelineno-3-51" name="__codelineno-3-51" href="#__codelineno-3-51"></a><span class="n">reference</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="sd">"""The nested state dictionary, its space metadata, levels, masked writes and the compatibility rule."""</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">Asset</span><span class="p">,</span> <span class="n">Pose</span><span class="p">,</span> <span class="n">RobotSpec</span><span class="p">,</span> <span class="n">SceneSpec</span><span class="p">,</span> <span class="n">make_world</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.state</span><span class="w"> </span><span class="kn">import</span> <span class="n">check_compatible</span><span class="p">,</span> <span class="n">select</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="kn">from</span><span class="w"> </span><span class="nn">_paths</span><span class="w"> </span><span class="kn">import</span> <span class="n">ASSETS</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="n">scene</span> <span class="o">=</span> <span class="n">SceneSpec</span><span class="p">(</span><span class="mf">0.02</span><span class="p">,</span> <span class="n">robots</span><span class="o">=</span><span class="p">[</span><span class="n">RobotSpec</span><span class="p">(</span><span class="s2">"arm"</span><span class="p">,</span> <span class="n">Asset</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="n">ASSETS</span> <span class="o">/</span> <span class="s2">"arm.xml"</span><span class="p">),</span> <span class="n">base_pose</span><span class="o">=</span><span class="n">Pose</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">)))])</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="k">def</span><span class="w"> </span><span class="nf">build</span><span class="p">(</span><span class="n">physics</span><span class="p">):</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>    <span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="n">physics</span><span class="p">,</span> <span class="n">num_envs</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a>    <span class="n">world</span><span class="o">.</span><span class="n">reload</span><span class="p">()</span>               <span class="c1"># make_env's first reset runs these three for you</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>    <span class="n">world</span><span class="o">.</span><span class="n">reload_stage2</span><span class="p">()</span>
+<a id="__codelineno-4-17" name="__codelineno-4-17" href="#__codelineno-4-17"></a>    <span class="n">world</span><span class="o">.</span><span class="n">after_reload</span><span class="p">()</span>
+<a id="__codelineno-4-18" name="__codelineno-4-18" href="#__codelineno-4-18"></a>    <span class="k">return</span> <span class="n">world</span>
+<a id="__codelineno-4-19" name="__codelineno-4-19" href="#__codelineno-4-19"></a>
+<a id="__codelineno-4-20" name="__codelineno-4-20" href="#__codelineno-4-20"></a>
+<a id="__codelineno-4-21" name="__codelineno-4-21" href="#__codelineno-4-21"></a><span class="n">mujoco</span> <span class="o">=</span> <span class="n">build</span><span class="p">(</span><span class="s2">"mujoco"</span><span class="p">)</span>
+<a id="__codelineno-4-22" name="__codelineno-4-22" href="#__codelineno-4-22"></a><span class="n">state</span> <span class="o">=</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">state</span><span class="p">()</span>
+<a id="__codelineno-4-23" name="__codelineno-4-23" href="#__codelineno-4-23"></a><span class="k">for</span> <span class="n">entity</span><span class="p">,</span> <span class="n">fields</span> <span class="ow">in</span> <span class="n">state</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+<a id="__codelineno-4-24" name="__codelineno-4-24" href="#__codelineno-4-24"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">entity</span><span class="p">,</span> <span class="p">{</span><span class="n">key</span><span class="p">:</span> <span class="n">value</span><span class="o">.</span><span class="n">shape</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">value</span> <span class="ow">in</span> <span class="n">fields</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span>
+<a id="__codelineno-4-25" name="__codelineno-4-25" href="#__codelineno-4-25"></a>
+<a id="__codelineno-4-26" name="__codelineno-4-26" href="#__codelineno-4-26"></a><span class="n">meta</span> <span class="o">=</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">state_space</span><span class="p">[</span><span class="s2">"arm"</span><span class="p">][</span><span class="s2">"joint_pos"</span><span class="p">]</span><span class="o">.</span><span class="n">metadata</span>
+<a id="__codelineno-4-27" name="__codelineno-4-27" href="#__codelineno-4-27"></a><span class="nb">print</span><span class="p">(</span><span class="n">meta</span><span class="p">[</span><span class="s2">"joint_names"</span><span class="p">],</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"joint_slices"</span><span class="p">],</span> <span class="n">meta</span><span class="p">[</span><span class="s2">"units"</span><span class="p">])</span>
+<a id="__codelineno-4-28" name="__codelineno-4-28" href="#__codelineno-4-28"></a><span class="nb">print</span><span class="p">(</span><span class="n">mujoco</span><span class="o">.</span><span class="n">state_space</span><span class="p">[</span><span class="s2">"arm"</span><span class="p">][</span><span class="s2">"actuator_target_pos"</span><span class="p">]</span><span class="o">.</span><span class="n">metadata</span><span class="p">[</span><span class="s2">"actuator_names"</span><span class="p">])</span>
+<a id="__codelineno-4-29" name="__codelineno-4-29" href="#__codelineno-4-29"></a>
+<a id="__codelineno-4-30" name="__codelineno-4-30" href="#__codelineno-4-30"></a><span class="c1"># L0 (kinematic) and L1 (L0 + actuation) are the levels that cross backends.</span>
+<a id="__codelineno-4-31" name="__codelineno-4-31" href="#__codelineno-4-31"></a><span class="n">l0</span> <span class="o">=</span> <span class="n">select</span><span class="p">(</span><span class="n">state</span><span class="p">,</span> <span class="s2">"L0"</span><span class="p">)</span>
+<a id="__codelineno-4-32" name="__codelineno-4-32" href="#__codelineno-4-32"></a><span class="nb">print</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">l0</span><span class="p">[</span><span class="s2">"arm"</span><span class="p">]))</span>
+<a id="__codelineno-4-33" name="__codelineno-4-33" href="#__codelineno-4-33"></a>
+<a id="__codelineno-4-34" name="__codelineno-4-34" href="#__codelineno-4-34"></a><span class="c1"># Partial writes are subtrees; masks are boolean (num_envs,), values hold the selected rows.</span>
+<a id="__codelineno-4-35" name="__codelineno-4-35" href="#__codelineno-4-35"></a><span class="n">mask</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="kc">False</span><span class="p">,</span> <span class="kc">True</span><span class="p">,</span> <span class="kc">True</span><span class="p">])</span>
+<a id="__codelineno-4-36" name="__codelineno-4-36" href="#__codelineno-4-36"></a><span class="n">mujoco</span><span class="o">.</span><span class="n">write_state</span><span class="p">({</span><span class="s2">"arm"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"joint_pos"</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mf">0.4</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.3</span><span class="p">],</span> <span class="p">[</span><span class="mf">0.2</span><span class="p">,</span> <span class="mf">0.1</span><span class="p">]])}},</span> <span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">)</span>
+<a id="__codelineno-4-37" name="__codelineno-4-37" href="#__codelineno-4-37"></a><span class="nb">print</span><span class="p">(</span><span class="n">mujoco</span><span class="o">.</span><span class="n">state</span><span class="p">()[</span><span class="s2">"arm"</span><span class="p">][</span><span class="s2">"joint_pos"</span><span class="p">]</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+<a id="__codelineno-4-38" name="__codelineno-4-38" href="#__codelineno-4-38"></a><span class="nb">print</span><span class="p">(</span><span class="n">mujoco</span><span class="o">.</span><span class="n">state</span><span class="p">(</span><span class="n">mask</span><span class="o">=</span><span class="n">mask</span><span class="p">)[</span><span class="s2">"arm"</span><span class="p">][</span><span class="s2">"joint_pos"</span><span class="p">]</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>   <span class="c1"># (2, 2): selected rows in env order</span>
+<a id="__codelineno-4-39" name="__codelineno-4-39" href="#__codelineno-4-39"></a>
+<a id="__codelineno-4-40" name="__codelineno-4-40" href="#__codelineno-4-40"></a><span class="c1"># The compatibility rule: a space comparison before anything is written.</span>
+<a id="__codelineno-4-41" name="__codelineno-4-41" href="#__codelineno-4-41"></a><span class="n">reference</span> <span class="o">=</span> <span class="n">build</span><span class="p">(</span><span class="s2">"reference"</span><span class="p">)</span>
+<a id="__codelineno-4-42" name="__codelineno-4-42" href="#__codelineno-4-42"></a><span class="n">report</span> <span class="o">=</span> <span class="n">check_compatible</span><span class="p">(</span><span class="n">reference</span><span class="o">.</span><span class="n">state_space</span><span class="p">,</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">state_space</span><span class="p">)</span>
+<a id="__codelineno-4-43" name="__codelineno-4-43" href="#__codelineno-4-43"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"reference -&gt; mujoco:"</span><span class="p">,</span> <span class="n">report</span><span class="o">.</span><span class="n">ok</span><span class="p">,</span> <span class="p">[(</span><span class="n">m</span><span class="o">.</span><span class="n">key</span><span class="p">,</span> <span class="n">m</span><span class="o">.</span><span class="n">kind</span><span class="p">)</span> <span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="n">report</span><span class="o">.</span><span class="n">mismatches</span><span class="p">][:</span><span class="mi">3</span><span class="p">])</span>
+<a id="__codelineno-4-44" name="__codelineno-4-44" href="#__codelineno-4-44"></a><span class="n">report</span> <span class="o">=</span> <span class="n">check_compatible</span><span class="p">(</span><span class="n">mujoco</span><span class="o">.</span><span class="n">state_space</span><span class="p">,</span> <span class="n">reference</span><span class="o">.</span><span class="n">state_space</span><span class="p">)</span>
+<a id="__codelineno-4-45" name="__codelineno-4-45" href="#__codelineno-4-45"></a><span class="nb">print</span><span class="p">(</span><span class="s2">"mujoco -&gt; reference:"</span><span class="p">,</span> <span class="n">report</span><span class="o">.</span><span class="n">ok</span><span class="p">)</span>   <span class="c1"># body_pose is optional: the target recomputes it</span>
+<a id="__codelineno-4-46" name="__codelineno-4-46" href="#__codelineno-4-46"></a>
+<a id="__codelineno-4-47" name="__codelineno-4-47" href="#__codelineno-4-47"></a><span class="c1"># So an L1 state recorded on MuJoCo can be written to the reference backend.</span>
+<a id="__codelineno-4-48" name="__codelineno-4-48" href="#__codelineno-4-48"></a><span class="n">reference</span><span class="o">.</span><span class="n">write_state</span><span class="p">(</span><span class="n">select</span><span class="p">(</span><span class="n">mujoco</span><span class="o">.</span><span class="n">state</span><span class="p">(),</span> <span class="s2">"L1"</span><span class="p">))</span>
+<a id="__codelineno-4-49" name="__codelineno-4-49" href="#__codelineno-4-49"></a><span class="nb">print</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">allclose</span><span class="p">(</span><span class="n">reference</span><span class="o">.</span><span class="n">state</span><span class="p">()[</span><span class="s2">"arm"</span><span class="p">][</span><span class="s2">"joint_pos"</span><span class="p">],</span> <span class="n">mujoco</span><span class="o">.</span><span class="n">state</span><span class="p">()[</span><span class="s2">"arm"</span><span class="p">][</span><span class="s2">"joint_pos"</span><span class="p">]))</span>
+<a id="__codelineno-4-50" name="__codelineno-4-50" href="#__codelineno-4-50"></a><span class="n">mujoco</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+<a id="__codelineno-4-51" name="__codelineno-4-51" href="#__codelineno-4-51"></a><span class="n">reference</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 </code></pre></div>
 <p>Output:</p>
-<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a>arm {'actuator_effort': (3, 2), 'actuator_target_pos': (3, 2), 'actuator_target_vel': (3, 2), 'body_pose': (3, 4, 7), 'joint_pos': (3, 2), 'joint_vel': (3, 2), 'root_pose': (3, 7), 'root_twist': (3, 6)}
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>('shoulder', 'elbow') SpaceMetadata({'shoulder': [0, 1, 0, 1], 'elbow': [1, 1, 1, 1]}) ('rad', 'rad')
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>('bend', 'raise')
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a>['body_pose', 'joint_pos', 'joint_vel', 'root_pose', 'root_twist']
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a>[[ 0.    0.15]
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a> [ 0.4  -0.3 ]
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a> [ 0.2   0.1 ]]
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>(2, 2)
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>reference -&gt; mujoco: True []
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>mujoco -&gt; reference: True
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>True
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a>arm {'actuator_effort': (3, 2), 'actuator_target_pos': (3, 2), 'actuator_target_vel': (3, 2), 'body_pose': (3, 4, 7), 'joint_pos': (3, 2), 'joint_vel': (3, 2), 'root_pose': (3, 7), 'root_twist': (3, 6)}
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a>('shoulder', 'elbow') SpaceMetadata({'shoulder': [0, 1, 0, 1], 'elbow': [1, 1, 1, 1]}) ('rad', 'rad')
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>('bend', 'raise')
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>['body_pose', 'joint_pos', 'joint_vel', 'root_pose', 'root_twist']
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>[[ 0.    0.15]
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a> [ 0.4  -0.3 ]
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a> [ 0.2   0.1 ]]
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>(2, 2)
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>reference -&gt; mujoco: True []
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>mujoco -&gt; reference: True
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>True
 </code></pre></div>
 <p>The elbow of this arm starts at 0.15 rad, the MJCF joint's reference position. MuJoCo fills <code>body_pose</code> (its <code>body_pose_in_state</code> capability); the reference backend does not, and the rule ignores the optional field in both directions. <a href="../../guides/recording/">Recording and Replay</a> uses the same rule to replay a MuJoCo recording on another backend.</p>
-<p>MuJoCo (CPU), MJWarp, MJX, and the Isaac Lab adapters (Newton, Kit and OvPhysX)
+<p>MuJoCo (CPU), MJWarp, MJX, and the Isaac Lab adapters (Newton and OvPhysX)
 include <code>body_pose</code> for ordinary rigid bodies and articulations. Isaac copies
 Lab's public link poses into the snapshot in canonical link order, relative to
 the environment origin, with wxyz quaternions. A saved snapshot does not follow

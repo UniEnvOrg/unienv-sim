@@ -599,6 +599,8 @@
       
         
       
+        
+      
     
     
     
@@ -1071,6 +1073,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1086,6 +1116,8 @@
   
     
     
+      
+        
       
         
       
@@ -1484,6 +1516,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../guides/native-options/" class="md-nav__link">
         
   
@@ -1861,6 +1921,17 @@
     <span class="md-ellipsis">
       
         Frames and tools
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#head-cameras" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Head cameras
       
     </span>
   </a>
@@ -2272,8 +2343,6 @@
       
         
       
-        
-      
     
     
     
@@ -2390,34 +2459,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../backends/native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -10430,6 +10471,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#head-cameras" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Head cameras
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#commands-and-hardware-coordinates" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10495,9 +10547,12 @@ holding it; you don't have to send a lift action every step.</p>
 </code></pre></div>
 <p><code>left</code> and <code>right</code> also accept EEF package selectors, paths or <code>Asset</code>s. The
 part <code>robots/parts/arms/unitree_r1_a7_d@0.1.2</code> and the recipe
-<code>robots/assembled/unitree_r1_a7_d__dex3@0.1.2</code> both start at lift zero, with
+<code>robots/assembled/unitree_r1_a7_d__dex3@0.2.0</code> both start at lift zero, with
 full lift travel and continuous wheel and caster joints. Neither models a
 free chassis. <code>lock_wheels=False</code> is unsupported in the factory.</p>
+<p>Both wrists use the Dex3-1 0.2.0 part drives directly. Command joint positions
+in radians. The torque limits are provisional (±0.86 N·m at the thumb base,
+±0.49 N·m elsewhere). For legacy mounted gains pin the <code>0.1.2</code> assembly.</p>
 <h2 id="placement-and-reach">Placement and reach<a class="headerlink" href="#placement-and-reach" title="Permanent link">&para;</a></h2>
 <p><code>base</code> is at the floor, +X forward, +Z up. The MJCF root <code>world</code>, <code>base</code> and
 the added massless <code>base_footprint</code> coincide. The OEM <code>base_link</code> is 155 mm
@@ -10580,11 +10635,30 @@ The terminal vertices within 0.5 mm of maximum X span 47.69–48.07 mm. Their
 centroids <code>(47.883, −2.737, 20.090)</code> and <code>(47.883, +2.746, 20.147)</code> mm would
 put the palm about 0.19 mm into the dome. The OEM datum gives a 0.43 mm
 axial gap and no triangle-edge crossings on either side.</p>
+<h2 id="head-cameras">Head cameras<a class="headerlink" href="#head-cameras" title="Permanent link">&para;</a></h2>
 <p><code>head_camera_left</code> and <code>head_camera_right</code> are provisional frames only, not
 sensors. They use the left OpenCV orientation and X/Z of the RobotSkills
 <a href="https://github.com/unitreerobotics/unitree_robotskills/blob/f0f3f2eaa9eca4c6fd1eb5389512f521babda6fe/skills/r1d-chess/config/head_camera_calibration.json">model_estimate</a>
 (Apache-2.0) and assumed Y ±30 mm. No fisheye, camera randomization, Dex1
 wrist cameras or A5 variant are included.</p>
+<p>Set <strong><code>near=0.04</code> m</strong> on cameras mounted at either eye, including the
+fallback camera for episode replay. For example, given an existing
+<code>CameraSpec</code> named <code>camera</code> and the <code>RobotSpec</code> named <code>spec</code> returned by
+<code>r1d().robot_spec()</code>:</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">eye</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">spec</span><span class="o">.</span><span class="n">asset</span><span class="o">.</span><span class="n">ir</span><span class="o">.</span><span class="n">frames</span> <span class="k">if</span> <span class="n">f</span><span class="o">.</span><span class="n">name</span> <span class="o">==</span> <span class="s2">"head_camera_left"</span><span class="p">)</span>
+<a id="__codelineno-2-4" name="__codelineno-2-4" href="#__codelineno-2-4"></a><span class="n">camera</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span><span class="n">camera</span><span class="p">,</span> <span class="n">mount</span><span class="o">=</span><span class="p">(</span><span class="n">spec</span><span class="o">.</span><span class="n">name</span><span class="p">,</span> <span class="n">eye</span><span class="o">.</span><span class="n">link</span><span class="p">),</span> <span class="n">pose</span><span class="o">=</span><span class="n">eye</span><span class="o">.</span><span class="n">origin</span><span class="p">,</span> <span class="n">near</span><span class="o">=</span><span class="mf">0.04</span><span class="p">)</span>
+</code></pre></div>
+<p>The dark visor sits in front of both optical centres. With a 640 × 360
+pinhole camera at about 267 px focal length, rays to the visor travel up
+to 16 mm even though the hits are less than 10 mm forward along the optical
+axis. With the default 10 mm near plane, MuJoCo GL clips the visor by
+optical depth, but OVRTX can still hit it on oblique rays. The result is a
+dark crescent with infinite depth and background labels. The 40 mm setting
+clears the visor without moving the camera or changing the robot. Objects
+closer than the near plane will not be visible; recheck clearance if you
+change the mount or field of view.</p>
 <h2 id="commands-and-hardware-coordinates">Commands and hardware coordinates<a class="headerlink" href="#commands-and-hardware-coordinates" title="Permanent link">&para;</a></h2>
 <p>With the default entity name, the arm actions are <code>robot_left_arm</code> and
 <code>robot_right_arm</code>. Each controls seven joints or its TCP via IK. The two

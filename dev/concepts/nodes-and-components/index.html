@@ -601,6 +601,8 @@
       
         
       
+        
+      
     
     
     
@@ -975,6 +977,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#debug-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Debug mode
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#generic-nodes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1200,6 +1213,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1215,6 +1256,8 @@
   
     
     
+      
+        
       
         
       
@@ -1593,6 +1636,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2294,8 +2365,6 @@
       
         
       
-        
-      
     
     
     
@@ -2412,34 +2481,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../backends/native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -10430,6 +10471,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#debug-mode" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Debug mode
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#generic-nodes" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10534,6 +10586,17 @@
 </ul>
 <p><code>make_env(world, nodes)</code> composes them into a UniEnv <code>WorldEnv</code> at the scene's control rate.</p>
 <p>For construction-time edits, see <a href="../scene-composition/">Scene Composition</a>. Sensor nodes and their native overrides are covered in <a href="../sensors/">Sensor Nodes</a>.</p>
+<h2 id="debug-mode">Debug mode<a class="headerlink" href="#debug-mode" title="Permanent link">&para;</a></h2>
+<p>Use <code>make_world(..., debug=True)</code> to reject non-finite joint, named and end-effector
+commands before mapping them. On MJWarp and MJX-Warp this also enables solver
+checks unless you explicitly set <code>options={"adapter": {"debug_checks": False}}</code>.
+These checks can synchronize the GPU, so they are off by default. Existing
+host-side checks still run in either mode.</p>
+<p>Set <code>UNIENV_SIM_DEBUG=1</code> (also <code>true</code> or <code>yes</code>, case-insensitive) to enable checks
+for all new worlds. An explicit <code>debug=False</code> or <code>debug=True</code> overrides the
+variable. Inspect <code>world.debug</code> or <code>world.build_report()["debug"]</code> to see the
+setting. For hosted physics, the client checks actions and the host reads its
+own <code>UNIENV_SIM_DEBUG</code> for solver checks.</p>
 <h2 id="generic-nodes">Generic nodes<a class="headerlink" href="#generic-nodes" title="Permanent link">&para;</a></h2>
 <p>All in <code>unienv_sim.nodes</code>:</p>
 <table>
@@ -10854,8 +10917,11 @@ reached, even while the corresponding bit stays set:</p>
 </tr>
 </tbody>
 </table>
-<p>Check overflow on both tables. An explicit read warns once per world per kind
-of overflow and may synchronize the device. Increase <code>ContactPairsSpec.capacity</code>
+<p>Check overflow on both tables. By default, the world accumulates overflow flags
+on the device and warns at the next reset (including a masked reset), reload or
+close. With <a href="#debug-mode">debug mode</a>, it checks on every read instead, which
+may synchronize the GPU. Both modes warn once per kind of overflow per build;
+the flags on each reading are unchanged. Increase <code>ContactPairsSpec.capacity</code>
 for canonical overflow (the first C sorted pairs were retained). For native
 overflow, increase <code>nconmax</code> or <code>njmax</code> on <a href="../../backends/mujoco-warp/#solver-capacity-and-overflow">standalone MJWarp</a>,
 or <code>newton_contact_capacity</code> or <code>solver.njmax</code> on Newton. The native warning gives

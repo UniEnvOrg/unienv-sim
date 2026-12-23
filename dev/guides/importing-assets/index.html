@@ -599,6 +599,8 @@
       
         
       
+        
+      
     
     
     
@@ -1071,6 +1073,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../concepts/procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1088,6 +1118,8 @@
   
     
     
+      
+        
       
         
       
@@ -1311,6 +1343,17 @@
     <span class="md-ellipsis">
       
         Many assets at once
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#short-labels-for-public-abo-objects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Short labels for public ABO objects
       
     </span>
   </a>
@@ -1593,6 +1636,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2294,8 +2365,6 @@
       
         
       
-        
-      
     
     
     
@@ -2412,34 +2481,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../backends/native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -10506,6 +10547,17 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#short-labels-for-public-abo-objects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Short labels for public ABO objects
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -10803,6 +10855,20 @@ instances synchronized to the same physics state. <code>asset.export(...)</code>
 exports the canonical IR; it does not run backend source selection.</p>
 <h2 id="many-assets-at-once">Many assets at once<a class="headerlink" href="#many-assets-at-once" title="Permanent link">&para;</a></h2>
 <p>To see how an importer change affects hundreds of published assets, run the <a href="../asset-corpus/">asset corpus</a>; its report groups outcomes by stage and diagnostic code.</p>
+<h2 id="short-labels-for-public-abo-objects">Short labels for public ABO objects<a class="headerlink" href="#short-labels-for-public-abo-objects" title="Permanent link">&para;</a></h2>
+<p>Write <code>metadata.language_annotations</code> as two or three distinct instruction
+labels: the exact <code>noun</code>, optionally a more specific everyday type, then a
+visible description containing the noun or type. For example:
+<code>["rug", "area rug", "grey and teal lattice rug"]</code>. Use one to eight lowercase
+ASCII words per label. Hyphens and possessives are fine; omit quotes, trailing
+punctuation, digits, dimensions, brands, model names and sales copy. Use the
+singular unless the scan really shows a set.</p>
+<p>Check every description against the catalogue still. Prefer the picture over
+the listing and only name materials that are evident or documented. Record
+<code>source = "visual-review"</code>, the review date (<code>reviewed</code>), and one sentence
+about what you saw (<code>basis</code>) in <code>[metadata.language_provenance]</code>.
+<code>unienv_sim_assets.abo_labels.lint_abo_labels(metadata)</code> checks the format
+and common listing terms; it cannot replace the picture check.</p>
 
 
 

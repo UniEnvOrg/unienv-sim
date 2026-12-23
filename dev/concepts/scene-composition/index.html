@@ -601,6 +601,8 @@
       
         
       
+        
+      
     
     
     
@@ -777,6 +779,28 @@
     <span class="md-ellipsis">
       
         Wipeable stains
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#procedural-objects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Procedural objects
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sweep-props" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sweep props
       
     </span>
   </a>
@@ -1156,6 +1180,34 @@
 
               
             
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../procedural-objects/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Procedural Objects
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
           </ul>
         </nav>
       
@@ -1171,6 +1223,8 @@
   
     
     
+      
+        
       
         
       
@@ -1549,6 +1603,34 @@
     
   
     Remote Hosting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../guides/performance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Improving Simulation Performance
   
 
     
@@ -2250,8 +2332,6 @@
       
         
       
-        
-      
     
     
     
@@ -2368,34 +2448,6 @@
     
   
     Isaaclab Newton
-  
-
-    
-  </span>
-  
-  
-
-      </a>
-    </li>
-  
-
-              
-            
-              
-                
-  
-  
-  
-  
-    <li class="md-nav__item">
-      <a href="../../backends/native-options/isaaclab/" class="md-nav__link">
-        
-  
-  
-  <span class="md-ellipsis">
-    
-  
-    Isaaclab
   
 
     
@@ -10418,6 +10470,28 @@
   
 </li>
       
+        <li class="md-nav__item">
+  <a href="#procedural-objects" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Procedural objects
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#sweep-props" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Sweep props
+      
+    </span>
+  </a>
+  
+</li>
+      
     </ul>
   
 </nav>
@@ -10504,6 +10578,74 @@ these masks; other renderers refuse stains. Wipe edges use deterministic noisy
 2.5 mm subcells, not extra recorded state. Water is faint on GL, which lacks the
 wet specular response of RTX. Export the original CC0 textures for inspection
 with <code>python -m unienv_sim.scene.stains DIRECTORY</code> (an existing directory).</p>
+<h2 id="procedural-objects">Procedural objects<a class="headerlink" href="#procedural-objects" title="Permanent link">&para;</a></h2>
+<p>See <a href="../procedural-objects/">Procedural objects</a> for generating objects to place on a support.</p>
+<h2 id="sweep-props">Sweep props<a class="headerlink" href="#sweep-props" title="Permanent link">&para;</a></h2>
+<p>The CC0 sweep objects are single rigid bodies with their origin at the support
+surface. Add them with <code>ObjectSpec</code> at the tabletop height. Each size is a
+separate asset, for example <code>hf://unienv-sim-assets/objects/props/coin_0@0.2.0</code>.
+The index orders variants by nominal size within a family:</p>
+<table>
+<thead>
+<tr>
+<th>Family under <code>objects/props/</code></th>
+<th><code>_0</code></th>
+<th><code>_1</code></th>
+<th><code>_2</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>coin</code></td>
+<td>Copper, 18 mm</td>
+<td>Nickel, 24 mm</td>
+<td>Brass, 28 mm</td>
+</tr>
+<tr>
+<td><code>bottle_cap</code></td>
+<td>Steel crown, 26 mm seat</td>
+<td>Blue screw, 28 mm</td>
+<td>Green screw, 38 mm</td>
+</tr>
+<tr>
+<td><code>washer</code></td>
+<td>M8</td>
+<td>M12</td>
+<td>M20</td>
+</tr>
+<tr>
+<td><code>cracker</code></td>
+<td>Square, 32 mm</td>
+<td>Round, 36 mm</td>
+<td></td>
+</tr>
+<tr>
+<td><code>toy_brick</code></td>
+<td>Red, 2 × 2</td>
+<td>Yellow, 2 × 4</td>
+<td></td>
+</tr>
+</tbody>
+</table>
+<p>The other IDs are <code>nut_0</code>, <code>receipt_0</code>, <code>crisp_0</code>, <code>pen_cap_0</code>, <code>eraser_0</code>
+and <code>sticky_notes_0</code>. Each package records the visual bounds in <code>metadata.size_mm</code>
+(X, Y, Z), natural-language descriptions, and collider approximations. For example,
+the curled receipt is 0.36 mm thick but has a 1.10 mm collision plate for stability.</p>
+<p>Version <code>0.2.0</code> matches the procedural table's 4 ms MuJoCo contact time
+constant and 0.95–0.99 impedance. This limits impact penetration without
+changing the prop's friction. Discrete detection still allows about one
+step of travel before contact is resolved: at 0.6 m/s and a 2 ms physics
+step, that's 1.2 mm, nearly the thickness of the smallest coin. For fast
+impacts on thin debris use <strong>1 ms or shorter physics steps</strong>. For the old
+physics use <code>0.1.0</code> with <code>TableRecipe(tuned_contact=False)</code>.</p>
+<p>A rigid 70 × 100 × 25 mm, 20 g pad at 0.10 m/s can ride over <code>washer_2</code>
+on a top with sliding friction μ = 0.40. In the same 55 mm sweep, the
+washer moved with the pad at 0.05 m/s, or with the compliant sponge model
+at either speed.</p>
+<p>Run <code>python scripts/measure_sweep_margin.py coin_0 pen_cap_0</code> for the CPU MuJoCo
+tilt checks. They separate sliding on a pad using the prop's own friction from
+rolling or tipping on a high-friction pad. A table with a higher friction value
+can increase the sliding threshold under MuJoCo's default mixing rule.</p>
 
 
 
