@@ -131,6 +131,17 @@ class Contact(ContactContract):
         return xp.broadcast_to(xp.where(valid, forces, float("nan")), (len(rows), len(self._ids), 3))
 
     def _unfiltered_forces(self, rows):
+        if (rows is self.world._rows(None) and self._native_force is None and not self.world._has_park
+                and self.entity not in self.world._owner and self.entity not in self.world.slot_specs):
+            bind = self.world._rigids[self.entity]
+            force = self._forces.get(bind)
+            if force is None:
+                sample = bind.native.get_links_net_contact_force()
+                if sample is not None:
+                    force = sample[:, self._observed_links[bind][0]]
+                else:  # No force sample before the first solve.
+                    force = self.world._zeros((len(rows), len(self._ids), 3))
+            return torch.where(self.world._valid_contacts[:, None, None], force, float("nan"))
         forces = self.world._zeros((len(rows), len(self._ids), 3))
         for bind, selector in self.world._bindings(self.entity, rows):
             chosen = rows[selector]

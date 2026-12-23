@@ -227,6 +227,35 @@ def test_parking_switch_and_segmentation(reset):
     assert as_np(out["depth"])[1, 47, 45] == pytest.approx(1.8, abs=.03)
 
 
+def test_dense_contact_matches_masked_read_before_and_after_partial_write(world_factory):
+    import torch
+    from unienv_sim.conformance.scenes import contact_scene
+
+    world = world_factory(contact_scene(), num_envs=3)
+    contact = resolve_component("genesis", "Contact")(world, "contact", "box")
+    env = make_env(world, [contact])
+
+    def check():
+        dense = contact.get_observation()["net_force"]
+        masked = contact.get_observation(np.ones(3, bool))["net_force"]
+        torch.testing.assert_close(dense, masked, rtol=0, atol=0, equal_nan=True)
+        return dense
+
+    try:
+        env.reset()
+        assert torch.isnan(check()).all()
+        for _ in range(80):
+            world.step()
+        settled = check()
+        assert (settled[..., 2] > 0).all()
+        world.write_state({"box": {"root_twist": [[0., 0., 0., .3, -.4, .5]]}}, [False, True, False])
+        partial = check()
+        assert torch.isnan(partial[1]).all()
+        assert torch.equal(partial[::2], settled[::2])
+    finally:
+        env.close()
+
+
 def test_contact_world_frame_and_mass_scaling(reset):
     world, env, contact, props = reset
     mask = [False, True, False]
