@@ -1,4 +1,5 @@
 """Plugin-specific checks; set UNIENV_ISAAC_BACKEND for a live GPU test."""
+from importlib.util import find_spec
 import subprocess
 import sys
 
@@ -791,6 +792,8 @@ def test_warp_gaussian_rgb_uses_native_depth_order_and_keeps_dark_rigid(tmp_path
     from unienv_sim.conformance.scenes import host, initialize
     from unienv_sim_isaaclab._splats import _export_ply
 
+    if find_spec("open3d") is None:
+        pytest.skip("Gaussian PLY unavailable: install unienv-sim-isaaclab[splats] for Open3D")
     ply = tmp_path / "emission.ply"
     from unienv_sim.conformance.helpers import write_gaussian_ply
 

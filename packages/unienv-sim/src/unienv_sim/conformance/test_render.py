@@ -1,6 +1,7 @@
 """Known camera geometry, metric depth and stable semantic segmentation labels."""
 
 from dataclasses import replace
+from importlib.util import find_spec
 from itertools import combinations
 
 import numpy as np
@@ -469,6 +470,8 @@ def test_gaussian_splats(sim_backend, render_role, tmp_path, record_property):
     variants = [name for name in probed_variants(caps) if caps.for_variant(name).splat_outputs != frozenset()]
     if not variants:
         pytest.skip("Gaussian splats not claimed")
+    if sim_backend == "isaaclab-newton" and find_spec("open3d") is None:
+        pytest.skip("Gaussian PLY unavailable: install unienv-sim-isaaclab[splats] for Open3D")
     path = tmp_path / "asymmetric.ply"
     columns = ["x", "y", "z", "nx", "ny", "nz", "f_dc_0", "f_dc_1", "f_dc_2", "opacity",
                "scale_0", "scale_1", "scale_2", "rot_0", "rot_1", "rot_2", "rot_3"]

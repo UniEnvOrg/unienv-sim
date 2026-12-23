@@ -13,7 +13,15 @@ from ._usd import set_pose
 
 
 def _read_ply(path):
-    import open3d as o3d
+    try:
+        import open3d as o3d
+    except ImportError as exc:
+        from unienv_sim.errors import unsupported
+        from unienv_sim.world.build_report import OUTPUT_RULES
+
+        raise unsupported(OUTPUT_RULES, "output.splats.unsupported", "renderer/isaaclab-newton.warp",
+                          "Gaussian PLY unavailable: install unienv-sim-isaaclab[splats] for Open3D",
+                          role="render", consumer="isaaclab-newton.warp") from exc
     from newton import Gaussian
 
     # Open3D 0.20 presents grouped 3DGS attributes; Newton 1.9.0's loader

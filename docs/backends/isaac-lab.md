@@ -662,6 +662,13 @@ OVRTX 0.7 updates [partition bounds](https://nvidia-omniverse.github.io/ovrtx/0.
 when vertices move. Split cloth replay writes both surfaces directly in world
 space, including masked updates. No moving mesh origin is needed.
 
+### Gaussian splats on Newton Warp
+
+For RGB with degree-zero Gaussian splats use `isaaclab-newton.warp`.
+Reading 3DGS PLY files requires Open3D: add the `splats` extra to your install,
+for example `unienv-sim-isaaclab[newton-warp,splats]`. Neither OVRTX nor
+OptiX renders Gaussian splats.
+
 ### `isaaclab-newton.optix`
 
 Use an RTX GPU and an OptiX-capable driver. Install

@@ -24,5 +24,5 @@ Backends marked in progress do not yet register a plugin. Their pages describe w
 | Thousands of MuJoCo environments on one GPU, with drift from CPU MuJoCo near float precision | `mjwarp` |
 | Jitted JAX rollouts with device-resident physics state | `mjx` |
 | GPU-batched rigid physics, PBR rasterization or path-traced RGB | `genesis` |
-| Gaussian splats in camera images | `genesis.nyx` (RGB), `mjwarp` (RGB and depth) |
+| Gaussian splats in camera images | `genesis.nyx` and `isaaclab-newton.warp` (RGB), `mjwarp` (RGB and depth) |
 | A different renderer for the same physics | Any physics backend with `render="<backend>"`, or per output in `CameraSpec.outputs` |
