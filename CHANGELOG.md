@@ -12,6 +12,7 @@ Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 - **Newton:** Cables no longer collide with themselves unless `self_collision=True`. Cable contact with rigid bodies is unchanged.
 - **Newton:** Use MJWarp's box–box primitive by default to prevent intermittent loss of support on nearly aligned boxes. Set `newton_nativeccd=True` to restore the upstream generic collider.
 - **Newton:** `isaaclab-newton.optix` is supported for rigid scenes. Nightly runs it with the Newton interpreter. OVRTX remains the default.
+- **Newton:** Fixed objects with an infinite plane collider (`Plane()`) now collide, as a 100 m square. They had zero width, so objects fell through.
 - **Newton:** Native checkpoint restores now skip copying and republishing model parameters that match the selected environments.
 - **OvPhysX:** Allow fully frozen fixed-base robots, including masked placement and reset with zero movable joints.
 - **OvPhysX:** Select PGS or TGS with `physics.backends.ovphysx.ovphysx.solver_type`. The default preserves the stage setting.

@@ -250,7 +250,7 @@ def test_newton_planar_native_kinematics(isaac_backend, isaac_world):
     np.testing.assert_allclose(np.abs((native_q * portable[..., 3:]).sum(-1)), 1., atol=1.e-5)
 
 
-@pytest.mark.parametrize("kind, offset, height", [("plane", 0., .09), ("weld", .4, .18)])
+@pytest.mark.parametrize("kind, offset, height", [("plane", 0., .09), ("infinite", 3., .09), ("weld", .4, .18)])
 @pytest.mark.gpu
 def test_masked_fixed_plane_and_welded_support(kind, offset, height, isaac_backend, isaac_world):
     backend = isaac_backend
@@ -258,11 +258,14 @@ def test_masked_fixed_plane_and_welded_support(kind, offset, height, isaac_backe
 
     from unienv_sim import Asset, ObjectSpec, Pose, SceneSpec
     from unienv_sim.assets import AssetIR, Joint
+    from unienv_sim.assets.ir import CollisionGeom, Link, Plane
     from unienv_sim.conformance.scenes import asset, host, initialize
 
     box = asset("box.urdf")
     if kind == "plane":
         support = asset("floor.xml")
+    elif kind == "infinite":
+        support = Asset(AssetIR("ground", "ground", (Link("ground", collisions=(CollisionGeom("ground", Plane()),)),)))
     else:
         link, = box.ir.links
         support = Asset(AssetIR("welded", link.name, (link, replace(link, name="other")), (

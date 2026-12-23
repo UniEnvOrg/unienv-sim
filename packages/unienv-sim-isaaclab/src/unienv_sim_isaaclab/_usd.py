@@ -366,7 +366,8 @@ def _kinematic_planes(root):
         if not prim.IsA(UsdGeom.Plane) or not prim.HasAPI(UsdPhysics.CollisionAPI):
             continue
         plane = UsdGeom.Plane(prim)
-        w, h = plane.GetWidthAttr().Get(), plane.GetLengthAttr().Get()
+        # Zero means infinite. Use the same 100 m limit as the mesh exporters.
+        w, h = (size if size > 0. else 100. for size in (plane.GetWidthAttr().Get(), plane.GetLengthAttr().Get()))
         axis = plane.GetAxisAttr().Get()
         dimensions = dict(X=(.1, w, h), Y=(w, .1, h), Z=(w, h, .1))[axis]
         offset = dict(X=(-.05, 0., 0.), Y=(0., -.05, 0.), Z=(0., 0., -.05))[axis]
