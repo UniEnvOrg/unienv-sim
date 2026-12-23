@@ -56,6 +56,7 @@ DOC_ORDER = {
     "guides/recording.md": "Recording and Replay",
     "guides/blender-recording-export.md": "Edit a Recording in Blender",
     "guides/remote-hosting.md": "Remote Hosting",
+    "guides/performance.md": "Improving Simulation Performance",
     "guides/native-options.md": "Native Simulator Options",
     "robots/universal_robots_ur5e.md": "UR5e",
     "robots/kuka_iiwa_14.md": "KUKA LBR iiwa 14 R820",

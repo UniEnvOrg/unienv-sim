@@ -828,6 +828,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
 
         ``refresh="collision"`` instead computes active contacts (``efc_address >= 0``)
         at the current state, including immediately after a reset or state write.
+        This extra collision pass can be much slower than reading the last solve.
         The snapshot has ``solved=False`` and NaN forces. This does not advance
         time, replace the solved snapshot or change the union (clear_union ignored).
         """

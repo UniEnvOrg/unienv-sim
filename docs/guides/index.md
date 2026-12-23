@@ -1,6 +1,6 @@
 # Guides
 
-Task-oriented pages. Each one is built around an example from the repository's `examples/` directory, run as shown.
+Task-oriented pages with examples from the repository.
 
 | Guide | Use it to |
 | --- | --- |
@@ -16,6 +16,7 @@ Task-oriented pages. Each one is built around an example from the repository's `
 | [Workstation Keep-Outs](keep-outs.md) | Choose dual-arm parks around fixed fixtures and inspect reach conflicts |
 | [Collision-Aware Motion Planning](motion-planning.md) | Generate batched trajectories and MPC commands with optional CUDA cuRobo |
 | [Recording and Replay](recording.md) | Record state with UniEnv's replay buffers and replay it on any backend |
+| [Improving Simulation Performance](performance.md) | Choose batch, sensor and rendering settings and understand the trade-offs |
 | [Remote Hosting](remote-hosting.md) | Pair simulators across Python environments and processes |
 
 Examples that load MuJoCo Menagerie models read `MENAGERIE_DIR`; render headless with `MUJOCO_GL=egl`. `scripts/run_doc_examples.py` runs every example.

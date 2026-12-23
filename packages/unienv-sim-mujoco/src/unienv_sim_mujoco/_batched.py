@@ -207,8 +207,10 @@ class _NativeBatchRows(_Rows):
 
     def as_live(self):
         warnings.warn(
-            "mujoco: mutable world.native switches to per-row MjData stepping until full reload "
-            "and increases memory use. Use world.native_batch or world.native_snapshot(row) to retain batching.",
+            "mujoco: accessing world.native switches to per-row MjData stepping until full reload. "
+            "This can slow stepping and increase memory use. To keep Batch active, use "
+            "world.native_snapshot(row), world.native_model(row) or world.native_batch. "
+            "See https://unienvorg.github.io/unienv-sim/guides/performance/#keep-mujoco-batched",
             RuntimeWarning, stacklevel=3,
         )
         models, data, counts = self._legacy_models(), [], {}

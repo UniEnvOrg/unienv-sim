@@ -1,5 +1,7 @@
 # Core and asset performance pass
 
+For settings you can change in your own scenes, see [Improving Simulation Performance](../guides/performance.md).
+
 Compared `eb2e9e6` with `wp/core-perf` on the Linux Xeon Gold 6154 verification host,
 Python 3.12, MuJoCo 4.0.1, with CPUs 18–25, one benchmark process at a time and
 `CUDA_VISIBLE_DEVICES=''`. OpenBLAS/OMP/MKL used one thread; OpenUSD used two.

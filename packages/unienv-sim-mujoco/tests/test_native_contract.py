@@ -1,5 +1,6 @@
 """Tests limited to the MuJoCo representation; portable tests live in the kit."""
 
+import warnings
 from contextlib import closing
 
 import numpy as np
@@ -17,6 +18,23 @@ from unienv_sim.conformance.scenes import arm_scene, asset, initialize
 from unienv_sim.plugins import resolve_component
 from unienv_sim.state import fields as f
 from unienv_sim_mujoco.model import mj
+
+
+@pytest.mark.parametrize("rows", [1, 2])
+def test_native_warns_only_when_leaving_batch(rows):
+    with closing(initialize(make_world(arm_scene(), physics="mujoco", num_envs=rows))) as world:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            world.native_snapshot(0)
+            world.native_model(0)
+            assert (world.native_batch is not None) == (rows > 1)
+            assert not caught
+            world.native
+            world.native
+        assert len(caught) == (1 if rows > 1 else 0)
+        if rows > 1:
+            assert caught[0].category is RuntimeWarning
+            assert "guides/performance/" in str(caught[0].message)
 
 
 def test_actuator_gear_converts_physical_gains_and_targets():
