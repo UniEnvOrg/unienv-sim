@@ -53,7 +53,7 @@ def loaded_clock(adapter, entity, *, read_solver=False):
             if read_solver:
                 settings['solver_readback'] = solver_settings(model.opt, substep)
     elif backend == 'ovphysx':
-        step = substep = adapter.native.physics_manager.get_physics_dt()
+        step = substep = adapter.native.backend_manager.get_physics_dt()
     else:
         raise ProbeUnavailable(f'no native timestep readback for {backend}')
     return {'native_timestep_s': float(step), 'native_subtimestep_s': float(substep), **settings}

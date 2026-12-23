@@ -245,6 +245,15 @@ def test_masked_fixed_plane_and_welded_support(kind, offset, height, isaac_backe
         # OvPhysX 0.8.1 loses 2.32e-7 m subtracting the second clone's origin in float32.
         np.testing.assert_allclose(host(world.body_poses("support"))[:, 1, :3], [[offset, 0., 0.], [offset, 0., .4]],
                                    atol=5e-7 if backend == "ovphysx" else 0.)
+        if backend == "ovphysx":
+            from unienv_sim.assets._loaded_model import snapshot
+
+            # The G7 audit reads the one welded actor, not either input box.
+            audit = snapshot(world, "support")
+            assert "welded_body" in audit, audit["unavailable"]
+            welded = audit["welded_body"]
+            assert welded["mass"] == pytest.approx(4.)
+            np.testing.assert_allclose(welded["com"], [offset / 2, 0., 0.], atol=1e-7)
     for _ in range(160):
         world.step()
     np.testing.assert_allclose(host(world.state()["drop"]["root_pose"])[:, 2], [height, height + .4], atol=.02)

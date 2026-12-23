@@ -557,7 +557,7 @@ def _physx_welded_body(world, entity, binding):
             or tuple(index.native_body_ids) != (0,) * len(links)):
         return None
     path = world.numbered_path(world._sensor_paths[entity][ir.root], 0)
-    values = _ovphysx_rigid_columns(world.native.physics_manager, path)
+    values = _ovphysx_rigid_columns(world.native.backend_manager, path)
     if values is None:
         return None
     pose = np.r_[values['position'], values['orientation']]
@@ -585,7 +585,8 @@ def _ovphysx_rigid_columns(manager, path):
     required = ['position', 'orientation', 'mass', 'centerOfMassPosition', 'inertia']
     values = {}
     physx = manager.get_physx_instance()
-    with PathDictionary(manager.backend.stage) as paths, physx.read(SimObjectType.RIGID_BODY, required) as result:
+    with (PathDictionary(manager.backend.stage) as paths,
+          physx.read_sync(SimObjectType.RIGID_BODY, required) as result):
         for group in result.groups:
             name = paths.token_to_string(group.attribute)
             if name not in required or group.is_array:

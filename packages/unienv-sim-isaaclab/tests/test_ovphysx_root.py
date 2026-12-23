@@ -39,7 +39,7 @@ def _native_poses(world, key, names):
     view = world.native_assets[key].root_view
     assert view.body_names[0] == 'L0_' + world.asset_ir(key).root
     order = [view.body_names.index(f'L{i}_{name}') for i, name in enumerate(names)]
-    physics = world.native.physics_manager.get_physx_instance()
+    physics = world.native.backend_manager.get_physx_instance()
     binding = physics.create_tensor_binding(prim_paths=view.prim_paths, tensor_type=TensorType.ARTICULATION_LINK_POSE)
     try:
         buf = wp.zeros(binding.shape, dtype=wp.float32, device=world.device)

@@ -59,7 +59,7 @@ def material_views(world, entity, bind, paths):
     from isaaclab_ov.sim.views import OvPhysxView
     from pxr import Usd, UsdPhysics
 
-    physx = world.native.physics_manager.get_physx_instance()
+    physx = world.native.backend_manager.get_physx_instance()
     stage = world.native.stage
     result = {}
     for col, link in zip(bind.index.native_body_ids, bind.index.body_names, strict=True):
