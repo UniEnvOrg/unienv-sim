@@ -83,6 +83,8 @@ class RayScene:
         import trimesh
 
         self.world, self.far = world, far
+        # Scene reads defensively copy all choices; bind names once per reload.
+        self._slots = tuple(slot.name for slot in world.scene.slots)
         device = world.device
         self._jax = getattr(device, "platform", None) in {"cpu", "gpu", "cuda"}
         if self._jax:
@@ -154,8 +156,8 @@ class RayScene:
         # choice before intersection (including -1), never by parking distance.
         poses = xp.concat([w.body_poses(entity, snapshot) for entity in self._starts], axis=1)
         choices = None
-        if w.scene.slots:
-            active = xp.stack([snapshot[s.name][f.SLOT_CHOICE] for s in w.scene.slots], axis=1)
+        if self._slots:
+            active = xp.stack([snapshot[name][f.SLOT_CHOICE] for name in self._slots], axis=1)
             active = xp.asarray(active, dtype=xp.int32, device=w.device)
             if self._device == "cpu":
                 choices = wp.array(xp.to_numpy(active), dtype=wp.int32, device="cpu")
