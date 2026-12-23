@@ -234,7 +234,8 @@ full MuJoCo default parity. With MuJoCo's default reference safety
 limit, use a physics step no greater than half the positive time constant
 (e.g. ≤2 ms for `solref=[0.004, 1]`). This does not tune cloth or flex contacts.
 
-Newton 1.9 preserves margins in the box/sphere probe (Newton #2106 on
+Newton 1.9 preserves margins and gaps alongside boxes and meshes with multiCCD
+(previously Newton #2106 on
 1.6.1). MuJoCo 4.1 removed per-geom `solmix`. The adapter refuses non-default
 weights. Use equal mixing or set different priorities if one surface should
 dominate. See the [upstream limitations](upstream/isaaclab-newton.yaml).

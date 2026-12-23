@@ -154,31 +154,42 @@ def test_newton_mesh_multiccd_manifold(isaac_backend):
 
 @pytest.mark.gpu
 @pytest.mark.newton
-@pytest.mark.parametrize("solmix", [1., .45])
-def test_newton_mjwarp_geom_contact_parameters(isaac_backend, isaac_world, solmix):
+@pytest.mark.parametrize("solmix, neighbour", [(1., "sphere"), (1., "box"), (1., "mesh"), (.45, "sphere")])
+def test_newton_mjwarp_geom_contact_parameters(isaac_backend, isaac_world, solmix, neighbour):
     import numpy as np
-    from unienv_sim import Asset, ObjectSpec, Pose, SceneSpec
+    from unienv_sim import Asset, ObjectSpec, PhysicsSpec, Pose, SceneSpec
     from unienv_sim.assets import (
         AssetIR,
+        Box,
         CollisionGeom,
         ContactParams,
         Inertial,
         Link,
         Sphere,
+        TriangleMesh,
     )
 
     # Include an untouched shape and an explicit reference alongside restitution.
-    bead = {"solref": [.004, 1.], "priority": 1}
+    bead = {"solref": [.004, 1.], "priority": 1, "gap": .0012}
     tuned = dict(bead, priority=2, solimp=(.8, .9, .002, .5, 2.), condim=6,
-                 friction=(.61, .009, .002), gap=0., margin=.0003, solmix=solmix)
+                 friction=(.61, .009, .002), gap=0., margin=.00034, solmix=solmix)
     contacts = [ContactParams(), ContactParams(backends={"mujoco": bead}), ContactParams(.72, .1, {"mujoco": tuned})]
+    # Newton #2106 used to drop all margins if another geom was a box or
+    # the scene contained a mesh with multiCCD enabled.
+    other = Sphere(.01)
+    if neighbour == "box":
+        other = Box((.02, .02, .02))
+    elif neighbour == "mesh":
+        other = TriangleMesh(((0., 0., 0.), (.02, 0., 0.), (0., .02, 0.), (0., 0., .02)),
+                             ((0, 2, 1), (0, 1, 3), (0, 3, 2), (1, 2, 3)))
     objects = []
     for i, contact in enumerate(contacts):
         name = f"ball{i}"
-        geom = CollisionGeom(name, Sphere(.01), contact=contact)
+        geom = CollisionGeom(name, Sphere(.01) if i else other, contact=contact)
         link = Link("root", Inertial(.01, inertia=(4e-7, 4e-7, 4e-7, 0., 0., 0.)), collisions=(geom,))
         objects.append(ObjectSpec(name, Asset(AssetIR(name, "root", (link,))), pose=Pose((i * .1, 0., .5))))
-    world = isaac_world(SceneSpec(.001, objects=objects), physics=isaac_backend, render=False)
+    physics = PhysicsSpec(backends={isaac_backend: {"solver": {"enable_multiccd": neighbour == "mesh"}}})
+    world = isaac_world(SceneSpec(.001, objects=objects, physics=physics), physics=isaac_backend, render=False)
     if solmix != 1.:
         with pytest.raises(ValueError, match="per-geom solmix"):
             initialize(world)
@@ -197,7 +208,8 @@ def test_newton_mjwarp_geom_contact_parameters(isaac_backend, isaac_world, solmi
     np.testing.assert_allclose(model.geom_friction.numpy()[0, index], [.72, .009, .002])
     # A compiled MJCF zero is the MuJoCo default, not a request to change Lab's gap.
     assert model.geom_gap.numpy()[0, index] == pytest.approx(.01)
-    assert model.geom_margin.numpy()[0, index] == pytest.approx(.0003)
+    assert model.geom_gap.numpy()[0, order[1]] == pytest.approx(.0012)
+    np.testing.assert_allclose(model.geom_margin.numpy()[0, order], [0., 0., .00034])
 
 
 def test_newton_large_rigid_contact_defaults_do_not_override_explicit_budgets():

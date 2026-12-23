@@ -127,19 +127,6 @@
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1', mujoco: '3.12.0', mujoco-warp: '3.12.0'}
   recheck_when: The supported Isaac Lab stack moves to MJWarp ≥ 4.1; compare both fingertip and support manifolds.
   probe: test_isaac_native_options.py::test_newton_mesh_multiccd_manifold
-- feature: contact.geom_margin
-  rung: dropped
-  fallback: Use zero margins, or explicitly select Newton contact generation for controlled manipulation after checking its impact limitations.
-  reason: |-
-    Newton 1.6.1 reads mjc:margin into shape_margin, but SolverMuJoCo with
-    use_mujoco_contacts=True zeros all geom margins if any box is present or
-    multiCCD is enabled with any mesh (NATIVECCD workaround, Newton #2106).
-    A sphere's 0.34 mm margin reached MJWarp alone and became zero with a
-    box in the model. Newton 1.9.0 / MJWarp 4.1.0 retained it in both cases.
-    The separate mjc:gap detection distance is not a substitute for margin.
-  checked_with: {newton: '1.6.1', mujoco-warp: '3.12.0'}
-  recheck_when: The supported Lab stack moves past Newton 1.6.1; compare geom_margin with and without a box.
-  probe: test_isaac_native_options.py::test_newton_mjwarp_geom_contact_parameters
 - feature: contact.geom_solmix
   rung: refused
   fallback: Use equal weights or set different geom priorities when one surface should determine positive-format solref and solimp.
