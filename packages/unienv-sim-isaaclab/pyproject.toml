@@ -15,7 +15,7 @@ dependencies = ["unienv-sim[ik]==0.0.1"]
 newton = ["isaaclab[ovrtx]==3.0.0", "unienv-sim[hdr,mesh]==0.0.1"]
 optix = ["isaaclab[optix]==3.1.0", "newton[optix]==1.9.0", "warp-optix==0.3.2", "unienv-sim[mesh]==0.0.1"]
 newton-warp = ["isaaclab==3.0.0", "unienv-sim[mesh]==0.0.1"]
-ovphysx = ["isaaclab[ovphysx,ovrtx]==3.0.0", "unienv-sim[hdr,mesh]==0.0.1"]
+ovphysx = ["isaaclab[ovphysx,ovrtx]>=3.1,<3.2", "unienv-sim[hdr,mesh]==0.0.1"]
 
 [project.entry-points."unienv_sim.backends"]
 isaaclab-newton = "unienv_sim_isaaclab.spec:NEWTON"
