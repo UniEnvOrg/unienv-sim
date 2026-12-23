@@ -10791,6 +10791,7 @@ See the <a href="../../design/adapter-api/">Adapter API</a> for composer inputs,
 </tbody>
 </table>
 <p>Optional hooks: <code>reset_envs(mask)</code> (clear warm starts and contact caches), <code>apply_reset_sample(sample, mask)</code> (apply reset-time non-state fields such as masses), <code>reload_envs(sample, mask)</code> (with the <code>masked_reload</code> capability), <code>park_slot_choice(slot, choice, pose, mask)</code> (park-mode <a href="../../concepts/scene-description/#object-slots">object slots</a>), <code>seed_rng(seeds, mask)</code> (with <code>seeding="global"</code> or <code>"per_env"</code>).</p>
+<p>For park slots, <code>write_state</code> must park every inactive choice on the selected rows, even on the first write after build. A choice of <code>-1</code> parks them all. Preserve the saved variant state for later switches, and leave unselected rows untouched. The core resets slots through this same write; it does not call <code>park_slot_choice</code> again for each inactive variant.</p>
 <p>The core does the rest: it samples the scene per environment, writes the sampled initial state through <code>write_state</code> after compile and on every reset, computes <code>body_pose</code> by forward kinematics when you don't fill it, and checks capabilities before your module is imported.</p>
 <p>Declare object slots with <code>PhysicsCapabilities.slot_modes</code> (replaces the <code>heterogeneous_slots</code> flag;
 use <code>"native"</code> in the set to advertise that mode). An empty set means no slots. Declare a path in

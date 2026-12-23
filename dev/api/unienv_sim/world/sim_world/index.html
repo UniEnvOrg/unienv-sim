@@ -15796,8 +15796,9 @@ reject scene poses that cannot be represented by those bindings.</p>
     <div class="doc doc-contents ">
 
         <p>Move, freeze and hide an inactive choice for the selected rows in park mode.</p>
-<p>A write of slot <code>choice</code> activates/unhides the named variant; builds in park
-mode must create all variants. The canonical state exposes only the active one.</p>
+<p>Park builds create every variant. A slot write must unhide the chosen
+variant and park every inactive one on the selected rows, including
+on the first reset. The core does not issue a second parking pass.</p>
 
 
     </div>
