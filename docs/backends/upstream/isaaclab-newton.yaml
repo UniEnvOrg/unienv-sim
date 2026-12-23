@@ -3,6 +3,11 @@
   fallback: Disable native CCD on the MuJoCo contact pipeline to use MJWarp's box–box primitive. Set newton_nativeccd=true to restore upstream generic CCD.
   reason: |-
     MJWarp collision_driver.py:1143–1149 dispatches only box–box differently.
+    See https://github.com/google-deepmind/mujoco_warp/issues/1851 for GJK
+    misses with penetrating boxes and https://github.com/google-deepmind/mujoco_warp/issues/1885
+    for the dispatcher difference: MuJoCo C uses the box–box routine regardless
+    of the flag. The primitive does not cover box-shaped meshes. Reproduce on
+    CUDA: the minimal pose did not lose contacts on Warp CPU (4.1 or 4.2).
     At some tiny tilts and heights, generic CCD returns a single inactive point
     at distance zero for a penetrating box. This happens even at the origin
     (222 of 4096 deliberately near-aligned poses); clone offsets change which
@@ -11,7 +16,7 @@
     contacts on 0.067% of row-ticks, the primitive on none. Changing multiCCD
     did not prevent the problem. No overflow was reported.
   checked_with: {isaaclab: '3.1.0', newton: '1.9.0', mujoco-warp: '4.1.0'}
-  recheck_when: MJWarp's generic CCD returns active support for the near-aligned poses and the batched box drop.
+  recheck_when: Recheck when issues 1851 and 1885 are fixed, using the near-aligned poses and batched drop on CUDA.
   probe: test_newton_contact_pairs.py::test_resting_box_nativeccd
 - feature: contact.rigid_pipeline
   rung: approximated
