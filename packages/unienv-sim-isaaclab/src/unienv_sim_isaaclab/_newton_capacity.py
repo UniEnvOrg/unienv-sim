@@ -8,7 +8,81 @@ from ._identity import mjwarp_solver
 from ._native_options import NEWTON_CAPACITY
 
 
-def _probe(solver, nconmax, njmax):
+def park_prototype(world, builder):
+    """Move the inactive free trees *after* USD import, before CPU sizing.
+
+    Translating USD prims by 1e6 m destroys sub-centimetre shape offsets on
+    import. Keep the authored local frames, and translate each tree rigidly.
+    Newton's MJWarp template uses only the first world.
+    """
+    import newton
+    import warp as wp
+
+    from ._visual_mirror import ENV0
+
+    if 'park' not in world.slot_modes.values():
+        return
+    inactive = {}
+    for i, key in enumerate(world._entries):
+        if key in world._slot_sources:
+            slot, choice = world._slot_sources[key]
+            if world.slot_modes[slot] == 'park' and world._build_sample.values[slot]['choice'][0] != choice:
+                inactive[f'Entity{i}'] = world._parking_pose(slot, choice)
+    shifts = {}
+    for joint, child in enumerate(builder.joint_child):
+        if child < 0 or builder.body_world[child] > 0:
+            continue
+        label = builder.body_label[child].removeprefix(ENV0 + '/')
+        pose = inactive.get(label.partition('/')[0])
+        if pose is None:
+            continue
+        if builder.joint_parent[joint] == -1 and builder.joint_type[joint] == newton.JointType.FREE:
+            start = builder.joint_q_start[joint]
+            shifts[child] = wp.vec3(*pose[:3]) - wp.transform_get_translation(builder.body_q[child])
+            builder.joint_q[start:start + 3] = pose[:3]
+        elif builder.joint_parent[joint] in shifts:
+            shifts[child] = shifts[builder.joint_parent[joint]]
+        else:
+            continue
+        transform = builder.body_q[child]
+        builder.body_q[child] = wp.transform(wp.transform_get_translation(transform) + shifts[child],
+                                             wp.transform_get_rotation(transform))
+
+
+def _assignments(world, solver, scratch, report):
+    """Apply each sampled park layout in the disposable MJWarp world."""
+    from ._visual_mirror import ENV0
+
+    if "park" not in world.slot_modes.values():
+        yield
+        return
+    model = solver.mj_model
+    entities = {f'Entity{i}': key for i, key in enumerate(world._entries)}
+    roots = {}
+    for body, native in enumerate(solver.mjc_body_to_newton.numpy()[0]):
+        if native < 0 or model.body_parentid[body] != 0:
+            continue
+        label = solver.model.body_label[native].removeprefix(ENV0 + '/')
+        if (key := entities.get(label.partition('/')[0])) in world._slot_sources:
+            roots[key] = body
+    q = scratch.qpos.numpy().copy()
+    pos, quat = scratch.mocap_pos.numpy().copy(), scratch.mocap_quat.numpy().copy()
+    for poses in world._park_templates(report):
+        for key, pose in poses.items():
+            body = roots[key]
+            mocap = model.body_mocapid[body]
+            if mocap >= 0:
+                pos[0, mocap], quat[0, mocap] = pose[:3], pose[3:]
+            elif not world._entries[key].fixed:
+                start = model.jnt_qposadr[model.body_jntadr[body]]
+                q[0, start:start+7] = pose
+        for dst, host in ((scratch.qpos, q), (scratch.mocap_pos, pos), (scratch.mocap_quat, quat)):
+            if dst.size:
+                dst.assign(host)
+        yield
+
+
+def _probe(world, solver, nconmax, njmax, report=None):
     import mujoco_warp as mjw
     import warp as wp
 
@@ -20,11 +94,15 @@ def _probe(solver, nconmax, njmax):
             dst = getattr(scratch, name)
             if dst.size:
                 wp.copy(dst, getattr(live, name), count=dst.size)
-        mjw.fwd_position(solver.mjw_model, scratch, factorize=False)
-        contacts = int(scratch.nacon.numpy()[0])
-        collisions = int(scratch.ncollision.numpy()[0])
-        constraints = int(scratch.nefc.numpy()[0])
-        overflow = bool(scratch.overflow.numpy()[0]) or max(contacts, collisions) >= nconmax or constraints >= njmax
+        contacts = collisions = constraints = 0
+        for _ in _assignments(world, solver, scratch, report):
+            mjw.fwd_position(solver.mjw_model, scratch, factorize=False)
+            contacts = max(contacts, int(scratch.nacon.numpy()[0]))
+            collisions = max(collisions, int(scratch.ncollision.numpy()[0]))
+            constraints = max(constraints, int(scratch.nefc.numpy()[0]))
+            overflow = bool(scratch.overflow.numpy()[0]) or max(contacts, collisions) >= nconmax or constraints >= njmax
+            if overflow:
+                break
         return contacts, collisions, constraints, overflow
 
 
@@ -48,9 +126,10 @@ def size_initial_contacts(world):
     nconmax = solver.mjw_data.naconmax // solver.mjw_data.nworld
     njmax = solver.mjw_data.njmax
     start = perf_counter()
+    report = {}
     for factor in (16, 32):
         contacts, collisions, constraints, overflow = _probe(
-            solver, factor * max(nconmax, 1), factor * max(njmax, 1))
+            world, solver, factor * max(nconmax, 1), factor * max(njmax, 1), report)
         if not overflow:
             break
     probe_time = perf_counter() - start
@@ -77,7 +156,7 @@ def size_initial_contacts(world):
         rebuild_time = perf_counter() - start
         physics = {**physics, 'newton_contact_capacity_source': 'auto_s0', NEWTON_CAPACITY: target,
                    'solver': {**physics['solver'], 'nconmax': target, 'njmax': cfg.njmax}}
-    publish(world, 'physics', {**physics, 'newton_contact_s0_peak': contacts,
+    publish(world, 'physics', {**physics, **report, 'newton_contact_s0_peak': contacts,
                                'newton_collision_s0_peak': collisions,
                                'newton_constraint_s0_peak': constraints, 'newton_contact_probe_seconds': probe_time,
                                'newton_contact_rebuilt': rebuild, 'newton_contact_rebuild_seconds': rebuild_time})

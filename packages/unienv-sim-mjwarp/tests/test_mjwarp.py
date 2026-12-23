@@ -912,3 +912,22 @@ def test_sidecar_refuses_only_overridden_rows():
         np.testing.assert_array_equal(m.body_mass, original)
     finally:
         world.close()
+
+
+@needs_gpu
+def test_capacity_uses_the_worst_sampled_park_assignment():
+    from unienv_sim import ObjectSlot
+
+    scene = contact_scene()
+    choices = [ObjectSpec(f'item{i}', asset('box.urdf'), pose=Pose((0, 0, z)))
+               for i, z in enumerate((.0899, .0899, 1.))]
+    slot = ObjectSlot('slot', choices, mode='park', p=[.25, .25, .5])
+    scene = replace(scene, objects=scene.objects[:1], slots=[slot])
+    w = initialize(make_world(scene, physics='mjwarp', render=False, num_envs=16), seed=123)
+    try:
+        assert set(w.state()['slot']['choice'].tolist()) == {0, 1, 2}
+        report = w.build_report()['native_options']['physics']['effective']['solver_capacity']
+        assert report['initial_ncon'] == 4 and report['initial_nefc'] == 16
+        assert report['park_assignments_sampled'] == report['park_assignments_total'] == 3
+    finally:
+        w.close()

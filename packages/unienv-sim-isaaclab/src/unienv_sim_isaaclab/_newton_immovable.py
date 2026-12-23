@@ -61,7 +61,7 @@ def reset_with_filters(world):
     from unienv_sim.world.native_options import effective_native_options, publish
 
     from ._native_options import NEWTON_NATIVECCD
-    from ._newton_capacity import size_initial_contacts
+    from ._newton_capacity import park_prototype, size_initial_contacts
 
     sim = world.native
 
@@ -72,6 +72,7 @@ def reset_with_filters(world):
         # Prefer the dedicated box-box path. Skip VBD and Newton contacts.
         if physics.get(NEWTON_NATIVECCD) is not None:
             builder.custom_attributes['mujoco:flag_nativeccd'].values[0] = physics[NEWTON_NATIVECCD]
+        park_prototype(world, builder)
         bodies, shapes = filter_immovable(builder)
         publish(world, 'physics', {**physics,
                                    'newton_immovable_pair_count': bodies,

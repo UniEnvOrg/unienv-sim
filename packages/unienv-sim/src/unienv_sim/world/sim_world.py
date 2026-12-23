@@ -513,13 +513,49 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
 
     write_initial_state = write_initial_state
 
+    def _parking_pose(self, slot, choice):
+        # Also needed before state spaces exist, when sizing contact buffers.
+        slot_index = tuple(self.slot_modes).index(slot)
+        return (1e6 * (choice + 1), 1e6 * (slot_index + 1), -1e6, 1, 0, 0, 0)
+
     def slot_parking_pose(self, slot, choice, nrows):
         """Return batched off-scene poses for an inactive slot choice."""
-        # Keep choices apart even when collision filtering cannot vary per environment.
-        slot_index = tuple(self.slot_modes).index(slot)
-        pose = (1e6 * (choice + 1), 1e6 * (slot_index + 1), -1e6, 1, 0, 0, 0)
+        pose = self._parking_pose(slot, choice)
         return self.backend.asarray(np.broadcast_to(pose, (nrows, 7)), device=self.device,
                                     dtype=self.state_space[slot][f.ROOT_POSE].dtype)
+
+    def _park_templates(self, report=None):
+        """One initial pose map per sampled park assignment, row zero last.
+
+        Keep the rest of the contact-sizing template at row zero. Probe actual
+        assignments, not the Cartesian product or all choices piled together.
+        """
+        from ..state.kinematics import compose_pose
+
+        slots = [slot for slot in self.scene.slots if self.slot_modes[slot.name] == "park"]
+        if not slots:
+            return
+        draws = [self._scene_values[slot.name] for slot in slots]
+        _, first = np.unique(np.stack([v["choice"] for v in draws], axis=1), axis=0, return_index=True)
+        # A large multi-slot batch can have thousands of distinct layouts.
+        # Bound the number of forwards, deterministically including row zero;
+        # normal capacity headroom and runtime overflow reporting still apply.
+        rows = np.sort(first)
+        if len(rows) > 256:
+            rows = rows[np.linspace(0, len(rows) - 1, 256, dtype=int)]
+        if report is not None:
+            report.update(park_assignments_sampled=len(rows), park_assignments_total=len(first))
+        # MJWarp reuses the last forward pass for its row-zero template.
+        for row in reversed(rows):
+            poses = {}
+            for slot, values in zip(slots, draws, strict=True):
+                for i, obj in enumerate(slot.choices):
+                    key = slot_asset_key(slot.name, obj.name)
+                    if i == values["choice"][row]:
+                        poses[key] = compose_pose(values["pose"][row], values["choices"][obj.name]["pose"][row])
+                    else:
+                        poses[key] = self._parking_pose(slot.name, i)
+            yield poses
 
     @property
     def is_built(self):

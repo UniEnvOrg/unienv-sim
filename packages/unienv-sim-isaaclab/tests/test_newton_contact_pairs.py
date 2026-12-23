@@ -391,3 +391,22 @@ def test_resting_box_nativeccd(isaac_backend, isaac_world, nativeccd):
         assert all(d.ncon == 4 for _, d in models)
         world.step()
         np.testing.assert_array_equal(host(world.contact_pairs().points)[:, 0], 4)
+
+
+def test_park_s0_sizes_active_assignments_only(isaac_backend, isaac_world):
+    from unienv_sim import ObjectSlot
+
+    # Two choices overlap exactly, but are never active together. One other
+    # choice misses the floor. The peak is one floor manifold, not three.
+    scene = contact_scene()
+    choices = [ObjectSpec(f'item{i}', asset('box.urdf'), pose=Pose((0, 0, z)))
+               for i, z in enumerate((.0899, .0899, 1.))]
+    slot = ObjectSlot('slot', choices, mode='park', p=[.25, .25, .5])
+    scene = replace(scene, objects=scene.objects[:1], slots=[slot])
+    w = initialize(isaac_world(scene, physics=isaac_backend, render=False, num_envs=16), seed=123)
+    ids = host(w.state()['slot']['choice'])
+    assert set(ids) == {0, 1, 2}
+    report = w.build_report()['native_options']['physics']['effective']
+    assert report['newton_contact_s0_peak'] == 4
+    assert report['newton_constraint_s0_peak'] == 16
+    assert report['park_assignments_sampled'] == report['park_assignments_total'] == 3

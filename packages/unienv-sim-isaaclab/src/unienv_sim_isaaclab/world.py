@@ -816,9 +816,13 @@ class IsaacWorld(SimWorld, Renderer):
         self._space = DictSpace(self.backend, spaces, device=self.device)
         # Park buffers must exist even when this compile's initial draw
         # happens to activate this variant in every row.
-        for key, (slot, _) in self._slot_sources.items():
+        for key, (slot, choice) in self._slot_sources.items():
             if self.slot_modes[slot] == "park":
                 binding = self._rigids[key]
+                if self.uses_newton and self._build_sample.values[slot]["choice"][0] != choice:
+                    # A later choice-only write must thaw to the authored pose,
+                    # not the offstage prototype used for solver construction.
+                    binding.write(self._rows(None), {f.ROOT_POSE: binding.pose[:1].expand(self.batch_size, -1).clone()})
                 binding.saved = binding.read(self._rows(None))
                 binding.parked = torch.zeros_like(self._valid_contacts)
 

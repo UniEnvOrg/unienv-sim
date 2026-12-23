@@ -97,7 +97,7 @@ def _log_nativeccd_opt_out():
     )
 
 
-def _solver_capacity(model, data, options, warp_model=None, *, report=None):
+def _solver_capacity(model, data, options, warp_model=None, *, report=None, initial=None):
     """Budget ordinary rigid contacts formed after the initial host forward pass."""
     explicit = {key: options[key] for key in _CAPACITY & options.keys()}
     if explicit or model.nflex or model.nhfield or np.any(model.geom_type == mj.mjtGeom.mjGEOM_SDF):
@@ -105,6 +105,7 @@ def _solver_capacity(model, data, options, warp_model=None, *, report=None):
             report["mode"] = "manual" if explicit else "native"
         return explicit
 
+    ncon, nefc = initial or (data.ncon, data.nefc)
     collidable = (model.geom_contype | model.geom_conaffinity) != 0
     moving = model.body_dofnum[model.body_weldid[model.geom_bodyid]] > 0
     count = int(np.count_nonzero(collidable & moving))
@@ -117,14 +118,14 @@ def _solver_capacity(model, data, options, warp_model=None, *, report=None):
     fixed_rows = int(np.count_nonzero(model.jnt_limited) + np.count_nonzero(model.dof_frictionloss > 0)
                      + np.count_nonzero(model.tendon_limited) + np.count_nonzero(model.tendon_frictionloss > 0)
                      + sum(width * np.count_nonzero(model.eq_type == kind) for kind, width in widths.items()))
-    njmax = max(contacts * rows_per_contact + fixed_rows, data.nefc)
-    capacity = {"nconmax": max(contacts, data.ncon), "njmax": njmax}
+    njmax = max(contacts * rows_per_contact + fixed_rows, nefc)
+    capacity = {"nconmax": max(contacts, ncon), "njmax": njmax}
     if warp_model is not None and warp_model.is_sparse:
         capacity["njmax_nnz"] = njmax * min(model.nv, int(warp_model.max_efc_J_rownnz))
     if report is not None:
         report.update(mode="automatic", count=count, contacts=contacts, cmax=cmax,
                       cone="elliptic" if elliptic else "pyramidal", rows_per_contact=rows_per_contact,
-                      fixed_rows=fixed_rows, initial_ncon=data.ncon, initial_nefc=data.nefc)
+                      fixed_rows=fixed_rows, initial_ncon=ncon, initial_nefc=nefc)
     return capacity
 
 
@@ -307,13 +308,13 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
     def compile(self) -> None:
         if not self._render_only and "debug_checks" not in self.options:
             self._debug_checks = self.debug
-        m, d, fields = self._compile_host()
+        m, d, fields, initial, report = self._compile_host()
         self._uses_direct_restitution = False
         if not self._render_only:
             warn_warp_contact_conditioning(m, "mjwarp")
             self._uses_direct_restitution = bool(direct_restitution_mask(m.geom_solref, m.geom_solimp).any())
         with self._cuda():
-            self._build_model_and_data(m, d, fields)
+            self._build_model_and_data(m, d, fields, initial, report)
             if "render" in self.roles:
                 self._bind_render()
             if self._render_only:
@@ -385,7 +386,24 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._sampled_property_fields = None if runtime_body_properties_option(self) else self._dynamic_properties
             self._property_writers = BodyProperties.bind_writers(self)
         d = mj.MjData(m)
-        mj.mj_forward(m, d)
+        report = {}
+        initial = None
+        if not self._render_only and "park" in self.slot_modes.values():
+            # Leave the first actual assignment in d for put_data, even when
+            # capacities are explicit: overlapping inactive geoms may not fit.
+            peak = (0, 0)
+            for poses in self._park_templates(report):
+                for key, pose in poses.items():
+                    part = self._parts[key]
+                    if part.fixed:
+                        d.mocap_pos[part.mocap], d.mocap_quat[part.mocap] = pose[:3], pose[3:]
+                    else:
+                        d.qpos[part.qroot:part.qroot+7] = pose
+                mj.mj_forward(m, d)
+                peak = max(peak[0], d.ncon), max(peak[1], d.nefc)
+            initial = peak
+        else:
+            mj.mj_forward(m, d)
         for flex in self._flexes.values():
             flex.bind(m)
             flex.q_flat = self._indexer(flex.q.ravel())
@@ -410,9 +428,9 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             fields.update(("geom_rgba", *_BATCH_LIGHTS))
             if self._slots:
                 fields.add("mat_rgba")
-        return m, d, fields
+        return m, d, fields, initial, report
 
-    def _build_model_and_data(self, m, d, fields):
+    def _build_model_and_data(self, m, d, fields, initial, report):
         self._batched_fields = frozenset(fields)
         self._model = mjw.put_model(m, batch_sizes=dict.fromkeys(fields, self.batch_size))
         if not self._render_only:
@@ -423,8 +441,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             # Warp 4.1's device printf is independent of its sticky flags.
             if self._overflow == "ignore":
                 self._model.opt.warn_overflow = 0
-        report = {}
-        capacity = {} if self._render_only else _solver_capacity(m, d, self.options, self._model, report=report)
+        capacity = {} if self._render_only else _solver_capacity(
+            m, d, self.options, self._model, report=report, initial=initial)
         self._data = mjw.put_data(m, d, nworld=self.batch_size, **capacity)
         if not self._render_only:
             self._overflow_warned = False
@@ -1020,10 +1038,13 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                     q = torch.cat((pose[:, 3:4], -pose[:, 4:]), dim=-1)
                     eq_data[rows, eq, 3:6] = rotate(q, state[name][f.VERTEX_POS][:, vertex] - pose[:, :3], self.backend)
 
-    def slot_parking_pose(self, slot, choice, nrows):
-        # Keep inactive geoms out of the ordinary working volume.
+    def _parking_pose(self, slot, choice):
+        # Keep inactive geoms above infinite planes.
         i = tuple(self.slot_modes).index(slot)
-        return self._tensor([1e6*(choice+1), 1e6*(i+1), 1e6, 1, 0, 0, 0], torch.float32).expand(nrows, 7)
+        return (1e6*(choice+1), 1e6*(i+1), 1e6, 1, 0, 0, 0)
+
+    def slot_parking_pose(self, slot, choice, nrows):
+        return self._tensor(self._parking_pose(slot, choice), torch.float32).expand(nrows, 7)
 
     def park_slot_choice(self, slot, choice, pose, mask):
         p = self._slots[slot][choice]
