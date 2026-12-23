@@ -188,11 +188,12 @@ class Binding:
             self._pending_ticks = 0
 
         if self.pending_slot is not None:
-            # Grouped FK was already scheduled for the selected rows. Only
-            # invalidate the lazy Lab views here, matching the individual
-            # velocity setter's acceleration reset on the written rows.
-            empty, zero_acc = self.pending_slot
-            self._native.invalidate_state_mask(env_mask=empty)
+            # A grouped write bypasses Lab's individual velocity setters.
+            source, zero_acc = self.pending_slot
+            if self.world.uses_ovphysx:
+                source.refresh_asset(self._native, self.slot_source[1])
+            else:
+                self._native.invalidate_state_mask(env_mask=source)
             self._native.data.body_com_acc_w.torch.masked_fill_(zero_acc, 0.)
             self.pending_slot = None
 
@@ -299,7 +300,7 @@ class Binding:
         if self.parked is not None:
             rows = rows[self.parked[rows]]
             if len(rows):
-                if self.world.uses_newton and self.world._raw_assets:
+                if self.world._raw_assets:
                     # Native users can enqueue permanent wrenches or delayed
                     # commands even while this choice is inactive.
                     self.native.reset(env_ids=rows)

@@ -159,6 +159,19 @@ This opts the built world back into per-tick writes and updates until the
 assets are rebuilt. First acquiring the handle midway through an interval
 can only give the average acceleration since the previous asset update.
 
+### Passive park slots on OvPhysX
+
+For shared-layout slots of free, single-body objects, OvPhysX batches state
+reads and switches. It parks inactive choices at separate offstage poses with
+zero velocity and gravity disabled. Activation restores each body's authored
+gravity setting. L0 restores and resets use the same switch path. Split,
+fixed, jointed or driven choices keep individual writes, as do scenes with
+native elements or deformable attachments. For direct forces or native
+edits, first obtain `world.native_assets`: this restores the authored flags
+and switches back to per-tick parking until the next build. In debug mode,
+a full reset warns if a parked body moved and switches that slot back to
+individual writes.
+
 ### Collisions between fixed bodies
 
 On `isaaclab-newton`, Newton's `kinematic_root_mode="mocap"` represents

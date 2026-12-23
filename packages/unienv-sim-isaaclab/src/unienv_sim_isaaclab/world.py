@@ -129,9 +129,12 @@ class IsaacWorld(SimWorld, Renderer):
         """Isaac Lab asset instances keyed by the authored entity/variant names."""
         # A retained handle can read finite differences or submit targets and
         # wrenches behind our back. Keep the original cadence from here on.
-        if self.uses_newton:
-            self._raw_assets = True
-            self._flush_assets()
+        if self.uses_ovphysx:
+            for slot in self._rigid_slots.values():
+                slot.release()
+            self._rigid_slots.clear()
+        self._raw_assets = True
+        self._flush_assets()
         return MappingProxyType(self._native_assets)
 
     @property
@@ -206,6 +209,9 @@ class IsaacWorld(SimWorld, Renderer):
                     sim.backend_manager.release_solver_observables(self._solver_overflow)
                     self._solver_overflow = None
                 sim.backend_manager.release_solver_observables(self)
+            elif self.uses_ovphysx:
+                for slot in self._rigid_slots.values():
+                    slot.view.close()
             self._mirror.close_writer()
             type(sim).clear_instance()
         finally:
@@ -845,6 +851,10 @@ class IsaacWorld(SimWorld, Renderer):
             from ._newton_park import bind_parking
 
             self._park_callback = bind_parking(self)
+        elif self.uses_ovphysx and not self._raw_assets and "park" in self.slot_modes.values():
+            from ._ovphysx_park import bind_parking
+
+            bind_parking(self)
 
     def _bindings(self, entity, rows):
         if entity in self._choices:
@@ -956,6 +966,9 @@ class IsaacWorld(SimWorld, Renderer):
         bind.freeze(rows, pose)
 
     def park_slot_choice(self, slot, choice, pose, mask):
+        if self.uses_ovphysx and slot in self._rigid_slots:
+            # An explicit custom parking pose bypasses the grouped slot write.
+            self._rigid_slots.pop(slot).release()
         key = slot_asset_key(slot, self.slot_specs[slot].choices[choice].name)
         self._park(key, self._rows(mask), pose)
         self._cache = None
@@ -1032,6 +1045,10 @@ class IsaacWorld(SimWorld, Renderer):
 
     def reset_envs(self, mask=None):
         rows = self._rows(mask)
+        if self.uses_ovphysx and self.debug and len(rows) == self.batch_size:
+            for name, slot in list(self._rigid_slots.items()):
+                if not slot.check(name):
+                    self._rigid_slots.pop(name).release()
         if self._cameras and len(rows) == self.batch_size:
             self._cameras.flush_cells()
         if self._solver_overflow is not None and (mask is None or self.debug):
@@ -1083,6 +1100,9 @@ class IsaacWorld(SimWorld, Renderer):
             # Native drives consume persistent control buffers in Newton's
             # physics graph. Passive asset state writes already go to sim.
             if not managed or bind.dirty or bind.explicit:
+                if self.uses_ovphysx and bind.slot_source and bind.slot_source[0] in self._rigid_slots:
+                    bind.pending_slot = None  # Lab's next update refreshes the root buffers.
+                    continue
                 bind.step()
         self._sim.step(render=False)
         if self._first_step_data is not None:
@@ -1113,6 +1133,8 @@ class IsaacWorld(SimWorld, Renderer):
             for native in self._native_assets.values():
                 native.update(self._dt)
         if not self.uses_newton:
+            for slot in self._rigid_slots.values():
+                slot.stale = True
             for key in self._slot_sources:
                 bind = self._rigids.get(key)
                 if bind is not None and bind.park_write is not None:

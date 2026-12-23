@@ -45,6 +45,8 @@ def apply_sampled_overrides(world, sample, mask=None):
                         pose[..., :3] = coms
                         coms = pose
                     bind.native.set_coms_index(coms=coms.contiguous(), body_ids=ids, env_ids=rows)
+                    if world.uses_ovphysx and bind.slot_source and bind.slot_source[0] in world._rigid_slots:
+                        world._rigid_slots[bind.slot_source[0]].refresh_com()
                     continue
                 if override.field == "inertia":
                     inertia = world._array(inertia_tensor(values).reshape(-1, 1, 9) * scale**5)
