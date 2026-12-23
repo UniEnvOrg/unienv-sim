@@ -99,7 +99,7 @@ def test_physx_checks_welded_observations_instead_of_skipping_inertia(fault, mon
     world.uses_newton = False
     world.backend_name = backend
     # Mix path order by column so a fixed row-index fetch cannot pass.
-    def read(kind, requested):
+    def read_sync(kind, requested):
         assert kind == 'rigid' and set(requested) == {'position', 'orientation', 'mass', 'centerOfMassPosition', 'inertia'}
         columns = {'position': transform[:, :3], 'orientation': transform[:, 3:], 'mass': masses[:, 0],
                    'centerOfMassPosition': com, 'inertia': inertia}
@@ -115,7 +115,7 @@ def test_physx_checks_welded_observations_instead_of_skipping_inertia(fault, mon
     dictionary = NS(get_path_strings=lambda paths: paths, token_to_string=lambda token: token)
     monkeypatch.setitem(sys.modules, 'ovstage', NS(PathDictionary=lambda stage: nullcontext(dictionary)))
     monkeypatch.setitem(sys.modules, 'ovphysx.types', NS(SimObjectType=NS(RIGID_BODY='rigid')))
-    world.native = NS(physics_manager=NS(backend=NS(stage=object()), get_physx_instance=lambda: NS(read=read)))
+    world.native = NS(backend_manager=NS(backend=NS(stage=object()), get_physx_instance=lambda: NS(read_sync=read_sync)))
     model = _isaac(world, 'peg')
     audit = Audit(backend, bind.ir, ParityTolerances())
     _static(audit, model, placement)
