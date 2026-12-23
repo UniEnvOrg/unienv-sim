@@ -959,8 +959,6 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                         assign=lambda choice, flag, i: torch.where(flag, i, choice))
             if self.slot_modes[name] == "reload":
                 chosen = previous
-            saved = {k: self._read_entity(name, k, rows) for k in self._space[name].keys()
-                     if not split and k not in (f.SLOT_CHOICE, f.BODY_POSE)}
             values = []
             for p in parts:
                 selected = chosen == p.choice
@@ -968,15 +966,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 merged = {}
                 for k in p.values:
                     value = patch.get(k, self._read(p, k, rows))
-                    if k in alias or k in saved:
-                        same = selected & (previous == chosen)
-                        if self.slot_specs[name].allow_empty:
-                            same = same | (previous == -1)
-                        same = same[:, None]
-                        transfer = alias.get(k, saved.get(k))
-                        if k == f.ROOT_TWIST and p.fixed:
-                            transfer = torch.zeros_like(transfer)
-                        value = torch.where(selected[:, None] if k in alias else (selected[:, None] & ~same), transfer, value)
+                    if k in alias:
+                        value = torch.where(selected[:, None], alias[k], value)
                     if k == f.ROOT_TWIST and p.fixed:
                         value = torch.zeros_like(value)
                     merged[k] = value
@@ -995,6 +986,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         if not n or not any(patches.values()):
             commit()
             return
+        self.complete_slot_writes(fields, patches, rows, mask)
         updates = self._plan_state_write(rows, patches)
         for name, p in self._ordinary.items():
             patch = patches.get(name, {})

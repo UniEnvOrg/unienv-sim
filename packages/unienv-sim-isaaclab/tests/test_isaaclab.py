@@ -358,9 +358,7 @@ def test_masked_slot_switch_changes_segmentation(split, isaac_backend, isaac_wor
     initialize(world)
     pipeline = world.render_pipeline
     before = pipeline.render(["view"])["view"]
-    # A split renderer consumes the physics world's portable pose. Write
-    # the new pose explicitly, since different physics adapters may retain
-    # the alias pose on a choice-only write for shared-layout slots.
+    # The shared slot keeps its current pose unless the new pose is explicit.
     world.write_state({"slot": {"choice": [1], "root_pose": [[0., 0., 2., 1., 0., 0., 0.]]}},
                       mask=[False, True])
     after = pipeline.render(["view"])["view"]

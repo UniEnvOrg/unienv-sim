@@ -33,7 +33,7 @@ from unienv_interface.utils.control_util import is_integer_multiple
 from unienv_interface.world import World
 
 from ..assets.asset import Assets
-from ..errors import unsupported
+from ..errors import SelectionError, unsupported
 from ..scene.sample import SceneSample, SceneSampler, mask_ids
 from ..scene.spec import ObjectSlot, SceneSpec
 from ..state import fields as f
@@ -56,7 +56,7 @@ from .build_report import (
 )
 from ._controller_state import ControllerState
 from ._target_schedule import PositionRamps, TargetSchedule, interpolation_plan
-from ._initial_state import write_initial_state
+from ._initial_state import sampled_slot_fields, write_initial_state
 from .native_elements import apply_native, bind_native
 from .plans import NativePlan, PhysicsPlan, RenderInputs, Role, _renderer_native_report
 from ._recording_state import RecordingState
@@ -718,6 +718,56 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         """Backend helper: overlay controller L1 state (outside the backend's native state cache)."""
         return self._controller_state.state(state, mask, rows=rows)
 
+    def check_reload_choice(self, name, choice):
+        """Reload topology is batch-wide. Validate host echoes without reading back device state."""
+        from ..state.arrays import host_array, to_numpy
+
+        values = to_numpy(choice) if self.debug else host_array(choice)
+        if values is not None and np.any(values != self._scene_values[name]["choice"][0]):
+            raise SelectionError(f"Slot {name!r} has fixed topology; reload the scene with the new choice")
+
+    def complete_slot_writes(self, fields, patches, rows, mask):
+        """Complete checked, backend-owned patches before any state mutation.
+
+        Shared slots are single entities, not a collection of independent poses.
+        One packed read suffices for all partial switches; full resets and
+        snapshot restores never read state. Split choices keep their own fields.
+        """
+        current = None
+        for name, slot in self.slot_specs.items():
+            patch = patches.get(name)
+            if not patch or f.SLOT_CHOICE not in patch:
+                continue
+            if self.slot_modes[name] == "reload":
+                self.check_reload_choice(name, fields[name][f.SLOT_CHOICE])
+                continue
+            if name in self.split_slots:
+                continue
+            space = self.state_space[name]
+            missing = set(space.keys()).difference(patch, f.OPTIONAL_FIELDS)
+            if not missing:
+                continue
+            if current is None:
+                current = self.state(mask=mask)
+            prior = current[name]
+            chosen = patch[f.SLOT_CHOICE]
+            for key in missing:
+                patch[key] = prior[key]
+            if slot.allow_empty:
+                # Select defaults on the device; no host inspection of choice or mask.
+                empty = prior[f.SLOT_CHOICE] == -1
+                for i, obj in enumerate(slot.choices):
+                    defaults = sampled_slot_fields(self, slot, obj, space)
+                    selected = (empty & (chosen == i))[:, None]
+                    for key in missing:
+                        value = self.backend.asarray(defaults[key], dtype=space[key].dtype, device=self.device)
+                        patch[key] = self.backend.where(selected, value[rows], patch[key])
+            if f.ROOT_TWIST in missing:
+                for i, obj in enumerate(slot.choices):
+                    if obj.fixed:
+                        fixed = (chosen == i) | (prior[f.SLOT_CHOICE] == i)
+                        patch[f.ROOT_TWIST] = self.backend.where(fixed[:, None], 0., patch[f.ROOT_TWIST])
+
     def stage_controller_write(self, fields: StateDict, mask: Any = None, *, rows=None):
         """Backend helper: split off validated controller writes, returning (native_fields, commit).
 
@@ -818,7 +868,9 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
     @abstractmethod
     def write_state(self, fields: StateDict, mask: Any = None) -> None:
         """Write a subtree for selected envs (packed rows). A slot choice activates that variant
-        before applying the rest of the slot state. Derived body poses may be recomputed."""
+        before applying the rest of the slot state. Shared slots retain omitted fields
+        (sampled defaults if empty); split choices retain their own state. A reload
+        slot cannot change choice here. Derived body poses may be recomputed."""
 
     def bind_actuator_actions(self, entity, kind, names):
         """Admit exact named transmissions on the compiled world; no policy approximation by default."""

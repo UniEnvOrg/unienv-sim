@@ -650,6 +650,8 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
                     # A portable snapshot can echo reload topology, but cannot alter it.
                     arr = self.backend.asarray(v, device=self.device)
                     validate_slot_rows(arr, (len(ids),), backend=self.backend, name=name, activity=k == f.ACTIVE)
+                    if k == f.SLOT_CHOICE:
+                        self.check_reload_choice(name, v)
                     continue
                 value = self._packed(v, ids, leaf.shape[1:], leaf.dtype)
                 patch[k] = value

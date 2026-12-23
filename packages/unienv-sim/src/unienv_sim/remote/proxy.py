@@ -522,6 +522,10 @@ class RemoteSimWorld(_Remote, SimWorld):
 
     def write_state(self, fields, mask=None):
         native, commit = self.stage_controller_write(fields, mask)
+        # Refuse topology changes before the RPC so callers see SelectionError, not RemoteError.
+        for name, mode in self.slot_modes.items():
+            if mode == "reload" and f.SLOT_CHOICE in native.get(name, {}):
+                self.check_reload_choice(name, native[name][f.SLOT_CHOICE])
         if native:
             self._flush_interval_targets()
             self._host_caches.drop()

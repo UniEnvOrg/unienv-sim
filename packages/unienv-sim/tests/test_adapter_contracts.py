@@ -178,3 +178,24 @@ def test_reference_slot_rejects_bad_packed_leaves_and_keeps_state():
             np.testing.assert_array_equal(world.state()["s"][f.SLOT_CHOICE], original)
     finally:
         world.close()
+
+
+def test_shared_slot_transfers_articulation_and_actuation_until_emptied():
+    from unienv_sim import ObjectSlot, ObjectSpec, SceneSpec, make_world
+    from unienv_sim.conformance.scenes import asset, initialize
+
+    arm = asset("arm.xml")
+    slot = ObjectSlot("s", [ObjectSpec("a", arm), ObjectSpec("b", arm)], mode="park", p=[1, 0], allow_empty=True)
+    world = initialize(make_world(SceneSpec(.02, slots=[slot]), physics="reference", num_envs=2))
+    try:
+        initial = world.state()["s"]
+        keys = (f.JOINT_POS, f.JOINT_VEL, f.ACTUATOR_TARGET_POS, f.ACTUATOR_TARGET_VEL, f.ACTUATOR_EFFORT)
+        patch = {key: np.full_like(initial[key], i / 10) for i, key in enumerate(keys, 1)}
+        world.write_state({"s": patch})
+        world.write_state({"s": {f.SLOT_CHOICE: [-1]}}, mask=[True, False])
+        world.write_state({"s": {f.SLOT_CHOICE: [1, 1]}})
+        actual = world.state()["s"]
+        for key in keys:
+            np.testing.assert_array_equal(actual[key], [initial[key][0], patch[key][1]])
+    finally:
+        world.close()

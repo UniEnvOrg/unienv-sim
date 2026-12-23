@@ -321,7 +321,7 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
     def write_state(self, fields, mask=None):
         fields, commit_controller = self.stage_controller_write(fields, mask)
         ids = self.env_ids(mask)
-        writes = {}
+        patches = {}
         slots = set()
         for entity, values in fields.items():
             target = self._fields[entity]
@@ -342,8 +342,10 @@ class ReferenceWorld(SimWorld, _Points, Renderer):
                         array, len(self._slots[entity].choices), allow_empty=self._slots[entity].allow_empty).any():
                     raise ValueError(f"Invalid choice for {entity!r}")
                 array = array.astype(target[key].dtype, copy=False)
-                writes[entity, key] = array
+                patches.setdefault(entity, {})[key] = array
 
+        self.complete_slot_writes(fields, patches, ids, mask)
+        writes = {(entity, key): v for entity, data in patches.items() for key, v in data.items()}
         choices = {}
         for name in slots:
             old = self._fields[name][f.SLOT_CHOICE][ids]

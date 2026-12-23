@@ -6,6 +6,7 @@ import pytest
 from unienv_interface.space.space_utils.metadata_utils import validate_metadata
 
 from unienv_sim import CameraSpec, Fixed, Intrinsics, ObjectSlot, ObjectSpec, Pose, RobotSpec, SceneSpec, Uniform, make_env
+from unienv_sim.errors import SelectionError
 from unienv_sim.nodes import ActuatorTargetNode, CameraNode, JointStateNode, LinkPoseNode, RootPoseNode, TaskNode, TaskSignals
 from unienv_sim.plugins import backends, get_backend
 from unienv_sim.state import check_compatible, select
@@ -89,20 +90,72 @@ def test_generic_nodes(create_world, sim_backend, physics, pairing):
         env.close()
 
 
+def test_shared_slot_write_is_a_patch(create_world, physics):
+    if "park" not in physics.capabilities.slot_modes:
+        pytest.skip("park slot mode not declared")
+    box = asset("box.urdf")
+    slot = ObjectSlot("item", [ObjectSpec("a", box, pose=Pose((.25, .125, .375))),
+                               ObjectSpec("b", box, pose=Uniform(Pose((.5, .25, .125)), Pose((.75, .25, .125)))),
+                               ObjectSpec("fixed", box, fixed=True)],
+                      p=[1, 0, 0], pose=Pose((1., 2., 3.)), allow_empty=True, mode="park")
+    world = initialize(create_world(SceneSpec(.02, slots=[slot]), num_envs=3))
+    middle = [False, True, False]
+    initial = world.state()
+    a = [1.25, 2.125, 3.375, 1., 0., 0., 0.]
+    values = world.sampled_scene().values["item"]
+    b = compose_pose(values["pose"], values["choices"]["b"]["pose"])[1]
+    moved, other = [4., 5., 6., 1., 0., 0., 0.], [7., 8., 9., 1., 0., 0., 0.]
+    twist = [.25, -.5, 1., .5, .25, -.25]
+    zero = [0.] * 6
+
+    def switch(choice, expected, velocity, **fields):
+        world.write_state({"item": {f.SLOT_CHOICE: [choice], **fields}}, mask=middle)
+        item = world.state()["item"]
+        assert_equal(item[f.SLOT_CHOICE], [0, choice, 0])
+        assert_close(item[f.ROOT_POSE], [a, expected, a])
+        assert_close(item[f.ROOT_TWIST], [zero, velocity, zero])
+
+    switch(1, a, zero)  # never used: inherit A, not B's authored pose
+    world.write_state({"item": {f.ROOT_POSE: [moved], f.ROOT_TWIST: [twist]}}, mask=middle)
+    switch(0, moved, twist)
+    switch(1, moved, twist)
+    switch(0, other, twist, root_pose=[other])
+    switch(1, other, twist)  # B's former pose is not restored
+    switch(2, other, zero)
+    switch(1, other, zero)
+    world.write_state({"item": {f.ROOT_TWIST: [twist]}}, mask=middle)
+    world.write_state({"item": {f.SLOT_CHOICE: [-1]}}, mask=middle)
+    # Empty and occupied rows in one packed write: only the former starts anew.
+    world.write_state({"item": {f.SLOT_CHOICE: [1, 1]}}, mask=[True, True, False])
+    item = world.state()["item"]
+    assert_equal(item[f.SLOT_CHOICE], [1, 1, 0])
+    assert_close(item[f.ROOT_POSE], [a, b, a])
+    assert_close(item[f.ROOT_TWIST], [zero] * 3)
+    world.write_state(initial)
+    assert_state(world.state(), initial)
+
+
 def test_park_slots(create_world, physics):
     if "park" not in physics.capabilities.slot_modes:
         pytest.skip("park slot mode not declared")
-    world = initialize(create_world(_scene(), num_envs=3, seed=11))
+    scene = _scene()
+    scene.slots[0].pose = Pose((1., 2., 3.))
+    world = initialize(create_world(scene, num_envs=3, seed=11))
     initial = world.state()
     assert set(initial["variant"]) == {f.SLOT_CHOICE, f.ROOT_POSE, f.ROOT_TWIST}
     assert "shared.duplicate" not in initial and initial["shared"]["choice"].tolist() == [1, 1, 1]
     assert initial["variant.box"]["active"].tolist() == [True] * 3
     assert initial["variant.arm"]["active"].tolist() == [False] * 3
     mask = np.array([False, True, False])
+    moved = [4., 5., 6., 1., 0., 0., 0.]
+    world.write_state({"variant": {f.ROOT_POSE: [moved]}}, mask)
     world.write_state({"variant.arm": {f.ACTIVE: np.array([True])}}, mask)
     state = world.state()
     assert state["variant"]["choice"].tolist() == [0, 1, 0]
     assert_equal(state["variant"][f.ROOT_POSE][1], state["variant.arm"][f.ROOT_POSE][1])
+    assert_close(state["variant"][f.ROOT_POSE][1], [1., 1.8, 4., 1., 0., 0., 0.])
+    world.write_state({"variant": {f.SLOT_CHOICE: [0]}}, mask)
+    assert_close(world.state()["variant"][f.ROOT_POSE][1], moved)
     from unienv_sim.world.build_report import slot_decision
 
     choice = slot_decision(world.capabilities, world.backend_name, "variant", "park")
@@ -391,10 +444,9 @@ def test_reload_slot_is_batch_wide_and_immutable_until_reload(create_world, phys
     scene = SceneSpec(.02, slots=[slot])
     w = initialize(create_world(scene, num_envs=3))
     assert w.state()["slot"]["choice"].tolist() == [1, 1, 1]
-    try:
+    w.write_state({"slot": {"choice": [1]}}, mask=[True, False, False])
+    with pytest.raises(SelectionError, match="reload"):
         w.write_state({"slot": {"choice": [0]}}, mask=[True, False, False])
-    except (ValueError, NotImplementedError) as exc:
-        assert "reload" in str(exc).lower()
     assert_equal(w.state()["slot"][f.SLOT_CHOICE], [1, 1, 1])
     w.reset(mask=[True, False, True])
     assert w.state()["slot"]["choice"].tolist() == [1, 1, 1]

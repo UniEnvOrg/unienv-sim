@@ -582,6 +582,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             return
         ids = self.env_ids(mask)
         patches = self._validate_patch(fields, len(ids))
+        self.complete_slot_writes(fields, patches, ids, mask)
         choices = self._resolve_choices(patches, ids)
         self._check_fixed_twist(patches, choices)
         if not patches or not len(ids):
@@ -669,13 +670,9 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             for name, parts in self._slots.items():
                 if name not in patches and not any(p.entity in patches for p in parts):
                     continue
-                old, new = self._choices[name][row], choices[name][ri]
+                new = choices[name][ri]
                 alias = {k: arr[ri] for k, arr in patches.get(name, {}).items() if k != f.SLOT_CHOICE}
                 split = name in self.split_slots
-                if not split and old != new and old >= 0 and new >= 0:
-                    alias = {**{k: arr[row] for k, arr in parts[old].values.items() if k not in f.OPTIONAL_FIELDS}, **alias}
-                    if parts[new].fixed:
-                        alias[f.ROOT_TWIST] = np.zeros(6)
                 self._choices[name][row] = new
                 for i, part in enumerate(parts):
                     values = ({k: arr[ri] for k, arr in patches.get(part.entity, {}).items() if k != f.ACTIVE}

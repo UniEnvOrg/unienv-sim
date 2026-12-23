@@ -229,6 +229,7 @@ class StatePacking:
                 write_native()
             commit_controller()
             return
+        self.complete_slot_writes(fields, updates, rows, mask)
         changes = self._resolve_slot_changes(updates, rows)
         if len(rows) < self.batch_size:
             self._captures.before_state_write()

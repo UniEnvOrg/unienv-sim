@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **Behaviour change — object slots:** On Genesis, Newton and OvPhysX, changing an occupied shared slot now preserves omitted fields as on MuJoCo and MJWarp. An empty slot starts at the selected choice’s sampled defaults. Conflicting reload choices raise `SelectionError` on the host or in debug mode.
 - **Range sensors:** `lidar_directions` generates channel-major scan patterns, and derived `RangeNode` supports active choices in park and reload slots.
 - **Breaking — Isaac Lab:** Removed the `isaaclab` (Isaac Sim / Kit) backend, `isaaclab.rtx` renderer, `kit` extra and `UNIENV_SIM_KIT_AUDIT_ROOT` audit setting. Use `physics="ovphysx"` with `ovphysx.ovrtx` for PhysX and OVRTX. The last commit with Kit is `b2cde0758`.
 - **OvPhysX and OVRTX:** Require Isaac Lab 3.1, OvPhysX 0.8.1 and OVRTX 0.7. OVRTX uses camera-origin ranges, native cloned camera partitions and per-environment analytic lights. Domes remain shared; async rendering remains opt-in.

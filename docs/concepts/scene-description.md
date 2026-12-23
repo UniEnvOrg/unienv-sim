@@ -109,9 +109,16 @@ An `ObjectSlot` is a place in the scene filled by one of several objects, chosen
 
 The composer uses the first declared mode from `native → park → reload` if `mode` is omitted.
 An explicit unsupported mode (or an empty `slot_modes` set) is a composition error.
-MuJoCo, MJWarp and Genesis declare `park` and `reload`, not `native`.
+MuJoCo, MJWarp, Genesis, Newton and OvPhysX declare `park` and `reload`; MJX declares only `reload`.
 
 In the [state](state.md), a slot whose choices share one layout (for example rigid objects) is one entity with the active choice's fields plus `choice`. Otherwise each choice is its own entity `"<slot>.<choice>"` with an `active` flag.
+
+`write_state` patches a shared slot: changing `choice` keeps omitted fields, including pose and twist
+(zero twist for fixed roots). From an empty slot, omitted fields start at the new choice's defaults,
+including its sampled pose composed with the slot pose and zero twist. Split choices keep their own
+state. A `reload` slot accepts its current index but changing it requires a scene reload. Mismatches
+raise `SelectionError` for host values; device values are not checked outside debug mode and cannot
+change reload topology.
 
 ## Example
 

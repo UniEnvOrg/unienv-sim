@@ -834,7 +834,7 @@ class IsaacWorld(SimWorld, Renderer):
             if self.slot_modes[slot] == "park":
                 binding = self._rigids[key]
                 if self.uses_newton and self._build_sample.values[slot]["choice"][0] != choice:
-                    # A later choice-only write must thaw to the authored pose,
+                    # Split choices need their own authored pose when thawed,
                     # not the offstage prototype used for solver construction.
                     binding.write(self._rows(None), {f.ROOT_POSE: binding.pose[:1].expand(self.batch_size, -1).clone()})
                 binding.saved = binding.read(self._rows(None))
@@ -886,6 +886,7 @@ class IsaacWorld(SimWorld, Renderer):
         for name, patch in updates.items():
             if name in self._rigids and self._rigids[name].fixed:
                 patch.pop(f.ROOT_TWIST, None)
+        self.complete_slot_writes(fields, updates, rows, mask)
         changes, actions = plan_slot_writes(self, rows, updates)
         if len(rows) and updates:
             self._cache = None
