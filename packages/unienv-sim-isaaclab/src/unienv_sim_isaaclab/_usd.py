@@ -784,10 +784,6 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
                   frozen_fixed_base=False):
     ir = handle.ir
     scene_base = ir.scene_base_joint
-    if frozen_fixed_base and consumer == "ovphysx":
-        refuse(consumer, "physics.isaac.zero_dof_articulation.unsupported", base,
-               f"ovphysx: fully frozen articulation {ir.name!r} triggers empty joint-buffer pinning in "
-               "isaaclab_ov articulation_data._pin_proxy_arrays; keep at least one joint live or use Newton/MuJoCo")
     articulated = frozen_fixed_base or any(j is not scene_base for j in ir.movable_joints)
     fixed_rigid = fixed and scene_base is None
     if not articulated and not fixed_rigid and len(ir.mobile_links) != 1:

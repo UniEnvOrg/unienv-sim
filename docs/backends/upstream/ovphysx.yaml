@@ -205,10 +205,3 @@
   checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436', ovphysx: '0.8.1.45833638316'}
   recheck_when: RTX changes image-plane distance to signed Z, offers independent FTheta scales or handles wide-angle OpenCV rays.
   probe: test_fisheye.py::test_fisheye_alignment
-- feature: physics.isaac.zero_dof_articulation.unsupported
-  rung: refused
-  fallback: Keep at least one joint live in each fixed-base RobotSpec or use Newton or MuJoCo.
-  reason: Lab 3.0 attempted to pin empty joint buffers in isaaclab_ov articulation_data._pin_proxy_arrays. Lab 3.1 guards null pointers; end-to-end fully frozen reload and placement still require verification without this refusal.
-  checked_with: {isaaclab: '3.1.0', ovphysx: '0.8.1.45833638316'}
-  recheck_when: Lab changes zero-width articulation buffers or the OvPhysX manager.
-  probe: test_frozen_cabinet.py::test_frozen_cabinet

@@ -9,6 +9,7 @@ Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 - **Breaking — Isaac Lab:** Removed the `isaaclab` (Isaac Sim / Kit) backend, `isaaclab.rtx` renderer, `kit` extra and `UNIENV_SIM_KIT_AUDIT_ROOT` audit setting. Use `physics="ovphysx"` with `ovphysx.ovrtx` for PhysX and OVRTX. The last commit with Kit is `b2cde0758`.
 - **OvPhysX and OVRTX:** Require Isaac Lab 3.1, OvPhysX 0.8.1 and OVRTX 0.7. OVRTX uses camera-origin ranges, native cloned camera partitions and per-environment analytic lights. Domes remain shared; async rendering remains opt-in.
 - **Newton:** Use MJWarp's box–box primitive by default to prevent intermittent loss of support on nearly aligned boxes. Set `newton_nativeccd=True` to restore the upstream generic collider.
+- **OvPhysX:** Allow fully frozen fixed-base robots, including masked placement and reset with zero movable joints.
 - **OvPhysX:** Select PGS or TGS with `physics.backends.ovphysx.ovphysx.solver_type`. The default preserves the stage setting.
 - **Isaac Lab:** Compare angular `newton:velocityLimit` in degrees per second, not radians per second.
 - **USD:** Write hinge spring rests in mjcPhysics degrees by default, respect radian scenes, and read legacy UniEnv rests as radians.
