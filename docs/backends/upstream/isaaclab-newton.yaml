@@ -18,6 +18,21 @@
   checked_with: {isaaclab: '3.1.0', newton: '1.9.0', mujoco-warp: '4.1.0'}
   recheck_when: Recheck when issues 1851 and 1885 are fixed, using the near-aligned poses and batched drop on CUDA.
   probe: test_newton_contact_pairs.py::test_resting_box_nativeccd
+- feature: contact.weld_group_parent_filters
+  rung: approximated
+  fallback: Use MuJoCo when contact eligibility between a welded child and its grandparent matters.
+  reason: |-
+    Newton 1.9 expands filtering tree joints over weld groups at finalize
+    (newton/_src/sim/builder.py:18323–18340). SolverMuJoCo exports those
+    exclusions instead of relying on MuJoCo's parent filter. This differs
+    from Newton 1.6 and from our MuJoCo backend, which disables FILTERPARENT
+    and excludes only the intended pairs. G7 still checks the IR policy.
+    For fixtures/molmospaces/ikeacabinet_1@0.2.1 the cabinet can no longer
+    collide with the three handles welded to its doors and drawer. All stay
+    clear of the cabinet across the joint ranges (minimum gap 16 mm).
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0'}
+  recheck_when: Newton changes how it expands tree joint exclusions over fixed descendants.
+  probe: G7 collision_filter on fixtures/molmospaces/ikeacabinet_1@0.2.1
 - feature: contact.rigid_pipeline
   rung: approximated
   fallback: Keep newton_contact_pipeline=mujoco and use 2.5 ms steps for thin props. Opt in to newton only for resting or controlled manipulation without drops.
