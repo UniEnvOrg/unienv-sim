@@ -12550,12 +12550,52 @@ explicitly. There is no automatic fallback if the runtime is unavailable.</p>
 <p>The <a href="https://isaac-sim.github.io/IsaacLab/v3.1.0/source/concepts/renderers.html">Newton OptiX renderer</a>
 runs camera queries eagerly. It supports rigid geometry only: no particles,
 deformables or Gaussian splats. It shares Warp's calibrated, unshadowed RGB,
-metric depth and label palette. Geometric normals are derived from depth.
-Large clone offsets and rays exactly on silhouettes can change edge hits
-between Warp and OptiX. In a pinhole view of two boxes across 256 environments,
-maximum depth disagreement on shared hits was 0.93 mm at the default 4 m
-spacing and 0.21 mm with <code>options={"env_spacing": 1.0}</code>. Only reduce spacing
-if the scene fits.</p>
+metric depth and label palette. Geometric normals are derived from depth.</p>
+<p>Newton gives each OptiX world a cube of half-width <em>E</em> centred on the simulation
+origin. If a shape's bounding sphere crosses a face, <strong>the whole shape disappears</strong>
+until it returns. In a scene with <code>park</code> slots we exclude the offstage poses when
+sizing this cube at the first draw. Instead, we allow for the largest visible
+choice at each slot, double the largest local reach, use at least <code>env_spacing</code>,
+then add the largest absolute component of all environment origins. Without parked
+choices Newton keeps its automatic sizing.</p>
+<p>If objects travel far, reserve more space up front, for example
+<code>SceneSpec(..., render=RenderSpec(backends={"isaaclab-newton": {"optix": {"extent": 10.0}}}))</code>.
+This replaces the local allowance with <strong>10 metres from each environment origin</strong>
+(not a diameter); <em>E</em> still includes the clone offsets. Allow space for each
+shape's radius. A warning reports hidden active shapes on full reset, full reload
+or close, or on each affected draw with <code>debug=True</code>. A separate render-only
+world reports at full reload or close; set <code>UNIENV_SIM_DEBUG=1</code> in the renderer
+process to check each draw.</p>
+<p>Larger cells reduce float32 precision. For a close-up of a mug at 1,024 environments
+and 4 m spacing (maximum origin offset 124 m), we measured these maximum depth
+differences from Warp on shared interior pixels, excluding silhouettes and
+neighbouring depth jumps over 5 mm:</p>
+<table>
+<thead>
+<tr>
+<th><em>E</em> (m)</th>
+<th style="text-align: right;">125</th>
+<th style="text-align: right;">128</th>
+<th style="text-align: right;">250</th>
+<th style="text-align: right;">500</th>
+<th style="text-align: right;">1,000</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Maximum difference (mm)</td>
+<td style="text-align: right;">0.51</td>
+<td style="text-align: right;">0.51</td>
+<td style="text-align: right;">1.13</td>
+<td style="text-align: right;">2.43</td>
+<td style="text-align: right;">2.78</td>
+</tr>
+</tbody>
+</table>
+<p>These are measurements, not bounds. A ray at the mug rim can switch to the far
+wall of the mug. In a two-box view across 256 environments, the maximum on all
+shared hits was 0.93 mm at <em>E</em> = 120.78 m (4 m spacing) and 0.21 mm at <em>E</em> = 30.78 m
+(<code>options={"env_spacing": 1.0}</code>). Only reduce spacing if the scene fits.</p>
 <h4 id="newton-renderer-comparison">Newton renderer comparison<a class="headerlink" href="#newton-renderer-comparison" title="Permanent link">&para;</a></h4>
 <p>One 128 × 128 RGB + depth camera per environment on an RTX PRO 6000 Blackwell
 Max-Q, with four boxes or four 5,120-triangle spheres on a table. Each cell

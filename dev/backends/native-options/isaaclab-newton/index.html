@@ -2414,6 +2414,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#optix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        optix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#ovrtx" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10424,6 +10435,17 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#optix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        optix
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#ovrtx" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10638,6 +10660,30 @@
 <td>—</td>
 <td>yes</td>
 <td><strong>Reserved.</strong> Managed simulator device, actuator transmission or filesystem output. Whether to use the pure MuJoCo backend instead of <code>mujoco_warp</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="optix"><code>optix</code><a class="headerlink" href="#optix" title="Permanent link">&para;</a></h2>
+<p>Set in <code>SceneSpec.render.backends["isaaclab-newton"]</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>Type / choices</th>
+<th>Default</th>
+<th>Range / aliases</th>
+<th>Rebuild</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>extent</code></td>
+<td>number</td>
+<td>—</td>
+<td>exclusiveMinimum <code>0</code></td>
+<td>yes</td>
+<td>Workspace half-width from each environment origin in metres. Larger cells reduce OptiX precision.</td>
 </tr>
 </tbody>
 </table>

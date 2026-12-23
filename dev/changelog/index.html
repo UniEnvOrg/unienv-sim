@@ -10427,6 +10427,7 @@
 <li><strong>Newton:</strong> <code>TactileNode</code> now reads rigid-link pressure on the default MuJoCo contact pipeline. MJWarp and Newton read multiple pads in one pass.</li>
 <li><strong>Newton:</strong> Cables no longer collide with themselves unless <code>self_collision=True</code>. Cable contact with rigid bodies is unchanged.</li>
 <li><strong>Newton:</strong> Use MJWarp's box–box primitive by default to prevent intermittent loss of support on nearly aligned boxes. Set <code>newton_nativeccd=True</code> to restore the upstream generic collider.</li>
+<li><strong>Newton OptiX:</strong> Exclude offstage slot choices when sizing the scene so they no longer distort nearby images. Set <code>optix.extent</code> for larger workspaces; escaping shapes now trigger a warning.</li>
 <li><strong>Newton:</strong> <code>isaaclab-newton.optix</code> is supported for rigid scenes. Nightly runs it with the Newton interpreter. OVRTX remains the default.</li>
 <li><strong>Newton:</strong> Fixed objects with an infinite plane collider (<code>Plane()</code>) now collide, as a 100 m square. They had zero width, so objects fell through.</li>
 <li><strong>Newton:</strong> Native checkpoint restores now skip copying and republishing model parameters that match the selected environments.</li>
