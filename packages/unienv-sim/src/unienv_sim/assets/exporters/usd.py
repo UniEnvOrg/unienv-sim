@@ -10,6 +10,7 @@ from ...scene.spec import Pose
 from .._export_quality import quality_export
 from ...state.kinematics import joint_motion_pose, link_pose_map
 from .._kinematics import compose, inverse, quaternion, tensor
+from .._usd_joint_dynamics import author_spring
 from .._usd_preimport import prepare_usd_import
 from ..convert import AssetError, Diagnostic
 from ..ir import Box, Capsule, Cylinder, MINIMAL_LINK_INERTIAL, Plane, SCALAR_JOINT_TYPES, Sphere
@@ -54,6 +55,8 @@ class USDExporter:
         if role == "render":
             return ()
         tags = ("newton-armature-v1",) if any(j.armature and j.type in SCALAR_JOINT_TYPES for j in ir.joints) else ()
+        if any(j.springref and j.type in ("revolute", "continuous") for j in ir.joints):
+            tags += ("mjc-springref-usd-v1",)
         if any(g.contact.backends.get("physx", {}).keys() & _COMPLIANCE.keys()
                for link in ir.links for g in link.collisions):
             return tags + ("mjc-contact-v2", "physx-compliance-v1")
@@ -308,9 +311,8 @@ def make_joint(stage, out, path, paths, j, initial_position=None):
             bounds = j.limits.effort_range or (-j.limits.effort, j.limits.effort)
             prim.SetCustomDataByKey("unienvSimActuatorForceRange", Gf.Vec2d(*bounds))
     if out.physics and (j.stiffness or j.springref):
-        # Newton's MuJoCo schema uses SI, not the stage's degree/length units.
-        prim.CreateAttribute("mjc:stiffness", Sdf.ValueTypeNames.Float, custom=False).Set(j.stiffness)
-        prim.CreateAttribute("mjc:springref", Sdf.ValueTypeNames.Float, custom=False).Set(j.springref)
+        # Revolute rest angles follow mjc:compiler:angle (degrees by default).
+        author_spring(prim, j)
     pivot = getattr(j, "pivot", (0.,)*3)
     scalar = j.type in ("revolute", "continuous", "prismatic")
     angular = j.type != "prismatic"

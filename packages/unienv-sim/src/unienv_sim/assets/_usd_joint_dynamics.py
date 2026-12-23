@@ -50,3 +50,14 @@ def author_spring(prim, joint):
     prim.CreateAttribute('mjc:stiffness', Sdf.ValueTypeNames.Float, custom=False).Set(joint.stiffness)
     prim.CreateAttribute('mjc:springref', Sdf.ValueTypeNames.Float, custom=False).Set(rest)
     prim.SetCustomDataByKey('unienvSimSpringUnits', 'usd')
+
+
+def read_springref(prim, child):
+    """Read in SI. Older UniEnv exports wrote raw radians without a marker."""
+    rest = prim.GetAttribute('mjc:springref').Get()
+    if not rest:
+        return 0.
+    if (prim.GetCustomDataByKey('unienvSimSpringUnits') is None and child
+            and child.GetCustomDataByKey('unienvSimLink')):
+        return float(rest)
+    return float(rest) * _spring_scale(prim)

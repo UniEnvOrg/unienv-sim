@@ -13,7 +13,7 @@ import re
 import numpy as np
 
 from ...scene.spec import Pose
-from .._usd_joint_dynamics import physx_armature
+from .._usd_joint_dynamics import physx_armature, read_springref
 from .._usd_preimport import prepare_usd_import
 from ..convert import AssetError, NativeDiagnostic, native_exception
 from ..ir import (Actuator, AssetIR, Box, Capsule, CollisionFilter, CollisionGeom, ContactParams,
@@ -1662,8 +1662,7 @@ class _Reader:
             origin = self.pose(np.linalg.solve(self.frames[a], self.frames[b]))
             axis, limits, ref, damping = (0., 0., 1.), None, 0., 0.
             k = prim.GetAttribute("mjc:stiffness").Get()
-            rest = prim.GetAttribute("mjc:springref").Get()
-            stiffness, springref = float(k or 0.), float(rest or 0.)
+            stiffness, springref = float(k or 0.), read_springref(prim, self.stage.GetPrimAtPath(b))
             if reversed_:
                 springref = -springref
             if (stiffness or springref) and kind not in SCALAR_JOINT_TYPES:

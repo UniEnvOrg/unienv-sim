@@ -1104,3 +1104,47 @@ def test_mjcf_joint_coupling_exports_on_any_mujoco_release(tmp_path, monkeypatch
     eq = [i for i in range(model.neq) if model.eq_type[i] == mj.mjtEq.mjEQ_JOINT]
     assert len(eq) == 1
     np.testing.assert_allclose(model.eq_data[eq[0], :5], [0., -.5, 0., 0., 0.])
+
+
+@pytest.mark.parametrize('kind', ['revolute', 'continuous', 'prismatic'])
+def test_usd_spring_units(kind, tmp_path):
+    pytest.importorskip('pxr')
+    from pxr import Sdf, Usd, UsdPhysics
+    from unienv_sim.assets import get_importer
+
+    inertia = Inertial(1., inertia=(1., 1., 1., 0., 0., 0.))
+    joint = Joint('spring', kind, 'base', 'load', stiffness=.05, springref=.42)
+    ir = AssetIR('drive', 'base', (Link('base', inertia), Link('load', inertia)), (joint,))
+    exporter = get_exporter('usd')
+    angular = kind != 'prismatic'
+    assert exporter.cache_tags(ir, 'physics') == (('mjc-springref-usd-v1',) if angular else ())
+    assert exporter.cache_tags(ir, 'render') == ()
+    assert exporter.cache_tags(replace(ir, joints=(replace(joint, springref=0.),)), 'physics') == ()
+    path = exporter.export(ir, tmp_path).path
+    stage = Usd.Stage.Open(str(path))
+    prim, = [p for p in stage.Traverse() if p.IsA(UsdPhysics.RevoluteJoint) or p.IsA(UsdPhysics.PrismaticJoint)]
+    assert prim.GetCustomDataByKey('unienvSimSpringUnits') == 'usd'
+    rest = prim.GetAttribute('mjc:springref')
+    assert rest.Get() == pytest.approx(np.degrees(.42) if angular else .42)
+
+    def read(name):
+        out = tmp_path / (name + '.usda')
+        stage.Export(str(out))
+        j, = (j for j in get_importer('usd').load(out).ir.joints if j.name == 'spring')
+        assert j.stiffness == pytest.approx(.05)
+        return j.springref
+
+    assert read('current') == pytest.approx(.42)
+    prim.ClearCustomDataByKey('unienvSimSpringUnits')
+    rest.Set(.42)
+    assert read('legacy') == pytest.approx(.42)
+    api = UsdPhysics.Joint(prim)
+    target, = api.GetBody1Rel().GetTargets()
+    stage.GetPrimAtPath(target).ClearCustomDataByKey('unienvSimLink')
+    assert read('thirdparty') == pytest.approx(np.radians(.42) if angular else .42)
+    scene = UsdPhysics.Scene.Define(stage, '/PhysicsScene').GetPrim()
+    scene.CreateAttribute('mjc:compiler:angle', Sdf.ValueTypeNames.Token).Set('radian')
+    assert read('radian') == pytest.approx(.42)
+    api.GetBody0Rel().SetTargets([target])
+    api.GetBody1Rel().SetTargets([])
+    assert read('reversed') == pytest.approx(-.42)

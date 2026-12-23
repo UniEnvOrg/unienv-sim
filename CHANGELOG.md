@@ -11,6 +11,7 @@ Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 - **Newton:** Use MJWarp's box–box primitive by default to prevent intermittent loss of support on nearly aligned boxes. Set `newton_nativeccd=True` to restore the upstream generic collider.
 - **OvPhysX:** Select PGS or TGS with `physics.backends.ovphysx.ovphysx.solver_type`. The default preserves the stage setting.
 - **Isaac Lab:** Compare angular `newton:velocityLimit` in degrees per second, not radians per second.
+- **USD:** Write hinge spring rests in mjcPhysics degrees by default, respect radian scenes, and read legacy UniEnv rests as radians.
 - **USD:** Scalar joint exports now write `newton:armature`, which older Isaac versions may not read. Legacy `physxJoint:armature` remains readable.
 - **Genesis:** Faster full-batch rigid scene updates for Nyx and other split renderers.
 - **Genesis:** Faster net contact force reads for full batches of ordinary rigid bodies.

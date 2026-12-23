@@ -70,8 +70,11 @@ joint limits, for example to preload a linkage. No command channel is added.
 
 MJCF uses the native `stiffness` and `springref` fields. URDF transports them
 through Gazebo's `springStiffness` and `springReference` joint extension;
-plain URDF readers may ignore it. USD uses Newton's `mjc:stiffness` and
-`mjc:springref` in SI. The USD importer also accepts a force drive marked
+plain URDF readers may ignore it. USD keeps `mjc:stiffness` per radian or metre.
+`mjc:springref` is in metres for slides and follows `mjc:compiler:angle`
+for hinges (degrees by default). New exports mark those joints with
+`unienvSimSpringUnits = "usd"`. On older unmarked UniEnv joints the importer
+preserves raw radians. The USD importer also accepts a force drive marked
 `unienvSimPassiveSpring` as a passive spring, rather than guessing that an
 ordinary position drive is passive.
 
