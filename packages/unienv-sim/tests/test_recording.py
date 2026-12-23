@@ -118,6 +118,38 @@ def demo(tmp_path):
         yield episode
 
 
+def test_recorded_step_info_matches_per_lane_encoder(tmp_path):
+    pytest.importorskip("h5py")
+    from unienv_sim.recording.episode import json_text, row_info
+
+    mask = np.array([True, False, True, True])
+    success = np.array([True, True, False, True])
+    infos = [
+        {"control_step_elapsed_time": .02, "success": success},
+        {"success": ~success, "control_step_elapsed_time": np.inf},
+        {"control_step_elapsed_time": .02, "success": np.zeros(4, bool)},
+        {"control_step_elapsed_time": .02, "success": success, "task": {"cost": np.arange(4), "x": np.nan}},
+        {"control_step_elapsed_time": .02, "success": success.astype(int)},
+        {"control_step_elapsed_time": .02},
+    ]
+    world = make_world(scene(), physics="reference", num_envs=4, seed=4)
+    recorder = RecordingNode(world, directory=tmp_path, mask=mask)
+    with make_env(world, [ActuatorTargetNode(world, "action", "arm"), recorder]) as env:
+        env.reset()
+        done = np.zeros(4, bool)
+        for info in infos:
+            recorder.after_step(np.zeros((4, 2)), ({}, np.zeros(4), done, done, info))
+
+    assert len(recorder.episodes) == mask.sum()
+    for i, ref in zip(np.flatnonzero(mask), recorder.episodes):
+        with Episode(ref) as episode:
+            for j, info in enumerate(infos):
+                event = row_info(info, i, len(mask))
+                frame = episode.buffer[j]
+                assert frame["info"] == json_text(event)
+                assert frame["success"] == bool(event.get("success", False))
+
+
 def test_episode_contract_and_masked_resets(tmp_path):
     pytest.importorskip("h5py")
     spec = scene()

@@ -424,12 +424,23 @@ class RecordingNode(WorldNode):
         info = numpy_tree(info, w.backend)
         text = np.full(n, "", object)
         success = np.zeros(n, bool)
-        for i in ids:
-            event = row_info(info, i, n)
-            success[i] = bool(event.get("success", False))
-            text[i] = json_text(event)
-            if len(text[i]) > 16384:
-                raise ValueError("Recording step info exceeds 16384 JSON characters")
+        # Default task info has at most two distinct JSON rows, regardless of batch size.
+        signals = info.get("success") if isinstance(info, dict) else None
+        if (type(signals) is np.ndarray and signals.shape == (n,) and signals.dtype == bool
+                and info.keys() == {"control_step_elapsed_time", "success"}
+                and type(info["control_step_elapsed_time"]) is float):
+            success[ids] = signals[ids]
+            for value in (False, True):
+                lanes = ids[success[ids] == value]
+                if lanes.size:
+                    text[lanes] = json_text(dict(info, success=value))
+        else:
+            for i in ids:
+                event = row_info(info, i, n)
+                success[i] = bool(event.get("success", False))
+                text[i] = json_text(event)
+                if len(text[i]) > 16384:
+                    raise ValueError("Recording step info exceeds 16384 JSON characters")
         rows = {"state": _batch(step["state"], packet, lanes=n, ids=ids), "info": text, "success": success,
                 "reward": _batch(step["reward"], reward), "terminated": _batch(step["terminated"], terminated),
                 "truncated": _batch(step["truncated"], truncated)}
