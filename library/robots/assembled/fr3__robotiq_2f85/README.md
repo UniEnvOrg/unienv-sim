@@ -1,7 +1,7 @@
 # FR3 × Robotiq 2F-85
 
-These public-lane specs stage the hand (`0.2.0`) and its FR3 assembly
-together. Assembly `0.2.0` clocks the gripper as on the real DROID platform:
+Assembly `0.3.1` uses the published FR3 `0.2.0` and Robotiq 2F-85 `0.3.0`.
+Since `0.2.0` the assembly clocks the gripper as on the real DROID platform:
 the opening axis lies along `fr3_link7` ±Y, 90° from the Franka Hand finger
 axis (`0.1.0` had it along link7 X). The evidence is in
 `unienv-sim-audits/fr3-eef-orientation-audit.md`.
@@ -13,20 +13,49 @@ and MJWarp. The seating plane is the vendor base mount's rear face, 7 mm
 behind its origin. The assembly keeps both point closures, the driver
 equality and the original split tendon and knee springs.
 
-The generated Physics USD is a locked intake, not a source mesh or an Isaac
-Sim asset. Recreate it with the local audited FR3 stage (the root containing
-`robots/parts/arms/fr3/0.2.0/tree`) and the pinned Menagerie Git object store:
+## Physics USD provenance
+
+`0.3.1` regenerates the supplied Newton and OvPhysX USD from the same
+pinned parts and removes the retired Kit source. Realization 4 writes both
+spring references in degrees (2.62 rad ≈ 150.115°) with `unienvSimSpringUnits`
+set to `usd`. It also includes these canonical values missing from the old USD:
+
+- `newton:armature` on all 15 movable joints (FR3 joints 1–4: 0.195; 5–7:
+  0.074; gripper drivers: 0.005; other gripper joints: 0.001 kg·m²).
+- The `home` keyframe from the assembly recipe.
+- Static and dynamic dry friction on FR3 joints 1–7, in N·m:
+  `1.137, 1.137, 1.137, 1.137, 0.763, 0.44, 0.248`.
+- All four finger pads: `condim=4`, `priority=1`, `solimp=(0.95, 0.99, 0.001, 0.5, 2)`,
+  `solref=(0.004, 1)` and torsional friction `0.00513333` on each pad 1 and
+  `0.0044` on each pad 2.
+
+To reproduce this assembly-only patch, first cache the public `0.3.0` assembly
+and its locked parts. With the Lab 3.1 exporter from `7fc859d88` and a fresh
+intake directory, regenerate from the composition, not its supplied USD:
 
 ```sh
-python scripts/prepare_robotiq_intake.py "$FR3_STAGE" "$MENAGERIE_GIT" "$WORK/robotiq-intake"
+python - "$WORK/robotiq-intake" <<'PY'
+from pathlib import Path
+from sys import argv
+
+from unienv_sim import Asset
+from unienv_sim_assets import load
+from unienv_sim_collection.stage_robotiq import ASSEMBLY, _isaac_usd
+
+ref = (f"hf://UniEnvOrg/unienv-sim-assets/{ASSEMBLY}@0.3.0#sha256:"
+       "e4c88ae26bd6ed111203fbe4ac4be6fe242111fe0675a47cb900ec9cac5c29e1")
+old = load(ref, strict=True, offline=True)
+canonical = Asset.compose(old.composition, name=ASSEMBLY.rsplit("/", 1)[1])
+directory = Path(argv[1]) / ASSEMBLY
+directory.mkdir(parents=True)
+_isaac_usd(canonical, directory)
+PY
 unienv-sim-assets stage --repo public --out "$WORK/robotiq-stage" \
-  --intake "$WORK/robotiq-intake" \
-  robots/parts/eefs/robotiq_2f85 robots/assembled/fr3__robotiq_2f85
+  --intake "$WORK/robotiq-intake" robots/assembled/fr3__robotiq_2f85
 ```
 
-Stage against the public index or same-release stage containing the pinned FR3. The
-intake command checks the USD against `package.lock.json`. Stage and verify
-check the vendor mesh hashes and retain both required licences. The Genesis
+Check the generated USD against `package.lock.json`. The vendor mesh hashes
+and both required licences are unchanged. The Genesis
 triage entries identify only the individual measured failures reproduced by
 the [native-only Genesis control](../../../../docs/backends/upstream/repros/genesis-robotiq-equality-drift.md);
 they do not count as loaded passes.

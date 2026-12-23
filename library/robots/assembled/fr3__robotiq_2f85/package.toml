@@ -1,5 +1,5 @@
 id = "robots/assembled/fr3__robotiq_2f85"
-version = "0.3.0"
+version = "0.3.1"
 kind = "assembled"
 
 [frame]
@@ -11,7 +11,6 @@ kind = "assembled"
 
 [sources]
 "isaaclab-newton:physics" = "isaac/asset.usda"
-"isaaclab:physics" = "isaac/asset.usda"
 "ovphysx:physics" = "isaac/asset.usda"
 
 [composition]
@@ -65,27 +64,19 @@ g_left_follower_joint = 0.0
 
 [variants."isaaclab-newton:physics".realization]
 "author" = "UniEnv"
-"files" = { "asset.usda" = "0493742e82e82dbdce93382016b13d35705e1d880ae067cf0753e87cebe53f58" }
+"files" = { "asset.usda" = "c6cd43f8319c6076f65789b591121be9d034778af28e9184005161ca23ece939" }
 "license" = "Apache-2.0"
 "recipe" = "Export the canonical Physics USD graft and declare its 1:1 driver using NewtonMimicAPI; retain both out-of-tree point closures and the canonical scalar spring attributes."
 "tool" = "unienv_sim_collection.stage_robotiq._isaac_usd"
-"version" = "3"
-
-[variants."isaaclab:physics".realization]
-"author" = "UniEnv"
-"files" = { "asset.usda" = "0493742e82e82dbdce93382016b13d35705e1d880ae067cf0753e87cebe53f58" }
-"license" = "Apache-2.0"
-"recipe" = "Export the canonical Physics USD graft and declare its 1:1 driver using NewtonMimicAPI; retain both out-of-tree point closures and the canonical scalar spring attributes."
-"tool" = "unienv_sim_collection.stage_robotiq._isaac_usd"
-"version" = "3"
+"version" = "4"
 
 [variants."ovphysx:physics".realization]
 "author" = "UniEnv"
-"files" = { "asset.usda" = "0493742e82e82dbdce93382016b13d35705e1d880ae067cf0753e87cebe53f58" }
+"files" = { "asset.usda" = "c6cd43f8319c6076f65789b591121be9d034778af28e9184005161ca23ece939" }
 "license" = "Apache-2.0"
 "recipe" = "Export the canonical Physics USD graft and declare its 1:1 driver using NewtonMimicAPI; retain both out-of-tree point closures and the canonical scalar spring attributes."
 "tool" = "unienv_sim_collection.stage_robotiq._isaac_usd"
-"version" = "3"
+"version" = "4"
 
 [parity.triage.genesis]
 items = [
