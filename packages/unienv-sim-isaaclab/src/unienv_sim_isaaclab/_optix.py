@@ -8,13 +8,18 @@ import torch
 import warp as wp
 
 
+@wp.struct
+class _Choices:
+    rows: wp.array[int]
+
+
 @wp.kernel
 def _check_cells(instances: wp.array[int], transforms: wp.array[wp.transform], radii: wp.array[float],
                  extent: float, worlds: wp.array[int], slots: wp.array[wp.vec2i],
-                 choices: wp.array2d[int], escaped: wp.array[int]):
+                 choices: wp.array[_Choices], escaped: wp.array[int]):
     shape = instances[wp.tid()]
     group = slots[shape]
-    if group[0] >= 0 and choices[group[0], worlds[shape]] != group[1]:
+    if group[0] >= 0 and choices[group[0]].rows[worlds[shape]] != group[1]:
         return
     # Newton's compute_optix_shape_instances masks the entire bounding sphere.
     center = wp.transform_get_translation(transforms[shape])
@@ -99,15 +104,15 @@ class OptixCells:
         self.extent = extent
         self.slots = ()
         self.escaped = None
+        self.last_sync = None
+        self.check = None
 
-    def _choices(self, world):
-        if "physics" in world.roles:
-            if len(self.slots) == 1:
-                return world._choices[self.slots[0]][None, :]
-            return torch.stack([world._choices[s] for s in self.slots])
-        mirror = world._mirror
-        self.mirrored[:, mirror.rows] = torch.stack([mirror.choices[s] for s in self.slots])
-        return self.mirrored
+    def _update_mirror(self, mirror):
+        # A split sync replaces the choices dict and may cover only some rows.
+        if self.last_sync is not mirror.choices:
+            for slot, rows in self.choices.items():
+                rows[mirror.rows] = mirror.choices[slot]
+            self.last_sync = mirror.choices
 
     def prepare(self, world):
         if self.escaped is not None:
@@ -124,25 +129,44 @@ class OptixCells:
             membership, offsets = _membership(world, model, self.slots)
             self.groups = wp.array(membership[:, :2].copy(), dtype=wp.vec2i, device=model.device)
             self.escaped = wp.zeros(1, dtype=wp.int32, device=model.device)
-            if "physics" not in world.roles:
-                self.mirrored = torch.full((len(self.slots), world.batch_size), -1, dtype=torch.int32, device=world.device)
+            # Physics choices and the BVH refit buffers are updated in place
+            # until world rebuild. Bind once instead of repacking every frame.
+            if "physics" in world.roles:
+                self.choices = {s: world._choices[s] for s in self.slots}
+            else:
+                self.choices = {s: torch.full((world.batch_size,), -1, dtype=torch.int32, device=world.device)
+                                for s in self.slots}
+                self._update_mirror(world._mirror)
             if local is None:
-                choices = self._choices(world).cpu().numpy()
+                choices = torch.stack(list(self.choices.values())).cpu().numpy()
                 reach = _reach(world, model, state, origins, self.slots, membership, offsets, choices)
                 local = max(world._spacing, 2 * reach)
         model.bvh_build_shapes(state, backend="optix", optix_extent=float(abs(origins).max()) + local)
 
-    def observe(self, world):
-        model = world.native.backend_manager.backend.model
         tree = model.optix_shapes
         if not self.slots:
             self.escaped = tree.out_of_cell
         elif tree.instance_shapes.shape[0]:
             # The native sticky bit is always set by parked shapes. Repeat its
             # exact test on active instances only; never synchronize per frame.
-            wp.launch(_check_cells, dim=tree.instance_shapes.shape[0], device=model.device, inputs=[
+            refs = []
+            for rows in self.choices.values():
+                entry = _Choices()
+                entry.rows = wp.from_torch(rows)
+                refs.append(entry)
+            self.refs = wp.array(refs, dtype=_Choices, device=model.device)
+            self.check = wp.launch(_check_cells, dim=tree.instance_shapes.shape[0], device=model.device,
+                                   record_cmd=True, inputs=[
                 tree.instance_shapes, tree.shape_world_transforms, tree.shape_radii, tree.extent,
-                model.shape_world, self.groups, wp.from_torch(self._choices(world)), self.escaped])
+                model.shape_world, self.groups, self.refs, self.escaped])
+
+    def observe(self, world):
+        if self.escaped is None:
+            self.escaped = world.native.backend_manager.backend.model.optix_shapes.out_of_cell
+        elif self.check is not None:
+            if self.last_sync is not None:
+                self._update_mirror(world._mirror)
+            self.check.launch()
         if world.debug:
             self.flush()
 
