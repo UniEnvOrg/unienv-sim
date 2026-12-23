@@ -438,7 +438,10 @@ def test_ovphysx_joint_velocity_cap(isaac_backend, isaac_world):
     state = world.state()
     for name, value in limits.items():
         assert np.all(host(state[name + "_free"]["joint_vel"])[:, 0] * [1, -1] > value)
-        np.testing.assert_allclose(host(state[name]["joint_vel"])[:, 0], [value, -value], atol=1e-5)
+        # On both 3.0 and 3.1 the slide residual scales with force: 9.75e-6
+        # at 100 N, 1.92e-5 at 200 N and 4.78e-5 m/s at 500 N.
+        tol = 2.5e-5 if name == "prismatic" else 1e-5
+        np.testing.assert_allclose(host(state[name]["joint_vel"])[:, 0], [value, -value], rtol=0, atol=tol)
 
 
 def test_newton_rejects_physical_speed_limit_at_freeze():
