@@ -410,3 +410,46 @@ def test_park_s0_sizes_active_assignments_only(isaac_backend, isaac_world):
     assert report['newton_contact_s0_peak'] == 4
     assert report['newton_constraint_s0_peak'] == 16
     assert report['park_assignments_sampled'] == report['park_assignments_total'] == 3
+
+
+def test_park_drops_wrenches_and_warmstart_on_thaw(isaac_backend, isaac_world):
+    import torch
+    from unienv_sim import ObjectSlot, SceneSpec
+
+    box = asset('box.urdf')
+    slot = ObjectSlot('slot', [ObjectSpec(key, box, pose=Pose((0., 0., 1.))) for key in ('a', 'b')],
+                      mode='park', p=[1., 0.], allow_empty=True)
+    w = initialize(isaac_world(SceneSpec(.002, slots=[slot]), physics=isaac_backend, render=False, num_envs=2))
+    w.write_state({'slot': {'choice': [-1, 1]}})
+    assert host(w.state()['slot']['root_pose'])[1, 2] == 1.
+    b = w.native_assets['slot/b']
+    force = torch.zeros((2, 1, 3), device=w.device)
+    force[:, 0, 0] = 10.
+    b.permanent_wrench_composer.add_forces_and_torques_index(forces=force)
+    for _ in range(5):
+        w.step()
+    assert b.data.root_link_vel_w.torch[1, 0] > 0.
+    assert not b.data.root_link_vel_w.torch[0].any()
+    d = w.native.backend_manager.backend.solver.mjw_data
+    assert not d.qacc_warmstart.numpy()[0].any()
+    w.write_state({'slot': {'choice': [1]}}, mask=[True, False])
+    w.step()
+    # Row one still receives the permanent wrench; row zero sees only gravity.
+    vx = b.data.root_link_vel_w.torch[:, 0]
+    assert vx[0] == 0. and vx[1] > 0.
+    assert b.data.root_link_vel_w.torch[0, 2] < 0.
+
+
+def test_park_close_then_rebuild(isaac_backend, isaac_world):
+    from unienv_sim import ObjectSlot, SceneSpec
+
+    for n in (2, 3):
+        slot = ObjectSlot('slot', [ObjectSpec(k, asset('box.urdf')) for k in ('a', 'b')], mode='park', p=[1., 0.])
+        w = initialize(isaac_world(SceneSpec(.002, slots=[slot]), physics=isaac_backend, render=False, num_envs=n))
+        w.step()
+        backend = w.native.backend_manager.backend
+        callbacks = backend.post_solver_substep_callbacks
+        park = w._park_callback
+        assert park in callbacks
+        w.close()
+        assert park not in callbacks

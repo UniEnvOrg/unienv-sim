@@ -263,9 +263,8 @@ class Binding:
         return poses
 
     def refresh_parking(self):
-        # Only membership edits and checkpoint restores need to pack the mask.
-        # Dynamic bodies still need the same pose and zero twist after every tick.
-        if self.fixed or self.parked is None:
+        # Newton reads the mask and pose storage directly in its step graph.
+        if self.world.uses_newton or self.fixed or self.parked is None:
             return
         rows = self.parked.nonzero().flatten()
         self.park_write = None
@@ -289,6 +288,10 @@ class Binding:
         if self.parked is not None:
             rows = rows[self.parked[rows]]
             if len(rows):
+                if self.world.uses_newton and self.world._raw_assets:
+                    # Native users can enqueue permanent wrenches or delayed
+                    # commands even while this choice is inactive.
+                    self.native.reset(env_ids=rows)
                 self.parked.index_fill_(0, rows, False)
                 self.refresh_parking()
                 self.write(rows, {field: value[rows] for field, value in self.saved.items()})

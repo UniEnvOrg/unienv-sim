@@ -14,6 +14,7 @@ Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 - **Newton:** `isaaclab-newton.optix` is supported for rigid scenes. Nightly runs it with the Newton interpreter. OVRTX remains the default.
 - **Newton:** Fixed objects with an infinite plane collider (`Plane()`) now collide, as a 100 m square. They had zero width, so objects fell through.
 - **Newton:** Native checkpoint restores now skip copying and republishing model parameters that match the selected environments.
+- **Park slots:** Newton restores inactive roots in a single captured substep kernel and imports the prototype before cloning when possible. Newton and MJWarp size contacts from sampled park assignments rather than overlapping all variants.
 - **OvPhysX:** Allow fully frozen fixed-base robots, including masked placement and reset with zero movable joints.
 - **OvPhysX:** Select PGS or TGS with `physics.backends.ovphysx.ovphysx.solver_type`. The default preserves the stage setting.
 - **Isaac Lab:** Compare angular `newton:velocityLimit` in degrees per second, not radians per second.

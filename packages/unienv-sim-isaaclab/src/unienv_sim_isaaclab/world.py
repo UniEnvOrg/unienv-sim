@@ -81,6 +81,7 @@ class IsaacWorld(SimWorld, Renderer):
             raise ValueError("env_spacing must be positive and finite")
         self.world_timestep = self._dt
         self._solver_overflow = None
+        self._park_callback = None
         self._warned_multiccd_step = False
         self._native_sensors = []
         self._soft_cfgs, self._deformables = {}, {}
@@ -192,6 +193,9 @@ class IsaacWorld(SimWorld, Renderer):
         sim, self._sim = self._sim, None
         try:
             if self.uses_newton:
+                if self._park_callback is not None:
+                    sim.backend_manager.unregister_post_solver_substep_callback(self._park_callback)
+                    self._park_callback = None
                 if self._solver_overflow is not None:
                     self._solver_overflow.flush()
                     sim.backend_manager.release_solver_observables(self._solver_overflow)
@@ -825,6 +829,10 @@ class IsaacWorld(SimWorld, Renderer):
                     binding.write(self._rows(None), {f.ROOT_POSE: binding.pose[:1].expand(self.batch_size, -1).clone()})
                 binding.saved = binding.read(self._rows(None))
                 binding.parked = torch.zeros_like(self._valid_contacts)
+        if self.uses_newton and "park" in self.slot_modes.values():
+            from ._newton_park import bind_parking
+
+            self._park_callback = bind_parking(self)
 
     def _bindings(self, entity, rows):
         if entity in self._choices:
@@ -1077,16 +1085,20 @@ class IsaacWorld(SimWorld, Renderer):
             self._interval_remaining -= 1
         if managed:
             for bind in self._rigids.values():
-                bind.advance(defer)
+                # Passive slot variants have no per-tick consumers. Keep their
+                # Lab caches lazy until a read/write, unless an eager consumer
+                # is bound. Exposing native_assets disables managed stepping.
+                bind.advance(defer or (bind.parked is not None and not bind.ir.actuators))
             for bind in self._deformables.values():
                 bind.native.update(self._dt)
         else:
             for native in self._native_assets.values():
                 native.update(self._dt)
-        for key in self._slot_sources:
-            bind = self._rigids.get(key)
-            if bind is not None and bind.park_write is not None:
-                bind.write(*bind.park_write)
+        if not self.uses_newton:
+            for key in self._slot_sources:
+                bind = self._rigids.get(key)
+                if bind is not None and bind.park_write is not None:
+                    bind.write(*bind.park_write)
         self._cache = None
         if self._cameras:
             self._cameras.invalidate()
