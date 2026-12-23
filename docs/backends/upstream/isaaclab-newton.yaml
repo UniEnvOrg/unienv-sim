@@ -396,44 +396,51 @@
   probe: null
 - feature: render.ovrtx.portable_lighting
   rung: mapped
-  fallback: Author shared UsdLux lights and encode the linear HDR color AOV as sRGB; leave Warp selectable.
-  reason: The Isaac Lab 3.0.0 renderer concept page and release notes describe the OVRTX AOVs. Installed ovrtx_usd.py authors an ambient term of 1 on each render product and OVRTXRenderer keeps a detached stage. The adapter's pinned boundary uses the public Lab renderer lookup and OVRTX SDK query/write/reset calls to remove that ambient term, propagate runtime light values and clear synchronous temporal history after camera or light edits. Camera.update_batch prepares requested products together; the adapter does not reset unprimed history when restoring a snapshot.
-  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', ovstage: '0.2.1.385922'}
+  fallback: Author UsdLux lights, zero ambient intensity on each product and encode the linear HDR color AOV as sRGB.
+  reason: Lab 3.1 CameraCfg.render_settings publishes product settings before population. Portable photometry still requires calibrated intensities and runtime edits to the detached scene.
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436', ovstage: '0.4.0.1794520352'}
   recheck_when: Lab exposes equivalent portable photometric controls and detached-stage light synchronization on its renderer config, or OVRTX removes the legacy SDK calls.
   probe: test_runtime_render.py::test_runtime_light_photometry
 - feature: render.ovrtx.per_env_lighting
   rung: refused
-  fallback: On OVRTX 0.5.1 with N > 1, use shared distant lights, or select Warp for per-environment distant lights; use one environment for local emitters.
-  reason: The Isaac Lab 3.0.0 renderer concept page and release notes describe geometry/camera partitioning, not light isolation. Installed ovrtx_usd.py and ovrtx_renderer.py author and restore environment root and camera selectors, not per-clone light attributes. With identical 400 lm point lights, linear grey-card means were 0.00611 and 0.00009 (single-row reference 0.00611). Tagged 1700/850 lux distant emitters measured 0.41426/0.30742 without a dome, 0.50862/0.20529 at zero dome intensity, and 0.59318/0.27800 with an active dome, against single-row references of 0.41443/0.20756. Equal distant lights authored once remain available.
-  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
-  recheck_when: Lab exposes independent per-clone light rigs and masked distant and sphere probes match the single-row measurements with and without a dome.
+  fallback: Use the same dome in all environments. Analytic lights can differ.
+  reason: Lab 3.1 assigns omni:scenePartition selectors under clone roots. Our dome is a single scene-wide light. A masked edit cannot change a shared environment map for just one camera.
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436'}
+  recheck_when: A camera-local dome or per-partition environment map is available.
   probe: test_isaaclab.py::test_ovrtx_batched_light_selection
 - feature: render.ovrtx.partitioned_analytic_lights
   rung: mapped
   fallback: Author translated per-clone UsdLux emitters, keeping a single dome and the environment camera selectors.
-  reason: OVRTX 0.7 scene partition documentation specifies primvars:omni:scenePartition on lights. With that alone, a single lit distant row still illuminated all four. Adding the plain omni:scenePartition token used by Isaac Lab 3.1's detached camera renderer gave zero off-channel pixels on red/green/blue rows and zero pixels on unlit rows for rectangle, disk, point, spot and distant emitters.
+  reason: OVRTX 0.7 scene partition documentation specifies primvars:omni:scenePartition on lights. With that alone, a single lit distant row still illuminated all four. Adding the plain omni:scenePartition token used by Isaac Lab 3.1's detached camera renderer kept lit channel means within 2/255 of the white row and turned fully masked rows black for rectangle, disk, point, spot and distant emitters.
   checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436'}
   recheck_when: The detached stage or OVRTX light partition semantics change.
   probe: test_ovrtx_replay.py::test_tiled_analytic_lights
+- feature: render.ovrtx.default_partition_visibility
+  rung: mapped
+  fallback: Disable showAllPartitionsByDefault on the detached RenderSettings while retaining the native camera and environment partition tokens.
+  reason: Lab enables all-partition display for the viewer. In OVRTX 0.7 neighbouring objects may then appear in a camera when floors span multiple clone bounds. This is a global RenderSettings attribute, not a CameraCfg render product attribute.
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436'}
+  recheck_when: Lab changes the detached viewer defaults or overlapping room floors pass isolation without this write.
+  probe: test_ovrtx_replay.py::test_tiled_room_isolation
 - feature: render.ovrtx.ovstage_override
   rung: refused
-  fallback: Unset ISAAC_LAB_OVRTX_USE_OVSTAGE for the supported detached scene, or choose renderer="warp".
-  reason: The Isaac Lab 3.0.0 renderer documentation and installed OVRTXRendererCfg describe the OVStage path as synchronous. Lab's installed OVRTXBackend also attaches OVStage as a separate scene owner; the legacy SDK query and light-edit calls used by the adapter are not the OVStage editing API.
-  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', ovstage: '0.2.1.385922'}
+  fallback: Leave ISAAC_LAB_OVRTX_USE_OVSTAGE and ISAAC_LAB_SHARE_OVSTAGE unset.
+  reason: Lab 3.1 isaaclab_ov/cloner/replicate.py adds explicit shared-stage selection. Our per-product readbacks and runtime light edits target the detached SDK renderer, not a shared OVStage.
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436', ovstage: '0.4.0.1794520352'}
   recheck_when: Lab exposes a common stage-edit interface or the OVStage path passes the shared photometry, runtime edit and async capture probes.
   probe: test_isaaclab.py::test_ovrtx_ovstage_override_refused
 - feature: render.ovrtx.gaussian_splats
   rung: refused
   fallback: Choose renderer="warp" for UniEnv's standalone RGB Gaussian splats.
-  reason: OVRTX 0.5.1 documents native Gaussian USD rendering and the Isaac Lab 3.0.0 renderer guide documents its AOVs. Installed Lab's OVRTXRenderer draws from the detached USD scene, not the Newton Warp model's Gaussian shapes and shape-index buffers used by this adapter. No standalone UniEnv Gaussian transport is wired to the OVRTX path.
-  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', newton: '1.6.1'}
+  reason: OVRTX documents native Gaussian USD rendering and the Isaac Lab 3.1.0 renderer guide documents its AOVs. Installed Lab's OVRTXRenderer draws from the detached USD scene, not the Newton Warp model's Gaussian shapes and shape-index buffers used by this adapter. No standalone UniEnv Gaussian transport is wired to the OVRTX path.
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436', newton: '1.9.0'}
   recheck_when: The adapter maps the portable Gaussian payload into native OVRTX USD and a projection, pose-write, occlusion and color probe passes.
   probe: test_isaaclab.py::test_ovrtx_splats_points_to_warp
 - feature: render.ovrtx.geometric_normals
   rung: approximated
   fallback: Derive camera-facing geometric normals from neighboring metric depth samples.
-  reason: The Isaac Lab 3.0.0 camera docs and installed OVRTX renderer expose the NormalSD AOV but do not guarantee geometric rather than shading normals. The shared depth-derived stencil preserves the camera axes but loses pixels at silhouettes and can pick the opposite side of a two-sided sheet from Warp's authored normals.
-  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
+  reason: The Isaac Lab 3.1.0 camera docs and installed OVRTX renderer expose the NormalSD AOV but do not guarantee geometric rather than shading normals. The shared depth-derived stencil preserves the camera axes but loses pixels at silhouettes and can pick the opposite side of a two-sided sheet from Warp's authored normals.
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436'}
   recheck_when: A native geometric camera-space normal AOV passes the rotated rigid fixture and a two-sided deformable fixture without a depth stencil.
   probe: test_render.py::test_geometric_normals
 - feature: render.ovrtx.rgb_rtx3080
@@ -446,15 +453,15 @@
 - feature: render.ovrtx.deformable_shading
   rung: mapped
   fallback: OVRTX uses native Catmull–Clark smooth shading at zero refinement; set deformable_shading="flat" to display the facets.
-  reason: The Isaac Lab 3.0.0 renderer guide and release notes document OVRTX camera surfaces. The installed OVRTXRenderer binds live USD points from the Scene Data Provider rather than uploading author-computed normals. The curved cloth and volume probe checks RGB shading and colour while depth, labels and the original triangles are retained.
-  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', newton: '1.6.1'}
+  reason: The Isaac Lab 3.1.0 renderer guide and release notes document OVRTX camera surfaces. The installed OVRTXRenderer binds live USD points from the Scene Data Provider rather than uploading author-computed normals. The curved cloth and volume probe checks RGB shading and colour while depth, labels and the original triangles are retained.
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436', newton: '1.9.0'}
   recheck_when: The legacy scene binding or native zero-refinement support changes, or Lab exposes an explicit smooth-shading config.
   probe: test_isaaclab.py::test_ovrtx_deformable_native_shading
 - feature: render.ovrtx.deformable_visibility
   rung: approximated
   fallback: Use fused Warp for two-sided cloth depth where cloth IDs are not required.
-  reason: The Isaac Lab 3.0.0 renderer guide and release notes document OVRTX deformable rendering, but not two-sided accuracy for changing meshes. Installed OVRTXRenderer binds world-space USD point updates; the adapter authors the canonical triangles and doubleSided for cloth. A strongly curved indexed state write yielded 20,915 OVRTX hits versus 56,223 Warp hits, with matching depth at the common cloth hits and holes independent of shading mode and a larger USD extent. Volume hits were 63,834 vs 66,467 and differed by up to 0.197 m on shared pixels. RGB, depth, labels and derived normals inherit this approximation.
-  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', newton: '1.6.1'}
+  reason: The Isaac Lab 3.1.0 renderer guide and release notes document OVRTX deformable rendering, but not two-sided accuracy for changing meshes. Installed OVRTXRenderer binds world-space USD point updates; the adapter authors the canonical triangles and doubleSided for cloth. A strongly curved indexed state write yielded 20,915 OVRTX hits versus 56,223 Warp hits, with matching depth at the common cloth hits and holes independent of shading mode and a larger USD extent. Volume hits were 63,834 vs 66,467 and differed by up to 0.197 m on shared pixels. RGB, depth, labels and derived normals inherit this approximation.
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436', newton: '1.9.0'}
   recheck_when: OVRTX honors two-sided USD visibility across deforming triangles and front and back views agree with canonical ray intersections after indexed vertex writes.
   probe: test_isaaclab.py::test_ovrtx_deformable_native_shading
 - feature: lighting.dome.orientation
@@ -471,23 +478,23 @@
   recheck_when: The renderer honors a reflected dome transform, exposes a native longitude reflection, or changes its UsdLux dome basis.
   probe: null
 - feature: camera.ray_range_origin
-  rung: mapped
-  fallback: Add the camera near distance to finite native ray ranges.
-  reason: OVRTX distance_to_camera is measured from the near point along the ray; enclosing planes showed a constant negative offset at 0.01, 0.05 and 0.2 m near distances, even off-axis.
-  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
+  rung: native
+  fallback: Return finite native ray distances directly, without adding near.
+  reason: OVRTX 0.7 distance_to_camera measures from the optical centre. Near distances of 10 and 40 mm yield the same off-axis ranges against a known plane.
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436'}
   recheck_when: RTX changes its distance-to-camera origin or clipping convention.
-  probe: test_fisheye.py::test_fisheye_alignment
+  probe: test_ovrtx_replay.py::test_ovrtx_cloned_semantics_and_camera_origin_range
 - feature: camera.equidistant_domain
   rung: approximated
   fallback: Use FTheta for square pixels with an exact or <= 0.3 px fit. Otherwise intersect the valid mask with the OpenCV domain, report the rule, and warn on lost pixels.
   reason: OVRTX clips OpenCV fisheye rays outside off-axis angle < 90 degrees, independently of the near setting. There is no corresponding public OpenCV schema control.
-  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436'}
   recheck_when: RTX changes OpenCV fisheye clipping or exposes a configurable lens domain.
   probe: test_fisheye.py::test_fisheye_alignment
 - feature: camera.ftheta_rear_depth
   rung: mapped
-  fallback: Keep corrected range for rear hits, mask Z to NaN, and use range times the calibrated ray Z for fitted forward hits.
+  fallback: Keep native range for rear hits, mask Z to NaN, and use range times the calibrated ray Z for fitted forward hits.
   reason: The public USD FTheta schema renders back-facing rays including labels, but native image-plane distance is absolute Z. The schema maps pixel radius to angle with one inverse quartic; it cannot represent unequal x/y pixel scales.
-  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436'}
   recheck_when: RTX changes image-plane distance to signed Z, offers independent FTheta scales or handles wide-angle OpenCV rays.
   probe: test_fisheye.py::test_fisheye_alignment

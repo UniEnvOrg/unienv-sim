@@ -531,7 +531,7 @@ pass. This check does not verify cooked PhysX collision geometry or filters.
 
 ## Fisheye cameras
 
-Use `CameraSpec(..., distortion=Distortion("equidistant", (k1, k2, k3, k4)))` with explicit `Intrinsics`. All five variants render RGB, optical depth, range and labels natively. The adapter shifts both principal-point coordinates by +0.5 for native pixel sampling and authors all coefficients, including zeros. See [camera conventions](../concepts/worlds-and-renderers.md#camera-conventions) and [calibration import](../guides/hosted-assets.md#fisheye-cameras-and-calibration-import).
+Use `CameraSpec(..., distortion=Distortion("equidistant", (k1, k2, k3, k4)))` with explicit `Intrinsics`. All four variants render RGB, optical depth, range and labels natively. The adapter shifts both principal-point coordinates by +0.5 for native pixel sampling and authors all coefficients, including zeros. See [camera conventions](../concepts/worlds-and-renderers.md#camera-conventions) and [calibration import](../guides/hosted-assets.md#fisheye-cameras-and-calibration-import).
 
 | Variant | Equidistant coverage | Native rule |
 | --- | --- | --- |
@@ -542,7 +542,7 @@ On OVRTX routes, square pixels (`abs(fx - fy) <= 1e-9 * fx`) allow the public US
 
 The pipeline intersects native limits with the authored mask and warns with the lost pixel count and fraction. Check `world.build_report()["lens_limits"][camera_name][renderer]` or the output's metadata: `backend_lens_path`, `backend_lens_fit_error_px` for fitted or rejected lenses, and `backend_lens_rule` and `backend_max_angle_deg` for partial coverage. Use that output's `valid` mask, since routes may differ.
 
-OVRTX measures ray distance starting at the near point. The adapter adds the near distance to report range from the optical centre. Raw FTheta Z is absolute even for rear hits: the portable `depth` is NaN for those hits. For fitted rays forward Z uses corrected range times the authored KB4 ray's Z component. Use `range` for the full valid image.
+OVRTX 0.7 measures ray distance from the optical centre, including off-axis hits. The adapter reports this range directly. Raw FTheta Z is absolute even for rear hits: the portable `depth` is NaN for those hits. For fitted rays forward Z uses native range times the authored KB4 ray's Z component. Use `range` for the full valid image.
 
 ## Choose a Newton renderer
 
@@ -557,11 +557,11 @@ or `isaaclab-newton.optix` explicitly. Missing wheels and unavailable hardware a
 errors; there is no silent fallback. Physics-only scenes do not load OVRTX.
 
 Install `unienv-sim-isaaclab[newton]` with the NVIDIA package index
-(`--extra-index-url https://pypi.nvidia.com`). Isaac Lab 3.0.0 pins
-`ovrtx==0.5.1.385782` and `ovstage==0.2.1.385922`. Both wheels are governed by
+(`--extra-index-url https://pypi.nvidia.com`). Isaac Lab 3.1.0 pins
+`ovrtx==0.7.0.1794596436` and `ovstage==0.4.0.1794520352`. Both wheels are governed by
 the [NVIDIA Software License Agreement](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-software-license-agreement/)
 and the [Product Specific Terms for Omniverse](https://www.nvidia.com/en-us/agreements/enterprise-software/product-specific-terms-for-omniverse/).
-`ovphysx` is not required for Newton rendering. See the [OVRTX 0.5.1 driver requirements](https://nvidia-omniverse.github.io/ovrtx/0.5.1/driver_requirements.html).
+`ovphysx` is not required for Newton rendering. See the [OVRTX 0.7.0 driver requirements](https://nvidia-omniverse.github.io/ovrtx/0.7.0/driver_requirements.html).
 For installations that cannot use those wheels, `[newton-warp]` and
 `renderer="warp"` do not require them.
 
@@ -570,24 +570,22 @@ OVRTX is synchronous by default. Set
 to pipeline capture. Once primed, frames lag by one capture (not one physics
 step); the first capture and the first after reset are fresh. A masked reset
 retires and primes the whole tiled camera product, not just the reset rows. The supported
-Lab configuration uses the legacy detached OVRTX scene, not the experimental
-OVStage override. In synchronous mode, an explicit camera pose or light edit
+Lab configuration uses a detached OVRTX stage. Leave both
+`ISAAC_LAB_OVRTX_USE_OVSTAGE` and `ISAAC_LAB_SHARE_OVSTAGE` unset. In synchronous mode, an explicit camera pose or light edit
 invalidates native temporal history. Cameras requested in the same pass are
 prepared and captured together. A first capture after a rebuild starts with
 fresh history, including when a light snapshot is restored before any capture.
 
 **Lighting:** with OVRTX 0.7, batched cameras support per-environment distant,
-point, spot, rectangle and disk lights. The adapter places one light per clone
-at its world offset and sets both the camera's `omni:scenePartition` token and
+point, spot, rectangle and disk lights. Lab assigns cloned camera selectors. The adapter places one light per clone
+at its world offset with the corresponding `omni:scenePartition` token and
 [the light primvar](https://nvidia-omniverse.github.io/ovrtx/0.7.0/sensors/cameras/scene_partitions.html#lighting).
 The primvar alone does not isolate illumination. All clones share one dome.
 Tiled RGB is not bit-identical to separate captures. A close-up mixed-colour
 rectangle/disk test showed up to 2/255 in a nominally dark colour channel;
 the wide-room test showed zero on unlit tiles.
-With OVRTX 0.5.1 or an unknown SDK version, a batch still requires uniform
-distant lights. Use one environment for local emitters on that version,
-or select Warp for per-environment *distant* lights. OVRTX uses the native dome as
-its sky when no separate background is requested. A fixed solid background uses
+
+OVRTX uses the native dome as its sky when no separate background is requested. A fixed solid background uses
 Lab's camera setting and leaves the dome light intact. Independent texture and
 gradient backgrounds are reduced to a colour; per-row colours are not supported.
 
@@ -602,8 +600,12 @@ uses it in the same scene. The OVRTX installation extras include
 
 #### OVRTX ray offset
 
-UniEnv sets `omni:rtx:geometry:rayOffset` to **30 µm** on every OVRTX
-render product and checks the value at setup. With the automatic offset (`0`),
+UniEnv authors `omni:rtx:geometry:rayOffset` (**30 µm**) and ambient intensity
+(**0**) through Lab's `CameraCfg.render_settings` and checks the values on
+every product at setup. On a batched render, the adapter also disables
+`showAllPartitionsByDefault` on the detached scene's `RenderSettings`:
+otherwise a camera can see neighbouring clones across large overlapping floors.
+With the automatic offset (`0`),
 OVRTX 0.7.0 can darken surfaces near the first camera in a tiled submission.
 Large partition bounds trigger this even if the objects expanding the bounds
 are outside the view. Two identical views of white boxes under a dome gave
@@ -673,29 +675,27 @@ world = make_world(scene, physics="ovphysx")  # OvPhysX + OVRTX
 
 Install `unienv-sim-isaaclab[ovphysx]` in a separate Python 3.12 environment
 with `--extra-index-url https://pypi.nvidia.com` and a supported RTX driver.
-The extra uses Isaac Lab 3.0.0's `ovphysx` and `ovrtx` extras and their pinned
-wheels (`ovphysx==0.6.4.72118723`, `ovrtx==0.5.1.385782`,
-`ovstage==0.2.1.385922`). These packages carry the NVIDIA Software License
+The extra uses Isaac Lab 3.1.0's `ovphysx` and `ovrtx` extras and their pinned
+wheels (`ovphysx==0.8.1.45833638316`, `ovrtx==0.7.0.1794596436`,
+`ovstage==0.4.0.1794520352`). These packages carry the NVIDIA Software License
 Agreement and Product Specific Terms for Omniverse linked above. No renderer silently takes OVRTX's place.
 
-OvPhysX uses `physics.backends.ovphysx.ovphysx` for `OvPhysxCfg` settings. It
-is not a drop-in replacement for `PhysxCfg`; in 3.0.0 the options are different,
-and `solver_type` is not a field of `OvPhysxCfg`. The adapter builds a native
-USD scene, including portable collisions and drives. Rigid assets use native
+Set `physics.backends.ovphysx.ovphysx` to override native `OvPhysxCfg`
+settings. For example, `{"solver_type": "PGS"}` chooses PGS (0) instead
+of TGS (1). Omit `solver_type` or use `None` to preserve the stage setting.
+The adapter builds a native USD scene, including portable collisions and drives. Rigid assets use native
 clone replication; deformables load all authored clone meshes. OVRTX's
 intrinsics, RGB, metric depth and label formats are the same as on Newton.
 The normal pass derives camera-space geometric normals from depth.
 
-The [Lab 3.0.0 OvPhysX concept](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/physics-backends/ovphysx.html),
-[renderer concept](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/renderers.html)
-and [release notes](https://github.com/isaac-sim/IsaacLab/releases/tag/v3.0.0)
+The [Lab 3.1.0 OvPhysX concept](https://isaac-sim.github.io/IsaacLab/v3.1.0/source/concepts/physics-backends/ovphysx.html),
+[renderer concept](https://isaac-sim.github.io/IsaacLab/v3.1.0/source/concepts/renderers.html)
+and [release notes](https://github.com/isaac-sim/IsaacLab/releases/tag/v3.1.0)
 cover the standalone runtime, OVRTX, cloning, sensor and deformable paths. The
 installed `isaaclab_ov.physics.OvPhysxManager` publishes rigid poses and
-cloth/volume points through its scene-data provider. Its 3.0.0 build lacks
-`setup_deformable_body` for spawning Lab deformable property fragments, so the
-adapter uses the equivalent public `ovphysx.utils.deformable` USD utility for
-an already triangulated or tetrahedralized mesh and verifies the native rest
-mesh before exporting state. It does not depend on private simulator fields.
+cloth/volume points through its scene-data provider. The adapter uses the
+public `ovphysx.utils.deformable` USD utility for pretriangulated or
+tetrahedralized meshes and checks the native rest mesh before exporting state.
 
 In the OvPhysX volume self-contact probe (2 mm radius, 0.25 m/s approach),
 4 and 8 mm start gaps produced the same interpenetration with contact on
