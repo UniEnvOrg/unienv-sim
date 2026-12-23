@@ -123,6 +123,10 @@ class StatePacking:
         split = name in self.split_slots
         alias = empty_slot_alias(space, self._zeros, allow_empty=slot.allow_empty,
                                  ir=self.asset_ir(name) if slot.allow_empty and not split else None)
+        if name in self._parking.free:
+            self._parking.free[name].read(alias, self._choices[name], self._rows(None))
+            state[name] = {**alias, f.SLOT_CHOICE: self._choices[name].clone()}
+            return
         for i, choice in enumerate(slot.choices):
             key = slot_asset_key(name, choice.name)
             active = self._choices[name] == i
@@ -270,6 +274,9 @@ class StatePacking:
             self._choices[name][rows] = chosen
             self._parking.invalidate(name)
             alias = updates.get(name, {})
+            if name in self._parking.free:
+                self._parking.free[name].write(rows, chosen, alias)
+                continue
             for i, obj in enumerate(self.slot_specs[name].choices):
                 bind = self._rigids.get(slot_asset_key(name, obj.name))
                 sub = slot_entity(name, obj.name)

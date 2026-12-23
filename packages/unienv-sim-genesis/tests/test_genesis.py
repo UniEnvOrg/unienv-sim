@@ -195,6 +195,43 @@ def test_generalized_coordinates_and_permutation(reset):
     np.testing.assert_array_equal(as_np(w.state(mask=mask)["arm"]["joint_pos"]), as_np(packed["arm"]["joint_pos"]))
 
 
+@pytest.mark.gpu
+@pytest.mark.parametrize("other", [False, True])
+def test_park_free_body_masks_and_world_spin(world_factory, other):
+    """Both whole-solver and subset writes preserve unselected coordinates."""
+    import torch
+
+    box = Asset(AssetIR("box", "cube", (_link("cube"),)))
+    slot = ObjectSlot("prop", [ObjectSpec(name, box) for name in "abc"], p=[1., 0., 0.],
+                      mode="park", allow_empty=True, pose=Pose((0., 0., 1.)))
+    objects = [ObjectSpec("ballast", box, pose=Pose((3., 0., 1.)))] if other else []
+    world = world_factory(SceneSpec(.002, slots=[slot], objects=objects), num_envs=3, render=False)
+    env = make_env(world, [])
+    try:
+        env.reset()
+        mask = [True, False, True]
+        twists = [[.1, 0., 0., 1., 2., 3.], [0., 0., .1, -1., -2., -3.]]
+        world.write_state({"prop": {"choice": [2, 1], "root_twist": twists}}, mask)
+        world.write_state({"prop": {"root_pose": [[0., 0., 1., 0., 0., 1., 0.]] * 2}}, mask)
+        np.testing.assert_allclose(as_np(world.state(mask)["prop"]["root_twist"]), twists, atol=1.e-6)
+        world.write_state({"prop": {"choice": [-1]}}, [True, False, False])
+        world.step()
+        state = world.state()
+        np.testing.assert_array_equal(as_np(state["prop"]["choice"]), [-1, 0, 1])
+        np.testing.assert_array_equal(as_np(state["prop"]["root_pose"][0]), [0., 0., 0., 1., 0., 0., 0.])
+        if other:
+            assert state["ballast"]["root_twist"][0, 2] < 0
+            torch.testing.assert_close(state["ballast"]["root_twist"][0], state["prop"]["root_twist"][1])
+        for i, name in enumerate("abc"):
+            entity = world.native.get_entity(f"prop.{name}")
+            torch.testing.assert_close(entity.get_pos()[0], world.slot_parking_pose("prop", i, 1)[0, :3])
+            assert not entity.get_vel()[0].any()
+        env.reset(mask=[True, False, False])
+        np.testing.assert_array_equal(as_np(world.state()["prop"]["choice"]), [0, 0, 1])
+    finally:
+        env.close()
+
+
 def test_parking_switch_and_segmentation(reset):
     w, *_ = reset
     mask = [False, True, False]
