@@ -78,10 +78,13 @@ def test_newton_soft_reference(tmp_path, monkeypatch, generated, direct, tuned):
     row = {'eq_type': int(mj.mjtEq.mjEQ_JOINT), 'eq_objtype': int(mj.mjtObj.mjOBJ_UNKNOWN),
            'eq_active0': True, 'eq_active': True, 'eq_data': [0., 1.] + [0.] * 8 + [1.],
            'eq_solref': [.005 if tuned else .02, 1.], 'eq_solimp': [.9, .95, .001, .5, 2.], 'objects': ['follow', 'drive']}
+    # Newton 1.9 exports parent exclusions; the adapter uses primitive box contacts.
+    disabled = (mj.mjtDisableBit.mjDSBL_MULTICCD | mj.mjtDisableBit.mjDSBL_FILTERPARENT
+                | mj.mjtDisableBit.mjDSBL_NATIVECCD)
     packet = {'solver': 'SolverMuJoCo', 'fixed': True, 'scale': 1., 'mujoco_version': mj.__version__,
               'realization': realization_evidence(handle), 'graft_usd': proof, 'checked_referenced_usd': direct,
               'scene_options': {'timestep': .002, 'integrator': int(mj.mjtIntegrator.mjINT_IMPLICITFAST),
-                                'disableflags': int(mj.mjtDisableBit.mjDSBL_MULTICCD),
+                                'disableflags': int(disabled),
                                 'run_collision_detection': True},
               'equalities': {'native': row}}
     initial = {ROOT_POSE: np.array([[0., 0., 0., 1., 0., 0., 0.]])}
