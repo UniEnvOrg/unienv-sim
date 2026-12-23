@@ -356,3 +356,25 @@ def test_ray_offset_requires_readback_per_product():
     products["/second"].fill(0.)
     with pytest.raises(RuntimeError, match="rayOffset on /second"):
         set_ray_offset(renderer, ["/first", "/second"])
+
+
+@pytest.mark.gpu
+@pytest.mark.ovrtx
+def test_ovrtx_cloned_semantics_and_camera_origin_range(isaac_backend, isaac_world):
+    """A pre-authored prototype must survive cloning; near clips but never shifts range."""
+    from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec
+    from unienv_sim.conformance.scenes import asset, host, initialize
+
+    cameras = [CameraSpec(name, (64, 64), Intrinsics(64., 64., 31.5, 31.5),
+                          pose=Pose((0, 0, 1), (0, 1, 0, 0)), near=near,
+                          outputs=dict.fromkeys(['depth', 'range', 'seg_entity', 'seg_visual']))
+               for name, near in [('a', .01), ('b', .04)]]
+    scene = SceneSpec(.02, objects=[ObjectSpec('box', asset('box.urdf'), fixed=True)], cameras=cameras)
+    world = initialize(isaac_world(scene, physics=isaac_backend, renderer='ovrtx', num_envs=2))
+    frames = world.render_pipeline.render(['a', 'b'])
+    for frame in frames.values():
+        for key in ('seg_entity', 'seg_visual'):
+            ids = host(frame[key])[:, 32, 32]
+            assert ids[0] == ids[1] != 0
+        np.testing.assert_allclose(host(frame['depth'])[:, 32, 32], .91, atol=1e-5)
+        np.testing.assert_allclose(host(frame['range'])[:, 32, 32], .91, atol=5e-4)

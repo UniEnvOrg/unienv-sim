@@ -489,8 +489,7 @@ class CameraPass:
         data = camera.data
         gaussian_hit = None
         if self.splats and "rgb" in outputs:
-            # Lab 3.1 no longer preserves the raw shape index after semantic
-            # remapping. Both releases expose the semantic image and its labels.
+            # The raw shape index is remapped; identify splats by semantic label.
             labels = data.info[_SEG]["idToLabels"]
             splat_id = next(int(i) for i, tags in labels.items()
                             if isinstance(tags, dict) and tags.get("unienv_splat") == "gaussian")
@@ -500,8 +499,8 @@ class CameraPass:
             depth = data.output[_OUTPUTS["depth"]].torch[select, :, :, 0]
         if fisheye or "range" in outputs:
             distance = data.output[_OUTPUTS["range"]].torch[select, :, :, 0]
-            # RTX measures from the near point on each ray, even off axis.
-            if self.is_rtx:
+            # OVRTX 0.7 DistanceToCameraSD includes the near segment.
+            if self.variant == "rtx":
                 distance = distance + spec.near
         # Match core unprojection: pinhole planes clip optical Z, fisheye
         # clips ray distance. RTX semantics alone can include sub-near hits.

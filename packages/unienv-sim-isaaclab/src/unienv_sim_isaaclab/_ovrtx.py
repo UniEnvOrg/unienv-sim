@@ -82,15 +82,15 @@ def renderer_cfg(options, backend="isaaclab-newton"):
     except (ImportError, OSError, RuntimeError) as exc:
         raise unavailable(f"could not load the Isaac Lab OVRTX renderer: {exc}", backend) from exc
     asynchronous = options.get("async_rendering", False)
-    return OVRTXRendererCfg(async_rendering=asynchronous, colorize_semantic_segmentation=True, log_level="warn")
+    # Lab decodes the named OVRTX identifier tensors into idToLabels. Keep
+    # the integer IDs rather than converting them to RGBA and packing back.
+    return OVRTXRendererCfg(async_rendering=asynchronous, colorize_semantic_segmentation=False, log_level="warn")
 
 
 def route_ovrtx_clones(configs, *, newton):
     """Include already-authored assets in the detached OVRTX clone plan."""
     from isaaclab_ov import cloner
 
-    if not hasattr(cloner, "OvrtxReplicateContext"):
-        return  # Older Lab exports the entire environment.
     if newton:
         from isaaclab_newton.cloner import NewtonReplicateContext
 
