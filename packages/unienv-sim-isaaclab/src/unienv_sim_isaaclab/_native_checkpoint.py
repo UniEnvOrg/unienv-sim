@@ -19,6 +19,26 @@ _PARAMETERS = (
 )
 
 
+def _changed_parameters(live, saved, rows):
+    """Compare only destination rows; one device-to-host transfer for all groups."""
+    changes = {}
+    for flag, _ in _PARAMETERS:
+        fields = saved[flag.name]
+        if not fields:
+            continue
+        current = live[flag.name]
+        # Exact inequality deliberately treats NaN as a change, even to NaN.
+        differences = []
+        for key, value in fields.items():
+            target = current[key] if rows is None else current[key].index_select(0, rows)
+            differences.append((target != value).any())
+        changes[flag] = torch.stack(differences).any()
+    if not changes:
+        return []
+    bits = torch.stack(list(changes.values())).tolist()
+    return [flag for flag, changed in zip(changes, bits) if changed]
+
+
 class NewtonCheckpoint(NativeCheckpoint):
     """A replicated rigid restart with a checked MJWarp warm-start path."""
 
@@ -142,13 +162,18 @@ class NewtonCheckpoint(NativeCheckpoint):
         mask[rows] = True
         self.manager.invalidate_body_state(env_mask=wp.from_torch(mask))
         self.manager.forward()
+        # forward() publishes any pending native asset edits. Compare against
+        # the live model, not a previous restore: users can edit it out of band.
+        parameters = data['model_parameters']
+        changed = _changed_parameters(layout['model_parameters'], parameters, None if rows is w._all_rows else rows)
+        data['model_parameters'] = {flag.name: parameters[flag.name] for flag in changed}
         write(layout, data)
         for entity, ramp in (w._target_ramps or {}).items():
             ramp.reset(w._position_target_cache(entity), rows)
         for binding in w._rigids.values():
             binding.refresh_parking()
             binding.update_targets(rows)  # the Lab actuator bridge owns pending target commands
-        for flag, _ in _PARAMETERS:
+        for flag in changed:
             self.manager.add_model_change(flag)
         for native in w._native_assets.values():
             native.update(w.world_timestep)  # invalidate Isaac Lab's public asset read caches

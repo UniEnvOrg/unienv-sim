@@ -10,6 +10,7 @@ Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 - **OvPhysX and OVRTX:** Require Isaac Lab 3.1, OvPhysX 0.8.1 and OVRTX 0.7. OVRTX uses camera-origin ranges, native cloned camera partitions and per-environment analytic lights. Domes remain shared; async rendering remains opt-in.
 - **Newton:** Cables no longer collide with themselves unless `self_collision=True`. Cable contact with rigid bodies is unchanged.
 - **Newton:** Use MJWarp's box–box primitive by default to prevent intermittent loss of support on nearly aligned boxes. Set `newton_nativeccd=True` to restore the upstream generic collider.
+- **Newton:** Native checkpoint restores now skip copying and republishing model parameters that match the selected environments.
 - **OvPhysX:** Allow fully frozen fixed-base robots, including masked placement and reset with zero movable joints.
 - **OvPhysX:** Select PGS or TGS with `physics.backends.ovphysx.ovphysx.solver_type`. The default preserves the stage setting.
 - **Isaac Lab:** Compare angular `newton:velocityLimit` in degrees per second, not radians per second.
