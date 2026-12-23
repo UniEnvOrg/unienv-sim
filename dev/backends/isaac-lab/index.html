@@ -11799,7 +11799,8 @@ specified explicitly. This keeps Lab's own defaults: in particular, MJCF
 full MuJoCo default parity. With MuJoCo's default reference safety
 limit, use a physics step no greater than half the positive time constant
 (e.g. ≤2 ms for <code>solref=[0.004, 1]</code>). This does not tune cloth or flex contacts.</p>
-<p>Newton 1.9 preserves margins in the box/sphere probe (Newton #2106 on
+<p>Newton 1.9 preserves margins and gaps alongside boxes and meshes with multiCCD
+(previously Newton #2106 on
 1.6.1). MuJoCo 4.1 removed per-geom <code>solmix</code>. The adapter refuses non-default
 weights. Use equal mixing or set different priorities if one surface should
 dominate. See the <a href="../upstream/isaaclab-newton.yaml">upstream limitations</a>.
@@ -12240,14 +12241,14 @@ pass. This check does not verify cooked PhysX collision geometry or filters.</p>
 <td>The unchanged solver pays no writer work for unedited shapes.<br><code>isaaclab-newton.contact</code> · reset all: 4.901 ms / 4.955 ms / 5.921 ms<br><code>isaaclab-newton.contact</code> · reset masked: 4.883 ms / 5.126 ms / 6.003 ms<br><code>isaaclab-newton.contact</code> · setter all: 0.8233 ms / 0.858 ms / 0.9305 ms<br><code>isaaclab-newton.contact</code> · setter masked: 0.8355 ms / 0.8688 ms / 1.026 ms<br><code>isaaclab-newton.contact</code> · step ms: 0.3162 ms / 0.345 ms / 0.386 ms</td>
 <td>Author restitution once unless it needs to change. Keep resample_on="reset" only when new draws are required every episode.</td>
 <td>opt-in</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1695">test_isaaclab.py::test_newton_solref_restitution_rebound</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1753">test_isaaclab.py::test_newton_solref_restitution_rebound</a></td>
 </tr>
 <tr>
 <td>Replacing the rigid topology builds fresh Newton solver buffers. A native checkpoint instead restores into an existing matching build.</td>
 <td>The warm build and whole-batch native restore are separate operations; restoring a checkpoint does not change topology.<br><code>isaaclab-newton.rebuild</code> · reload all: 576.4 ms / 524.3 ms / 1328 ms<br><code>isaaclab-newton.rebuild</code> · step ms: 0.3148 ms / 0.3489 ms / 0.3868 ms<br><code>isaaclab-newton.checkpoint</code> · restore all: 2.525 ms / 1.914 ms / 2.53 ms<br><code>isaaclab-newton.checkpoint</code> · step ms: 0.3393 ms / 0.3496 ms / 0.4048 ms</td>
 <td>Keep topology fixed when resuming native state. Use portable state for cross-backend transfer.</td>
 <td>default</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1592">test_isaaclab.py::test_native_state_public_restore</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1650">test_isaaclab.py::test_native_state_public_restore</a></td>
 </tr>
 </tbody>
 </table>
@@ -12277,7 +12278,7 @@ pass. This check does not verify cooked PhysX collision geometry or filters.</p>
 <td>Cloth and volume keep depth and geometric normals but render neutral without per-deformable IDs. Back faces keep the winding normal, so a folded cloth can look dark.</td>
 <td>Choose OVRTX for coloured deformables and IDs, allowing for its documented curved-surface visibility approximation.</td>
 <td>default</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1206">test_isaaclab.py::test_deformable_warp_rgb_depth</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1236">test_isaaclab.py::test_deformable_warp_rgb_depth</a></td>
 </tr>
 </tbody>
 </table>
@@ -12298,7 +12299,7 @@ pass. This check does not verify cooked PhysX collision geometry or filters.</p>
 <td>The fixture uses a 32×32 depth product on both synchronous and asynchronous routes.<br><code>isaaclab-newton.camera-reset-sync</code> · reset all: 5.325 ms / 4.915 ms / 5.058 ms<br><code>isaaclab-newton.camera-reset-sync</code> · reset masked: 4.685 ms / 5.034 ms / 5.107 ms<br><code>isaaclab-newton.camera-reset-sync</code> · step ms: 0.3229 ms / 0.4185 ms / 0.5107 ms<br><code>isaaclab-newton.camera-reset-async</code> · reset all: 7.144 ms / 5.069 ms / 5.391 ms<br><code>isaaclab-newton.camera-reset-async</code> · reset masked: 5.772 ms / 5.133 ms / 5.576 ms<br><code>isaaclab-newton.camera-reset-async</code> · step ms: 0.3904 ms / 0.4215 ms / 0.4058 ms</td>
 <td>Keep synchronous capture for immediate frames. Async is opt-in; its reset cannot preserve a queued frame from before reset.</td>
 <td>opt-in</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1943">test_isaaclab.py::test_ovrtx_async_latency</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L2001">test_isaaclab.py::test_ovrtx_async_latency</a></td>
 </tr>
 </tbody>
 </table>
@@ -12352,7 +12353,7 @@ pass. This check does not verify cooked PhysX collision geometry or filters.</p>
 <td>The fixture uses a 32×32 depth product on both synchronous and asynchronous routes.<br><code>ovphysx.camera-reset-sync</code> · reset all: 7.394 ms / 5.338 ms / 5.946 ms<br><code>ovphysx.camera-reset-sync</code> · reset masked: 5.619 ms / 6.501 ms / 5.978 ms<br><code>ovphysx.camera-reset-sync</code> · step ms: 7.84 ms / 7.504 ms / 7.957 ms<br><code>ovphysx.camera-reset-async</code> · reset all: 5.371 ms / 5.636 ms / 6.243 ms<br><code>ovphysx.camera-reset-async</code> · reset masked: 5.4 ms / 5.692 ms / 6.268 ms<br><code>ovphysx.camera-reset-async</code> · step ms: 6.969 ms / 7.812 ms / 8.769 ms</td>
 <td>Use synchronous capture for immediate frames and to avoid queue drains. The async reset is required for a fresh first observation.</td>
 <td>opt-in</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1943">test_isaaclab.py::test_ovrtx_async_latency</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L2001">test_isaaclab.py::test_ovrtx_async_latency</a></td>
 </tr>
 </tbody>
 </table>
@@ -12485,7 +12486,7 @@ and <a href="https://github.com/isaac-sim/IsaacLab/releases/tag/v3.1.0">release 
 cover the standalone runtime, OVRTX, cloning, sensor and deformable paths. The
 installed <code>isaaclab_ov.physics.OvPhysxManager</code> publishes rigid poses and
 cloth/volume points through its scene-data provider. The adapter uses the
-public <code>ovphysx.utils.deformable</code> USD utility for pretriangulated or
+Isaac Lab <code>setup_deformable_body</code> path for pretriangulated or
 tetrahedralized meshes and checks the native rest mesh before exporting state.</p>
 <p>In the OvPhysX volume self-contact probe (2 mm radius, 0.25 m/s approach),
 4 and 8 mm start gaps produced the same interpenetration with contact on
@@ -12633,7 +12634,7 @@ dynamics across solvers.</p>
 <td>Rod</td>
 <td>Approximated</td>
 <td>Native position pins on fixed mounts</td>
-<td>Native nonadjacent contact; disabling it alone is approximated</td>
+<td>Native, per cable</td>
 <td>Approximated, lagged proxy</td>
 <td>Mapped RGB/depth/normals/IDs</td>
 </tr>
@@ -12692,9 +12693,9 @@ dynamics across solvers.</p>
   In a 120-tick probe the interior pin drifted at most 4.28 µm and the
   two-vertex clamp 5.74 µm.
   Articulated and moving cable mounts remain refused because the importer has
-  no verified reaction path through the MJWarp/VBD proxy. Cable self-contact cannot be selected
-  independently of capsule collision: the BuildReport records that nonadjacent
-  capsules may contact even when portable self-collision was not requested.
+  no verified reaction path through the MJWarp/VBD proxy. Set <code>self_collision=True</code>
+  to enable nonadjacent capsule contact. Disabling self-contact (the default)
+  does not disable contact with rigid bodies.
   Explicit cable friction also sets the scene's default shape friction, so may
   affect rigid shapes without an authored material. Installed PhysX has
   no <code>CableObject</code> implementation, and the upstream cable lift is Newton-only.</li>
@@ -12765,9 +12766,9 @@ cover the asset paths.</p>
 and <a href="https://isaac-sim.github.io/IsaacLab/v3.1.0/source/concepts/deformables.html#cable-limitations">cable limitations</a>
 sections describe non-adjacent segment contact, position-only ball pins, and no Lab cable
 material damping fields. <code>NewtonCurvesDeformableMaterialAPI</code> in Newton USD Schemas
-0.9.0 and Newton 1.9.0 cable material import supply the damping mapping. The installed <code>CableCfg</code>/<code>CableObjectCfg</code> do not expose a switch
-that separates cable self-contact from rigid contact; the portable adapter does not
-advertise independent cable self-contact control. The installed <code>CableObject</code>
+0.9.0 and Newton 1.9.0 cable material import supply the damping mapping. The adapter sets
+<code>newton:selfCollisionEnabled</code> on <code>BasisCurves</code> before Newton imports the stage;
+Lab's <code>CableCfg</code> does not expose this per-curve switch. The installed <code>CableObject</code>
 validates an unwelded articulation with exactly N−2 cable joints for N vertices.
 Multiple pinned positions are not equivalent to a native end fitting. The
 <a href="https://isaac-sim.github.io/IsaacLab/v3.1.0/source/how-to/solver_tuning_vbd.html#newton-vbd-proxy-coupling">VBD guide</a>
@@ -12967,14 +12968,6 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td><code>test_isaac_native_options.py::test_newton_mesh_multiccd_manifold</code></td>
 </tr>
 <tr>
-<td><code>contact.geom_margin</code></td>
-<td><strong>dropped</strong>: Use zero margins, or explicitly select Newton contact generation for controlled manipulation after checking its impact limitations.</td>
-<td>Newton 1.6.1 reads mjc:margin into shape_margin, but SolverMuJoCo with use_mujoco_contacts=True zeros all geom margins if any box is present or multiCCD is enabled with any mesh (NATIVECCD workaround, Newton #2106). A sphere's 0.34 mm margin reached MJWarp alone and became zero with a box in the model. Newton 1.9.0 / MJWarp 4.1.0 retained it in both cases. The separate mjc:gap detection distance is not a substitute for margin.</td>
-<td><code>newton 1.6.1</code>, <code>mujoco-warp 3.12.0</code></td>
-<td>The supported Lab stack moves past Newton 1.6.1; compare geom_margin with and without a box.</td>
-<td><code>test_isaac_native_options.py::test_newton_mjwarp_geom_contact_parameters</code></td>
-</tr>
-<tr>
 <td><code>contact.geom_solmix</code></td>
 <td><strong>refused</strong>: Use equal weights or set different geom priorities when one surface should determine positive-format solref and solimp.</td>
 <td>Newton 1.6.1 / MJWarp 3.12.0 passes mjc:solmix to geom_solmix. Newton 1.9.0 reads the deprecated property but warns and ignores it: MuJoCo 4.1 removed per-geom solmix. The default for equal-priority contacts there is equal weighting. A USD value of 0.7 reached the older solver only.</td>
@@ -13120,11 +13113,11 @@ its 30% native visibility floor has not been calibrated to the portable contract
 </tr>
 <tr>
 <td><code>deformable.cable_self_contact_control</code></td>
-<td><strong>approximated</strong>: Use the native capsule collision policy, or choose a backend with independent self-contact control.</td>
-<td>The Isaac Lab 3.0.0 cable collision documentation describes one collision switch with non-adjacent segment contacts. The installed CableCfg and CableObjectCfg do not separate those contacts from rigid collisions.</td>
-<td><code>isaaclab 3.0.0</code>, <code>newton 1.6.1</code></td>
-<td>A public cable setting independently controls non-adjacent segment contact and can be verified with paired folded cables.</td>
-<td><code>test_isaaclab.py::test_newton_native_cable_pin</code></td>
+<td><strong>native</strong>: Set newton:selfCollisionEnabled on the cable BasisCurves prim before import.</td>
+<td>Lab CableCfg controls collision as a whole. Newton 1.9.0 documents the per-curve switch in utils/import_usd.py:452 and tests it in tests/test_import_usd_deformable_cable.py:178. The folded cable loses only the nonadjacent pair when disabled; both ends still contact the box.</td>
+<td><code>isaaclab 3.1.0</code>, <code>newton 1.9.0</code></td>
+<td>Lab exposes a per-cable self-contact field or Newton changes its importer.</td>
+<td><code>test_isaaclab.py::test_newton_cable_self_contact</code></td>
 </tr>
 <tr>
 <td><code>render.warp.mdl</code></td>
@@ -13140,14 +13133,6 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td>Newton's default 64-vertex budget simplifies imported convex meshes. Zero is unlimited in its cooker but is not a valid hull budget in its MuJoCo bridge.</td>
 <td><code>isaaclab 3.0.0</code>, <code>mujoco 4.0.1</code></td>
 <td>Newton's MuJoCo bridge treats the unlimited budget as unlimited during compilation.</td>
-<td>—</td>
-</tr>
-<tr>
-<td><code>asset.usd.collision_groups</code></td>
-<td><strong>exact</strong>: Lower the portable collision graph to per-shape FilteredPairsAPI entries; leave verbatim native USD untouched.</td>
-<td>The Newton importer maps collection membership to integer collision groups, whose interaction rules differ from the USD filtered-groups graph. The authored per-shape pair list preserves that graph for generated USD.</td>
-<td><code>isaaclab 3.0.0</code>, <code>newton 1.6.1</code></td>
-<td>The USD importer preserves the filtered-groups graph directly.</td>
 <td>—</td>
 </tr>
 <tr>
@@ -13439,14 +13424,6 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td><code>test_render.py::test_projection_metric_depth_and_labels</code></td>
 </tr>
 <tr>
-<td><code>deformable.topology</code></td>
-<td><strong>exact</strong>: Bind canonical pre-authored simulation and collision topology without requesting volume cooking; validate native readback at build.</td>
-<td>The adapter supplies explicit rest points and faces or tets to ovphysx.utils.deformable. Lab 3.1 now implements setup_deformable_body, but the equivalent topology through that path has not been verified. Automatic volume cooking may change the nodal count.</td>
-<td><code>isaaclab 3.1.0</code>, <code>ovphysx 0.8.1.45833638316</code></td>
-<td>Lab setup_deformable_body is shown to preserve the canonical simulation and collision topology.</td>
-<td><code>test_deformables.py::test_deformable_l0_round_trip</code></td>
-</tr>
-<tr>
 <td><code>deformable.rod</code></td>
 <td><strong>refused</strong>: Use isaaclab-newton for cable rods.</td>
 <td>The Isaac Lab 3.1.0 deformables concept and release notes document cable assets under Newton; OvPhysX documents surface and volume deformables only. Installed isaaclab_ov.assets has no CableObject and its deformable view dispatches only surface and volume.</td>
@@ -13553,8 +13530,8 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <tr>
 <td><code>collision.clone_native_nested_groups</code></td>
 <td><strong>refused</strong>: Use one environment, or convert supplied collision groups to portable asset-local exclusion pairs.</td>
-<td>Lab 3.0.0 release notes and the OvPhysX concept describe native clone IDs but not nested CollisionGroups. The installed public PhysX.clone(..., env_ids=[1]) on OvPhysX 0.6.4 emits "Replication of this type is not supported: 589824" for each nested USD CollisionGroup in a rigid recipe. The deformable route loads the full USD stage instead and uses an inverted environment filter; arbitrary verbatim groups are also not combined with that filter.</td>
-<td><code>isaaclab 3.0.0</code>, <code>ovphysx 0.6.4.72118723</code></td>
+<td>OvPhysX 0.8.1 PhysX.clone(..., env_ids=[1]) still logs "Replication of this type is not supported: 589824" for each nested USD CollisionGroup. Two rigid cubes inherited the exclusion in a simple overlapping clone (allowed cube at 0.100 m, excluded at -0.185 m), but replication is explicitly unsupported. Full-stage deformables use an inverted environment filter that is not combined with arbitrary native groups.</td>
+<td><code>isaaclab 3.1.0</code>, <code>ovphysx 0.8.1.45833638316</code></td>
 <td>Native rigid cloning replicates nested CollisionGroups and an overlapping clone probe preserves both the native exclusions and environment isolation.</td>
 <td><code>test_isaaclab.py::test_ovphysx_verbatim_collision_groups</code></td>
 </tr>
@@ -13613,14 +13590,6 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td><code>isaaclab 3.1.0</code>, <code>ovrtx 0.7.0.1794596436</code>, <code>ovphysx 0.8.1.45833638316</code></td>
 <td>RTX changes image-plane distance to signed Z, offers independent FTheta scales or handles wide-angle OpenCV rays.</td>
 <td><code>test_fisheye.py::test_fisheye_alignment</code></td>
-</tr>
-<tr>
-<td><code>physics.isaac.zero_dof_articulation.unsupported</code></td>
-<td><strong>refused</strong>: Keep at least one joint live in each fixed-base RobotSpec or use Newton or MuJoCo.</td>
-<td>Lab 3.0 attempted to pin empty joint buffers in isaaclab_ov articulation_data._pin_proxy_arrays. Lab 3.1 guards null pointers; end-to-end fully frozen reload and placement still require verification without this refusal.</td>
-<td><code>isaaclab 3.1.0</code>, <code>ovphysx 0.8.1.45833638316</code></td>
-<td>Lab changes zero-width articulation buffers or the OvPhysX manager.</td>
-<td><code>test_frozen_cabinet.py::test_frozen_cabinet</code></td>
 </tr>
 </tbody>
 </table>

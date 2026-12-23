@@ -127,19 +127,6 @@
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1', mujoco: '3.12.0', mujoco-warp: '3.12.0'}
   recheck_when: The supported Isaac Lab stack moves to MJWarp ≥ 4.1; compare both fingertip and support manifolds.
   probe: test_isaac_native_options.py::test_newton_mesh_multiccd_manifold
-- feature: contact.geom_margin
-  rung: dropped
-  fallback: Use zero margins, or explicitly select Newton contact generation for controlled manipulation after checking its impact limitations.
-  reason: |-
-    Newton 1.6.1 reads mjc:margin into shape_margin, but SolverMuJoCo with
-    use_mujoco_contacts=True zeros all geom margins if any box is present or
-    multiCCD is enabled with any mesh (NATIVECCD workaround, Newton #2106).
-    A sphere's 0.34 mm margin reached MJWarp alone and became zero with a
-    box in the model. Newton 1.9.0 / MJWarp 4.1.0 retained it in both cases.
-    The separate mjc:gap detection distance is not a substitute for margin.
-  checked_with: {newton: '1.6.1', mujoco-warp: '3.12.0'}
-  recheck_when: The supported Lab stack moves past Newton 1.6.1; compare geom_margin with and without a box.
-  probe: test_isaac_native_options.py::test_newton_mjwarp_geom_contact_parameters
 - feature: contact.geom_solmix
   rung: refused
   fallback: Use equal weights or set different geom priorities when one surface should determine positive-format solref and solimp.
@@ -278,12 +265,12 @@
   recheck_when: The coupled manager publishes scene contact forces and passes masked sensor reset and force probes.
   probe: test_isaaclab.py::test_newton_coupled_contacts_refused
 - feature: deformable.cable_self_contact_control
-  rung: approximated
-  fallback: Use the native capsule collision policy, or choose a backend with independent self-contact control.
-  reason: The Isaac Lab 3.0.0 cable collision documentation describes one collision switch with non-adjacent segment contacts. The installed CableCfg and CableObjectCfg do not separate those contacts from rigid collisions.
-  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
-  recheck_when: A public cable setting independently controls non-adjacent segment contact and can be verified with paired folded cables.
-  probe: test_isaaclab.py::test_newton_native_cable_pin
+  rung: native
+  fallback: Set newton:selfCollisionEnabled on the cable BasisCurves prim before import.
+  reason: Lab CableCfg controls collision as a whole. Newton 1.9.0 documents the per-curve switch in utils/import_usd.py:452 and tests it in tests/test_import_usd_deformable_cable.py:178. The folded cable loses only the nonadjacent pair when disabled; both ends still contact the box.
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0'}
+  recheck_when: Lab exposes a per-cable self-contact field or Newton changes its importer.
+  probe: test_isaaclab.py::test_newton_cable_self_contact
 - feature: render.warp.mdl
   rung: refused
   fallback: Select a portable Preview Surface or base-colour alternative instead of evaluating MDL.
@@ -297,13 +284,6 @@
   reason: Newton's default 64-vertex budget simplifies imported convex meshes. Zero is unlimited in its cooker but is not a valid hull budget in its MuJoCo bridge.
   checked_with: {isaaclab: '3.0.0', mujoco: '4.0.1'}
   recheck_when: Newton's MuJoCo bridge treats the unlimited budget as unlimited during compilation.
-  probe: null
-- feature: asset.usd.collision_groups
-  rung: exact
-  fallback: Lower the portable collision graph to per-shape FilteredPairsAPI entries; leave verbatim native USD untouched.
-  reason: The Newton importer maps collection membership to integer collision groups, whose interaction rules differ from the USD filtered-groups graph. The authored per-shape pair list preserves that graph for generated USD.
-  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
-  recheck_when: The USD importer preserves the filtered-groups graph directly.
   probe: null
 - feature: physics.collision.plane_on_rigid_body
   rung: refused

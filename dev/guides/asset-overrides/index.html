@@ -10661,8 +10661,7 @@ names and coordinates; the patched asset's diagnostics also list them.</p>
 <p>Only revolute, continuous and prismatic joints are supported. Actuated joints, fixed tendon
 terms, constant equalities and joints on a loop closure are refused. Freeze both ends of a
 mimic/coupling together or neither. A fully frozen fixed-base <code>RobotSpec</code> is supported on
-MuJoCo, MJWarp and Isaac Lab Newton. On OvPhysX, keep at least one joint live; the
-Lab 3.0 empty joint buffer cannot be pinned.</p>
+MuJoCo, MJWarp, Isaac Lab Newton and OvPhysX.</p>
 <p>For a room, <code>build_room</code> consumes the layout's initial positions for the selected fixtures.
 Use a collection of fixture names, or <code>"all"</code> minus <code>keep_live</code>. Unknown names raise an error.
 The room keeps its entity names and link-mounted receptacles.</p>
