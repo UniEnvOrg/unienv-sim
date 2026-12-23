@@ -84,6 +84,7 @@ class IsaacWorld(SimWorld, Renderer):
         self.world_timestep = self._dt
         self._solver_overflow = None
         self._park_callback = None
+        self._rigid_slots = {}
         self._warned_multiccd_step = False
         self._native_sensors = []
         self._soft_cfgs, self._deformables = {}, {}
@@ -208,6 +209,7 @@ class IsaacWorld(SimWorld, Renderer):
             self._mirror.close_writer()
             type(sim).clear_instance()
         finally:
+            self._rigid_slots.clear()
             self._rigids = {}
             self._deformables.clear()
             self._soft_cfgs.clear()

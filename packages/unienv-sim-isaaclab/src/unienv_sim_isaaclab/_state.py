@@ -61,6 +61,10 @@ def pack_slots(world, rows, cache):
         slot = world.slot_specs[name]
         alias = empty_slot_alias(space, lambda shape: world._zeros(*shape), allow_empty=slot.allow_empty,
                                  ir=world.asset_ir(name) if slot.allow_empty and name not in world.split_slots else None)
+        if name in world._rigid_slots and not world._raw_assets:
+            world._rigid_slots[name].read(alias)
+            cache[name] = {**alias, f.SLOT_CHOICE: choices.clone()}
+            continue
         for i, obj in enumerate(slot.choices):
             key = slot_asset_key(name, obj.name)
             active = choices == i

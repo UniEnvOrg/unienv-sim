@@ -1,10 +1,16 @@
-"""Repin all inactive Newton slot roots in the captured substep."""
+"""Repin inactive Newton slot roots and batch passive rigid slot state."""
+
+from itertools import groupby
 
 import numpy as np
 import torch
 import warp as wp
+from isaaclab_newton.assets.kernels import get_link_vel_from_root_com_vel_func
+from unienv_sim.state import fields as f
 
 from ._identity import mjwarp_solver
+
+Pose7 = wp.types.vector(length=7, dtype=wp.float32)
 
 
 @wp.kernel
@@ -33,11 +39,106 @@ def _repin(parked: wp.array2d[wp.bool], pose: wp.array3d[float], origins: wp.arr
         body_qd[body] = wp.spatial_vector()
 
 
+@wp.func
+def _pose(q: wp.array[float], start: int):
+    return wp.transform(wp.vec3(q[start], q[start + 1], q[start + 2]),
+                        wp.quat(q[start + 3], q[start + 4], q[start + 5], q[start + 6]))
+
+
+@wp.func
+def _twist(qd: wp.array[float], start: int):
+    return wp.spatial_vector(qd[start], qd[start + 1], qd[start + 2], qd[start + 3], qd[start + 4], qd[start + 5])
+
+
+@wp.func
+def _canonical(pose: wp.transform, origin: wp.vec3):
+    xyz = wp.transform_get_translation(pose) - origin
+    rot = wp.transform_get_rotation(pose)
+    # Canonical wxyz in a 7-vector, not a Newton transform (xyzw).
+    return Pose7(xyz[0], xyz[1], xyz[2], rot[3], rot[0], rot[1], rot[2])
+
+
+@wp.struct
+class _Slot:
+    roots: wp.array2d[wp.vec4i]
+    parked: wp.array2d[wp.bool]
+    saved_pose: wp.array2d[Pose7]
+    saved_body: wp.array2d[Pose7]
+    saved_twist: wp.array2d[wp.spatial_vector]
+
+
+@wp.kernel
+def _gather(choice: wp.array[int], slot: _Slot, origins: wp.array[wp.vec3],
+            q: wp.array[float], qd: wp.array[float], com: wp.array[wp.vec3],
+            poses: wp.array[Pose7], twists: wp.array[wp.spatial_vector], bodies: wp.array[Pose7]):
+    row = wp.tid()
+    i = choice[row]
+    if i >= 0 and i < slot.roots.shape[0]:
+        if slot.parked[i, row]:
+            poses[row] = slot.saved_pose[i, row]
+            bodies[row] = slot.saved_body[i, row]
+            twists[row] = slot.saved_twist[i, row]
+            return
+        root = slot.roots[i, row]
+        pose = _pose(q, root[0])
+        poses[row] = _canonical(pose, origins[row])
+        bodies[row] = poses[row]
+        twists[row] = get_link_vel_from_root_com_vel_func(_twist(qd, root[1]), pose, com[root[2]])
+
+
+class RigidSlot:
+    """One shared alias over passive rigid variants, indexed like the pin callback."""
+
+    def __init__(self, world, name, members, roots, masks):
+        self.backend = world.native.backend_manager.backend
+        self.slot = _Slot()
+        self.slot.roots = roots
+        self.slot.parked = wp.from_torch(masks)
+        # As for the step graph, native checkpoints and the individual
+        # bindings must keep using the same storage as the grouped kernels.
+        pose = torch.stack([b.saved[f.ROOT_POSE] for b in members])
+        twist = torch.stack([b.saved[f.ROOT_TWIST] for b in members])
+        body = torch.stack([b.saved[f.BODY_POSE][:, 0] for b in members])
+        self.slot.saved_pose = wp.from_torch(pose, dtype=Pose7)
+        self.slot.saved_body = wp.from_torch(body, dtype=Pose7)
+        self.slot.saved_twist = wp.from_torch(twist, dtype=wp.spatial_vector)
+        for i, b in enumerate(members):
+            b.saved[f.ROOT_POSE], b.saved[f.ROOT_TWIST] = pose[i], twist[i]
+            b.saved[f.BODY_POSE] = body[i, :, None, :]
+        self.choices = wp.from_torch(world._choices[name])
+        self.origins = wp.from_torch(world._origins, dtype=wp.vec3)
+
+    def read(self, alias):
+        # Empty rows already contain the alias defaults. The selected free
+        # joint is authoritative even between a pose write and the next FK.
+        state = self.backend.state_0
+        wp.launch(_gather, dim=self.choices.size, device=self.choices.device,
+                  inputs=[self.choices, self.slot, self.origins, state.joint_q, state.joint_qd,
+                          self.backend.model.body_com, wp.from_torch(alias[f.ROOT_POSE], dtype=Pose7),
+                          wp.from_torch(alias[f.ROOT_TWIST], dtype=wp.spatial_vector),
+                          wp.from_torch(alias[f.BODY_POSE][:, 0], dtype=Pose7)])
+
+
+def _groups(world, bindings, roots, masks, children):
+    # Bindings are contiguous in slot/choice order, excluding fixed bodies.
+    first = 0
+    for name, group in groupby(bindings, key=lambda b: b.slot_source[0]):
+        members = list(group)
+        last = first + len(members)
+        if (name not in world.split_slots and len(members) == len(world.slot_specs[name].choices)
+                and not children[first:last].any()
+                and all(not (b.eager or b.targets or b.scene_base or b.pinned_base or b.joints)
+                        and b.has_link_poses and len(b.ir.links) == 1 for b in members)):
+            world._rigid_slots[name] = RigidSlot(world, name, members, roots[first:last], masks[first:last])
+        first = last
+
+
 def bind_parking(world):
     """Share backing storage with state writes, mask changes and checkpoint restores."""
     import newton
 
-    bindings = [b for b in world._rigids.values() if not b.fixed and b.parked is not None]
+    bindings = [world._rigids[key] for key, (slot, _) in world._slot_sources.items()
+                if world.slot_modes[slot] == "park" and not world._rigids[key].fixed]
     if not bindings:
         return
     manager = world.native.backend_manager
@@ -69,6 +170,7 @@ def bind_parking(world):
     # A free rigid root is already in world coordinates. Only articulations
     # with descendants need an FK pass to carry the parked root to the links.
     children = model.articulation_end.numpy()[arts] > starts + 1
+    _groups(world, bindings, roots, masks, children)
     linked = fk = None
     if children.any():
         linked = wp.array(np.where(children, arts, -1), dtype=int, device=world.device)
