@@ -2608,13 +2608,41 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#experimental-isaaclab-newtonoptix" class="md-nav__link">
+  <a href="#gaussian-splats-on-newton-warp" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Experimental: isaaclab-newton.optix
+        Gaussian splats on Newton Warp
       
     </span>
   </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#isaaclab-newtonoptix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        isaaclab-newton.optix
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="isaaclab-newton.optix">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#newton-renderer-comparison" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Newton renderer comparison
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -11324,13 +11352,41 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#experimental-isaaclab-newtonoptix" class="md-nav__link">
+  <a href="#gaussian-splats-on-newton-warp" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Experimental: isaaclab-newton.optix
+        Gaussian splats on Newton Warp
       
     </span>
   </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#isaaclab-newtonoptix" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        isaaclab-newton.optix
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="isaaclab-newton.optix">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#newton-renderer-comparison" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Newton renderer comparison
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
         
@@ -11522,7 +11578,7 @@ share the portable scene and state contracts but use different runtimes:</p>
 <td><code>isaaclab-newton</code></td>
 <td>Newton with MuJoCo Warp (rigid-only) or MJWarp + experimental VBD proxy (mixed scenes)</td>
 <td><code>isaaclab-newton.ovrtx</code></td>
-<td>Standalone; Warp and experimental OptiX are opt-in</td>
+<td>Standalone; Warp and OptiX are opt-in</td>
 </tr>
 </tbody>
 </table>
@@ -12241,14 +12297,14 @@ pass. This check does not verify cooked PhysX collision geometry or filters.</p>
 <td>The unchanged solver pays no writer work for unedited shapes.<br><code>isaaclab-newton.contact</code> · reset all: 4.901 ms / 4.955 ms / 5.921 ms<br><code>isaaclab-newton.contact</code> · reset masked: 4.883 ms / 5.126 ms / 6.003 ms<br><code>isaaclab-newton.contact</code> · setter all: 0.8233 ms / 0.858 ms / 0.9305 ms<br><code>isaaclab-newton.contact</code> · setter masked: 0.8355 ms / 0.8688 ms / 1.026 ms<br><code>isaaclab-newton.contact</code> · step ms: 0.3162 ms / 0.345 ms / 0.386 ms</td>
 <td>Author restitution once unless it needs to change. Keep resample_on="reset" only when new draws are required every episode.</td>
 <td>opt-in</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1753">test_isaaclab.py::test_newton_solref_restitution_rebound</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1756">test_isaaclab.py::test_newton_solref_restitution_rebound</a></td>
 </tr>
 <tr>
 <td>Replacing the rigid topology builds fresh Newton solver buffers. A native checkpoint instead restores into an existing matching build.</td>
 <td>The warm build and whole-batch native restore are separate operations; restoring a checkpoint does not change topology.<br><code>isaaclab-newton.rebuild</code> · reload all: 576.4 ms / 524.3 ms / 1328 ms<br><code>isaaclab-newton.rebuild</code> · step ms: 0.3148 ms / 0.3489 ms / 0.3868 ms<br><code>isaaclab-newton.checkpoint</code> · restore all: 2.525 ms / 1.914 ms / 2.53 ms<br><code>isaaclab-newton.checkpoint</code> · step ms: 0.3393 ms / 0.3496 ms / 0.4048 ms</td>
 <td>Keep topology fixed when resuming native state. Use portable state for cross-backend transfer.</td>
 <td>default</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1650">test_isaaclab.py::test_native_state_public_restore</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1653">test_isaaclab.py::test_native_state_public_restore</a></td>
 </tr>
 </tbody>
 </table>
@@ -12278,7 +12334,7 @@ pass. This check does not verify cooked PhysX collision geometry or filters.</p>
 <td>Cloth and volume keep depth and geometric normals but render neutral without per-deformable IDs. Back faces keep the winding normal, so a folded cloth can look dark.</td>
 <td>Choose OVRTX for coloured deformables and IDs, allowing for its documented curved-surface visibility approximation.</td>
 <td>default</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1236">test_isaaclab.py::test_deformable_warp_rgb_depth</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L1239">test_isaaclab.py::test_deformable_warp_rgb_depth</a></td>
 </tr>
 </tbody>
 </table>
@@ -12299,7 +12355,7 @@ pass. This check does not verify cooked PhysX collision geometry or filters.</p>
 <td>The fixture uses a 32×32 depth product on both synchronous and asynchronous routes.<br><code>isaaclab-newton.camera-reset-sync</code> · reset all: 5.325 ms / 4.915 ms / 5.058 ms<br><code>isaaclab-newton.camera-reset-sync</code> · reset masked: 4.685 ms / 5.034 ms / 5.107 ms<br><code>isaaclab-newton.camera-reset-sync</code> · step ms: 0.3229 ms / 0.4185 ms / 0.5107 ms<br><code>isaaclab-newton.camera-reset-async</code> · reset all: 7.144 ms / 5.069 ms / 5.391 ms<br><code>isaaclab-newton.camera-reset-async</code> · reset masked: 5.772 ms / 5.133 ms / 5.576 ms<br><code>isaaclab-newton.camera-reset-async</code> · step ms: 0.3904 ms / 0.4215 ms / 0.4058 ms</td>
 <td>Keep synchronous capture for immediate frames. Async is opt-in; its reset cannot preserve a queued frame from before reset.</td>
 <td>opt-in</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L2001">test_isaaclab.py::test_ovrtx_async_latency</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L2004">test_isaaclab.py::test_ovrtx_async_latency</a></td>
 </tr>
 </tbody>
 </table>
@@ -12353,7 +12409,7 @@ pass. This check does not verify cooked PhysX collision geometry or filters.</p>
 <td>The fixture uses a 32×32 depth product on both synchronous and asynchronous routes.<br><code>ovphysx.camera-reset-sync</code> · reset all: 7.394 ms / 5.338 ms / 5.946 ms<br><code>ovphysx.camera-reset-sync</code> · reset masked: 5.619 ms / 6.501 ms / 5.978 ms<br><code>ovphysx.camera-reset-sync</code> · step ms: 7.84 ms / 7.504 ms / 7.957 ms<br><code>ovphysx.camera-reset-async</code> · reset all: 5.371 ms / 5.636 ms / 6.243 ms<br><code>ovphysx.camera-reset-async</code> · reset masked: 5.4 ms / 5.692 ms / 6.268 ms<br><code>ovphysx.camera-reset-async</code> · step ms: 6.969 ms / 7.812 ms / 8.769 ms</td>
 <td>Use synchronous capture for immediate frames and to avoid queue drains. The async reset is required for a fresh first observation.</td>
 <td>opt-in</td>
-<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L2001">test_isaaclab.py::test_ovrtx_async_latency</a></td>
+<td><a href="https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/tests/test_isaaclab.py#L2004">test_isaaclab.py::test_ovrtx_async_latency</a></td>
 </tr>
 </tbody>
 </table>
@@ -12450,7 +12506,12 @@ shading regression on all supported SDKs, including at large world offsets.</p>
 <p>OVRTX 0.7 updates <a href="https://nvidia-omniverse.github.io/ovrtx/0.7.0/sensors/cameras/scene_partitions.html#supported-object-types">partition bounds</a>
 when vertices move. Split cloth replay writes both surfaces directly in world
 space, including masked updates. No moving mesh origin is needed.</p>
-<h3 id="experimental-isaaclab-newtonoptix">Experimental: <code>isaaclab-newton.optix</code><a class="headerlink" href="#experimental-isaaclab-newtonoptix" title="Permanent link">&para;</a></h3>
+<h3 id="gaussian-splats-on-newton-warp">Gaussian splats on Newton Warp<a class="headerlink" href="#gaussian-splats-on-newton-warp" title="Permanent link">&para;</a></h3>
+<p>For RGB with degree-zero Gaussian splats use <code>isaaclab-newton.warp</code>.
+Reading 3DGS PLY files requires Open3D: add the <code>splats</code> extra to your install,
+for example <code>unienv-sim-isaaclab[newton-warp,splats]</code>. Neither OVRTX nor
+OptiX renders Gaussian splats.</p>
+<h3 id="isaaclab-newtonoptix"><code>isaaclab-newton.optix</code><a class="headerlink" href="#isaaclab-newtonoptix" title="Permanent link">&para;</a></h3>
 <p>Use an RTX GPU and an OptiX-capable driver. Install
 <code>unienv-sim-isaaclab[optix]</code> with the NVIDIA package index. The same
 Lab 3.1 environment can serve OVRTX, Warp and OptiX (tested with
@@ -12461,9 +12522,73 @@ runs camera queries eagerly. It supports rigid geometry only: no particles,
 deformables or Gaussian splats. It shares Warp's calibrated, unshadowed RGB,
 metric depth and label palette. Geometric normals are derived from depth.
 Large clone offsets and rays exactly on silhouettes can change edge hits
-between the two implementations. In a 256-environment box scene, maximum
-depth disagreement on shared hits fell from 1.52 mm to 0.52 mm or less with
-<code>options={"env_spacing": 1.0}</code>; only reduce spacing if the scene fits.</p>
+between Warp and OptiX. In a pinhole view of two boxes across 256 environments,
+maximum depth disagreement on shared hits was 0.93 mm at the default 4 m
+spacing and 0.21 mm with <code>options={"env_spacing": 1.0}</code>. Only reduce spacing
+if the scene fits.</p>
+<h4 id="newton-renderer-comparison">Newton renderer comparison<a class="headerlink" href="#newton-renderer-comparison" title="Permanent link">&para;</a></h4>
+<p>One 128 × 128 RGB + depth camera per environment on an RTX PRO 6000 Blackwell
+Max-Q, with four boxes or four 5,120-triangle spheres on a table. Each cell
+shows <strong>ms per batch / MiB</strong>: the median of 30 synchronized renders after 10
+warm-ups, then resident GPU memory for the whole process, including physics.
+One object moved between draws; pose writes and setup were not timed.</p>
+<table>
+<thead>
+<tr>
+<th>Scene</th>
+<th style="text-align: right;">Environments</th>
+<th style="text-align: right;">Warp</th>
+<th style="text-align: right;">OptiX</th>
+<th style="text-align: right;">OVRTX</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Boxes</td>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">1.15 / 910</td>
+<td style="text-align: right;">1.53 / 1,290</td>
+<td style="text-align: right;">15.73 / 4,634</td>
+</tr>
+<tr>
+<td>Boxes</td>
+<td style="text-align: right;">256</td>
+<td style="text-align: right;">1.76 / 1,324</td>
+<td style="text-align: right;">1.87 / 1,704</td>
+<td style="text-align: right;">21.97 / 6,105</td>
+</tr>
+<tr>
+<td>Boxes</td>
+<td style="text-align: right;">1024</td>
+<td style="text-align: right;">9.38 / 2,984</td>
+<td style="text-align: right;">8.66 / 3,364</td>
+<td style="text-align: right;">56.00 / 12,384</td>
+</tr>
+<tr>
+<td>Meshes</td>
+<td style="text-align: right;">64</td>
+<td style="text-align: right;">1.17 / 910</td>
+<td style="text-align: right;">1.51 / 1,290</td>
+<td style="text-align: right;">15.42 / 4,634</td>
+</tr>
+<tr>
+<td>Meshes</td>
+<td style="text-align: right;">256</td>
+<td style="text-align: right;">2.30 / 1,324</td>
+<td style="text-align: right;">1.93 / 1,704</td>
+<td style="text-align: right;">20.82 / 6,105</td>
+</tr>
+<tr>
+<td>Meshes</td>
+<td style="text-align: right;">1024</td>
+<td style="text-align: right;">11.33 / 2,984</td>
+<td style="text-align: right;">8.72 / 3,364</td>
+<td style="text-align: right;">59.02 / 12,384</td>
+</tr>
+</tbody>
+</table>
+<p>Here Warp used the least memory, OptiX was fastest at 1,024 environments,
+and the default OVRTX traded time and memory for physically based shading.</p>
 <h2 id="ovphysx_1">OvPhysX<a class="headerlink" href="#ovphysx_1" title="Permanent link">&para;</a></h2>
 <div class="language-python highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"ovphysx"</span><span class="p">)</span>  <span class="c1"># OvPhysX + OVRTX</span>
 </code></pre></div>
