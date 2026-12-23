@@ -20,6 +20,30 @@ def test_pose_math_returns_broadcast_arrays():
     np.testing.assert_array_equal(quaternion_product(q, q[None], xp), [[-1, 0, 0, 0]])
 
 
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+@pytest.mark.parametrize("left,right", [((3,), (5, 3)), ((4, 1, 3), (5, 3)), ((4, 5, 3), (4, 1, 3)), ((0, 3), (3,))])
+def test_torch_cross_matches_generic_broadcast(dtype, left, right):
+    torch = pytest.importorskip("torch")
+    from unienv_interface.backends.pytorch import PyTorchComputeBackend
+
+    rng = np.random.default_rng(42)
+    a, b = (rng.normal(size=shape).astype(dtype) for shape in (left, right))
+    expected = cross(a, b, NumpyComputeBackend)
+    actual = cross(torch.from_numpy(a), torch.from_numpy(b), PyTorchComputeBackend)
+    # Native cross can fuse a multiply-subtract, unlike the componentwise reference.
+    torch.testing.assert_close(actual, torch.from_numpy(expected))
+
+
+def test_torch_cross_preserves_mixed_dtype_promotion():
+    torch = pytest.importorskip("torch")
+    from unienv_interface.backends.pytorch import PyTorchComputeBackend
+
+    a = torch.tensor([[1., 2., 3.]], dtype=torch.float32)
+    b = torch.tensor([[4., 5., 6.]], dtype=torch.float64)
+    result = cross(a, b, PyTorchComputeBackend)
+    torch.testing.assert_close(result, torch.tensor([[-3., 6., -3.]], dtype=torch.float64))
+
+
 def test_backend_selection_and_sensor_helpers():
     assert resolve_names(('a1', 'a2', 'b'), ['a.*', 'a2']) == (0, 1)
     np.testing.assert_array_equal(mask_ids([True, False, True], 3), [0, 2])

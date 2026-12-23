@@ -1,5 +1,7 @@
 """Batched rigid transforms and tree kinematics in canonical link order."""
 
+import sys
+
 import numpy as np
 from unienv_interface.backends import NumpyComputeBackend
 
@@ -9,6 +11,11 @@ from .layout import joint_reference_position, joint_slices, joint_widths
 
 def cross(a, b, backend):
     """Cross product of 3-vectors, broadcasting leading axes across ranks."""
+    # Don't import torch for NumPy or JAX users.
+    torch = sys.modules.get("torch")
+    if (torch is not None and isinstance(a, torch.Tensor) and isinstance(b, torch.Tensor)
+            and a.dtype == b.dtype and a.device == b.device and a.shape[-1:] == b.shape[-1:] == (3,)):
+        return torch.linalg.cross(*torch.broadcast_tensors(a, b))
     ax, ay, az = a[..., 0], a[..., 1], a[..., 2]
     bx, by, bz = b[..., 0], b[..., 1], b[..., 2]
     return backend.stack((ay * bz - az * by, az * bx - ax * bz, ax * by - ay * bx), axis=-1)
