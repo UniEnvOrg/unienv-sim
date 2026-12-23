@@ -538,7 +538,7 @@ class IsaacWorld(SimWorld, Renderer):
         return pose, twist[:, :3], twist[:, 3:]
 
     def prepare(self, mask=None):
-        from isaaclab.cloner import CloneCfg, clone_plan_from_env_0, usd_replicate
+        from isaaclab.cloner import CloneCfg, clone_plan_from_env_0
         from isaaclab.utils import instantiate
 
         from dataclasses import replace
@@ -593,10 +593,18 @@ class IsaacWorld(SimWorld, Renderer):
 
                     raise unavailable(f"renderer initialization failed: {exc}", self.backend_name) from exc
                 raise
-        # Clone the authored env tree for USD-backed sensors and the RTX stage.
-        # The Newton cloner imports only the prototype, then replicates native bodies.
-        usd_replicate(self._sim.stage, [_ENV0], [_ENV], np.arange(self.batch_size), positions=positions)
+        # Newton reads just the prototype, but the USD collision-group query
+        # scans *the entire stage* on each source import. Expand the env tree
+        # afterwards, unless native elements can address clones before compile.
         self._clone_plan = plan
+        self._defer_usd = self.uses_newton and not self.native_inputs.bindings
+        if not self._defer_usd:
+            self._clone_usd()
+
+    def _clone_usd(self):
+        from isaaclab.cloner import usd_replicate
+
+        usd_replicate(self._sim.stage, [_ENV0], [_ENV], np.arange(self.batch_size), positions=self._clone_plan.positions)
 
     def compile(self):
         try:
@@ -614,6 +622,8 @@ class IsaacWorld(SimWorld, Renderer):
         # Deformables instead need USD parsing and an explicit group per clone.
         physx_deformables = not self.uses_newton and bool(self._soft_cfgs)
         replicate(self._clone_plan)
+        if self._defer_usd:
+            self._clone_usd()
         if self.batch_size > 1 and (physx_deformables or (self.uses_ovphysx and self._entries)):
             from isaaclab.cloner import filter_collisions
 
