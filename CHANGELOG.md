@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **MJWarp:** Faster full-batch camera rendering for rigid scenes.
 - **Isaac Lab:** Faster stepping with parked object slots on Newton, OvPhysX and Kit.
 - Faster rotation math for controllers and derived sensors on PyTorch backends.
 - Faster batched episode recording when step info contains only elapsed time and success.

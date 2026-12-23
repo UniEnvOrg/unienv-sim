@@ -90,6 +90,7 @@ class RayRenderer:
     def _dispose_render(self):
         self._synced = {}
         self._render_transform_rows = {}
+        self._transform_graphs = {}
         self._render_native_exposed = False
         self._synced_rows = None
         self._camera_pose_samples = {}
@@ -265,6 +266,7 @@ class RayRenderer:
 
     def update_scene(self, sample: SceneSample, mask: torch.Tensor | np.ndarray | None = None) -> None:
         sample = self.render_sample(sample)
+        self._transform_graphs.clear()
         self._invalidate_render_transforms()
         ids = sample.env_ids
         for name, old in self._splat_poses.items():
@@ -292,6 +294,7 @@ class RayRenderer:
             self._host.tex_data[start:start+texture.size] = texture.ravel()
             torch.cuda.current_stream(self.device).synchronize()
             self._contexts.clear()
+        self._transform_graphs.clear()
         self._rigs = rigs
         self._bind_light_values()
         self._invalidate_render_transforms()
@@ -331,14 +334,28 @@ class RayRenderer:
     def _invalidate_render_transforms(self):
         self._render_transform_rows.clear()
 
-    def _ensure_render_transforms(self, cameras, ids, rows):
+    def _ensure_render_transforms(self, signature, ids, rows, dense):
+        cameras = tuple(name for name, _ in signature)
         if self._render_native_exposed:
             self._update_transforms(cameras, rows)
             return
         coverage = self._render_transform_rows
         if all(name in coverage and coverage[name][ids].all() for name in cameras):
             return
-        self._update_transforms(cameras, rows)
+        if dense and not self._slots and not self._flexes and (
+                self._render_only or all(p.present and not p.virtual for p in self._parts.values())):
+            # Geometry bindings are fixed until reload. Sync and physics write
+            # poses in place; camera and light edits retire these graphs.
+            poses = ([v[f.BODY_POSE] for v in self._synced.values() if f.BODY_POSE in v]
+                     if self._render_only else [self._poses])
+            inputs = (*poses, *(self._camera_pose_samples[name] for name in cameras), *self._light_values.values())
+            key = signature, tuple(value.data_ptr() for value in inputs)
+            # Bound warm-up entries too, even when input buffers keep changing.
+            if len(self._transform_graphs) >= 16 and key not in self._transform_graphs:
+                self._transform_graphs.clear()
+            self._torch_graph(self._transform_graphs, key, lambda: self._update_transforms(cameras, rows))
+        else:
+            self._update_transforms(cameras, rows)
         for name in cameras:
             if name not in coverage:
                 coverage[name] = np.zeros(self.batch_size, dtype=bool)
@@ -452,6 +469,7 @@ class RayRenderer:
             # Retired contexts must remain alive until in-flight rays finish.
             torch.cuda.current_stream(self.device).synchronize()
             self._contexts.pop(next(iter(self._contexts)))
+            self._transform_graphs.clear()
         self._contexts[key] = hit
         return hit
 
@@ -464,6 +482,7 @@ class RayRenderer:
         if variant not in self._ray_variants:
             raise ValueError(f"mjwarp: unknown material renderer {variant!r}")
         rows = self._tensor(ids, torch.long)
+        self._transform_graphs.clear()
         cols = self._tensor(gids, torch.long)
         self._put(self._render_views["geom_rgba"], rows, cols, self._tensor(explicit_rgba(color))[:, None, :])
 
@@ -504,7 +523,7 @@ class RayRenderer:
         full = n == self.batch_size or bool(self._splats)
         rows = slice(None) if n == self.batch_size else self._upload_rows(ids)
         with self._cuda():
-            self._ensure_render_transforms(tuple(name for name, _ in signature), ids, rows)
+            self._ensure_render_transforms(signature, ids, rows, mask is None)
             ranges = {}
             for name, keys in signature:
                 c = self._cameras[name]

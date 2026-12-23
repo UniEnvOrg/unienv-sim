@@ -78,6 +78,35 @@ class Cuda:
             return self._upload_rows(mask_ids(mask, self.batch_size))
         return self._mask(mask).nonzero(as_tuple=True)[0]
 
+    def _torch_graph(self, cache, key, fn):
+        # Warm up eagerly, record on a side stream, replay on the caller's stream.
+        # Results alias the graph's buffers until the next replay.
+        with torch.cuda.device(self.device):
+            if key not in cache:
+                cache[key] = None
+                return fn()
+            entry = cache[key]
+            if entry is False or torch.cuda.is_current_stream_capturing():
+                return fn()
+            if entry is None:
+                graph = torch.cuda.CUDAGraph()
+                try:
+                    with _defer_cyclic_gc(), torch.cuda.stream(torch.cuda.Stream()):
+                        graph.capture_begin(capture_error_mode="thread_local")
+                        try:
+                            result = fn()
+                        finally:
+                            graph.capture_end()
+                except RuntimeError as exc:
+                    if "captur" not in str(exc).lower():
+                        raise
+                    cache[key] = False
+                    return fn()
+                entry = cache[key] = graph, result
+            graph, result = entry
+            graph.replay()
+            return result
+
     def _capture(self, fn):
         # Warp does not own Torch's default CUDA stream and cannot capture it.
         # Record on an owned stream and replay in the caller's Torch ordering.

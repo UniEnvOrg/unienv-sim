@@ -404,6 +404,47 @@ def test_splats_with_segmentation_fail_instead_of_returning_rigid_ids(physics, o
 
 
 @needs_gpu
+def test_dense_render_transforms_follow_motion_and_calibration():
+    camera = CameraSpec("side", (96, 96), Intrinsics(90., 90., 48., 48.),
+                        pose=Pose((0., 0., 1.5), (0., 1., 0., 0.)), runtime_control=True,
+                        outputs={"rgb": "mjwarp.raytrace"})
+    scene = replace(arm_scene(), cameras=[camera, replace(camera, name="wrist", mount=("arm", "lower"))])
+    world = initialize(make_world(scene, physics="mjwarp", num_envs=2))
+    try:
+        renderer, pipe = world._composed_world, world.render_pipeline
+
+        def check():
+            actual = pipe.render(["side", "wrist"])
+            renderer._invalidate_render_transforms()
+            eager = pipe.render(["side", "wrist"], mask=np.ones(2, bool))
+            for name in actual:
+                assert torch.equal(actual[name]["rgb"], eager[name]["rgb"])
+            return actual["side"]["rgb"].clone()
+
+        frames = []
+        for angle in (0., .3, .6, .9):
+            world.write_state({"arm": {"joint_pos": [[angle, -.3], [-angle, .3]]}})
+            world.step()
+            frames.append(check())
+        assert not torch.equal(frames[-2], frames[-1])
+        assert renderer._transform_graphs and all(renderer._transform_graphs.values())
+        pipe.set_camera_pose("side", Pose((.25, 0., 1.5), (0., 1., 0., 0.)))
+        assert not torch.equal(check(), frames[-1])
+        assert not any(renderer._transform_graphs.values())
+
+        # Keep all allocations alive so the allocator cannot recycle addresses.
+        poses = [renderer._camera_pose_samples["side"].clone() for _ in range(20)]
+        for i, pose in enumerate(poses):
+            pose[:, 0] = .01 * i
+            renderer._camera_pose_samples["side"] = pose
+            renderer._invalidate_render_transforms()
+            check()
+            assert len(renderer._transform_graphs) <= 16
+    finally:
+        world.close()
+
+
+@needs_gpu
 def test_static_render_reuses_transforms_and_power_of_two_mask_contexts(monkeypatch):
     from unienv_sim.conformance.helpers import projection_scene
 
