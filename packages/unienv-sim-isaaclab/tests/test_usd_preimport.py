@@ -1,5 +1,6 @@
 """Exercise the two USD initialization orders in fresh processes: the registry is global."""
 from importlib.util import find_spec
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -42,7 +43,10 @@ except SelectionError as exc:
 else:
     raise AssertionError('expected a frozen schema registry')
 """
-    subprocess.run([sys.executable, "-c", code], check=True)
+    # Lab adds its discovered schema paths to the process environment. A
+    # child inheriting those plugins no longer exercises *raw* USD first.
+    env = {k: v for k, v in os.environ.items() if k != "PXR_PLUGINPATH_NAME"}
+    subprocess.run([sys.executable, "-c", code], env=env, check=True)
 
 
 @pytest.mark.gpu
