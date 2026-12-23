@@ -513,6 +513,15 @@ def test_legacy_coverage_keeps_exact_scope_and_backend():
             {"source": "fixture.xml", "ledger_keys": [cooked["ledger_key"]]}]
 
 
+def test_newton_optix_uses_normal_pairing(capsys):
+    assert nightly.main(["--plan"]) == 0
+    plan = json.loads(capsys.readouterr().out)
+    route = "isaaclab-newton.optix"
+    assert ["mujoco", route] in plan["pairings"]
+    assert ["mujoco", route] not in plan["experimental_pairings"]
+    assert route not in plan["interpreters"]
+
+
 @pytest.mark.parametrize("physics,route", nightly.EXPERIMENTAL_PAIRS)
 def test_experimental_pairing_uses_its_own_interpreter(physics, route, capsys, tmp_path, monkeypatch):
     backend, variant = route.split(".")

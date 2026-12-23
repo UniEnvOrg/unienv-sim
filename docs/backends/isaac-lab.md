@@ -8,7 +8,7 @@ share the portable scene and state contracts but use different runtimes:
 | Physics backend | Native solver | Default renderer | Runtime |
 | --- | --- | --- | --- |
 | `ovphysx` | OvPhysX | `ovphysx.ovrtx` | Standalone |
-| `isaaclab-newton` | Newton with MuJoCo Warp (rigid-only) or MJWarp + experimental VBD proxy (mixed scenes) | `isaaclab-newton.ovrtx` | Standalone; Warp and experimental OptiX are opt-in |
+| `isaaclab-newton` | Newton with MuJoCo Warp (rigid-only) or MJWarp + experimental VBD proxy (mixed scenes) | `isaaclab-newton.ovrtx` | Standalone; Warp and OptiX are opt-in |
 
 Install Isaac Lab 3.1 in its own Python 3.12 environment. See the
 package's README for commands, licences and pinned versions.
@@ -662,7 +662,7 @@ OVRTX 0.7 updates [partition bounds](https://nvidia-omniverse.github.io/ovrtx/0.
 when vertices move. Split cloth replay writes both surfaces directly in world
 space, including masked updates. No moving mesh origin is needed.
 
-### Experimental: `isaaclab-newton.optix`
+### `isaaclab-newton.optix`
 
 Use an RTX GPU and an OptiX-capable driver. Install
 `unienv-sim-isaaclab[optix]` with the NVIDIA package index. The same

@@ -7,7 +7,7 @@ USD, Newton, or OvPhysX.
 | Backend | Physics | Camera variant |
 |---|---|---|
 | `ovphysx` | OvPhysX, CUDA | `ovphysx.ovrtx` |
-| `isaaclab-newton` | Isaac Lab Newton, CUDA, MuJoCo Warp solver | `isaaclab-newton.ovrtx` (default), `isaaclab-newton.warp`, or experimental `isaaclab-newton.optix` |
+| `isaaclab-newton` | Isaac Lab Newton, CUDA, MuJoCo Warp solver | `isaaclab-newton.ovrtx` (default), `isaaclab-newton.warp`, or `isaaclab-newton.optix` |
 
 ## Install into dedicated environments
 
@@ -17,8 +17,8 @@ Do not install these stacks into an existing UniEnv environment. Follow the
 Use Isaac Lab 3.1. The tested release (3.1.0) pins `newton[sim]==1.9.0`
 and `warp-lang==1.20.1`; Newton requires `mujoco-core~=4.1.0` and
 `mujoco-warp~=4.1.0`. For OptiX in the same environment, add the
-experimental `[optix]` extra. See the
-[OptiX setup](../../docs/backends/isaac-lab.md#experimental-isaaclab-newtonoptix).
+`[optix]` extra. See the
+[OptiX setup](../../docs/backends/isaac-lab.md#isaaclab-newtonoptix).
 
 From the unienv-sim checkout root:
 

@@ -41,12 +41,13 @@ def cache_dir():
 # renderer's own kit. Each entry here involves a different real physics engine.
 DEFAULT_PAIRS = (
     ("mujoco", "blender.cycles"), ("mujoco", "blender.eevee"),
-    ("mujoco", "isaaclab-newton.warp"), ("mujoco", "mjwarp.raytrace"),
+    ("mujoco", "isaaclab-newton.warp"), ("mujoco", "isaaclab-newton.optix"),
+    ("mujoco", "mjwarp.raytrace"),
     ("mjx", "mujoco.gl"), ("genesis", "mujoco.filament"),
 )
 # Experimental renderers need their own interpreter, not the sibling backend's.
 # List them in --plan even on installations that have not opted in.
-EXPERIMENTAL_PAIRS = (("mujoco", "mjwarp.optix"), ("mujoco", "isaaclab-newton.optix"))
+EXPERIMENTAL_PAIRS = (("mujoco", "mjwarp.optix"),)
 EXPERIMENTAL_ROUTES = {route for _, route in EXPERIMENTAL_PAIRS}
 
 sys.path.insert(0, str(ROOT / "packages/unienv-sim/src"))
