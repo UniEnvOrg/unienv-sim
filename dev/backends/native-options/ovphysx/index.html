@@ -10455,7 +10455,7 @@
 
 
 <h1 id="ovphysx-native-options">ovphysx native options<a class="headerlink" href="#ovphysx-native-options" title="Permanent link">&para;</a></h1>
-<p>Generated from <code>isaaclab 3.0.0</code>, <code>ovphysx 0.6.4.72118723</code>.</p>
+<p>Generated from <code>isaaclab &gt;=3.1,&lt;3.2</code>, <code>ovphysx 0.8.1.45833638316</code>.</p>
 <p>See <a href="../../../guides/native-options/">Native Simulator Options</a> for precedence and recording. Defaults can be overridden by the adapter or derived from the scene; the build report gives the actual values.</p>
 <h2 id="ovphysx"><code>ovphysx</code><a class="headerlink" href="#ovphysx" title="Permanent link">&para;</a></h2>
 <p>Set in <code>SceneSpec.physics.backends["ovphysx"]</code>.</p>
@@ -10471,6 +10471,14 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>bounce_threshold_velocity</code></td>
+<td>number or <code>null</code></td>
+<td><code>null</code></td>
+<td>—</td>
+<td>yes</td>
+<td>Relative contact velocity below which contacts do not bounce [m/s].  <code>None</code> leaves the stage value. The <code>PhysxSceneAPI</code> schema default is 0, which sets no speed threshold, so contact restitution alone decides whether a contact bounces. Authored as <code>physxScene:bounceThreshold</code>.</td>
+</tr>
 <tr>
 <td><code>class_type</code></td>
 <td>—</td>
@@ -10496,6 +10504,14 @@
 <td>Whether to request reproducible physics from the backend. Defaults to False.  This is the backend-agnostic form of the request, set by the <code>--deterministic</code> command-line flag. Each physics manager translates it into its own settings when the simulation starts, and raises when its configuration cannot provide the guarantee. A backend-specific determinism attribute set explicitly, such as :attr:<code>~isaaclab_newton.physics.NewtonCfg.deterministic_mode</code>, is the more specific instruction and takes precedence.  Deterministic execution can increase memory use and reduce simulation performance.</td>
 </tr>
 <tr>
+<td><code>disable_compiled_stage_cache</code></td>
+<td>boolean</td>
+<td><code>false</code></td>
+<td>—</td>
+<td>yes</td>
+<td>Bypass the OvPhysX compiled-stage cache when attaching the stage.  Defaults to False, which inherits the runtime setting. This does not disable the cooked-collider cache.</td>
+</tr>
+<tr>
 <td><code>enable_enhanced_determinism</code></td>
 <td>boolean</td>
 <td><code>false</code></td>
@@ -10510,6 +10526,22 @@
 <td>—</td>
 <td>yes</td>
 <td>Enable/disable external forces every position iteration in the TGS solver. Default is True.  This matches the PhysX backend default and can improve the accuracy of velocity updates. Set to <code>False</code> explicitly to preserve the previous OvPhysX default behavior. Changing this setting can affect simulated velocities and contact forces.</td>
+</tr>
+<tr>
+<td><code>friction_correlation_distance</code></td>
+<td>number or <code>null</code></td>
+<td><code>null</code></td>
+<td>—</td>
+<td>yes</td>
+<td>Distance below which contact points merge into one friction anchor [m].  <code>None</code> leaves the stage value. The <code>PhysxSceneAPI</code> schema default is <code>0.025 * tolerancesLength</code>, which is 0.025 m on a meter-based stage. Authored as <code>physxScene:frictionCorrelationDistance</code>.</td>
+</tr>
+<tr>
+<td><code>friction_offset_threshold</code></td>
+<td>number or <code>null</code></td>
+<td><code>null</code></td>
+<td>—</td>
+<td>yes</td>
+<td>Contact distance for friction constraints [m]. <code>None</code> preserves the stage value.</td>
 </tr>
 <tr>
 <td><code>gpu_collision_stack_size</code></td>
@@ -10534,6 +10566,14 @@
 <td>—</td>
 <td>yes</td>
 <td>Capacity for GPU found/lost broadphase pairs.</td>
+</tr>
+<tr>
+<td><code>gpu_max_num_partitions</code></td>
+<td>integer or <code>null</code></td>
+<td><code>null</code></td>
+<td>—</td>
+<td>yes</td>
+<td>Maximum GPU solver partitions. <code>None</code> preserves the stage value.</td>
 </tr>
 <tr>
 <td><code>gpu_max_rigid_contact_count</code></td>
@@ -10566,6 +10606,70 @@
 <td>—</td>
 <td>yes</td>
 <td><strong>Unsupported.</strong> This native field is not a portable scalar or container. The launcher that starts the runtime this backend runs in, as <code>"module:Class"</code>, or None if none is needed.</td>
+</tr>
+<tr>
+<td><code>legacy_joint_friction_replacements</code></td>
+<td>object</td>
+<td><code>{}</code></td>
+<td>—</td>
+<td>yes</td>
+<td>Explicit migration values for legacy USD joint friction.  Keys are regular expressions matched against the complete joint name. Values are <code>(static effort, dynamic effort, viscous coefficient)</code> in SI units: N or N<em>m, and N</em>s/m or N<em>m</em>s/rad. These are calibrated replacement efforts, not converted legacy coefficients. Static effort must be at least dynamic effort.  Only the private OVPhysX export is changed. Authored modern friction takes precedence. Unmatched nonzero legacy friction still raises an error; this mapping does not provide a global fallback for unknown assets.</td>
+</tr>
+<tr>
+<td><code>max_position_iteration_count</code></td>
+<td>integer or <code>null</code></td>
+<td><code>null</code></td>
+<td>—</td>
+<td>yes</td>
+<td>Upper bound on actor position iterations. <code>None</code> preserves the stage value.</td>
+</tr>
+<tr>
+<td><code>max_velocity_iteration_count</code></td>
+<td>integer or <code>null</code></td>
+<td><code>null</code></td>
+<td>—</td>
+<td>yes</td>
+<td>Upper bound on actor velocity iterations. <code>None</code> preserves the stage value.</td>
+</tr>
+<tr>
+<td><code>mesh_variant_source_root</code></td>
+<td>string or <code>null</code></td>
+<td><code>null</code></td>
+<td>—</td>
+<td>yes</td>
+<td>USD source namespace for native mesh variants, when provided by the backend.</td>
+</tr>
+<tr>
+<td><code>min_position_iteration_count</code></td>
+<td>integer or <code>null</code></td>
+<td><code>null</code></td>
+<td>—</td>
+<td>yes</td>
+<td>Lower bound on actor position iterations. <code>None</code> preserves the stage value.</td>
+</tr>
+<tr>
+<td><code>min_velocity_iteration_count</code></td>
+<td>integer or <code>null</code></td>
+<td><code>null</code></td>
+<td>—</td>
+<td>yes</td>
+<td>Lower bound on actor velocity iterations. <code>None</code> preserves the stage value.</td>
+</tr>
+<tr>
+<td><code>solve_articulation_contact_last</code></td>
+<td>boolean or <code>null</code></td>
+<td><code>null</code></td>
+<td>—</td>
+<td>yes</td>
+<td>Whether the solver resolves articulation contacts after other constraints.  Enable it so object contacts can stall position-driven grippers before they tunnel through a grasp. <code>None</code> leaves the stage value. The <code>PhysxSceneAPI</code> schema default is off. Authored as <code>physxScene:solveArticulationContactLast</code>.</td>
+</tr>
+<tr>
+<td><code>solver_type</code></td>
+<td><code>0</code>, <code>1</code>, <code>null</code></td>
+<td><code>null</code></td>
+<td><code>"pgs"</code> → <code>0</code>, <code>"tgs"</code> → <code>1</code></td>
+<td>yes</td>
+<td>Scene solver: 0 for PGS or 1 for TGS. <code>None</code> preserves the stage value.</td>
 </tr>
 </tbody>
 </table>

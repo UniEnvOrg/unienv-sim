@@ -10991,9 +10991,9 @@ See the <a href="../../concepts/nodes-and-components/#solved-geom-pairs">shared 
 <p>Pair overflow is independent of the solver's <code>overflow</code> option below. Check
 <code>overflow</code> (canonical pair budget) and <code>native_overflow</code> (native limits) on
 both tables. Pair reads separate <code>ITERATIONS</code> and <code>LS_ITERATIONS</code> into solver
-warnings, not capacity overflow. Capacity warnings appear at the next reset,
-reload or close. With <code>debug=True</code> they appear on read, which can synchronize
-the GPU; stepping does not.</p>
+warnings, not capacity overflow. Pair capacity warnings appear at the next full
+reset, full reload or close. Masked resets defer these warnings to avoid a
+host sync. With <code>debug=True</code>, checks also run on reads and masked resets.</p>
 <h3 id="cpu-mujoco-sidecar">CPU MuJoCo sidecar<a class="headerlink" href="#cpu-mujoco-sidecar" title="Permanent link">&para;</a></h3>
 <p>For a local, compiled physics world, query or dry-run one environment without
 advancing the GPU simulation:</p>
@@ -11358,6 +11358,14 @@ stay unchanged.</p>
 </tr>
 </thead>
 <tbody>
+<tr>
+<td><code>contact.nearly_aligned_convex_meshes</code></td>
+<td><strong>approximated</strong>: Use multiCCD for resting mesh contacts. Newton's own contact pipeline avoided these misses but has other limitations on drops.</td>
+<td>GJK can miss a small penetration (https://github.com/google-deepmind/mujoco_warp/issues/1851). Disabling native CCD changes box–box pairs only. Probe (CUDA, 2 ms steps): an 80 × 140 × 180 mm box, replaced by its convex hull, on a 10 m support, in 222 nearly aligned poses selected because box–box contact failed there, so not a typical workload. After 239 steps we counted steps without any active contact over 500 steps (111000 row-steps). Misses / worst sink, multiCCD off → on: Newton + MJWarp on a box 301 / 2.81 mm → 143 / 1.24 mm, on a mesh 65 / 2.70 mm → 0 / 0.108 mm; MJWarp alone on a box 66 / 2.62 mm → 0 / 0.108 mm, on a mesh 49 / 2.78 mm → 0 / 0.108 mm; Newton's own contact pipeline 0 / 0.108 mm in every case. Zero settled misses is not immunity: even with multiCCD the first mesh-on-box query missed 222/222 on Newton + MJWarp and 94/222 on MJWarp alone. There was no capacity overflow.</td>
+<td><code>mujoco-warp 4.1.0</code></td>
+<td>Recheck on CUDA when mujoco_warp issue 1851 is fixed.</td>
+<td>—</td>
+</tr>
 <tr>
 <td><code>joint.velocity_limit</code></td>
 <td><strong>refused</strong>: Select a physics backend with a native speed limit or a validated substep clamp.</td>

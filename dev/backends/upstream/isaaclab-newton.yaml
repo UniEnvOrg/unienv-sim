@@ -1,3 +1,55 @@
+- feature: contact.nearly_aligned_convex_meshes
+  rung: approximated
+  fallback: Use multiCCD for resting mesh contacts. Newton's own contact pipeline avoided these misses but has other limitations on drops.
+  reason: >-
+    GJK can miss a small penetration (https://github.com/google-deepmind/mujoco_warp/issues/1851).
+    Disabling native CCD changes box–box pairs only. Probe (CUDA, 2 ms steps): an 80 × 140 × 180 mm
+    box, replaced by its convex hull, on a 10 m support, in 222 nearly aligned poses selected because
+    box–box contact failed there, so not a typical workload. After 239 steps we counted steps without
+    any active contact over 500 steps (111000 row-steps). Misses / worst sink, multiCCD off → on:
+    Newton + MJWarp on a box 301 / 2.81 mm → 143 / 1.24 mm, on a mesh 65 / 2.70 mm → 0 / 0.108 mm;
+    MJWarp alone on a box 66 / 2.62 mm → 0 / 0.108 mm, on a mesh 49 / 2.78 mm → 0 / 0.108 mm;
+    Newton's own contact pipeline 0 / 0.108 mm in every case. Zero settled misses is not immunity:
+    even with multiCCD the first mesh-on-box query missed 222/222 on Newton + MJWarp and 94/222 on
+    MJWarp alone. There was no capacity overflow.
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0', mujoco-warp: '4.1.0'}
+  recheck_when: Recheck on CUDA when mujoco_warp issue 1851 is fixed.
+  probe: null
+- feature: contact.resting_box_support
+  rung: mapped
+  fallback: Disable native CCD on the MuJoCo contact pipeline to use MJWarp's box–box primitive. Set newton_nativeccd=true to restore upstream generic CCD.
+  reason: |-
+    MJWarp collision_driver.py:1143–1149 dispatches only box–box differently.
+    See https://github.com/google-deepmind/mujoco_warp/issues/1851 for GJK
+    misses with penetrating boxes and https://github.com/google-deepmind/mujoco_warp/issues/1885
+    for the dispatcher difference: MuJoCo C uses the box–box routine regardless
+    of the flag. The primitive does not cover box-shaped meshes. Reproduce on
+    CUDA: the minimal pose did not lose contacts on Warp CPU (4.1 or 4.2).
+    At some tiny tilts and heights, generic CCD returns a single inactive point
+    at distance zero for a penetrating box. This happens even at the origin
+    (222 of 4096 deliberately near-aligned poses); clone offsets change which
+    poses are reached. A single box at x=16 m lost support for 11 of 500
+    settled ticks. At N=1024 and 4 m spacing, generic CCD lost all four
+    contacts on 0.067% of row-ticks, the primitive on none. Changing multiCCD
+    did not prevent the problem. No overflow was reported.
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0', mujoco-warp: '4.1.0'}
+  recheck_when: Recheck when issues 1851 and 1885 are fixed, using the near-aligned poses and batched drop on CUDA.
+  probe: test_newton_contact_pairs.py::test_resting_box_nativeccd
+- feature: contact.weld_group_parent_filters
+  rung: approximated
+  fallback: Use MuJoCo when contact eligibility between a welded child and its grandparent matters.
+  reason: |-
+    Newton 1.9 expands filtering tree joints over weld groups at finalize
+    (newton/_src/sim/builder.py:18323–18340). SolverMuJoCo exports those
+    exclusions instead of relying on MuJoCo's parent filter. This differs
+    from Newton 1.6 and from our MuJoCo backend, which disables FILTERPARENT
+    and excludes only the intended pairs. G7 still checks the IR policy.
+    For fixtures/molmospaces/ikeacabinet_1@0.2.1 the cabinet can no longer
+    collide with the three handles welded to its doors and drawer. All stay
+    clear of the cabinet across the joint ranges (minimum gap 16 mm).
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0'}
+  recheck_when: Newton changes how it expands tree joint exclusions over fixed descendants.
+  probe: null
 - feature: contact.rigid_pipeline
   rung: approximated
   fallback: Keep newton_contact_pipeline=mujoco and use 2.5 ms steps for thin props. Opt in to newton only for resting or controlled manipulation without drops.
@@ -89,14 +141,14 @@
   recheck_when: The supported Lab stack moves past Newton 1.6.1; compare geom_margin with and without a box.
   probe: test_isaac_native_options.py::test_newton_mjwarp_geom_contact_parameters
 - feature: contact.geom_solmix
-  rung: dropped
+  rung: refused
   fallback: Use equal weights or set different geom priorities when one surface should determine positive-format solref and solimp.
   reason: |-
     Newton 1.6.1 / MJWarp 3.12.0 passes mjc:solmix to geom_solmix. Newton
     1.9.0 reads the deprecated property but warns and ignores it: MuJoCo 4.1
     removed per-geom solmix. The default for equal-priority contacts there
     is equal weighting. A USD value of 0.7 reached the older solver only.
-  checked_with: {newton: '1.6.1', mujoco-warp: '3.12.0'}
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0', mujoco-warp: '4.1.0'}
   recheck_when: Newton changes support for MuJoCo contact mixing or the supported MuJoCo version changes.
   probe: test_isaac_native_options.py::test_newton_mjwarp_geom_contact_parameters
 - feature: contact.rigid_restitution
@@ -123,22 +175,22 @@
 - feature: joint.velocity_limit
   rung: approximated
   fallback: For supported rigid scalar IR joints, clip physical DOF velocity on CUDA at each solver-substep boundary and refresh final link twists. Native-only policy still refuses.
-  reason: Newton 1.6.1 SolverMuJoCo does not enforce joint_velocity_limit. The Isaac Lab v3.0.0 state callbacks allow a graph-safe boundary clamp, not an in-solver speed constraint. The solver can exceed the cap during integration.
-  checked_with: {isaaclab: '3.0.0', newton: '1.6.1', mujoco-warp: '3.12.0'}
+  reason: Newton 1.9.0 solver_mujoco.py:579–580 still lists joint_velocity_limit as unsupported. Lab 3.1 newton_backend.py:972–992 exposes a post-solver substep callback. The adapter clamps the output state there, not within integration.
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0', mujoco-warp: '4.1.0'}
   recheck_when: The solver implements a native speed cap or the state-synchronization or substep-callback API changes.
-  probe: test_isaaclab.py::test_newton_rejects_physical_speed_limit_at_freeze
+  probe: test_isaaclab.py::test_newton_velocity_clamp_after_solve
 - feature: deformable.rigid_coupling
   rung: approximated
-  fallback: Use experimental-public isaaclab_contrib.coupling CouplerProxyCfg with MJWarp rigid ownership and a VBD deformable entry.
+  fallback: Use experimental-public isaaclab_newton.physics.coupling CouplerProxyCfg with MJWarp rigid ownership and a VBD deformable entry.
   reason: Cloth lands on the rigid support at 0.856 m versus 0.162 m without support. With lagged under-relaxed feedback at a 1 ms tick an articulated gripper compresses a 140.0 mm solid to a late-window mean of 136.4 mm and closes 40.6 mm versus 81.6 mm unloaded. With feedback zero both cases close 81.6 mm. The proxy is directional and feedback is not a simultaneous solve.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
-  recheck_when: Lab graduates or relocates isaaclab_contrib.coupling, or changes model ownership, lagged feedback, or the contact buffers. Rerun the rigid solver option, support, and both gripper feedback tests.
+  recheck_when: Lab graduates or relocates isaaclab_newton.physics.coupling, or changes model ownership, lagged feedback, or the contact buffers. Rerun the rigid solver option, support, and both gripper feedback tests.
   probe: test_isaaclab.py::test_deformable_gripper_reaction
 - feature: deformable.mjwarp_vbd
   rung: mapped
   fallback: Preserve the MJWarp solver options in the rigid entry, and follow the authored Franka presets for the VBD entry.
-  reason: Isaac Lab 3.0.0 ships the public experimental configuration in isaaclab_contrib.coupling, not isaaclab_newton.physics.coupling. All three authored camera tasks and portable rebuilds step successfully. There is no implicit unified-VBD mode for rigid bodies.
-  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  reason: Isaac Lab 3.1 ships the public experimental configuration in isaaclab_newton.physics.coupling. All three authored camera tasks and portable rebuilds step successfully. There is no implicit unified-VBD mode for rigid bodies.
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0'}
   recheck_when: The supported CouplerProxyCfg API, proxy ownership selection, or native solver options change.
   probe: test_isaac_native_options.py::test_mjwarp_options_preserved_with_deformable
 - feature: render.warp.deformable_surfaces
@@ -170,11 +222,11 @@
   recheck_when: Warp publishes per-body or per-surface soft-mesh hit identity and passes the masked label probe.
   probe: test_isaaclab.py::test_deformable_warp_segmentation_refused
 - feature: render.warp.deformable_color
-  rung: dropped
-  fallback: Use native neutral shading for cloth and volume RGB. Native rod capsules map displayColor separately.
-  reason: The Isaac Lab 3.0.0 renderer concept and release notes do not advertise custom soft colours. In installed Newton 1.6.1 the cloth/volume hit uses a synthetic triangle ID that never reads the per-shape albedo table. Capsules have real shape rows; the Lab cloner reads their displayColor. Neither route maps deformable opacity.
-  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
-  recheck_when: The soft triangle render data provider exposes per-surface albedo, or Warp implements opacity.
+  rung: mapped
+  fallback: Use per-face RGB on cloth and volume triangles, and displayColor on rod capsules. Deformable opacity is dropped.
+  reason: Newton render/render_context.py:234–245 and render/render.py:328–330 consume per-face sRGB. Cloth and volume match the rigid colour reference at equal facing and light, including RGB (68,49,25) for linear (0.6,0.32,0.1).
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0'}
+  recheck_when: Warp exposes opacity for dynamic meshes.
   probe: test_isaaclab.py::test_deformable_warp_rgb_depth
 - feature: render.warp.deformable_shading
   rung: refused
@@ -192,18 +244,18 @@
   probe: test_deformables.py::test_deformable_rod_cantilever_bends_without_stretching
 - feature: deformable.rod_pin
   rung: native
-  fallback: Author position-only PhysicsAttachment pins to fixed mounts; use two vertices for a cantilever.
-  reason: The cable limitations guide documents the ball-pin import, and the Newton 1.6.1 PhysicsAttachment importer processes explicit curve indices. Moving mounts and cross-solver pin reactions are not verified by that public path.
-  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  fallback: Pin an interior vertex or clamp the first or last two vertices to a fixed mount. A clamp also fixes direction.
+  reason: Lab 3.1 regression for a lone hard endpoint. Newton import_usd_deformable_attachments.py:40,216 authors a ball joint, but Lab assets/cable_object/cable_object.py:205–212 requires a FREE root followed by ROD joints. The adapter refuses that case before build. Maximum drift in 120 steps was 4.28 µm for an interior vertex and 5.74 µm for two adjacent end vertices.
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0'}
   recheck_when: The experimental USD cable attachment shape or the supported mount type changes.
-  probe: test_isaaclab.py::test_newton_native_cable_pin
+  probe: test_isaaclab.py::test_newton_refuses_single_cable_endpoint
 - feature: deformable.rod_damping
   rung: mapped
   fallback: Map the requested damping onto stretch, shear, bend and twist via NewtonCurvesDeformableMaterialAPI.
-  reason: The Isaac Lab 3.0.0 cable concept lists damping as unexposed and CableMaterialCfg lacks the fields, but Newton USD schemas 0.8.0 registers them and the Newton 1.6.1 cable importer reads them.
-  checked_with: {isaaclab: '3.0.0', newton: '1.6.1', newton-usd-schemas: '0.8.0'}
+  reason: CableMaterialCfg lacks damping fields. Newton USD schemas 0.9.0 registers them and the Newton 1.9.0 cable importer reads them.
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0', newton-usd-schemas: '0.9.0'}
   recheck_when: The public CableMaterialCfg exposes damping or Newton changes the USD schema fields.
-  probe: test_isaaclab.py::test_newton_cable_damping_changes_trajectory
+  probe: test_isaaclab.py::test_newton_clamped_cable_damping_changes_trajectory
 - feature: deformable.nodal_pin
   rung: mapped
   fallback: Translate a fixed mount into indexed kinematic vertex targets with no mount reaction.
@@ -221,8 +273,8 @@
 - feature: deformable.coupled_contact_sensor
   rung: refused
   fallback: Omit native contact sensors from mixed Newton deformable scenes.
-  reason: The Isaac Lab 3.0.0 coupled solvers concept explicitly excludes Newton contact sensors, and the installed isaaclab_contrib coupling manager rejects contact reporting because forces stay in entry-local buffers.
-  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+  reason: Lab 3.1 isaaclab_newton/physics/coupling/coupler.py:279 rejects contact reporting because forces stay in entry-local buffers.
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0'}
   recheck_when: The coupled manager publishes scene contact forces and passes masked sensor reset and force probes.
   probe: test_isaaclab.py::test_newton_coupled_contacts_refused
 - feature: deformable.cable_self_contact_control
@@ -310,22 +362,31 @@
 - feature: physics.solver.tolerance
   rung: approximated
   fallback: Use a solver tolerance of 1e-6 or higher on GPU. Use CPU MuJoCo if tighter convergence is required.
-  reason: >-
-    MJWarpSolverCfg accepts 1e-8, but mujoco-warp 3.12.0 clamps the solver tolerance to at least
-    1e-6 when converting the model for float32 execution (mujoco_warp/_src/io.py:426–429).
-    The configured value is not a solver readback. With an elliptic cone and a 1/1020 s step,
-    SolverMuJoCo's Warp model reported 1e-6 both before and after stepping.
-  checked_with: {isaaclab: '3.0.0', newton: '1.6.1', mujoco-warp: '3.12.0'}
+  reason: MJWarpSolverCfg accepts 1e-8, but mujoco-warp 4.1 clamps the solver tolerance to at least 1e-6 in float32 execution (mujoco_warp/_src/io.py:831–834).
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0', mujoco-warp: '4.1.0'}
   recheck_when: MJWarp changes its precision or tolerance floor, or Newton changes how it builds the Warp model.
   probe: null
+- feature: physics.kinematic_root_mode
+  rung: native
+  fallback: Use mocap pose writes for eligible kinematic roots, not free-joint controls.
+  reason: Lab 3.1 mjwarp_solver_cfg.py:101 defaults to mocap. The fixed floor and kinematic table in the sphere drop add two mocap bodies and no DOFs. Mocap bodies do not contribute dynamic joint velocities.
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0', mujoco-warp: '4.1.0'}
+  recheck_when: Lab changes kinematic root handling or Newton's mocap pose conversion.
+  probe: test_mujoco_sidecar.py::test_sidecar_kinematic_drop
+- feature: physics.contact_overflow
+  rung: mapped
+  fallback: Count on-device at every solver substep. Report on full reset, rebuild or close. In debug mode report also on masked resets and state and contact-pair reads.
+  reason: Newton solver_mujoco.py:5547–5549 clears overflow before solving. The last solve alone cannot reveal earlier capacity loss. Lab's post-solver substep callback captures flags before that clear.
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0', mujoco-warp: '4.1.0'}
+  recheck_when: Newton changes flag lifetime, layout or callback timing.
+  probe: test_newton_contact_pairs.py::test_unread_overflow_during_graph_replay
 - feature: physics.native_state
   rung: approximated
   fallback: Pack the public replicated rigid State/Control, model parameters, adapter and controller state. Snapshot managed IMU and net contact observations without writing upstream histories.
   reason: >-
-    Installed Isaac Lab 3.0.0 NewtonManager exposes get_state_0/get_state_1/get_control; its documented _build_solver subclass hook
-    stores the active solver in _solver. Installed Newton 1.6.1 SolverMuJoCo exposes mjw_data and documents the persistent buffers
-    cleared by reset. A version-checked bridge retains warm start and other persistent integration inputs for rigid MJWarp 3.12.0
-    with per-step state synchronization and no sleeping. The one-row fixture reproduces portable state and contact bitwise at
+    The Lab 3.1 backend manager exposes the live state buffers, control and solver through backend.
+    The adapter re-reads the swapped buffers and retains MJWarp 4.1 persistent integration inputs,
+    including warm start. The one-row fixture reproduces portable state and contact bitwise at
     restore and after the next step. A prior public-only restore showed up to 2.94 rad/s next-step joint-velocity error; zeroing only
     qacc_warmstart in the new codec breaks bitwise equality (1.49e-8 rad/s in this run), so the full earlier error is not attributed
     to that field alone. In a separate two-row masked transfer with live contacts, moving the source into a differently translated
@@ -336,12 +397,7 @@
     continuation can still differ at contact (including same-process controls). The one-row bitwise next-step result
     is for the tested first step, not arbitrary impacts. Unsupported solver configurations fail closed rather than
     quietly dropping warm starts. Arbitrary native sensor or collision histories are not covered.
-    The [solver guide](https://newton-physics.github.io/newton/latest/solvers/mujoco.html),
-    [Newton 1.6.1 GitHub release](https://github.com/newton-physics/newton/releases/tag/v1.6.1) and
-    [1.6.1 changelog](https://github.com/newton-physics/newton/blob/v1.6.1/CHANGELOG.md) describe solver/reset state;
-    the [Isaac Lab 3.0.0 release](https://github.com/isaac-sim/IsaacLab/releases/tag/v3.0.0) and
-    [3.0.0 changelog](https://github.com/isaac-sim/IsaacLab/blob/v3.0.0/source/isaaclab/docs/CHANGELOG.rst) do not provide a transferable manager checkpoint.
-  checked_with: {isaaclab: '3.0.0', newton: '1.6.1', mujoco-warp: '3.12.0'}
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0', mujoco-warp: '4.1.0'}
   recheck_when: Isaac Lab Newton exposes a row-addressable checkpoint for the active solver and its contact/sensor history.
   probe: test_isaaclab.py::test_native_state_public_restore
 - feature: physics.native_state.vbd
@@ -368,10 +424,12 @@
   rung: native
   fallback: Use an ordinary rigid scene with the Newton solver's native contact sensors.
   reason: >-
-    Installed Isaac Lab `NewtonManager.add_contact_sensor` supplies `counterpart_bodies` to Newton's
+    Lab `physics/newton_backend.py:685` supplies `counterpart_bodies` to Newton's
     `SensorContact`. Installed `newton/_src/sensors/sensor_contact.py` assigns the counterpart shapes to
     per-world columns and accumulates both normal and friction forces. UniEnv sums the selected columns.
-  checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
+    The loaded-force audit reads contact_f only when the solver's contact observable and
+    backend agree on the contact buffer (newton_backend.py:734–748,1005).
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0'}
   recheck_when: Isaac Lab changes the body-to-shape filters or Newton changes counterpart force output.
   probe: test_components.py::test_contact_lifecycle_space_and_mask
 - feature: physics.contact_partner_filter.coupled
@@ -396,44 +454,51 @@
   probe: null
 - feature: render.ovrtx.portable_lighting
   rung: mapped
-  fallback: Author shared UsdLux lights and encode the linear HDR color AOV as sRGB; leave Warp selectable.
-  reason: The Isaac Lab 3.0.0 renderer concept page and release notes describe the OVRTX AOVs. Installed ovrtx_usd.py authors an ambient term of 1 on each render product and OVRTXRenderer keeps a detached stage. The adapter's pinned boundary uses the public Lab renderer lookup and OVRTX SDK query/write/reset calls to remove that ambient term, propagate runtime light values and clear synchronous temporal history after camera or light edits. Camera.update_batch prepares requested products together; the adapter does not reset unprimed history when restoring a snapshot.
-  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', ovstage: '0.2.1.385922'}
+  fallback: Author UsdLux lights, zero ambient intensity on each product and encode the linear HDR color AOV as sRGB.
+  reason: Lab 3.1 CameraCfg.render_settings publishes product settings before population. Portable photometry still requires calibrated intensities and runtime edits to the detached scene.
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436', ovstage: '0.4.0.1794520352'}
   recheck_when: Lab exposes equivalent portable photometric controls and detached-stage light synchronization on its renderer config, or OVRTX removes the legacy SDK calls.
   probe: test_runtime_render.py::test_runtime_light_photometry
 - feature: render.ovrtx.per_env_lighting
   rung: refused
-  fallback: On OVRTX 0.5.1 with N > 1, use shared distant lights, or select Warp for per-environment distant lights; use one environment for local emitters.
-  reason: The Isaac Lab 3.0.0 renderer concept page and release notes describe geometry/camera partitioning, not light isolation. Installed ovrtx_usd.py and ovrtx_renderer.py author and restore environment root and camera selectors, not per-clone light attributes. With identical 400 lm point lights, linear grey-card means were 0.00611 and 0.00009 (single-row reference 0.00611). Tagged 1700/850 lux distant emitters measured 0.41426/0.30742 without a dome, 0.50862/0.20529 at zero dome intensity, and 0.59318/0.27800 with an active dome, against single-row references of 0.41443/0.20756. Equal distant lights authored once remain available.
-  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
-  recheck_when: Lab exposes independent per-clone light rigs and masked distant and sphere probes match the single-row measurements with and without a dome.
+  fallback: Use the same dome in all environments. Analytic lights can differ.
+  reason: Lab 3.1 assigns omni:scenePartition selectors under clone roots. Our dome is a single scene-wide light. A masked edit cannot change a shared environment map for just one camera.
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436'}
+  recheck_when: A camera-local dome or per-partition environment map is available.
   probe: test_isaaclab.py::test_ovrtx_batched_light_selection
 - feature: render.ovrtx.partitioned_analytic_lights
   rung: mapped
   fallback: Author translated per-clone UsdLux emitters, keeping a single dome and the environment camera selectors.
-  reason: OVRTX 0.7 scene partition documentation specifies primvars:omni:scenePartition on lights. With that alone, a single lit distant row still illuminated all four. Adding the plain omni:scenePartition token used by Isaac Lab 3.1's detached camera renderer gave zero off-channel pixels on red/green/blue rows and zero pixels on unlit rows for rectangle, disk, point, spot and distant emitters.
+  reason: OVRTX 0.7 scene partition documentation specifies primvars:omni:scenePartition on lights. With that alone, a single lit distant row still illuminated all four. Adding the plain omni:scenePartition token used by Isaac Lab 3.1's detached camera renderer kept lit channel means within 2/255 of the white row and turned fully masked rows black for rectangle, disk, point, spot and distant emitters.
   checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436'}
   recheck_when: The detached stage or OVRTX light partition semantics change.
   probe: test_ovrtx_replay.py::test_tiled_analytic_lights
+- feature: render.ovrtx.default_partition_visibility
+  rung: mapped
+  fallback: Disable showAllPartitionsByDefault on the detached RenderSettings while retaining the native camera and environment partition tokens.
+  reason: Lab enables all-partition display for the viewer. In OVRTX 0.7 neighbouring objects may then appear in a camera when floors span multiple clone bounds. This is a global RenderSettings attribute, not a CameraCfg render product attribute.
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436'}
+  recheck_when: Lab changes the detached viewer defaults or overlapping room floors pass isolation without this write.
+  probe: test_ovrtx_replay.py::test_tiled_room_isolation
 - feature: render.ovrtx.ovstage_override
   rung: refused
-  fallback: Unset ISAAC_LAB_OVRTX_USE_OVSTAGE for the supported detached scene, or choose renderer="warp".
-  reason: The Isaac Lab 3.0.0 renderer documentation and installed OVRTXRendererCfg describe the OVStage path as synchronous. Lab's installed OVRTXBackend also attaches OVStage as a separate scene owner; the legacy SDK query and light-edit calls used by the adapter are not the OVStage editing API.
-  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', ovstage: '0.2.1.385922'}
+  fallback: Leave ISAAC_LAB_OVRTX_USE_OVSTAGE and ISAAC_LAB_SHARE_OVSTAGE unset.
+  reason: Lab 3.1 isaaclab_ov/cloner/replicate.py adds explicit shared-stage selection. Our per-product readbacks and runtime light edits target the detached SDK renderer, not a shared OVStage.
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436', ovstage: '0.4.0.1794520352'}
   recheck_when: Lab exposes a common stage-edit interface or the OVStage path passes the shared photometry, runtime edit and async capture probes.
   probe: test_isaaclab.py::test_ovrtx_ovstage_override_refused
 - feature: render.ovrtx.gaussian_splats
   rung: refused
   fallback: Choose renderer="warp" for UniEnv's standalone RGB Gaussian splats.
-  reason: OVRTX 0.5.1 documents native Gaussian USD rendering and the Isaac Lab 3.0.0 renderer guide documents its AOVs. Installed Lab's OVRTXRenderer draws from the detached USD scene, not the Newton Warp model's Gaussian shapes and shape-index buffers used by this adapter. No standalone UniEnv Gaussian transport is wired to the OVRTX path.
-  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', newton: '1.6.1'}
+  reason: OVRTX documents native Gaussian USD rendering and the Isaac Lab 3.1.0 renderer guide documents its AOVs. Installed Lab's OVRTXRenderer draws from the detached USD scene, not the Newton Warp model's Gaussian shapes and shape-index buffers used by this adapter. No standalone UniEnv Gaussian transport is wired to the OVRTX path.
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436', newton: '1.9.0'}
   recheck_when: The adapter maps the portable Gaussian payload into native OVRTX USD and a projection, pose-write, occlusion and color probe passes.
   probe: test_isaaclab.py::test_ovrtx_splats_points_to_warp
 - feature: render.ovrtx.geometric_normals
   rung: approximated
   fallback: Derive camera-facing geometric normals from neighboring metric depth samples.
-  reason: The Isaac Lab 3.0.0 camera docs and installed OVRTX renderer expose the NormalSD AOV but do not guarantee geometric rather than shading normals. The shared depth-derived stencil preserves the camera axes but loses pixels at silhouettes and can pick the opposite side of a two-sided sheet from Warp's authored normals.
-  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
+  reason: The Isaac Lab 3.1.0 camera docs and installed OVRTX renderer expose the NormalSD AOV but do not guarantee geometric rather than shading normals. The shared depth-derived stencil preserves the camera axes but loses pixels at silhouettes and can pick the opposite side of a two-sided sheet from Warp's authored normals.
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436'}
   recheck_when: A native geometric camera-space normal AOV passes the rotated rigid fixture and a two-sided deformable fixture without a depth stencil.
   probe: test_render.py::test_geometric_normals
 - feature: render.ovrtx.rgb_rtx3080
@@ -446,15 +511,15 @@
 - feature: render.ovrtx.deformable_shading
   rung: mapped
   fallback: OVRTX uses native Catmull–Clark smooth shading at zero refinement; set deformable_shading="flat" to display the facets.
-  reason: The Isaac Lab 3.0.0 renderer guide and release notes document OVRTX camera surfaces. The installed OVRTXRenderer binds live USD points from the Scene Data Provider rather than uploading author-computed normals. The curved cloth and volume probe checks RGB shading and colour while depth, labels and the original triangles are retained.
-  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', newton: '1.6.1'}
+  reason: The Isaac Lab 3.1.0 renderer guide and release notes document OVRTX camera surfaces. The installed OVRTXRenderer binds live USD points from the Scene Data Provider rather than uploading author-computed normals. The curved cloth and volume probe checks RGB shading and colour while depth, labels and the original triangles are retained.
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436', newton: '1.9.0'}
   recheck_when: The legacy scene binding or native zero-refinement support changes, or Lab exposes an explicit smooth-shading config.
   probe: test_isaaclab.py::test_ovrtx_deformable_native_shading
 - feature: render.ovrtx.deformable_visibility
   rung: approximated
   fallback: Use fused Warp for two-sided cloth depth where cloth IDs are not required.
-  reason: The Isaac Lab 3.0.0 renderer guide and release notes document OVRTX deformable rendering, but not two-sided accuracy for changing meshes. Installed OVRTXRenderer binds world-space USD point updates; the adapter authors the canonical triangles and doubleSided for cloth. A strongly curved indexed state write yielded 20,915 OVRTX hits versus 56,223 Warp hits, with matching depth at the common cloth hits and holes independent of shading mode and a larger USD extent. Volume hits were 63,834 vs 66,467 and differed by up to 0.197 m on shared pixels. RGB, depth, labels and derived normals inherit this approximation.
-  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', newton: '1.6.1'}
+  reason: The Isaac Lab 3.1.0 renderer guide and release notes document OVRTX deformable rendering, but not two-sided accuracy for changing meshes. Installed OVRTXRenderer binds world-space USD point updates; the adapter authors the canonical triangles and doubleSided for cloth. A strongly curved indexed state write yielded 20,915 OVRTX hits versus 56,223 Warp hits, with matching depth at the common cloth hits and holes independent of shading mode and a larger USD extent. Volume hits were 63,834 vs 66,467 and differed by up to 0.197 m on shared pixels. RGB, depth, labels and derived normals inherit this approximation.
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436', newton: '1.9.0'}
   recheck_when: OVRTX honors two-sided USD visibility across deforming triangles and front and back views agree with canonical ray intersections after indexed vertex writes.
   probe: test_isaaclab.py::test_ovrtx_deformable_native_shading
 - feature: lighting.dome.orientation
@@ -471,23 +536,23 @@
   recheck_when: The renderer honors a reflected dome transform, exposes a native longitude reflection, or changes its UsdLux dome basis.
   probe: null
 - feature: camera.ray_range_origin
-  rung: mapped
-  fallback: Add the camera near distance to finite native ray ranges.
-  reason: OVRTX distance_to_camera is measured from the near point along the ray; enclosing planes showed a constant negative offset at 0.01, 0.05 and 0.2 m near distances, even off-axis.
-  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
+  rung: native
+  fallback: Return finite native ray distances directly, without adding near.
+  reason: OVRTX 0.7 distance_to_camera measures from the optical centre. Near distances of 10 and 40 mm yield the same off-axis ranges against a known plane.
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436'}
   recheck_when: RTX changes its distance-to-camera origin or clipping convention.
-  probe: test_fisheye.py::test_fisheye_alignment
+  probe: test_ovrtx_replay.py::test_ovrtx_cloned_semantics_and_camera_origin_range
 - feature: camera.equidistant_domain
   rung: approximated
   fallback: Use FTheta for square pixels with an exact or <= 0.3 px fit. Otherwise intersect the valid mask with the OpenCV domain, report the rule, and warn on lost pixels.
   reason: OVRTX clips OpenCV fisheye rays outside off-axis angle < 90 degrees, independently of the near setting. There is no corresponding public OpenCV schema control.
-  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436'}
   recheck_when: RTX changes OpenCV fisheye clipping or exposes a configurable lens domain.
   probe: test_fisheye.py::test_fisheye_alignment
 - feature: camera.ftheta_rear_depth
   rung: mapped
-  fallback: Keep corrected range for rear hits, mask Z to NaN, and use range times the calibrated ray Z for fitted forward hits.
+  fallback: Keep native range for rear hits, mask Z to NaN, and use range times the calibrated ray Z for fitted forward hits.
   reason: The public USD FTheta schema renders back-facing rays including labels, but native image-plane distance is absolute Z. The schema maps pixel radius to angle with one inverse quartic; it cannot represent unequal x/y pixel scales.
-  checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782'}
+  checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436'}
   recheck_when: RTX changes image-plane distance to signed Z, offers independent FTheta scales or handles wide-angle OpenCV rays.
   probe: test_fisheye.py::test_fisheye_alignment

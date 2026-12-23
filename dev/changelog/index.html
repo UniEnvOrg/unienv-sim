@@ -10422,6 +10422,12 @@
 <p>Nothing has been released yet; every package is at <code>0.0.1</code>. What is on <code>main</code>:</p>
 <ul>
 <li><strong>Breaking — Isaac Lab:</strong> Removed the <code>isaaclab</code> (Isaac Sim / Kit) backend, <code>isaaclab.rtx</code> renderer, <code>kit</code> extra and <code>UNIENV_SIM_KIT_AUDIT_ROOT</code> audit setting. Use <code>physics="ovphysx"</code> with <code>ovphysx.ovrtx</code> for PhysX and OVRTX. The last commit with Kit is <code>b2cde0758</code>.</li>
+<li><strong>OvPhysX and OVRTX:</strong> Require Isaac Lab 3.1, OvPhysX 0.8.1 and OVRTX 0.7. OVRTX uses camera-origin ranges, native cloned camera partitions and per-environment analytic lights. Domes remain shared; async rendering remains opt-in.</li>
+<li><strong>Newton:</strong> Use MJWarp's box–box primitive by default to prevent intermittent loss of support on nearly aligned boxes. Set <code>newton_nativeccd=True</code> to restore the upstream generic collider.</li>
+<li><strong>OvPhysX:</strong> Select PGS or TGS with <code>physics.backends.ovphysx.ovphysx.solver_type</code>. The default preserves the stage setting.</li>
+<li><strong>Isaac Lab:</strong> Compare angular <code>newton:velocityLimit</code> in degrees per second, not radians per second.</li>
+<li><strong>USD:</strong> Write hinge spring rests in mjcPhysics degrees by default, respect radian scenes, and read legacy UniEnv rests as radians.</li>
+<li><strong>USD:</strong> Scalar joint exports now write <code>newton:armature</code>, which older Isaac versions may not read. Legacy <code>physxJoint:armature</code> remains readable.</li>
 <li><strong>Genesis:</strong> Faster full-batch rigid scene updates for Nyx and other split renderers.</li>
 <li><strong>Genesis:</strong> Faster net contact force reads for full batches of ordinary rigid bodies.</li>
 <li><strong>Genesis:</strong> Faster full-batch Madrona draws with mounted cameras.</li>
@@ -10432,7 +10438,7 @@
 <li>Faster batched episode recording when step info contains only elapsed time and success.</li>
 <li>Faster control steps on MuJoCo, MJX and MJWarp: consecutive physics ticks run in one call when nothing needs to run between them.</li>
 <li><strong>Performance:</strong> New tuning guide and clearer guidance when <code>world.native</code> disables CPU MuJoCo batching.</li>
-<li><strong>Debug mode:</strong> <code>make_world(debug=True)</code> or <code>UNIENV_SIM_DEBUG=1</code> checks actions for non-finite values, enables MJWarp and MJX-Warp solver checks, and reports contact-pair overflow on every read. By default, overflow warnings now appear at the next reset, reload or close instead of on the read that overflowed.</li>
+<li><strong>Debug mode:</strong> <code>make_world(debug=True)</code> or <code>UNIENV_SIM_DEBUG=1</code> checks actions for non-finite values, enables MJWarp and MJX-Warp solver checks, and reports contact-pair overflow on every read. By default, contact-pair warnings appear at the next full reset, full reload or close. Masked resets keep pending flags on the device.</li>
 <li><strong>MJX:</strong> Faster masked resets and NumPy state writes when the number of selected environments changes.</li>
 <li><strong>OVRTX 0.5.x:</strong> Prevent <a href="../backends/isaac-lab/#ovrtx-051-partition-bounds">stale partition bounds</a> from clipping moving cloth in batched split renders.</li>
 <li><strong>MJX:</strong> Faster joint observations when <code>JointStateNode</code> reads all joints.</li>

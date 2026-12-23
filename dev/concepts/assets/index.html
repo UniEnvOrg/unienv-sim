@@ -10721,8 +10721,11 @@ for hinges, or N/m and m for slides. The rest position may be outside the
 joint limits, for example to preload a linkage. No command channel is added.</p>
 <p>MJCF uses the native <code>stiffness</code> and <code>springref</code> fields. URDF transports them
 through Gazebo's <code>springStiffness</code> and <code>springReference</code> joint extension;
-plain URDF readers may ignore it. USD uses Newton's <code>mjc:stiffness</code> and
-<code>mjc:springref</code> in SI. The USD importer also accepts a force drive marked
+plain URDF readers may ignore it. USD keeps <code>mjc:stiffness</code> per radian or metre.
+<code>mjc:springref</code> is in metres for slides and follows <code>mjc:compiler:angle</code>
+for hinges (degrees by default). New exports mark those joints with
+<code>unienvSimSpringUnits = "usd"</code>. On older unmarked UniEnv joints the importer
+preserves raw radians. The USD importer also accepts a force drive marked
 <code>unienvSimPassiveSpring</code> as a passive spring, rather than guessing that an
 ordinary position drive is passive.</p>
 <p>Genesis uses its native zero-rest stiffness when possible, or binds a

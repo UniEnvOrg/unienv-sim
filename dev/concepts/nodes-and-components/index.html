@@ -10789,7 +10789,7 @@ scene document. For example, given a <code>scene</code>:</p>
 <a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>    <span class="n">world</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 </code></pre></div>
 <p>Supported locally on <code>mujoco</code> (CPU), <code>mjwarp</code> (CUDA), and <code>isaaclab-newton</code>
-(verified rigid CUDA MJWarp solver, <code>newton_contact_pipeline="mujoco"</code>, <code>update_data_interval=1</code>).
+(verified rigid CUDA MJWarp solver, <code>newton_contact_pipeline="mujoco"</code>).
 Other physics providers refuse the request. In particular, the Newton contact
 conversion pipeline can silently clamp results, so it is not supported. No
 <code>Contact</code> sensor is required. Asking a world built without this option for pairs

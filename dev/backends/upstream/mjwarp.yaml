@@ -1,3 +1,20 @@
+- feature: contact.nearly_aligned_convex_meshes
+  rung: approximated
+  fallback: Use multiCCD for resting mesh contacts. Newton's own contact pipeline avoided these misses but has other limitations on drops.
+  reason: >-
+    GJK can miss a small penetration (https://github.com/google-deepmind/mujoco_warp/issues/1851).
+    Disabling native CCD changes box–box pairs only. Probe (CUDA, 2 ms steps): an 80 × 140 × 180 mm
+    box, replaced by its convex hull, on a 10 m support, in 222 nearly aligned poses selected because
+    box–box contact failed there, so not a typical workload. After 239 steps we counted steps without
+    any active contact over 500 steps (111000 row-steps). Misses / worst sink, multiCCD off → on:
+    Newton + MJWarp on a box 301 / 2.81 mm → 143 / 1.24 mm, on a mesh 65 / 2.70 mm → 0 / 0.108 mm;
+    MJWarp alone on a box 66 / 2.62 mm → 0 / 0.108 mm, on a mesh 49 / 2.78 mm → 0 / 0.108 mm;
+    Newton's own contact pipeline 0 / 0.108 mm in every case. Zero settled misses is not immunity:
+    even with multiCCD the first mesh-on-box query missed 222/222 on Newton + MJWarp and 94/222 on
+    MJWarp alone. There was no capacity overflow.
+  checked_with: {mujoco-warp: '4.1.0'}
+  recheck_when: Recheck on CUDA when mujoco_warp issue 1851 is fixed.
+  probe: null
 - feature: joint.velocity_limit
   rung: refused
   fallback: Select a physics backend with a native speed limit or a validated substep clamp.
