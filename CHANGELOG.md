@@ -8,6 +8,7 @@ Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
 - **Breaking — Isaac Lab:** Removed the `isaaclab` (Isaac Sim / Kit) backend, `isaaclab.rtx` renderer, `kit` extra and `UNIENV_SIM_KIT_AUDIT_ROOT` audit setting. Use `physics="ovphysx"` with `ovphysx.ovrtx` for PhysX and OVRTX. The last commit with Kit is `b2cde0758`.
 - **OvPhysX:** Select PGS or TGS with `physics.backends.ovphysx.ovphysx.solver_type`. The default preserves the stage setting.
+- **Isaac Lab:** Compare angular `newton:velocityLimit` in degrees per second, not radians per second.
 - **USD:** Scalar joint exports now write `newton:armature`, which older Isaac versions may not read. Legacy `physxJoint:armature` remains readable.
 - **Genesis:** Faster full-batch rigid scene updates for Nyx and other split renderers.
 - **Genesis:** Faster net contact force reads for full batches of ordinary rigid bodies.

@@ -236,6 +236,8 @@ def test_tiled_analytic_lights(isaac_backend, kind):
         off_channel = rgb[:3].max(axis=(1, 2))[~np.eye(3, dtype=bool)]
         assert off_channel.max() <= 1
         assert np.all(means[3] > 20)
+        # Each lit channel should match its counterpart on the white row.
+        np.testing.assert_allclose(means[:3].diagonal(), means[3], atol=2.)
         pipe.set_light("key", mask=[True, True, True, False], **{key: 0.})
         only_last = host(replay.seek(None)["cam"]["rgb"])
         assert not np.any(only_last[:3])
@@ -382,3 +384,31 @@ def test_ovrtx_cloned_semantics_and_camera_origin_range(isaac_backend, isaac_wor
         np.testing.assert_allclose(host(frame["depth"])[:, y, x], .99, atol=1e-5)
         for image in host(frame["range"]):
             np.testing.assert_allclose(image[y, x], expected, atol=5e-4)
+
+
+@pytest.mark.gpu
+@pytest.mark.ovrtx
+@pytest.mark.parametrize("kind", ["cloth", "volume"])
+def test_double_digit_deformable_rows(isaac_backend, isaac_world, kind):
+    """Row 10 sorts before row 2 lexically. Physics, writes and cameras must use the same numeric order."""
+    from unienv_sim import CameraSpec, ClothGrid, DeformableSpec, Intrinsics, Pose, SceneSpec, VolumeGrid
+    from unienv_sim.conformance.scenes import host, initialize
+
+    rest = ClothGrid((.2, .2), (3, 3)) if kind == "cloth" else VolumeGrid((.2, .2, .12), (3, 3, 3))
+    soft = DeformableSpec("soft", kind, rest, pose=Pose((0., 0., 1.)))
+    cam = CameraSpec("cam", (64, 60), Intrinsics(60, 60, 32, 30), outputs={"depth": None})
+    scene = SceneSpec(.01, deformables=[soft], cameras=[cam])
+    world = initialize(isaac_world(scene, physics=isaac_backend, renderer="ovrtx", num_envs=11))
+    original = host(world.state()["soft"]["vertex_pos"]).copy()
+    np.testing.assert_allclose(original, np.broadcast_to(original[0], original.shape), atol=1e-5)
+    mask = np.isin(np.arange(11), [2, 10])
+    expected = original.copy()
+    expected[2, :, 0] -= .35
+    expected[10, :, 0] += .35
+    world.write_state({"soft": {"vertex_pos": expected[mask]}}, mask=mask)
+    np.testing.assert_allclose(host(world.state()["soft"]["vertex_pos"]), expected, atol=1e-5)
+    depth = host(world.render_pipeline.render(["cam"])["cam"]["depth"])
+    columns = np.full(11, 32)
+    columns[mask] = [11, 53]
+    assert np.all(depth[np.arange(11), 30, columns] < 1.1)
+    assert np.all(depth[mask, 30, 32] >= cam.far)

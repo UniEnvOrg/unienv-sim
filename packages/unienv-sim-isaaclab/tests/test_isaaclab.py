@@ -242,7 +242,9 @@ def test_masked_fixed_plane_and_welded_support(kind, offset, height, isaac_backe
     initialize(world)
     world.write_state({"support": {"root_pose": [[0., 0., .4, 1., 0., 0., 0.]]}}, mask=[False, True])
     if kind == "weld":
-        np.testing.assert_allclose(host(world.body_poses("support"))[:, 1, :3], [[offset, 0., 0.], [offset, 0., .4]])
+        # OvPhysX 0.8.1 loses 2.32e-7 m subtracting the second clone's origin in float32.
+        np.testing.assert_allclose(host(world.body_poses("support"))[:, 1, :3], [[offset, 0., 0.], [offset, 0., .4]],
+                                   atol=5e-7 if backend == "ovphysx" else 0.)
     for _ in range(160):
         world.step()
     np.testing.assert_allclose(host(world.state()["drop"]["root_pose"])[:, 2], [height, height + .4], atol=.02)
@@ -272,7 +274,11 @@ def test_dynamic_slot_parking_across_edits_and_resets(isaac_backend, isaac_world
                 if len(rows):
                     pose = world.slot_parking_pose("slot", i, len(rows))
                     expected = torch.cat((pose[:, :3] + world._origins[rows], pose[:, 4:], pose[:, 3:4]), 1)
-                    assert torch.equal(data.root_link_pose_w.torch[rows], expected)
+                    actual = data.root_link_pose_w.torch[rows]
+                    assert torch.equal(actual[:, :3], expected[:, :3])
+                    # OvPhysX 0.8.1 parks at y = 7.57e-9, w = 1 + 1 ULP, constant over 1,000 steps.
+                    torch.testing.assert_close(actual[:, 3:], expected[:, 3:], rtol=0.,
+                                               atol=np.finfo(np.float32).eps if isaac_backend == "ovphysx" else 0.)
                     assert not data.root_link_vel_w.torch[rows].any()
                 active = np.flatnonzero(np.asarray(choices) == i)
                 assert (data.root_link_vel_w.torch[active, 2] < 0.).all()
@@ -408,6 +414,31 @@ def test_exported_armature_readback(isaac_backend, isaac_world, tmp_path):
         index = world.index[name]
         joint = index.native_joint_ids[index.joint_names.index("joint")]
         np.testing.assert_allclose(host(world.native_assets[name].data.joint_armature.torch)[:, joint], value, atol=1e-7)
+
+
+@pytest.mark.gpu
+@pytest.mark.physx
+def test_ovphysx_joint_velocity_cap(isaac_backend, isaac_world):
+    from unienv_sim import ObjectSpec, Pose, SceneSpec
+    from unienv_sim.conformance.scenes import host, initialize
+
+    limits = {"revolute": .37, "prismatic": .23}
+    objects = []
+    for kind, limit in limits.items():
+        for name, cap in ((kind, limit), (kind + "_free", None)):
+            objects.append(ObjectSpec(name, _scalar_joint_asset(name, kind, speed=cap),
+                                      Pose((len(objects), 0, 0)), fixed=True))
+    world = initialize(isaac_world(SceneSpec(.02, objects=objects), physics=isaac_backend, num_envs=2))
+    for name, value in limits.items():
+        cap = host(world.native_assets[name].data.joint_vel_limits.torch)
+        np.testing.assert_allclose(cap, value, atol=1e-6)
+        for target in (name, name + "_free"):
+            world.set_actuator_targets(target, "effort", [[200.], [-200.]])
+    world.step()
+    state = world.state()
+    for name, value in limits.items():
+        assert np.all(host(state[name + "_free"]["joint_vel"])[:, 0] * [1, -1] > value)
+        np.testing.assert_allclose(host(state[name]["joint_vel"])[:, 0], [value, -value], atol=1e-5)
 
 
 def test_newton_rejects_physical_speed_limit_at_freeze():
@@ -1904,12 +1935,13 @@ def test_ovrtx_async_latency(isaac_backend, isaac_world):
     assert pipe.output_metadata("camera", "depth")["latency_frames"] == 1
 
 
-def test_ovrtx_ovstage_override_refused(monkeypatch):
+@pytest.mark.parametrize("key", ["ISAAC_LAB_OVRTX_USE_OVSTAGE", "ISAAC_LAB_SHARE_OVSTAGE"])
+def test_ovrtx_ovstage_override_refused(monkeypatch, key):
     from unienv_sim.errors import UnsupportedError
     from unienv_sim_isaaclab._ovrtx import renderer_cfg
 
-    monkeypatch.setenv("ISAAC_LAB_OVRTX_USE_OVSTAGE", "1")
-    with pytest.raises(UnsupportedError, match="unset ISAAC_LAB_OVRTX_USE_OVSTAGE"):
+    monkeypatch.setenv(key, "1")
+    with pytest.raises(UnsupportedError, match=f"unset {key}"):
         renderer_cfg({})
 
 

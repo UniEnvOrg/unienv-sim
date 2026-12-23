@@ -248,3 +248,24 @@ def test_internal_weld_is_not_a_world_attachment():
     with pytest.raises(UnsupportedError, match="multiple welded links") as exc:
         spawn_physics(usd.Stage.CreateInMemory(), "/Pair", handle, (0., 0., 0., 1., 0., 0., 0.), False)
     assert exc.value.items[0].rule_id == "physics.isaac.dynamic_weld.unsupported"
+
+
+@pytest.mark.parametrize('newton', [False, True])
+def test_newton_angular_velocity_limit_is_in_degrees(newton):
+    import math
+    from unienv_sim.assets.ir import Joint, JointLimits
+
+    usd = pytest.importorskip('pxr.Usd')
+    from pxr import Sdf
+    from unienv_sim_isaaclab._usd import declared_joint_differences
+
+    stage = usd.Stage.CreateInMemory()
+    prim = stage.DefinePrim('/hinge', 'PhysicsRevoluteJoint')
+    prim.AddAppliedSchema('NewtonJointAPI')
+    speed = prim.CreateAttribute('newton:velocityLimit', Sdf.ValueTypeNames.Float)
+    joint = Joint('hinge', 'revolute', 'base', 'lid', limits=JointLimits(-1., 1., velocity=.37))
+    speed.Set(math.degrees(.37))
+    assert not list(declared_joint_differences(prim, joint, newton=newton))
+    speed.Set(.37)
+    mismatch, = declared_joint_differences(prim, joint, newton=newton)
+    assert 'newton:velocityLimit' in mismatch

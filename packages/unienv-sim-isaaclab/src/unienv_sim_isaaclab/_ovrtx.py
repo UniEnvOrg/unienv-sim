@@ -75,8 +75,9 @@ def launch_ovrtx(backend):
 
 
 def renderer_cfg(options, backend="isaaclab-newton"):
-    if os.environ.get("ISAAC_LAB_OVRTX_USE_OVSTAGE", "0").strip() == "1":
-        raise unavailable("unset ISAAC_LAB_OVRTX_USE_OVSTAGE; the portable lighting policy uses Lab's legacy detached stage", backend)
+    for key in ("ISAAC_LAB_OVRTX_USE_OVSTAGE", "ISAAC_LAB_SHARE_OVSTAGE"):
+        if os.environ.get(key, "0").strip() == "1":
+            raise unavailable(f"unset {key}; the portable lighting policy requires Lab's detached USD stage", backend)
     try:
         from isaaclab_ov.renderers import OVRTXRendererCfg
     except (ImportError, OSError, RuntimeError) as exc:
@@ -101,7 +102,7 @@ def route_ovrtx_clones(configs, *, newton):
     # removes unrouted subtrees from *every* env before cloning for OVRTX.
     # Explicit contexts replace, not extend, the physics default.
     for cfg in configs:
-        if cfg.spawn is None:
+        if cfg.spawn is None and cfg.cloning_contexts is None:
             cfg.cloning_contexts = (physics, cloner.OvrtxReplicateContext)
 
 
@@ -133,7 +134,6 @@ def set_ray_offset(renderer, paths):
 
     key = "omni:rtx:geometry:rayOffset"
     existing = set(renderer.query_prims(require_all=[(FilterKind.HAS_ATTRIBUTE, key)]))
-    # Both verified SDKs (0.5.1 and 0.7.0) have the float in their schema.
     # A product without an authored value still needs it created explicitly.
     value = np.array([RAY_OFFSET], dtype=np.float32)
     for path in paths:
