@@ -195,7 +195,7 @@ def test_fr3_robotiq_four_bar(collection_backend, tmp_path, monkeypatch, record_
         if backend == "isaaclab-newton":
             from newton.solvers import SolverMuJoCo
 
-            model = world.native.physics_manager.get_model()
+            model = world.native.backend_manager.backend.model
             native = model.mujoco
             driven = np.flatnonzero(native.actuator_trntype.numpy() == int(SolverMuJoCo.TrnType.TENDON))
             assert len(driven) == num_envs

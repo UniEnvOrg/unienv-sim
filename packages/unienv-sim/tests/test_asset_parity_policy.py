@@ -270,7 +270,7 @@ def test_newton_static_weld_checks_native_hulls_once_and_rejects_real_extra_shap
     class Body:
         name = 'BODY'
     native = NS(root_view=NS(frequency_layouts={Body(): NS(slice=slice(7, 8), offset=0)}))
-    world = NS(native=NS(physics_manager=NS(get_model=lambda: model)))
+    world = NS(native=NS(backend_manager=NS(backend=NS(model=model))))
     index = NS(body_names=('world', 'body'), native_body_ids=(0, 0))
     binding = NS(native=native, index=index, fixed=True, welded_static=True, ir=ir)
     observed = _newton_collisions(world, 'asset', binding)
