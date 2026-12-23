@@ -11,7 +11,7 @@ from unienv_sim.assets.exporters.primitives import collision_groups_exclude, usd
 from unienv_sim.assets.ir import MINIMAL_LINK_INERTIAL, Plane, SCALAR_JOINT_TYPES
 from unienv_sim.assets._mujoco_friction import HOLD_SOLIMP, holds_friction
 from unienv_sim.assets._native_visual import copy_material_binding
-from unienv_sim.assets._usd_joint_dynamics import physx_armature
+from unienv_sim.assets._usd_joint_dynamics import author_spring, physx_armature
 from unienv_sim.assets.overrides import disabled_collision_keys, disables_colliders
 from unienv_sim.errors import unsupported
 
@@ -205,8 +205,7 @@ def _joint_dynamics(prim, joint, *, newton):
             prim.CreateAttribute("mjc:solimpfriction", Sdf.ValueTypeNames.DoubleArray, custom=False).Set(
                 Vt.DoubleArray(HOLD_SOLIMP))
         if joint.stiffness or joint.springref:
-            for field in ("stiffness", "springref"):
-                prim.CreateAttribute(f"mjc:{field}", Sdf.ValueTypeNames.Float, custom=False).Set(getattr(joint, field))
+            author_spring(prim, joint)
     elif speed is not None:
         # Both APIs use degrees/s for angular velocity. PhysX friction uses
         # the indexed articulation view rather than USD coefficients.

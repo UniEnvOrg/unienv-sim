@@ -25,3 +25,28 @@ def physx_armature(prim, kind):
     if override is not None and override != 0.:
         return float(override)
     return float(value) if value is not None else None
+
+
+def _spring_scale(prim):
+    """Radians per mjcPhysics revolute coordinate; slides are in metres."""
+    import math
+    from pxr import UsdPhysics
+
+    if not prim.IsA(UsdPhysics.RevoluteJoint):
+        return 1.
+    scene = next((p for p in prim.GetStage().Traverse() if p.IsA(UsdPhysics.Scene)), None)
+    if scene and scene.GetAttribute('mjc:compiler:angle').Get() == 'radian':
+        return 1.
+    return math.pi / 180.
+
+
+def author_spring(prim, joint):
+    """Author the IR values, even when overriding a referenced joint."""
+    from pxr import Sdf
+
+    # Only the rest coordinate follows compiler:angle. Stiffness is per
+    # radian or metre. Never rescale an existing USD opinion a second time.
+    rest = joint.springref / _spring_scale(prim) if joint.springref else 0.
+    prim.CreateAttribute('mjc:stiffness', Sdf.ValueTypeNames.Float, custom=False).Set(joint.stiffness)
+    prim.CreateAttribute('mjc:springref', Sdf.ValueTypeNames.Float, custom=False).Set(rest)
+    prim.SetCustomDataByKey('unienvSimSpringUnits', 'usd')

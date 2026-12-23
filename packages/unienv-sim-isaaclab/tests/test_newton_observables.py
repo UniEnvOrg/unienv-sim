@@ -67,3 +67,26 @@ def test_loaded_contact_force_audit(isaac_backend, isaac_world):
     world.write_state({'box': {'root_pose': [[0., 0., .3, 1., 0., 0., 0.]]}})
     world.step()
     assert audit_newton_contacts(world)['active_contacts'] == 0
+
+
+@pytest.mark.parametrize('kind,rest', [('revolute', 2.62), ('prismatic', .125)])
+def test_spring_units(isaac_backend, isaac_world, tmp_path, kind, rest):
+    """Generated and referenced physics must give the solver the same SI spring."""
+    from unienv_sim import Asset, ObjectSpec, SceneSpec
+    from unienv_sim.assets.ir import AssetIR, CollisionGeom, Inertial, Joint, JointLimits, Link, Sphere
+
+    inertia = Inertial(1., inertia=(1., 1., 1., 0., 0., 0.))
+    links = (Link('base', inertia, collisions=(CollisionGeom('base', Sphere(.05)),)),
+             Link('load', inertia, collisions=(CollisionGeom('load', Sphere(.05)),)))
+    joint = Joint('spring', kind, 'base', 'load', Pose((0, 0, .3)), limits=JointLimits(-3., 3.),
+                  stiffness=.05, springref=rest, damping=.00125)
+    asset = Asset(AssetIR('rig', 'base', links, (joint,)))
+    reference = Asset.load(asset.export('usd', tmp_path).path)
+    scene = SceneSpec(.002, objects=[ObjectSpec('generated', asset, fixed=True),
+                                   ObjectSpec('referenced', reference, Pose((1., 0., 0.)), fixed=True)])
+    w = initialize(isaac_world(scene, physics=isaac_backend, render=False))
+    m = w.native.backend_manager.backend.solver.mjw_model
+    assert m.nq == 2
+    np.testing.assert_allclose(m.qpos_spring.numpy(), rest, atol=1.e-6)
+    np.testing.assert_allclose(m.jnt_stiffness.numpy(), .05, atol=1.e-7)
+    np.testing.assert_allclose(m.dof_damping.numpy(), .00125, atol=1.e-7)
