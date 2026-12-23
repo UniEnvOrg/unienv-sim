@@ -1,7 +1,7 @@
 - feature: runtime.ovphysx
   rung: native
-  fallback: Build a Kit-less SimulationContext via Isaac Lab OvPhysxCfg and use its native CUDA rigid bodies, articulations, drives and contact sensors.
-  reason: The Isaac Lab 3.0.0 OvPhysX concept and release notes document the Kit-less backend. The installed OvPhysxManager and native Articulation use the OvPhysX wheel's rigid and articulated tensor views. Portable Kit initial state transferred exactly in the two-clone state/contact comparison.
+  fallback: Build a SimulationContext via Isaac Lab OvPhysxCfg and use its native CUDA rigid bodies, articulations, drives and contact sensors.
+  reason: The Isaac Lab 3.0.0 OvPhysX concept and release notes document the standalone backend. The installed OvPhysxManager and native Articulation use the OvPhysX wheel's rigid and articulated tensor views. Portable initial state transferred exactly in the two-clone state/contact comparison.
   checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
   recheck_when: The Lab manager changes native rigid bindings, contact sensors, or its clone-plan contract.
   probe: test_components.py::test_contact_lifecycle_space_and_mask
@@ -35,7 +35,7 @@
 - feature: runtime.ovrtx_schema_order
   rung: mapped
   fallback: Register the OVRTX USD schema paths with OVStage and the host USD registry before OvPhysX materializes its first physics stage.
-  reason: The Lab 3.0.0 renderer concept and release notes specify a Kit-less renderer. The installed OvrtxLauncher registers SDK paths, but the installed OvPhysxManager may first populate a separate OVStage USD registry. The OVRTX projection probe gave background at the expected box pixel before registration and passes with the published OpenCV pinhole schema registered first.
+  reason: The Lab 3.0.0 renderer concept and release notes specify a standalone renderer. The installed OvrtxLauncher registers SDK paths, but the installed OvPhysxManager may first populate a separate OVStage USD registry. The OVRTX projection probe gave background at the expected box pixel before registration and passes with the published OpenCV pinhole schema registered first.
   checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723', ovstage: '0.2.1.385922', ovrtx: '0.5.1.385782'}
   recheck_when: Isaac Lab registers both USD schema registries before its first OVStage population, or the OVRTX and OvPhysX runtime merges its schema discovery paths.
   probe: test_render.py::test_projection_metric_depth_and_labels
@@ -135,11 +135,11 @@
     Lab 3.0.0 release notes and the OvPhysX concept describe native clone IDs but not nested CollisionGroups. The installed public PhysX.clone(..., env_ids=[1]) on OvPhysX 0.6.4 emits "Replication of this type is not supported: 589824" for each nested USD CollisionGroup in a rigid recipe. The deformable route loads the full USD stage instead and uses an inverted environment filter; arbitrary verbatim groups are also not combined with that filter.
   checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
   recheck_when: Native rigid cloning replicates nested CollisionGroups and an overlapping clone probe preserves both the native exclusions and environment isolation.
-  probe: test_isaaclab.py::test_kit_verbatim_collision_groups
+  probe: test_isaaclab.py::test_ovphysx_verbatim_collision_groups
 - feature: joint.fixed_tendon.limits
   rung: approximated
   fallback: Set the native limit position pair and stiffness, and flush the articulation tendon properties. Limits are penalty forces, not projection constraints.
-  reason: The Lab 3.0.0 OvPhysX concept and release notes describe native articulations. Installed isaaclab_ov.Articulation has the same fixed-tendon penalty writer interface as Kit PhysX, with one limit stiffness and one range. Static load deflection is approximately force divided by gain.
+  reason: The Lab 3.0.0 OvPhysX concept and release notes describe native articulations. Installed isaaclab_ov.Articulation has a fixed-tendon penalty writer interface, with one limit stiffness and one range. Static load deflection is approximately force divided by gain.
   checked_with: {isaaclab: '3.0.0', ovphysx: '0.6.4.72118723'}
   recheck_when: OvPhysX exposes a hard bilateral limit instead of a penalty spring.
   probe: test_isaaclab.py::test_physx_fixed_tendon_loaded_limit

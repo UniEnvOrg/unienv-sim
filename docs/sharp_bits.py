@@ -13,7 +13,7 @@ PAGES = {
     "mujoco-warp.md": ("mjwarp", "mjwarp.raytrace"),
     "mjx.md": ("mjx",),
     "genesis.md": ("genesis", "genesis.raster", "genesis.batch", "genesis.nyx"),
-    "isaac-lab.md": ("isaaclab", "isaaclab.rtx", "isaaclab-newton", "isaaclab-newton.warp",
+    "isaac-lab.md": ("isaaclab-newton", "isaaclab-newton.warp",
                      "isaaclab-newton.ovrtx", "ovphysx", "ovphysx.ovrtx"),
     "blender.md": ("blender.cycles", "blender.eevee"),
 }

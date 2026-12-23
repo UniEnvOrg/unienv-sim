@@ -150,7 +150,7 @@
   probe: test_isaaclab.py::test_deformable_warp_rgb_depth
 - feature: render.warp.split_cloth_surface
   rung: refused
-  fallback: Use fused Newton Warp for cloth depth, or split Kit RTX for depth and IDs.
+  fallback: Use fused Newton Warp for cloth depth, or split OVRTX for depth and IDs.
   reason: >-
     Isaac Lab 3.0.0's NewtonWarpRenderer binds a render resource and SceneDataProvider
     (newton_warp_renderer.py:471–479, 627–642). The offsets are for the render model's deformable visual
@@ -171,14 +171,14 @@
   probe: test_isaaclab.py::test_deformable_warp_segmentation_refused
 - feature: render.warp.deformable_color
   rung: dropped
-  fallback: Use native neutral shading for cloth and volume RGB or select Kit RTX for authored appearance. Native rod capsules map displayColor separately.
+  fallback: Use native neutral shading for cloth and volume RGB. Native rod capsules map displayColor separately.
   reason: The Isaac Lab 3.0.0 renderer concept and release notes do not advertise custom soft colours. In installed Newton 1.6.1 the cloth/volume hit uses a synthetic triangle ID that never reads the per-shape albedo table. Capsules have real shape rows; the Lab cloner reads their displayColor. Neither route maps deformable opacity.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
   recheck_when: The soft triangle render data provider exposes per-surface albedo, or Warp implements opacity.
   probe: test_isaaclab.py::test_deformable_warp_rgb_depth
 - feature: render.warp.deformable_shading
   rung: refused
-  fallback: Use flat face shading on cloth and volume, native analytic normals on rods, or Kit RTX for smooth cloth and volume RGB.
+  fallback: Use flat face shading on cloth and volume or native analytic normals on rods.
   reason: The Isaac Lab 3.0.0 renderer concept, release notes and Newton SensorTiledCamera reference expose output normals, not soft surface shading normals. Installed Newton 1.6.1 interpolates vertex normals only for ordinary mesh shapes; soft triangle hits bypass that path and return face normals.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
   recheck_when: SensorTiledCamera exposes vertex normals for a dynamic triangle surface without replacing the physics mesh.
@@ -237,7 +237,7 @@
   fallback: Select a portable Preview Surface or base-colour alternative instead of evaluating MDL.
   reason: The Isaac Lab v3.0.0 renderer guide and release notes separate RTX material shading from the Newton Warp renderer; the installed Newton 1.6.1 Warp sensor traces textured albedo and has no MDL evaluator.
   checked_with: {isaaclab: '3.0.0', newton: '1.6.1'}
-  recheck_when: The Kit-less renderer consumes authored MDL bindings and evaluates their shaders.
+  recheck_when: The renderer consumes authored MDL bindings and evaluates their shaders.
   probe: null
 - feature: asset.usd.convex_hull_budget
   rung: mapped
@@ -397,7 +397,7 @@
 - feature: render.ovrtx.portable_lighting
   rung: mapped
   fallback: Author shared UsdLux lights and encode the linear HDR color AOV as sRGB; leave Warp selectable.
-  reason: The Isaac Lab 3.0.0 renderer concept page and release notes describe the kit-less OVRTX AOVs. Installed ovrtx_usd.py authors an ambient term of 1 on each render product and OVRTXRenderer keeps a detached stage. The adapter's pinned boundary uses the public Lab renderer lookup and OVRTX SDK query/write/reset calls to remove that ambient term, propagate runtime light values and clear synchronous temporal history after camera or light edits. Camera.update_batch prepares requested products together; the adapter does not reset unprimed history when restoring a snapshot.
+  reason: The Isaac Lab 3.0.0 renderer concept page and release notes describe the OVRTX AOVs. Installed ovrtx_usd.py authors an ambient term of 1 on each render product and OVRTXRenderer keeps a detached stage. The adapter's pinned boundary uses the public Lab renderer lookup and OVRTX SDK query/write/reset calls to remove that ambient term, propagate runtime light values and clear synchronous temporal history after camera or light edits. Camera.update_batch prepares requested products together; the adapter does not reset unprimed history when restoring a snapshot.
   checked_with: {isaaclab: '3.0.0', ovrtx: '0.5.1.385782', ovstage: '0.2.1.385922'}
   recheck_when: Lab exposes equivalent portable photometric controls and detached-stage light synchronization on its renderer config, or OVRTX removes the legacy SDK calls.
   probe: test_runtime_render.py::test_runtime_light_photometry

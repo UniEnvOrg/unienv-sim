@@ -16,8 +16,8 @@
       word === 'simready' ? 'SimReady' : word[0].toUpperCase() + word.slice(1)).join(' ') || name;
   const lexical = (a, b) => a < b ? -1 : a > b ? 1 : 0;
   const backends = { mujoco: 'MuJoCo', mjwarp: 'MJWarp', mjx: 'MJX', genesis: 'Genesis',
-    isaaclab: 'Isaac Lab', 'isaaclab-newton': 'Isaac Newton', ovphysx: 'OvPhysX' };
-  const backendPath = { genesis: 'genesis', isaaclab: 'isaac-lab', 'isaaclab-newton': 'isaac-lab', ovphysx: 'isaac-lab' };
+    'isaaclab-newton': 'Isaac Newton', ovphysx: 'OvPhysX' };
+  const backendPath = { genesis: 'genesis', 'isaaclab-newton': 'isaac-lab', ovphysx: 'isaac-lab' };
   const explanations = {
     collision_geometry: 'The audit could not compare the collision shapes the simulator actually uses.',
     collision_filter: 'The audit could not verify which pairs of shapes the simulator allows to collide.',

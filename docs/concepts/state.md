@@ -121,7 +121,7 @@ See the table for backend capability limits. Keys containing `/` or `%` are esca
 | MJX | Bit-identical L0/L1 restore across processes. Tested sensors and continuation were bitwise at the same batch width. A changed width can change floating-point reductions (1.9×10⁻¹⁵ N immediate contact residual, up to 9.4×10⁻⁴ rad/s next-step joint-speed residual in the independent probe). |
 | Genesis | Exact for the tested rigid, slot-free, same-version, same-device, same-width batch. Packets must include per-solver input-staleness flags; 1.5.0 packets cannot be loaded. Separate CPU and CUDA processes reproduced L0/L1, controller state, native IMU and rigid net-force/point observations at restore and for eight further steps. Managed IMU, Range and opt-in ContactForce snapshots bridge the upstream sensor cache reset; raw native element handles and arbitrary node/renderer histories are not rewound. `Scene.reset(state, envs_idx)` can restore selected rigid integration state, but drops the last contact solve; masked L2 writes remain unavailable. |
 | Isaac Lab Newton | **Approximated.** Records actual MJWarp warm starts and managed net contact/IMU samples on the verified rigid route. Fresh equal-origin restores matched L0/L1 and observations bitwise in the tested fixtures; continuation can vary at impact. A translated restore rounds on the destination float32 grid (for example 7.17×10⁻⁸ m immediately); the reviewer measured up to **1.8 mm** position error, **0.08 m/s** twist error and **15 m/s²** IMU error after a subsequent impact. These are measured residuals, not universal bounds. |
-| Isaac Lab Kit / PhysX | **Refused.** The installed tensor API has no supported restart for hidden state, unlike the Newton route that retains actual solver warm-start memory. The public L0/L1 probe matched within 2×10⁻⁷; that path intentionally invalidates last-contact observations until the next solve. RepX export does not restore a live tensor solver. |
+| OvPhysX | **Refused.** Native L2 checkpoints are not available. |
 
 Renderer-only worlds, reference physics, and hosted physics do not expose L2. Requesting unavailable
 native state raises `UnsupportedError` with a `world.native.state` decision. See the
@@ -240,7 +240,7 @@ True
 
 The elbow of this arm starts at 0.15 rad, the MJCF joint's reference position. MuJoCo fills `body_pose` (its `body_pose_in_state` capability); the reference backend does not, and the rule ignores the optional field in both directions. [Recording and Replay](../guides/recording.md) uses the same rule to replay a MuJoCo recording on another backend.
 
-MuJoCo (CPU), MJWarp, MJX, and the Isaac Lab adapters (Newton, Kit and OvPhysX)
+MuJoCo (CPU), MJWarp, MJX, and the Isaac Lab adapters (Newton and OvPhysX)
 include `body_pose` for ordinary rigid bodies and articulations. Isaac copies
 Lab's public link poses into the snapshot in canonical link order, relative to
 the environment origin, with wxyz quaternions. A saved snapshot does not follow

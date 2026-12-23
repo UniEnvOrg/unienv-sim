@@ -20,7 +20,6 @@ and speed ratios against legacy on the same device class.
 | Legacy Genesis (GPU) | 4.39 / 21.44 | 4.10 / 22.14 | — |
 | MJWarp | 4.96 / 39.70 | 10.80 / 48.62 | 12.62 / 48.27 |
 | Genesis | 5.49 / 55.40 | 10.44 / 61.46 | 9.33 / 56.69 |
-| Isaac Lab (Kit) | 6.57 / 253.93 | 15.26 / 290.62 | 13.03 / 545.48 |
 | Isaac Lab (Newton) | 4.79 / 90.57 | 10.88 / 113.60 | 8.81 / 257.28 |
 | OvPhysX | 4.87 / 196.63 | 10.72 / 244.95 | 9.27 / 401.03 |
 | MJX-Warp | Unmeasured | Unmeasured | Unmeasured |
@@ -44,7 +43,7 @@ to a specific component. Neither diagnostic substitutes for benchmark data.
 The benchmark and recovery batches ran from clean commit `504c436c` with the
 same fixture and per-cell timing settings. Recovery uses its own measured
 legacy denominator; the JSON records the run for each ratio. The final report
-keeps three superseded Kit receipts with observed graphics overlap and one
+keeps three superseded receipts with observed graphics overlap and one
 OvPhysX poll failure separate from their successful retries. Resumed runs
 record whole-cell CPU load and sampled GPU client overlap in `cell_telemetry`.
 None of the selected receipts had detected GPU0 overlap; polling cannot rule
@@ -163,6 +162,4 @@ batched tick) were 91.3 → 92.2 at N=256 and 270.8 → 270.3 at N=1,024. These
 are medians of six 100-tick repeats per setting after warm-up, seed 0, not
 new P5 matrix rows. Timing ranges overlapped at both sizes.
 
-Kit OpenJoint also flagged RSS growth at N=1 (20,849 B/tick)
-and N=1,024 (11,250 B/tick); those two findings still need longer confirmation.
 No sampled VRAM series met the sustained-growth criterion.

@@ -1,30 +1,28 @@
 # Isaac Lab 3
 
-For native settings, see the generated [PhysX / Kit](native-options/isaaclab.md), [Newton](native-options/isaaclab-newton.md), and [OvPhysX](native-options/ovphysx.md) option reference. The Newton adapter requires `solver.update_data_interval=1` so indexed state writes take effect on the next step. Leave `solver.disable_sensors=false` when using a native IMU or joint wrench; both need quantities computed by the solver.
+For native settings, see the generated [Newton](native-options/isaaclab-newton.md) and [OvPhysX](native-options/ovphysx.md) option reference. The Newton adapter requires `solver.update_data_interval=1` so indexed state writes take effect on the next step. Leave `solver.disable_sensors=false` when using a native IMU or joint wrench; both need quantities computed by the solver.
 
-`unienv-sim-isaaclab` registers three stateful, CUDA-batched backends. They
+`unienv-sim-isaaclab` registers two stateful, CUDA-batched backends. They
 share the portable scene and state contracts but use different runtimes:
 
 | Physics backend | Native solver | Default renderer | Runtime |
 | --- | --- | --- | --- |
-| `isaaclab` | PhysX | `isaaclab.rtx` | Isaac Sim / Omniverse Kit |
-| `ovphysx` | OvPhysX | `ovphysx.ovrtx` | Kit-less |
-| `isaaclab-newton` | Newton with MuJoCo Warp (rigid-only) or MJWarp + experimental VBD proxy (mixed scenes) | `isaaclab-newton.ovrtx` | Kit-less; Warp and experimental OptiX are opt-in |
+| `ovphysx` | OvPhysX | `ovphysx.ovrtx` | Standalone |
+| `isaaclab-newton` | Newton with MuJoCo Warp (rigid-only) or MJWarp + experimental VBD proxy (mixed scenes) | `isaaclab-newton.ovrtx` | Standalone; Warp and experimental OptiX are opt-in |
 
-Install Isaac Lab 3 in its own Python 3.12 environment. The Kit wheel and
-its dependency resolver options differ from the kit-less install; see the
-package's README for commands, NVIDIA's EULA setting and pinned versions.
+Install Isaac Lab 3 in its own Python 3.12 environment. See the
+package's README for commands, licences and pinned versions.
 
 The [support matrix](support-matrix.md) is the source for capability and
 verification status. Use [remote hosting](../guides/remote-hosting.md) when
-pairing RTX with a physics runtime that cannot share the Kit process.
+pairing OVRTX with a physics runtime that needs its own interpreter.
 
 The package's [validation guide](https://github.com/UniEnvOrg/unienv-sim/blob/main/packages/unienv-sim-isaaclab/VALIDATION.md)
 shows how to reproduce the checks with a separate CPU MuJoCo drift anchor.
 
 ## Newton: USD assets before world creation
 
-In a Kit-less process, UniEnv Sim registers Newton's USD schemas before its
+In a standalone process, UniEnv Sim registers Newton's USD schemas before its
 first USD load or conversion. If you updated an editable checkout, refresh
 its plugin entry points from the repository root using the dedicated Newton
 environment, then restart Python:
@@ -42,7 +40,7 @@ joint couplings in that process. Restart Python and register first.
 
 ## PhysX: contact distance for loose convex props
 
-`isaaclab` (Kit) defaults to a **2 mm minimum contact offset**. `ovphysx`
+`ovphysx` keeps native contact offsets unless you set a floor. The floor
 defaults to **0 (off)**. The floor applies to free rigid bodies
 whose enabled colliders are all `convexHull` meshes, boxes, spheres,
 capsules or cylinders. This lets PhysX generate contacts earlier. It never
@@ -60,37 +58,27 @@ or supply a nonnegative distance in metres. To opt in on OvPhysX, set
 same section `convex_contact_offset_coverage` reports `applied_count`,
 `applied` (names) and `skipped` (name → first reason), counting each free
 rigid body once across all clones. `disabled` indicates a zero floor;
-`already_at_floor` means no write was needed. Both adapters apply the
+`already_at_floor` means no write was needed. OvPhysX applies the
 floor once, after initialization and before stepping.
 
 More candidate contacts can cost throughput. At N=16 and 5 ms across 15
-rooms, the largest slowdowns with a 2 mm floor were `kitchen_2@0.5.0` in Kit (55.8 to 48.3
-steps/s, −13.5%) and `office_2@0.5.0` in OvPhysX (77.4 to 69.4, −10.4%).
-In Kit, `office_2` went from about 514 to 712 narrow-phase pairs per step
-(−11.6% throughput; −14.3% in an earlier hulls-only run). Set the floor
-to 0 to opt out of this tradeoff.
+rooms, the largest slowdown with a 2 mm floor was `office_2@0.5.0`
+in OvPhysX (77.4 to 69.4 steps/s, −10.4%).
 
 With native offsets at 5 ms, dropping the A01 mug 120 mm in `kitchen_0@0.4.0`
-produced the first contact at 5.72 mm penetration. The mug tipped in Kit
-and slid 78 mm in OvPhysX. With a 2 mm floor, both generate contact at 2.01 mm
+produced the first contact at 5.72 mm penetration. The mug slid 78 mm
+in OvPhysX. With a 2 mm floor, contact starts at 2.01 mm
 separation; the mug finishes upright within 0.03 mm of its original height
 and 0.12 mm horizontally.
 
 The same 2 mm floor can worsen rest drift. In `dining_2@0.3.0` at 5 ms
 (N=16), `bowl_1` on a fixed-base articulated dresser crept up to 12.54 mm
 in OvPhysX and was still moving in every clone at 20 s. With native offsets
-it settled within 2.25 mm. In Kit, drift with the floor reached 5.00 mm
-but settled by about 8.5 s. This is why OvPhysX keeps native offsets by default.
+it settled within 2.25 mm. This is why OvPhysX keeps native offsets by default.
 
 **This is not continuous collision detection.**
-At 5 ms in Kit, drops onto fixed-base articulations such as drawer cabinets
-can still penetrate and bounce at every offset tested; with the 2 mm floor
-the A01 mug landed cleanly in 16/16 trials on an identical static box versus
-8/16 on the cabinet, improving to 14/16 on the cabinet at 2.5 ms.
 For drop-heavy tasks try `options={"timestep": 0.0025}` and verify
-representative drops. With native offsets, halving the step improved the
-A01 result from 7/16 to 12/16 trials (60–300 mm, four phases per height),
-not a guarantee. For a 5 ms control period, take two physics steps if
+representative drops. For a 5 ms control period, take two physics steps if
 calling `world.step()` directly.
 
 ## Dense Newton rigid scenes
@@ -530,7 +518,7 @@ Dex3's `g_palm` TCP or an empty hand wrapper. If that body owns no collider
 and has no authored `MassAPI`, the shared Isaac stage builder gives it
 0.001 kg of mass and
 1e-6 kg·m² of diagonal inertia, the same floor used by the floating-6DoF rails.
-This prevents Kit and OvPhysX from assigning their 1 kg and 0.004 kg·m² defaults.
+This prevents OvPhysX from assigning its 1 kg and 0.004 kg·m² defaults.
 The same rule runs on Newton. It applies on the working stage, before cloning,
 after welding, for generated and referenced USD alike. Bodies with colliders
 retain native inertia computation, including collider mass and density.
@@ -549,13 +537,12 @@ Use `CameraSpec(..., distortion=Distortion("equidistant", (k1, k2, k3, k4)))` wi
 | --- | --- | --- |
 | `isaaclab-newton.warp`, `isaaclab-newton.optix` | Full | OpenCV fisheye |
 | `isaaclab-newton.ovrtx`, `ovphysx.ovrtx` | Full for square-pixel ideal lenses and accepted KB4 fits; partial otherwise | FTheta when eligible; OpenCV fallback requires θ < 90° |
-| `isaaclab.rtx` (Kit) | Full for square-pixel ideal lenses and accepted KB4 fits; partial otherwise | FTheta when eligible; OpenCV fallback requires `θ_d <= width / (2 * fx)` and θ ≤ 100° |
 
-On the RTX routes, square pixels (`abs(fx - fy) <= 1e-9 * fx`) allow the public USD FTheta model. The ideal inverse is exact: `θ = radius_px / fx`. For nonzero KB4 coefficients, the adapter fits the inverse quartic over the radius interval covered by valid pixels and accepts it only if the maximum radial error is ≤ 0.3 px. An excessive error triggers a warning and selects OpenCV fisheye, as do unequal focal scales. With `fx = fy = 400` at 1280×720, the ideal lens reaches 105.08° at a corner. For `k1=0.05, k2=-0.01` the fit error is 0.1182 px. With `fx=502.3`, `fy=332.7`, the ideal lens reaches 95.68° but Kit OpenCV stops at 73.00°.
+On OVRTX routes, square pixels (`abs(fx - fy) <= 1e-9 * fx`) allow the public USD FTheta model. The ideal inverse is exact: `θ = radius_px / fx`. For nonzero KB4 coefficients, the adapter fits the inverse quartic over the radius interval covered by valid pixels and accepts it only if the maximum radial error is ≤ 0.3 px. An excessive error triggers a warning and selects OpenCV fisheye, as do unequal focal scales. With `fx = fy = 400` at 1280×720, the ideal lens reaches 105.08° at a corner. For `k1=0.05, k2=-0.01` the fit error is 0.1182 px.
 
 The pipeline intersects native limits with the authored mask and warns with the lost pixel count and fraction. Check `world.build_report()["lens_limits"][camera_name][renderer]` or the output's metadata: `backend_lens_path`, `backend_lens_fit_error_px` for fitted or rejected lenses, and `backend_lens_rule` and `backend_max_angle_deg` for partial coverage. Use that output's `valid` mask, since routes may differ.
 
-Kit and OVRTX measure ray distance starting at the near point. The adapter adds the near distance to report range from the optical centre. Raw FTheta Z is absolute even for rear hits: the portable `depth` is NaN for those hits. For fitted rays forward Z uses corrected range times the authored KB4 ray's Z component. Use `range` for the full valid image. Kit disables DLAA for fisheye-only RGB to avoid shifting subpixel edges. Mixed rigs keep the shared pinhole antialiasing setting.
+OVRTX measures ray distance starting at the near point. The adapter adds the near distance to report range from the optical centre. Raw FTheta Z is absolute even for rear hits: the portable `depth` is NaN for those hits. For fitted rays forward Z uses corrected range times the authored KB4 ray's Z component. Use `range` for the full valid image.
 
 ## Choose a Newton renderer
 
@@ -566,8 +553,7 @@ world = make_world(scene, physics="isaaclab-newton", renderer="optix")  # separa
 ```
 
 A camera output can also name `isaaclab-newton.ovrtx`, `isaaclab-newton.warp`
-or `isaaclab-newton.optix` explicitly. OVRTX draws in an RTX process without Kit; host Kit and Newton
-separately when pairing them. Missing wheels and unavailable hardware are typed
+or `isaaclab-newton.optix` explicitly. Missing wheels and unavailable hardware are typed
 errors; there is no silent fallback. Physics-only scenes do not load OVRTX.
 
 Install `unienv-sim-isaaclab[newton]` with the NVIDIA package index
@@ -605,13 +591,13 @@ its sky when no separate background is requested. A fixed solid background uses
 Lab's camera setting and leaves the dome light intact. Independent texture and
 gradient backgrounds are reduced to a colour; per-row colours are not supported.
 
-Kit RTX and OVRTX use the portable latitude–longitude convention: +X at the
+OVRTX uses the portable latitude–longitude convention: +X at the
 central meridian, +Z at the north pole, and positive rotation about +Z. The
 native dome reflects longitude relative to that convention, so at build the
 adapter reindexes the texels into a separate losslessly compressed EXR. RGB's
 build ledger records this as **baked**; the dome's sky, lighting, and rotation
 still run natively. The source HDRI is not modified, even when another renderer
-uses it in the same scene. The Kit and OVRTX installation extras include
+uses it in the same scene. The OVRTX installation extras include
 `unienv-sim[hdr]` for the conversion. This change does not alter cubemap handling.
 
 #### OVRTX ray offset
@@ -649,7 +635,7 @@ and does not need this workaround.
 
 Use a separate Python 3.12 environment, an RTX GPU and an OptiX-capable driver
 (tested on Linux with 595.99). Lab 3.0.0 does not ship `NewtonOptixRendererCfg`.
-Do not combine `[optix]` with `[newton]`, `[newton-warp]`, `[ovphysx]` or `[kit]`.
+Do not combine `[optix]` with `[newton]`, `[newton-warp]` or `[ovphysx]`.
 From the unienv-sim checkout root, build the aggregate Lab wheel from the
 `release/3.1.0` branch (tested at `2a1c47fc2b8c2e34247431cdf4b1fa9924fc577e`):
 
@@ -668,7 +654,7 @@ python -m pip check
 ```
 
 The stack uses Newton 1.9.0, MuJoCo Warp 4.1.0, Warp 1.20.0 and warp-optix
-0.3.2. Neither Kit nor OVRTX is needed. Select the route explicitly; the
+0.3.2. OVRTX is not needed. Select the route explicitly; the
 Newton default is still OVRTX. An unavailable OptiX runtime or an unexpected
 Warp backend raises `UnsupportedError`. For the optional nightly MuJoCo split
 pairing, pass `--python isaaclab-newton.optix=/absolute/path/to/optix/python`
@@ -687,7 +673,7 @@ The 3.1 setup is for renderer evaluation. Native option schemas still target
 3.0 and issue a version warning; use the pinned 3.0 stack for full native
 checkpoint and speed-clamp support.
 
-## Kit-less PhysX
+## OvPhysX
 
 ```python
 world = make_world(scene, physics="ovphysx")  # OvPhysX + OVRTX
@@ -698,8 +684,7 @@ with `--extra-index-url https://pypi.nvidia.com` and a supported RTX driver.
 The extra uses Isaac Lab 3.0.0's `ovphysx` and `ovrtx` extras and their pinned
 wheels (`ovphysx==0.6.4.72118723`, `ovrtx==0.5.1.385782`,
 `ovstage==0.2.1.385922`). These packages carry the NVIDIA Software License
-Agreement and Product Specific Terms for Omniverse linked above. Do not load
-this route in a Kit process. No renderer silently takes OVRTX's place.
+Agreement and Product Specific Terms for Omniverse linked above. No renderer silently takes OVRTX's place.
 
 OvPhysX uses `physics.backends.ovphysx.ovphysx` for `OvPhysxCfg` settings. It
 is not a drop-in replacement for `PhysxCfg`; in 3.0.0 the options are different,
@@ -707,13 +692,12 @@ and `solver_type` is not a field of `OvPhysxCfg`. The adapter builds a native
 USD scene, including portable collisions and drives. Rigid assets use native
 clone replication; deformables load all authored clone meshes. OVRTX's
 intrinsics, RGB, metric depth and label formats are the same as on Newton.
-The normal pass derives camera-space geometric normals from depth. RGB need
-not match Kit: the two renderers use different lighting/exposure pipelines.
+The normal pass derives camera-space geometric normals from depth.
 
 The [Lab 3.0.0 OvPhysX concept](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/physics-backends/ovphysx.html),
 [renderer concept](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/renderers.html)
 and [release notes](https://github.com/isaac-sim/IsaacLab/releases/tag/v3.0.0)
-cover the Kit-less runtime, OVRTX, cloning, sensor and deformable paths. The
+cover the standalone runtime, OVRTX, cloning, sensor and deformable paths. The
 installed `isaaclab_ov.physics.OvPhysxManager` publishes rigid poses and
 cloth/volume points through its scene-data provider. Its 3.0.0 build lacks
 `setup_deformable_body` for spawning Lab deformable property fragments, so the
@@ -721,19 +705,11 @@ adapter uses the equivalent public `ovphysx.utils.deformable` USD utility for
 an already triangulated or tetrahedralized mesh and verifies the native rest
 mesh before exporting state. It does not depend on private simulator fields.
 
-A two-row conformance comparison at a 5 ms timestep transferred the initial
-Kit L0 packet to OvPhysX. The box drop's root poses/twists and net contact
-forces matched exactly in the 120-step sample, with a settled vertical force
-of 19.62 N per row. In a 200-step articulated-arm probe with opposing, varying
-position commands, maximum joint differences were 2.98e-8 rad and 1.43e-6 rad/s.
-This tests those scenes and settings; it does not establish solver equivalence.
-
-In the matching volume self-contact probe (2 mm radius, 0.25 m/s approach),
+In the OvPhysX volume self-contact probe (2 mm radius, 0.25 m/s approach),
 4 and 8 mm start gaps produced the same interpenetration with contact on
 and off. At 10 mm contact reduced but did not prevent penetration; at 12
 and 16 mm the minimum face-to-face gap was +2.44 mm. Six radii was the
 smallest tested start gap that stayed clear, not a universal threshold.
-
 
 **OvPhysX sharp bits.** The portable `BodyProperties` mass path remains available.
 Friction and restitution can be authored in USD or sampled during scene setup and
@@ -820,18 +796,15 @@ exec. Run the wrapper on the renderer host, not just the client.
 
 ## Deformables
 
-All three backends import the cached canonical cloth triangles and volume tetrahedra, and
+Both backends import the cached canonical cloth triangles and volume tetrahedra, and
 transfer `(N, V, 3)` position and velocity in portable world coordinates. Isaac Lab's
-clones use translated native origins; these do not enter state. Kit and OvPhysX verify native
+clones use translated native origins; these do not enter state. OvPhysX verifies native
 simulation, collision and rest data against the authored mesh. Unexpected topology is
 refused, not silently re-tetrahedralized or compacted. This says nothing about matching
 dynamics across solvers.
 
 | Backend | Representation | State | Attachments | Self-collision | Two-way rigid contact | Rendering |
 | --- | --- | --- | --- | --- | --- | --- |
-| PhysX | Volume | Exact | Native, fixed bind pose | Approximated, gap-limited | Native | Exact, RTX state mirror |
-| PhysX | Cloth | Exact | Native, fixed bind pose | Native, rest-neighbour filter | Native | Exact, RTX state mirror |
-| PhysX | Rod | Refused | Refused | Refused | Refused | Refused |
 | OvPhysX | Volume | Exact | Native, fixed bind pose | Approximated, gap-limited | Native | Approximated fused OVRTX RGB/depth/IDs and depth-derived normals (visibility) |
 | OvPhysX | Cloth | Exact | Native, fixed bind pose | Native, rest-neighbour filter | Native | Approximated fused OVRTX RGB/depth/IDs and depth-derived normals (visibility) |
 | OvPhysX | Rod | Refused | Refused | Refused | Refused | Refused |
@@ -839,42 +812,14 @@ dynamics across solvers.
 | Newton | Cloth | Exact | Mapped fixed targets; approximated driven pins | Native, shared scene settings | Approximated, lagged proxy | Approximated OVRTX RGB/depth/IDs and depth-derived normals (visibility). Warp RGB/depth/normals, IDs refused |
 | Newton | Rod | Approximated | Native position pins on fixed mounts | Native nonadjacent contact; disabling it alone is approximated | Approximated, lagged proxy | Mapped RGB/depth/normals/IDs |
 
-- **PhysX:** explicit vertex IDs bind to an exposed rigid/robot link at its authored offset.
+- **OvPhysX:** explicit vertex IDs bind to an exposed rigid/robot link at its authored offset.
   Driven links follow the constraint; a fixed single-body mount stays at its bind pose.
-  A root-pose write that moves that fixed mount is refused. The GPU rigid-body tensor
-  view cannot set a kinematic target, and a tensor teleport alone did not move the pin.
+  A root-pose write that moves that fixed mount is refused.
   Mount, initial joints and deformable pose must determine one fixed bind configuration.
   Self-collision uses the native PhysX rest-neighbour filter. The rest offset is the
   requested radius (2 mm by default with self-collision enabled); the filter and
   contact offsets are twice the radius.
-  **Volume self-contact is gap-limited.** For two 40 mm cubes at 2 mm radius,
-  starting 6 mm apart gave no response at 0.25 m/s, 10 mm gave partial contact,
-  and 16 mm (8 radii) passed a strict vertex-separation test at 0.25 and 0.5 m/s.
-  Contact onset was around five radii; this is a measured fixture limit, not a
-  general exclusion formula. Lowering the public rest/contact offsets and
-  self-collision filter distance did not recover the 6 mm case. Cloth is native.
-  Native PhysX replication does not copy these deformables;
-  the adapter uses USD clones plus one inverted collision group per environment, as the
-  authored PhysX Lift tasks do. Portable intra-asset exclusions remain per-shape pairs.
-  The adapter sizes the broadphase buffer quadratically in total deformables,
-  adds local-pair headroom, rounds up to a power of two, and retains the native
-  default as a floor. At 1,024 clones with 1–4 cloths each, low-buffer PhysX
-  diagnostics reported 0.53, 2.16, 4.91 and at least 8.78 million pairs; the
-  fourth also hit the upstream surface limit. A 1,024×3 scene gets 8,388,608
-  entries automatically; 2,048×1 gets 4,194,304. The automatic ceiling is
-  67,108,864 entries (about 2 GiB at the measured 32 bytes per entry). An
-  explicit `physics.backends.isaaclab.physx.gpu_found_lost_pairs_capacity`
-  wins if it meets the estimated minimum; smaller values are refused rather
-  than risking silent contact loss. If the estimate exceeds the automatic
-  ceiling, reduce the batch or supply a sufficient buffer explicitly after
-  checking GPU memory. The buffer won't raise the surface limit: the adapter
-  refuses 4,096 or more cloth instances in this Isaac Sim release.
-  The soft open-file estimate is 384 + 3 per deformable instance, fitted to
-  observed peaks of approximately 320 + 2 per instance. The build raises and
-  logs the process soft `RLIMIT_NOFILE` as needed, without changing the hard
-  limit. Increase the shell or service's hard limit only if the typed build
-  error requests it. Find the effective values and estimates under
-  `native_options.physics.effective` in the BuildReport.
+  Volume self-contact is gap-limited; see the [OvPhysX probe](#ovphysx).
 - **Materials:** PhysX volume uses Young's modulus and Poisson's ratio directly. PhysX
   cloth maps isotropic integrated membrane stiffness through thickness; independent
   stretch/shear combinations that cannot be represented are refused. Newton volume
@@ -935,8 +880,7 @@ dynamics across solvers.
   articulation slide within 0.07 mm. An abrupt 40 mm masked root teleport
   reached the translated target within 10 mm; this is not an exact moving weld.
   These targets do not replace a two-way attachment solver.
-- **Rendering:** RTX draws the portable boundary directly from state and supports
-  labels. Fused OVRTX draws live Newton USD geometry with RGB, metric depth and
+- **Rendering:** Fused OVRTX draws live Newton USD geometry with RGB, metric depth and
   labels for cloth, volume and rods; normals are approximated from depth.
   The USD Preview Surface retains the authored cloth and volume colour.
   Fused Warp draws RGB, metric depth and normals for cloth, volume and rods;
@@ -961,12 +905,11 @@ dynamics across solvers.
   build report marks cloth and volume visibility approximated for RGB, depth,
   IDs and derived normals.
 
-  Kit RTX and fused OVRTX default to native smooth shading on cloth and volume. The render
+  Fused OVRTX defaults to native smooth shading on cloth and volume. The render
   mesh uses the USD Catmull–Clark scheme with an explicit refinement level of
   zero: RTX interpolates shading normals, but does not subdivide the triangles.
   No adapter-computed normals are uploaded. To see the individual facets, set
-  `render_options={"isaaclab": {"deformable_shading": "flat"}}` in `make_world`.
-  For OVRTX, pass `render_options={"isaaclab-newton": {"deformable_shading": "flat"}}`.
+  `render_options={"isaaclab-newton": {"deformable_shading": "flat"}}`.
   Both modes preserve the renderer's depth and labels, and `"smooth"` requests
   the default explicitly.
   Newton Warp accepts `"flat"` and refuses `"smooth"`: its soft-triangle ray path
@@ -995,13 +938,7 @@ The [3.0.0 release notes](https://github.com/isaac-sim/IsaacLab/releases/tag/v3.
 list VBD, rigid/deformable coupling, Warp cameras and cable examples. The versioned
 [deformables and cables](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/deformables.html)
 concept and [deformable object how-to](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/how-to/run_deformable_object.html)
-cover the asset paths. The installed `isaaclab_physx.assets` has no cable asset,
-matching the concept table. PhysX self-contact uses the installed
-`PhysxDeformableBodyCfg.self_collision` and `self_collision_filter_distance` fields
-on Isaac Sim 6.2.0.0. The [Omni Physics 110.1 deformable guide](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/110.1/dev_guide/deformables/deformable_bodies.html)
-describes the offset controls, but neither it nor the Lab 3.0.0 how-to promises
-close-rest volume self-contact. The fixed mount test separately showed the
-installed public GPU rigid-body view cannot write kinematic targets.
+cover the asset paths.
 
 The versioned [cable collision](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/deformables.html#cable-collision)
 and [cable limitations](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/deformables.html#cable-limitations)
@@ -1054,18 +991,16 @@ or establishes solver equivalence.
 
 | Backend | Cloth fit | Volume fit |
 | --- | --- | --- |
-| PhysX | [MuJoCo sag and drape](../design/data/isaac-deformables/isaaclab-cloth.json) | [Genesis compression and bounce](../design/data/isaac-deformables/isaaclab-volume.json) |
 | Newton proxy | [MuJoCo sag and drape](../design/data/isaac-deformables/isaaclab-newton-cloth.json) | [Genesis compression and bounce](../design/data/isaac-deformables/isaaclab-newton-volume.json) |
 
-Case relative RMSE before → after: PhysX sag **20.64 → 12.27%**, drape
-**4.46 → 4.41%**, compression **8.46 → 6.14%**, bounce **37.11 → 27.87%**;
+Case relative RMSE before → after:
 Newton sag **27.74 → 5.08%**, drape **4.97 → 5.37%**, compression
 **47.58 → 10.02%**, bounce **7.03 → 9.38%**, and rod cantilever
 **72.17 → 59.06%**. The Newton cloth and rod fits did not converge within the
 budget. The cloth case channels are below 10%, but the fit trades a little drape
 accuracy for sag. The rod remains above the application gate.
-The worst held-out volume channel was **62.12%** on PhysX
-and **32.32%** on Newton. Neither combined volume fit passes the application
+The worst held-out volume channel was **32.32%** on Newton.
+The volume fit does not pass the application
 gate, and the Newton fit trades some bounce accuracy for compression.
 
 Run the CLI with the candidate's interpreter and, when the reference simulator
@@ -1083,116 +1018,8 @@ Other fit starts and bounds (`initial,low,high`, five optimizer evaluations exce
 
 | Fit | Native parameters |
 | --- | --- |
-| PhysX cloth | `youngs_modulus=20000,1500,100000`, `surface_bend_stiffness=0,0,500000` |
-| PhysX volume | `youngs_modulus=20000,3000,80000`, `elasticity_damping=.003,0,.15` |
 | Newton volume | `k_mu=8000,1200,32000`, `k_lambda=8000,1200,32000` |
 | Newton rod | `stretch_stiffness=20000,1000,1000000`, `bend_stiffness=20000,100,1000000`; [MuJoCo cantilever report](../design/data/isaac-deformables/isaaclab-newton-rod.json) |
-
-## Kit / PhysX parity
-
-- **Clone collision isolation (mapped):** rigid-only batches use Isaac Sim
-  6.2's `Cloner.replicate_physics(enable_env_ids=True)` without an inverted
-  group per clone. Lab 3.0.0's per-asset replicator disables these IDs. In a
-  fresh process that route worked, but 40 overlapping clones lost isolation
-  after an RTX world and a contact world in the same process; the environment-ID
-  route passed. Warm builds were about 0.6 s faster than parsing the same scene
-  through USD; no tick-speed advantage was verified. The native replicator
-  logs an unsupported prim type for `PhysicsCollisionGroup`. Portable and
-  verbatim asset-local opt-out exclusions are compiled to `PhysicsFilteredPairsAPI`
-  for rigid replication. Inverted, merged or external native group rules
-  cannot use that translation; use one environment or portable IR exclusions.
-  Deformable batches still parse USD with one inverted group per clone and
-  refuse native groups because they require an independent group graph.
-  See the [Isaac Sim Cloner API](https://docs.isaacsim.omniverse.nvidia.com/6.2.0/py/source/extensions/isaacsim.core.cloner/docs/index.html)
-  and the [Omni Physics 110.1 collision-group and filtered-pairs guide](https://docs.omniverse.nvidia.com/kit/docs/omni_physics/110.1/dev_guide/rigid_bodies_articulations/collision.html#collision-group-filtering).
-  The [OpenUSD group schema](https://openusd.org/release/api/class_usd_physics_collision_group.html)
-  allows merging and inversion; the Lab 3.0.0 release notes do not promise
-  replication of those group graphs. In the installed Isaac Sim 6.2.0.0, the
-  `Cloner.replicate_physics()` path skips USD parsing and PhysX logs
-  `Replication of this type is not supported: 589824` for native group prims.
-  This is a replication limit, not a restriction on single-environment USD parsing.
-- **Lighting:** Kit shares equal distant lights and partitions varying distant
-  lights. Sphere, spot, rectangle and disk lights follow their clone's origin,
-  so even equal local poses require partitions in a batched world. Partitioned
-  analytic lights are **exact** without a light-sampled dome. With a dome and
-  more than one environment, the adapter **refuses** those lights at build time,
-  including when the dome's initial intensity is zero. Under the same condition,
-  `set_light` raises `UnsupportedError` for partial masks and differing per-row
-  values; full-batch uniform edits to shared distant lights still work.
-
-  Keep the dome and use uniform distant lights, or use `Lighting(dome=None)`.
-  To retain the sky and its reflections/refractions without diffuse dome
-  lighting, use `render_options={"isaaclab": {"dome_light_upper_lower_strategy": 3}}`.
-  This public Lab mode (Limited Image-Based Lighting) is opt-in;
-  its diffuse dome loss is reported as **dropped**. Modes `0` (default) and `4`
-  sample the dome as a light and cannot be combined with partitioned lights.
-
-  The [Kit 110.1 notes](https://docs.omniverse.nvidia.com/dev-guide/latest/release-notes/110_1.html)
-  announce partitioned analytic lights; [Lab #8698](https://github.com/isaac-sim/IsaacLab/issues/8698)
-  describes limitations of partition selectors with a dome. The Lab 3.0.0
-  [renderer docs](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/concepts/renderers.html)
-  and [release notes](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/refs/release_notes.html)
-  do not guarantee that combination, and the
-  installed `IsaacRtxRenderer.prepare_stage()` sets camera and geometry
-  selectors, not a remedy for the dome interaction. Lab 3.0.0's public
-  `IsaacRtxRendererGlobalSettingsCfg.dome_light_upper_lower_strategy` maps to
-  the [RTX dome setting](https://docs.omniverse.nvidia.com/materials-and-rendering/latest/rtx-renderer_common.html#dome-light).
-  Below are independent grey-card measurements on Isaac Sim 6.2.0.0
-  (Kit 110.4.0); the leaking cases were probed before the refusal.
-
-  | Two-clone rig | Linear RGB means (env 0 / env 1) |
-  | --- | --- |
-  | Partitioned distant 1700/850 lux, no dome | 0.4015 / 0.1998 |
-  | Same lights, sampled dome; authored at build | 0.6580 / 0.4541 |
-  | Same lights and dome; values set at runtime | 0.8483 / 0.6489 |
-  | Same lights and dome; strategy 3 | 0.4129 / 0.2058 |
-  | Partitioned sphere and sampled dome | 0.1518 / 0.2392 (expected 0.1685 in each) |
-
-  Equal distant lights share one emitter: with the sampled dome the measured
-  means were 0.487 at one clone, 0.465 at two and 0.468–0.506 at four. In a
-  256-environment rig without a dome, an all-row partitioned edit added about
-  104 ms to the next capture, not to steady-state capture.
-- **RGB denoising:** Kit uses native-resolution DLAA for scenes with RTX RGB.
-  Each fresh RGB capture resets the previous frame's accumulation and renders
-  two subframes at the requested state, without stepping physics. Cached frames
-  and depth/segmentation-only requests do not incur the extra subframe. At
-  256 × 64×64, the independent probe measured 49–55 ms per step and RGB
-  capture, up from 27–29 ms. RTX skips DLAA for a tiled render target if either
-  atlas dimension is below 64 pixels; the BuildReport marks denoising dropped
-  on the affected camera. If RGB and depth-only cameras share an RTX renderer,
-  internal RGB buffers are allocated on all cameras to prevent Lab 3.0.0's
-  process-global setting from blacking out the RGB cameras. The public
-  output list does not change. The cloth and grey-card teleport probes preserve metric depth and segmentation
-  exactly; the small residual RGB differences are concentrated at object edges.
-  The [Lab 3.0.0 renderer API](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/api/lab_physx/isaaclab_physx.renderers.html)
-  exposes DLAA and the DLSS Performance/Balanced/Quality upscaling modes, not
-  separate whole-renderer quality presets. We do not use DLSS upscaling: in
-  Isaac Sim 6.2 it shifted depth or labels on a few thin cloth edge pixels.
-  The [Replicator capture guide](https://docs.isaacsim.omniverse.nvidia.com/latest/replicator_tutorials/tutorial_replicator_sdg_workflows.html)
-  describes history reset and static subframes. For the tiled camera lifecycle,
-  the adapter uses `UsdContext.reset_renderer_accumulation()` and Lab's
-  `ensure_isaac_rtx_render_update()` instead of scheduling a Replicator recording.
-- **Materials:** `UsdPreviewSurface` opacity textures with `alpha_mode="mask"`
-  are **mapped**. Tangent-space normal maps are **approximated**: the visual
-  contrast has the expected sign, but the independent probe measured a
-  51-degree shading normal for a texture encoding approximately 67 degrees.
-  Geometric camera normals are independent and **approximated** from depth.
-- **Fixed tendons (approximated):** limits use a soft penalty with default
-  stiffness 500,000 in native force per unit of tendon length. Set
-  `options={"fixed_tendon_limit_stiffness": value}` to change it. Static
-  extension is approximately tendon load divided by stiffness, e.g. about
-  20 μm under a 1 kg load with unit gearing. The joint-space stiffness for a
-  single axis with coefficient `c` is `k*c²`. The effective gain is in the
-  BuildReport. A standalone slack `rest_interval` uses the same penalty pair
-  at the requested spring stiffness, with the scalar spring disabled. Kit
-  refuses a simultaneous independent `range`: the
-  [Isaac Lab 3.0.0 Articulation API](https://isaac-sim.github.io/IsaacLab/v3.0.0/source/api/lab_physx/isaaclab_physx.assets.html)
-  and installed `articulation.py` expose only one limit pair and the 3.0.0
-  release notes do not add a second. Use Newton for the combined request.
-- **Cooked collision audit:** the review found that Isaac Sim 6.2 RepX exports
-  expose cooked hull points and per-shape filter words, but invalidate live
-  tensor views. Disposable-stage readback belongs to the asset-import work;
-  an eligible-pair table is not available through the audited API.
 
 ## Newton / Warp parity
 
@@ -1242,7 +1069,7 @@ Other fit starts and bounds (`initial,low,high`, five optimizer evaluations exce
   installed Newton 1.6.1 sensor do not expose per-light visibility for
   independent per-clone light rigs. The portable Warp compositor keeps
   sampled and masked per-clone lighting and drops cast shadows rather than
-  drawing a shadow in the wrong direction. Choose RTX if you need occlusion.
+  drawing a shadow in the wrong direction. Choose OVRTX if you need occlusion.
 
 A uniform, single-directional-light shadow path remains a separate follow-up:
 its 30% native visibility floor has not been calibrated to the portable contract.

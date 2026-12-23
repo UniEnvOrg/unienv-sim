@@ -1,22 +1,20 @@
 # UniEnv Sim — Isaac Lab 3
 
-Three backends in the `isaac` asset-source family, spanning the Kit and kit-less runtimes. They are
+Two backends in the `isaac` asset-source family are
 registered by one lightweight plugin; loading the spec does not load Torch,
-USD, Newton, or Kit.
+USD, Newton, or OvPhysX.
 
-| Backend | Physics | Camera variant | Runtime |
-|---|---|---|---|
-| `isaaclab` | Isaac Sim PhysX, CUDA | `isaaclab.rtx` | Omniverse Kit, Isaac Sim 6.2 |
-| `ovphysx` | OvPhysX, CUDA | `ovphysx.ovrtx` | Kit-less |
-| `isaaclab-newton` | Isaac Lab Newton, CUDA, MuJoCo Warp solver | `isaaclab-newton.ovrtx` (default), `isaaclab-newton.warp`, or experimental `isaaclab-newton.optix` | Kit-less |
+| Backend | Physics | Camera variant |
+|---|---|---|
+| `ovphysx` | OvPhysX, CUDA | `ovphysx.ovrtx` |
+| `isaaclab-newton` | Isaac Lab Newton, CUDA, MuJoCo Warp solver | `isaaclab-newton.ovrtx` (default), `isaaclab-newton.warp`, or experimental `isaaclab-newton.optix` |
 
 ## Install into dedicated environments
 
-Linux x86-64, Python 3.12, CUDA-capable NVIDIA driver and GPU. Kit additionally
-requires a supported Vulkan/RTX device and the [Isaac Sim EULA][sim-install].
+Linux x86-64, Python 3.12, CUDA-capable NVIDIA driver and GPU.
 Do not install these stacks into an existing UniEnv environment. Follow the
-[Isaac Lab 3 wheel instructions][lab-install]; in particular the Kit extra
-needs NVIDIA's resolver overrides. Isaac Lab 3.0.0 pins `newton[sim]==1.6.1`
+[Isaac Lab 3 wheel instructions][lab-install].
+Isaac Lab 3.0.0 pins `newton[sim]==1.6.1`
 and `warp-lang==1.17.0`. Newton requires both `mujoco~=3.12.0` and
 `mujoco-warp~=3.12.0`. Keep the standalone MuJoCo 4.x stack in a separate
 environment: its geometry and contact APIs are incompatible with this solver.
@@ -28,26 +26,17 @@ The experimental `[optix]` extra requires **another** environment with Isaac Lab
 From the unienv-sim checkout root:
 
 ```sh
-# Paths to the dedicated Python 3.12 interpreters you created.
+# Path to a dedicated Python 3.12 interpreter.
 : "${NEWTON_PYTHON:?Absolute path to Newton Python}"
-: "${KIT_PYTHON:?Absolute path to Kit Python}"
-for python in "$NEWTON_PYTHON" "$KIT_PYTHON"; do
-  "$python" -m pip install uv==0.13.13
-  "$python" -m pip install -e 'packages/unienv-sim[hdr,mesh]' pytest
-  "$python" -m pip install --no-deps -e packages/unienv-sim-isaaclab
-done
+"$NEWTON_PYTHON" -m pip install uv==0.13.13
+"$NEWTON_PYTHON" -m pip install -e 'packages/unienv-sim[hdr,mesh]' pytest
+"$NEWTON_PYTHON" -m pip install --no-deps -e packages/unienv-sim-isaaclab
 
 "$NEWTON_PYTHON" -m uv pip install --python "$NEWTON_PYTHON" -e 'packages/unienv-sim-isaaclab[newton]' \
   --index https://pypi.nvidia.com --torch-backend cu130 --index-strategy unsafe-best-match
 
 # For a dedicated Warp-only installation, use [newton-warp] instead of [newton]
 # and select renderer="warp" when creating the world.
-
-# Set this only if you accept the NVIDIA Isaac Sim EULA. Newton + Warp does not need it.
-export OMNI_KIT_ACCEPT_EULA=YES
-"$KIT_PYTHON" -m uv pip install --python "$KIT_PYTHON" 'isaaclab[isaacsim]==3.0.0' \
-  --overrides https://raw.githubusercontent.com/isaac-sim/IsaacLab/v3.0.0/tools/wheel_builder/uv-overrides.txt \
-  --extra-index-url https://pypi.nvidia.com --torch-backend cu130 --index-strategy unsafe-best-match
 ```
 
 The `[newton]` extra uses Isaac Lab's `[ovrtx]` extra, which pins
@@ -55,9 +44,9 @@ The `[newton]` extra uses Isaac Lab's `[ovrtx]` extra, which pins
 NVIDIA's index (`https://pypi.nvidia.com`). The NVIDIA Software License Agreement
 and Product Specific Terms for Omniverse apply to both wheels; see the `LICENSE`
 files packaged with them. `ovphysx` is not needed and is not pulled in by this
-extra. OVRTX needs a supported RTX GPU and [driver][ovrtx-driver]; it cannot run
-in the same process as Kit. Warp is an explicit selection, not a fallback.
-For `physics="ovphysx"`, use the `[ovphysx]` extra in the Kit-less install command
+extra. OVRTX needs a supported RTX GPU and [driver][ovrtx-driver].
+Warp is an explicit selection, not a fallback.
+For `physics="ovphysx"`, use the `[ovphysx]` extra in the install command
 above instead of `[newton]`; Isaac Lab also pins `ovphysx==0.6.4.72118723`.
 The same NVIDIA licences and index apply. OVRTX is the fused renderer for
 OvPhysX; the Warp ray tracer belongs to the Newton backend.
@@ -76,8 +65,8 @@ use this path. The loaded stage must prove the same transform and bindings;
 otherwise it cannot produce a native-aligned still receipt. No source file is
 rewritten.
 
-Validated package versions: Python 3.12.16, Isaac Lab 3.0.0, Isaac Sim
-6.2.0.0 (Kit environment only), Newton 1.6.1, Torch 2.11.0+cu130,
+Validated package versions: Python 3.12.16, Isaac Lab 3.0.0,
+Newton 1.6.1, Torch 2.11.0+cu130,
 Torchvision 0.26.0+cu130, Warp 1.17.0, MuJoCo/MuJoCo Warp 3.12.0. The
 standalone CPU drift reference uses MuJoCo 4.0.1 in a separate process. Do not
 install `unienv-sim[conformance]` into the Isaac environments: that extra
@@ -85,7 +74,6 @@ requires MuJoCo 4.x and would replace the upstream solver dependency. Pytest
 plus the locally installed core provides the same test entry point.
 
 [lab-install]: https://isaac-sim.github.io/IsaacLab/v3.0.0/source/isaaclab/installation.html
-[sim-install]: https://docs.isaacsim.omniverse.nvidia.com/6.2.0/installation/install_python.html
 
 ## Use
 
@@ -109,31 +97,24 @@ finally:
     world.close()
 ```
 
-Use `physics="isaaclab"` in the Kit environment for PhysX and RTX. Omit the
+Use `physics="ovphysx"` for PhysX with OVRTX. Omit the
 cameras for physics-only worlds. Native access is
 `world.native` (`SimulationContext`, including `.stage` and `.physics_manager`)
 and `world.native_assets` (the Isaac Lab asset handles). The default physics
 step is at most 5 ms and divides the scene's control step. Shared options
-include `timestep` (seconds) and `env_spacing` (metres; default 4). Kit and
-OvPhysX also accept `convex_contact_offset_floor` (metres; Kit default 0.002,
-OvPhysX default 0; 0 disables)
+include `timestep` (seconds) and `env_spacing` (metres; default 4).
+OvPhysX also accepts `convex_contact_offset_floor` (metres; default 0, disabled)
 for free rigid bodies with only convex hulls or supported primitives enabled
 and no authored contact offsets. The floor affects contact generation,
 not rest distance. Calibrated camera depth is along the optical axis; misses
 are `+inf`. Camera output and state are PyTorch CUDA tensors. The verified
-graphics paths are `rtx` on
+graphics paths are `ovrtx` on
 `nvidia:rtx` and `warp` on `nvidia:cuda`; CPU Warp is not supported by this
-plugin. Pin the RTX path with
-`render_options={"isaaclab": {"graphics": "rtx", "device": "nvidia:rtx"}}`.
+plugin.
 Metadata reports the renderer's drawing path separately from tensor placement;
-Kit's Vulkan ordinal is not assumed to equal its CUDA ordinal. Both renderers expose `rgb`, `depth`,
+OVRTX and Warp expose `rgb`, `depth`,
 `seg_entity`, `seg_link`, `seg_visual`, and `seg_class`. IDs are assigned by the
-core and do not depend on renderer IDs. Kit's semantic predicate is global to
-its render pipeline, so RTX asks for the finest level used by any camera in the
-world; Warp asks for each camera's own level. Only Warp advertises `normals`:
-RTX returns shading normals, not the geometric camera-space normals required
-by the contract. Both variants declare base-color materials for ranked material
-selection, not a full portable PBR pipeline. Inspect `world.asset_report()` for
+core and do not depend on renderer IDs. Inspect `world.asset_report()` for
 the selected material alternatives and any dropped channels.
 
 The adapter uses the role-specific core USD export or a supplied Z-up,
@@ -146,16 +127,10 @@ world root, which means some raw stages will not pass strict comparison with
 an equivalent URDF or MJCF. Review those diagnostics rather than treating
 arbitrary USD stages as portable robot or object assets.
 
-For Kit-less Newton, core USD loads and conversions register the Newton
+For Newton, core USD loads and conversions register the Newton
 schemas automatically. If you use `pxr` directly or updated an editable
 checkout, see [USD initialization and plugin metadata](../../docs/backends/isaac-lab.md#newton-usd-assets-before-world-creation).
 
-For local Kit, start
-`unienv_sim_isaaclab._runtime.prepare_kit_assets()` **before** any caller-owned
-`Asset.load` on a USD file, so Kit's USD libraries load first. The composer
-does this automatically before resolving ranked sources for a local Kit role.
-Use a hosted Kit renderer or world if the task process already imported a
-standalone USD distribution. Do not set this up in the CPU task interpreter.
 The adapter keeps separate mapping tables for canonical and native
 joint/body names. Scalar joints and floating roots use SI coordinates;
 angular USD drive gains are written per degree and native target writes use
@@ -173,7 +148,7 @@ free joint in an otherwise anchored scene, remove or weld that joint as well.
 ## Sensors and native scene elements
 
 Add sensor nodes and `NativeElement`s before the scene freezes. Both backends
-provide native and derived `IMUNode` and derived `RangeNode`. Kit-less Newton
+provide native and derived `IMUNode` and derived `RangeNode`. Newton
 also provides a native `RangeNode` when the mounting body has no collision
 geometry to exclude. Set `impl="generic"` for the derived range implementation
 on a colliding mount or when you need the same range method on both backends.
@@ -195,8 +170,8 @@ imu = world.native_element("imu_raw")
 `type` also accepts `contact_force`, `joint_wrench`, and `range`. A joint
 wrench handle exposes the articulation's incoming joint wrenches and its
 native `body_names`; it needs a non-root child of an articulation. Range
-requires unit `directions` and a positive `max_range`; Kit additionally needs
-an explicit static `mesh_prim_path`, whereas Newton queries its scene BVH.
+requires unit `directions` and a positive `max_range`. OvPhysX needs
+an explicit `mesh_prim_path`, whereas Newton queries its scene BVH.
 The IMU and range accept optional `position` and `quat` offsets in the link
 frame (`wxyz`). These are process-local handles, recreated on full reload.
 Both stacks provide `ForceTorqueNode` for a non-root articulated cut. It
@@ -206,35 +181,14 @@ the sensor frame. Collapsed welds are refused. Newton provides a native
 explicit efforts use a different native channel. PhysX joint torque and tactile
 are not declared.
 
-## Split physics and hosted Isaac RTX
-
-In the CPU MuJoCo task process, make the Isaac plugin declaration available
-without its simulator extra. Run Kit in its dedicated environment:
-
-```python
-from unienv_sim import HostConfig, make_world
-
-world = make_world(scene, physics="mujoco", render="isaaclab",
-                   render_host=HostConfig(interpreter="/path/to/kit/bin/python", startup_timeout=450),
-                   num_envs=2)
-```
-
-The host inherits `CUDA_VISIBLE_DEVICES` and the documented Kit EULA setting.
-The long startup timeout leaves room for first-launch Kit compilation. The
-interpreters must use the same UniEnv Sim source revision. Render cameras and
-runtime render-state controls work across the process boundary; native handles
-stay in the host. This also works with kit-less Newton (`physics="isaaclab-newton"`).
-See the project's remote hosting guide for transport and asset-sharing requirements.
-
 ## Capabilities and validation
 
 The [generated support matrix](https://unienvorg.github.io/unienv-sim/dev/backends/support-matrix/)
 is the capability and conformance reference. See [VALIDATION.md](VALIDATION.md)
 for reproducing the suite, drift method, and memory probes.
 
-Both runtimes have one live context per process. Use a separate Kit host to
-pair Newton physics with RTX; the in-process hybrid remains an unregistered
-probe. For Newton, keep solver state synchronized at each step, and leave
+Both runtimes have one live context per process.
+For Newton, keep solver state synchronized at each step, and leave
 solver sensors enabled for native IMU and joint-wrench observations.
 
 [ovrtx-driver]: https://nvidia-omniverse.github.io/ovrtx/0.5.1/driver_requirements.html

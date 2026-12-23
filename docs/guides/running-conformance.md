@@ -198,7 +198,7 @@ Configure one executable per backend under `[python]` in
 For example, `mujoco = "/absolute/path/to/bin/python"`. `--config` selects another
 file; repeat `--python BACKEND=/absolute/path/to/bin/python` to supply or override
 entries. Configure OvPhysX with `ovphysx = "/absolute/path/to/bin/python"`
-using an interpreter with the Kit-less OvPhysX/OVRTX runtime. On the
+using an interpreter with the OvPhysX/OVRTX runtime. On the
 verification host this is the `unienv-sim-newton-ovrtx` environment, also used
 for OvPhysX G7 cells. If the `ovphysx` entry is absent, the nightly defers its
 conformance, loaded-asset checks, and any requested pairings that require it.
@@ -207,7 +207,6 @@ Other backends still run; a deferred nightly does not publish support reports.
 The remote Blender benchmark uses `[python].blender` or `--host-python`.
 
 ```bash
-export OMNI_KIT_ACCEPT_EULA=YES  # only if you accept NVIDIA's Isaac Sim EULA
 python3 scripts/nightly.py --output-dir build/nightly
 ```
 
@@ -225,9 +224,8 @@ other work is running if it has enough free VRAM and its utilization is at or
 below `--max-gpu-utilization` (default 50%). `--plan` shows the per-backend
 VRAM floors; split pairings require the sum of the two budgets. These are
 admission checks, not reservations. The runner prefers physical GPU 0, falls
-back to GPU 1 where supported. Kit and its pairings are pinned to GPU 0 (Kit
-has not started reliably on this host's RTX 3080). The Genesis conformance
-job is also pinned to GPU 0: the 3080 ran the renderer probes, but other work
+back to GPU 1 where supported. The Genesis conformance job is
+pinned to GPU 0: the 3080 ran the renderer probes, but other work
 on the shared card left the full deformables/render suite without enough
 VRAM. Genesis split pairings still use normal admission. Use `--preferred-gpu`,
 repeatable `--fallback-gpu`, or `--no-gpu-fallback` to change selection for other
@@ -323,7 +321,7 @@ Stock publish verification defaults to full MuJoCo parity and an OvPhysX
 rest check (native mass, inertia and pose, plus five steps). A nonblank OVRTX
 still from the stock card renderer, bound to the exact package and part
 digests, is required. Run `--backends all` for the full diagnostic matrix.
-Default release rows on Genesis, Kit, Newton, MJX and MJWarp say
+Default release rows on Genesis, Newton, MJX and MJWarp say
 `not_verified` and do not count as passes; they can be verified later.
 
 Release verification takes fresh measurements for every selected backend that

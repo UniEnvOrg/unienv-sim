@@ -41,8 +41,7 @@ and commanded TCP axes onto the frame without reading the simulator. This is not
 Run `python -m pytest packages/unienv-sim-collection/tests` with the collection, MuJoCo, Torch CPU
 and JAX CPU installed. The tracking test needs no downloaded robot assets by default. To use the
 Menagerie FR3, pass `--fr3 /path/to/franka_fr3/fr3.xml`. In a backend's own environment, select
-it with `--collection-backend=<name>` and run `test_goto.py` directly, in a fresh process. Kit
-can mistake short pytest flags such as `-m` for Kit options; select the test file, not a marker.
+it with `--collection-backend=<name>` and run `test_goto.py` directly, in a fresh process.
 
 ## Tabletop scenes
 
@@ -74,9 +73,7 @@ OpenCV axes. Near/far clips are legacy rendering limits, not hardware depth mask
 
 HDRIs use local `.hdr`/lat-long paths until the asset-package resolver is available.
 The same sampled texture and rotation supply both the light and the visible dome.
-Use a fixed rotation when a shared renderer sky is required. On Kit RTX with multiple
-clones, a light-sampled dome cannot be combined with analytic lights that vary across
-clones; keep those analytic lights uniform, or remove the sampled dome. Renders may
+Use a fixed rotation when a shared renderer sky is required. Renders may
 use the backend's recorded lighting fallbacks; identical geometry is not a promise of
 pixel or illumination equality.
 
@@ -602,24 +599,18 @@ origin. Loaded parity is kept outside the staged package, bound to each local
 content digest (and to both part digests for the recipe). The first-publish
 candidate remains `0.1.0`; its earlier hull-based rows are historical only.
 
-The release recipe pins FR3 `0.1.1`. Only Kit overlays a GPU SDF (384 voxels,
-5% narrow band) on all ten Robotiq and eight FR3 canonical convex hulls over
-its 64-vertex or 64-polygon GPU cooking cap. The selection is independent of
-measured cooking error or tolerance. The pinned
-hull triangles are derived from the original sources in place; canonical
-MJCF, vendor meshes and the shared supplied USD bytes are unchanged. Newton,
-OvPhysX and the MuJoCo family do not use the overlay. The older local E2
+The release recipe pins FR3 `0.1.1`. The older local E2
 stager above remains the baseline, not the release candidate.
 
 The assembly keeps both four-bar point closures and the 1:1 driver equality.
 One action commands the tendon coordinate with the original 100/10 drive gains
 and the vendor's 0–0.8 rad driver range. MuJoCo, MJWarp and MJX use the same
-canonical MJCF and vendor meshes. Kit, Newton and OvPhysX still select the
-supplied physics USD. Prepare Kit before opening its USD. The pinned
-vendor knee preload is carried through the IR without adding actuators. Genesis,
-Kit and OvPhysX bind dedicated native drives to the unactuated knees; Newton
-uses its solver's passive-DoF attributes. All three previously stalled
-backends now close within the B7 acceptance band (Genesis 8.63 mm, Kit and
+canonical MJCF and vendor meshes. Newton and OvPhysX still select the
+supplied physics USD. The pinned
+vendor knee preload is carried through the IR without adding actuators. Genesis
+and OvPhysX bind dedicated native drives to the unactuated knees; Newton
+uses its solver's passive-DoF attributes. Both previously stalled
+backends now close within the B7 acceptance band (Genesis 8.63 mm,
 OvPhysX 9.11 mm, versus MuJoCo 8.84 mm between pad centres; Newton measures
 8.51 mm). B7 repeats the
 travel, symmetry and loop-anchor checks after full and masked resets. OvPhysX
@@ -629,7 +620,7 @@ two rows and verify that the unselected row is unchanged.
 
 The [seed-0 G7 evidence](https://github.com/UniEnvOrg/unienv-sim/blob/8ca4f7c42ac37c904797b12c022144cb11a0fe56/packages/unienv-sim-collection/src/unienv_sim_collection/robotiq-parity.json) uses
 native 2 ms steps (the effective MJCF step) and a 10 ms control interval on
-all seven backends. It separates the strict one-step full-DOF probe from the
+each backend. It separates the strict one-step full-DOF probe from the
 100 ms sustained spring, command travel and closure checks. CPU MuJoCo used
 an independent MuJoCo 4.1.0 reference; the same reference also covers MJWarp
 and MJX with `implicitfast`. The hard-tangent comparison remains a diagnostic
@@ -641,13 +632,12 @@ on these rows.
 | MJWarp | Pass / Pass | 5.39 / 5.53 | Same canonical collision source as MuJoCo. |
 | MJX | Pass / Pass | 5.19 / 5.80 | MJX-JAX uses the unchanged canonical source, not a hull variant. Both seed-0 rows completed serially in 345 s total (7.48 GiB peak RSS, 822 MiB GPU). |
 | Genesis | Failed / Failed | 5.47 / 5.65 | Affine drift is 42.20 / 41.31 μrad (limit 10 μrad); the hand also fails the preload probe. Both misses match the [native Genesis 1.5 control](../../docs/backends/upstream/repros/genesis-robotiq-equality-drift.md). |
-| Kit | Incomplete / Incomplete | 0.47 / 0.46 | Sustained and one-step checks pass; cooked hulls and per-pair filters are not exposed. |
 | Newton | Pass / Pass | 5.44 / 5.52 | `SolverMuJoCo` matches an independent MuJoCo 3.12.0 solve at 2 ms. The older 5 ms failures remain in the ledger as history. |
 | OvPhysX | Incomplete / Incomplete | 0.44 / 0.50 | Sustained and one-step checks pass; loaded link poses, cooked hulls and per-pair filters are not exposed. |
 
-The G7 gate admits all seven rows for each local content digest: four genuine
+The G7 gate admits these six rows for each local content digest: four genuine
 passes, one upstream failure with a native reference for each failing item,
-and two coverage-limited rows. Each supplied Isaac assembly USD also passes
+and one coverage-limited row. Each supplied Isaac assembly USD also passes
 the realization check. This does not certify the other release gates or a
 future published digest.
 
@@ -900,8 +890,8 @@ unchanged.
 
 Set `UNIENV_SIM_E3_ALOHA_LIBRARY=/tmp/aloha-library` and run
 `test_aloha_gripper.py --collection-backend=<name>` for the B7 acceptance.
-The collection matrix records baseline and corrected loaded evidence. Kit and
-OvPhysX pass the FK and finger sweep, and the collider-free palm reads back the
+The collection matrix records baseline and corrected loaded evidence.
+OvPhysX passes the FK and finger sweep, and the collider-free palm reads back the
 [shared Isaac inertial floor](../../docs/backends/isaac-lab.md#massless-fixed-links-in-physx).
 Cooked collision readback remains a separate G7 coverage gap.
 
@@ -926,8 +916,7 @@ does not download or publish. This package does not use the LEAP Hand v2.
 The local staging command above reproduces the legacy mount fixture. The
 release recipe pins FR3 `0.1.1` and LEAP v1 `0.1.1`, preserving the stock
 simulated dorsal-lid mount from the [FR3 mount audit](../../library/robots/assembled/FR3-mount-audit.md).
-Kit uses the eight locked FR3 hulls and four locked LEAP tip hulls; all twelve
-exceed the GPU convex cooking cap. LEAP `0.1.1` changes only package metadata:
+LEAP `0.1.1` changes only package metadata:
 its canonical MJCF, meshes and other backend routes are unchanged from `0.1.0`.
 
 Both recipes retain the palm TCP, four distal pads, zero hand home and 16

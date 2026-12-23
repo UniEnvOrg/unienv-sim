@@ -43,7 +43,7 @@ REPORTS = Path("docs/backends/reports")
 UPSTREAM = Path("docs/backends/upstream")
 OUT = Path("backends/support-matrix.md")
 PAGE_NAMES = {"reference-camera": "reference", "mjwarp": "mujoco-warp",
-              "isaaclab": "isaac-lab", "isaaclab-newton": "isaac-lab", "ovphysx": "isaac-lab"}
+              "isaaclab-newton": "isaac-lab", "ovphysx": "isaac-lab"}
 PARITY_ORDER = ("native", "exact", "mapped", "baked", "approximated", "dropped", "refused")
 SENSOR_KINDS = {"IMU", "ForceTorque", "JointTorque", "Range", "Tactile"}
 
@@ -602,12 +602,16 @@ def section_testing(w, specs, reports, testing, current):
 
 def build_page(specs, reports, drift, pairings, *, checkout=None):
     """Build Markdown from declared capability and published report inputs."""
+    # Read archived evidence, but only display backends still declared by this checkout.
+    reports = {name: report for name, report in reports.items() if name in specs}
+    drift = [row for row in drift if row["anchor"] in specs and row["candidate"] in specs]
+    pairings = [row for row in pairings if row["physics"] in specs and row["renderer"].partition(".")[0] in specs]
     checkout = Path.cwd() if checkout is None else checkout
     fingerprints = checkout_fingerprints(checkout, (dist for dist, _ in specs.values()))
-    current = {name for name, report in reports.items() if name in specs and current_report(
+    current = {name for name, report in reports.items() if current_report(
         report, name, specs[name][0], fingerprints, dependencies=checkout_dependencies(checkout, (specs[name][0],)))}
     # Keep historical evidence visible without claiming that its fingerprints match.
-    archived = {name for name, report in reports.items() if name in specs and complete_report(report, name)} - current
+    archived = {name for name, report in reports.items() if complete_report(report, name)} - current
     evidence, graphics_evidence = {}, {}
     for names_with_evidence, marker in ((archived, " ✓†"), (current, " ✓")):
         for name in names_with_evidence:

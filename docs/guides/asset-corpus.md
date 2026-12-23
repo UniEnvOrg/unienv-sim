@@ -95,22 +95,20 @@ Run the command once per backend. When the backend and canonical importer
 share an environment, invoke its Python directly. Otherwise run from an
 environment with the canonical importer (MuJoCo 4 for MJCF) and set
 `--host-python BACKEND=/ABS/PYTHON`. For example, set `ISAAC_PYTHON` to the
-absolute path to Kit's Python and `IMPORT_PYTHON` to the MuJoCo 4 Python:
+absolute path to Isaac Lab Newton's Python and `IMPORT_PYTHON` to the MuJoCo 4 Python:
 
 ```bash
 "$IMPORT_PYTHON" -m unienv_sim assets parity path/to/hosted-packages \
   --source "$MENAGERIE_DIR" --pattern 'franka_fr3/fr3.xml' \
-  --backends isaaclab --host-python "isaaclab=$ISAAC_PYTHON" --device cuda:0 \
-  --samples 4 --out reports/loaded-parity-isaaclab.json
+  --backends isaaclab-newton --host-python "isaaclab-newton=$ISAAC_PYTHON" --device cuda:0 \
+  --samples 4 --out reports/loaded-parity-isaaclab-newton.json
 ```
 
 Each asset/backend pair runs serially in a fresh subprocess, so native
 allocators and asset caches cannot accumulate across a sweep. An explicitly
 hosted backend starts a separate host for each pair. The worker and host must
 be able to read the source packages and shared derivative cache. `--timeout`
-limits the worker's runtime. Set `OMNI_KIT_ACCEPT_EULA=YES` where NVIDIA's EULA has been accepted;
-otherwise the generic parity CLI reports that Kit could not start. The serial
-verification launcher sets this for its approved Kit runs.
+limits the worker's runtime.
 
 For canonical USD, `source_joint_ownership` checks each enabled authored
 joint against the rigid bodies that own its relationship targets, before
@@ -141,23 +139,7 @@ worker and its host. With MJX, disable XLA GPU preallocation if you share the
 device (`XLA_PYTHON_CLIENT_PREALLOCATE=false`). The report
 is published periodically, after each backend, and at completion. On SIGTERM
 it saves every completed pair before exiting. Use `--require-coverage` to
-also fail on exclusions or unapproved gaps in coverage. Kit compares cooked
-shapes and whether each shape carries a pair-filter identity using a terminal
-RepX capture on an owned, disposable load. The eligible pair table is absent
-from RepX. It remains `unavailable` (`incomplete` coverage), with a named
-upstream reference and a separate cooked shape and filter-membership result.
-When collider ownership maps to the live USD stage, the audit also compares the
-exact declared collider exclusions. This can detect swapped declarations with
-unchanged membership counts, but does not establish the cooked solver's pairs.
-If a RepX extension shape lacks a geometry
-record, the audit still compares its count and filter membership, and marks
-only its geometry unavailable. A matched single convex shape is attributed to
-PhysX's GPU complexity cap only when the canonical hull exceeds 64 vertices or
-64 polygons and the reduced cooked hull meets both limits. Thin-shape inflation
-is a separate finding, with canonical and cooked thickness measured along the
-same axis. The report preserves hull counts, volume, sampled signed-distance
-residual, and unchanged gates; it does not count an out-of-gate approximation
-as a measured pass.
+also fail on exclusions or unapproved gaps in coverage. OvPhysX does not expose cooked hulls.
 An asset with only documented gaps is
 `passed_with_documented_gaps`, not `passed`; verified numerical approximations
 are counted as `passed_with_approximation` when no other gaps apply.
@@ -177,46 +159,6 @@ never combine rows from different revisions. Restart an interrupted run with
 `--resume` and the same arguments to continue from the last recorded pair.
 Resume rejects a changed checkout, settings, or source plan. A budget breach
 is a finding.
-
-Reproduce this upstream limitation on a box with the Isaac Lab interpreter:
-
-```bash
-OMNI_KIT_ACCEPT_EULA=YES "$ISAAC_PYTHON" -m unienv_sim assets parity \
-  --source packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf \
-  --backends isaaclab --device cuda:0 \
-  --require-coverage --out /tmp/physx-cooked-box.json
-```
-
-Expect the cooked geometry check to run and only the eligible collision-pair
-table to be `unavailable`. A measured shape/filter-membership mismatch is still
-a failure. A separate missing observation still fails strict coverage.
-
-To compare Kit's single-hull and native decomposition modes, export the asset
-as an `ir-json` bundle with the standard MuJoCo 4 importer, then use the Kit
-interpreter to run `scripts/measure_physx_hulls.py <bundle> --mode hull|default|tight
---out <json>`. Run each mode in a fresh budgeted process. The script measures
-initial build/reset time and median synchronized step time and compares solver
-pieces from terminal RepX. Its full-vertex coverage and excess distances are
-necessary conditions, not proof of equivalence for a union of hulls. The Spot,
-Panda hand, and Flexiv examples remained above 1 mm with decomposition, so it
-is not the automatic replacement for an over-budget hull. `--mode sdf` probes
-signed distances directly from the live GPU solver, including interior/exterior
-points. The tuned 384-voxel probe reduced the Spot surface residual to 0.575 mm,
-but the signed-distance residual remained 1.573 mm; the default is unchanged.
-
-For a packaged MJCF articulation with a measured GPU convex-cooking error,
-Kit alone can opt into a one-to-one SDF overlay. A hashed `package.json`
-`attribution.kit_sdf` table maps `link/collider` to the SHA-256 of the
-canonical outward hull triangles in the float32 USD transport. The adapter
-checks the pinned MJCF closure and the selected USD collider's hull and pose
-before changing its representation. It retains collider identities, contact
-materials and filter declarations. Arbitrary USD SDF opinions are not given
-this exception. G7 checks each local signed field against the hull with
-inside/outside controls and a paired Sobol occupancy estimate; 1 mm distance
-and 5% volume limits are unchanged. This is sampled evidence, not a global
-bound on the field. The raw report still marks the missing cooked eligible-pair
-table as unavailable. Release G7 records a pass with an inspection note under
-`asset_parity.cooked_collision_pair_table` only if the other checks pass.
 
 A skipped operation (`no_actuators` for a rigid box, for example) is not a missing
 observation. `incomplete_causes` counts each cause once per incomplete asset;
@@ -279,8 +221,7 @@ coverage causes are:
   loaded result. An internal free-base wrapper has no verified pin; a separate
   surrogate may lower only upward-facing anchored floor planes by 10 mm and
   screen for another 1 mm of clearance. Its findings are diagnostic only.
-  Kit opens a fresh process for the surrogate after terminal RepX and never
-  resumes operations on the consumed host. A native-only fixed-tendon servo can load verbatim
+  A native-only fixed-tendon servo can load verbatim
   even when it has no canonical command. The probe selects an audit-only neutral
   baseline and verifies the fixed-tendon damping against the original MJCF; it reports
   the missing canonical drive separately instead of treating a biased

@@ -126,7 +126,7 @@ samples the scene as environment `env_id` would see it with `seed` (the same cor
 | Target | Writes |
 | --- | --- |
 | `mjcf` | One MJCF with every entity, ready for MuJoCo's viewer |
-| `usd` | One USD stage, for Isaac Sim, Omniverse or Blender |
+| `usd` | One USD stage, for Isaac Lab, Omniverse or Blender |
 | `urdf+glb` | `scene.json`, a placement manifest pointing to one URDF per entity (URDF has no scenes) |
 | `ir-json` | `scene.json` with IR bundles, the sampled placements, and the editable scene document with its original distributions and all slot choices |
 

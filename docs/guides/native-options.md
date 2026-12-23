@@ -13,7 +13,7 @@ scene = SceneSpec(
         "mujoco": {"option": {"solver": "newton", "noslip_iterations": 3}},
         "mjwarp": {"option": {"iterations": 20}},
         "genesis": {"rigid": {"noslip_iterations": 5}},
-        "isaaclab": {"physx": {"solver_type": "TGS"}},
+        "ovphysx": {"ovphysx": {"enable_enhanced_determinism": True}},
         "isaaclab-newton": {"solver": {"iterations": 30}},
     }),
     render=RenderSpec(backends={
@@ -65,8 +65,7 @@ override fields and MJX's JAX solver does not implement the no-slip pass.
 Genesis uses its existing `LegacyCouplerOptions`; the adapter does not switch
 coupling implementations. Isaac Newton uses its existing `MJWarpSolverCfg`;
 selecting a different Newton solver or CPU engine would change the backend
-and is not an option passthrough. Kit rejects PhysX CCD because Isaac Lab
-turns it off on GPU. Blender does not expose read-only RNA or nested RNA
+and is not an option passthrough. Blender does not expose read-only RNA or nested RNA
 objects (for example, a curve-mapping object); scalar settings are listed in
 the schema. The other plugins keep their existing graphics-path API; no
 additional renderer-native groups are declared for them.
@@ -77,7 +76,6 @@ additional renderer-native groups are declared for them.
 - [MuJoCo Warp](../backends/native-options/mjwarp.md)
 - [MJX](../backends/native-options/mjx.md)
 - [Genesis](../backends/native-options/genesis.md)
-- [Isaac Lab with Kit](../backends/native-options/isaaclab.md)
 - [Isaac Lab with Newton](../backends/native-options/isaaclab-newton.md)
 - [Blender](../backends/native-options/blender.md)
 
@@ -123,7 +121,7 @@ load or contact can exceed the cap *during* integration, affecting that
 substep's displacement, forces and contacts. It does not clamp acceleration,
 actuator commands, or arbitrary writes before the next physics step. It does
 not support coupled or tendon-driven joints, loop closures, deformable scenes,
-or unbound velocity opinions in supplied USD. Kit and OvPhysX retain their
+or unbound velocity opinions in supplied USD. OvPhysX retains its
 native scalar DOF caps independently of the fallback order.
 
 CPU MuJoCo supports `device_substep_clamp` for supported scalar coordinates:

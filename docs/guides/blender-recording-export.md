@@ -65,7 +65,7 @@ with Episode(recording) as episode:
 
 ### Export from another Python environment
 
-If your recording process uses another Python (for example, Isaac Sim or the
+If your recording process uses another Python (for example, the
 Python 3.12 `unienv-sim` environment), install `unienv-sim-blender[sim]` in a
 separate Python 3.13 environment and point the export at its interpreter:
 

@@ -90,7 +90,7 @@ for bolt heads or tools, or strength.
 `unienv_sim_assets.bump.required_bump(old, new)` takes two materialized
 `Asset`s and reports the minimum `revision`, `minor`, or `major` bump, or
 `none`. It checks canonical IR and the effective physics source for each
-B7 backend, including ranked options and fallback keys. Install the `publish`
+supported backend, including ranked options and fallback keys. Install the `publish`
 extra for solid unions and surface-distance checks. A collider split or other
 change outside the per-element tolerance gets `minor` only if the link's
 solid union remains within tolerance; an unverified union requires `major`.
@@ -139,11 +139,11 @@ unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target 
   parity CLI; pass `--host-env BACKEND=ENV` for backends in separate runtime
   environments. The default release matrix runs the full MuJoCo audit and one
   native OvPhysX rest configuration (mass, inertia, pose and five steps; no
-  collision/actuator sweeps). Genesis, Kit, Newton, MJX and MJWarp report
+  collision/actuator sweeps). Genesis, Newton, MJX and MJWarp report
   `not_verified`: admissible, but never passes. MuJoCo and OvPhysX both need
   an admissible row, but either can be an explicit `gave_up` disposition.
   At least one must be a measured pass or a measured approximation with
-  evidence. `--backends all` runs the full seven-platform diagnostic, and
+  evidence. `--backends all` runs the full six-platform diagnostic, and
   `--backends none` is a simulator-free preflight. A physics release also needs
   a nonblank A8 OVRTX still from the exact package and part digests. Run the
   card renderer with `--renderer isaaclab-newton.ovrtx --still-only` on the
@@ -409,7 +409,7 @@ items = [
 Each entry needs its own `reference` (upstream) or `tracking` (adapter
 refusal). The report preserves the measured items and lists any matched
 attributions separately. A reference does not clear other findings, and
-infrastructure failures stay incomplete. All seven runner rows must be
+infrastructure failures stay incomplete. All six runner rows must be
 present; for non-rigid assets, a recorded `not_run` or unexplained secondary
 row needs the runner's reason. After time-boxed attempts, a backend with no
 measurement can use an explicit administrative `status: "gave_up"` row with
@@ -431,7 +431,7 @@ all plain-tree files, including externals; neither parity output nor packing
 metadata affects it. `sidecar.json` and each `verify-report.json` identify the
 `id`, `version`, `kind`, `tier`, `digest`, SPDX/LicenseRef `licenses`, exact
 `file_licenses`, `attribution`, and backend-keyed `parity`. A physics package's
-published `parity` has seven named backend rows. `variant` is the selected
+published `parity` has six named backend rows. `variant` is the selected
 source key (`"*"` for the default); `null` means no selection was reported,
 for example when a backend refused before building. Non-physics packages have
 empty parity and skip G7. The normalized rows include `status`, `rung`, `cause`,
