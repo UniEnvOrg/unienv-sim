@@ -304,6 +304,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             part.park_dim = max(len(q), len(v))
 
     def compile(self) -> None:
+        if not self._render_only and "debug_checks" not in self.options:
+            self._debug_checks = self.debug
         m, d, fields = self._compile_host()
         self._uses_direct_restitution = False
         if not self._render_only:

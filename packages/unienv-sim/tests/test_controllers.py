@@ -30,6 +30,26 @@ from unienv_sim.state.compat import check_compatible, select
 from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
 
 
+def test_debug_eef_checks_shape_then_finiteness_before_ik():
+    class Solver:
+        def setup(self, ir, links, joints):
+            pass
+
+        def solve(self, *args, **kwargs):
+            pytest.fail("Invalid action reached IK")
+
+    scene = SceneSpec(.02, robots=[RobotSpec("arm", MemoryAsset(_branches()))])
+    world = make_world(scene, physics="reference", debug=True)
+    ctrl = EEFPoseController(world, "pick", "arm", ("left_tcp", "right"), gripper_joints=("finger",), solver=Solver())
+    with make_env(world, [ctrl]) as env:
+        env.reset()
+        action = np.full(ctrl.action_space.shape, np.inf)
+        with pytest.raises(ValueError, match="Expected 'pick' action shape"):
+            ctrl.set_next_action(action[0])
+        with pytest.raises(ValueError, match="Expected finite action values"):
+            env.step(action)
+
+
 @pytest.mark.parametrize("cap", [.4, None])
 def test_eef_speed_caps_position_commands_not_measured_joints(cap):
     class FixedIK:

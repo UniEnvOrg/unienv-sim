@@ -46,6 +46,27 @@ assert GLContext.__module__ == 'mujoco.' + {explicit or 'egl'!r}
 
 
 @needs_gpu
+@pytest.mark.parametrize("debug,explicit", [(True, None), (False, None), (True, False), (False, True)])
+def test_world_debug_action_and_solver_checks(debug, explicit):
+    from unienv_sim import make_env
+    from unienv_sim.nodes import ActuatorTargetNode
+
+    adapter = {} if explicit is None else {"debug_checks": explicit}
+    world = make_world(arm_scene(), physics="mjwarp", debug=debug, options={"adapter": adapter})
+    node = ActuatorTargetNode(world, "drive", "arm")
+    with make_env(world, [node]) as env:
+        env.reset()
+        assert world._debug_checks is (debug if explicit is None else explicit)
+        action = torch.full(node.action_space.shape, torch.nan, device=world.device)
+        if debug:
+            with pytest.raises(ValueError, match="Expected finite action values"):
+                env.step(action)
+        else:
+            node.set_next_action(action)
+            node.pre_environment_step(.02)
+
+
+@needs_gpu
 @pytest.mark.parametrize("enabled", [True, False])
 def test_capture_defers_automatic_gc_and_restores_caller_state(enabled):
     import gc

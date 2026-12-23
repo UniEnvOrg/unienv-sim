@@ -276,6 +276,8 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         return names
 
     def compile(self) -> None:
+        if self.impl == "warp" and "debug_checks" not in self.options:
+            self._debug_checks = self.debug
         self._property_nodes.clear()
         prepare_native_drives(self)
         net_force_names = (add_net_contact_sensors(self._spec, self._contact_body_names(),

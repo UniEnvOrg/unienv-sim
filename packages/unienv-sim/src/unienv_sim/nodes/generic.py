@@ -90,6 +90,15 @@ class GenericNode(WorldNode, metaclass=_NodeKind):
     def _array(self, data, dtype=None):
         return self.backend.asarray(data, dtype=dtype, device=self.device)
 
+    def _checked_action(self, action):
+        space = self.action_space
+        action = self._array(action, space.dtype)
+        if action.shape != space.shape:
+            raise ValueError(f"Expected {self.name!r} action shape {space.shape}, got {action.shape}")
+        if self.world.debug and not self.backend.all(self.backend.isfinite(action)):
+            raise ValueError("Expected finite action values")
+        return action
+
     def _box(self, shape, dtype=None, low=-np.inf, high=np.inf, *, meta):
         dtype = self.backend.default_floating_dtype if dtype is None else dtype
         return BoxSpace(self.backend, low=low, high=high, dtype=dtype, device=self.device,
@@ -500,12 +509,7 @@ class ActuatorTargetNode(GenericNode):
             self._feedforward(0., mask)
 
     def set_next_action(self, action):
-        if action is not None:
-            space = self.action_space
-            action = self._array(action, space.dtype)
-            if action.shape != space.shape:
-                raise ValueError(f"Expected {self.name!r} action shape {space.shape}, got {action.shape}")
-        self._action = action
+        self._action = None if action is None else self._checked_action(action)
 
     def pre_environment_step(self, dt, *, priority=0):
         action, self._action = self._action, None

@@ -21,6 +21,7 @@ capabilities before any simulator is imported.
 from __future__ import annotations
 
 import logging
+import os
 from abc import ABC, abstractmethod
 from dataclasses import replace
 from typing import TYPE_CHECKING, Any, FrozenSet, Literal, Mapping, Optional, Sequence
@@ -123,6 +124,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
                  backend_name: str | None = None):
         """``options`` are this backend's section of ``scene.physics.backends`` merged with make_world's
         ``options``; unknown keys must raise."""
+        self._world_debug = self._debug_from_env()
         self.scene = scene
         self.sampler = SceneSampler(scene, num_envs, seed)
         self.batch_size = num_envs
@@ -144,6 +146,15 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         self._pending = None
         self._controller_state = ControllerState(self)
         self._parity = BuildReport()
+
+    @staticmethod
+    def _debug_from_env():
+        return os.environ.get("UNIENV_SIM_DEBUG", "").lower() in ("1", "true", "yes")
+
+    @property
+    def debug(self) -> bool:
+        """Whether to run extra checks that may synchronize the device."""
+        return self._world_debug
 
     @property
     def physics_plan(self) -> PhysicsPlan:

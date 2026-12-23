@@ -276,12 +276,8 @@ class EEFPoseController(GenericNode, metaclass=_ControllerKind):
 
     def set_next_action(self, action):
         self._action = None
-        if action is None:
-            return
-        action = self._array(action, self.action_space.dtype)
-        if action.shape != self.action_space.shape:
-            raise ValueError(f"Expected {self.name!r} action shape {self.action_space.shape}, got {action.shape}")
-        self._action = action
+        if action is not None:
+            self._action = self._checked_action(action)
 
     def _quaternion(self, r):
         xp = self.backend

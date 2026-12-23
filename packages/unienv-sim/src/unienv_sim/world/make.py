@@ -53,6 +53,7 @@ def make_world(
     num_envs: int = 1,
     device: Any = None,
     seed: int | None = None,
+    debug: bool | None = None,
     physics_host: HostConfig | str | Mapping[str, Any] | None = None,
     render_host: HostConfig | str | Mapping[str, Any] | None = None,
     render_mask: Any = None,
@@ -64,6 +65,8 @@ def make_world(
 ) -> SimWorld:
     """Open a scene for contributions without importing a simulator implementation.
 
+    ``debug`` enables additional checks that can synchronize the device. If omitted,
+    ``UNIENV_SIM_DEBUG`` enables them for ``1``, ``true`` or ``yes`` (case-insensitive).
     ``render`` is the default backend (omitted: use physics if it has a render role;
     ``False``: no default renderer).
     ``renderer`` selects a variant on that backend, e.g. ``renderer="warp"``.
@@ -80,6 +83,10 @@ def make_world(
 
     if not isinstance(num_envs, (int, np.integer)) or num_envs < 1:
         raise ValueError("num_envs must be a positive integer")
+    if debug is None:
+        debug = SimWorld._debug_from_env()
+    elif type(debug) is not bool:
+        raise ValueError("debug must be a boolean or None")
     discovered = backends()
     spec = get_backend(physics, _installed=discovered)
     if not spec.physics:
@@ -121,4 +128,4 @@ def make_world(
 
     return _ComposedWorld(scene, spec, num_envs, device, compose,
                           placement.physics is not None or placement.physics_render is not None,
-                          placement.default_render, options=options)
+                          placement.default_render, options=options, debug=debug)

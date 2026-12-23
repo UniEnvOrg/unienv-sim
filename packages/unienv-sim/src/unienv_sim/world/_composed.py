@@ -9,7 +9,8 @@ from .sim_world import SimWorld
 class _ComposedWorld:
     """Stable world identity while the scene is open; dispatch once to the selected plugin at freeze."""
 
-    def __init__(self, scene, spec, num_envs, device, compose, hosted_physics, default_renderer=None, *, options=None):
+    def __init__(self, scene, spec, num_envs, device, compose, hosted_physics, default_renderer=None, *,
+                 options=None, debug=False):
         # Names private to the proxy must not shadow plugin fields (e.g. Genesis
         # also has `_scene`, and MuJoCo has `_spec`). After freeze, components
         # write and read the same backend fields whether using the proxy or the
@@ -26,6 +27,11 @@ class _ComposedWorld:
         self._composed_report = BuildReport()
         self._composed_default_renderer = default_renderer
         self._composed_options = options
+        self._composed_debug = debug
+
+    @property
+    def debug(self) -> bool:
+        return self._composed_debug
 
     @property
     def hosted_physics(self):
@@ -99,6 +105,7 @@ class _ComposedWorld:
             try:
                 world = self._composed_build(self.scene.snapshot(), self._composed_scene_checks,
                                              self._composed_sensor_choices, self._composed_sensor_nodes, ledger)
+                world._world_debug = self.debug
                 world._adopt_ledger(ledger)
                 for bind in self._composed_bindings:
                     bind(world)
@@ -106,7 +113,7 @@ class _ComposedWorld:
                 if world is not None:
                     world.close()
                 ledger.fail("freeze", exc)
-                exc.build_report = ledger.snapshot()
+                exc.build_report = self.build_report()
                 raise
             ledger.status = "frozen"
             world._adopt_client_inputs(self.viz, self._composed_sensor_choices)
@@ -118,7 +125,7 @@ class _ComposedWorld:
 
     def build_report(self):
         if self._composed_world is None:
-            return self._composed_report.snapshot()
+            return self._composed_report.snapshot(debug=self.debug)
         return self._composed_world.build_report()
 
     def _build_stage(self, stage, kwargs):

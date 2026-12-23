@@ -780,6 +780,20 @@ def test_mjx_real_inertia_box_restitution(impl, cone):
         runpy.run_path(str(suite))['test_direct_restitution_batched_impact'](f'mjx.{impl}', 'box', 0., .001, cone)
 
 
+@pytest.mark.parametrize("impl,explicit,expected", [("jax", None, False), ("warp", None, True), ("warp", False, False)])
+def test_world_debug_only_enables_warp_solver_checks(impl, explicit, expected):
+    if impl == "warp":
+        _require_mjx_warp()
+    adapter = {"impl": impl}
+    if explicit is not None:
+        adapter["debug_checks"] = explicit
+    world = initialize(make_world(arm_scene(), physics="mjx", debug=True, options={"adapter": adapter}))
+    try:
+        assert world.func_world.debug_checks is expected
+    finally:
+        world.close()
+
+
 @pytest.mark.parametrize('debug', [False, True])
 def test_mjx_warp_debug_state_checks_are_opt_in(debug):
     import runpy

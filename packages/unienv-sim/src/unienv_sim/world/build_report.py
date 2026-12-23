@@ -454,6 +454,7 @@ def build_report(self):
     latency = {k: node.report() for k, node in getattr(self, '_latency_nodes', {}).items()
                if hasattr(node, 'delay_ticks')}
     return self._parity.snapshot(
+        debug=self.debug,
         **({'command_latency': latency} if latency else {}),
         native_elements=self.native_inputs.report, sensors=self._sensor_choices, native_options=options,
         native_nodes=getattr(self, "_native_node_report", {}), host_nodes=getattr(self, "_host_node_report", {}),

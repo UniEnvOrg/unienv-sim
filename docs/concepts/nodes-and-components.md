@@ -9,6 +9,20 @@ Observations, actions and tasks are UniEnv `WorldNode`s. UniEnv Sim splits them 
 
 For construction-time edits, see [Scene Composition](scene-composition.md). Sensor nodes and their native overrides are covered in [Sensor Nodes](sensors.md).
 
+## Debug mode
+
+Use `make_world(..., debug=True)` to reject non-finite joint, named and end-effector
+commands before mapping them. On MJWarp and MJX-Warp this also enables solver
+checks unless you explicitly set `options={"adapter": {"debug_checks": False}}`.
+These checks can synchronize the GPU, so they are off by default. Existing
+host-side checks still run in either mode.
+
+Set `UNIENV_SIM_DEBUG=1` (also `true` or `yes`, case-insensitive) to enable checks
+for all new worlds. An explicit `debug=False` or `debug=True` overrides the
+variable. Inspect `world.debug` or `world.build_report()["debug"]` to see the
+setting. For hosted physics, the client checks actions and the host reads its
+own `UNIENV_SIM_DEBUG` for solver checks.
+
 ## Generic nodes
 
 All in `unienv_sim.nodes`:

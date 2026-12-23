@@ -7,6 +7,45 @@ from unienv_sim.assets import Actuator, AssetIR, Joint, JointLimits, Link
 from unienv_sim.nodes import CameraNode, JointStateNode, ActuatorTargetNode
 
 
+@pytest.mark.parametrize("variable,explicit,expected", [
+    ("1", None, True), ("TrUe", None, True), ("YES", None, True), ("on", None, False),
+    ("yes", False, False), ("0", True, True),
+])
+def test_world_debug_override_and_build_report(monkeypatch, variable, explicit, expected):
+    monkeypatch.setenv("UNIENV_SIM_DEBUG", variable)
+    w = make_world(SceneSpec(.02), physics="reference", debug=explicit)
+    try:
+        assert w.debug is w.build_report()["debug"] is expected
+        with pytest.raises(AttributeError):
+            w.debug = not expected
+        monkeypatch.setenv("UNIENV_SIM_DEBUG", "0" if expected else "1")
+        w.freeze_scene()
+        assert w.debug is w.build_report()["debug"] is expected
+        with pytest.raises(AttributeError):
+            w.debug = not expected
+    finally:
+        w.close()
+
+
+@pytest.mark.parametrize("debug", [True, False])
+def test_named_action_still_checks_finiteness_without_debug(debug):
+    pytest.importorskip("mujoco")
+    from unienv_sim.conformance.scenes import arm_scene
+
+    w = make_world(arm_scene(), physics="mujoco", debug=debug)
+    node = ActuatorTargetNode(w, "drive", "arm", actuators=["bend", "raise"])
+    with make_env(w, [node]) as env:
+        env.reset()
+        action = np.full(node.action_space.shape, np.nan)
+        if debug:
+            with pytest.raises(ValueError, match="Expected finite action values"):
+                node.set_next_action(action)
+        else:
+            node.set_next_action(action)
+            with pytest.raises(ValueError, match="Expected finite actuator actions"):
+                node.pre_environment_step(.02)
+
+
 @pytest.mark.parametrize("direct_return", [None, False])
 def test_spaces_and_single_node_routing_at_construction(direct_return):
     arm = Asset(AssetIR("arm", "base", (Link("base"), Link("end")),
