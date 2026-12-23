@@ -557,7 +557,7 @@ def _physx_welded_body(world, entity, binding):
             or tuple(index.native_body_ids) != (0,) * len(links)):
         return None
     path = world.numbered_path(world._sensor_paths[entity][ir.root], 0)
-    values = _ovphysx_rigid_columns(world.native.physics_manager, path)
+    values = _ovphysx_rigid_columns(world.native.backend_manager, path)
     if values is None:
         return None
     pose = np.r_[values['position'], values['orientation']]

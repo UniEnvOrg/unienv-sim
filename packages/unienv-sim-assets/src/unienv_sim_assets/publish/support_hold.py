@@ -138,7 +138,7 @@ def _poses(world, names, *, native_links, remote):
 
     view = world.native_assets['item'].root_view
     order = [view.body_names.index(f'L{i}_{name}') for i, name in enumerate(names)]
-    physics = world.native.physics_manager.get_physx_instance()
+    physics = world.native.backend_manager.get_physx_instance()
     links = physics.create_tensor_binding(prim_paths=view.prim_paths, tensor_type=TensorType.ARTICULATION_LINK_POSE)
     try:
         buf = wp.zeros(links.shape, dtype=wp.float32, device=world.device)

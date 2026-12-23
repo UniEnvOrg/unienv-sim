@@ -140,7 +140,7 @@ def test_kitchen_mug_drop(isaac_backend, isaac_world, monkeypatch, request):
 
         # The scene-wide contact report is empty on this GPU runtime. Bind
         # the mug/carcass pair explicitly for per-point separations.
-        physx = world.native.physics_manager.get_physx_instance()
+        physx = world.native.backend_manager.get_physx_instance()
         top = world.sensor_paths("drawers_60_0")["carcass"]
         contacts = physx.create_contact_binding([world.numbered_path(path, 0)], [world.numbered_path(top, 0)], 1, 512)
         request.addfinalizer(contacts.destroy)
