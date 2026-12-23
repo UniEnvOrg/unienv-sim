@@ -92,16 +92,22 @@ class RenderScene:
                 bind.write(rows, data)
         for key, (owner, parts, names) in self._visuals.items():
             entity = key
-            visible = torch.ones(len(rows), dtype=torch.bool, device=self.device)
+            visible = None
             if owner is not None:
                 slot = self.slot_specs[owner]
                 i = next(i for i, obj in enumerate(slot.choices) if slot_asset_key(owner, obj.name) == key)
                 visible = self._array(state[owner][f.SLOT_CHOICE], torch.int32) == i
                 entity = slot_entity(owner, slot.choices[i].name) if owner in self.split_slots else owner
+            elif mask is not None:
+                visible = torch.ones(len(rows), dtype=torch.bool, device=self.device)
             data = self._sync_state[entity]
             poses = data.get(f.BODY_POSE, data[f.ROOT_POSE][:, None, :])
             for name, link in parts:
                 pose = poses[:, names.index(name)]
+                if visible is None:
+                    link.set_pos(pose[:, :3])
+                    link.set_quat(pose[:, 3:])
+                    continue
                 pos = torch.where(visible[:, None], pose[:, :3], pose.new_tensor((1.e6, 1.e6, -1.e6)))
                 link.set_pos(pos, rows)
                 link.set_quat(pose[:, 3:], rows)

@@ -514,6 +514,29 @@ def test_pinhole_refreshes_pose_before_next_step(variant, world_factory):
         assert not np.array_equal(host(after['rgb_debug'])[0, 24, 48], debug[0, 24, 48])
 
 
+@pytest.mark.gpu
+@pytest.mark.nyx
+def test_nyx_dense_rigid_draw_matches_indexed_draw(world_factory):
+    from unienv_sim.conformance.scenes import contact_scene
+
+    camera = CameraSpec('top', (128, 128), Intrinsics(120., 120., 64., 64.),
+                        pose=Pose((0., 0., .9), (0., 1., 0., 0.)), outputs={'rgb': 'genesis.nyx'})
+    scene = replace(contact_scene(), cameras=[camera])
+    options = {'genesis': {'nyx_spp': 4, 'nyx_denoise': False}}
+    world = initialize(world_factory(scene, num_envs=2, seed=4, render_options=options))
+    world.write_state({'box': {'root_pose': [[x, 0., .22, 1., 0., 0., 0.] for x in (-.14, .14)]}})
+
+    def means(mask):
+        frames = [host(world.render_pipeline.render(['top'], mask=mask)['top']['rgb']) for _ in range(8)]
+        return np.mean(frames, axis=0).reshape(2, 8, 16, 8, 16, 3).mean(axis=(2, 4))
+
+    # Nyx 0.1.12 has no camera seed. Allow one RGB8 level per 16x16 tile
+    # over eight frames, retaining sensitivity to geometry and row swaps.
+    dense = means(None)
+    assert np.max(np.abs(dense[0] - dense[1])) > 20
+    np.testing.assert_allclose(dense, means(np.ones(2, bool)), rtol=0, atol=1.)
+
+
 @pytest.mark.parametrize('variant', ['raster',
                                      pytest.param('batch', marks=[pytest.mark.gpu, pytest.mark.madrona]),
                                      pytest.param('nyx', marks=[pytest.mark.gpu, pytest.mark.nyx])])

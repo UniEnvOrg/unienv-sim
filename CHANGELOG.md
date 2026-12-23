@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **Genesis:** Faster full-batch rigid scene updates for Nyx and other split renderers.
 - **Genesis:** Faster net contact force reads for full batches of ordinary rigid bodies.
 - **Genesis:** Faster full-batch Madrona draws with mounted cameras.
 - **MJWarp:** Faster full-batch state reads for rigid scenes.
