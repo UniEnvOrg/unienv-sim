@@ -32,6 +32,7 @@ class Cameras:
 
     def __init__(self, world, scene, sample):
         self.world = world
+        self._axes = world._array((1., -1., -1.))
         self._pixel_maps = {}
         self.normal_rays = {}
         cap = BACKEND.render.capabilities
@@ -189,12 +190,12 @@ class Cameras:
 
     def transform(self, name: str, rows: torch.Tensor) -> torch.Tensor:
         spec = self.cameras[name]
-        pose = self.pose[name][rows]
+        pose = self.pose[name] if rows is self.world._rows(None) else self.pose[name][rows]
         if spec.mount is not None:
             pose = self.world._mounted_camera(spec.mount, pose, rows)
         # The contract is OpenCV (right, down, forward); Genesis uses OpenGL.
         matrix = torch.zeros((len(rows), 4, 4), dtype=pose.dtype, device=pose.device)
-        matrix[:, :3, :3] = quat_to_R(pose[:, 3:]) * pose.new_tensor((1., -1., -1.))
+        matrix[:, :3, :3] = quat_to_R(pose[:, 3:]) * self._axes
         matrix[:, :3, 3] = pose[:, :3]
         matrix[:, 3, 3] = 1
         return matrix

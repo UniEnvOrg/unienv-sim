@@ -35,6 +35,31 @@ from unienv_sim.state import select
 from unienv_sim.state.kinematics import body_poses_from_joints, compose_pose
 
 
+@pytest.mark.gpu
+@pytest.mark.madrona
+def test_dense_mounted_camera_matches_masked_draw(world_factory):
+    import torch
+    from unienv_sim.conformance.scenes import arm_scene, contact_scene, initialize
+
+    camera = CameraSpec("wrist", (96, 96), Intrinsics(90., 90., 48., 48.),
+                        pose=Pose((0., 0., 1.5), (0., 1., 0., 0.)), mount=("arm", "lower"),
+                        outputs={"rgb": "genesis.batch"})
+    scene = replace(contact_scene(), robots=arm_scene().robots, cameras=[camera])
+    world = initialize(world_factory(scene, num_envs=2))
+    render = world.render_pipeline.render
+    frames = []
+    for angle in (.1, .4):
+        world.write_state({"arm": {"joint_pos": [[angle, -.3], [-angle, .3]]}})
+        world.step()
+        dense = render(["wrist"])["wrist"]["rgb"].clone()
+        masked = render(["wrist"], mask=np.ones(2, bool))["wrist"]["rgb"]
+        assert torch.equal(dense, masked)
+        # The masked draw populated the portable state cache.
+        assert torch.equal(dense, render(["wrist"])["wrist"]["rgb"])
+        frames.append(dense)
+    assert not torch.equal(*frames)
+
+
 def test_spec_is_lazy():
     subprocess.run([sys.executable, "-c", "import sys; from unienv_sim.plugins import get_backend; "
                     "assert get_backend('genesis').physics.capabilities.seeding == 'global'; "

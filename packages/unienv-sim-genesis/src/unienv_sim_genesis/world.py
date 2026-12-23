@@ -524,9 +524,17 @@ class GenesisWorld(StatePacking, WorldReports, RenderScene, SimWorld, Renderer):
     def _mounted_camera(self, mount, local, rows):
         entity = mount[0]
         if "physics" in self.roles:
-            mask = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
-            mask[rows] = True
-            state = self.state(mask=mask)
+            bind = self._rigids.get(entity)
+            if (rows is self._rows(None) and bind is not None and bind.last_parked is None
+                    and entity not in self._owner and entity not in self.slot_specs):
+                # A dense rigid mount needs only its own canonical link poses.
+                poses = (self._cache[entity][f.BODY_POSE] if self._cache is not None else
+                         torch.cat(bind.link_pose_columns(bind._body_indices), dim=-1))
+                state = {entity: {f.BODY_POSE: poses}}
+            else:
+                mask = torch.zeros(self.batch_size, dtype=torch.bool, device=self.device)
+                mask[rows] = True
+                state = self.state(mask=mask)
 
             def bodies(name, snapshot):
                 return self.body_poses(name, snapshot)

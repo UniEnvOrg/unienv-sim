@@ -82,7 +82,7 @@ class Pinhole(CameraAdapter):
             # A sparse first draw can still cause the native renderer to draw every row.
             upload_rows = cameras.world._rows(None) if static else rows
             transform = cameras.transform(name, upload_rows).cpu().numpy()
-            indices = None if static else rows.cpu().numpy()
+            indices = None if upload_rows is cameras.world._rows(None) else rows.cpu().numpy()
             for camera in self.pose_targets(name):
                 camera.set_pose(transform=transform, envs_idx=indices)
             if static:

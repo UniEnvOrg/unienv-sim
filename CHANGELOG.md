@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **Genesis:** Faster full-batch Madrona draws with mounted cameras.
 - **MJWarp:** Faster full-batch state reads for rigid scenes.
 - **MJWarp:** Faster full-batch camera rendering for rigid scenes.
 - **Isaac Lab:** Faster stepping with parked object slots on Newton, OvPhysX and Kit.
