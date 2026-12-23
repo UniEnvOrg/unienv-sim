@@ -143,5 +143,7 @@ def test_scaled_wildcard_keeps_unranked_contact_policy(tmp_path, monkeypatch, ba
         assert resized.file('usd').is_file()
         assert any(i.feature == 'asset.contact_parameter' and i.category == 'approximated'
                    for i in resized.decisions['usd'][1])
-        with pytest.raises(SelectionError, match='friction'):
+        # Non-default torsional and rolling friction now survive via mjc:*.
+        # Default solver parameters still exercise the ranked loss refusal.
+        with pytest.raises(SelectionError, match=r'asset\.contact_parameter.*mujoco\.solref'):
             replace(resized, ranked=True, decisions={}).file('usd')

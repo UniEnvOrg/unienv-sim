@@ -140,12 +140,14 @@ def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, opti
     from isaaclab.sensors.camera import CameraCfg
     from isaaclab.sim import PinholeCameraCfg, OpenCvPinholeDistortionCfg
 
+    settings = {}
     predicate = f"{_label_type(seg_level)}:*" if seg_level is not None else "*:*"
     if splats:
         predicate = f"{predicate};unienv_splat:*" if seg_level else "unienv_splat:*"
     if variant == "ovrtx":
-        from ._ovrtx import renderer_cfg
+        from ._ovrtx import product_settings, renderer_cfg
 
+        settings = product_settings()
         renderer = renderer_cfg(options or {}, backend)
     else:
         # Lab Camera registers renderer_cfg via sim_ctx.get_or_create_backend.
@@ -197,9 +199,9 @@ def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, opti
     if (not fisheye or variant == "ovrtx") and "depth" not in outputs:
         types.append(_OUTPUTS["depth"])
     return CameraCfg(prim_path=path, width=w, height=h, data_types=types, renderer_cfg=renderer,
-                          background_color=background_color,
-                          update_period=0, spawn=PinholeCameraCfg(clipping_range=(spec.near, spec.far),
-                                                                  distortion=lens))
+                     background_color=background_color, render_settings=settings,
+                     update_period=0, spawn=PinholeCameraCfg(clipping_range=(spec.near, spec.far),
+                                                             distortion=lens))
 
 
 def _author_ftheta(prim, spec, coefficients):
@@ -489,8 +491,7 @@ class CameraPass:
         data = camera.data
         gaussian_hit = None
         if self.splats and "rgb" in outputs:
-            # Lab 3.1 no longer preserves the raw shape index after semantic
-            # remapping. Both releases expose the semantic image and its labels.
+            # The raw shape index is remapped; identify splats by semantic label.
             labels = data.info[_SEG]["idToLabels"]
             splat_id = next(int(i) for i, tags in labels.items()
                             if isinstance(tags, dict) and tags.get("unienv_splat") == "gaussian")
@@ -500,8 +501,8 @@ class CameraPass:
             depth = data.output[_OUTPUTS["depth"]].torch[select, :, :, 0]
         if fisheye or "range" in outputs:
             distance = data.output[_OUTPUTS["range"]].torch[select, :, :, 0]
-            # RTX measures from the near point on each ray, even off axis.
-            if self.is_rtx:
+            # OVRTX 0.7 DistanceToCameraSD includes the near segment.
+            if self.variant == "rtx":
                 distance = distance + spec.near
         # Match core unprojection: pinhole planes clip optical Z, fisheye
         # clips ray distance. RTX semantics alone can include sub-near hits.

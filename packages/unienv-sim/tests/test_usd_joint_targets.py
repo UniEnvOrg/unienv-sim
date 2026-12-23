@@ -175,7 +175,14 @@ def test_scalar_physx_armature_round_trips_in_si(mesh_target, tmp_path, kind, ax
     asset = Asset.load(mesh_target)
     armature = next(j.armature for j in asset.ir.joints if j.name == 'Hinge')
     assert armature == pytest.approx(raw * factor)
-    exported = Asset.load(asset.export('usd', tmp_path / 'usd').path)
+    from unienv_sim.assets.exporters.usd import USDExporter
+
+    assert 'newton-armature-v1' in USDExporter().cache_tags(asset.ir, 'physics')
+    assert not USDExporter().cache_tags(asset.ir, 'render')
+    path = asset.export('usd', tmp_path / 'usd').path
+    text = path.read_text()
+    assert 'NewtonJointAPI' in text and 'newton:armature' in text and 'physxJoint:armature' not in text
+    exported = Asset.load(path)
     assert next(j.armature for j in exported.ir.joints if j.name == 'Hinge') == pytest.approx(armature)
 
 
@@ -323,3 +330,23 @@ def test_shared_nonrigid_endpoint_is_added_once(monkeypatch):
     assert seen.count('Mount') == 1
     assert [link.name for link in ir.links].count('Mount') == 1
     assert {j.child for j in ir.joints if j.parent == 'Mount'} == {'Left', 'Right'}
+
+
+def test_conflicting_armature_names_the_joint(mesh_target):
+    from pxr import Sdf, Usd
+    from unienv_sim.assets._usd_joint_dynamics import physx_armature
+
+    stage = Usd.Stage.Open(str(mesh_target))
+    prim = stage.GetPrimAtPath('/Tool/Hinge')
+    for schema, name in [('PhysxJointAPI', 'physxJoint'), ('NewtonJointAPI', 'newton')]:
+        prim.AddAppliedSchema(schema)
+        prim.CreateAttribute(name + ':armature', Sdf.ValueTypeNames.Float).Set(2.)
+    assert physx_armature(prim, 'revolute') == 2.
+    prim.GetAttribute('newton:armature').Set(3.)
+    stage.GetRootLayer().Save()
+    from unienv_sim.assets.convert import AssetError
+
+    with pytest.raises(AssetError, match='/Tool/Hinge>: conflicting') as exc:
+        Asset.load(mesh_target)
+    assert any(d.code == 'USD_READ_ERROR' and d.element == '/Tool/Hinge'
+               for d in exc.value.diagnostics)

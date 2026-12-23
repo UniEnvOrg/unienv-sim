@@ -1,7 +1,6 @@
 """Control-rate rigid and cloth playback from MJWarp on a Isaac renderer."""
 
 from contextlib import ExitStack
-from importlib.metadata import version
 import os
 from pathlib import Path
 import subprocess
@@ -53,8 +52,8 @@ def test_split_ovrtx_vertex_normals_are_area_weighted():
     torch.testing.assert_close(_vertex_normals(points, triangles), expected)
 
 
-@pytest.mark.parametrize("sdk,count", [("0.5.1.385782", 1), ("0.7.0.1794596436", 4)])
-def test_split_cloth_unchanged_submission(monkeypatch, sdk, count):
+@pytest.mark.parametrize("count", [1, 4])
+def test_split_cloth_unchanged_submission(count):
     """No CUDA or renderer: compare the bytes sent to the original two bindings."""
     from types import SimpleNamespace
     from unittest.mock import Mock
@@ -63,7 +62,6 @@ def test_split_cloth_unchanged_submission(monkeypatch, sdk, count):
     pytest.importorskip("ovrtx")  # binding enums only
     from unienv_sim_isaaclab import _ovrtx_cloth as cloth
 
-    monkeypatch.setattr(cloth, "version", lambda name: sdk)
     renderer = Mock()
     renderer.bind_array_attribute.side_effect = [Mock(), Mock()]
     mirror = cloth.ClothMirror.__new__(cloth.ClothMirror)
@@ -168,6 +166,7 @@ def _source(isaac_backend, tmp_path, kind):
         return tmp_path / "episode"
     pytest.importorskip("unienv_sim_mjwarp")
     pytest.importorskip("mujoco_warp", minversion="4.1")
+    pytest.importorskip("plyfile", reason="install unienv-sim-mjwarp[sim] or set UNIENV_TEST_MJWARP_PYTHON")
     return _record_source(tmp_path, kind)
 
 
@@ -238,21 +237,13 @@ def _check_meshes(world, triangles, count):
 
 
 def _check_world_points(world, points):
-    from unienv_sim_isaaclab._ovrtx_cloth import _moving_origin
-
     cloth = world._mirror.cloths["soft"]
     expected = points + world._origins.cpu().numpy()[:, None, :]
     np.testing.assert_array_equal(cloth.points, expected)
     renderer = world._cameras.passes["ovrtx"].ovrtx_renderer
     arrays = renderer.read_array_attribute("points", cloth.paths)
     vertices = np.stack([np.from_dlpack(array).reshape(-1, 3) for array in arrays.values()])
-    if _moving_origin(len(points)):
-        matrices = np.from_dlpack(renderer.read_attribute("omni:xform", cloth.paths)).reshape(-1, 4, 4)
-        np.testing.assert_array_equal(vertices.min(axis=1), 0.)
-        vertices = vertices + matrices[:, None, 3, :3]
-        np.testing.assert_allclose(vertices, expected.repeat(2, axis=0), atol=1e-7)
-    else:
-        np.testing.assert_array_equal(vertices, expected.repeat(2, axis=0))
+    np.testing.assert_array_equal(vertices, expected.repeat(2, axis=0))
 
 
 def _projection(vertices, triangles):
@@ -298,6 +289,10 @@ def test_mjwarp_cloth_playback(tmp_path, isaac_backend, count, monkeypatch):
             # Offset each row in time: shared geometry and stale clone bounds
             # would otherwise produce convincing but incorrect tiles.
             frame = ep.frame((i - 2 * episodes.index(ep)) % len(ep))["state"]
+            if i == 9:  # jump beyond the initial partition bounds, still in view
+                points = frame["physics"]["soft"]["vertex_pos"].copy()
+                points += (.28, 0., -.65)
+                return {**frame, "physics": {"soft": {"vertex_pos": points}}}
             if i == 5:  # move the cloth out of sight to reveal any anchor geometry
                 points = frame["physics"]["soft"]["vertex_pos"].copy()
                 points[:, 0] += 1.5
@@ -318,7 +313,7 @@ def test_mjwarp_cloth_playback(tmp_path, isaac_backend, count, monkeypatch):
             assert not world._native_assets and not world._mirror.visuals
             _check_meshes(world, triangles, count)
             first = None
-            for i in (0, 8, 3, 11, 0):
+            for i in (0, 8, 9, 3, 11, 0):
                 im = _seek(replay, i)
                 batch = np.stack([packet(ep, i)["physics"]["soft"]["vertex_pos"] for ep in episodes])
                 for row, points in enumerate(batch):
@@ -338,9 +333,7 @@ def test_mjwarp_cloth_playback(tmp_path, isaac_backend, count, monkeypatch):
                     else:
                         np.testing.assert_array_equal(im["seg_link"], first["seg_link"])
                         np.testing.assert_allclose(im["depth"], first["depth"], atol=1e-6)
-                        # Moving the mesh transform each frame raises 0.5.1 tiled re-seek noise to ~0.7/255.
-                        moving = _ovrtx_cloth._moving_origin(count) and version("ovrtx").startswith("0.5.1.")
-                        assert _mae(im["rgb"], first["rgb"]) < (1. if moving else .5)
+                        assert _mae(im["rgb"], first["rgb"]) < .5
 
             if count > 1:
                 # The points binding spans every tile even on a partial update.

@@ -1,5 +1,4 @@
-"""Independent SDK canary for docs/backends/isaac-lab.md#ovrtx-051-partition-bounds."""
-from importlib.metadata import version
+"""Independent SDK canary for docs/backends/isaac-lab.md#ovrtx-partition-bounds."""
 import subprocess
 import sys
 
@@ -9,10 +8,8 @@ import pytest
 
 @pytest.mark.ovrtx
 @pytest.mark.gpu
-def test_ovrtx_051_partition_bounds(isaac_backend, tmp_path):
+def test_ovrtx_partition_bounds(isaac_backend, tmp_path):
     pytest.importorskip("ovrtx")
-    if not version("ovrtx").startswith("0.5.1."):
-        pytest.skip("OVRTX 0.5.1 SDK behaviour probe")
     # Do not share the SDK singleton with Lab's renderer.
     subprocess.run([sys.executable, __file__, str(tmp_path / "tiles.usda")], check=True)
 
@@ -61,7 +58,7 @@ def _probe(path):
     try:
         renderer.open_usd(path)
         # Move the squares in opposite directions by updating only points. Each view should
-        # cover 103 columns; the second square clips at its previous left edge.
+        # cover 103 columns; on 0.5.1 the second square clipped at its previous left edge.
         widths = []
         for x in (0., -.15, .15):
             points = [square + np.float32([dx, 0, 0]) for dx in (x, 4 - x)]
@@ -71,9 +68,7 @@ def _probe(path):
             with frame.render_vars[depth].map(device=ovrtx.Device.CPU) as tensor:
                 z = np.from_dlpack(tensor).reshape(256, 2, 256)[128]
                 widths.append(np.count_nonzero((z > .5) & (z < 2), axis=1))
-        np.testing.assert_allclose(widths[1], [103, 103], atol=1)
-        np.testing.assert_allclose(widths[2], [141, 26], atol=1,
-                                   err_msg="SDK clipping changed; reassess the split cloth moving origin")
+        np.testing.assert_allclose(widths[1:], [[103, 103], [103, 103]], atol=1)
     finally:
         renderer.destroy()
 

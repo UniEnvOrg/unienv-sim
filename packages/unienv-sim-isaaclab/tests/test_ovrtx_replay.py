@@ -236,6 +236,8 @@ def test_tiled_analytic_lights(isaac_backend, kind):
         off_channel = rgb[:3].max(axis=(1, 2))[~np.eye(3, dtype=bool)]
         assert off_channel.max() <= 1
         assert np.all(means[3] > 20)
+        # Each lit channel should match its counterpart on the white row.
+        np.testing.assert_allclose(means[:3].diagonal(), means[3], atol=2.)
         pipe.set_light("key", mask=[True, True, True, False], **{key: 0.})
         only_last = host(replay.seek(None)["cam"]["rgb"])
         assert not np.any(only_last[:3])
@@ -356,3 +358,94 @@ def test_ray_offset_requires_readback_per_product():
     products["/second"].fill(0.)
     with pytest.raises(RuntimeError, match="rayOffset on /second"):
         set_ray_offset(renderer, ["/first", "/second"])
+
+
+@pytest.mark.parametrize("key", ["omni:rtx:geometry:rayOffset", "omni:rtx:rt:ambientLight:intensity"])
+def test_ovrtx_requires_readback_per_product(key):
+    from unienv_sim_isaaclab._ovrtx import check_products, product_settings
+
+    products = {path: {k: np.array([value], dtype=np.float32) for k, (_, value) in product_settings().items()}
+                for path in ("/first", "/second")}
+    renderer = SimpleNamespace(read_attribute=lambda name, paths: products[paths[0]][name])
+    check_products(renderer, products)
+    products["/second"][key].fill(1.)
+    with pytest.raises(RuntimeError, match=f"{key} on /second"):
+        check_products(renderer, products)
+
+
+@pytest.mark.gpu
+@pytest.mark.ovrtx
+def test_ovrtx_product_settings_after_reload(isaac_backend, isaac_world):
+    from ovrtx import FilterKind
+    from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec
+    from unienv_sim.conformance.scenes import asset, initialize
+
+    cameras = [CameraSpec("mounted", (64, 64), Intrinsics(80, 80, 31.5, 31.5),
+                          mount=("mount", "box"), pose=Pose((0, 0, .5)), outputs={"depth": None}),
+               CameraSpec("fixed", (96, 80), Intrinsics(96, 96, 47.5, 39.5), outputs={"rgb": None})]
+    scene = SceneSpec(.02, objects=[ObjectSpec("mount", asset("box.urdf"), fixed=True)], cameras=cameras)
+    world = isaac_world(scene, physics=isaac_backend, renderer="ovrtx", num_envs=2)
+    for _ in range(2):
+        initialize(world)
+        world.render_pipeline.render(["mounted", "fixed"])
+        renderer = world._cameras.passes["ovrtx"].ovrtx_renderer
+        paths = list(renderer.query_prims(require_all=[(FilterKind.PRIM_TYPE, "RenderProduct")]))
+        assert len(paths) >= 2
+        for path in paths:
+            for key, expected in (("omni:rtx:geometry:rayOffset", 3e-5), ("omni:rtx:rt:ambientLight:intensity", 0.)):
+                value = np.from_dlpack(renderer.read_attribute(key, [path]))
+                np.testing.assert_array_equal(value, np.array([expected], dtype=np.float32))
+
+
+@pytest.mark.gpu
+@pytest.mark.ovrtx
+def test_ovrtx_cloned_semantics_and_camera_origin_range(isaac_backend, isaac_world, tmp_path):
+    """A pre-authored prototype must survive cloning; near clips but never shifts range."""
+    from unienv_sim import CameraSpec, Intrinsics, Pose, SceneSpec
+    from unienv_sim.conformance.scenes import grey_card, host, initialize
+
+    cameras = [CameraSpec(name, (64, 64), Intrinsics(64., 64., 31.5, 31.5),
+                          pose=Pose((0, 0, 1), (0, 1, 0, 0)), near=near,
+                          outputs=dict.fromkeys(("depth", "range", "seg_entity", "seg_visual")))
+               for name, near in (("a", .01), ("b", .04))]
+    scene = SceneSpec(.02, objects=[grey_card(tmp_path / "card.urdf")], cameras=cameras)
+    world = initialize(isaac_world(scene, physics=isaac_backend, renderer="ovrtx", num_envs=2))
+    frames = world.render_pipeline.render(["a", "b"])
+    # At the card, optical Z is constant. Off axis, range includes the full oblique ray.
+    y, x = np.mgrid[20:44, 20:44]
+    expected = .99 * np.sqrt(1 + ((x + .5 - 31.5)**2 + (y + .5 - 31.5)**2) / 64**2)
+    for frame in frames.values():
+        for key in ("seg_entity", "seg_visual"):
+            ids = host(frame[key])[:, y, x]
+            assert ids.min() == ids.max() != 0
+        np.testing.assert_allclose(host(frame["depth"])[:, y, x], .99, atol=1e-5)
+        for image in host(frame["range"]):
+            np.testing.assert_allclose(image[y, x], expected, atol=5e-4)
+
+
+@pytest.mark.gpu
+@pytest.mark.ovrtx
+@pytest.mark.parametrize("kind", ["cloth", "volume"])
+def test_double_digit_deformable_rows(isaac_backend, isaac_world, kind):
+    """Row 10 sorts before row 2 lexically. Physics, writes and cameras must use the same numeric order."""
+    from unienv_sim import CameraSpec, ClothGrid, DeformableSpec, Intrinsics, Pose, SceneSpec, VolumeGrid
+    from unienv_sim.conformance.scenes import host, initialize
+
+    rest = ClothGrid((.2, .2), (3, 3)) if kind == "cloth" else VolumeGrid((.2, .2, .12), (3, 3, 3))
+    soft = DeformableSpec("soft", kind, rest, pose=Pose((0., 0., 1.)))
+    cam = CameraSpec("cam", (64, 60), Intrinsics(60, 60, 32, 30), outputs={"depth": None})
+    scene = SceneSpec(.01, deformables=[soft], cameras=[cam])
+    world = initialize(isaac_world(scene, physics=isaac_backend, renderer="ovrtx", num_envs=11))
+    original = host(world.state()["soft"]["vertex_pos"]).copy()
+    np.testing.assert_allclose(original, np.broadcast_to(original[0], original.shape), atol=1e-5)
+    mask = np.isin(np.arange(11), [2, 10])
+    expected = original.copy()
+    expected[2, :, 0] -= .35
+    expected[10, :, 0] += .35
+    world.write_state({"soft": {"vertex_pos": expected[mask]}}, mask=mask)
+    np.testing.assert_allclose(host(world.state()["soft"]["vertex_pos"]), expected, atol=1e-5)
+    depth = host(world.render_pipeline.render(["cam"])["cam"]["depth"])
+    columns = np.full(11, 32)
+    columns[mask] = [11, 53]
+    assert np.all(depth[np.arange(11), 30, columns] < 1.1)
+    assert np.all(depth[mask, 30, 32] >= cam.far)

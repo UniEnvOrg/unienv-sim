@@ -616,19 +616,11 @@ sub-millimetre details. It does not change camera clipping, depth or IDs.
 Revisit this workaround when the automatic setting passes the large-partition
 shading regression on all supported SDKs, including at large world offsets.
 
-#### OVRTX 0.5.1 partition bounds
+#### OVRTX partition bounds
 
-OVRTX 0.5.1 can clip an animated mesh against stale scene-partition bounds
-when only its vertices move. Parts of a cloth then disappear from RGB, depth
-and segmentation, even on a front-facing surface. For batched split cloth
-on OVRTX 0.5.x, UniEnv moves the origin of both faces to the cloth's current
-XYZ minimum on each update. This keeps the local minimum at zero without
-changing the world-space surface or the partition. The transform update can
-slightly increase RGB noise when seeking back to an earlier frame.
-
-Single-scene replay and rigid meshes are unchanged. OVRTX 0.7 tracks updated
-[partition bounds](https://nvidia-omniverse.github.io/ovrtx/0.7.0/sensors/cameras/scene_partitions.html#supported-object-types)
-and does not need this workaround.
+OVRTX 0.7 updates [partition bounds](https://nvidia-omniverse.github.io/ovrtx/0.7.0/sensors/cameras/scene_partitions.html#supported-object-types)
+when vertices move. Split cloth replay writes both surfaces directly in world
+space, including masked updates. No moving mesh origin is needed.
 
 ### Experimental: `isaaclab-newton.optix`
 

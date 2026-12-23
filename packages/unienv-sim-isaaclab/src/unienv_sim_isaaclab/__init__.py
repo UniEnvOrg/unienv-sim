@@ -3,7 +3,13 @@
 
 def prepare_newton_assets(*, device=None):
     """Register Newton schemas before opening the first USD stage."""
+    from importlib.util import find_spec
+
     import newton_usd_schemas  # noqa: F401
+
+    # An earlier Newton or core USD stage would freeze the shared registry.
+    if find_spec("physx_usd_schemas") is not None:
+        import physx_usd_schemas  # noqa: F401
 
 
 def _prepare_usd_schemas():

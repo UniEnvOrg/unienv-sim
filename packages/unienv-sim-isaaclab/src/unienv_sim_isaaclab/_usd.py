@@ -175,13 +175,13 @@ class VisualPoseWriter:
 def declared_joint_differences(prim, joint, *, newton):
     """Compare authored, effective native dynamics before filling missing USD values."""
     armature, friction, speed = joint.armature, joint.friction, physical_speed_cap(joint)
-    fields = (("newton:armature", armature), ("newton:friction", friction),
-              ("newton:velocityLimit", speed)) if newton else (
-                  ("physxJoint:viscousFrictionCoefficient", joint.damping),
-                  ("physxJoint:maxJointVelocity", math.degrees(speed) if speed is not None and joint.type != "prismatic" else speed))
-    if (not newton and joint.type in SCALAR_JOINT_TYPES and (authored := physx_armature(prim, joint.type)) is not None
+    velocity = math.degrees(speed) if speed is not None and joint.type != "prismatic" else speed
+    fields = (("newton:friction", friction),) if newton else (
+        ("physxJoint:viscousFrictionCoefficient", joint.damping), ("physxJoint:maxJointVelocity", velocity))
+    fields += (("newton:velocityLimit", velocity),)
+    if (joint.type in SCALAR_JOINT_TYPES and (authored := physx_armature(prim, joint.type)) is not None
             and not math.isclose(authored, armature, rel_tol=1e-5, abs_tol=1e-7)):
-        yield f"{joint.name!r} PhysX armature: expected {armature}, authored {authored}"
+        yield f"{joint.name!r} scalar armature: expected {armature}, authored {authored}"
     for name, expected in fields:
         attr = prim.GetAttribute(name)
         if attr and attr.HasAuthoredValueOpinion() and (value := attr.Get()) is not None:
@@ -193,12 +193,13 @@ def declared_joint_differences(prim, joint, *, newton):
 def _joint_dynamics(prim, joint, *, newton):
     """Author physical DOF parameters, not drive-command limits."""
     armature, friction, speed = joint.armature, joint.friction, physical_speed_cap(joint)
+    if armature or (newton and friction) or (not newton and speed is not None):
+        prim.AddAppliedSchema("NewtonJointAPI")
+    if armature:
+        prim.CreateAttribute("newton:armature", Sdf.ValueTypeNames.Float, custom=False).Set(float(armature))
     if newton:
-        if armature or friction:
-            prim.AddAppliedSchema("NewtonJointAPI")
-        for field, value in (("armature", armature), ("friction", friction)):
-            if value:
-                prim.CreateAttribute(f"newton:{field}", Sdf.ValueTypeNames.Float).Set(float(value))
+        if friction:
+            prim.CreateAttribute("newton:friction", Sdf.ValueTypeNames.Float).Set(float(friction))
         if holds_friction(joint):
             # Isaac Lab registers SolverMuJoCo's custom DOF attributes on the builder.
             prim.CreateAttribute("mjc:solimpfriction", Sdf.ValueTypeNames.DoubleArray, custom=False).Set(
@@ -206,16 +207,11 @@ def _joint_dynamics(prim, joint, *, newton):
         if joint.stiffness or joint.springref:
             for field in ("stiffness", "springref"):
                 prim.CreateAttribute(f"mjc:{field}", Sdf.ValueTypeNames.Float, custom=False).Set(getattr(joint, field))
-    else:
-        if armature or speed is not None:
-            prim.AddAppliedSchema("PhysxJointAPI")
-        if armature:
-            prim.CreateAttribute("physxJoint:armature", Sdf.ValueTypeNames.Float).Set(float(armature))
-        if speed is not None:
-            angular = joint.type != "prismatic"
-            prim.CreateAttribute("physxJoint:maxJointVelocity", Sdf.ValueTypeNames.Float).Set(
-                math.degrees(speed) if angular else float(speed))
-        # Checked SI friction is written through the indexed articulation view.
+    elif speed is not None:
+        # Both APIs use degrees/s for angular velocity. PhysX friction uses
+        # the indexed articulation view rather than USD coefficients.
+        prim.CreateAttribute("newton:velocityLimit", Sdf.ValueTypeNames.Float, custom=False).Set(
+            float(speed) if joint.type == "prismatic" else math.degrees(speed))
 
 
 def _newton_equality_parameters(prim, schema, constraint):

@@ -120,8 +120,8 @@ def _backend(name, world, extra, *, validate, prepare):
                           ("usd",), graphics_setup="unienv_sim_isaaclab._graphics:setup",
                           lighting_rules="unienv_sim_isaaclab._lighting:rules"),
         verified_with={
-            "isaaclab": "3.0.0", "ovphysx": "0.6.4.72118723", "ovrtx": "0.5.1.385782",
-            "ovstage": "0.2.1.385922", "warp-lang": "1.17.0",
+            "isaaclab": ">=3.1,<3.2", "ovphysx": "0.8.1.45833638316", "ovrtx": "0.7.0.1794596436",
+            "ovstage": "0.4.0.1794520352", "warp-lang": "1.20.1",
         } if physx else {
             "isaaclab": "==3.1.0", "newton": "==1.9.0", "newton-usd-schemas": "0.9.0",
             "mujoco": NEWTON_MUJOCO, "mujoco-warp": NEWTON_MUJOCO, "warp-lang": "==1.20.1", "open3d": "0.20.0",

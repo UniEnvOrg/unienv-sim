@@ -38,6 +38,7 @@ class VisualMirror:
     def backdrop(self, assets):
         """A static visual subtree: cloned with the env, never a rigid body."""
         from isaaclab.assets import AssetBaseCfg
+        from isaaclab_ov.cloner import OvrtxReplicateContext
         from pxr import Sdf, UsdGeom
         from unienv_sim.state.kinematics import link_pose_map
         from ._usd import attach_visuals, set_pose
@@ -69,7 +70,7 @@ class VisualMirror:
             world._cameras.label_visual(BACKDROP, prim, link, visual)
 
         attach_visuals(stage, handle, destinations, label=label)
-        return AssetBaseCfg(prim_path=REGEX + suffix, spawn=None)
+        return AssetBaseCfg(prim_path=REGEX + suffix, spawn=None, cloning_contexts=(OvrtxReplicateContext,))
 
     def spawn(self, scene, assets):
         from isaaclab.assets import RigidObjectCfg

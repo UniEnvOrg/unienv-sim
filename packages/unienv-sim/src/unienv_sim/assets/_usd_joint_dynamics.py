@@ -15,8 +15,13 @@ def physx_armature(prim, kind):
         attr = prim.GetAttribute(name)
         return attr.Get() if api in schemas and attr and attr.HasAuthoredValueOpinion() else None
 
-    value = authored(f'PhysxJointAxisAPI:{axis}', f'physxJointAxis:{axis}:armature')
-    if value is not None and value != 0.:
-        return float(value)
-    value = authored('PhysxJointAPI', 'physxJoint:armature')
+    value = authored('NewtonJointAPI', 'newton:armature')
+    legacy = authored('PhysxJointAPI', 'physxJoint:armature')
+    if value is not None and legacy is not None and value != legacy:
+        raise ValueError(f'<{prim.GetPath()}>: conflicting newton:armature ({value}) and physxJoint:armature ({legacy})')
+    if value is None:
+        value = legacy
+    override = authored(f'PhysxJointAxisAPI:{axis}', f'physxJointAxis:{axis}:armature')
+    if override is not None and override != 0.:
+        return float(override)
     return float(value) if value is not None else None

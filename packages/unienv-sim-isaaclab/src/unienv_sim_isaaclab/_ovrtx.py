@@ -75,22 +75,23 @@ def launch_ovrtx(backend):
 
 
 def renderer_cfg(options, backend="isaaclab-newton"):
-    if os.environ.get("ISAAC_LAB_OVRTX_USE_OVSTAGE", "0").strip() == "1":
-        raise unavailable("unset ISAAC_LAB_OVRTX_USE_OVSTAGE; the portable lighting policy uses Lab's legacy detached stage", backend)
+    for key in ("ISAAC_LAB_OVRTX_USE_OVSTAGE", "ISAAC_LAB_SHARE_OVSTAGE"):
+        if os.environ.get(key, "0").strip() == "1":
+            raise unavailable(f"unset {key}; the portable lighting policy requires Lab's detached USD stage", backend)
     try:
         from isaaclab_ov.renderers import OVRTXRendererCfg
     except (ImportError, OSError, RuntimeError) as exc:
         raise unavailable(f"could not load the Isaac Lab OVRTX renderer: {exc}", backend) from exc
     asynchronous = options.get("async_rendering", False)
-    return OVRTXRendererCfg(async_rendering=asynchronous, colorize_semantic_segmentation=True, log_level="warn")
+    # Lab decodes the named OVRTX identifier tensors into idToLabels. Keep
+    # the integer IDs rather than converting them to RGBA and packing back.
+    return OVRTXRendererCfg(async_rendering=asynchronous, colorize_semantic_segmentation=False, log_level="warn")
 
 
 def route_ovrtx_clones(configs, *, newton):
     """Include already-authored assets in the detached OVRTX clone plan."""
     from isaaclab_ov import cloner
 
-    if not hasattr(cloner, "OvrtxReplicateContext"):
-        return  # Older Lab exports the entire environment.
     if newton:
         from isaaclab_newton.cloner import NewtonReplicateContext
 
@@ -101,7 +102,7 @@ def route_ovrtx_clones(configs, *, newton):
     # removes unrouted subtrees from *every* env before cloning for OVRTX.
     # Explicit contexts replace, not extend, the physics default.
     for cfg in configs:
-        if cfg.spawn is None:
+        if cfg.spawn is None and cfg.cloning_contexts is None:
             cfg.cloning_contexts = (physics, cloner.OvrtxReplicateContext)
 
 
@@ -127,13 +128,12 @@ RAY_OFFSET = 3e-5
 
 
 def set_ray_offset(renderer, paths):
-    """Configure each detached product once at build, never on the draw path."""
+    """Configure products of standalone SDK stills that do not use Lab CameraCfg."""
     import numpy as np
     from ovrtx import FilterKind, PrimMode
 
     key = "omni:rtx:geometry:rayOffset"
     existing = set(renderer.query_prims(require_all=[(FilterKind.HAS_ATTRIBUTE, key)]))
-    # Both verified SDKs (0.5.1 and 0.7.0) have the float in their schema.
     # A product without an authored value still needs it created explicitly.
     value = np.array([RAY_OFFSET], dtype=np.float32)
     for path in paths:
@@ -141,6 +141,22 @@ def set_ray_offset(renderer, paths):
         renderer.write_attribute([path], key, value, prim_mode=mode)
         if not np.array_equal(np.from_dlpack(renderer.read_attribute(key, [path])), value):
             raise RuntimeError(f"OVRTX did not apply {key} on {path}")
+
+
+def product_settings():
+    """CameraCfg authors these on *each* product before the detached stage loads."""
+    return {"omni:rtx:geometry:rayOffset": ("Float", RAY_OFFSET),
+            "omni:rtx:rt:ambientLight:intensity": ("Float", 0.)}
+
+
+def check_products(renderer, paths):
+    import numpy as np
+
+    for key, (_, target) in product_settings().items():
+        expected = np.array([target], dtype=np.float32)
+        for path in paths:
+            if not np.array_equal(np.from_dlpack(renderer.read_attribute(key, [path])), expected):
+                raise RuntimeError(f"OVRTX did not apply {key} on {path}")
 
 
 def tune_products(sim, configs, backend, *, isolate_clones):
@@ -153,13 +169,12 @@ def tune_products(sim, configs, backend, *, isolate_clones):
         paths = list(renderer.query_prims(require_all=[(FilterKind.PRIM_TYPE, "RenderProduct")]))
         if not paths:
             raise RuntimeError("no camera render products registered")
-        set_ray_offset(renderer, paths)
-        renderer.write_attribute(paths, "omni:rtx:rt:ambientLight:intensity", np.zeros(len(paths), dtype=np.float32))
+        check_products(renderer, paths)
         if isolate_clones:
             # Lab enables this viewer option in its detached export. OVRTX 0.7
             # can then show neighbours even to partitioned cameras when the
-            # partition bounds are large (e.g. a room floor). Older exports
-            # have no such opinion. Keep Lab's camera and env tokens intact.
+            # partition bounds are large (e.g. a room floor). This is a scene
+            # setting, not a CameraCfg product attribute.
             option = "omni:rtx:scenePartitioning:showAllPartitionsByDefault"
             settings = list(renderer.query_prims(require_all=[(FilterKind.PRIM_TYPE, "RenderSettings"),
                                                                (FilterKind.HAS_ATTRIBUTE, option)]))

@@ -180,9 +180,8 @@ def author(world, spec, index):
     fragments = []
     radius = None
     if not world.uses_newton:
-        from isaaclab_physx.sim.schemas import PhysxDeformableBodyCfg
-        from isaaclab_physx.sim.spawners.materials import (PhysxDeformableBodyMaterialCfg,
-                                                          PhysxSurfaceDeformableBodyMaterialCfg)
+        from isaaclab_isaacsim.sim.schemas import PhysxDeformableBodyCfg
+        from isaaclab.sim import PhysxDeformableBodyMaterialCfg, PhysxSurfaceDeformableBodyMaterialCfg
 
         cls = PhysxSurfaceDeformableBodyMaterialCfg if cloth else PhysxDeformableBodyMaterialCfg
         radius = physx_contact_radius(spec)
@@ -204,7 +203,7 @@ def author(world, spec, index):
         refuse(world.backend_name, spec, "topology", "could not author its canonical simulation mesh")
     if not world.uses_newton and radius is not None:
         from isaaclab.sim.schemas import apply_collision_properties
-        from isaaclab_physx.sim.schemas import PhysxCollisionCfg
+        from isaaclab_isaacsim.sim.schemas import PhysxCollisionCfg
 
         if not apply_collision_properties(path + "/sim_mesh", [PhysxCollisionCfg(
                 rest_offset=radius, contact_offset=2 * radius)], stage=stage):
