@@ -10429,6 +10429,7 @@
 <li><strong>Newton:</strong> <code>isaaclab-newton.optix</code> is supported for rigid scenes. Nightly runs it with the Newton interpreter. OVRTX remains the default.</li>
 <li><strong>Newton:</strong> Fixed objects with an infinite plane collider (<code>Plane()</code>) now collide, as a 100 m square. They had zero width, so objects fell through.</li>
 <li><strong>Newton:</strong> Native checkpoint restores now skip copying and republishing model parameters that match the selected environments.</li>
+<li><strong>Park slots:</strong> Newton restores inactive roots in a single captured substep kernel and imports the prototype before cloning when possible. Newton and MJWarp size contacts from sampled park assignments rather than overlapping all variants.</li>
 <li><strong>OvPhysX:</strong> Allow fully frozen fixed-base robots, including masked placement and reset with zero movable joints.</li>
 <li><strong>OvPhysX:</strong> Select PGS or TGS with <code>physics.backends.ovphysx.ovphysx.solver_type</code>. The default preserves the stage setting.</li>
 <li><strong>Isaac Lab:</strong> Compare angular <code>newton:velocityLimit</code> in degrees per second, not radians per second.</li>
