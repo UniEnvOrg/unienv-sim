@@ -3,23 +3,20 @@ from importlib.util import find_spec
 from pathlib import Path
 import subprocess
 import sys
-from types import SimpleNamespace
 from unittest.mock import Mock
 from xml.etree import ElementTree
 
 import pytest
 
 
-@pytest.mark.parametrize("kit", [True, False])
-def test_schema_hook_kit_guard(monkeypatch, kit):
+def test_schema_hook(monkeypatch):
     import unienv_sim_isaaclab as plugin
 
     monkeypatch.setattr("importlib.util.find_spec", lambda name: object())
-    monkeypatch.setitem(sys.modules, "isaaclab.utils.version", SimpleNamespace(has_kit=lambda: kit))
     register = Mock()
     monkeypatch.setattr(plugin, "prepare_newton_assets", register)
     plugin._prepare_usd_schemas()
-    assert register.call_count == (0 if kit else 1)
+    assert register.call_count == 1
 
 
 def test_raw_usd_first_explains_frozen_registry():
@@ -77,7 +74,6 @@ from unienv_sim import Asset, RobotSpec, SceneSpec, make_world
 from unienv_sim.conformance.scenes import initialize
 box, shadow, backend = sys.argv[1:]
 Asset.load(box)
-assert 'omni.kit.app' not in sys.modules
 hand = Asset.load(shadow)
 assert len(hand.ir.couplings) == 4
 scene = SceneSpec(.002, robots=[RobotSpec('hand', hand, fixed_base=True)])

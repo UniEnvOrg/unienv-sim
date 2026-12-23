@@ -73,20 +73,15 @@ class BodyProperties(BodyPropertiesContract):
             raise NotImplementedError(f"{self.world.backend_name}: per-link {prop} is unavailable for welded statics")
         return bind
 
-    def _materials(self, bind, prop):
+    def _materials(self, bind):
         import warp as wp
 
         view = bind.native.root_view
         body_ids = bind.index.native_body_ids
-        if self.world.uses_kit:
-            groups = bind.material_groups
-            data = wp.to_torch(view.get_material_properties())
-            channels = (0, 1) if prop == "friction" else (2,)
-        else:
-            model = self.world.native.physics_manager.get_model()
-            data = wp.to_torch(view.get_attribute("shape_material_mu", model)[:, 0])[..., None]
-            groups = [view.body_shapes[i] for i in body_ids]
-            channels = (0,)
+        model = self.world.native.physics_manager.get_model()
+        data = wp.to_torch(view.get_attribute("shape_material_mu", model)[:, 0])[..., None]
+        groups = [view.body_shapes[i] for i in body_ids]
+        channels = (0,)
         return data, groups, channels
 
     def _require_runtime_materials(self, prop):
@@ -143,7 +138,7 @@ class BodyProperties(BodyPropertiesContract):
             data = xp.where(valid, solref_restitution(ref[..., 1], xp), 0.)[..., None]
             groups, channels = [view.body_shapes[i] for i in cols], (0,)
         else:
-            data, groups, channels = self._materials(bind, prop)
+            data, groups, channels = self._materials(bind)
         selected = data[rows.to(data.device), :, channels[0]]
         values = torch.stack([selected[:, list(group)].mean(dim=1) if len(group) else selected.new_zeros(len(rows))
                               for group in groups], dim=-1)
@@ -208,26 +203,18 @@ class BodyProperties(BodyPropertiesContract):
                                                consumer=f"{w.backend_name}:physics", role="physics")
                     w._parity.add(rule)
                 return
-            import warp as wp
-
-            data, groups, channels = self._materials(bind, prop)
+            data, groups, channels = self._materials(bind)
             if any(not len(group) for group in groups):
                 raise NotImplementedError(f"{w.backend_name}: {prop} needs colliders on every selected body")
             indices = rows.to(data.device)
             values = values.to(data.device)
-            if w.uses_kit and prop == "restitution" and bind.compliant_material:
-                raise NotImplementedError(f"{w.backend_name}: cannot overwrite compliant material with restitution")
             for column, group in enumerate(groups):
                 idx = torch.as_tensor(list(group), dtype=torch.long, device=data.device)
                 for channel in channels:
                     data[indices[:, None], idx, channel] = values[:, column, None]
-            if w.uses_kit:
-                native.root_view.set_material_properties(wp.from_torch(data.contiguous()),
-                                                         wp.from_torch(indices.int().contiguous()))
-            else:
-                from newton import ModelFlags
+            from newton import ModelFlags
 
-                w.native.physics_manager.add_model_change(ModelFlags.SHAPE_PROPERTIES)
+            w.native.physics_manager.add_model_change(ModelFlags.SHAPE_PROPERTIES)
             return
         self.set_mass(bind, cols, rows, values)
 

@@ -34,11 +34,10 @@ def test_newton_rejects_incompatible_solver_at_construction(monkeypatch, name, v
 
 def test_unrelated_worlds_do_not_require_newton_solver(monkeypatch):
     pytest.importorskip("torch")
-    from unienv_sim_isaaclab.world import KitWorld, NewtonWorld, OvPhysxWorld
+    from unienv_sim_isaaclab.world import NewtonWorld, OvPhysxWorld
 
     installed = {"newton": "1.6.1", "mujoco": "4.2.0", "mujoco-warp": "4.2.0"}
     monkeypatch.setattr(_runtime, "installed_version", installed.get)
-    KitWorld(SceneSpec(.01), num_envs=1).close()
     OvPhysxWorld(SceneSpec(.01), num_envs=1).close()
     NewtonWorld(num_envs=1).close()  # renderer only
 

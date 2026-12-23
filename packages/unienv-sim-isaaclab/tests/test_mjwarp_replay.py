@@ -1,4 +1,4 @@
-"""Control-rate rigid and cloth playback from MJWarp on a Kit-less Isaac renderer."""
+"""Control-rate rigid and cloth playback from MJWarp on a Isaac renderer."""
 
 from contextlib import ExitStack
 from importlib.metadata import version

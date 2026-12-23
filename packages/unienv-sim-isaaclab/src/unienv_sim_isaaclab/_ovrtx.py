@@ -1,4 +1,4 @@
-"""OVRTX availability, Kit exclusion and public Isaac Lab renderer configuration."""
+"""OVRTX availability and public Isaac Lab renderer configuration."""
 import os
 import subprocess
 import sys
@@ -66,10 +66,6 @@ def require_rgb(device, backend):
 
 @lru_cache(maxsize=1)
 def launch_ovrtx(backend):
-    from isaaclab.utils.version import has_kit
-
-    if has_kit():
-        raise unavailable("OVRTX and Kit cannot share a process; host one renderer separately", backend)
     try:
         from isaaclab_ov.app import OvrtxLauncher
 

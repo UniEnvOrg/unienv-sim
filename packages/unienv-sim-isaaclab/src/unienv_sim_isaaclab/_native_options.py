@@ -21,14 +21,13 @@ def adapter_keys(name):
     keys = ("timestep", "env_spacing")
     if name == "isaaclab-newton":
         keys += (NEWTON_PIPELINE, NEWTON_CAPACITY)
-    if name in {"isaaclab", "ovphysx"}:
-        keys += (PHYSX_CONTACT_FLOOR, PHYSX_LIMIT_OPTION)
-    return (*keys, OVPHYSX_HOST_MATERIALS) if name == "ovphysx" else keys
+    if name == "ovphysx":
+        keys += (PHYSX_CONTACT_FLOOR, PHYSX_LIMIT_OPTION, OVPHYSX_HOST_MATERIALS)
+    return keys
 
 
-def convex_contact_floor(options, backend):
-    default = .002 if backend == "isaaclab" else 0.
-    return validate(options.get(PHYSX_CONTACT_FLOOR, default), {"type": "number", "minimum": 0}, PHYSX_CONTACT_FLOOR)
+def convex_contact_floor(options):
+    return validate(options.get(PHYSX_CONTACT_FLOOR, 0.), {"type": "number", "minimum": 0}, PHYSX_CONTACT_FLOOR)
 
 
 def publish_contact_coverage(world, results):
@@ -49,12 +48,6 @@ def _configure(cls, values, name, group):
     _, groups = schema_fields(get_backend(name), "physics")
     for k, value in values.items():
         validate(value, groups[group][k], f'{name}: {group}.{k}')
-    if group == "physx":
-        for kind in ("position", "velocity"):
-            low, high = (f'{bound}_{kind}_iteration_count' for bound in ("min", "max"))
-            defaults = cls()
-            if values.get(low, getattr(defaults, low)) > values.get(high, getattr(defaults, high)):
-                raise ValueError(f'{name}: {group}.{low} cannot exceed {high}')
     try:
         return cls(**values)
     except (ValueError, TypeError) as exc:
@@ -108,21 +101,11 @@ def rigid_contact_options(options, assets, *, dense_defaults=True):
     return {**options, "solver": {**defaults, **solver}}
 
 
-def configure(*, uses_kit, options=None, kit_pair_hint=None, ovphysx=False):
+def configure(*, options=None, ovphysx=False):
     if ovphysx:
         from isaaclab_ov.physics import OvPhysxCfg
 
         return _configure(OvPhysxCfg, (options or {}).get("ovphysx", {}), "ovphysx", "ovphysx")
-    if uses_kit:
-        from isaaclab_physx.physics import PhysxCfg
-
-        from ._kit_capacity import PAIR_CAPACITY
-
-        values = (options or {}).get("physx", {})
-        cfg = PhysxCfg() if options is None else _configure(PhysxCfg, values, "isaaclab", "physx")
-        if kit_pair_hint is not None and PAIR_CAPACITY not in values:
-            cfg.gpu_found_lost_pairs_capacity = max(cfg.gpu_found_lost_pairs_capacity, kit_pair_hint)
-        return cfg
     from isaaclab_newton.physics import MJWarpSolverCfg, NewtonCfg
 
     values = {"integrator": "implicitfast", **(options or {}).get("solver", {})}
@@ -221,7 +204,7 @@ def publish_newton_peaks(world, data):
                                             100 // factor, "; ".join(advice))
 
 
-def observe(world, cfg, *, kit_clone_resources=None):
+def observe(world, cfg):
     name = world.backend_name
     check_versions(get_backend(name))
     group = world.physics_options_group
@@ -254,17 +237,12 @@ def observe(world, cfg, *, kit_clone_resources=None):
         effective[PHYSX_CONTACT_FLOOR] = world._convex_contact_floor
     if world.uses_ovphysx:
         effective[OVPHYSX_HOST_MATERIALS] = world._runtime_materials_on_cpu
-    if kit_clone_resources is not None:
-        effective["deformable_clone_resources"] = kit_clone_resources
     publish(world, "physics", effective)
 
 
 def describe_native_options(name, describe_fields):
     """Introspect the installed runtime only when generating a schema snapshot."""
-    if name == "isaaclab":
-        from isaaclab_physx.physics import PhysxCfg as cls
-        group, version_names = "physx", ["isaaclab", "isaacsim"]
-    elif name == "ovphysx":
+    if name == "ovphysx":
         from isaaclab_ov.physics import OvPhysxCfg as cls
         group, version_names = "ovphysx", ["isaaclab", "ovphysx"]
     else:
@@ -272,19 +250,8 @@ def describe_native_options(name, describe_fields):
         group, version_names = "solver", ["isaaclab", "newton"]
     fields = {}
     for key, row in describe_fields(cls, "Isaac Lab"):
-        if key in {"class_type", "device", "solver_type"} and not (group == "physx" and key == "solver_type"):
+        if key in {"class_type", "device", "solver_type"}:
             row["reserved"] = "Backend owns the simulator implementation and device."
-        if group == "physx":
-            if key == "solver_type":
-                row["aliases"] = {"pgs": 0, "tgs": 1}
-            if key == "enable_ccd":
-                row["unsupported"] = "Isaac Lab disables PhysX CCD on CUDA; this plugin is GPU only."
-            if key.endswith("_iteration_count"):
-                row.update(minimum=0 if "velocity" in key else 1, maximum=255)
-            if key == "gpu_found_lost_pairs_capacity":
-                row["description"] += " For batched deformables, UniEnv derives a scene-dependent value unless explicitly supplied."
-            if key.startswith("gpu_"):
-                row["minimum"] = 1
         if group == "solver":
             if key == "integrator":
                 row.update(enum=["euler", "rk4", "implicitfast"], default="implicitfast")
@@ -309,9 +276,8 @@ def describe_native_options(name, describe_fields):
                 row["reserved"] = "Managed simulator device, actuator transmission or filesystem output."
         fields[key] = row
     sections = {"physics": {group: fields}}
-    if name in {"isaaclab-newton", "ovphysx"}:
-        sections["render"] = {"ovrtx": {"async_rendering": {
-            "default": False, "type": "boolean", "needs_rebuild": True,
-            "description": "Return the preceding capture (one frame of latency). Requires the legacy OVRTX scene path, not OVStage.",
-        }}}
+    sections["render"] = {"ovrtx": {"async_rendering": {
+        "default": False, "type": "boolean", "needs_rebuild": True,
+        "description": "Return the preceding capture (one frame of latency). Requires the legacy OVRTX scene path, not OVStage.",
+    }}}
     return version_names, sections

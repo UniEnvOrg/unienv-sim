@@ -7,7 +7,7 @@ from unienv_sim.scene.dist import Dist, Fixed
 
 from ._drives import physical_speed_cap
 from ._refusals import refuse
-from .spec import KIT, NEWTON
+from .spec import NEWTON, OVPHYSX
 
 
 def _validate_joints(scene, assets, backend):
@@ -32,7 +32,7 @@ def _validate_joints(scene, assets, backend):
 
 
 def _validate_tendons(assets, backend):
-    caps = (NEWTON if backend == "isaaclab-newton" else KIT).physics.capabilities
+    caps = (NEWTON if backend == "isaaclab-newton" else OVPHYSX).physics.capabilities
     for name, asset in assets.items():
         joints = {j.name: j for j in asset.ir.movable_joints}
         for eq in asset.ir.couplings:
@@ -123,13 +123,6 @@ def _validate_deformables(scene, assets, backend):
                 refuse_deformable(backend, spec, "attachment", "cannot attach to a welded-away non-root rigid link")
 
 
-def kit_scene(scene, assets):
-    _validate_deformables(scene, assets, "isaaclab")
-    _validate_joints(scene, assets, "isaaclab")
-    _validate_tendons(assets, "isaaclab")
-    _validate_draw_targets(scene, assets, "isaaclab")
-
-
 def newton_scene(scene, assets):
     from ._pid import validate_pid
 
@@ -143,7 +136,7 @@ def newton_scene(scene, assets):
         source = asset.source_path
         if source is not None and source.suffix.lower() in {".usd", ".usda", ".usdc", ".usdz"}:
             # Inspect supplied native physics opinions before constructing the
-            # kit-less context. Do not import the plugin runtime on a host.
+            # simulation context. Do not import the plugin runtime on a host.
             try:
                 from pxr import Usd
             except ImportError:

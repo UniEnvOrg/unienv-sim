@@ -29,7 +29,7 @@ def test_static_adapter_grafted_between_articulated_parts(newton, tmp_path, monk
     tool = part("tool", (replace(root, name="tool"),), (), "eef", [Frame("mount", "tool"), Frame("tcp", "tool")])
     asset = Asset.compose(Composition("arm", {"arm": arm, "plate": plate, "tool": tool}, (
         Mount("plate", "arm", "flange", prefix="adapter_"), Mount("tool", "plate", "child", prefix="eef_"))), name="pair")
-    backend = "isaaclab-newton" if newton else "isaaclab"
+    backend = "isaaclab-newton" if newton else "ovphysx"
     handle = asset.handle(backend, "physics")
     _, stage, colliders = composed_stage(handle, consumer=backend, newton=newton)
     assert handle.composition.realization == "verbatim"
@@ -46,7 +46,7 @@ def test_static_adapter_grafted_between_articulated_parts(newton, tmp_path, monk
         assert j.GetBody1Rel().GetTargets() == [names[endpoints[1]].GetPath()]
 
 
-@pytest.mark.parametrize("backend", ["isaaclab", "isaaclab-newton", "ovphysx"])
+@pytest.mark.parametrize("backend", ["isaaclab-newton", "ovphysx"])
 @pytest.mark.parametrize(("fixed", "authored_free_root"), [(False, False), (True, False), (False, True)])
 def test_welded_rigid_admission(backend, fixed, authored_free_root, tmp_path, monkeypatch):
     usd = pytest.importorskip("pxr.Usd")
@@ -63,7 +63,7 @@ def test_welded_rigid_admission(backend, fixed, authored_free_root, tmp_path, mo
                     '<geom type="box" size=".1 .1 .1"/></body></worldbody></mujoco>')
     asset = Asset.load(path)
     assert len(asset.ir.links) == (1 if authored_free_root else 2)
-    # Resolve the same ObjectSpec placement that all adapters consume, without launching Kit.
+    # Resolve the same ObjectSpec placement that all adapters consume, without launching the simulator.
     scene = SceneSpec(.01, objects=[ObjectSpec("box", asset, fixed=fixed)])
     handle = _sources(scene, physics=backend)["box"].handle(backend, "physics")
     stage = usd.Stage.CreateInMemory()
@@ -77,7 +77,7 @@ def test_welded_rigid_admission(backend, fixed, authored_free_root, tmp_path, mo
         assert not any(p.IsA(physics.FixedJoint) for p in stage.Traverse())
 
 
-@pytest.mark.parametrize("backend", ["isaaclab", "isaaclab-newton", "ovphysx"])
+@pytest.mark.parametrize("backend", ["isaaclab-newton", "ovphysx"])
 def test_fixed_outer_wrapper_reports_welded_mobile_subtree_remedy(backend, tmp_path):
     usd = pytest.importorskip("pxr.Usd")
     pytest.importorskip("mujoco")
@@ -108,7 +108,7 @@ def test_fixed_outer_wrapper_reports_welded_mobile_subtree_remedy(backend, tmp_p
     assert stage.GetRootLayer().ExportToString() == before
 
 
-@pytest.mark.parametrize('backend', ['ovphysx', 'isaaclab', 'isaaclab-newton'])
+@pytest.mark.parametrize('backend', ['ovphysx', 'isaaclab-newton'])
 @pytest.mark.parametrize(('fixed', 'articulated'), [(True, False), (False, False), (True, True)])
 def test_usd_triangle_colliders_require_an_unarticulated_fixed_body(backend, fixed, articulated, tmp_path, monkeypatch):
     usd = pytest.importorskip('pxr.Usd')
@@ -243,7 +243,7 @@ def test_internal_weld_is_not_a_world_attachment():
     asset = Asset(AssetIR("pair", "world", (Link("world"), Link("base"), Link("plate")), (
         Joint("attach", "fixed", "world", "base"), Joint("internal", "fixed", "base", "plate"))))
     scene = SceneSpec(.01, objects=[ObjectSpec("pair", asset)])
-    handle = _sources(scene, physics="isaaclab")["pair"].handle("isaaclab", "physics")
+    handle = _sources(scene, physics="ovphysx")["pair"].handle("ovphysx", "physics")
     assert [joint.name for joint in handle.ir.joints] == ["internal"]
     with pytest.raises(UnsupportedError, match="multiple welded links") as exc:
         spawn_physics(usd.Stage.CreateInMemory(), "/Pair", handle, (0., 0., 0., 1., 0., 0., 0.), False)

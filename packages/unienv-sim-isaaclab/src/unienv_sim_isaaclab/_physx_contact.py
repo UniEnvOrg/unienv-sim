@@ -35,22 +35,18 @@ def _skip_reason(root, shapes):
     return None if count == shapes else "shape_count"
 
 
-def apply_convex_floor(stage, view, floor, *, ovphysx=False) -> str | None:
+def apply_convex_floor(stage, view, floor) -> str | None:
     """Return None if offsets were raised, otherwise the first reason for skipping this body."""
     if not floor:
         return "disabled"
     # PhysX can cook disabled meshes too. Raise all slots without assuming
     # USD order, but only if every clone accounts for the full native row.
     attr = "rigid_body_contact_offset"
-    if ovphysx:
-        binding = view.try_binding_for(attr)
-        if binding is None or len(binding.shape) != 2:
-            return "shape_count"
-        count, shapes = binding.shape
-        paths = binding.prim_paths
-    else:
-        count, shapes = view.count, view.max_shapes
-        paths = view.prim_paths
+    binding = view.try_binding_for(attr)
+    if binding is None or len(binding.shape) != 2:
+        return "shape_count"
+    count, shapes = binding.shape
+    paths = binding.prim_paths
     if not paths or len(paths) != count or count != view.count:
         return "shape_count"
     for path in paths:
@@ -60,13 +56,9 @@ def apply_convex_floor(stage, view, floor, *, ovphysx=False) -> str | None:
     import numpy as np
     import warp as wp
 
-    offsets = (view.get_attribute(attr) if ovphysx else view.get_contact_offsets()).numpy()
+    offsets = view.get_attribute(attr).numpy()
     if not np.any(offsets < floor):
         return "already_at_floor"
     values = wp.array(np.maximum(offsets, floor), dtype=wp.float32, device="cpu")
-    if ovphysx:
-        view.set_attribute(attr, values)
-    else:
-        indices = wp.array(np.arange(count), dtype=wp.int32, device="cpu")
-        view.set_contact_offsets(values, indices)
+    view.set_attribute(attr, values)
     return None

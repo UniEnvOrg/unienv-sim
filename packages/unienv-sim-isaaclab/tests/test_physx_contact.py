@@ -6,20 +6,18 @@ import numpy as np
 import pytest
 
 
-@pytest.mark.parametrize(("backend", "default"), [("isaaclab", .002), ("ovphysx", 0.)])
-def test_physx_contact_floor_option(backend, default):
+def test_physx_contact_floor_option():
     from unienv_sim_isaaclab._native_options import PHYSX_CONTACT_FLOOR as key
     from unienv_sim_isaaclab._native_options import adapter_keys, convex_contact_floor
 
-    assert key in adapter_keys("isaaclab")
     assert key in adapter_keys("ovphysx")
     assert key not in adapter_keys("isaaclab-newton")
-    assert convex_contact_floor({}, backend) == default
+    assert convex_contact_floor({}) == 0.
     for value in (0, .003):
-        assert convex_contact_floor({key: value}, backend) == value
+        assert convex_contact_floor({key: value}) == value
     for value in (-.001, True, "1", float("nan"), float("inf")):
         with pytest.raises(ValueError, match=key):
-            convex_contact_floor({key: value}, backend)
+            convex_contact_floor({key: value})
 
 
 def test_physx_contact_floor_requires_all_shapes():
@@ -73,34 +71,6 @@ def test_physx_contact_floor_primitives():
     assert _skip_reason(root, 4) == "disabled_shape"
 
 
-def test_physx_contact_floor_preserves_larger_values(monkeypatch):
-    wp = pytest.importorskip("warp")
-    from unienv_sim_isaaclab import _physx_contact
-
-    class View:
-        prim_paths = ("/A", "/B")
-        count = max_shapes = 2
-
-        def get_contact_offsets(self):
-            return wp.array([[.001, .004], [.003, .0005]], dtype=wp.float32, device="cpu")
-
-        def set_contact_offsets(self, offsets, indices):
-            self.updated = offsets.numpy(), indices.numpy()
-
-    stage = SimpleNamespace(GetPrimAtPath=lambda path: path)
-    view = View()
-    monkeypatch.setattr(_physx_contact, "_skip_reason", lambda path, count: None if path == "/A" else "disabled_shape")
-    assert _physx_contact.apply_convex_floor(stage, view, .002) == "disabled_shape"
-    assert not hasattr(view, "updated")
-    monkeypatch.setattr(_physx_contact, "_skip_reason", lambda path, count: None)
-    assert _physx_contact.apply_convex_floor(stage, view, 0) == "disabled"
-    assert _physx_contact.apply_convex_floor(stage, view, .0001) == "already_at_floor"
-    assert _physx_contact.apply_convex_floor(stage, view, .002) is None
-    offsets, ids = view.updated
-    np.testing.assert_allclose(offsets, [[.002, .004], [.003, .002]])
-    np.testing.assert_array_equal(ids, [0, 1])
-
-
 def test_physx_contact_coverage():
     from unienv_sim.world.native_options import effective_native_options, publish
     from unienv_sim_isaaclab._native_options import publish_contact_coverage
@@ -125,10 +95,10 @@ def test_ovphysx_contact_floor(monkeypatch):
                            set_attribute=props.__setitem__)
     stage = SimpleNamespace(GetPrimAtPath=lambda path: path)
     monkeypatch.setattr(_physx_contact, "_skip_reason", lambda path, count: None)
-    assert _physx_contact.apply_convex_floor(stage, view, .002, ovphysx=True) is None
+    assert _physx_contact.apply_convex_floor(stage, view, .002) is None
     np.testing.assert_allclose(props["rigid_body_contact_offset"].numpy(), [[.002, .004], [.003, .002]])
     binding.shape = (1, 2)
-    assert _physx_contact.apply_convex_floor(stage, view, .002, ovphysx=True) == "shape_count"
+    assert _physx_contact.apply_convex_floor(stage, view, .002) == "shape_count"
 
 
 @pytest.mark.gpu

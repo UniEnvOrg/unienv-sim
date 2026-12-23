@@ -8,7 +8,7 @@ from unienv_sim.cameras.lens import angular_limit, limited_camera, rays
 def ftheta_coefficients(camera, variant):
     """Return USD f-theta coefficients (or None for OpenCV) and KB4 fit error in pixels."""
     k = camera.intrinsics
-    if variant not in ('ovrtx', 'rtx') or abs(k.fx - k.fy) > 1e-9 * k.fx:
+    if variant != 'ovrtx' or abs(k.fx - k.fy) > 1e-9 * k.fx:
         return None, None
     lens = camera.distortion
     if not any(lens.coefficients):
@@ -19,7 +19,7 @@ def ftheta_coefficients(camera, variant):
 def lens_profile(camera, variant):
     """Effective valid domain and calibration provenance for one equidistant route."""
     coeff, error = ftheta_coefficients(camera, variant)
-    if coeff is None and variant in ('ovrtx', 'rtx'):
+    if coeff is None and variant == 'ovrtx':
         camera, info = limited_camera(camera, 'front' if variant == 'ovrtx' else 'horizontal_radius')
     else:
         info = {'clipped_pixels': 0, 'clipped_fraction': 0.}

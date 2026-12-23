@@ -1,4 +1,4 @@
-"""Stage-only contracts for the split RTX pose writer; no Kit or GPU needed."""
+"""Stage-only contracts for the split RTX pose writer; no GPU needed."""
 import numpy as np
 import pytest
 

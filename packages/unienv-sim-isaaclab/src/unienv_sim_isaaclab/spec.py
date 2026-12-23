@@ -9,18 +9,18 @@ from unienv_sim.scene.material_channels import BASE_COLOR_CHANNELS
 
 from ._parity import physics_transport
 
-#: Authored PreviewSurface channels that RTX path tracing renders (Kit RTX and Kit-less OVRTX alike).
+#: Authored PreviewSurface channels that OVRTX renders.
 RTX_CHANNELS = BASE_COLOR_CHANNELS | {"metallic", "roughness", "emissive", "emissive_texture", "alpha_mode",
                                       "opacity_texture", "normal_texture"}
 
-register_transport_rules("isaaclab", "physics", "usd", partial(physics_transport, newton=False))
+register_transport_rules("ovphysx", "physics", "usd", partial(physics_transport, newton=False))
 register_transport_rules("isaaclab-newton", "physics", "usd", partial(physics_transport, newton=True))
 
 
-def _deformable_rules(rtx):
+def _deformable_rules(physx):
     canonical = tuple(("deformable", kind, "deformable.state.canonical", "canonical USD simulation mesh and nodal tensor state")
                       for kind in ("cloth", "volume"))
-    if rtx:
+    if physx:
         return (*canonical, ("deformable", "rod", "deformable.rod.unsupported", "PhysX has no cable asset"),
                 ("deformable", "cloth", "deformable.material.membrane", "PhysX surface material"))
     return (*canonical,
@@ -42,9 +42,7 @@ _WARP = LightingCapabilities(lights=frozenset({"distant"}), shadows=False,
                              texture_dome_shadows="never")
 
 
-def _renderers(caps, rtx):
-    if rtx:
-        return caps
+def _renderers(caps, physx):
     from ._lighting import ovrtx_light_partitions
 
     per_env = _RTX.per_env if ovrtx_light_partitions() else frozenset()
@@ -56,6 +54,8 @@ def _renderers(caps, rtx):
                     split_deformable_surfaces=True, split_deformable_kinds=frozenset({"cloth"}),
                     cloth_material_routes=frozenset({"split"}),
                     splat_outputs=frozenset())
+    if physx:
+        return ovrtx
     optix = replace(caps, renderers=("optix",), deformable_surfaces=False, deformable_outputs={},
                     depth_normals=True, splat_outputs=frozenset(), rigid_segmentation_with_splats=False,
                     graphics=(Graphics("optix", ("nvidia:cuda",), ("nvidia:cuda",)),))
@@ -64,38 +64,32 @@ def _renderers(caps, rtx):
                    variants={"ovrtx": ovrtx, "warp": caps, "optix": optix})
 
 
-def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
+def _backend(name, world, extra, *, validate, prepare):
     factory = f"unienv_sim_isaaclab.world:{world}"
-    rtx = renderer == "rtx"
-    family = "nvidia:rtx" if rtx else "nvidia:cuda"
-    channels = RTX_CHANNELS if rtx else BASE_COLOR_CHANNELS
-    kinds = frozenset({"volume", "cloth"} if rtx else {"volume", "cloth", "rod"})
-    surface_passes = {"rgb", "depth", "range"}
+    physx = name == "ovphysx"
+    kinds = frozenset({"volume", "cloth"} if physx else {"volume", "cloth", "rod"})
+    surface_passes = {"rgb", "depth", "range", "normals"}
     seg = {"seg_entity", "seg_link", "seg_visual", "seg_class"}
-    if not rtx:
-        surface_passes.add("normals")
-    if rtx:
-        surface_passes.update({"seg_entity", "seg_link", "seg_visual", "seg_class"})
     return BackendSpec(
         name, {"World": ">=1,<2", "Renderer": ">=1,<2", "Contact": ">=1,<2", "BodyProperties": ">=1,<2", "Deformables": ">=1,<2"},
         families=("isaac",), hosting=Hosting(python=f"=={PYTHON_VERSION[0]}.{PYTHON_VERSION[1]}.*", extras=extra),
         physics=PhysicsRole(factory, PhysicsCapabilities(
-            mujoco_sidecar=world == "NewtonWorld",
-            contact_pairs=world == "NewtonWorld", contact_partner_filter=True, tick_scheduled_targets=world == "NewtonWorld",
-            tick_interpolated_targets=world == "NewtonWorld",
-            deformables=kinds, deformable_self_collision=kinds, adapter_rules=_deformable_rules(rtx),
+            mujoco_sidecar=not physx,
+            contact_pairs=not physx, contact_partner_filter=True, tick_scheduled_targets=not physx,
+            tick_interpolated_targets=not physx,
+            deformables=kinds, deformable_self_collision=kinds, adapter_rules=_deformable_rules(physx),
             deformable_attachments=kinds,
-            deformable_one_way=frozenset() if rtx else frozenset({"volume", "cloth", "rod"}),
-            deformable_fixed_attachment_motion=frozenset() if rtx else frozenset({"cloth", "volume"}),
+            deformable_one_way=frozenset() if physx else frozenset({"volume", "cloth", "rod"}),
+            deformable_fixed_attachment_motion=frozenset() if physx else frozenset({"cloth", "volume"}),
             seeding="none", body_pose_in_state=True, body_properties_per_env=True, slot_modes=frozenset({"park", "reload"}),
-            worlds_per_process=1, native_checkpoint=world == "NewtonWorld", tendon_kinds=None, loop_closure_kinds=None,
-            actuator_kinds=frozenset({"position", "velocity", "effort"} | ({"pid"} if world == "NewtonWorld" else set())),
+            worlds_per_process=1, native_checkpoint=not physx, tendon_kinds=None, loop_closure_kinds=None,
+            actuator_kinds=frozenset({"position", "velocity", "effort"} | ({"pid"} if not physx else set())),
             fixed_tendon_features=frozenset({"spring", "damping", "rest_point", "limits", "rest_interval"}),
             mimic_forms=frozenset({"affine_scalar"}),
-            derived_sensors=frozenset({"IMU", "Range"} | ({"JointForce"} if rtx else set())),
-            joint_force_quantities=frozenset({"projected"} if rtx else ()),
+            derived_sensors=frozenset({"IMU", "Range"} | ({"JointForce"} if physx else set())),
+            joint_force_quantities=frozenset({"projected"} if physx else ()),
             scene_base_lowering=True,
-            unsupported_internal_joints=frozenset({"planar", "floating"} if world == "KitWorld" else ()),
+            unsupported_internal_joints=frozenset({"planar", "floating"} if physx else ()),
             per_env_overrides=frozenset({OverridePath.LINK_MASS, OverridePath.LINK_COM, OverridePath.LINK_INERTIA,
                                          OverridePath.JOINT_DEFAULT_POSITION, OverridePath.JOINT_ARMATURE,
                                          OverridePath.JOINT_FRICTION, OverridePath.JOINT_DAMPING,
@@ -109,26 +103,26 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
             "IMU": "unienv_sim_isaaclab.sensors:IMU",
             "ForceTorque": "unienv_sim_isaaclab.sensors:ForceTorque",
             **({"Range": "unienv_sim_isaaclab.sensors:NewtonRange",
-                "JointTorque": "unienv_sim_isaaclab.sensors:NewtonJointTorque"} if renderer == "warp" else {}),
+                "JointTorque": "unienv_sim_isaaclab.sensors:NewtonJointTorque"} if not physx else {}),
             "EEFPoseController": "unienv_sim_isaaclab.controllers:IsaacEEFPoseController",
         }, validate_scene=f"unienv_sim_isaaclab._validate:{validate}"),
-        # RTX's Replicator annotator exposes shading normals, not the
-        # geometric camera-space normals required by the portable contract.
-        render=RenderRole(factory, _renderers(RenderCapabilities(renderers=(renderer,), deformable_surfaces=True, material_channels=channels,
+        render=RenderRole(factory, _renderers(RenderCapabilities(renderers=("warp",), deformable_surfaces=True,
+                          material_channels=BASE_COLOR_CHANNELS,
                           deformable_outputs={kind: frozenset(surface_passes | (seg if kind == "rod" else set()))
                                               for kind in sorted(kinds)},
-                          split_deformable_surfaces=rtx, lighting=lighting,
-                          splat_outputs=frozenset({"rgb"}) if not rtx else frozenset(),
-                          depth_normals=rtx, material_alpha_test=rtx,
-                          output_devices=("cuda",), graphics=(Graphics(renderer, (family,), (family,)),),
+                          split_deformable_surfaces=False, lighting=_WARP,
+                          splat_outputs=frozenset({"rgb"}),
+                          output_devices=("cuda",), graphics=(Graphics("warp", ("nvidia:cuda",), ("nvidia:cuda",)),),
                           lens_models=frozenset({"none", "equidistant"}),
                           lens_profile="unienv_sim_isaaclab._lens:lens_profile",
                           outputs=frozenset({"rgb", "depth", "range", "normals", "seg_entity", "seg_link", "seg_visual", "seg_class"}),
-                          seg_levels=frozenset({"entity", "link", "visual"})), rtx),
+                          seg_levels=frozenset({"entity", "link", "visual"})), physx),
                           ("usd",), graphics_setup="unienv_sim_isaaclab._graphics:setup",
-                          native_asset_features=frozenset({"mdl_material"} if rtx else ()),
                           lighting_rules="unienv_sim_isaaclab._lighting:rules"),
-        verified_with={"isaaclab": "3.0.0", "isaacsim": "6.2.0.0", "warp-lang": "1.17.0"} if rtx else {
+        verified_with={
+            "isaaclab": "3.0.0", "ovphysx": "0.6.4.72118723", "ovrtx": "0.5.1.385782",
+            "ovstage": "0.2.1.385922", "warp-lang": "1.17.0",
+        } if physx else {
             "isaaclab": "==3.0.0", "newton": "==1.6.1", "newton-usd-schemas": "0.8.0",
             "mujoco": NEWTON_MUJOCO, "mujoco-warp": NEWTON_MUJOCO, "warp-lang": "==1.17.0", "open3d": "0.20.0",
             "ovrtx": "0.5.1.385782", "ovstage": "0.2.1.385922",
@@ -142,27 +136,10 @@ def _backend(name, world, extra, renderer, lighting, *, validate, prepare):
     )
 
 
-KIT = _backend("isaaclab", "KitWorld", "kit", "rtx", _RTX,
-               validate="kit_scene", prepare="prepare_kit_assets")
-NEWTON = _backend("isaaclab-newton", "NewtonWorld", "newton", "warp", _WARP,
+NEWTON = _backend("isaaclab-newton", "NewtonWorld", "newton",
                   validate="newton_scene", prepare="prepare_newton_assets")
+OVPHYSX = _backend("ovphysx", "OvPhysxWorld", "ovphysx",
+                   validate="ovphysx_scene", prepare="prepare_ovphysx_assets")
 
-
-OVPHYSX = replace(
-    KIT, name="ovphysx", hosting=replace(KIT.hosting, extras="ovphysx"),
-    physics=replace(KIT.physics, world="unienv_sim_isaaclab.world:OvPhysxWorld",
-                    validate_scene="unienv_sim_isaaclab._validate:ovphysx_scene"),
-    render=replace(KIT.render, renderer="unienv_sim_isaaclab.world:OvPhysxWorld",
-                   capabilities=replace(NEWTON.render.capabilities.for_variant("ovrtx"),
-                                        deformable_outputs={kind: NEWTON.render.capabilities.outputs
-                                                            for kind in ("cloth", "volume")}),
-                   native_asset_features=frozenset()),
-    verified_with={"isaaclab": "3.0.0", "ovphysx": "0.6.4.72118723", "ovrtx": "0.5.1.385782",
-                   "ovstage": "0.2.1.385922", "warp-lang": "1.17.0"},
-    native_options_schema="unienv_sim_isaaclab:native_options_ovphysx.json",
-    prepare_assets="unienv_sim_isaaclab._runtime:prepare_ovphysx_assets",
-)
-register_transport_rules("ovphysx", "physics", "usd", partial(physics_transport, newton=False))
-
-for _backend in ("isaaclab", "isaaclab-newton", "ovphysx"):
-    register_verbatim_composition(_backend, "physics", "usd", allow_converted=True)
+for backend in (NEWTON, OVPHYSX):
+    register_verbatim_composition(backend.name, "physics", "usd", allow_converted=True)

@@ -2,7 +2,6 @@
 import math
 from typing import NamedTuple
 
-import numpy as np
 import torch
 
 from unienv_sim.assets import AssetIR
@@ -119,26 +118,9 @@ class Binding:
             if all(body >= 0 and len(groups[body]) for body in ids):
                 self.restitution_groups = tuple(world._ids_tensor(tuple(groups[body])) for body in ids)
         self.massless_bodies = frozenset()
-        self.material_groups = ()
-        self.compliant_material = False
         if not self.welded_static:
             mass = native.data.body_mass.torch.reshape(world.batch_size, -1)
             self.massless_bodies = frozenset((mass <= 0).any(dim=0).nonzero().flatten().tolist())
-        if world.uses_kit and not self.welded_static:
-            import warp as wp
-
-            view = native.root_view
-            if hasattr(view, "link_paths"):
-                counts = [world.native.physics_sim_view.create_rigid_body_view(path).max_shapes
-                          for path in view.link_paths[0]]
-                if sum(counts) != view.max_shapes:
-                    raise ValueError("isaaclab: inconsistent PhysX collider topology")
-                offsets = np.cumsum([0, *counts])
-                self.material_groups = tuple(range(offsets[i], offsets[i + 1]) for i in ids)
-            else:
-                self.material_groups = (range(view.max_shapes),)
-            if view.max_shapes:
-                self.compliant_material = bool((wp.to_torch(view.get_material_properties())[..., 2] < 0).any())
         self.joint_specs = {j.name: j for j in ir.movable_joints}
         tendons = native_tendon_drives(ir) if world.uses_newton else {}
         pids = native_pid_drives(ir) if world.uses_newton else {}
@@ -302,7 +284,6 @@ class Binding:
             self.parked.index_fill_(0, fresh, True)
             self.refresh_parking()
         self.write(rows, {f.ROOT_POSE: pose, f.ROOT_TWIST: self.world._zeros(len(rows), 6)})
-        return fresh
 
     def thaw(self, rows):
         if self.parked is not None:

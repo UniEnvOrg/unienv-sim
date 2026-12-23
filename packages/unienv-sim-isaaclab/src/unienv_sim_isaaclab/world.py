@@ -25,15 +25,14 @@ from unienv_sim.world.index import EntityIndex
 
 from . import _native_options
 from ._binding import Binding, NativeEntry, TARGET, xyzw
-from ._deformables import (NodalBinding, author as author_deformable, author_attachments,
-                           author_render_mesh, write_render_meshes)
+from ._deformables import NodalBinding, author as author_deformable, author_attachments
 from ._overrides import apply_sampled_overrides
 from ._report import physics_decisions, render_decisions
 from ._runtime import cuda_device, launch, optix_unavailable, require_newton_mujoco, require_optix
 from ._state import checked_state, pack_slots, plan_slot_writes
 from ._scale import ScaledAsset, scaled, scene_scales
 from ._visual_mirror import ENV as _ENV, ENV0 as _ENV0, REGEX as _REGEX, VisualMirror
-from .spec import KIT, NEWTON, OVPHYSX
+from .spec import NEWTON, OVPHYSX
 
 
 @lru_cache(maxsize=256)
@@ -45,7 +44,7 @@ class IsaacWorld(SimWorld, Renderer):
     """One live Isaac Lab simulation per process; all environments share it."""
 
     backend = PyTorchComputeBackend
-    uses_kit = uses_newton = uses_ovphysx = False
+    uses_newton = uses_ovphysx = False
 
     def __init__(self, scene=None, *, num_envs, device=None, seed=None, options=None):
         backend_name = self.spec.name
@@ -73,7 +72,7 @@ class IsaacWorld(SimWorld, Renderer):
             self._tendon_limit_stiffness = float(self.options.get(PHYSX_LIMIT_OPTION, PHYSX_LIMIT_STIFFNESS))
             if not math.isfinite(self._tendon_limit_stiffness) or self._tendon_limit_stiffness <= 0.:
                 raise ValueError(f"{PHYSX_LIMIT_OPTION} must be finite and positive")
-            self._convex_contact_floor = _native_options.convex_contact_floor(self.options, self.backend_name)
+            self._convex_contact_floor = _native_options.convex_contact_floor(self.options)
         self._runtime_materials_on_cpu = self.options.get(_native_options.OVPHYSX_HOST_MATERIALS, False)
         if type(self._runtime_materials_on_cpu) is not bool:
             raise ValueError("ovphysx: runtime_materials_on_cpu must be a bool")
@@ -83,7 +82,7 @@ class IsaacWorld(SimWorld, Renderer):
         self.world_timestep = self._dt
         self._warned_multiccd_step = False
         self._native_sensors = []
-        self._soft_cfgs, self._deformables, self._soft_visuals = {}, {}, {}
+        self._soft_cfgs, self._deformables = {}, {}
         self._attachment_mounts = {}
         self._native_assets = {}
         self._raw_assets = False
@@ -109,15 +108,12 @@ class IsaacWorld(SimWorld, Renderer):
         self._limit_count = 0
         self._collider_paths = {}
         self._geom_identity = None
-        self._sdf_paths = {}
-        self._replicated_groups = {}
         self._index, self._space = {}, None
         self._origins = self._clone_plan = self._build_sample = self._valid_contacts = None
         self._did_step = False
         self._native_checkpoint = None
         self._native_checkpoint_refusal = None
         self._sidecar = None
-        self._kit_env_cloner = None
 
     @property
     def native(self):
@@ -193,24 +189,15 @@ class IsaacWorld(SimWorld, Renderer):
         sim, self._sim = self._sim, None
         try:
             self._mirror.close_writer()
-            try:
-                if self._kit_env_cloner is not None:
-                    from ._upstream import unregister_kit_rigid
-
-                    unregister_kit_rigid(self._kit_env_cloner, _ENV0)
-            finally:
-                self._kit_env_cloner = None
-                type(sim).clear_instance()
+            type(sim).clear_instance()
         finally:
             self._rigids = {}
             self._deformables.clear()
             self._soft_cfgs.clear()
-            self._soft_visuals.clear()
             self._attachment_mounts.clear()
             self._target_ids.clear()
             self._mask_indices = None
             self._splats = {}
-            self._sdf_paths.clear()
             self._native_assets = {}
             self._native_sensors.clear()
             self._cameras = None
@@ -245,7 +232,6 @@ class IsaacWorld(SimWorld, Renderer):
 
     def build(self, scene, sample, physics_assets, visual_assets, roles):
         proxy_bodies = []
-        kit_clone_resources = kit_pair_hint = None
         if "physics" in roles and scene.deformables:
             # Match the actual prototype set: reload slots contain only the
             # chosen asset while park slots contain every variant.
@@ -254,19 +240,7 @@ class IsaacWorld(SimWorld, Renderer):
                 for i, obj in enumerate(slot.choices):
                     if self.slot_modes[slot.name] != "reload" or int(sample.values[slot.name]["choice"][0]) == i:
                         names.append(slot_asset_key(slot.name, obj.name))
-            if self.uses_kit and self.batch_size > 1:
-                from ._kit_capacity import PAIR_CAPACITY, check_capacity, ensure_fds, plan
-
-                shapes = sum(len(link.collisions) for name in names for link in physics_assets[name].ir.links)
-                capacity = plan(self.batch_size, shapes, len(scene.deformables))
-                override = self.options.get("physx", {}).get(PAIR_CAPACITY)
-                cloth_count = self.batch_size * sum(d.representation == "cloth" for d in scene.deformables)
-                check_capacity(capacity, override, cloth_count)
-                kit_pair_hint = capacity.pairs
-                kit_clone_resources = {"open_files": ensure_fds(capacity.fds), "pair_estimate": kit_pair_hint,
-                                       "minimum_pair_estimate": capacity.minimum_pairs,
-                                       "pair_capacity_source": "automatic" if override is None else "user"}
-            elif self.uses_newton:
+            if self.uses_newton:
                 from ._deformables import refuse as refuse_deformable
 
                 for element, owner, role, _, _ in self.native_inputs.bindings:
@@ -304,11 +278,10 @@ class IsaacWorld(SimWorld, Renderer):
         if options is not None and self.uses_newton:
             options = _native_options.rigid_contact_options(
                 options, physics_assets, dense_defaults=not (scene.deformables or scene.slots))
-        physics = launch(uses_kit=self.uses_kit, device=self.device, ovphysx=self.uses_ovphysx,
+        physics = launch(device=self.device, ovphysx=self.uses_ovphysx,
                          ovrtx=bool(ovrtx_outputs),
                          options=options,
-                         physics_scene=scene if "physics" in roles else None, proxy_bodies=proxy_bodies,
-                         kit_pair_hint=kit_pair_hint)
+                         physics_scene=scene if "physics" in roles else None, proxy_bodies=proxy_bodies)
         from isaaclab.sim import SimulationCfg, SimulationContext
         from pxr import UsdGeom
         from ._cameras import Cameras
@@ -328,7 +301,7 @@ class IsaacWorld(SimWorld, Renderer):
             UsdGeom.SetStageMetersPerUnit(stage, 1.)
             UsdGeom.Xform.Define(stage, _ENV0)
             self._backdrop = self._mirror.backdrop(visual_assets) if self._cameras else None
-            if not self.uses_kit and self._cameras and self._cameras.splats:
+            if self._cameras and self._cameras.splats:
                 from isaaclab.assets import RigidObjectCfg
                 from ._splats import author
 
@@ -347,18 +320,10 @@ class IsaacWorld(SimWorld, Renderer):
                     visual = self._scale_asset(visual_assets[name], scale, name) if self._cameras and self._cameras.configs else None
                     self.record_built_asset_ir(name, handle.ir)
                     self._spawn_physics(i, name, spec, values, handle, visual)
-                _native_options.observe(self, self._sim.cfg.physics, kit_clone_resources=kit_clone_resources)
+                _native_options.observe(self, self._sim.cfg.physics)
                 for i, spec in enumerate(scene.deformables):
                     self._soft_cfgs[spec.name] = author_deformable(self, spec, i)
-                    if self.uses_kit and self._cameras and self._cameras.configs:
-                        self._soft_visuals[spec.name] = author_render_mesh(self, spec, i)
             else:
-                if self.uses_kit and self._cameras and self._cameras.configs:
-                    from unienv_sim.assets import rest_geometry
-
-                    for i, spec in enumerate(scene.deformables):
-                        rest = rest_geometry(visual_assets[spec.name].ir, spec.representation)
-                        self._soft_visuals[spec.name] = author_render_mesh(self, spec, i, rest)
                 self._mirror.spawn(scene, visual_assets)
                 self.prepare()
                 self.compile()
@@ -385,8 +350,6 @@ class IsaacWorld(SimWorld, Renderer):
         self._limit_count = 0
         self._collider_paths = {}
         self._geom_identity = None
-        self._sdf_paths = {}
-        self._replicated_groups = {}
         self._splats = {}
         self._splat_poses = {}
         self._did_step = False
@@ -419,7 +382,6 @@ class IsaacWorld(SimWorld, Renderer):
         native_root = base.child if base is not None else ir.root
         if base is not None and not np.allclose(poses, poses[:1], rtol=0., atol=1e-7):
             raise ValueError("An anchored Isaac scene wrapper needs the same local placement in every clone")
-        batched_kit = self.uses_kit and self.batch_size > 1
         resolved = None
         if self.uses_newton and any(a.kind == 'pid' for a in ir.actuators):
             from ._pid import plant_layer
@@ -443,44 +405,19 @@ class IsaacWorld(SimWorld, Renderer):
         # Preserve the world weld and each link, even after the last DOF is removed.
         frozen_fixed_base = (fixed and isinstance(spec, RobotSpec) and bool(ir.frozen_joints)
                              and all(j is ir.standalone_scene_base for j in ir.movable_joints))
-        links, joints, mapped_restitution, mapped_groups, empty_frames, collider_paths, sdf_paths, limit_count = spawn_physics(
+        links, joints, mapped_restitution, empty_frames, collider_paths, limit_count = spawn_physics(
             self._sim.stage, path, handle, poses[0], fixed, newton=self.uses_newton,
-            isolate_clones=(self.batch_size > 1 and self.uses_ovphysx) or (batched_kit and bool(self.scene.deformables)),
-            replicate_rigids=batched_kit and not self.scene.deformables, consumer=self.backend_name,
+            isolate_clones=self.batch_size > 1 and self.uses_ovphysx, consumer=self.backend_name,
             overrides=self.physics_plan.override_bindings.get(name, ()), resolved=resolved,
             disable_gravity=spec.disable_gravity, frozen_fixed_base=frozen_fixed_base)
         self._limit_count += limit_count
         self._collider_paths[name] = collider_paths
-        if sdf_paths:
-            self._sdf_paths[name] = sdf_paths
         self._restitution[name] = mapped_restitution, "restitution" in values
-        if mapped_groups:
-            self._replicated_groups[name] = mapped_groups
         articulated = bool(joints) or frozen_fixed_base
         if visual is not None and self._cameras.configs:
             destinations = links
-            if (self.uses_kit and fixed and articulated and isinstance(spec, RobotSpec)
-                    and (base is None or ir.standalone_scene_base is not None)):
-                # Kit's Fabric transforms can still show the USD rest pose
-                # after a joint write, even after forward(). Use render-only
-                # Xforms as for welded roots; leave the physics tree intact.
-                destinations = {}
-                for j, link in enumerate(ir.links):
-                    if link.name in links:
-                        suffix = f"/FixedVisual{index}_{j}"
-                        prim = UsdGeom.Xform.Define(self._sim.stage, _ENV0 + suffix).GetPrim()
-                        set_pose(prim, poses[0])
-                        destinations[link.name] = prim
-                        self._mirror.fixture_paths.setdefault(name, []).append((j, suffix))
             if fixed and not articulated and base is None:
                 prim = links[ir.root]
-                if self.uses_kit:
-                    # Kit's renderer does not see a kinematic teleport until
-                    # a physics step, so update its render proxy explicitly.
-                    suffix = f"/FixedVisual{index}"
-                    prim = UsdGeom.Xform.Define(self._sim.stage, _ENV0 + suffix).GetPrim()
-                    set_pose(prim, poses[0])
-                    self._mirror.fixed_paths[name] = suffix
                 destinations = {ir.root: prim}
                 for j, (link, local) in enumerate(link_pose_map(ir).items()):
                     if link != ir.root:
@@ -666,17 +603,12 @@ class IsaacWorld(SimWorld, Renderer):
         # Whole-environment replication provides native rigid clone isolation.
         # Deformables instead need USD parsing and an explicit group per clone.
         physx_deformables = not self.uses_newton and bool(self._soft_cfgs)
-        batched_kit_rigids = self.uses_kit and self.batch_size > 1 and bool(self._entries) and not physx_deformables
-        replicate(self._clone_plan, replicate_physics=not (batched_kit_rigids or physx_deformables))
+        replicate(self._clone_plan, replicate_physics=not physx_deformables)
         if self.batch_size > 1 and (physx_deformables or (self.uses_ovphysx and self._entries)):
             from isaaclab.cloner import filter_collisions
 
             filter_collisions(self._sim.stage, self._sim.cfg.physics_prim_path, "/World/UniEnvCollisionGroups",
                               [_ENV.format(i) for i in range(self.batch_size)])
-        if batched_kit_rigids:
-            from ._upstream import replicate_kit_rigid
-
-            self._kit_env_cloner = replicate_kit_rigid(self._sim.stage, _ENV, self.batch_size)
         if not self.uses_newton and self._soft_cfgs:
             for spec in self.scene.deformables:
                 if spec.attachments:
@@ -715,14 +647,6 @@ class IsaacWorld(SimWorld, Renderer):
         except RuntimeError as exc:
             if self._cameras and "optix" in self._cameras.passes and "optix" in str(exc).lower():
                 raise optix_unavailable(exc) from exc
-            if (self.uses_kit and self._soft_cfgs
-                    and "PhysX deformable view does not cover the declared clone-plan entries" in str(exc)):
-                from ._kit_capacity import PAIR_OPTION, refuse_capacity
-
-                capacity = self._sim.cfg.physics.gpu_found_lost_pairs_capacity
-                raise refuse_capacity(f"PhysX did not initialize every deformable clone with {PAIR_OPTION}={capacity:,}. "
-                                      "Check the PhysX log for pair-buffer or surface-limit errors; raise the buffer "
-                                      "if it overflowed, otherwise reduce the clone or deformable count") from exc
             if self._cameras and "ovrtx" in self._cameras.passes and any(
                     term in str(exc).lower() for term in ("ovrtx", "rtx renderer", "gpu driver", "render backend")):
                 from ._ovrtx import unavailable
@@ -772,7 +696,7 @@ class IsaacWorld(SimWorld, Renderer):
                 from ._physx_contact import apply_convex_floor
 
                 contact_floor_results[name] = apply_convex_floor(
-                    self._sim.stage, bind.native.root_view, self._convex_contact_floor, ovphysx=self.uses_ovphysx)
+                    self._sim.stage, bind.native.root_view, self._convex_contact_floor)
             if self.uses_newton and self._restitution[name][1] and bind.restitution_groups is None:
                 from ._refusals import refuse
 
@@ -865,14 +789,13 @@ class IsaacWorld(SimWorld, Renderer):
             spaces[name] = deformable_state_space(spec, self.rest_geometry(name), self.batch_size,
                                                   backend=self.backend, device=self.device, dtype=torch.float32)
         self._space = DictSpace(self.backend, spaces, device=self.device)
-        if not self.uses_kit:
-            # Park buffers must exist even when this compile's initial draw
-            # happens to activate this variant in every row.
-            for key, (slot, _) in self._slot_sources.items():
-                if self.slot_modes[slot] == "park":
-                    binding = self._rigids[key]
-                    binding.saved = binding.read(self._rows(None))
-                    binding.parked = torch.zeros_like(self._valid_contacts)
+        # Park buffers must exist even when this compile's initial draw
+        # happens to activate this variant in every row.
+        for key, (slot, _) in self._slot_sources.items():
+            if self.slot_modes[slot] == "park":
+                binding = self._rigids[key]
+                binding.saved = binding.read(self._rows(None))
+                binding.parked = torch.zeros_like(self._valid_contacts)
 
     def _bindings(self, entity, rows):
         if entity in self._choices:
@@ -962,9 +885,6 @@ class IsaacWorld(SimWorld, Renderer):
         self._rigids[name].write(rows, patch)
         if self._target_ramps and name in self._target_ramps and f.ACTUATOR_TARGET_POS in patch:
             self._target_ramps[name].reset(self._position_target_cache(name), rows)
-        suffix = self._mirror.fixed_paths.get(name)
-        if suffix is not None and f.ROOT_POSE in patch:
-            self._mirror.write_xforms(rows, [(suffix, patch[f.ROOT_POSE])])
 
     def _park(self, key, rows, pose=None):
         if not len(rows):
@@ -972,10 +892,7 @@ class IsaacWorld(SimWorld, Renderer):
         slot, i = self._slot_sources[key]
         bind = self._rigids[key]
         pose = self.slot_parking_pose(slot, i, len(rows)) if pose is None else pose
-        fresh = bind.freeze(rows, pose)
-        suffix = self._mirror.fixed_paths.get(key)
-        if suffix is not None and len(fresh):
-            self._mirror.write_xforms(fresh, [(suffix, bind.pose[fresh])])
+        bind.freeze(rows, pose)
 
     def park_slot_choice(self, slot, choice, pose, mask):
         key = slot_asset_key(slot, self.slot_specs[slot].choices[choice].name)
@@ -1154,9 +1071,6 @@ class IsaacWorld(SimWorld, Renderer):
         if "physics" not in self.roles:
             rows = self._rows(mask)
             self._mirror.sync(state, rows)
-            if self._soft_visuals and len(rows):
-                write_render_meshes(self, state, rows)
-                self._cameras.invalidate()
 
     def _mount_pose(self, entity, link, rows):
         return self._mirror.mount_pose(entity, link, rows)
@@ -1211,12 +1125,7 @@ class IsaacWorld(SimWorld, Renderer):
         return render_decisions(self, super().render_adapter_decisions(sample, variants), variants, sample)
 
     def output_metadata(self, camera, output, renderer):
-        if self.uses_kit:
-            # Kit's Vulkan ordinal space need not be CUDA's ordinal space.
-            # Do not report the physics tensor's ordinal as an RTX selection.
-            data = {"render_api": "rtx", "render_device": "nvidia:rtx", "render_gpu": None, "render_vendor": "NVIDIA"}
-        else:
-            data = cuda_metadata(renderer, torch.device(self.device))
+        data = cuda_metadata(renderer, torch.device(self.device))
         if renderer == "ovrtx":
             data["render_device"] = "nvidia:rtx"
             data["latency_frames"] = int(self._cameras.ovrtx_async)
@@ -1227,12 +1136,6 @@ class IsaacWorld(SimWorld, Renderer):
         if output == "normals":
             data.update(frame="camera", invalid="nan")
         return data
-
-
-class KitWorld(IsaacWorld):
-    uses_kit = True
-    physics_options_group = "physx"
-    spec = KIT
 
 
 class _NewtonRamps:

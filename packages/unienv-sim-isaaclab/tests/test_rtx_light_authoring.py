@@ -27,7 +27,7 @@ def test_rtx_lights_share_physical_exposure(ev):
     rig = Lighting(lights=lights, dome=DomeLight(intensity=100.), exposure_ev100=ev)
     stage = Usd.Stage.CreateInMemory()
     author_dome(stage, rig, None)
-    author_direct_lights(stage, rig, 0, partitioned=False, ovrtx=True)
+    author_direct_lights(stage, rig, 0, partitioned=False)
     camera_response = .02 * 1.10267091 / 25  # 20ms, f/5, ISO100, zero EV offset
     expected_signal = 100. / (1.2 * 2**ev)
     dome = UsdLux.DomeLight.Get(stage, "/World/UniEnvDome")

@@ -1,4 +1,4 @@
-"""Standalone USD attachment; no Kit or GPU needed."""
+"""Standalone USD attachment; no GPU needed."""
 from types import SimpleNamespace
 
 import numpy as np

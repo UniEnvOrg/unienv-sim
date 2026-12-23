@@ -15,10 +15,6 @@ def _unsupported(rule, subject, message):
 
 @cache
 def prepare_schemas():
-    from isaaclab.utils.version import has_kit
-
-    if has_kit():
-        raise _unsupported("ovphysx_access", "runtime", "ovphysx requires a Kit-less process; use a separate host or choose isaaclab")
     if find_spec("ovphysx") is None:
         raise _unsupported("ovphysx_access", "runtime", "ovphysx requires unienv-sim-isaaclab[ovphysx] from https://pypi.nvidia.com")
     try:

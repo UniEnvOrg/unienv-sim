@@ -18,12 +18,10 @@ REGEX = ENV.format("[^/]+")
 class VisualMirror:
     def __init__(self, world):
         self.world = world
-        self.writer = None
         self.reset()
 
     def reset(self):
-        self.configs, self.visuals, self.paths, self.irs, self.fixed_paths = {}, {}, {}, {}, {}
-        self.fixture_paths = {}
+        self.configs, self.visuals, self.irs = {}, {}, {}
         self.cloths = {}
         self.stains = {}
         self.state = self.rows = None
@@ -32,34 +30,10 @@ class VisualMirror:
     def close_writer(self):
         for mirror in (*self.cloths.values(), *self.stains.values()):
             mirror.close()
-        if self.writer is not None:
-            self.writer.close()
-            self.writer = None
 
     def instantiate(self, instantiate):
-        if not self.world.uses_kit:
-            self.visuals = {key: instantiate(cfg) for key, cfg in self.configs.items()}
+        self.visuals = {key: instantiate(cfg) for key, cfg in self.configs.items()}
         self.configs.clear()
-
-    def write_xforms(self, rows, updates):
-        if not updates or not len(rows):
-            return
-        from ._usd import VisualPoseWriter
-
-        if self.writer is None:
-            self.writer = VisualPoseWriter(self.world._sim.stage)
-        self.writer.write_rows(ENV, rows, updates)
-
-    def sync_fixtures(self):
-        if not self.fixture_paths:
-            return
-        # A Kit draw publishes all clones, even for a masked observation.
-        state = self.world.state()
-        updates = []
-        for name, paths in self.fixture_paths.items():
-            poses = self.world.body_poses(name, state)
-            updates.extend((suffix, poses[:, j]) for j, suffix in paths)
-        self.write_xforms(self.world._rows(None), updates)
 
     def backdrop(self, assets):
         """A static visual subtree: cloned with the env, never a rigid body."""
@@ -98,7 +72,7 @@ class VisualMirror:
         return AssetBaseCfg(prim_path=REGEX + suffix, spawn=None)
 
     def spawn(self, scene, assets):
-        from isaaclab.assets import AssetBaseCfg, RigidObjectCfg
+        from isaaclab.assets import RigidObjectCfg
         from pxr import UsdGeom, UsdPhysics
         from ._usd import attach_visuals, set_pose
 
@@ -114,7 +88,7 @@ class VisualMirror:
                 rest = rest_geometry(assets[spec.name].ir, spec.representation)
                 self.cloths[spec.name] = ClothMirror(world, spec, rest)
         for i, (name, asset) in enumerate(assets.items()):
-            if name == BACKDROP or name in world._soft_visuals or name in self.cloths:
+            if name == BACKDROP or name in self.cloths:
                 continue
             handle = world._scale_asset(asset, world._scales.get(name, 1.), name)
             self.irs[name] = handle.ir
@@ -123,12 +97,10 @@ class VisualMirror:
                 suffix = f"/VisualEntity{i}_{j}"
                 prim = UsdGeom.Xform.Define(world._sim.stage, ENV0 + suffix).GetPrim()
                 set_pose(prim, (0., 0., 0., 1., 0., 0., 0.))
-                if not world.uses_kit:
-                    UsdPhysics.RigidBodyAPI.Apply(prim).CreateKinematicEnabledAttr(True)
-                    UsdPhysics.MassAPI.Apply(prim).CreateMassAttr(1.)
+                UsdPhysics.RigidBodyAPI.Apply(prim).CreateKinematicEnabledAttr(True)
+                UsdPhysics.MassAPI.Apply(prim).CreateMassAttr(1.)
                 attach_visuals(world._sim.stage, handle, {link.name: prim}, label=label)
-                self.paths[name, j] = suffix
-                self.configs[name, j] = (AssetBaseCfg if world.uses_kit else RigidObjectCfg)(prim_path=REGEX + suffix, spawn=None)
+                self.configs[name, j] = RigidObjectCfg(prim_path=REGEX + suffix, spawn=None)
 
     def sync(self, state, rows):
         world = self.world
@@ -166,14 +138,10 @@ class VisualMirror:
                 and all(torch.equal(previous_state[name], poses) for name, poses in self.state.items())):
             return  # Keep the exact same sampled sensor frame for equivalent snapshots.
         world._cameras.invalidate()
-        if world.uses_kit:
-            self.write_xforms(rows, [(suffix, rendered[name][:, i])
-                                             for (name, i), suffix in self.paths.items()])
-        else:
-            for (name, i), obj in self.visuals.items():
-                pose = rendered[name][:, i]
-                physical = torch.cat((pose[:, :3] + world._origins[rows], xyzw(pose[:, 3:])), dim=1)
-                obj.write_root_link_pose_to_sim_index(root_pose=physical.contiguous(), env_ids=rows)
+        for (name, i), obj in self.visuals.items():
+            pose = rendered[name][:, i]
+            physical = torch.cat((pose[:, :3] + world._origins[rows], xyzw(pose[:, 3:])), dim=1)
+            obj.write_root_link_pose_to_sim_index(root_pose=physical.contiguous(), env_ids=rows)
         world._sim.forward()
 
     def mount_pose(self, entity, link, rows):

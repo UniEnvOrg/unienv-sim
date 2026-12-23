@@ -2,7 +2,6 @@
 import ast
 import math
 import warnings
-from dataclasses import replace
 
 import numpy as np
 
@@ -12,14 +11,13 @@ from pxr import Gf, Sdf, UsdGeom, UsdLux, UsdShade
 from unienv_sim import DiskLight, DistantLight, PointLight, RectLight, SpotLight
 from unienv_sim.scene.lighting_math import saturation_luminance
 from unienv_sim.state.kinematics import rotate, compose_pose
-from unienv_sim.world.light_texture import linear_to_srgb
 from unienv_sim.world.lighting import candela, diffuse_gain, direction, radiance_gain
 from unienv_sim.world.plans import hidden_camera_assets
 from unienv_sim.world.segmentation import GEOMETRIC_LEVELS, NativeUsdLabels
 
 from ._binding import xyzw
 from ._lens import ftheta_coefficients
-from ._lighting import dome_strategy, ovrtx_light_partitions
+from ._lighting import ovrtx_light_partitions
 from ._usd import set_pose
 
 _SEG = "semantic_segmentation"
@@ -66,38 +64,12 @@ def author_dome(stage, rig, dome_texture):
             rotation.Set(math.degrees(float(dome_cfg.rotation)))
 
 
-def _direct_light_path(row):
-    from ._visual_mirror import ENV
-
-    return "/World/UniEnvLights" if row is None else ENV.format(row) + "/UniEnvLights"
-
-
-def kit_direct_lights(rigs):
-    """Share equal distant lights; local emitters must follow each clone origin."""
-    first = rigs[0]
-    if len(rigs) == 1:
-        return {0: first}
-    candidates = {light.name: light for light in first.lights if isinstance(light, DistantLight)}
-    for rig in rigs[1:]:
-        if rig.exposure_ev100 != first.exposure_ev100:
-            candidates.clear()
-            break
-        current = {light.name: light for light in rig.lights}
-        candidates = {name: light for name, light in candidates.items() if current.get(name) == light}
-    authored = {None: replace(first, lights=tuple(candidates.values()))} if candidates else {}
-    for row, rig in enumerate(rigs):
-        lights = tuple(light for light in rig.lights if light.name not in candidates)
-        if lights:
-            authored[row] = replace(rig, lights=lights)
-    return authored
-
-
-def author_direct_lights(stage, rig, row, *, partitioned, ovrtx=False, origin=None):
+def author_direct_lights(stage, rig, row, *, partitioned, origin=None):
     from ._ovrtx import light_root
     from ._upstream import partition_light
 
     exposure = _rtx_light_gain(rig.exposure_ev100)
-    root_path = light_root(row if partitioned else None) if ovrtx else _direct_light_path(row)
+    root_path = light_root(row if partitioned else None)
     root = UsdGeom.Scope.Define(stage, root_path)
     previous = {child.GetPath() for child in root.GetPrim().GetChildren()}
     for spec in rig.lights:
@@ -145,11 +117,10 @@ def author_direct_lights(stage, rig, row, *, partitioned, ovrtx=False, origin=No
         UsdLux.ShadowAPI.Apply(light.GetPrim()).CreateShadowEnableAttr(spec.cast_shadows)
         if partitioned:
             partition_light(light.GetPrim(), row)
-            if ovrtx:
-                # OVRTX 0.7 documents this primvar for lights. Lab's plain
-                # selector above is also essential: primvar alone leaks.
-                pv = UsdGeom.PrimvarsAPI(light.GetPrim()).CreatePrimvar("omni:scenePartition", Sdf.ValueTypeNames.Token)
-                pv.Set(f"env_{row}")
+            # OVRTX 0.7 documents this primvar for lights. Lab's plain
+            # selector above is also essential: primvar alone leaks.
+            pv = UsdGeom.PrimvarsAPI(light.GetPrim()).CreatePrimvar("omni:scenePartition", Sdf.ValueTypeNames.Token)
+            pv.Set(f"env_{row}")
         position = spec.pose.position if origin is None else origin + spec.pose.position
         set_pose(light.GetPrim(), (*position, *spec.pose.quat))
     for path in previous:
@@ -165,30 +136,14 @@ def _encode(x):
     return (255 * torch.where(x <= .0031308, 12.92 * x, 1.055 * x.pow(1 / 2.4) - .055)).round().to(torch.uint8)
 
 
-def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, options=None, denoise_rgb=False, dome_mode=0, background_color=None, backend="isaaclab-newton"):
+def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, options=None, background_color=None, backend="isaaclab-newton"):
     from isaaclab.sensors.camera import CameraCfg
     from isaaclab.sim import PinholeCameraCfg, OpenCvPinholeDistortionCfg
 
     predicate = f"{_label_type(seg_level)}:*" if seg_level is not None else "*:*"
     if splats:
         predicate = f"{predicate};unienv_splat:*" if seg_level else "unienv_splat:*"
-    if variant == "rtx":
-        from isaaclab_physx.renderers import IsaacRtxRendererCfg
-        from isaaclab_physx.renderers.isaac_rtx_renderer_cfg import IsaacRtxRendererGlobalSettingsCfg
-
-        # DLAA denoises at native resolution. RGB capture clears temporal
-        # history before accumulating subframes at the requested state.
-        # A linear tone curve preserves light ratios before sRGB.
-        renderer = IsaacRtxRendererCfg(
-            colorize_semantic_segmentation=True, semantic_filter=predicate, enable_scene_partitioning=True,
-            global_settings=IsaacRtxRendererGlobalSettingsCfg(
-                ambient_light_intensity=0., antialiasing_mode="DLAA" if denoise_rgb else "Off", subpixel_mode=0,
-                dome_light_upper_lower_strategy=dome_mode,
-                carb_settings={"/rtx/post/tonemap/op": 1,  # Linear (Off)
-                               "/rtx/post/tonemap/enableSrgbToGamma": True},
-            ),
-        )
-    elif variant == "ovrtx":
+    if variant == "ovrtx":
         from ._ovrtx import renderer_cfg
 
         renderer = renderer_cfg(options or {}, backend)
@@ -225,11 +180,6 @@ def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, opti
         lens = OpenCvPinholeDistortionCfg(fx=k.fx, fy=k.fy, cx=k.cx, cy=k.cy, image_size=(w, h),
                                          apply_lens_distortion=False)
     types = [_OUTPUTS[key] for key in outputs]
-    if denoise_rgb and "rgb" not in outputs:
-        # Lab 3.0.0 otherwise disables colour for *all* render products when
-        # it sees one depth/label-only camera. Keep RGB allocated natively;
-        # only the requested outputs are exposed by the portable camera.
-        types.append("rgb")
     if variant == "ovrtx" and "rgb" in outputs:
         types[types.index("rgb")] = "rgb_hdr"
     if variant in {"warp", "optix"} and "rgb" in outputs:
@@ -278,7 +228,7 @@ class CameraPass:
     def __init__(self, owner, scene, sample, prefix, variant):
         self.hidden_from_camera = hidden_camera_assets(scene) if variant == "ovrtx" else frozenset()
         self.variant = variant
-        self.is_rtx = variant in {"rtx", "ovrtx"}
+        self.is_rtx = variant == "ovrtx"
         self.ovrtx_async = bool(owner.render_plan.requested_options.get("ovrtx", {}).get("ovrtx", {}).get("async_rendering", False))
         self.world = owner
         self.cameras = {}
@@ -292,7 +242,7 @@ class CameraPass:
         self.seg_luts = {}
         self._frame_cache = None
         self._rig = None
-        self._kit_rigs = ()
+        self._rigs = ()
         self._authored_dome = None
         self._authored_direct = {}
         self._authored_ovrtx_rigs = ()
@@ -307,15 +257,7 @@ class CameraPass:
 
             self._dome_texture = prepare_rtx_dome_texture(self._rig.dome)
         self.splats = bool(variant == "warp" and scene.splats and has_rgb)
-        # Lab applies one RTX configuration to all tiled cameras in a process.
-        # DLAA shifts subpixel crossings. Disable it for fisheye-only captures;
-        # do not change the shared pinhole settings for a mixed rig.
-        denoise_rgb = variant == "rtx" and has_rgb and any(
-            c.distortion.model == "none" and "rgb" in routes.get(c.name, ()) for c in scene.cameras)
-        dome_mode = dome_strategy(owner.render_options) if variant == "rtx" else 0
         self.levels = {key[4:] for outputs in routes.values() for key in outputs if key.startswith("seg_")}
-        # Isaac Sim 6.2's tiled semantic filter is process-global. Use one
-        # filter for every RTX camera, then derive any coarser device images.
         self.rtx_level = next((level for level in reversed(GEOMETRIC_LEVELS) if level in self.levels), None)
         if self.is_rtx:
             self.levels = {self.rtx_level} if self.rtx_level is not None else set()
@@ -334,7 +276,7 @@ class CameraPass:
             level = self.rtx_level if self.is_rtx else next((k[4:] for k in outputs if k.startswith("seg_")), None)
             cfg = camera_config(spec, f"{prefix}/Camera_{variant}_{i}", outputs, variant, level, splats=self.splats,
                                 options=owner.render_plan.requested_options.get(variant, {}).get(variant),
-                                denoise_rgb=denoise_rgb, dome_mode=dome_mode, background_color=background_color, backend=owner.backend_name)
+                                background_color=background_color, backend=owner.backend_name)
             self.configs.append((spec, cfg))
             self.poses[spec.name] = owner._array(sample.values[spec.name]["pose"]).clone()
             self._dirty_poses.add(spec.name)
@@ -353,41 +295,31 @@ class CameraPass:
                 add_labels(prim, [f"id_{ident}"], _label_type(level))
 
     def author_lights(self):
-        if not self.is_rtx or not self._kit_rigs or not self.configs:
+        if not self.is_rtx or not self._rigs or not self.configs:
             return
         stage = self.world._sim.stage
         dome_key = self._rig.dome, self._rig.exposure_ev100
         if self._authored_dome != dome_key:
             author_dome(stage, self._rig, self._dome_texture)
             self._authored_dome = dome_key
-        if self.variant == "ovrtx":
-            partitioned = len(self._kit_rigs) > 1 and ovrtx_light_partitions()
-            rigs = self._kit_rigs if partitioned else (self._rig,)
-            if partitioned and self._ovrtx_origins is None:
-                # Lights are outside Lab's replicated subtree, so they need
-                # the same world offsets as the cloned cameras and meshes.
-                self._ovrtx_origins = self.world._origins.cpu().numpy()
-            for row, rig in enumerate(rigs):
-                previous = self._authored_direct.get(row)
-                if previous is None or (rig.lights, rig.exposure_ev100) != (previous.lights, previous.exposure_ev100):
-                    author_direct_lights(stage, rig, row, partitioned=partitioned, ovrtx=True,
-                                         origin=self._ovrtx_origins[row] if partitioned else None)
-                self._authored_direct[row] = rig
-            if self._authored_ovrtx_rigs and self._authored_ovrtx_rigs != rigs:
-                from ._ovrtx import update_lights
+        partitioned = len(self._rigs) > 1 and ovrtx_light_partitions()
+        rigs = self._rigs if partitioned else (self._rig,)
+        if partitioned and self._ovrtx_origins is None:
+            # Lights are outside Lab's replicated subtree, so they need
+            # the same world offsets as the cloned cameras and meshes.
+            self._ovrtx_origins = self.world._origins.cpu().numpy()
+        for row, rig in enumerate(rigs):
+            previous = self._authored_direct.get(row)
+            if previous is None or (rig.lights, rig.exposure_ev100) != (previous.lights, previous.exposure_ev100):
+                author_direct_lights(stage, rig, row, partitioned=partitioned,
+                                     origin=self._ovrtx_origins[row] if partitioned else None)
+            self._authored_direct[row] = rig
+        if self._authored_ovrtx_rigs and self._authored_ovrtx_rigs != rigs:
+            from ._ovrtx import update_lights
 
-                update_lights(self.world.native, self.ovrtx_renderer, rigs,
-                              reset=self._has_capture and not self.ovrtx_async)
-            self._authored_ovrtx_rigs = rigs
-            return
-        direct = kit_direct_lights(self._kit_rigs)
-        for row in self._authored_direct.keys() - direct.keys():
-            stage.RemovePrim(_direct_light_path(row))
-        for row, rig in direct.items():
-            current = self._authored_direct.get(row)
-            if current is None or (rig.lights, rig.exposure_ev100) != (current.lights, current.exposure_ev100):
-                author_direct_lights(stage, rig, row, partitioned=(row is not None and len(self._kit_rigs) > 1))
-        self._authored_direct = direct
+            update_lights(self.world.native, self.ovrtx_renderer, rigs,
+                          reset=self._has_capture and not self.ovrtx_async)
+        self._authored_ovrtx_rigs = rigs
 
     def _set_rig(self, sample):
         w = self.world
@@ -395,9 +327,9 @@ class CameraPass:
             return
         plan = w.lighting(self.variant)
         if self.is_rtx:
-            self._kit_rigs = plan.batch(sample)
-            self._rig = self._kit_rigs[0] if self._kit_rigs else None
-            if self.variant == "ovrtx" and any(rig.dome != self._rig.dome for rig in self._kit_rigs[1:]):
+            self._rigs = plan.batch(sample)
+            self._rig = self._rigs[0] if self._rigs else None
+            if any(rig.dome != self._rig.dome for rig in self._rigs[1:]):
                 # Restored per-episode values can differ even for a fixed template.
                 from unienv_sim.errors import unsupported
                 from ._parity import RENDER_RULES
@@ -504,8 +436,7 @@ class CameraPass:
                 return {name: {key: frames[name][key] for key in outputs} for name, outputs in requests.items()}
         chosen = {spec.name: spec for spec, _ in self.configs if spec.name in requests}
         select = slice(None) if rows is w._all_rows else rows
-        subframes = w.uses_kit and any("rgb" in outputs for outputs in requests.values())
-        rotations = self._draw(chosen, select, rows, denoise_rgb=subframes)
+        rotations = self._draw(chosen, select, rows)
         if self.variant == "ovrtx" and len(rows):
             from isaaclab.sensors import Camera
 
@@ -519,7 +450,7 @@ class CameraPass:
         self._frame_cache = (requests, rows, result)
         return result
 
-    def _draw(self, chosen, select, rows, *, denoise_rgb):
+    def _draw(self, chosen, select, rows):
         w = self.world
         rotations = {}
         if len(rows):
@@ -540,19 +471,7 @@ class CameraPass:
                     self.cameras[name].set_world_poses(full[:, :3] + w._origins, xyzw(full[:, 3:]), convention="ros")
                     self._dirty_poses.discard(name)
                 rotations[name] = pose[:, 3:]
-            if w.uses_kit:
-                w._mirror.sync_fixtures()
-                if w._deformables:
-                    from ._deformables import write_render_meshes
-
-                    write_render_meshes(w, w.state(mask=None), w._rows(None))
-                w._sim.forward()
-            if denoise_rgb:
-                from ._upstream import capture_kit_rgb
-
-                capture_kit_rgb(w._sim)
-            else:
-                w._sim.render()
+            w._sim.render()
         return rotations
 
     def _gather(self, name, spec, outputs, rows, select, rotation):
@@ -624,28 +543,18 @@ class CameraPass:
         return cam
 
     def _color(self, data, rows, valid):
-        w, rig = self.world, self._rig
         if self.variant == "ovrtx":
             return _encode(data.output["rgb_hdr"].torch[rows])
-        elif self.is_rtx:
-            rgb = data.output["rgb"].torch[rows]
-        else:
-            # Warp returns native albedo and geometric normals. Its packaged
-            # RGB light has a unit-strength white lobe with no exposure control.
-            # Apply calibrated Lambertian direct lighting in linear RGB instead.
-            albedo = _srgb_to_linear(data.output["albedo"].torch[rows, ..., :3].float() / 255)
-            normals = data.output["normals"].torch[rows]
-            gain = self._warp_ambient[rows, None, None, :]
-            if self._warp_directions.shape[1]:
-                cosine = torch.einsum("nhwc,nlc->nhwl", normals, self._warp_directions[rows]).clamp_min(0.)
-                gain = gain + torch.einsum("nhwl,nlc->nhwc", cosine, self._warp_direct[rows])
-            return torch.where(valid[..., None], _encode(albedo * gain), self._warp_background[rows, None, None, :])
-        if rig is not None and rig.background is not None and rig.background.color is not None:
-            background = rig.background
-            color = np.rint(255 * linear_to_srgb(np.asarray(background.color) *
-                           radiance_gain(background.intensity, rig.exposure_ev100)).clip(0, 1))
-            rgb = torch.where(valid[..., None], rgb, w._array(color, torch.uint8))
-        return rgb
+        # Warp returns native albedo and geometric normals. Its packaged
+        # RGB light has a unit-strength white lobe with no exposure control.
+        # Apply calibrated Lambertian direct lighting in linear RGB instead.
+        albedo = _srgb_to_linear(data.output["albedo"].torch[rows, ..., :3].float() / 255)
+        normals = data.output["normals"].torch[rows]
+        gain = self._warp_ambient[rows, None, None, :]
+        if self._warp_directions.shape[1]:
+            cosine = torch.einsum("nhwc,nlc->nhwl", normals, self._warp_directions[rows]).clamp_min(0.)
+            gain = gain + torch.einsum("nhwl,nlc->nhwc", cosine, self._warp_direct[rows])
+        return torch.where(valid[..., None], _encode(albedo * gain), self._warp_background[rows, None, None, :])
 
 
 class Cameras:

@@ -1,4 +1,4 @@
-"""Version-sensitive Isaac Lab / Isaac Sim APIs and native audit observations."""
+"""Version-sensitive Isaac Lab APIs and native audit observations."""
 
 def audit_newton_contacts(world):
     """Read the completed step via Lab's public, sensor-populated contact buffer."""
@@ -28,7 +28,7 @@ def audit_newton_contacts(world):
 def vertex_attachment(stage, path, sim_mesh, link, indices, positions):
     """Author explicit (not proximity-selected) vertex-to-link constraints.
 
-    The Kit OmniPhysics schema has no stable Python class in the supported
+    The OmniPhysics schema has no stable Python class in the supported
     distribution. Check the registered typed schema and its properties before
     authoring; never substitute an auto attachment which may select other IDs.
     """
@@ -65,13 +65,6 @@ def newton_proxy_config(rigid, vbd, *, cable, one_way, proxy_bodies):
     ], proxies=proxies, iterations=1)
 
 
-def physx_rest_mesh(native):
-    """Public PhysX tensor view: cached rest data, not the warm-up step's positions."""
-    view = native.root_view
-    return (view.get_rest_nodal_positions().numpy(), view.get_simulation_element_indices().numpy(),
-            view.get_collision_element_indices().numpy(), native.max_collision_vertices_per_body)
-
-
 def cable_damping(stage, path, damping):
     """Newton USD schemas 0.8.0 fields not forwarded by Lab's CableMaterialCfg."""
     from pxr import Sdf
@@ -103,38 +96,7 @@ def cable_attachment(stage, path, curve, target, indices, offsets):
         and prim.CreateAttribute("physics:attachmentEnabled", Sdf.ValueTypeNames.Bool).Set(True))
 
 
-def replicate_kit_rigid(stage, env_template, count):
-    """Use the public Isaac Sim 6.2 cloner's physics environment IDs."""
-    from unienv_sim.errors import unsupported
-
-    from ._parity import PHYSICS_RULES
-
-    try:
-        from omni.kit.app import get_app
-
-        manager = get_app().get_extension_manager()
-        if not manager.is_extension_enabled("isaacsim.core.cloner"):
-            manager.set_extension_enabled_immediate("isaacsim.core.cloner", True)
-        from isaacsim.core.cloner import Cloner
-
-        paths = [env_template.format(row) for row in range(count)]
-        cloner = Cloner(stage=stage)
-        cloner.replicate_physics(paths[0], paths, paths[0].rsplit("/", 1)[0],
-                                  env_template.partition("{}")[0], enable_env_ids=True)
-    except (ImportError, AttributeError, RuntimeError, TypeError) as exc:
-        message = ("Batched rigid Kit worlds need Isaac Sim's isaacsim.core.cloner with native environment IDs; "
-                   "install the supported Isaac Sim runtime or use num_envs=1")
-        raise unsupported(PHYSICS_RULES, "physics.isaac.clone_replication.unsupported", "scene/clones", message,
-                          consumer="isaaclab:physics", role="physics") from exc
-    return cloner
-
-
-def unregister_kit_rigid(cloner, source):
-    # The public clone operation can unregister without cloning a new prim.
-    cloner.clone(source, [source], replicate_physics=False, unregister_physics_replication=True)
-
-
-def rtx_smooth_polygon_mesh(mesh, *, consumer="isaaclab.rtx"):
+def rtx_smooth_polygon_mesh(mesh, *, consumer):
     """Native RTX refinement override: interpolate without subdividing."""
     from pxr import Sdf, UsdGeom
 
@@ -149,21 +111,6 @@ def rtx_smooth_polygon_mesh(mesh, *, consumer="isaaclab.rtx"):
         raise unsupported(RENDER_RULES, "output.isaac.deformable_rtx_smooth_unavailable", str(prim.GetPath()),
                           f"{consumer} could not set per-mesh zero refinement; select deformable_shading='flat'",
                           consumer=consumer, role="render")
-
-
-def capture_kit_rgb(sim):
-    """Accumulate two native RTX subframes without advancing the timeline."""
-    import omni.usd
-    from isaaclab_physx.renderers.isaac_rtx_renderer_utils import (
-        ensure_isaac_rtx_render_update,
-    )
-
-    # An on-demand frame can follow skipped physics ticks, a camera teleport,
-    # or a masked edit. Do not seed it with another portable observation.
-    omni.usd.get_context().reset_renderer_accumulation()
-    for _ in range(2):
-        sim.render()  # Start a new Lab render generation, not a physics step.
-        ensure_isaac_rtx_render_update(force=True)
 
 
 def partition_light(prim, row):

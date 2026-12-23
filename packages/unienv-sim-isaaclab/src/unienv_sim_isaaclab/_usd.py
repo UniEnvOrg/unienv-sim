@@ -232,14 +232,13 @@ def _couplings(ir, prims, consumer, *, newton):
     for c in ir.couplings:
         follower, leader = prims[c.follower], prims[c.leader]
         axis = joint_axis(follower)
-        # Both verified runtimes consume this schema. The old PhysX-only
-        # fallback authored a follower that stayed still in Kit 6.2.
+        # Both verified runtimes consume this schema.
         follower.AddAppliedSchema("NewtonMimicAPI")
         if "NewtonMimicAPI" not in follower.GetAppliedSchemas():
             refuse(consumer, "physics.isaac.coupling.unsupported", str(follower.GetPath()),
                    f"{consumer}: cannot preserve {c.follower!r} coupling; NewtonMimicAPI is unavailable. "
                    "Opening a USD stage before registering the Newton schemas freezes OpenUSD's schema registry. "
-                   "In a fresh Kit-less process, call unienv_sim_isaaclab.prepare_newton_assets() before "
+                   "In a fresh process, call unienv_sim_isaaclab.prepare_newton_assets() before "
                    "loading USD assets, or create the Isaac Lab Newton world first.")
         follower.CreateRelationship("newton:mimicJoint").SetTargets([leader.GetPath()])
         offset = math.degrees(c.offset) if axis.startswith("rot") else c.offset
@@ -330,8 +329,7 @@ def _weld_colliders(stage, root, links, prims):
         op.Set(local)
         xf.SetXformOpOrder([op])
         UsdPhysics.CollisionAPI.Apply(target)
-        # Retain source identity for terminal loaded-collision audits; the
-        # RepX snapshot still supplies the actual cooked shape and transform.
+        # Retain source identity for terminal loaded-collision audits.
         target.SetCustomDataByKey("unienvSimWeldSource", str(source.GetPath()))
         source.RemoveAPI(UsdPhysics.CollisionAPI)
         UsdGeom.Imageable(source).MakeInvisible()
@@ -410,34 +408,6 @@ def _lower_collision_groups(stage, links, prims, ir):
     for prim in prims:
         if prim.IsA(UsdPhysics.CollisionGroup):
             prim.SetActive(False)
-
-
-def _replicable_native_groups(base, prims):
-    """Preserve native intra-asset opt-out rules in the rigid replicator."""
-    groups = [UsdPhysics.CollisionGroup(p) for p in prims if p.IsA(UsdPhysics.CollisionGroup)]
-    if not groups:
-        return ()
-    known = {g.GetPath() for g in groups}
-    exclusions = {g.GetPath(): g.GetFilteredGroupsRel().GetTargets() for g in groups}
-    if any(g.GetInvertFilteredGroupsAttr().Get() or g.GetMergeGroupNameAttr().Get() for g in groups) or any(
-            target not in known for targets in exclusions.values() for target in targets):
-        refuse("isaaclab", "physics.isaac.clone_groups.unsupported", base,
-               "isaaclab: rigid replication cannot preserve native USD collision groups with inverted, merged "
-               "or external group references; use one environment or portable IR exclusions")
-    queries = {g.GetPath(): g.GetCollidersCollectionAPI().ComputeMembershipQuery() for g in groups}
-    colliders = [p for p in prims if p.HasAPI(UsdPhysics.CollisionAPI)]
-    members = {group: [p for p in colliders if query.IsPathIncluded(p.GetPath())] for group, query in queries.items()}
-    targets = {}
-    for group, excluded in exclusions.items():
-        for other in excluded:
-            for prim in members[group]:
-                targets.setdefault(prim, set()).update(p.GetPath() for p in members[other] if p != prim)
-    for prim, excluded in targets.items():
-        rel = UsdPhysics.FilteredPairsAPI.Apply(prim).CreateFilteredPairsRel()
-        rel.SetTargets(sorted(set(rel.GetTargets()) | excluded))
-    for group in groups:
-        group.GetPrim().SetActive(False)
-    return tuple(str(path) for path, excluded in exclusions.items() if excluded)
 
 
 def validate_newton_usd(source, asset):
@@ -762,7 +732,7 @@ def _author_gravity(consumer, ir, links, prims, disable_gravity, *, newton):
                 path = str(prim.GetPath())
                 refuse(consumer, "physics.isaac.gravity_compensation.unsupported", path,
                        f"{consumer}: {path} requests gravity compensation {compensation:g}; PhysX requires 0 or 1")
-            # Author the schema token directly: Kit-less OvPhysX can read it
+            # Author the schema token directly: OvPhysX can read it
             # without registering the Python PhysxSchema plugin.
             prim.AddAppliedSchema("PhysxRigidBodyAPI")
             prim.CreateAttribute("physxRigidBody:disableGravity", Sdf.ValueTypeNames.Bool, custom=False).Set(True)
@@ -815,7 +785,7 @@ def _require_articulation_dofs(prims, handle):
 
 
 def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newton=False, isolate_clones=False,
-                  replicate_rigids=False, overrides=(), consumer="isaaclab", resolved=None, disable_gravity=False,
+                  overrides=(), consumer="ovphysx", resolved=None, disable_gravity=False,
                   frozen_fixed_base=False):
     ir = handle.ir
     scene_base = ir.scene_base_joint
@@ -843,7 +813,7 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
     prims = list(Usd.PrimRange(root))
     if newton and (not handle.native or resolved is not None):
         _tune_newton_colliders(prims)
-    if not handle.native and (newton or isolate_clones or replicate_rigids):
+    if not handle.native and (newton or isolate_clones):
         _lower_collision_groups(stage, links, prims, handle.ir)
     elif isolate_clones and any(p.IsA(UsdPhysics.CollisionGroup) for p in prims):
         reason = ("the OvPhysX rigid replicator does not support native nested groups; full-stage deformables use a clone filter"
@@ -879,8 +849,7 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
             anchor_pose = (*matrix.ExtractTranslation(), q.GetReal(), *q.GetImaginary())
         _author_articulation(stage, base, root, canonical_root, roots, prims, anchor_pose,
                              fixed and (scene_base is None or pinned_base),
-                             explicit_root=(scene_base is not None or consumer == 'ovphysx'
-                                            or (consumer == 'isaaclab' and not handle.native)),
+                             explicit_root=scene_base is not None or consumer == 'ovphysx',
                              ovphysx=consumer == "ovphysx")
         joints, limit_count = _author_drives(stage, root, prims, handle, newton, overrides, consumer)
     else:
@@ -901,17 +870,8 @@ def spawn_physics(stage, base, handle: AdapterAssetHandle, pose, fixed, *, newto
             _kinematic_planes(canonical_root)
     empty_frames = _author_frame_inertia(handle.ir, links)
     _author_gravity(consumer, handle.ir, links, prims, disable_gravity, newton=newton)
-    groups = _replicable_native_groups(base, list(Usd.PrimRange(root))) if replicate_rigids and handle.native else ()
     _hide_physics_visuals(prims)
-    sdf_paths = {}
-    if consumer == "isaaclab":
-        from ._sdf import author
-
-        try:
-            sdf_paths = author(handle, stage, links, collider_paths)
-        except (ValueError, RuntimeError, OSError) as exc:
-            refuse(consumer, "physics.isaac.sdf.unsupported", handle.ir.name, str(exc))
-    return links, joints, mapped, groups, empty_frames, collider_paths, sdf_paths, limit_count
+    return links, joints, mapped, empty_frames, collider_paths, limit_count
 
 
 def _link_visuals(body):

@@ -27,7 +27,7 @@ def material_parameters(backend, spec):
     stretch = m.stretch_stiffness if m.stretch_stiffness is not None else young * thickness
     shear = m.shear_stiffness if m.shear_stiffness is not None else stretch / (2 * (1 + nu))
     bend = m.bend_stiffness if m.bend_stiffness is not None else 0.
-    if backend in {"isaaclab", "ovphysx"}:
+    if backend == "ovphysx":
         if cloth:
             # PhysX currently ignores surfaceStretch/ShearStiffness. Use
             # integrated isotropic membrane constants E*t and G*t instead.
@@ -115,7 +115,7 @@ def newton_config(scene, options, proxy_bodies):
     if mixed:
         if len({d.coupling for d in deformables}) > 1:
             refuse("isaaclab-newton", deformables[0], "rigid_coupling", "needs one shared proxy feedback mode")
-        rigid = configure(uses_kit=False, options=options).solver_cfg
+        rigid = configure(options=options).solver_cfg
         try:
             solver = newton_proxy_config(rigid, vbd, cable=cable, one_way=deformables[0].coupling == "one_way",
                                          proxy_bodies=proxy_bodies)
@@ -215,11 +215,7 @@ def author(world, spec, index):
     bind_physics_material(path, material_path, stage=stage)
     if not UsdShade.MaterialBindingAPI(root.GetPrim()).ComputeBoundMaterial(materialPurpose="physics")[0]:
         refuse(world.backend_name, spec, "material", "could not bind its native physics material")
-    if world.uses_kit:
-        # The native skin is updated by PhysX integration, not immediately on
-        # indexed state writes. RTX instead draws the canonical state mirror.
-        surface.MakeInvisible()
-    elif world._cameras and world._cameras.configs:
+    if world._cameras and world._cameras.configs:
         visual = PreviewSurfaceCfg(diffuse_color=spec.color[:3], opacity=spec.color[3])
         visual_path = path + "/visualMaterial"
         visual.func(visual_path, visual)
@@ -257,60 +253,6 @@ def author_attachments(world, spec, cfg):
                 refuse(world.backend_name, spec, "attachment", "needs the registered OmniPhysicsVtxXformAttachment schema")
 
 
-def author_render_mesh(world, spec, index, rest=None):
-    from isaaclab.sim.spawners.materials import PreviewSurfaceCfg
-    from isaaclab.sim.utils import bind_visual_material
-    from pxr import UsdGeom, Vt
-
-    from unienv_sim.assets import initial_deformable_state
-    from unienv_sim.world.build_report import OUTPUT_RULES
-
-    from ._visual_mirror import ENV0
-
-    stage = world.native.stage
-    suffix = f"/DeformableVisual{index}"
-    if spec.representation not in {"cloth", "volume"}:
-        reason = f"RTX canonical mesh rendering needs a cloth or volume, not {spec.representation!r}"
-        item = OUTPUT_RULES.decide("output.deformables.unsupported", f"deformable/{spec.name}",
-                                   consumer="isaaclab.rtx", role="render", detail=reason)
-        raise UnsupportedError(reason, items=(item,))
-    rest = world.rest_geometry(spec.name) if rest is None else rest
-    pose = world._build_sample.values[spec.name]["pose"][:1]
-    points = initial_deformable_state(spec, rest, pose)[f.VERTEX_POS][0]
-    mesh = UsdGeom.Mesh.Define(stage, ENV0 + suffix)
-    mesh.CreatePointsAttr(Vt.Vec3fArray.FromNumpy(points.astype(np.float32)))
-    mesh.CreateFaceVertexCountsAttr([3] * len(rest.faces))
-    mesh.CreateFaceVertexIndicesAttr(rest.faces.ravel().tolist())
-    # Native subdivision at refinement zero interpolates live shading normals
-    # without subdividing the boundary. Do not set it on the simulation mesh.
-    smooth = world.render_options.get("deformable_shading", "smooth") == "smooth"
-    if smooth:
-        from ._upstream import rtx_smooth_polygon_mesh
-
-        rtx_smooth_polygon_mesh(mesh)
-    else:
-        mesh.CreateSubdivisionSchemeAttr(UsdGeom.Tokens.none)
-    mesh.CreateDoubleSidedAttr(spec.representation == "cloth")
-    path = str(mesh.GetPath())
-    visual = PreviewSurfaceCfg(diffuse_color=spec.color[:3], opacity=spec.color[3])
-    visual.func(path + "/visualMaterial", visual)
-    bind_visual_material(path, path + "/visualMaterial", stage=stage)
-    world._cameras.label_visual(spec.name, mesh.GetPrim(), "surface", "surface")
-    return suffix
-
-
-def write_render_meshes(world, state, rows):
-    from pxr import UsdGeom, Vt
-
-    from ._visual_mirror import ENV
-
-    for name, suffix in world._soft_visuals.items():
-        points = world._array(state[name][f.VERTEX_POS]).detach().cpu().numpy()
-        for row, vertices in zip(rows.tolist(), points, strict=True):
-            mesh = UsdGeom.Mesh.Get(world.native.stage, ENV.format(row) + suffix)
-            mesh.GetPointsAttr().Set(Vt.Vec3fArray.FromNumpy(vertices))
-
-
 class NodalBinding:
     def __init__(self, world, spec, native):
         from unienv_sim.assets import initial_deformable_state
@@ -326,15 +268,10 @@ class NodalBinding:
         if actual.shape != target.shape:
             refuse(world.backend_name, spec, "topology", f"native nodal shape {tuple(actual.shape)} differs from canonical {tuple(target.shape)}")
         if not world.uses_newton:
-            from ._upstream import physx_rest_mesh
-
             try:
-                if world.uses_ovphysx:
-                    from ._ovphysx import rest_mesh
+                from ._ovphysx import rest_mesh
 
-                    points, simulation, collision, count = rest_mesh(native, spec.representation)
-                else:
-                    points, simulation, collision, count = physx_rest_mesh(native)
+                points, simulation, collision, count = rest_mesh(native, spec.representation)
             except Exception as exc:
                 refuse(world.backend_name, spec, "topology", f"cannot inspect the native rest mesh: {exc}")
 

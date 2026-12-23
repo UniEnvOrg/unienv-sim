@@ -6,7 +6,7 @@ from unienv_sim.conformance.fisheye import alignment_scene, capture, metrics
 
 
 @pytest.mark.gpu
-@pytest.mark.parametrize('variant', ['warp', 'optix', 'ovrtx', 'rtx'])
+@pytest.mark.parametrize('variant', ['warp', 'optix', 'ovrtx'])
 @pytest.mark.parametrize('scale,focal,distorted', [
     (.5, None, False), (1., None, False), (1., None, True),
     (.5, 300., False), (1., 400., False), (1., 300., False), (1., 400., True), (1., 300., True),
@@ -29,8 +29,8 @@ def test_fisheye_alignment(isaac_backend, variant, scale, focal, distorted, requ
     camera, info = lens_profile(scene.cameras[0], variant)
     m = {**info, **metrics(camera, frames, labels)}
     if focal is not None:
-        fallback = distorted and focal == 300. and variant in ('rtx', 'ovrtx')
-        if variant in ('rtx', 'ovrtx'):
+        fallback = distorted and focal == 300. and variant == 'ovrtx'
+        if variant == 'ovrtx':
             assert m['backend_lens_path'] == ('opencv_fisheye' if fallback else 'ftheta')
             if distorted:
                 assert (m['backend_lens_fit_error_px'] > .3) == fallback
@@ -67,5 +67,5 @@ def test_ftheta_selection_and_calibrated_radius():
     theta = np.polynomial.polynomial.polyval(r, coefficients)
     projected = 150. * theta * (1. + .05 * theta**2 - .01 * theta**4)
     assert np.max(abs(projected - r)) == pytest.approx(error, abs=1.e-6)
-    assert lens_profile(camera, 'rtx')[1]['backend_lens_path'] == 'ftheta'
+    assert lens_profile(camera, 'ovrtx')[1]['backend_lens_path'] == 'ftheta'
     assert lens_profile(camera, 'warp')[1]['backend_lens_path'] == 'opencv_fisheye'
