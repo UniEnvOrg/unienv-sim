@@ -516,6 +516,41 @@ def test_pinhole_refreshes_pose_before_next_step(variant, world_factory):
 
 @pytest.mark.gpu
 @pytest.mark.nyx
+def test_nyx_refreshes_same_tick_camera_light_and_dome(world_factory, tmp_path):
+    from unienv_sim import DistantLight, DomeLight, Lighting
+    from unienv_sim.conformance.helpers import lighting_camera
+    from unienv_sim.conformance.scenes import grey_card
+
+    camera = replace(lighting_camera('genesis.nyx'), runtime_control=True)
+    sun = DistantLight('key', illuminance=1000., angle=0., cast_shadows=False)
+    dome = DomeLight(color=(.1, .1, 1.), intensity=100., runtime_control=True)
+    scene = SceneSpec(.02, objects=[grey_card(tmp_path / 'card.urdf')], cameras=[camera],
+                      lighting=Lighting(lights=[sun], dome=dome))
+    options = {'genesis': {'nyx_spp': 8, 'nyx_denoise': False}}
+    pipe = initialize(world_factory(scene, render_options=options)).render_pipeline
+
+    def patches():
+        frame = host(pipe.render(['camera'])['camera']['rgb'])[0]
+        # Compare the interiors of the grey card and sky, away from antialiased edges.
+        return np.stack([frame[28:36, 28:36], frame[:8, :8]]).mean(axis=(1, 2))
+
+    fresh = patches()
+    pipe.set_camera_pose('camera', Pose((.5, 0., 2.), camera.pose.quat))
+    np.testing.assert_allclose(patches()[0], fresh[1], atol=2.)
+    pipe.set_camera_pose('camera', camera.pose)
+    np.testing.assert_allclose(patches(), fresh, atol=2.)
+    pipe.set_light('key', illuminance=50.)
+    assert patches()[0, 0] < fresh[0, 0] - 30
+    pipe.set_light('key', illuminance=sun.illuminance)
+    np.testing.assert_allclose(patches(), fresh, atol=2.)
+    pipe.set_dome(color=(1., .1, .1))
+    assert patches()[1, 0] > fresh[1, 0] + 30
+    pipe.set_dome(color=dome.color)
+    np.testing.assert_allclose(patches(), fresh, atol=2.)
+
+
+@pytest.mark.gpu
+@pytest.mark.nyx
 def test_nyx_dense_rigid_draw_matches_indexed_draw(world_factory):
     from unienv_sim.conformance.scenes import contact_scene
 
