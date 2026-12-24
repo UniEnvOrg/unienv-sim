@@ -16,9 +16,8 @@ from pathlib import Path
 import numpy as np
 import trimesh
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade, Vt
-from scipy.spatial import ConvexHull
 from scipy.spatial.transform import Rotation
-from unienv_sim.assets import support_foot
+from unienv_sim.assets import collider_fit, support_foot
 from unienv_sim.assets.convert import AssetError
 from unienv_sim.assets.importers.usd import USDImporter
 
@@ -33,53 +32,23 @@ COACD = {
     "max_convex_hull": 28,
     "preprocess_mode": "off",
     "resolution": 3000,
-    "decimate": True,
-    "max_ch_vertex": 48,
+    "decimate": False,
     "seed": 20261209,
 }
-BOX_VERTICES = 30
-
-
-def _simplified_hull(points):
-    # Greedily add the source vertex furthest outside the current hull. The
-    # first six support points fix the original AABB; no fit changes the datum.
-    selected = sorted(set(np.argmax(points, axis=0)) | set(np.argmin(points, axis=0)))
-    while len(selected) < BOX_VERTICES:
-        planes = ConvexHull(points[selected]).equations
-        d = np.max(points @ planes[:, :3].T + planes[:, 3], axis=1)
-        i = int(np.argmax(d))
-        if d[i] < 1e-9:
-            break
-        selected.append(i)
-    return trimesh.Trimesh(vertices=points[selected], faces=[]).convex_hull
 
 
 def _pieces(fit, name, surface):
     if fit == "hull":
-        return [_simplified_hull(surface.vertices)]
-    import coacd
-
-    if version("coacd") != COACD_VERSION:
-        raise ValueError(
-            f"Expected coacd {COACD_VERSION}; record any tool/version change before regenerating"
-        )
-    coacd.set_log_level("warn")
-    fitted = coacd.run_coacd(
-        coacd.Mesh(
-            np.asarray(surface.vertices), np.asarray(surface.faces, dtype=np.int32)
-        ),
-        **COACD,
-    )
-    pieces = [
-        trimesh.Trimesh(np.asarray(v, dtype=np.float32), f, process=False)
-        for v, f in fitted
-    ]
-    if not pieces or any(
-        not p.is_volume or len(p.vertices) > COACD["max_ch_vertex"] for p in pieces
-    ):
-        raise ValueError(
-            f"{name}: CoACD returned a degenerate piece or exceeded the vertex budget"
-        )
+        cuts = [collider_fit.reduce_hull(surface.vertices)]
+    else:
+        if version("coacd") != COACD_VERSION:
+            raise ValueError(
+                f"Expected coacd {COACD_VERSION}; record any tool/version change before regenerating"
+            )
+        cuts = collider_fit.decompose(surface, COACD)
+    pieces = [trimesh.points.PointCloud(v.astype(np.float32)).convex_hull for v in cuts]
+    if not pieces or any(not p.is_volume or len(p.vertices) > 64 for p in pieces):
+        raise ValueError(f"{name}: degenerate piece or exceeded the vertex budget")
     # Canonical piece order (body-local centres in SI), not the search order.
     return sorted(pieces, key=lambda p: tuple(p.center_mass))
 
@@ -525,10 +494,10 @@ def _recipe(row, source_spec):
     out += '\n[attribution.physics]\nauthor = "UniEnv"\n'
     out += f"mass_kg = {float(row['mass_kg'])}\nmass_basis = {json.dumps(row['mass_basis'], ensure_ascii=False)}\n"
     if row["fit"] == "hull":
-        out += 'collision = "One convex hull fitted from the original USD in its original body frame (30 vertices maximum); replaces upstream SDF."\n'
-        out += '[attribution.physics.generated]\ntool = "build_collision.py:greedy-support-hull"\nversion = "1"\nparams = { max_vertices = 30 }\n'
+        out += 'collision = "One convex hull fitted from the original USD in its original body frame (64 vertices maximum); replaces upstream SDF."\n'
+        out += '[attribution.physics.generated]\ntool = "collider_fit:reduce_hull"\nversion = "1"\nparams = { max_vertices = 64 }\n'
     else:
-        out += 'collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."\n'
+        out += 'collision = "Build-time CoACD convex pieces reduced to at most 64 source corners by collider_fit, from the original USD in its original body frame, shared by all backends."\n'
         params = ", ".join(
             f"{key} = {json.dumps(value)}" for key, value in COACD.items()
         )
@@ -626,6 +595,8 @@ def _run(row, output, receipts):
             _digest(Path(__file__)),
             _digest(Path(__file__).with_name("mass_policy.py")),
             _digest(Path(support_foot.__file__)),
+            _digest(Path(collider_fit.__file__)),
+            _digest(Path(collider_fit.__file__).with_name("_collider_coacd.py")),
             {p: version(p) for p in ("numpy", "scipy", "trimesh", "usd-core", "coacd")},
         ]
         key = sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()

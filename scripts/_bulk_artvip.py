@@ -186,11 +186,12 @@ class _InvalidDecomposition(ValueError):
 def _pieces(shape, stats=None, *, seed=42, run=None):
     from unienv_sim.assets._intake_coacd import decompose
     import trimesh
-    # Same quality/seed as the ABO baseline; cap each source mesh at 32 parts.
+    from unienv_sim.assets.collider_fit import reduce_pieces
+    # Cache the raw cuts, not CoACD’s vertex-limited approximation.
     options = dict(
         threshold=.055, max_convex_hull=32, preprocess_mode='off' if shape.is_volume else 'auto',
         preprocess_resolution=50, resolution=2200, mcts_nodes=12, mcts_iterations=50,
-        mcts_max_depth=3, decimate=True, max_ch_vertex=48, seed=seed)
+        mcts_max_depth=3, decimate=False, seed=seed)
     parts = decompose(shape.vertices, shape.faces, options, stats, run=run)
     if not 1 <= len(parts) <= 32:
         raise _InvalidDecomposition(f'Invalid CoACD piece count: {len(parts)}')
@@ -199,7 +200,8 @@ def _pieces(shape, stats=None, *, seed=42, run=None):
         hull.fix_normals()
         if not hull.is_volume:
             raise _InvalidDecomposition('Non-solid CoACD piece')
-        yield hull
+    for points in reduce_pieces([v for v, _ in parts]):
+        yield trimesh.points.PointCloud(points).convex_hull
 
 
 def _author_points(piece, points, compensation):
