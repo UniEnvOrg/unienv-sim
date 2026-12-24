@@ -23,6 +23,7 @@ def test_capability_path_validation_and_unsupported_draw_fails_at_composition():
 @pytest.mark.parametrize("mode, declared, expected", [
     (None, (), None), ("native", ("park", "reload"), None), ("park", ("reload",), None),
     (None, ("reload",), "reload"), (None, ("park", "reload"), "park"),
+    (None, ("native", "park", "reload"), "park"),
 ])
 def test_slot_support_and_default_mode_resolution(mode, declared, expected, monkeypatch):
     caps = replace(spec.BACKEND.physics.capabilities, slot_modes=frozenset(declared))

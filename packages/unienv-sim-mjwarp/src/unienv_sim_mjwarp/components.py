@@ -193,6 +193,9 @@ def apply_scene_properties(w, sample, mask):
     for p, prop, sampled in iter_sampled_properties(w, sample, sampled_choices_only=True, fields=w._sampled_property_fields):
         bids = [bid for bid in p.index.native_body_ids if bid >= 0]
         value = w._tensor(sampled, torch.float32)
+        if p.slot in w._variants:
+            w._variants[p.slot].sample(w, p, prop, value, rows)
+            continue
         if prop == "mass":
             masses = w._host.body_mass[bids]
             if masses.sum() <= 0:

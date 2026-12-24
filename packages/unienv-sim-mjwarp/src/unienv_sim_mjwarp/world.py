@@ -69,6 +69,7 @@ from unienv_sim_mujoco.world_hooks import FamilyWorldMixin
 
 from . import kernels
 from ._parts import WarpFlex, WarpPart
+from . import _native_slots
 from ._pid import physics_speed
 from ._schedule import ScheduledStep
 from .components import (
@@ -182,6 +183,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._choices = {}
         self._poses = self._wp_poses = self._contact = self._wp_contact = self._wp_reset = None
         self._parked = ()
+        self._variants = {}
         self._reset_mask = None
         self._parts = self._ordinary = self._slots = self._split_owner = {}
         self._visuals = []
@@ -211,6 +213,10 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             split_slots=self.split_slots, slot_modes={} if self._render_only else self.slot_modes, backend="mjwarp", part_factory=WarpPart,
             backdrop_geometry=self.render_plan.backdrop_geometry,
             record_option=lambda key, item: self._parity.add(item, scope=f"entity/{key}"))
+        if not self._render_only:
+            for name, parts in self._slots.items():
+                if self.slot_modes[name] == "native":
+                    _native_slots.validate(parts)
         self._flexes = attach_flexes(self._spec, scene, physics_assets, self._ordinary, sample, "mjwarp", self._render_only,
                                      flex_factory=WarpFlex)
         if not self._render_only:
@@ -336,8 +342,13 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._contact = wp.to_torch(self._wp_contact)
             self._wp_reset = wp.zeros(self.batch_size, dtype=bool)
             self._reset_mask = wp.to_torch(self._wp_reset)
+            for variant in self._variants.values():
+                variant.bind(self)
             self._parked = tuple(p for p in self._parts.values() if p.park_dim)
             self._apply_scene_properties(self.sampled_scene(), None)
+            if self._variants:
+                _native_slots.switch(self)
+                self._graphs["variants"] = self._capture(lambda: _native_slots.switch(self))
             self._tactile = None
             self._checkpoint_sensors = {}
             self._native_sensor_rows = torch.zeros(self.batch_size, device=self.device, dtype=torch.bool)
@@ -372,6 +383,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             prepare_native_drives(self)
             for cup in self._suctions:
                 cup._add_welds()
+            self._dynamic_properties = dynamic_body_properties(self.scene)
+            self._variants = _native_slots.compress(self)
         self._host = self._spec.compile()
         if "render" in self.roles:
             self._prepare_render_model()
@@ -387,25 +400,42 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             validate_spatial_tendons(m)
             for part in self._parts.values():
                 part.bind(m)
-            self._dynamic_properties = dynamic_body_properties(self.scene)
-            apply_fixed_properties(self, m)
+            apply_fixed_properties(self, m, skip_slots=self._variants)
+            for variant in self._variants.values():
+                variant.prepare_host(m)
             self._sampled_property_fields = None if runtime_body_properties_option(self) else self._dynamic_properties
             self._property_writers = BodyProperties.bind_writers(self)
         d = mj.MjData(m)
         report = {}
         initial = None
-        if not self._render_only and "park" in self.slot_modes.values():
+        if not self._render_only and (self._variants or "park" in self.slot_modes.values()):
             # Leave the first actual assignment in d for put_data, even when
             # capacities are explicit: overlapping inactive geoms may not fit.
             peak = (0, 0)
-            for poses in self._park_templates(report):
+            if self._variants:
+                # The CPU BVH belongs to the representative shape. Probe the
+                # union without it, and keep all mesh ids legal for put_model.
+                from copy import copy
+                probe = copy(m)
+                probe.opt.disableflags |= int(mj.mjtDisableBit.mjDSBL_MIDPHASE)
+            else:
+                probe = m
+            choices = {name: self._scene_values[name]["choice"] for name in self._variants}
+            for row, poses in self._initial_templates(report):
+                for name, variant in self._variants.items():
+                    i = int(choices[name][row])
+                    variant.probe(probe, i)
+                    selected = poses[variant.parts[max(0, i)].key]
+                    for part in variant.parts:
+                        del poses[part.key]
+                    poses[variant.parts[0].key] = selected
                 for key, pose in poses.items():
                     part = self._parts[key]
                     if part.fixed:
                         d.mocap_pos[part.mocap], d.mocap_quat[part.mocap] = pose[:3], pose[3:]
                     else:
                         d.qpos[part.qroot:part.qroot+7] = pose
-                mj.mj_forward(m, d)
+                mj.mj_forward(probe, d)
                 peak = max(peak[0], d.ncon), max(peak[1], d.nefc)
             initial = peak
         else:
@@ -425,6 +455,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 surface._bind_model(self, m)
             for prop in batched_body_properties(self.scene, self):
                 fields.update(PROPERTY_FIELDS[prop])
+            if self._variants:
+                fields.update(_native_slots.FIELDS)
             if fields & CONSTANT_FIELDS:
                 fields.update(BATCHED_CONSTANTS)
         if not self._render_only and "park" in self.slot_modes.values():
@@ -443,7 +475,11 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
     def _build_model_and_data(self, m, d, fields, initial, report):
         self._batched_fields = frozenset(fields)
-        self._model = mjw.put_model(m, batch_sizes=dict.fromkeys(fields, self.batch_size))
+        sizes = dict.fromkeys(fields, self.batch_size)
+        if self._variants and self.batch_size == 1:
+            # MJWarp only checks dataid == -1 for *batched* mesh ids.
+            sizes["geom_dataid"] = 2
+        self._model = mjw.put_model(m, batch_sizes=sizes)
         if not self._render_only:
             if self.options.get("deterministic", False):
                 # Select upstream's public flag before allocating data and capturing graphs.
@@ -622,6 +658,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         if self._tactile is not None and mask is not None:
             self._tactile.flush()
         self._launch(self._graphs["reset"])
+        for s in self._variants.values():
+            s.dirty |= self._reset_mask
         if self._pair_reader is not None:
             rows = self._all_rows if mask is None else self._rows(mask)
             self._pair_reader.reset(rows)
@@ -649,7 +687,9 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             value = value[:, idx]
         else:
             return p.values[field][rows]
-        return torch.where(p.active[rows, None], value, p.values[field][rows]) if p.slot else value
+        if p.slot and p.slot not in self._variants:
+            return torch.where(p.active[rows, None], value, p.values[field][rows])
+        return value
 
     def _body(self, p, rows=slice(None)):
         def fk():
@@ -670,7 +710,9 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
     def _read_entity(self, name, field, rows=slice(None)):
         parts = self._entity_parts(name)
         read = self._body if field == f.BODY_POSE else lambda p, r: self._read(p, field, r)
-        if name not in self._slots:
+        if name in self._variants and field == f.BODY_POSE:
+            return self._poses[rows, self._variants[name].bid, None]
+        if name not in self._slots or name in self._variants:
             return read(parts[0], rows)
         active = [p for p in parts if p.present]
         out = read(active[0], rows)
@@ -961,6 +1003,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         """Resolve slot transfers and check the whole write before mutating buffers."""
         updates = []
         for name, parts in self._slots.items():
+            if name in self._variants:
+                continue
             alias = patches.get(name, {})
             split = name in self.split_slots
             if not alias and not (split and any(p.entity in patches for p in parts)):
@@ -1014,6 +1058,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 self._write_native(p, rows, patch)
                 if f.ACTUATOR_TARGET_POS in patch and self._target_ramps and name in self._target_ramps:
                     self._target_ramps[name].reset(rows, patch[f.ACTUATOR_TARGET_POS])
+        if self._variants:
+            _native_slots.write(self, rows, patches)
         for name, chosen, values in updates:
             self._choices[name][rows] = chosen
             for p, selected, merged in values:
@@ -1154,6 +1200,10 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
     def apply_reset_sample(self, sample: SceneSample, mask: torch.Tensor | np.ndarray | None = None) -> None:
         self._apply_scene_properties(sample, mask)
+        if self._variants:
+            rows = self._rows(mask)
+            for s in self._variants.values():
+                s.dirty[rows] = True
         if "render" in self.roles:
             self.update_scene(sample, mask)
 

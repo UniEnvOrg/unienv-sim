@@ -90,14 +90,17 @@ def test_generic_nodes(create_world, sim_backend, physics, pairing):
         env.close()
 
 
-def test_shared_slot_write_is_a_patch(create_world, physics):
-    if "park" not in physics.capabilities.slot_modes:
-        pytest.skip("park slot mode not declared")
+@pytest.mark.parametrize("mode", ["park", "native"])
+def test_shared_slot_write_is_a_patch(create_world, physics, mode):
+    if mode not in physics.capabilities.slot_modes:
+        pytest.skip(f"{mode} slot mode not declared")
     box = asset("box.urdf")
-    slot = ObjectSlot("item", [ObjectSpec("a", box, pose=Pose((.25, .125, .375))),
-                               ObjectSpec("b", box, pose=Uniform(Pose((.5, .25, .125)), Pose((.75, .25, .125)))),
-                               ObjectSpec("fixed", box, fixed=True)],
-                      p=[1, 0, 0], pose=Pose((1., 2., 3.)), allow_empty=True, mode="park")
+    choices = [ObjectSpec("a", box, pose=Pose((.25, .125, .375))),
+               ObjectSpec("b", box, pose=Uniform(Pose((.5, .25, .125)), Pose((.75, .25, .125))))]
+    if mode == "park":
+        choices.append(ObjectSpec("fixed", box, fixed=True))
+    slot = ObjectSlot("item", choices, p=[1] + [0] * (len(choices) - 1), pose=Pose((1., 2., 3.)),
+                      allow_empty=True, mode=mode)
     world = initialize(create_world(SceneSpec(.02, slots=[slot]), num_envs=3))
     middle = [False, True, False]
     initial = world.state()
@@ -121,8 +124,9 @@ def test_shared_slot_write_is_a_patch(create_world, physics):
     switch(1, moved, twist)
     switch(0, other, twist, root_pose=[other])
     switch(1, other, twist)  # B's former pose is not restored
-    switch(2, other, zero)
-    switch(1, other, zero)
+    if mode == "park":
+        switch(2, other, zero)
+        switch(1, other, zero)
     world.write_state({"item": {f.ROOT_TWIST: [twist]}}, mask=middle)
     world.write_state({"item": {f.SLOT_CHOICE: [-1]}}, mask=middle)
     # Empty and occupied rows in one packed write: only the former starts anew.

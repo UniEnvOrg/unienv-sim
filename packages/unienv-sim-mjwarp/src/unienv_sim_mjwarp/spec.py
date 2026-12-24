@@ -83,7 +83,7 @@ BACKEND = BackendSpec(
                             joint_force_quantities=frozenset({"smooth", "constraint"}),
                             deformables=frozenset({"rod", "cloth", "volume"}),
                             deformable_attachments=frozenset({"rod", "cloth", "volume"}),
-                            deformable_self_collision=frozenset({"cloth"}), slot_modes=frozenset({"park", "reload"}), devices=("cuda",), parallel_envs="batched", seeding="none", deterministic="none",
+                            deformable_self_collision=frozenset({"cloth"}), slot_modes=frozenset({"park", "native", "reload"}), devices=("cuda",), parallel_envs="batched", seeding="none", deterministic="none",
                             body_pose_in_state=True, mujoco_sidecar=True,
                             body_properties_per_env=True, per_env_collision_toggle=True, per_env_overrides=PER_ENV_OVERRIDES),
         ("mjcf",),

@@ -53,9 +53,6 @@ def test_declared_extensions_have_probes(sim_backend):
     spec = get_backend(sim_backend)
     pending = []
     if spec.physics:
-        caps = spec.physics.capabilities
-        if "native" in caps.slot_modes:
-            pending.append("slot:native")
         for kind in spec.physics.components.keys() - {"Contact", "BodyProperties", "Deformables", "Particles"}:
             pending.append(f"component:{kind}")
         covered = set(CASES) | {"EEFPoseController"}

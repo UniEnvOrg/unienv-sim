@@ -14,7 +14,7 @@ from ..scene.material_channels import (
 )
 from ..scene.spec import ParticleKind, SegmentationLevel, SlotMode
 
-_SLOT_PRIORITY = ("native", "park", "reload")
+_SLOT_PRIORITY = ("park", "native", "reload")
 
 DeformableKind = Literal["rod", "cloth", "volume"]
 LightKind = Literal["distant", "point", "spot", "rect", "disk"]

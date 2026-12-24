@@ -229,11 +229,13 @@ def object_property(world, part, prop, values, rows):
     _edit(world, prop, ((rows, bids, values),))
 
 
-def apply_fixed_properties(world, model):
+def apply_fixed_properties(world, model, *, skip_slots=()):
     """Apply fixed ObjectSpec shorthands to the shared template before native batching."""
     mass_changed = False
     for part, prop, sampled in iter_sampled_properties(world, world.sampled_scene(), fields=world._dynamic_properties,
                                                        fixed=True):
+        if part.slot in skip_slots:
+            continue
         value = float(sampled[0])
         if not np.isfinite(value) or value < 0 or (prop == "restitution" and value >= 1):
             raise ValueError(f"{world.backend_name}: invalid {prop} on {part.key!r}")

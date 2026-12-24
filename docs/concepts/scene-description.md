@@ -102,12 +102,12 @@ An `ObjectSlot` is a place in the scene filled by one of several objects, chosen
 
 | Mode | Behavior |
 | --- | --- |
-| `"park"` | Every choice is built in every environment; the active one is placed, the others are frozen, hidden and parked far apart. The default if `"native"` is not declared and `"park"` is. |
+| `"park"` | Every choice is built in every environment; the active one is placed, the others are frozen, hidden and parked far apart. The default if supported. |
 | `"native"` | The backend's own per-environment assets. Requires `"native"` in `PhysicsCapabilities.slot_modes`. |
 | `"reload"` | One choice for the whole batch per reload: no variety within a batch, and changing it costs a rebuild. |
 
 
-The composer uses the first declared mode from `native → park → reload` if `mode` is omitted.
+The composer uses the first declared mode from `park → native → reload` if `mode` is omitted.
 An explicit unsupported mode (or an empty `slot_modes` set) is a composition error.
 MuJoCo, MJWarp, Genesis, Newton and OvPhysX declare `park` and `reload`; MJX declares only `reload`.
 

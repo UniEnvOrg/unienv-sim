@@ -131,12 +131,12 @@ class ObjectSlot:
     """A place in the scene filled by one of several objects, chosen per environment.
 
     ``mode``:
-    - ``"native"``: the backend's own per-environment assets (Isaac multi-asset spawning,
-      Genesis heterogeneous entities). Requires ``"native"`` in ``PhysicsCapabilities.slot_modes``.
+    - ``"native"``: the backend's own per-environment assets (for example,
+      MJWarp rigid variants). Requires ``"native"`` in ``PhysicsCapabilities.slot_modes``.
     - ``"park"``: every choice is built in every environment; the active one is placed,
       the others are frozen, parked apart out of reach and hidden from cameras.
     - ``"reload"``: one choice for all environments per reload (no variety within a batch).
-    - ``None``: the first declared mode in ``("native", "park", "reload")``.
+    - ``None``: the first declared mode in ``("park", "native", "reload")``.
 
     In the state, the slot is one entity (the active object's fields) plus ``"choice"``,
     the index of the active choice per environment. With ``allow_empty=True``,

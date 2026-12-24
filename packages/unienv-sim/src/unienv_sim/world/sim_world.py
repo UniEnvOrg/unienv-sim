@@ -561,7 +561,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         """
         from ..state.kinematics import compose_pose
 
-        slots = [slot for slot in self.scene.slots if self.slot_modes[slot.name] == "park"]
+        slots = [slot for slot in self.scene.slots if self.slot_modes[slot.name] in ("park", "native")]
         draws = [self._scene_values[slot.name] for slot in slots]
         columns = [v["choice"] for v in draws]
         if joints is not None:
