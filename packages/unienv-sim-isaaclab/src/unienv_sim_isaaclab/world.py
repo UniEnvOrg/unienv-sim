@@ -614,6 +614,10 @@ class IsaacWorld(SimWorld, Renderer):
         # afterwards, unless native elements can address clones before compile.
         self._clone_plan = plan
         self._defer_usd = self.uses_newton and not self.native_inputs.bindings
+        if self.uses_ovphysx and "physics" in self.roles:
+            from ._ovphysx import share_physics_materials
+
+            share_physics_materials(self._sim.stage, _ENV0)
         if not self._defer_usd:
             self._clone_usd()
 
@@ -685,6 +689,10 @@ class IsaacWorld(SimWorld, Renderer):
             else:
                 self._sim.reset()
         except RuntimeError as exc:
+            if self.uses_ovphysx:
+                from ._ovphysx import check_material_capacity
+
+                check_material_capacity(exc, self._sim.stage, _ENV0, self.batch_size)
             if self._cameras and "optix" in self._cameras.passes and "optix" in str(exc).lower():
                 raise optix_unavailable(exc) from exc
             if self._cameras and "ovrtx" in self._cameras.passes and any(

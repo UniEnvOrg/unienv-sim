@@ -77,3 +77,71 @@ def material_views(world, entity, bind, paths):
                                f"ovphysx: cannot bind the authored collision shapes on {entity}/{link}")
         result[col] = view, count
     return result
+
+
+_SHARED = "/World/UniEnvPhysicsMaterials"
+
+
+def _material_key(material):
+    """Static, scalar, physics-only material from our USD exporter, not a shading graph."""
+    if material.GetAllChildren() or material.GetAuthoredRelationships():
+        return None
+    attrs = []
+    for attr in material.GetAuthoredAttributes():
+        value = attr.Get()
+        if attr.HasAuthoredConnections() or attr.GetNumTimeSamples() or not isinstance(value, (bool, int, float, str)):
+            return None
+        attrs.append((attr.GetName(), attr.GetTypeName(), attr.IsCustom(), attr.GetVariability(), value))
+    return tuple(material.GetPrimTypeInfo().GetAppliedAPISchemas()), tuple(sorted(attrs))
+
+
+def share_physics_materials(stage, env):
+    """Hoist exported leaf materials out of the hierarchy replicated by PhysX.
+
+    A cloned material consumes a slot in the 64K table even if identical.
+    Tensor edits instead fork the selected shapes, not their USD material.
+    Keep the shapes themselves (including paths and names) intact.
+    """
+    from pxr import Usd, UsdPhysics, UsdShade
+
+    root = stage.GetPrimAtPath(env)
+    if not root or stage.GetPrimAtPath(_SHARED):
+        return
+    materials = [p for p in Usd.PrimRange(root) if p.GetName() == "PhysicsMaterial" and p.HasAPI(UsdPhysics.MaterialAPI)]
+    shared = {}
+    for material in materials:
+        shape = material.GetParent()
+        binding = shape.GetRelationship("material:binding:physics")
+        if (not shape.GetParent().GetCustomDataByKey("unienvSimLink") or not shape.HasAPI(UsdPhysics.CollisionAPI)
+                or not binding or binding.GetTargets() != [material.GetPath()]):
+            continue
+        key = _material_key(material)
+        if key is None:
+            continue
+        if key not in shared:
+            target = UsdShade.Material.Define(stage, f"{_SHARED}/M{len(shared)}").GetPrim()
+            schemas, attrs = key
+            for schema in schemas:
+                target.AddAppliedSchema(schema)
+            for name, dtype, custom, variability, value in attrs:
+                target.CreateAttribute(name, dtype, custom, variability).Set(value)
+            shared[key] = target.GetPath()
+        binding.SetTargets([shared[key]])
+        material.SetActive(False)
+
+
+def check_material_capacity(exc, stage, env, batch_size):
+    from ovphysx.api import TaskError
+    from pxr import Usd, UsdPhysics
+
+    if not isinstance(exc, TaskError) or "limit of 64K materials reached" not in str(exc):
+        return
+
+    def count(path):
+        root = stage.GetPrimAtPath(path)
+        return sum(p.HasAPI(UsdPhysics.MaterialAPI) for p in Usd.PrimRange(root)) if root else 0
+
+    raise _unsupported("ovphysx_material_capacity", "scene",
+                       f"ovphysx: PhysX reached its 64K material limit building {batch_size} environments "
+                       f"({count(env)} authored physics materials per environment and {count(_SHARED)} pooled). "
+                       "Reduce the batch size, colliders or distinct materials.") from exc

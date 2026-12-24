@@ -233,8 +233,21 @@ class BodyProperties(BodyPropertiesContract):
             data = wp.to_torch(view.get_attribute(_SHAPE_MATERIAL))
             indices = rows.to(data.device)
             data[indices, :count, channels] = values[:, index, None, None].to(data.device)
-            view.set_attribute(_SHAPE_MATERIAL, wp.from_torch(data.contiguous()),
-                               indices=wp.from_torch(indices.int().contiguous()))
+            try:
+                view.set_attribute(_SHAPE_MATERIAL, wp.from_torch(data.contiguous()),
+                                   indices=wp.from_torch(indices.int().contiguous()))
+            except RuntimeError as exc:
+                # The tensor API logs the native cause but only propagates this generic failure.
+                if "TensorAPI write failed" not in str(exc):
+                    raise
+                from ._ovphysx import _unsupported
+
+                distinct = len(torch.unique(data[indices, :count].reshape(-1, 3), dim=0))
+                raise _unsupported("ovphysx_material_capacity", f"entity/{entity}",
+                                   f"ovphysx: {prop} write to {entity} failed ({distinct} distinct friction/restitution "
+                                   "triples in this binding). The PhysX 64K material table may be exhausted. Use one "
+                                   "value per link or environment instead of per shape, or fewer environments. The "
+                                   "write may be partly applied; reset or rewrite the world before continuing.") from exc
 
     def _set_newton_restitution(self, view, groups, values, rows):
         from newton import ModelFlags

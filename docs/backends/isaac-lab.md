@@ -797,7 +797,24 @@ Friction and restitution can be authored in USD or sampled during scene setup an
 reset. Explicit per-row runtime material reads/writes are disabled by default.
 `options={"runtime_materials_on_cpu": True}` opts into synchronous transfers of
 shape buffers, indices, values, and results; do not use it in a control loop.
-The build report records the opt-in. For recordable native range sensors, an
+The build report records the opt-in.
+
+OvPhysX shares identical static physics materials from exported colliders
+outside the replicated environment roots. This preserves collision geometry
+names and bindings by shape. Runtime edits use copy-on-write: editing one
+shape does not change siblings or other environments. Distinct edited values
+can still exhaust the PhysX 64K material table. Prefer one value per link or
+environment over per-shape randomisation, or reduce the number of environments.
+A failed write can be partially applied; reset or rewrite before continuing.
+
+Large park slots can trigger a PhysX patch-buffer warning during Lab warm-up,
+before the first placement separates inactive choices. With 16 YCB choices
+in 1,024 environments, the first 100 steps after placement matched a run with
+`gpu_max_rigid_patch_count=2097152` (identical poses, velocities and contact
+presence). Overflow **during stepping** is different: increase the buffer and
+check the rollout again.
+
+For recordable native range sensors, an
 explicit rigid USD mesh target follows its body's transforms, including indexed
 moves; world-static meshes are cached. This does not claim the portable Range
 contract for arbitrary live collision geometry. Fixed deformable attachment

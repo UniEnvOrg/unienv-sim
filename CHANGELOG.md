@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **OvPhysX:** Share identical exported physics materials across clones to avoid exhausting the 64K material table. Runtime shape edits stay isolated.
 - **OvPhysX:** Batch reads, swaps and resets of passive rigid park slots. Inactive choices no longer need a pose write every step.
 - **Behaviour change — object slots:** On Genesis, Newton and OvPhysX, changing an occupied shared slot now preserves omitted fields as on MuJoCo and MJWarp. An empty slot starts at the selected choice’s sampled defaults. Conflicting reload choices raise `SelectionError` on the host or in debug mode.
 - **Genesis:** Batch reads, masked switches and repinning for passive free-body park slots on CUDA.

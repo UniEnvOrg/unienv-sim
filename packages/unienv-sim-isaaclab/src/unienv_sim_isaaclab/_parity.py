@@ -33,6 +33,7 @@ PHYSICS_RULES = ParityRules("physics", (
     ParityRule("physics.isaac.floating.ball_chain", "joint.internal_floating", "approximated", "use three parent-frame slides plus a quaternion ball joint"),
     ParityRule("physics.isaac.ovphysx_range_deformable", "sensor.range.mesh_deformation", "refused", "track rigid transforms only"),
     ParityRule("physics.isaac.ovphysx_access", "physics.ovphysx.runtime", "refused", "require a compatible OvPhysX runtime"),
+    ParityRule("physics.isaac.ovphysx_material_capacity", "geom.runtime_material", "refused", "respect the PhysX 64K material table"),
     ParityRule("physics.isaac.ovphysx_material_binding", "geom.runtime_material", "refused", "require a native view matching the authored shape array"),
     ParityRule("physics.isaac.ovphysx_material_host", "geom.runtime_material", "approximated",
                "allow explicit synchronous CPU material reads and writes", requires_opt_in=True),
