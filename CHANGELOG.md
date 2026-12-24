@@ -31,7 +31,7 @@ Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 - **Isaac Lab:** Compare angular `newton:velocityLimit` in degrees per second, not radians per second.
 - **USD:** Write hinge spring rests in mjcPhysics degrees by default, respect radian scenes, and read legacy UniEnv rests as radians.
 - **USD:** Scalar joint exports now write `newton:armature`, which older Isaac versions may not read. Legacy `physxJoint:armature` remains readable.
-- **Cameras:** Set exposure and depth of field per RGB camera with `CameraOptics` and `render_control.set_camera_optics`. Edits apply to all environments and follow the camera through recording and replay.
+- **Cameras:** Set exposure and depth of field per RGB camera on Genesis Nyx with `CameraOptics` and `render_control.set_camera_optics`. Edits apply to all environments and follow the camera through recording and replay.
 - **Genesis (breaking):** Dropped Genesis 1.5 and 1.6 and Nyx 0.1.x. Use Genesis 1.7 with Quadrants 1.6, Madrona 0.0.10 for batch, and Nyx SDK and plugin 0.2.1 for Nyx.
 - **Genesis Nyx:** Set dome texture, yaw, tint and intensity per environment. Masked runtime edits change only the selected skies and their lighting.
 - **Genesis:** Faster full-batch rigid scene updates for Nyx and other split renderers.

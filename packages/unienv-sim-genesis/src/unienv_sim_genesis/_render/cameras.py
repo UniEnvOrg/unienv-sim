@@ -173,6 +173,8 @@ class Cameras:
             self.pose[name][rows] = self.world._array(sample.values[name]["pose"])
             for adapter in self._adapters.values():
                 adapter.invalidate_pose(name)
+        if "nyx" in self._adapters:
+            self._adapters["nyx"].update_optics(sample)
 
     def update_lighting(self, sample):
         # A renderer instance can serve multiple variants. Defer applying a

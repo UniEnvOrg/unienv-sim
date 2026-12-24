@@ -404,12 +404,36 @@
     BridgeSceneDesc. The plugin does not expose the SDK handle publicly. A runtime-controlled dome binds the
     version-checked bridge (camera._shared_metadata, renderer._renderer and the documented
     exporter._entity_uuid_pairs) and caches its scene references. This one-time setup uses host metadata only;
-    scenes without runtime domes never bind it. DynamicTexture buffers cannot be rebound by this route, so those edits refuse.
+    scenes without runtime domes never bind the replacement. DynamicTexture buffers cannot be rebound by this route, so those edits refuse.
     Scene references follow the plugin's driving_vgeom_indices and node_name so that a multipart visual
     occupies just one slot. The adapter calls forget_frames once per capture after writing all poses. Fixed-slot edits keep the plugin's own cache invalidation and sync.
   checked_with: {genesis-world: '1.7.0', gs-nyx-plugin: '0.2.1', gs-nyx: '0.2.1'}
   recheck_when: The plugin exposes public scene replacement with buffer rebinding.
   probe: test_runtime_render.py::test_runtime_dome_tint
+
+- feature: render.nyx.fisheye
+  rung: refused
+  fallback: Request a pinhole camera or choose a renderer that supports equidistant lenses.
+  reason: >-
+    The SDK exports KannalaBrandt and k1..k4, but FastPathTracer and RefPathTracer returned
+    byte-identical RGB to pinhole for zero and nonzero coefficients over nine angles and two fields
+    of view. At 68 degrees and f = 110 px a sphere appeared at radius 272.6 px instead of 136.1 px.
+  checked_with: {genesis-world: '1.7.0', gs-nyx-plugin: '0.2.1', gs-nyx: '0.2.1'}
+  recheck_when: The next Nyx release ships; compare batched projected points against OpenCV KB4.
+  probe: null
+
+- feature: render.nyx.live_optics
+  rung: mapped
+  fallback: Export the initial camera profile through the plugin and use SDK sync_cameras for subsequent overrides.
+  reason: >-
+    The plugin accepts a profile file at build time, but has no public setter for a camera profile after build.
+    Runtime edits reuse the same version-checked SDK renderer and scene asset as dome replacement. The public
+    SDK sync_cameras copies profile overrides by camera index for every row. No per-row optics or scene rebuild.
+    In a sharp → blurred → sharp round trip, 118 of 110592 RGB values changed by at most 5/255;
+    an exposure-only round trip was exact.
+  checked_with: {genesis-world: '1.7.0', gs-nyx-plugin: '0.2.1', gs-nyx: '0.2.1'}
+  recheck_when: The plugin exposes a public way to update a camera profile.
+  probe: test_nyx_cameras.py::test_nyx_camera_optics_same_tick
 
 - feature: render.nyx.per_env_pose
   rung: mapped

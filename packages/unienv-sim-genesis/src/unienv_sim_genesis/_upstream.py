@@ -16,7 +16,7 @@ from types import MethodType
 
 from unienv_sim.plugins.upstream import satisfies
 
-from .spec import BACKEND
+from .spec import BACKEND, nyx_layout_matches
 
 
 def _collision_sources(morph, patch, link_name, cols, assets):
@@ -546,7 +546,7 @@ def _require_nyx_layout():
     plugin = version("gs-nyx-plugin")
     sdk = version("gs-nyx")
     pins = BACKEND.verified_with
-    if (not satisfies(engine, pins["genesis-world"]) or plugin != pins["gs-nyx-plugin"] or sdk != pins["gs-nyx"]):
+    if not nyx_layout_matches(engine, plugin, sdk):
         raise RuntimeError(f"Genesis Nyx: require genesis-world{pins['genesis-world']}, "
                            f"gs-nyx-plugin {pins['gs-nyx-plugin']} and gs-nyx {pins['gs-nyx']}; "
                            f"installed Genesis {engine}, plugin {plugin}, SDK {sdk}")
@@ -570,6 +570,23 @@ def nyx_render_device(camera):
         raise RuntimeError("Genesis Nyx could not identify the shared renderer device") from exc
 
 
+# UPSTREAM(render.nyx.live_optics)
+def nyx_sdk(camera):
+    """The two handles needed for public SDK camera sync and scene replacement."""
+    from gs_nyx import nyx_py_renderer as npr
+    from unienv_sim.world.graphics import GraphicsUnavailable
+
+    _require_nyx_layout()
+    try:
+        meta = camera._shared_metadata
+        sdk, asset = meta.renderer._renderer, meta.scene_exporter.scene_asset
+    except AttributeError as exc:
+        raise GraphicsUnavailable("Genesis Nyx: plugin does not expose its SDK bridge") from exc
+    if not isinstance(sdk, npr.NyxRenderer):
+        raise GraphicsUnavailable("Genesis Nyx: unexpected SDK renderer type")
+    return sdk, asset
+
+
 # UPSTREAM(render.nyx.live_lighting)
 def bind_nyx_dome_replacement(camera, scene):
     """Bind the private bridge on first use of the public SDK scene replacement."""
@@ -577,23 +594,17 @@ def bind_nyx_dome_replacement(camera, scene):
     from gs_nyx import nyx_py_renderer as npr
     from unienv_sim.world.graphics import GraphicsUnavailable
 
-    _require_nyx_layout()
     # Replacement cannot re-import the plugin-owned dynamic texture buffers.
     rigid = scene.rigid_solver
     textures = rigid.render_context.dynamic_textures if rigid.vgeoms else None
     if textures is not None and any(textures.get(v.vmesh) for v in rigid.vgeoms):
         raise GraphicsUnavailable("Genesis Nyx: runtime dome replacement with dynamic textures requires "
                                   "a public plugin API to rebind the imported buffers")
-    # The plugin documents the entity/UUID pairs for build and picking, but
-    # does not expose its SDK handle for replace_scene.
+    sdk, asset = nyx_sdk(camera)
     try:
-        meta = camera._shared_metadata
-        exporter = meta.scene_exporter
-        sdk, pairs, asset = meta.renderer._renderer, exporter._entity_uuid_pairs, exporter.scene_asset
+        pairs = camera._shared_metadata.scene_exporter._entity_uuid_pairs
     except AttributeError as exc:
-        raise GraphicsUnavailable("Genesis Nyx: plugin does not expose its SDK bridge or instance references") from exc
-    if not isinstance(sdk, npr.NyxRenderer):
-        raise GraphicsUnavailable("Genesis Nyx: unexpected SDK renderer type")
+        raise GraphicsUnavailable("Genesis Nyx: plugin does not expose its instance references") from exc
 
     def description():
         from gs_nyx_plugin.nyx_entity_utils import driving_vgeom_indices

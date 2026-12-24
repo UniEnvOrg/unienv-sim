@@ -5,11 +5,13 @@ from functools import lru_cache
 from pathlib import Path
 from shutil import copyfile
 from tempfile import TemporaryDirectory
+from uuid import uuid4
 from warnings import warn
 
 import numpy as np
 import torch
-from unienv_sim.scene.spec import DistantLight, SpotLight
+from unienv_sim.scene.sample import camera_optics_from_row
+from unienv_sim.scene.spec import CameraOptics, DistantLight, SpotLight
 from unienv_sim.world._runtime_writes import RuntimeWriteWarning
 from unienv_sim.world.light_texture import (
     _exr_module,
@@ -26,6 +28,7 @@ from .._upstream import (
     bind_nyx_pose,
     install_nyx_recon,
     nyx_render_device,
+    nyx_sdk,
 )
 from ._adapter import CameraAdapter
 from ._pinhole import _light_dict
@@ -36,18 +39,32 @@ def _profile_directory():
     return TemporaryDirectory(prefix="unienv-nyx-")
 
 
+def _exposure(optics, scene_ev):
+    ev = scene_ev if optics.exposure_ev100 is None else optics.exposure_ev100
+    aperture = optics.f_stop or 4.
+    # EV100 = log2(f_stop² / shutter_seconds) at ISO 100.
+    return aperture, aperture**2 * 2.**(-ev)
+
+
 @lru_cache(maxsize=128)
-def _nyx_profile(fov, ev):
+def _nyx_profile(fov, ev, optics, far):
     from gs_nyx import nyx_py_sdk as nps
 
     profile = nps.CameraProfileAsset()
-    profile.set_fov_y(math.radians(fov))
     profile.colorManagement.toneMapper = nps.EToneMapper.Off
-    # EV100 = log2(f_stop² / shutter_seconds) at ISO 100.
-    profile.lens.aperture.apertureFStops = 4.
     profile.sensor.exposure.iso = 100.
-    profile.sensor.exposure.shutterSpeed = 16. * 2.**(-ev)
-    path = Path(_profile_directory().name) / f"{fov.hex()}_{float(ev).hex()}.json"
+    profile.lens.optical.focusBreathing = 0.
+    aperture, shutter = _exposure(optics, ev)
+    profile.lens.aperture.apertureFStops = aperture
+    profile.sensor.exposure.shutterSpeed = shutter
+    # Unit multipliers preserve the lens circle of confusion. They are
+    # build-only, so disable blur by focusing the entire clipping interval.
+    profile.lens.aperture.nearBokehRadiusMultiplier = 1.
+    profile.lens.aperture.farBokehRadiusMultiplier = 1.
+    profile.lens.focus.focusManualDistance = optics.focus_distance or far
+    profile.lens.focus.focusDepth = 0. if optics.focus_distance else 2 * far
+    profile.set_fov_y(math.radians(fov))
+    path = Path(_profile_directory().name) / f"{uuid4().hex}.json"
     nps.export_camera_profile_file(str(path), profile)
     return str(path)
 
@@ -162,6 +179,9 @@ class Nyx(CameraAdapter):
 
     def __init__(self, cameras, scene, sample):
         super().__init__(cameras, scene, sample)
+        # A split renderer can rebuild from retained runtime overrides.
+        self._optics = {name: camera_optics_from_row(sample.values[name]["optics"][0])
+                        for name in cameras.cameras if "optics" in sample.values[name]}
         self._transforms = {}
         self._set_pose = {}
         self._replace_dome = None
@@ -209,7 +229,9 @@ class Nyx(CameraAdapter):
                     anti_aliasing=nps.EAntiAliasing.SMAA)
         rigs = self.cameras.rig("nyx")
         rig = rigs[0]
-        opts["camera_profile"] = _nyx_profile(opts.pop("fov"), rig.exposure_ev100)
+        spec = self.cameras.cameras[name]
+        self._optics.setdefault(name, spec.optics or CameraOptics())
+        opts["camera_profile"] = _nyx_profile(opts.pop("fov"), rig.exposure_ev100, self._optics[name], spec.far)
         if not self.native:
             vendor = nyx_vendor(settings.get("gpu_vendor"))
             opts["gpu_vendor"] = {"amd": nps.EGPUVendor.AMD, "nvidia": nps.EGPUVendor.Nvidia}.get(vendor)
@@ -245,6 +267,40 @@ class Nyx(CameraAdapter):
                  RuntimeWriteWarning, stacklevel=3)
         if any(not b.mesh for b in self.cameras.world._soft.values()):
             install_nyx_recon(camera)
+
+    def update_optics(self, sample):
+        changes = {}
+        for name in self.native.keys() & sample.values.keys():
+            rows = sample.values[name].get("optics")
+            if rows is not None and len(rows):
+                optics = camera_optics_from_row(rows[0])
+                if self._optics[name] != optics:
+                    changes[name] = optics
+        if not changes:
+            return
+
+        from gs_nyx import nyx_py_sdk as nps
+
+        sdk, asset = nyx_sdk(next(iter(self.native.values())))
+        prop = nps.ECameraProfileProperty
+        # Scene export preserves sensor insertion order. One sync updates the
+        # edited profiles for every environment, without changing any poses.
+        for index, name in enumerate(self.native):
+            if name not in changes:
+                continue
+            optics = changes[name]
+            camera = asset.get_camera(index)
+            override = nps.CameraProfileOverride()
+            override.properties = prop.ShutterSpeed | prop.ApertureFStops | prop.FocusDistance | prop.FocusDepth
+            override.apertureFStops, override.shutterSpeed = _exposure(optics, self._lighting[0].exposure_ev100)
+            far = self.cameras.far(name)
+            override.focusManualDistance = optics.focus_distance or far
+            override.focusDepth = 0. if optics.focus_distance else 2 * far
+            camera.profileOverride = override
+            asset.set_camera(index, camera)
+        if not sdk.sync_cameras(asset):
+            raise RuntimeError("Genesis Nyx: SDK could not sync camera optics")
+        self._optics.update(changes)
 
     def apply_lighting(self, scene, rigs):
         camera = next(iter(self.native.values()))
