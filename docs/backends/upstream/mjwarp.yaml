@@ -212,3 +212,11 @@
   checked_with: {mujoco-warp: '4.1.0'}
   recheck_when: The MJWarp surface field or contact kernel capture changes.
   probe: test_surface_velocity.py::test_turntable_and_masked_reset
+
+- feature: physics.suction
+  rung: mapped
+  fallback: Use free rigid payloads with explicit collision geometry.
+  reason: Weld data and activation vary by world without recapture. Reading the last solved wrench uses dense or sparse Jacobian columns.
+  checked_with: {mujoco-warp: '4.1.0'}
+  recheck_when: MJWarp changes per-world equality storage or the sparse Jacobian layout.
+  probe: test_suction.py::test_suction_lift

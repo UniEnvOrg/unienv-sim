@@ -144,6 +144,59 @@ coefficient, so a belt at 1 and box at 0.5 slide with coefficient 1.
 | Isaac Lab Newton | MJWarp solver with MuJoCo contacts. Select all colliders of one fixed mocap root, no welded children. One twist per body: `(6,)`, `(n, 6)` or `(n, 1, 6)`, not a longer collider axis. |
 | OvPhysX, Genesis | Unavailable; component resolution fails at composition. |
 
+### Suction cups
+
+Use `Suction` to pick up free, single-link rigid objects with a **soft weld**.
+MuJoCo, MJWarp and Isaac Lab Newton (rigid MJWarp solver with MuJoCo contacts)
+support it. Install `unienv-sim[sensors]` for the collision rays, including on
+CPU. Bind the cup **before building** the world. For example, for a tool with
+its lip 65 mm below the `carriage` link origin:
+
+```python
+from unienv_sim import Pose
+from unienv_sim.plugins import resolve_component
+
+Suction = resolve_component(world, "Suction")
+cup = Suction(world, "cup", "tool", "carriage", ["parcel", "parts_slot"],
+              pose=Pose((0., 0., -.065), (0., 1., 0., 0.)), radius=.015,
+              max_pull=50., max_shear=20., max_torque=2.)
+# After build/reset, with the cup against a candidate:
+cup.set(True)
+world.step()
+held = cup.attached   # 0 = parcel, 1 = parts_slot, -1 = empty
+loads = cup.load      # columns: pull (N), shear (N), torque (N·m)
+cup.set(False)        # release before the next solve
+```
+
+`pose` is the lip centre in **tool link** coordinates; local +Z points out of
+the cup towards the payload. Choose positive limits for the actual cup. Multiple
+cups on one tool are separate components; the solver determines load sharing.
+A park slot contributes one candidate per choice, but only the active choice
+can seal. Name the slot, not its individual choices. Reload slots, articulated,
+fixed and deformable payloads are unsupported. Genesis, OvPhysX and MJX do not
+provide this component.
+
+- At the start of each control tick, an enabled empty cup tests nine rays (centre
+  and eight rim points) against **only** candidate collision geometry. Provide
+  explicit convex pieces, not a request for runtime convex decomposition. All
+  rays must hit the same body, with facing normals within `normal_angle` (15°)
+  of the opposing axis and the centre normal. Every signed gap must be between
+  `-max_overlap` (−1 mm) and `gap` (4 mm). Back off if pressed too deeply.
+- The weld keeps the measured orientation. Its target shifts along the cup axis
+  only if needed to give the closest sample `standoff` (1 mm) clearance. There
+  is no teleport or collision suppression. Unsampled protrusions and support
+  contacts can still affect the reaction.
+- The **last solver substep** of each control tick supplies the weld reaction at
+  the cup centre. Compression does not count towards pull. Exceeding any limit
+  releases immediately; a shorter peak inside the tick can be missed. Outside
+  a control interval each `world.step()` is one tick. A command left on retries
+  the seal on the next tick. `set(on, mask=...)` selects rows. `get_observation()`
+  returns `attached` (n,) and `load` (n, 3); load is zero while detached.
+- Reset clears the command and attachment in the selected rows. A pose or joint
+  position write to the tool or held object, a choice write to its slot, a reload
+  or a portable state restore releases the seal. A native checkpoint preserves
+  the command, attachment, weld target and load, including on masked restores.
+
 ## Solved geom pairs
 
 Use the `contact_pairs` physics capability when you need to know **which collision

@@ -256,3 +256,33 @@ def test_suction_newton_pipeline(suction, create_world, sim_backend):
     _cup(suction, w)
     with pytest.raises(UnsupportedError, match='MuJoCo contacts'):
         initialize(w)
+
+
+def test_suction_partial_restore(suction, create_world, sim_backend):
+    w = create_world(_scene(sim_backend), num_envs=4)
+    cup = _cup(suction, w)
+    initialize(w)
+    selected = np.array([True, True, False, False])
+    cup.set([True, False, False, True])
+    _step(w, 2)
+    saved = w.native_state(mask=selected)
+    expected = host(cup.load).copy()
+    w.reset()
+    cup.set([False, True, True, False])
+    _step(w)
+    expected[~selected] = host(cup.load)[~selected]
+    w.write_native_state(saved, mask=selected)
+    np.testing.assert_array_equal(host(cup.attached), [0, -1, 0, -1])
+    np.testing.assert_array_equal(host(cup.load), expected)
+    # Both the restored weld and the live one must still hold.
+    for _ in range(20):
+        _step(w)
+    np.testing.assert_array_equal(host(cup.attached), [0, -1, 0, -1])
+    np.testing.assert_allclose(host(cup.load)[:, 0], [9.81, 0., 9.81, 0.], rtol=.02)
+
+
+def test_suction_unsupported(sim_backend, physics):
+    if 'Suction' in physics.components:
+        pytest.skip('Suction supported')
+    with pytest.raises(ValueError, match='does not provide'):
+        resolve_component(sim_backend, 'Suction')

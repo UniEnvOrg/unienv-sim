@@ -576,3 +576,11 @@
   checked_with: {isaaclab: '3.1.0', newton: '1.9.0', mujoco-warp: '4.1.0'}
   recheck_when: Newton changes mocap root integration or exposes independent per-geom contact velocities.
   probe: test_surface_velocity.py::test_multiple_colliders
+
+- feature: physics.suction
+  rung: mapped
+  fallback: Use the rigid MJWarp solver with MuJoCo contacts.
+  reason: A world builder hook declares the welds. Constraint property updates change their targets and activation without rebuilding the solver.
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0', mujoco-warp: '4.1.0'}
+  recheck_when: Newton changes weld replication, solver mapping or constraint refresh.
+  probe: test_suction.py::test_suction_lift

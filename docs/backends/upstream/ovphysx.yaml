@@ -212,3 +212,11 @@
   checked_with: {isaaclab: '3.1.0', ovphysx: '0.8.1.45833638316'}
   recheck_when: PhysX supports surface velocity with DirectGPU enabled on the Lab runtime.
   probe: test_surface_velocity.py::test_unsupported
+
+- feature: physics.suction
+  rung: refused
+  fallback: Use MuJoCo, MJWarp or Isaac Lab Newton.
+  reason: No verified route re-arms a joint with a new target in selected environments and reports its solved wrench.
+  checked_with: {isaaclab: '3.1.0', ovphysx: '0.8.1.45833638316'}
+  recheck_when: The Lab tensor API exposes per-environment joint switching, targets and reactions.
+  probe: test_suction.py::test_suction_unsupported
