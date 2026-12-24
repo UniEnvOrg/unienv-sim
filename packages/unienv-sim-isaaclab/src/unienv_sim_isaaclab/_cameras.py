@@ -240,6 +240,7 @@ class CameraPass:
         self._pose_changes = set()
         self._has_capture = False
         self.ovrtx_renderer = None
+        self._escape_check = None
         self.seg_luts = {}
         self._frame_cache = None
         self._rig = None
@@ -443,6 +444,12 @@ class CameraPass:
             # render. Updating cameras one at a time also accumulates history
             # on products whose poses have not been refreshed yet.
             Camera.update_batch([self.cameras[name] for name in chosen], w._sim.get_physics_dt())
+            if w.debug:
+                if self._escape_check is None:
+                    from ._ovrtx_park import EscapeCheck
+
+                    self._escape_check = EscapeCheck(w)
+                self._escape_check.observe(w._park_visuals)
             self._has_capture = True
         result = {name: self._gather(name, spec, requests[name], rows, select, rotations.get(name))
                   for name, spec in chosen.items()}

@@ -98,3 +98,39 @@ class ParkVisuals:
     def close(self):
         self.renderer.geometry_callbacks.pop(self)
         self.binding.unbind()
+
+
+class EscapeCheck:
+    """Debug only: a distant link can degrade projection for the whole partition."""
+
+    def __init__(self, world):
+        from isaaclab.scene_data import SceneDataFormat
+
+        self.provider = world.native.get_scene_data_provider()
+        self.poses = SceneDataFormat.Vec3_Quat()
+        entities, rows, self.names = _entities(world), [], []
+        for path in self.provider.backend.transform_paths:
+            row, _, suffix = path.removeprefix("/World/envs/env_").partition("/")
+            rows.append(int(row) if row.isdecimal() else 0)
+            self.names.append(entities.get(suffix.partition("/")[0], path))
+        self.origins = world._origins[rows]
+        self.warned = False
+
+    def observe(self, park):
+        import warnings
+
+        if self.warned or not self.provider.get_transforms(self.poses):
+            return
+        far = torch.linalg.vector_norm(wp.to_torch(self.poses.positions) - self.origins, dim=1) > 10_000
+        if park is not None:
+            slots, choices, rows = wp.to_torch(park.owners).unbind(1)
+            active = torch.stack(list(park.rows.values()))[slots, rows] == choices
+            if park.mapping is not None:
+                mapping = wp.to_torch(park.mapping)
+                active = (mapping < 0) | active[mapping]
+            far &= active
+        hits = torch.nonzero(far).flatten().tolist()
+        if hits:
+            self.warned = True
+            warnings.warn(f"OVRTX: {self.names[hits[0]]!r} is over 10 km from its environment origin; "
+                          "even nearby objects may be drawn inaccurately.", RuntimeWarning, stacklevel=3)

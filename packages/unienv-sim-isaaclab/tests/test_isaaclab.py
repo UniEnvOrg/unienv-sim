@@ -2244,3 +2244,28 @@ def test_ovrtx_async_park_switch(isaac_backend, isaac_world):
             y, x = np.nonzero(labels > 0)
             np.testing.assert_allclose([x.mean(), y.mean()], [80.5, 118.5], atol=.1)
             assert table[labels[118, 80]].startswith(f"item.{key}/")
+
+
+@pytest.mark.gpu
+@pytest.mark.ovrtx
+def test_ovrtx_escaped_body(isaac_backend, isaac_world, monkeypatch):
+    import warnings
+
+    from unienv_sim import CameraSpec, Intrinsics, ObjectSlot, ObjectSpec, Pose, SceneSpec
+    from unienv_sim.conformance.scenes import asset, initialize
+
+    monkeypatch.setenv("UNIENV_SIM_DEBUG", "1")
+    box = asset("box.urdf")
+    slot = ObjectSlot("item", [ObjectSpec(key, box) for key in ("a", "b")], mode="park", pose=Pose((0., 0., 1.)))
+    cam = CameraSpec("cam", (32, 32), Intrinsics(32, 32, 15.5, 15.5), outputs={"depth": isaac_backend + ".ovrtx"})
+    scene = SceneSpec(.02, cameras=[cam], objects=[ObjectSpec("loose", box)], slots=[slot])
+    world = isaac_world(scene, physics=isaac_backend, render=isaac_backend, num_envs=2)
+    with warnings.catch_warnings(record=True) as seen:
+        warnings.simplefilter("always", RuntimeWarning)
+        initialize(world)
+        world.render_pipeline.render(["cam"])
+        for x in (20_000., 25_000.):
+            world.write_state({"loose": {"root_pose": [[x, 0., 0., 1., 0., 0., 0.]]}}, mask=[False, True])
+            world.render_pipeline.render(["cam"])
+    hits = [str(w.message) for w in seen if "over 10 km" in str(w.message)]
+    assert len(hits) == 1 and "loose" in hits[0]

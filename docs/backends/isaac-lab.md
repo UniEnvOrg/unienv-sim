@@ -698,6 +698,7 @@ bounds enough to displace nearby objects in RGB, depth and IDs (about 1 mm
 at 100 km in one scene). On both Isaac Lab backends, the renderer now replaces
 inactive slot links with tiny copies below the scene, including in split replay.
 This leaves physical parking poses and recorded state unchanged.
+In debug mode OVRTX warns once if an active link is more than 10 km from its environment origin.
 
 ### Gaussian splats on Newton Warp
 
