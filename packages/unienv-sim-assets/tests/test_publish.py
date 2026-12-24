@@ -1150,6 +1150,181 @@ def test_publish_revalidates_raw_disposition(project, tamper, error):
     assert not p.target.exists()
 
 
+@pytest.fixture
+def copy_hub(monkeypatch, tmp_path):
+    from hashlib import sha1
+    from huggingface_hub import HfApi, RepoFile
+
+    data = {"upstream/lfs.obj": b"v 1 2 3\n", "upstream/git.obj": b"v 0 0 0\n"}
+    hub = SimpleNamespace(files=data, missing=set(), queries=[], downloads=[], info_calls=[],
+                          info=SimpleNamespace(sha=REV, private=False, gated=False))
+
+    def info(self, repo, *, revision, repo_type, token):
+        assert (repo, revision, repo_type, token) == ("org/test", REV, "dataset", False)
+        hub.info_calls.append(revision)
+        return hub.info
+
+    def paths_info(self, repo, paths, *, revision, repo_type, token):
+        assert (repo, revision, repo_type, token) == ("org/test", REV, "dataset", False)
+        hub.queries.append(paths)
+        rows = []
+        for path in reversed(paths):
+            if path not in hub.missing:
+                content = data[path]
+                size = len(content)
+                oid = sha1(f"blob {size}\0".encode() + content, usedforsecurity=False).hexdigest()
+                lfs = {"oid": sha256(content).hexdigest(), "size": size, "pointerSize": 133}
+                rows.append(RepoFile(path=path, size=size, oid="pointer" if "lfs" in path else oid,
+                                     lfs=lfs if "lfs" in path else None))
+        return rows
+
+    def download(repo, path, *, revision, repo_type, token, local_dir):
+        assert (repo, revision, repo_type, token) == ("org/test", REV, "dataset", False)
+        hub.downloads.append(path)
+        if path in hub.missing:
+            raise FileNotFoundError(path)
+        dest = Path(local_dir) / "payload"
+        dest.write_bytes(data[path])
+        return dest
+
+    monkeypatch.setattr("huggingface_hub.get_token", lambda: None)
+    monkeypatch.setattr(HfApi, "repo_info", info)
+    monkeypatch.setattr(HfApi, "get_paths_info", paths_info)
+    monkeypatch.setattr("huggingface_hub.hf_hub_download", download)
+    monkeypatch.setattr(external, "list_external", lambda spec: [Path(name).name for name in data])
+    external._require_public_hf_revision.cache_clear()
+    yield hub
+    external._require_public_hf_revision.cache_clear()
+
+
+@pytest.fixture
+def copies(project, copy_hub):
+    p = project
+    p.author(extra=external_spec("hf://datasets/org/test"))
+    envelope, = p.stage()
+    assert len(copy_hub.downloads) == 2 and not copy_hub.queries
+    copy_hub.downloads.clear()
+    src, out = envelope / "tree", p.base / "copies"
+    assert main(["fill-local-copies", "--library", str(p.library), "--out", str(out), str(src)]) == 0
+    assert len(list(out.glob("*/*"))) == 2  # not the authored XML or generated files
+    for name, data in copy_hub.files.items():
+        digest = sha256(data).hexdigest()
+        dest = out / digest[:2] / digest
+        assert store._regular(dest) and not dest.samefile(src / "vendor" / Path(name).name)
+        assert dest.read_bytes() == data
+    return out
+
+
+def test_local_copies_reuse_pins_in_stage_verify_and_g8(project, copies, copy_hub):
+    p = project
+    report, = p.verify()
+    assert report["ok"] and "external_reads" not in report
+    p.publish()  # local dir:// fixture
+    copy_hub.downloads.clear()
+    p.author(version="0.1.1", xml=XML.replace('model="test"', 'model="new"'),
+             extra=external_spec("hf://datasets/org/test"))
+    out = p.base / "next"
+    opts = ["--target", p.uri, "--local-copies", str(copies), "--max-downloads", "0"]
+    assert main(["stage", ID, "--library", str(p.library), "--out", str(out), *opts]) == 0
+    assert main(["verify", str(out), "--backends", "all", "--ovrtx-store", str(p.base / "renders"), *opts]) == 0
+    report, = store.read_json(out / REPORT)["packages"]
+    assert report["external_reads"] == {"downloaded": 0, "metadata_proven": 4}
+    assert main(["publish", str(out), "--dry-run", *opts]) == 0
+    assert not copy_hub.downloads and copy_hub.info_calls == [REV]
+    assert [set(paths) for paths in copy_hub.queries] == [set(copy_hub.files)] * 2
+
+
+@pytest.mark.parametrize("problem", ["corrupt", "missing_local", "missing_remote", "wrong_git", "wrong_lfs"])
+def test_local_copies_fallback_still_checks_bytes(project, copies, copy_hub, problem):
+    from contextlib import nullcontext
+
+    name = "upstream/lfs.obj" if problem == "wrong_lfs" else "upstream/git.obj"
+    digest = sha256(copy_hub.files[name]).hexdigest()
+    local = copies / digest[:2] / digest
+    if problem == "corrupt":
+        local.write_bytes(b"v 9 9 9\n")
+    elif problem == "missing_local":
+        local.unlink()
+    elif problem == "missing_remote":
+        copy_hub.missing.add(name)
+    else:
+        copy_hub.files[name] = b"v 9 9 9\n"
+    with nullcontext() if problem == "missing_local" else pytest.warns(UserWarning, match="cannot use local copy"):
+        report, = verify.verify(project.out, catalog=Catalog("public", project.uri, local_copies=copies), backends=())
+    assert copy_hub.downloads == [name]
+    ok = problem in ("corrupt", "missing_local")
+    assert report["gates"]["G9"]["status"] == ("passed" if ok else "failed")
+    if ok:
+        assert report["external_reads"] == {"metadata_proven": 1, "downloaded": 1}
+
+
+@pytest.mark.parametrize("field,value", [("sha", "a" * 40), ("private", True), ("gated", "auto")])
+def test_local_copies_require_exact_public_revision(project, copies, copy_hub, field, value):
+    setattr(copy_hub.info, field, value)
+    with pytest.raises(ValueError, match="public and ungated"):
+        verify.verify(project.out, catalog=Catalog("public", project.uri, local_copies=copies), backends=())
+    assert not copy_hub.downloads and not copy_hub.queries
+
+
+def test_local_copies_batching_and_download_budget(copies, copy_hub, monkeypatch):
+    from unienv_sim_assets.spec import ExternalLock, ExternalSpec
+
+    monkeypatch.setattr(external, "_PATHS_PER_REQUEST", 2)
+    specs = []
+    for i in range(5):
+        name = f"folder{i}"
+        data = copy_hub.files[f"{name}/file.obj"] = copy_hub.files["upstream/git.obj"]
+        spec = ExternalSpec(name, "hf://org/test", REV, name, "vendor", ("*.obj",))
+        specs.append((spec, ExternalLock(REV, {"file.obj": sha256(data).hexdigest()})))
+    external.LocalCopies(copies, specs + specs)
+    assert list(map(len, copy_hub.queries)) == [2, 2, 1]
+    absent = ExternalLock(REV, {f"{i}.obj": "0" * 64 for i in range(101)})
+    with pytest.raises(external.DownloadLimit, match="101 external downloads .*missing local copy: 101"):
+        external.LocalCopies(copies, [(spec, absent)])
+    assert not copy_hub.downloads
+    external.LocalCopies(copies, [(spec, absent)], max_downloads=101)
+    with pytest.raises(external.DownloadLimit, match="outside lock batch"):
+        external.LocalCopies(copies, [], max_downloads=0).lookup(spec, "file.obj")
+
+
+def test_local_copies_cli_download_limit(project, copies, copy_hub, capsys):
+    empty = project.base / "empty"
+    empty.mkdir()
+    opts = ["--target", project.uri, "--max-downloads", "0"]
+    args = ["verify", str(project.out), "--backends", "none", *opts]
+    assert main(args) == 1
+    assert "requires --local-copies" in capsys.readouterr().err
+    assert main([*args, "--local-copies", str(empty)]) == 1
+    assert "2 external downloads (missing local copy: 2)" in capsys.readouterr().err
+    assert not copy_hub.downloads
+    assert main(["stage", ID, "--out", str(project.base / "next"), "--library", str(project.library),
+                 "--target", project.uri, "--max-downloads", "2", "--local-copies", str(empty)]) == 0
+    assert len(copy_hub.downloads) == 2
+
+
+def test_local_copies_batch_error_stops_before_downloads(project, copies, copy_hub, monkeypatch):
+    def unavailable(*args, **kwargs):
+        raise OSError("metadata unavailable")
+
+    monkeypatch.setattr("huggingface_hub.HfApi.get_paths_info", unavailable)
+    catalog = Catalog("public", project.uri, local_copies=copies)
+    with pytest.raises(OSError, match="metadata unavailable"):
+        verify.verify(project.out, catalog=catalog, backends=())
+    assert not copy_hub.downloads and not catalog.local
+
+
+def test_local_copies_non_hub_files_need_downloads(copies, copy_hub):
+    from unienv_sim_assets.spec import ExternalLock, ExternalSpec
+
+    digest = sha256(copy_hub.files["upstream/git.obj"]).hexdigest()
+    specs = [ExternalSpec("git", "github:org/test", REV, "upstream", "vendor", ("*.obj",)),
+             ExternalSpec("url", "https://test.example/git.obj", None, "git.obj", "vendor", ("*.obj",), digest)]
+    pairs = [(spec, ExternalLock(spec.rev, {"git.obj": digest})) for spec in specs]
+    local = external.LocalCopies(copies, pairs)
+    assert all(local.lookup(spec, "git.obj") is None for spec in specs)
+    assert not copy_hub.queries and not copy_hub.info_calls
+
+
 def test_external_never_archived(project, monkeypatch):
     p = project
     fake_external(p, monkeypatch)

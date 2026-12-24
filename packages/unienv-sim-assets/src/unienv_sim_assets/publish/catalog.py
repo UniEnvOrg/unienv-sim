@@ -16,13 +16,27 @@ from .transport import transport
 
 
 class Catalog:
-    def __init__(self, tier, target=None, peer_target=None):
+    def __init__(self, tier, target=None, peer_target=None, *, local_copies=None, max_downloads=None):
+        if max_downloads is not None and local_copies is None:
+            raise ValueError("--max-downloads requires --local-copies")
+        self.max_downloads = 100 if max_downloads is None else max_downloads
+        self.local_copies = local_copies
+        self.copies = None
         self.tier = tier
         self.transports = {tier: transport(tier, target)}
         peer = "nc" if tier == "public" else "public"
         if target is None or peer_target is not None:
             self.transports[peer] = transport(peer, peer_target)
         self.snapshots, self.local = {}, {}
+
+    def prepare_externals(self, pairs, *, preflight=True):
+        if self.local_copies is not None:
+            self.copies = external.LocalCopies(self.local_copies, pairs, self.max_downloads, preflight=preflight)
+
+    def open_external(self, spec, name, *, locked=True):
+        if self.copies is None:
+            return external.open_external(spec, name)
+        return external.open_external(spec, name, copies=self.copies, locked=locked)
 
     def snapshot(self, tier):
         if tier not in self.snapshots:
@@ -98,7 +112,7 @@ class Catalog:
                 yield remote.fetch(f"{base}/{name}", row["release"], folder / "download")
 
             store.extract_archives(candidate.inventory, tree, archive_file)
-            store.fetch_externals(candidate.inventory, tree, open_file=external.open_external)
+            store.fetch_externals(candidate.inventory, tree, open_file=self.open_external)
             _validate_tree(tree, replace(candidate, sidecar={"sidecar": sidecar}))
             write(folder / "sidecar.json", sidecar)
         return tree, store.read_json(folder / "sidecar.json")

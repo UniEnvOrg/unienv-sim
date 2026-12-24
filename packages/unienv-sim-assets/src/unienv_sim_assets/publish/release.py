@@ -239,6 +239,8 @@ def publish(staging, *, catalog, dry_run=False, create_repo=False, approve=None,
     # A version verified in a larger staging group cannot be published alone
     # if that would strand a reference. Check the actual release subset again.
     sidecars = [sidecar for sidecar, _, _ in verified.values()]
+    # Publish normally reuses G8 evidence and need not read any external.
+    catalog.prepare_externals((pair for _, _, inv in verified.values() for pair in inv.external.values()), preflight=False)
     _check_parts(sidecars, catalog)
     # Complete the catalog before revalidating raw G7: a recipe can reference
     # another envelope in this release regardless of staging traversal order.

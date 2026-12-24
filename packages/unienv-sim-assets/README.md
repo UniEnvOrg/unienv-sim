@@ -122,6 +122,20 @@ unienv-sim-assets publish staging --repo public --target dir:///tmp/assets-publi
 unienv-sim-assets yank objects/ycb/example@0.1.0 --reason 'Superseded' --target dir:///tmp/assets-public
 ```
 
+For re-releases, run `unienv-sim-assets fill-local-copies --library library
+--out "$COPIES" "$SRC"` with one or more source trees. It copies only files
+whose SHA-256 occurs in an external lock. Pass `--local-copies "$COPIES"`
+to **each** of stage, verify and publish to use those copies. This is not an
+offline mode: the exact Hub revision must be public and ungated. Batched
+path metadata must match the local bytes (LFS SHA-256 or Git blob ID),
+which must also match the lock. Metadata request errors stop the operation.
+
+Missing, mismatched and non-Hub inputs use the normal downloader; mismatches
+also emit a warning. `--max-downloads N` limits external downloads per command
+(default 100 with `--local-copies`; use 0 to forbid them). Verify records
+`external_reads` per package, including any predecessor reads. The limit and
+counts exclude package archives and metadata requests.
+
 - **Stage** copies `repo:` and `intake:` files (supply `--intake PATH`), checks
   external pins, writes `library/<id>/package.lock.json`, and creates a fresh
   `staging/<id>/<version>/` envelope. `tree/` is the plain manifest directory;

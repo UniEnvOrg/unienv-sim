@@ -38,10 +38,10 @@ def _locks(envelope, sidecar):
     return inventory
 
 
-def _verify_external(inventory, tree):
+def _verify_external(inventory, tree, catalog):
     for spec, locked in inventory.external.values():
         for source, dest, expected in external.external_files(spec, locked):
-            with external.open_external(spec, source) as stream:
+            with catalog.open_external(spec, source) as stream:
                 digest, size = store._hashed(stream, limit=(tree / dest).stat().st_size)
             if digest != expected or record(tree / dest) != {"sha256": expected, "size": size}:
                 raise ValueError(f"Pinned external differs from lock: {spec.name}/{source}")
@@ -265,10 +265,13 @@ def verify(staging, *, catalog, backends=parity.RELEASE_BACKENDS, host_env=(), l
                 error = None
                 catalog.add(work, sidecar)
             copies.append((envelope, sidecar, work, inventory, error))
-        reports = [_one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error,
-                        frame_sheets, supervisor, dispositions.get(envelope, {}), ovrtx_store, published_renders, support_hold)
-                   for envelope, sidecar, copy, inventory, error in copies]
-        catalog.local.clear()  # Do not leave scratch entries in a caller's catalog.
+        try:
+            catalog.prepare_externals(pair for _, _, _, inv, _ in copies if inv for pair in inv.external.values())
+            reports = [_one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error,
+                            frame_sheets, supervisor, dispositions.get(envelope, {}), ovrtx_store, published_renders, support_hold)
+                       for envelope, sidecar, copy, inventory, error in copies]
+        finally:
+            catalog.local.clear()  # Do not leave scratch entries in a caller's catalog.
     if staging not in {p for p, _ in envelopes}:
         write(staging / REPORT, {"schema": VERIFY_REPORT_SCHEMA, "ok": all(r["ok"] for r in reports), "repo": catalog.tier,
                                  "index_parent": snapshot.parent, "packages": reports})
@@ -277,6 +280,8 @@ def verify(staging, *, catalog, backends=parity.RELEASE_BACKENDS, host_env=(), l
 
 def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error,
          frame_sheets, supervisor, dispositions, ovrtx_store, published_renders, support_hold):
+    if catalog.copies is not None:
+        catalog.copies.counts.clear()
     run = parity.run if supervisor is None else supervisor.run
     gates = {key: {"status": "blocked"} for key in GATES}
     rows = {}
@@ -297,6 +302,8 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
     def gate(key, action):
         try:
             result = action()
+        except external.DownloadLimit:
+            raise
         except Exception as exc:
             gates[key] = {"status": "failed", "detail": checks.scrub(str(exc), str(tree), str(envelope), str(copy))}
             return None
@@ -321,7 +328,7 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
     with TemporaryDirectory(dir=copy, prefix=".verify-") as tmp:
         work = Path(tmp)
         if inventory is not None:
-            gate("G9", lambda: _verify_external(inventory, tree))
+            gate("G9", lambda: _verify_external(inventory, tree, catalog))
             gate("G4", lambda: checks.denylist(library, inventory.hashes))
             attribution = parsed[0].attribution if parsed and gates["G9"]["status"] == "passed" else {}
             gate("G10", lambda: checks.privacy(
@@ -483,6 +490,8 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                                             + ("; verified frame sheet required" if blocking and sheet_record is None else ""),
                                             "evidence": parity._sanitize(evidence)}
                             sidecar["frame_check"] = gates["G13"]["evidence"]
+                        except external.DownloadLimit:
+                            raise
                         except Exception as exc:
                             gates["G13"] = {"status": "failed" if blocking else "reported",
                                             "detail": checks.scrub(str(exc), str(work), str(tree)),
@@ -591,6 +600,8 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                           **({FRAME_SHEET: sheet_record} if sheet_record is not None else {}),
                           **({LOADED_REPORT: loaded_record} if loaded_record is not None else {}),
                           **(render_records or {})})
+    if catalog.copies is not None:
+        report["external_reads"] = {key: catalog.copies.counts[key] for key in ("downloaded", "metadata_proven")}
     if pending_ovrtx:
         report["g7_pending_ovrtx"] = True
     write(envelope / REPORT, report)

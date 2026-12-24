@@ -44,7 +44,7 @@ def _plain_input(author, intake, name, source):
     return path
 
 
-def _inputs(spec, author, intake, tree):
+def _inputs(spec, author, intake, tree, old, catalog):
     our, upstream, external_rows, locked = {}, {}, [], {}
     for name, source in spec.files.items():
         path = _plain_input(author, intake, name, source)
@@ -55,7 +55,6 @@ def _inputs(spec, author, intake, tree):
         our[name] = record(dest)
     if spec.kind == "layout":
         check_layout_payload(our, spec.attribution, external=spec.external, root=tree)
-    old = read_lock(author / LOCK) if (author / LOCK).exists() else None
     for item in spec.external:
         previous = old.external.get(item.name) if old else None
         if item.sha256 is not None:
@@ -74,7 +73,7 @@ def _inputs(spec, author, intake, tree):
                 raise ValueError(f"Duplicate package file {dest}")
             path = tree / dest
             path.parent.mkdir(parents=True, exist_ok=True)
-            with external.open_external(item, name) as stream, path.open("xb") as output:
+            with catalog.open_external(item, name, locked=expected is not None) as stream, path.open("xb") as output:
                 digest, size = store._hashed(stream, output, limit=2**31 if item.sha256 is not None else None)
             if expected is not None and digest != expected:
                 raise ValueError(f"External {item.name}/{name} differs from its lock")
@@ -97,6 +96,9 @@ def stage(ids, *, library, intake, out, catalog):
         if id != spec.id:
             raise ValueError(f"Package id {spec.id!r} differs from its library path {id!r}")
         specs[id] = spec
+    locks = {id: read_lock(library / id / LOCK) for id in specs if (library / id / LOCK).exists()}
+    catalog.prepare_externals((item, lock) for id, old in locks.items() for item in specs[id].external
+                              if (lock := old.external.get(item.name)) is not None and lock.rev == item.rev)
     done = {}
     out.mkdir(parents=True, exist_ok=True)
 
@@ -121,7 +123,7 @@ def stage(ids, *, library, intake, out, catalog):
             envelope = Path(tmp) / "version"
             tree = envelope / "tree"
             tree.mkdir(parents=True)
-            our, upstream, external_rows, locked = _inputs(spec, author, intake, tree)
+            our, upstream, external_rows, locked = _inputs(spec, author, intake, tree, locks.get(id), catalog)
             generated = {"manifest.json", "package.json"} | ({"composition.json"} if spec.composition is not None else set())
             if generated.intersection(our.keys() | upstream.keys()):
                 raise ValueError("A source file uses a generated metadata path")
@@ -171,6 +173,8 @@ def stage(ids, *, library, intake, out, catalog):
                 checks.closure(read_manifest(tree), hashes)
                 scratch = tree if spec.kind == "layout" else catalog.recipe_tree(tree, sidecar, Path(tmp))
                 sidecar["physics_class"] = checks.physics_class(checks.canonical(scratch, spec.kind, hashes))
+            except external.DownloadLimit:
+                raise
             except Exception:
                 # Keep broken candidates stageable so verify can name the gate.
                 pass

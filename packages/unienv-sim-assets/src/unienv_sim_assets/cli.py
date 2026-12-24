@@ -6,7 +6,7 @@ import sys
 
 from unienv_sim.errors import UnienvSimError
 
-from . import store
+from . import external, store
 from .publish import attribution, parity, release, stage, verify
 from .publish.catalog import Catalog
 from .publish.common import REPOS
@@ -43,6 +43,13 @@ def _parser():
     y = commands.add_parser("yank", help="Flag an exact version without deleting its files")
     y.add_argument("ref")
     y.add_argument("--reason", required=True)
+    f = commands.add_parser("fill-local-copies", help="Copy locked external files from local trees, without network access")
+    f.add_argument("sources", type=Path, nargs="+")
+    f.add_argument("--library", type=Path, default=Path("library"))
+    f.add_argument("--out", type=Path, required=True)
+    for command in (s, v, p):
+        command.add_argument("--local-copies", type=Path, help="Check pinned Hub files against local copies and Hub metadata")
+        command.add_argument("--max-downloads", type=int, help="download budget with --local-copies (default: 100)")
     for command in (s, v, p, y):
         command.add_argument("--repo", choices=REPOS, default="public")
         command.add_argument("--target", help="use dir://PATH instead of a Hub dataset")
@@ -81,7 +88,11 @@ def main(argv=None, *, supervisor=None):
         if args.command == "licenses":
             print(attribution.bundle(args.input, out=args.out, offline=args.offline), end="")
             return 0
-        catalog = Catalog(args.repo, args.target, args.peer_target)
+        if args.command == "fill-local-copies":
+            print(f"Copied {external.fill_local_copies(args.library, args.sources, args.out)} locked files")
+            return 0
+        catalog = Catalog(args.repo, args.target, args.peer_target, local_copies=getattr(args, "local_copies", None),
+                          max_downloads=getattr(args, "max_downloads", None))
         if args.command == "stage":
             for path in stage.stage(args.ids, library=args.library, intake=args.intake, out=args.out, catalog=catalog):
                 print(path)
