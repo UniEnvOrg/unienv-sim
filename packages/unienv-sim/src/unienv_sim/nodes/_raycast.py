@@ -26,13 +26,17 @@ def _cast(sensor: wp.array2d(dtype=wp.float32), directions: wp.array(dtype=wp.ve
           poses: wp.array3d(dtype=wp.float32), scale: wp.array2d(dtype=wp.vec3),
           ids: wp.array(dtype=wp.uint64), layout: wp.array(dtype=wp.vec4i),
           plane: wp.array(dtype=wp.vec2), offsets: wp.array(dtype=wp.transform),
-          choices: wp.array2d(dtype=wp.int32), far: float, out: wp.array2d(dtype=wp.float32)):
+          choices: wp.array2d(dtype=wp.int32), far: float, out: wp.array2d(dtype=wp.float32),
+          origins: wp.array(dtype=wp.vec3), links: wp.array2d(dtype=wp.int32), normals: wp.array2d(dtype=wp.vec3)):
     env, ray = wp.tid()
     origin = wp.vec3(sensor[env, 0], sensor[env, 1], sensor[env, 2])
     q = wp.quat(sensor[env, 4], sensor[env, 5], sensor[env, 6], sensor[env, 3])
+    if origins:
+        origin += wp.quat_rotate(q, origins[ray])
     direction = wp.quat_rotate(q, directions[ray])
     best = far
-    found = bool(False)  # noqa: UP018 - Warp requires a typed mutable loop variable
+    nearest = int(-1)  # noqa: RUF046, UP018 - Warp requires a typed mutable loop variable
+    normal = wp.vec3(0.0)
     for j in range(ids.shape[0]):
         link, slot, choice = layout[j][0], layout[j][1], layout[j][2]
         if slot >= 0:  # noqa: SIM102 - guard a null choices array in Warp
@@ -49,7 +53,10 @@ def _cast(sensor: wp.array2d(dtype=wp.float32), directions: wp.array(dtype=wp.ve
             hit = wp.mesh_query_ray(ids[j], point, along / norm, best * norm)
             if hit.result and hit.t / norm <= best:
                 best = hit.t / norm
-                found = True
+                nearest = link
+                if normals:
+                    # Inverse transpose of the link-to-world linear transform.
+                    normal = wp.normalize(wp.quat_rotate(quat, wp.cw_mul(inv_scale, hit.normal)))
         else:
             frame = offsets[j]
             local = wp.quat_rotate_inv(wp.transform_get_rotation(frame), point - wp.transform_get_translation(frame))
@@ -61,8 +68,14 @@ def _cast(sensor: wp.array2d(dtype=wp.float32), directions: wp.array(dtype=wp.ve
                     bounds = plane[j]
                     if (bounds[0] <= 0.0 or wp.abs(p[0]) <= bounds[0]) and (bounds[1] <= 0.0 or wp.abs(p[1]) <= bounds[1]):
                         best = dist
-                        found = True
-    out[env, ray] = best if found else wp.inf
+                        nearest = link
+                        if normals:
+                            n = wp.quat_rotate(wp.transform_get_rotation(frame), wp.vec3(0.0, 0.0, 1.0))
+                            normal = wp.normalize(wp.quat_rotate(quat, wp.cw_mul(inv_scale, n)))
+    out[env, ray] = best if nearest >= 0 else wp.inf
+    if links:
+        links[env, ray] = nearest
+        normals[env, ray] = normal
 
 
 def _entities(world):
@@ -79,7 +92,7 @@ def _entities(world):
 
 
 class RayScene:
-    def __init__(self, world, mount, directions, far):
+    def __init__(self, world, mount, directions, far, *, origins=None, bodies=None):
         import trimesh
 
         self.world, self.far = world, far
@@ -95,6 +108,10 @@ class RayScene:
         ids, layout, planes, offsets, scales = [], [], [], [], []
         link_count = 0
         for entity, key, values, slot, choice in _entities(world):
+            # Explicit single-body candidates supply a pose per physical choice,
+            # even when a slot has just one portable pose stream.
+            if bodies is not None and key not in bodies:
+                continue
             ir = world.physics_assets[key].ir
             if not ir:
                 continue
@@ -112,7 +129,8 @@ class RayScene:
                 if entity not in self._starts:
                     self._starts[entity] = link_count
                     link_count += len(ir.links)
-                entry = (self._starts[entity] + i, slot, choice, scale_index)
+                link_id = self._starts[entity] + i if bodies is None else bodies[key]
+                entry = (link_id, slot, choice, scale_index)
                 meshes = []
                 for geom in link.collisions:
                     shape = geom.geometry
@@ -146,6 +164,13 @@ class RayScene:
                       wp.array(offsets, dtype=wp.transform, device=self._device))
         self._dirs = wp.array(directions, dtype=wp.vec3, device=self._device)
 
+        self._origins = None if origins is None else wp.array(origins, dtype=wp.vec3, device=self._device)
+
+    def cast_hits(self, sensor, poses, choices, distances, links, normals):
+        """Use caller-owned Warp buffers. Return pose indices (-1 on miss) and world normals."""
+        wp.launch(_cast, distances.shape, inputs=[sensor, self._dirs, poses, *self._args, choices, self.far,
+                                                 distances, self._origins, links, normals], device=self._device)
+
     def cast(self, sensor):
         w, xp = self.world, self.world.backend
         dtype = xp.float32
@@ -168,7 +193,7 @@ class RayScene:
         if self._device == "cpu":
             to_warp = lambda x: wp.array(xp.to_numpy(x), dtype=wp.float32, device="cpu")
             out = wp.empty((w.batch_size, len(self._dirs)), dtype=wp.float32, device=self._device)
-            wp.launch(_cast, out.shape, inputs=[to_warp(sensor), self._dirs, to_warp(poses), *self._args, choices, self.far, out],
+            wp.launch(_cast, out.shape, inputs=[to_warp(sensor), self._dirs, to_warp(poses), *self._args, choices, self.far, out, None, None, None],
                       device=self._device)
             return out.numpy()
         if self._jax:
@@ -176,7 +201,7 @@ class RayScene:
 
             values = [wp.from_dlpack(xp.asarray(x, dtype=dtype, device=w.device)) for x in (sensor, poses)]
             out = wp.empty((w.batch_size, len(self._dirs)), dtype=wp.float32, device=self._device)
-            wp.launch(_cast, out.shape, inputs=[values[0], self._dirs, values[1], *self._args, choices, self.far, out],
+            wp.launch(_cast, out.shape, inputs=[values[0], self._dirs, values[1], *self._args, choices, self.far, out, None, None, None],
                       device=self._device)
             return jax.dlpack.from_dlpack(out, device=w.device)
 
@@ -187,5 +212,5 @@ class RayScene:
         out = torch.empty((w.batch_size, len(self._dirs)), dtype=torch.float32, device=w.device)
         with wp.ScopedStream(wp.stream_from_torch(torch.cuda.current_stream(w.device))):
             wp.launch(_cast, out.shape, inputs=[wp.from_torch(sensor), self._dirs, wp.from_torch(poses), *self._args,
-                                               choices, self.far, wp.from_torch(out)], device=self._device)
+                                               choices, self.far, wp.from_torch(out), None, None, None], device=self._device)
         return out
