@@ -101,7 +101,7 @@ class RayRenderer:
         self._render_geoms = []
         self._render_data = None
         self._render_views = {}
-        self._empty_rows = self._empty_outputs = self._geom_labels = None
+        self._empty_rows = self._empty_labels = self._empty_outputs = self._geom_labels = None
 
     def _check_splat_segmentation(self, camera):
         if self.scene.splats or self.render_plan.backdrop_geometry.get("splat"):
@@ -167,12 +167,15 @@ class RayRenderer:
         m.geom_group[:] = np.where(np.isin(m.geom_group, (0, 1, 2)), 0, 5)
         self._geom_labels_host = palettes(self, m.ngeom)
         bind_backdrop_ids(self, m, self._geom_labels_host)
+        # Combined native shapes get their labels and material directly from
+        # the choice table. Only independent render trees need visibility writes.
+        parts = [p for p in self._parts.values() if p.slot not in self._variants or p.has_separate_visuals]
         self._host_render_geoms, self._material_geoms = bind_part_geoms(
-            m, self._parts.values(), self._visuals, self.segmentation, self._geom_labels_host,
+            m, parts, self._visuals, self.segmentation, self._geom_labels_host,
             raytrace=True, render_only=self._render_only)
         for key, (_, gids) in self._material_geoms.items():
             self._parts[key].draw_gids = gids.copy()
-        for p in self._parts.values():
+        for p in parts:
             if not p.present or not p.slot:
                 continue
             gids = p.draw_gids
@@ -189,18 +192,21 @@ class RayRenderer:
         self._has_skybox = bool(np.any(m.tex_type == mj.mjtTexture.mjTEXTURE_SKYBOX))
 
     def _bind_render(self):
+        from ._native_slots import owner_table
+
         m = self._host
         self._geom_labels = {}
         for level, ids in self._geom_labels_host.items():
             table = np.r_[ids, np.zeros(m.nflex, np.int32)]
             for name, flex in self._flexes.items():
                 table[m.ngeom + flex.id] = self.segmentation.geom_id(level, name, "surface", "surface")
-            self._geom_labels[level] = wp.array(table, dtype=int)
+            self._geom_labels[level] = owner_table(self, table, lambda s: s.labels[level])
+        self._empty_labels = wp.empty((0, 0), dtype=int)
         self._empty_rows = wp.empty(0, dtype=int)
         self._empty_outputs = {k: wp.empty((0, 0, 0), dtype=dtype) for k, dtype in
                                (("rgb", wp.vec3ub), ("depth", float), ("seg", int))}
         for p in self._parts.values():
-            if p.present:
+            if p.key in self._material_geoms:
                 gids = p.draw_gids
                 p.draw_unmat = self._tensor(gids[m.geom_matid[gids] < 0], torch.long)
                 mids = np.unique(m.geom_matid[gids])
@@ -257,7 +263,7 @@ class RayRenderer:
         self._light_values = {key: self._tensor(value) for key, value in vals.items()}
 
     def _set_visibility(self, p, rows):
-        if "render" not in self.roles or not p.slot:
+        if "render" not in self.roles or not p.slot or p.key not in self._material_geoms:
             return
         active = self._active(p, rows)[:, None]
         for key, idx, alpha in (("geom_rgba", p.draw_unmat, p.geom_alpha), ("mat_rgba", p.draw_mat, p.mat_alpha)):
@@ -540,7 +546,9 @@ class RayRenderer:
     def _render_group(self, backend, signature, full, rows, n, result):
         # OptiX translates each world to a different floating-point cell.
         # Preserve row IDs even for masks so hit tests and depth are unchanged.
-        full = full or backend == "optix"
+        # As with OptiX, keep native dataid/matid/geometry tables indexed by
+        # global row; the final pack selects the requested cameras' rows.
+        full = full or backend == "optix" or bool(self._variants)
         # Power-of-two capacities amortize BVH creation and graph capture over
         # nearby mask sizes, while tracing fewer than 2x their actual rays.
         capacity = self.batch_size if full else min(self.batch_size, 1 << (n - 1).bit_length())
@@ -572,7 +580,7 @@ class RayRenderer:
                 output = result[name][key] = torch.empty(shape, dtype=torch_type, device=self.device)
                 outputs[native] = wp.from_torch(output, dtype=warp_type)
             wp.launch(pack_camera, (n, h, w), [rc.rgb_data, rc.depth_data, rc.seg_data, selected,
-                self._geom_labels[seg[4:]] if seg else self._empty_rows, self._host.ngeom, int(mjw.ObjType.FLEX),
+                self._geom_labels[seg[4:]] if seg else self._empty_labels, self._host.ngeom, int(mjw.ObjType.FLEX),
                 w, c.far, rr, dr, sr,
                 outputs["rgb"], outputs["depth"], outputs["seg"]])
             dr += w*h

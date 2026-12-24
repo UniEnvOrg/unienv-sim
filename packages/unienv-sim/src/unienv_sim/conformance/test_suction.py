@@ -152,10 +152,13 @@ def test_suction_break(suction, create_world, sim_backend, limit):
     np.testing.assert_array_equal(host(cup.attached), -1)
 
 
-def test_suction_rows(suction, create_world, sim_backend):
+@pytest.mark.parametrize('mode', ['park', 'native'])
+def test_suction_rows(suction, create_world, sim_backend, physics, mode):
+    if mode not in physics.capabilities.slot_modes:
+        pytest.skip(f'{mode} slots not declared')
     scene = _scene(sim_backend)
     tool, box = scene.objects
-    slot = ObjectSlot('slot', [box, replace(box, name='other')], mode='park')
+    slot = ObjectSlot('slot', [box, replace(box, name='other')], mode=mode)
     w = create_world(replace(scene, objects=[tool], slots=[slot]), num_envs=3)
     cup = _cup(suction, w, payloads=['slot'])
     initialize(w)

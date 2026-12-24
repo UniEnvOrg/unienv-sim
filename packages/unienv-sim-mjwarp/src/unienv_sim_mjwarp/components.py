@@ -118,7 +118,10 @@ class BodyProperties(FamilyBodyProperties):
                 if prop == "mass":
                     result[match, i] = _read_rows(w, "body_mass", ids)[:, bid] if bid >= 0 else 0.
                 else:
-                    gids = w._tensor(contact_geoms(w._host, bid, prop, "mjwarp"), torch.long)
+                    geoms = contact_geoms(w._host, bid, prop, "mjwarp")
+                    if slot := w._variants.get(p.slot):
+                        geoms = np.intersect1d(geoms, slot.gids[slot.present[p.choice]])
+                    gids = w._tensor(geoms, torch.long)
                     if prop == "friction":
                         value = _read_rows(w, "geom_friction", ids)[:, gids, 0]
                     else:
@@ -213,6 +216,8 @@ def apply_native_overrides(w, sample, mask):
     writes = native_writes(w, w._host, sample)
     rows = w._rows(mask)
     m = w._model
+    for slot in w._variants.values():
+        slot.apply_overrides(w, sample, rows)
     uses_direct = any(name == "geom_solref" for name, _, _ in writes)
     w._uses_direct_restitution |= uses_direct
     for name, index, values in writes:
@@ -232,7 +237,7 @@ class SurfaceVelocity(FamilySurfaceVelocity):
         return self.world._tensor(value, torch.float32)
 
     def _bind_model(self, world, model):
-        super()._bind_model(world, model)
+        super()._bind_model(world, model, skip_bodies={s.bid for s in world._variants.values()})
         self._ids = world._tensor(self._ids)
 
     @property

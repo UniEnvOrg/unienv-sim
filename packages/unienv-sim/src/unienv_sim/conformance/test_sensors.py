@@ -188,7 +188,7 @@ def test_joint_force_gravity(sim_backend, physics, sensor_world, quantity):
         env.close()
 
 
-@pytest.mark.parametrize(("mode", "split"), [("park", False), ("park", True), ("reload", False)])
+@pytest.mark.parametrize(("mode", "split"), [("park", False), ("park", True), ("native", False), ("reload", False)])
 def test_range_slots(physics, sensor_world, mode, split):
     from unienv_sim import ObjectSlot
     from unienv_sim.nodes import RangeNode
@@ -200,7 +200,7 @@ def test_range_slots(physics, sensor_world, mode, split):
     eye = ObjectSpec("eye", _block("eye"), fixed=True)
     other = asset("arm.xml") if split else _block("b", (.4, .2, .2))
     slot = ObjectSlot("target", [ObjectSpec("a", _block("a", (.2, .2, .2))), ObjectSpec("b", other)],
-                      p=[1, 0], mode=mode, pose=Pose((1.2345, 0., 0.)), allow_empty=mode == "park")
+                      p=[1, 0], mode=mode, pose=Pose((1.2345, 0., 0.)), allow_empty=mode != "reload")
     world = sensor_world(SceneSpec(.01, objects=[eye], slots=[slot]), num_envs=3)
     # An inactive mesh must not shorten a nearby hit, even at long range.
     node = RangeNode(world, "scan", mount=("eye", "eye"), directions=[(1, 0, 0), (1, 1, -1)], max_range=2e6)
@@ -214,7 +214,7 @@ def test_range_slots(physics, sensor_world, mode, split):
     with make_env(world, [node]) as env:
         env.reset()
         check([1.1345] * 3)
-        if mode == "park":
+        if mode != "reload":
             # A newly activated choice may have its own retained pose. Specify
             # the pose rather than assuming it inherits the previous choice’s.
             world.write_state({"target": {f.SLOT_CHOICE: [1], f.ROOT_POSE: [[1.2345, 0, 0, 1, 0, 0, 0]]}},

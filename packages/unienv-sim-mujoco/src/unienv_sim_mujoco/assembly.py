@@ -97,8 +97,6 @@ def attach_entities(spec, scene, sample, physics_assets, visual_assets, roles, *
             entity.fixed_base if hasattr(entity, "fixed_base") else entity.fixed, values,
             values["base_pose" if "base_pose" in values else "pose"][0], disable_gravity=entity.disable_gravity)
     for slot in scene.slots:
-        if backend != "mjwarp" and not render_only and slot_modes[slot.name] == "native":
-            raise ValueError(f"mujoco: native slots are unsupported ({slot.name!r})")
         slots[slot.name] = []
         values = sample.values[slot.name]
         for i, obj in enumerate(slot.choices):

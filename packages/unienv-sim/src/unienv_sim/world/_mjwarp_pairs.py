@@ -140,7 +140,7 @@ def reduce_pairs(nacon: wp.array[int], ncollision: wp.array[int], overflow: wp.a
                  nefc: wp.array[int], njmax: int,
                  solver_mask: int, capacity_mask: int, links: wp.array[int], geom: wp.array[wp.vec2i],
                  dist: wp.array[float], frame: wp.array[wp.mat33],
-                 force: wp.array[wp.spatial_vector], indices: wp.array[int], width: int,
+                 force: wp.array[wp.spatial_vector], indices: wp.array2d[int], width: int,
                  snapshot: Table, history: Table, accumulate: bool, steps: wp.array[int], valid: wp.array[wp.bool],
                  deferred: bool, flex: wp.array[wp.vec2i], ngeom: int):
     row = wp.tid()
@@ -173,8 +173,9 @@ def reduce_pairs(nacon: wp.array[int], ncollision: wp.array[int], overflow: wp.a
             if g[0] < 0 or g[1] < 0:
                 snapshot.skipped[row] += 1
                 continue
-        a = indices[g[0]]
-        b = indices[g[1]]
+        owner_row = row % indices.shape[0]
+        a = indices[owner_row, g[0]]
+        b = indices[owner_row, g[1]]
         if a < 0 or b < 0:
             if is_flex:
                 snapshot.skipped[row] += 1
@@ -273,7 +274,7 @@ class WarpPairReader(PairReader):
         indices = {key: i for i, key in enumerate(self.names)}
         self.n, self.device = world.batch_size, str(world.device)
         lookup = [indices[key] if key is not None else -1 for key in geom_identity]
-        self.indices = wp.array(lookup, dtype=int, device=self.device)
+        self.indices = wp.array([lookup], dtype=int, device=self.device)
         self.ids = wp.from_torch(torch.arange(capacity, dtype=torch.int32, device=self.device))
         self.force = wp.zeros(capacity, dtype=wp.spatial_vector, device=self.device)
         self.links = wp.zeros(self.n + capacity, dtype=int, device=self.device)

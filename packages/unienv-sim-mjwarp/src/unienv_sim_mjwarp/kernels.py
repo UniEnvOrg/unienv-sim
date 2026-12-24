@@ -74,7 +74,7 @@ def _srgb(raw: wp.uint32):
 
 @wp.kernel
 def pack_camera(rgb: wp.array2d[wp.uint32], depth: wp.array2d[float], seg: wp.array2d[wp.vec2i],
-                rows: wp.array[wp.int32], labels: wp.array[wp.int32], ngeom: int, flex_type: int,
+                rows: wp.array[wp.int32], labels: wp.array2d[wp.int32], ngeom: int, flex_type: int,
                 width: int, far: float,
                 rgb_at: int, depth_at: int, seg_at: int,
                 out_rgb: wp.array3d[wp.vec3ub], out_depth: wp.array3d[float], out_seg: wp.array3d[int]):
@@ -94,7 +94,7 @@ def pack_camera(rgb: wp.array2d[wp.uint32], depth: wp.array2d[float], seg: wp.ar
         label = int(0)
         if obj[0] >= 0:
             gid = obj[0] + ngeom if obj[1] == flex_type else obj[0]
-            label = labels[gid]
+            label = labels[row % labels.shape[0], gid]
         out_seg[i, y, x] = label
 
 

@@ -353,17 +353,12 @@ class RangeNode(_Mounted):
         return bool(world.scene.slots)
 
     def validate_sensor_scene(self, scene, assets):
-        from ..world.capabilities import resolve_slot_modes
-
         super().validate_sensor_scene(scene, assets)
         if scene.deformables:
             raise ValueError(f"Sensor {self.name!r}: range is restricted to rigid collision geometry")
         if scene.slots:
             if self.computed != "derived":
                 raise ValueError(f"Sensor {self.name!r}: native range with slots is unsupported; use impl='generic'")
-            modes = resolve_slot_modes(scene, self.world.capabilities, self.world.backend_name)
-            if not set(modes.values()) <= {"park", "reload"}:
-                raise ValueError(f"Sensor {self.name!r}: range supports only park and reload slots")
 
     def after_reload(self, *, priority=0, mask=None):
         self._bind_mount()

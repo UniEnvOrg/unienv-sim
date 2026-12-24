@@ -105,11 +105,11 @@ class FamilySuction(Suction):
         for i, name in enumerate(self.payloads):
             if name in ordinary:
                 candidates = [(name, name, ordinary[name])]
-            elif w.slot_modes.get(name) == 'park':
+            elif w.slot_modes.get(name) in ('park', 'native'):
                 candidates = [(slot_asset_key(name, o.name), slot_entity(name, o.name), o)
                               for o in w.slot_specs[name].choices]
             else:
-                self._refuse(f"requires a free rigid object or park slot, not {name!r}")
+                self._refuse(f"requires a free rigid object or park/native slot, not {name!r}")
             for key, entity, obj in candidates:
                 ir = w.physics_assets[key].ir
                 if obj.fixed or not ir or len(ir.links) != 1 or not ir.links[0].collisions:

@@ -40,8 +40,9 @@ def bind_part_geoms(model, parts, visuals, segmentation, labels, *, raytrace: bo
             else:
                 body_ids = part.index.native_body_ids
         else:
-            if raytrace and not render_only:
-                # Unnamed geoms still carry an entity-scoped body name.
+            if raytrace and not render_only and visual.prefix.startswith(part.prefix):
+                # A native slot can alias a different choice's physics wrapper.
+                # Only hide this visual's own original physics subtree.
                 for bid in range(model.nbody):
                     name = model.body(bid).name
                     if name.startswith(part.prefix) and not name.startswith(visual.prefix):

@@ -4,7 +4,7 @@ import warnings
 from .segmentation import canonical_geom_name
 
 
-def geom_identity(model, parts):
+def geom_identity(model, parts, *, skip_bodies=()):
     """One entry per compiled geom; non-collision visuals have no identity."""
     owners = {}
     for part in parts.values():
@@ -15,6 +15,9 @@ def geom_identity(model, parts):
     explicit = set(model.pair_geom1) | set(model.pair_geom2)
     result, unresolved = [], []
     for i, body in enumerate(model.geom_bodyid):
+        if body in skip_bodies:
+            result.append(None)  # per-world variant bindings replace these entries
+            continue
         label = model.geom(i).name
         identity = None
         entity = '?'
@@ -35,9 +38,9 @@ def geom_identity(model, parts):
     return tuple(result)
 
 
-def contact_identity(model, parts, flexes):
+def contact_identity(model, parts, flexes, *, skip_bodies=()):
     """Native geom IDs followed by native flex IDs, one collider per surface."""
     surfaces = [None] * model.nflex
     for entity, flex in flexes.items():
         surfaces[flex.id] = (entity, 'surface', 'surface')
-    return geom_identity(model, parts) + tuple(surfaces)
+    return geom_identity(model, parts, skip_bodies=skip_bodies) + tuple(surfaces)

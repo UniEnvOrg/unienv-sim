@@ -622,3 +622,42 @@ def test_optix_sibling_parity(sim_backend, render_role):
     np.testing.assert_array_equal(first["seg_visual"], second["seg_visual"])
     np.testing.assert_allclose(first["depth"], second["depth"], atol=.001, rtol=0)
     np.testing.assert_allclose(first["rgb"], second["rgb"], atol=2, rtol=0)
+
+
+@pytest.mark.parametrize('n', [1, 3])
+def test_native_slot_render_switch(sim_backend, tmp_path, n):
+    if sim_backend != 'mjwarp':
+        pytest.skip('MJWarp per-world raytrace materials')
+    choices = []
+    for i, color in enumerate(('1 0 0', '0 1 0')):
+        path = tmp_path / f'color{i}.xml'
+        path.write_text(f'''<mujoco><asset><material name="paint" rgba="{color} 1"/></asset>
+            <worldbody><body name="link{i}"><geom name="geom{i}" material="paint"
+            type="box" size=".2 .2 {0.1 + .1 * i}"/></body></worldbody></mujoco>''')
+        choices.append(ObjectSpec(f'color{i}', Asset.load(path)))
+    slot = ObjectSlot('item', choices, mode='native', allow_empty=True, pose=Pose((0., 0., 1.)))
+    camera = CameraSpec('cam', (32, 32), Intrinsics(32, 32, 16, 16), near=.05, far=3,
+                        outputs={k: 'mjwarp.raytrace' for k in ('rgb', 'depth', 'seg_link')})
+    scene = SceneSpec(.02, cameras=[camera], slots=[slot])
+    w = initialize(make_world(scene, physics=sim_backend, render=sim_backend, num_envs=n))
+    try:
+        labels = {}
+        for ids in ([0, 1, -1], [1, -1, 0], [-1, 0, 1]):
+            w.write_state({'item': {'choice': ids[:n]}})
+            images = w.render_pipeline.render(['cam'])['cam']
+            mask = np.arange(n) == n - 1
+            selected = w.render_pipeline.render(['cam'], mask)['cam']
+            for key in ('rgb', 'depth', 'seg_link'):
+                np.testing.assert_array_equal(host(selected[key]), host(images[key])[mask])
+            for row, i in enumerate(ids[:n]):
+                label = int(host(images['seg_link'])[row, 16, 16])
+                if i == -1:
+                    assert label == 0
+                    continue
+                assert label > 0 and labels.setdefault(i, label) == label
+                rgb = host(images['rgb'])[row, 16, 16]
+                assert rgb[i] > rgb[1-i]
+                assert host(images['depth'])[row, 16, 16] == pytest.approx(.9 - .1*i, abs=1e-5)
+        assert labels[0] != labels[1]
+    finally:
+        w.close()

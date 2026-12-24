@@ -6,6 +6,7 @@ import warp as wp
 from unienv_sim.world._mjwarp_pairs import WarpPairReader, _table, track_status
 from unienv_sim_mujoco._identity import contact_identity
 
+from ._native_slots import owner_table
 from ._upstream import mjw
 
 
@@ -13,9 +14,16 @@ class MjwarpPairs(WarpPairReader):
     def __init__(self, world):
         self.host = world.host_model
         self.model, self.data = world._model, world._data
-        table = contact_identity(self.host, world._parts, world._flexes)
-        super().__init__(world, tuple(sorted(set(table) - {None})))
+        variants = world._variants.values()
+        table = contact_identity(self.host, world._parts, world._flexes, skip_bodies={s.bid for s in variants})
+        names = set(table)
+        names.update(name for s in variants for row in s.identities for name in row)
+        super().__init__(world, tuple(sorted(names - {None})))
         self._allocate(world, table, self.data.naconmax, mjw, logging.getLogger(__name__))
+        if world._variants:
+            ids = {name: i for i, name in enumerate(self.names)}
+            self.indices = owner_table(world, [ids.get(key, -1) for key in table],
+                                       lambda s: [[ids.get(key, -1) for key in row] for row in s.identities])
         ncon, nj = self.data.naconmax // self.n, self.data.njmax
         self.native_budget = (f'nconmax from {ncon} to {2 * ncon} or njmax from {nj} to {2 * nj} '
                               'for constraint overflow')

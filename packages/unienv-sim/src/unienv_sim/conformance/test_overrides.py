@@ -121,7 +121,8 @@ def test_sampled_inertia_com_and_effort_limit_change_angular_acceleration(create
                                    torque * world.world_timestep / moment, rtol=.03)
 
 
-def test_sampled_contact_coefficients_use_link_or_geom_target(create_world, sim_backend, physics):
+@pytest.mark.parametrize("mode", ["reload", "native"])
+def test_sampled_contact_coefficients_use_link_or_geom_target(create_world, sim_backend, physics, mode):
     caps = physics.capabilities.per_env_overrides
     if "link.friction" not in caps:
         pytest.skip("link.friction override not declared")
@@ -131,9 +132,9 @@ def test_sampled_contact_coefficients_use_link_or_geom_target(create_world, sim_
                            "geom.friction" in caps else {})
     carriage = mechanism().ir.links[1]
     asset = Asset(AssetIR("block", "carriage", (carriage,)))
-    slot = ObjectSlot("slider", [ObjectSpec("a", asset, overrides=patch, pose=Pose((0., 0., 1.)))], mode="reload")
-    if "reload" not in physics.capabilities.slot_modes:
-        pytest.skip("reload slot mode not declared")
+    slot = ObjectSlot("slider", [ObjectSpec("a", asset, overrides=patch, pose=Pose((0., 0., 1.)))], mode=mode)
+    if mode not in physics.capabilities.slot_modes:
+        pytest.skip(f"{mode} slot mode not declared")
     plain = ObjectSpec("plain", asset, overrides=AssetOverrides(links=patch.links), pose=Pose((2., 0., 1.)))
     world = create_world(SceneSpec(.02, slots=[slot], objects=[plain]), num_envs=3, seed=17)
     initialize(world)

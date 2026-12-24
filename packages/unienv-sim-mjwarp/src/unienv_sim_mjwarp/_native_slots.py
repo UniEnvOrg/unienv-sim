@@ -14,6 +14,8 @@ from unienv_sim.assets.exporters.mjcf import (
 from unienv_sim.errors import UnsupportedError
 from unienv_sim.state import fields as f
 from unienv_sim.world.build_report import SLOT_RULES
+from unienv_sim_mujoco._identity import geom_identity
+from unienv_sim_mujoco.overrides import bind_native_overrides, native_writes
 from unienv_sim_mujoco.components import apply_fixed_properties
 from unienv_sim_mujoco.contacts import contact_geoms
 
@@ -79,23 +81,35 @@ def compress(world):
     for p in world._parts.values():
         p.bind(m)
     apply_fixed_properties(world, m)
-    return {name: NativeSlot(world._spec, m, parts) for name, parts in slots.items()}
+    # Resolve names against the expanded model before the wrapper aliases
+    # replace the individual choices. All consumers share the same column map.
+    bind_native_overrides(world, m, parts=(p for parts in slots.values() for p in parts))
+    names = geom_identity(m, world._parts) if world.scene.contact_pairs is not None else None
+    labels = {}
+    if 'render' in world.roles:
+        world._host = m
+        world._prepare_render_model()
+        labels = world._geom_labels_host
+    return {name: NativeSlot(world, m, parts, names, labels) for name, parts in slots.items()}
 
 
 class NativeSlot:
-    def __init__(self, spec, model, parts):
+    def __init__(self, world, model, parts, names, labels):
+        spec = world._spec
         self.parts = parts
         first = parts[0]
         self.name = first.slot
         bids = [p.index.native_body_ids[0] for p in parts]
         source, self.present = _layout(model, parts)
         self.fluid = model.geom_fluid[source[-1]]
+        self.groups = model.geom_group[source[-1]]
         for i, p in enumerate(parts):
             # Explicit pairs override the geom margins used to disable primitives.
             if np.isin(p.gids, np.r_[model.pair_geom1, model.pair_geom2]).any():
                 refuse(self.name, f'{p.key} has explicit contact pairs')
             # The passive fluid kernel ignores both margins and mesh ids.
-            if (model.opt.density or model.opt.viscosity) and self.fluid[~self.present[i], 0].any():
+            missing = ~self.present[i] | world.slot_specs[self.name].allow_empty
+            if (model.opt.density or model.opt.viscosity) and self.fluid[missing, 0].any():
                 refuse(self.name, f'{p.key} would leave unused fluid ellipsoids')
         # The last entry (choice -1) has a valid inertia but no visible/collidable shapes.
         self.host = {k: getattr(model, k)[[*bids, bids[0]]] for k in _BODY}
@@ -104,8 +118,17 @@ class NativeSlot:
         for k, value in [('geom_dataid', -1), ('geom_matid', -1), ('geom_rgba', 0.),
                          ('geom_margin', -1.e8), ('geom_gap', 0.)]:
             self.host[k][missing] = value
-        self.geom_names = [[model.geom(g).name if active else None for g, active in zip(row, valid)]
-                           for row, valid in zip(source, self.present)]
+        self.launches = []
+        self.labels = {level: np.where(self.present, ids[source], 0) for level, ids in labels.items()}
+        if names is not None:
+            self.identities = [[names[g] if active else None for g, active in zip(row, valid)]
+                               for row, valid in zip(source, self.present)]
+        self.overrides = {}
+        for i, p in enumerate(parts):
+            bindings = world._native_overrides.get(p.key)
+            if bindings:
+                columns = {g: j for j, g in enumerate(source[i]) if self.present[i, j]}
+                self.overrides[i] = {p.key: {b: columns[g] if b.scope == 'geom' else g for b, g in bindings.items()}}
         body = spec.body(first.body_name(first.ir.root))
         for j, g in enumerate(source[-1]):
             if j < len(first.gids):
@@ -125,7 +148,13 @@ class NativeSlot:
     def prepare_host(self, m):
         first = self.parts[0]
         self.bid, self.gids = first.index.native_body_ids[0], first.gids
+        # _select writes a contiguous span of the flattened model array.
+        if not np.array_equal(self.gids, np.arange(len(self.present[0])) + self.gids[0]):
+            refuse(self.name, 'compiled geometry rows are not contiguous')
         m.geom_fluid[self.gids] = self.fluid
+        m.geom_group[self.gids] = self.groups
+        m.flg_adhesion |= int(self.host["geom_adhesion"].any())
+        m.flg_surfacevel |= int(self.host["geom_surfacevel"].any())
         self.masks = m.geom_contype[self.gids], m.geom_conaffinity[self.gids]
 
     def probe(self, m, choice):
@@ -155,29 +184,55 @@ class NativeSlot:
             first.park_dim = 7
         varying = {field for p in self.parts for prop in PROPERTY_FIELDS if (p.key, prop) in w._dynamic_properties
                    for field in PROPERTY_FIELDS[prop]}
+        for i, k, _, _ in self.override_writes(w, w.sampled_scene()):
+            varying.update(PROPERTY_FIELDS['mass'] if k in ('mass_only', 'body_mass') else (k,))
         self.tables = {}
-        self.launches = []
+        self.draws = {}
         for k, raw in self.host.items():
             dest = wp.to_torch(getattr(w._model, k))
             table = w._tensor(raw, dest.dtype).unsqueeze(0)
             if k in varying:
                 table = table.expand(n, *table.shape[1:]).clone()
+                self.draws[k] = table
             self.tables[k] = table
             offset = self.bid if k in _BODY else int(self.gids[0])
-            first_col = offset * dest[0, 0].numel()
-            src = table.flatten(2) if table.ndim > 2 else table.unsqueeze(-1)
-            args = (wp.from_torch(self.choice), wp.from_torch(self.dirty), wp.from_torch(src),
-                    wp.from_torch(dest.flatten(1)), first_col)
-            self.launches.append(((n, src.shape[2]), args))
+            self.add_table(dest, table, offset)
+
+    def add_table(self, dest, table, offset):
+        first_col = offset * dest[0, 0].numel()
+        src = table.flatten(2) if table.ndim > 2 else table.unsqueeze(-1)
+        self.launches.append((src.shape[2], wp.from_torch(src), wp.from_torch(dest.flatten(1)), first_col))
+
+    def override_writes(self, w, sample):
+        for i, bound in self.overrides.items():
+            for field, index, values in native_writes(w, w._host, sample, bindings=bound):
+                yield i, field, index, values
+
+    def apply_overrides(self, w, sample, rows):
+        for i, field, index, values in self.override_writes(w, sample):
+            value = w._tensor(values, torch.float32)
+            if field == 'body_mass':
+                self.sample_mass(w, i, value, rows)
+                continue
+            if field == 'geom_solref':
+                w._uses_direct_restitution = True
+            key = 'body_mass' if field == 'mass_only' else field
+            self.tables[key][(rows, i, *index) if key in _GEOM else (rows, i)] = value
+
+    def sample_mass(self, w, i, value, rows):
+        # Scale from the compiled choice, not from the previous episode's rounded draw.
+        if self.host['body_mass'][i] <= 0:
+            raise ValueError(f"mjwarp: source asset {self.parts[i].key!r} has no inertial body")
+        self.tables['body_mass'][rows, i] = value
+        scale = value / float(self.host['body_mass'][i])
+        self.tables['body_inertia'][rows, i] = scale[:, None] * w._tensor(self.host['body_inertia'][i], value.dtype)
 
     def sample(self, w, p, prop, value, rows):
         if (p.key, prop) not in w._dynamic_properties:
             return
         i = p.choice
         if prop == 'mass':
-            self.tables['body_mass'][rows, i] = value
-            scale = value / float(self.host['body_mass'][i])
-            self.tables['body_inertia'][rows, i] = scale[:, None] * w._tensor(self.host['body_inertia'][i], value.dtype)
+            self.sample_mass(w, i, value, rows)
         else:
             gids = contact_geoms(w._host, self.bid, prop, 'mjwarp')
             cols = np.flatnonzero(self.present[i] & np.isin(self.gids, gids))
@@ -228,12 +283,24 @@ def _finish(choice: wp.array[int], dirty: wp.array[bool], active: wp.array2d[boo
         dirty[row] = False
 
 
+def owner_table(world, shared, local):
+    """One static lookup unless a geom's owner changes with the live choice."""
+    if not world._variants:
+        return wp.array([shared], dtype=int)
+    dest = world._tensor(shared, torch.int32).expand(world.batch_size, -1).clone()
+    for s in world._variants.values():
+        table = world._tensor(local(s), torch.int32).unsqueeze(0)
+        s.add_table(dest, table, int(s.gids[0]))
+    return wp.from_torch(dest)
+
+
 def switch(w):
     # One recorded launch across all slots. set_const_0 alone would leave
     # subtree masses stale; the public full refresh runs on all worlds.
     for s in w._variants.values():
-        for dim, args in s.launches:
-            wp.launch(_select, dim, args)
+        inputs = (wp.from_torch(s.choice), wp.from_torch(s.dirty))
+        for width, src, dst, offset in s.launches:
+            wp.launch(_select, (w.batch_size, width), (*inputs, src, dst, offset))
         wp.launch(_finish, s.active.shape, [wp.from_torch(a) for a in (s.choice, s.dirty, s.active, s.occupied)])
     mjw.set_const(w._model, w._data)
 
@@ -251,3 +318,6 @@ def write(w, rows, patches):
     for name, s in w._variants.items():
         if patch := patches.get(name):
             s.write_pose(w, rows, patch)
+            if 'render' in w.roles and f.SLOT_CHOICE in patch:
+                for p in s.parts:
+                    w._set_visibility(p, rows)

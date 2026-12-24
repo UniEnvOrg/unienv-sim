@@ -238,6 +238,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
     def mujoco_sidecar(self):
         if self._render_only or not self._compiled or self._model is None:
             return super().mujoco_sidecar()
+        if self._variants:
+            _native_slots.refuse(next(iter(self._variants)), 'MuJoCo sidecar cannot represent per-world collision meshes')
         if self._sidecar is None:
             from .mujoco_sidecar import MujocoSidecar
 
@@ -346,9 +348,6 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 variant.bind(self)
             self._parked = tuple(p for p in self._parts.values() if p.park_dim)
             self._apply_scene_properties(self.sampled_scene(), None)
-            if self._variants:
-                _native_slots.switch(self)
-                self._graphs["variants"] = self._capture(lambda: _native_slots.switch(self))
             self._tactile = None
             self._checkpoint_sensors = {}
             self._native_sensor_rows = torch.zeros(self.batch_size, device=self.device, dtype=torch.bool)
@@ -360,6 +359,9 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             if self.scene.contact_pairs is not None:
                 from ._contact_pairs import MjwarpPairs
                 self._pair_reader = MjwarpPairs(self)
+            if self._variants:
+                _native_slots.switch(self)
+                self._graphs["variants"] = self._capture(lambda: _native_slots.switch(self))
             self._capture_graphs()
             self._launch(self._graphs["pose"])
 
@@ -381,10 +383,10 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
     def _compile_host(self):
         if not self._render_only:
             prepare_native_drives(self)
-            for cup in self._suctions:
-                cup._add_welds()
             self._dynamic_properties = dynamic_body_properties(self.scene)
             self._variants = _native_slots.compress(self)
+            for cup in self._suctions:
+                cup._add_welds()
         self._host = self._spec.compile()
         if "render" in self.roles:
             self._prepare_render_model()
@@ -447,7 +449,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             flex.origin_gpu = self._tensor(flex.origin, torch.float32)
         fields = set()
         if not self._render_only:
-            fields = bind_native_overrides(self, m)
+            fields = bind_native_overrides(self, m, parts=(p for p in self._parts.values()
+                                                          if p.slot not in self._variants))
             from unienv_sim_mujoco.surface import enable_surfaces
 
             enable_surfaces(self, m, fields)
@@ -455,9 +458,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 surface._bind_model(self, m)
             for prop in batched_body_properties(self.scene, self):
                 fields.update(PROPERTY_FIELDS[prop])
-            if self._variants:
-                fields.update(_native_slots.FIELDS)
-            if fields & CONSTANT_FIELDS:
+            if self._variants or fields & CONSTANT_FIELDS:
                 fields.update(BATCHED_CONSTANTS)
         if not self._render_only and "park" in self.slot_modes.values():
             fields.add("geom_margin")
@@ -465,8 +466,12 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 fields.add("pair_margin")
         if (not self._render_only and self._suctions) or any(flex.equalities for flex in self._flexes.values()):
             fields.add("eq_data")
-        self._property_fields = frozenset(fields)
+        # Immutable variant fields (including the extra dataid row at N=1)
+        # are reconstructed from the choice, not stored in checkpoints.
         self._checkpoint_fields = sorted(fields)
+        if self._variants:
+            fields.update(_native_slots.FIELDS)
+        self._property_fields = frozenset(fields)
         if "render" in self.roles:
             fields.update(("geom_rgba", *_BATCH_LIGHTS))
             if self._slots:
@@ -658,8 +663,6 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         if self._tactile is not None and mask is not None:
             self._tactile.flush()
         self._launch(self._graphs["reset"])
-        for s in self._variants.values():
-            s.dirty |= self._reset_mask
         if self._pair_reader is not None:
             rows = self._all_rows if mask is None else self._rows(mask)
             self._pair_reader.reset(rows)
@@ -929,6 +932,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             "integration": {k: v for k in _INTEGRATION if (v := self._data_view(k)).numel()},
             "parameters": {k: v for k in self._checkpoint_fields if (v := wp.to_torch(getattr(self._model, k))).numel()},
             "choices": self._choices,
+            **({"slot_draws": {k: s.draws for k, s in self._variants.items()}} if self._variants else {}),
             "active": {p.key: p.active for parts in self._slots.values() for p in parts},
             "parking": {p.key: wp.to_torch(p.park_q) for p in self._parked},
             "values": {p.key: p.values for p in self._parts.values()},
@@ -983,6 +987,11 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
 
         if self._pair_reader is not None:
             self._pair_reader.invalidate(self._all_rows if mask is None else rows)
+        if self._variants:
+            restore(layout, {key: payload.pop(key) for key in ("choices", "slot_draws")})
+            for s in self._variants.values():
+                s.dirty[rows] = True
+            self._launch(self._graphs["variants"])
         restore(layout, payload)
         for name, ramp in (self._target_ramps or {}).items():
             ramp.reset(rows, self._ordinary[name].values[f.ACTUATOR_TARGET_POS][rows])
@@ -1048,6 +1057,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             return
         self.complete_slot_writes(fields, patches, rows, mask)
         updates = self._plan_state_write(rows, patches)
+        if self._pair_reader is not None:
+            self._pair_reader.invalidate(self._all_rows if mask is None else rows)
         for cup in self._suctions:
             cup._release_writes(fields, rows)
         for name, p in self._ordinary.items():
@@ -1076,8 +1087,6 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             if f.VERTEX_VEL in patch:
                 self._put(self._data_view("qvel"), rows, flex.v_flat, patch[f.VERTEX_VEL].reshape(n, -1))
         self._data_view("qacc_warmstart")[rows] = 0
-        if self._pair_reader is not None:
-            self._pair_reader.invalidate(self._all_rows if mask is None else rows)
         self._contact[rows] = torch.nan
         if self._native_sensor_rows_dirty:
             self._native_sensor_rows[rows] = False

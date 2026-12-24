@@ -17,10 +17,10 @@ def enable_surfaces(world, model, fields):
 
 
 class FamilySurfaceVelocity(SurfaceVelocityContract):
-    def _bind_model(self, world, model):
+    def _bind_model(self, world, model, *, skip_bodies=()):
         part = world._ordinary[self.entity]
         pairs = self._select(part.ir, part.fixed)
-        indices = {key: i for i, key in enumerate(geom_identity(model, world._parts))}
+        indices = {key: i for i, key in enumerate(geom_identity(model, world._parts, skip_bodies=skip_bodies))}
         try:
             self._ids = np.asarray([indices[self.entity, link, geom] for link, geom in pairs])
         except KeyError as exc:

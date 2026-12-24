@@ -43,11 +43,11 @@ def prepare_native_drives(world):
                     drive.biasprm[1 if actuator.kind == "position" else 2] = -1.
 
 
-def bind_native_overrides(world, model):
+def bind_native_overrides(world, model, *, parts=None):
     """Enable static clamp flags before copying/capturing the native model."""
     fields = set()
     bound = {}
-    for part in world._parts.values():
+    for part in world._parts.values() if parts is None else parts:
         if not part.present:
             continue
         plan = world.physics_plan.override_bindings.get(part.key, ())
@@ -107,10 +107,10 @@ def bind_native_overrides(world, model):
     return fields
 
 
-def native_writes(world, model, sample):
+def native_writes(world, model, sample, *, bindings=None):
     """Return validated, row-packed updates. Indices exclude the leading environment axis."""
     writes = []
-    for key, bound in world._native_overrides.items():
+    for key, bound in (world._native_overrides if bindings is None else bindings).items():
         part = world._parts[key]
         for binding, value in world.sampled_overrides(sample, key):
             if binding not in bound:
