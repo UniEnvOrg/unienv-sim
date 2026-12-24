@@ -1,8 +1,8 @@
 # 1.7.0 rescan (2026-12-19): https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.7.0
 # Wheel diff vs 1.6.0: sensor arrays and checkpoint owners changed; batched detect_collision (#4136)
 # reports realized overlaps, not eligibility. Motion planning does not change drive or joint limits.
-# Genesis pins Quadrants 1.6.0 and (Linux x86-64) gs-madrona 0.0.10. gs-nyx-plugin 0.1.13 requires
-# Genesis 1.6.x; no released plugin for 1.7. Keep Nyx evidence scoped to the tested older pairs.
+# Genesis pins Quadrants 1.6.0 and (Linux x86-64) gs-madrona 0.0.10. Nyx plugin and SDK 0.2.1
+# pair with Genesis 1.7. Older checked_with values record the last check, not supported versions.
 - feature: joint.velocity_limit
   rung: refused
   fallback: Select a physics backend with a native speed limit or a validated substep clamp.
@@ -31,7 +31,7 @@
   rung: approximated
   fallback: Map static restitution to contact damping; refuse sampled parameters and BodyProperties restitution writes.
   reason: The rigid solver has no authored restitution coefficient. Solver parameters can approximate bounce; coup_restitution is for non-rigid coupling.
-  checked_with: {genesis-world: '1.5.1'}
+  checked_with: {genesis-world: '1.7.0'}
   recheck_when: An actual rigid contact restitution coefficient is accepted and consumed, including masked updates if advertised.
   probe: null
 - feature: sensor.joint_reaction_wrench
@@ -158,28 +158,28 @@
   rung: approximated
   fallback: Keep the native default integrator and report the measured out-of-gate free-space friction response.
   reason: >-
-    Measured on Genesis 1.5.1 on the pinned Menagerie Robot Soccer Kit (0.002 s, 0.05 rad/s velocity command), the canonical wheel
-    response is 0.019917 rad/s, while Genesis approximate_implicitfast measures 0.031999 rad/s with
-    no contacts. The same model and pose give 0.029873 rad/s with implicitfast, within the existing gate;
-    removing joint friction gives 0.033195 rad/s, agreeing to less than 1e-6 rad/s with the frictionless
-    oracle. These controls isolate friction integration in this specific fixture, not a general waiver
+    Measured on Genesis 1.7.0 on the pinned Menagerie Robot Soccer Kit (0.002 s, 0.05 rad/s velocity command), the canonical wheel
+    response is 0.019917 rad/s, while Genesis approximate_implicitfast measures 0.031998768 rad/s with
+    no contacts. The same model and pose give 0.029872568 rad/s with implicitfast, within the existing gate;
+    removing joint friction gives 0.033194888 rad/s on all three wheels versus a mean frictionless
+    oracle of 0.033194552 rad/s (worst individual difference 0.00000120 rad/s). These controls isolate friction integration in this specific fixture, not a general waiver
     for other drive errors. The report still reads the default at runtime and retains the residual.
-  checked_with: {genesis-world: '1.5.1'}
+  checked_with: {genesis-world: '1.7.0'}
   recheck_when: The Genesis rigid default integrator or dry-friction update changes.
   probe: null
 - feature: asset_parity.noslip_friction
   rung: approximated
   fallback: Keep Genesis's default friction solver; report the checked Talos response differences without treating them as exact.
   reason: >-
-    In the isolated Talos arm probes on Genesis 1.5.1, a +2.5 Nm effort step moves axis 2 by 0.00850619/0.00864273 rad/s
+    In the isolated Talos arm probes on Genesis 1.7.0, a +2.5 Nm effort step moves axis 2 by 0.00850467/0.00864143 rad/s
     (left/right), versus 0.003348/0.003323 canonically. Neither Euler nor implicitfast alone resolves it.
     With the public noslip_iterations=16 option, the same contact-free pose and command yield
-    0.00330787/0.00328765 rad/s. A +0.02 rad position command on axis 3 similarly changes the default
-    0.02272514/0.02365734 rad/s to 0.01137712/0.01166605, within 0.00042 rad/s of the hard oracle across both
-    standalone and scene-wrapped sources. Scene responses match standalone within 1e-7 rad/s. The default
+    0.00330815/0.00328790 rad/s. A +0.02 rad position command on axis 3 similarly changes the default
+    0.02272688/0.02365937 rad/s to 0.01138262/0.01167232, within 0.00029 rad/s of the hard oracle across both
+    standalone and pinned scene surrogates. Scene responses match standalone within 1e-7 rad/s. The default
     remains unchanged; the report records each measured residual and the corresponding control, and refuses to
     infer it on other content or steps.
-  checked_with: {genesis-world: '1.5.1'}
+  checked_with: {genesis-world: '1.7.0'}
   recheck_when: Genesis changes its default treatment of dry-friction constraints.
   probe: null
 - feature: asset_parity.collision_pair_readback
@@ -187,9 +187,9 @@
   rung: refused
   fallback: If the built pair table is absent, report eligible pairs as unavailable. Do not infer them from contacts.
   reason: >-
-    The collider stores filtered, solver-global geom indices in _valid_collision_pairs (1.5.1) or
-    _valid_geom_pairs (1.6.0 and 1.7.0). Read only the upper triangle and check it against the inverse
-    geom_pair_idx since 1.6. All six four-bar collision_filter checks agree across all three releases.
+    The collider stores filtered, solver-global geom indices in _valid_geom_pairs. Read only the upper
+    triangle and check it against the inverse geom_pair_idx. The batched detect_collision result reports
+    realized contacts, not eligibility.
   checked_with: {genesis-world: '1.7.0'}
   recheck_when: Genesis changes its pair indexing or exposes a public eligibility query.
   probe: test_upstream_guards.py::test_collision_pair_table_excludes_same_link_and_fixed_pairs
@@ -272,9 +272,9 @@
   reason: >-
     Genesis 1.5.0 #3863 made setters refresh derived quantities lazily. Although 1.5.1 #3994 fixes
     queries restricted to unmodified environments, full-batch get_links_net_contact_force/get_contacts/
-    get_dofs_control_force can still return None after a masked write.
+    get_dofs_control_force can still return None after a masked write in 1.7.0.
     Keep those rows' previous sample without running forward or adding a per-step copy to the default unparked path.
-  checked_with: {genesis-world: '1.5.1'}
+  checked_with: {genesis-world: '1.7.0'}
   recheck_when: Genesis preserves unaffected rows' last force solve across masked state changes.
   probe: test_components.py::test_contact_lifecycle_space_and_mask
 - feature: adapter.rigid_description
@@ -283,7 +283,8 @@
     Patch the resolved rigid description before adding it to the native solver.
   reason: >-
     URDF transport cannot encode all joint kinds, contact sources, exclusions and equalities.
-  checked_with: {genesis-world: '1.5.1'}
+    The legacy parser also drops collision names, so an unambiguous link-local mapping is required.
+  checked_with: {genesis-world: '1.7.0'}
   recheck_when: Scene.add_entity accepts resolved descriptions and offers parser hooks.
   probe: test_genesis.py::test_welded_anchor_frames_and_affine_coupling
 - feature: adapter.analytic_plane
@@ -493,8 +494,10 @@
 - feature: physics.actuator_kinds
   rung: native
   fallback: Use native position, velocity and effort controls; combined feedback still uses the reported adapter path.
-  reason: The installed RigidEntity exposes control_dofs_position, control_dofs_velocity and control_dofs_force.
-  checked_with: {genesis-world: '1.5.1'}
+  reason: >-
+    RigidEntity exposes control_dofs_position, control_dofs_velocity and control_dofs_force. The velocity mode
+    ignores act_bias[0]; zero-Kp position/velocity control retains velocity feedback and adds the requested bias.
+  checked_with: {genesis-world: '1.7.0'}
   recheck_when: Genesis changes DOF drive or effort-limit semantics.
   probe: test_actuation.py::test_l1_replay_multiple_drives_per_joint
 - feature: adapter.rod_beam_rest_positions
@@ -522,9 +525,8 @@
   rung: refused
   fallback: Explicitly choose a PBD or MPM liquid material if its contact/viscosity trade-offs are acceptable.
   reason: >-
-    Installed 1.5.1 SPHEntity/solver expose no link-attachment setter. The latest SPH API and 1.4.6/1.4.7/1.5.1
-    release changelogs describe SPH contact/pressure fixes, not an attachment path (see Genesis backend refusal evidence).
-  checked_with: {genesis-world: '1.5.1'}
+    Genesis 1.7.0 SPHEntity and SPHSolver expose neither fix_particles nor fix_particles_to_link.
+  checked_with: {genesis-world: '1.7.0'}
   recheck_when: A release adds a public SPH link-attachment API.
   probe: test_deformables.py::test_sph_attachment_is_refused
 - feature: sensor.Contact
@@ -649,7 +651,7 @@
   rung: refused
   fallback: Use portable masked state or the existing masked MPM stress packet; omit the mask when loading a whole-batch checkpoint.
   reason: >-
-    Installed 1.5.1 Scene.reset(SimState, envs_idx) restores rigid STATE and warm starts per row.
+    In 1.5.1, Scene.reset(SimState, envs_idx) restores rigid STATE and warm starts per row.
     Reset omits INFO, restarts the global step cursor, zeros the selected simulation clocks, and replaces
     the registered initial state for subsequent ordinary resets, including for unselected rows. In the four-row
     contact/arm probe, restoring mass, inertia and selected clocks separately matched portable state and 20 later
@@ -657,11 +659,12 @@
     get_links_net_contact_force() returns None after a state or model write for all rows until the next step
     ([upstream #3863](https://github.com/Genesis-Embodied-AI/genesis-world/pull/3863)); zero-filling that missing
     observation lost up to 68.60 N on unselected rows. This is a granularity gap, not numerical corruption.
-    The 1.7 partial-reset fix (#4146) does not give Scene.__setstate__ a row selector.
+    In 1.7.0 the full-batch force getters still return None after a masked reset or qpos write.
+    The partial-reset fix (#4146) does not give Scene.__setstate__ a row selector.
     Scene.__setstate__ retains the solved data for the whole batch. See the
     [checkpoint guide](https://genesis-world.readthedocs.io/en/latest/user_guide/configuration/checkpoints.html)
     and [1.5.0 release](https://github.com/Genesis-Embodied-AI/genesis-world/releases/tag/v1.5.0).
-  checked_with: {genesis-world: '1.5.1'}
+  checked_with: {genesis-world: '1.7.0'}
   recheck_when: Public masked restore preserves the registered initial state, last solve and unaffected observations without restarting the batch cursor.
   probe: test_parity.py::test_masked_scene_reset_drops_last_contact_solve
 - feature: render.raster.debug_pass

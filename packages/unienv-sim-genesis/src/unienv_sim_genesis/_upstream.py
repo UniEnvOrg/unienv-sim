@@ -66,7 +66,7 @@ def _resolve_description(scene, morph, patch, compensation):
                         # URDF parser, replacing only its meshed plane collider.
                         cols = [plane_info(from_assets[0], morph.scale)]
                         geoms[i] = [g for g in geoms[i] if not (g["contype"] or g["conaffinity"])] + cols
-                    # Prefer names from the unified parser. Genesis 1.5's
+                    # Prefer names from the unified parser. Genesis 1.7's
                     # legacy URDF fallback emits collisions in XML order,
                     # without names. A 1:1 count is required: never apply a
                     # per-source setting by index to split collision meshes.
@@ -196,35 +196,37 @@ def audit_friction_controls(world, ir):
     if ir.name not in ('robot_soccer_kit', 'talos', 'talos motor scene', 'talos position scene'):
         return None
     rigid = world.native.options.rigid
-    if version('genesis-world') != '1.5.1' or rigid.integrator.name != 'approximate_implicitfast' or rigid.noslip_iterations:
+    if version('genesis-world') != '1.7.0' or rigid.integrator.name != 'approximate_implicitfast' or rigid.noslip_iterations:
         return None
     identity = ir.content_hash()
     ledger = 'docs/backends/upstream/genesis.yaml:asset_parity.'
     if identity == '6d2fa88ba305df866a9f11660b0f2bfcb032ddb8d9a02a00735789b190f8367c':
         return {
             'case': 'soccer', 'integrator': rigid.integrator.name,
-            'actuators': {f'wheel{i}_speed': [.03199877, .029872568] for i in (1, 2, 3)},
+            'actuators': {f'wheel{i}_speed': [.031998768, .029872568] for i in (1, 2, 3)},
             'dt_s': .002, 'command_delta': .05, 'reference_position': [0.] * 63 + [-.005],
             'control': {'integrator': 'implicitfast'},
-            'frictionless_rad_s': .033194888, 'frictionless_canonical_rad_s': .0331945,
+            'frictionless_rad_s': .033194888, 'frictionless_canonical_rad_s': .033194552,  # three-wheel mean
             'ledger': ledger + 'approximate_implicitfast_friction',
         }
-    if identity in {'0377dff2cd7e82c77a6132872956c8e09a611be5f93a8a1dcfe73654cdf31340',
-                    '3c7a08804ddc4d55a7adb784aa1ae711876d44a8d3e43ebc5f5231459e2bcf02'}:
-        drives = {'arm_left_2_joint_torque': [.00850619, .00330787],
-                  'arm_right_2_joint_torque': [.00864273, .00328765]}
+    if identity in {'817290b5f3b2ffbc9e607342fb10b34d06906d9e332477ca061ba2403017cc7f',
+                    'eae70eb21e5c7e864ef86f162022ff1b894d109b8c81690e84ab8b6d2eadcff5'}:
+        drives = {'arm_left_2_joint_torque': [.00850467, .00330815],
+                  'arm_right_2_joint_torque': [.00864143, .00328790]}
+        pose = '470a1b6a940e199e9e0463ded4d0fd908028f74414a6aa34d1797c7a52871fe2'
         delta = 2.5
-    elif identity in {'9de5b5da8bb82788be826e45dcd3da7671ce74fa4952b1519e72a66858ca0312',
-                      '8ddc27e511a795b216bc128a4ff83577d18413e84434bcc3256ebfbfe7b7a477'}:
-        drives = {'arm_left_3_joint_position': [.02272514, .01137712],
-                  'arm_right_3_joint_position': [.02365734, .01166605]}
+    elif identity in {'8de71fd838cfa1e4cc75a4b45e93411da20390a479165cb7549d80ced99929fb',
+                      'b84d73de8f597056e3c68447e05dab0bb87b75fca41ce8795ba343cee3addeed'}:
+        drives = {'arm_left_3_joint_position': [.02272688, .01138262],
+                  'arm_right_3_joint_position': [.02365937, .01167232]}
+        pose = '56ff95aee142fa744fd3223967efbf5ad32dea2fa40fa5d2cf79f423fdd9538a'
         delta = .02
     else:
         return None
     return {
         'case': 'talos', 'integrator': rigid.integrator.name, 'actuators': drives,
         'dt_s': .002, 'command_delta': delta,
-        'reference_position_sha256': '31606f01612e756787d12136f2f98622b04fe409599166eb4afefb2b21003839',
+        'reference_position_sha256': pose,
         'control': {'noslip_iterations': 16}, 'ledger': ledger + 'noslip_friction',
     }
 

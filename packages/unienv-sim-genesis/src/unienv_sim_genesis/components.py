@@ -231,7 +231,7 @@ class Contact(ContactContract):
         return torch.where(self.world._valid_contacts[rows, None, None, None], self._snapshot[rows], float("nan"))
 
 
-_RIGID_RESTITUTION = ("Backend 'genesis' (Genesis 1.5) has no rigid-rigid restitution coefficient; "
+_RIGID_RESTITUTION = ("Backend 'genesis' (Genesis 1.7) has no rigid-rigid restitution coefficient; "
                       "coup_restitution applies only to the legacy rigid/non-rigid coupler")
 
 

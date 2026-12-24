@@ -120,7 +120,7 @@ def _joint_sample(world, entity, names, getter, missing):
     def measure():
         return read(dofs_idx_local=ids)
 
-    # 1.5 invalidates the last solve when a masked write or parking pass
+    # Genesis 1.7 invalidates the last solve when a masked write or parking pass
     # writes qpos. Preserve the unaffected rows' last solved values.
     key = entity, ids, getter
     if key not in world._captures.efforts:

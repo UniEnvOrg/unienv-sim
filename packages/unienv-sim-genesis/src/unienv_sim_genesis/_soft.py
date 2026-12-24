@@ -175,7 +175,7 @@ class SoftScene:
             model, material, recon = _material(spec)
             refusal = None
             if physics and spec.attachments and model == "sph":
-                refusal = "Genesis 1.5 SPH has no particle attachment API; select PBD or MPM"
+                refusal = "Genesis 1.7 SPH has no particle attachment API; select PBD or MPM"
             if (physics and model == "fem" and spec.representation == "volume" and spec.self_collision
                     and world.options.get("sap_self_contact")):
                 on_surface = np.zeros(len(rest.vertices), dtype=bool)
@@ -235,7 +235,7 @@ class SoftScene:
             if particles:
                 vis["recon_backend"] = next(iter(requested), "levelset")
             if model == "pbd":
-                # 1.5's scoped render context always skins cloth. Every
+                # Genesis 1.7 skins cloth in its render context. Every
                 # canonical vertex is already a physical particle, so do not
                 # ask its solver-wide neighbour search for more than exist.
                 sizes = [len(e.rest.vertices) for e in self.entries if e.model == model and e.spec.representation == "cloth"]

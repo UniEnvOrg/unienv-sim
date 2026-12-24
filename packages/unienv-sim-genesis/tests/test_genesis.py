@@ -150,7 +150,7 @@ def test_native_pd_units_and_actuator_order(reset):
     w.set_actuator_targets("arm", "velocity", [[.21]], actuator_ids=[1], mask=mask)
     read_effort = w.bind_joint_effort_reader("arm", ("extend", "tip"))
     w.step()
-    # The park pass invalidates Genesis 1.5 step forces. The portable reader
+    # The park pass invalidates Genesis 1.7 step forces. The portable reader
     # must still expose the forces from the integration, not the next target.
     native_force = bind.native.get_dofs_control_force((i[0], j[0]))
     if native_force is not None:

@@ -530,7 +530,7 @@ def test_nyx_dense_rigid_draw_matches_indexed_draw(world_factory):
         frames = [host(world.render_pipeline.render(['top'], mask=mask)['top']['rgb']) for _ in range(8)]
         return np.mean(frames, axis=0).reshape(2, 8, 16, 8, 16, 3).mean(axis=(2, 4))
 
-    # Nyx 0.1.12 has no camera seed. Allow one RGB8 level per 16x16 tile
+    # Nyx has no camera seed. Allow one RGB8 level per 16x16 tile
     # over eight frames, retaining sensitivity to geometry and row swaps.
     dense = means(None)
     assert np.max(np.abs(dense[0] - dense[1])) > 20

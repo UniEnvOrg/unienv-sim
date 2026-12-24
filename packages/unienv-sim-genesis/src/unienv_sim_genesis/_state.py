@@ -191,7 +191,7 @@ class StatePacking:
         if mask is not None:
             # A whole-batch packet needs no row selection. Never inspect a
             # device mask to decide whether it happens to select every row.
-            detail = "requires all rows: omit mask; Genesis 1.5 masked reset does not retain last-solve observations"
+            detail = "requires all rows: omit mask; Genesis 1.7 masked reset does not retain last-solve observations"
         else:
             detail = self._batch_checkpoint_refusal
         if detail is not None:

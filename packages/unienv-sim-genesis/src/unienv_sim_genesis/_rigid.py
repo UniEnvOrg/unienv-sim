@@ -114,7 +114,7 @@ class RigidBinding:
         self.native_drives = {kind: [] for kind in f.ACTUATOR_TARGET_FIELDS}
         self.force_drives = {}
         counts = Counter(a.joint for a in ir.actuators)
-        # Genesis 1.5 interprets URDF effort=0 as unbounded; retain the
+        # Genesis 1.7 interprets URDF effort=0 as unbounded; retain the
         # authored physical limit even on a joint without a portable drive.
         for name, (joint, dofs) in starts.items():
             if name not in counts and dofs and getattr(joint.limits, "effort", None) == 0.:
@@ -264,7 +264,7 @@ class RigidBinding:
             # Prevalidated columns. Use a host scalar for singleton indices so
             # Genesis doesn't call .item() on a one-element CUDA tensor.
             native_cols = self.native_drives[command][0][1] + self.native.dof_start if len(dofs) == 1 else dofs
-            # Genesis 1.5 velocity mode ignores act_bias[0]. All native velocity
+            # Genesis 1.7 velocity mode ignores act_bias[0]. All native velocity
             # drives have zero Kp, so the PD mode preserves the clamped velocity
             # command and damping while admitting the feedforward bias.
             if command == "velocity" and self._velocity_bias:
