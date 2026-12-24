@@ -373,6 +373,100 @@ def test_class_requires_link_or_finer_capability():
                        capabilities={"render": caps})
 
 
+@pytest.mark.parametrize("values", [dict(f_stop=1.), dict(focus_distance=.2), dict(exposure_ev100=True),
+                                    dict(exposure_ev100=np.nan), dict(f_stop=0, focus_distance=.1),
+                                    dict(f_stop=2., focus_distance=-1.)])
+def test_camera_optics_reject_invalid_overrides(values):
+    from unienv_sim import CameraOptics
+
+    with pytest.raises(ValueError, match="Camera"):
+        CameraOptics(**values)
+
+
+def test_camera_optics_refuses_unsupported_rgb_route():
+    from unienv_sim import CameraOptics, UnsupportedError
+
+    capable = replace(Recorder.capabilities, camera_optics={"focus", "exposure"})
+    limited = replace(Recorder.capabilities, camera_optics={"exposure"}, variants={"far": capable})
+    spec = CameraSpec("cam", (6, 4), Intrinsics(4, 4, 3, 2), optics=CameraOptics(0., 1., 2.))
+
+    class Renderer(Recorder):
+        def build(self, scene, sample, physics_assets, visual_assets, roles):
+            pass
+
+    def create(camera):
+        world = EmptyWorld(SceneSpec(.1, cameras=[camera]))
+        world.render_pipeline = RenderPipeline(world, {"draw": Renderer()}, capabilities={"draw": limited},
+                                               assets={"draw": ({}, {})})
+        return world
+
+    with pytest.raises(UnsupportedError, match=r"draw.near lacks focus.*draw.far"):
+        create(spec)
+    with pytest.raises(UnsupportedError, match="no RGB output"):
+        create(replace(spec, outputs={"depth": None}))
+    world = create(replace(spec, optics=CameraOptics(-1.)))
+    world.reload()
+    world.after_reload()
+    with pytest.raises(UnsupportedError, match=r"draw.near lacks focus.*draw.far"):
+        world.render_pipeline.set_camera_optics("cam", f_stop=2., focus_distance=.5)
+    assert world.render_pipeline.camera_optics("cam") == CameraOptics(-1.)
+
+
+@pytest.mark.parametrize("retain", [True, False])
+def test_camera_optics_shared_runtime_and_recording(retain):
+    from unienv_sim import CameraOptics
+    from unienv_sim.scene.sample import camera_optics_from_row
+
+    class OpticsRenderer(Recorder):
+        capabilities = replace(Recorder.capabilities, camera_optics={"focus", "exposure"})
+
+        def build(self, scene, sample, physics_assets, visual_assets, roles):
+            self.initial = sample.values["cam"]["optics"]
+
+        def update_scene(self, sample, mask=None):
+            self.last = [camera_optics_from_row(row) for row in sample.values["cam"]["optics"]]
+
+    original, edited = CameraOptics(0.), CameraOptics(-1., 2., .5)
+    camera = CameraSpec("cam", (6, 4), Intrinsics(4, 4, 3, 2), runtime_control=retain,
+                        optics=original, outputs={"rgb": "draw.far", "depth": "depth.near"})
+    scene = SceneSpec(.1, cameras=[camera])
+    assert SceneSpec.from_dict(scene.to_dict()).cameras[0].optics == original
+    draw, depth = OpticsRenderer(), OpticsRenderer()
+    depth.capabilities = Recorder.capabilities
+    world = EmptyWorld(scene)
+    world.render_pipeline = pipe = RenderPipeline(world, {"draw": draw, "depth": depth},
+                                                  assets={name: ({}, {}) for name in ("draw", "depth")})
+    world.reload()
+    world.after_reload()
+    assert pipe.camera_optics("cam") == original == camera_optics_from_row(draw.initial[0])
+    assert "optics" in world.record_state_space().spaces["render"].spaces
+    pipe.set_camera_optics("cam", exposure_ev100=-1.)
+    pipe.set_camera_optics("cam", f_stop=2., focus_distance=.5)
+    pipe.render(["cam"])
+    assert draw.last == [edited] * 3
+    assert not hasattr(depth, "last")
+    packet = world.record_state()
+    pipe.set_camera_optics("cam", exposure_ev100=None, f_stop=None, focus_distance=None)
+    assert pipe.camera_optics("cam") == CameraOptics()
+    mask = [True, False, False]
+    with pytest.raises(ValueError, match="shared"):
+        world.write_record_state(packet, mask=mask)
+    assert pipe.camera_optics("cam") == CameraOptics()
+    world.write_record_state(packet)
+    assert pipe.camera_optics("cam") == edited
+    world.write_record_state(packet, mask=mask)  # Unchanged shared value is safe.
+    invalid = pipe.render_state()
+    invalid["cameras"]["cam"][:, 0] = 5.
+    invalid["optics"]["cam"][1, 1] += 1.
+    with pytest.raises(ValueError, match="shared"):
+        pipe.write_render_state(invalid)
+    np.testing.assert_array_equal(pipe.camera_pose("cam")[:, 0], 0.)
+    world.reset(mask=mask)
+    assert pipe.camera_optics("cam") == edited
+    world.reset()
+    assert pipe.camera_optics("cam") == (edited if retain else original)
+
+
 def test_runtime_camera_routes_and_depth_tested_overlay():
     class PosedRenderer(Recorder):
         def build(self, scene, sample, physics_assets, visual_assets, roles):

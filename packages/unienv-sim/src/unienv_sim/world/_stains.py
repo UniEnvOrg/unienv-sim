@@ -27,7 +27,7 @@ def prepare_masks(world, packet, ids):
     updates = {}
     for name, entry in packet.items():
         if name not in world._stain_masks or set(entry) != {"mask"}:
-            raise ValueError(f"Unknown render state field {name!r}; expected cameras, options or a stain mask")
+            raise ValueError(f"Unknown render state field {name!r}; expected cameras, options, optics or a stain mask")
         value = world.backend.asarray(entry["mask"], device=world.device)
         shape = world._stain_masks[name].shape
         if value.shape == shape:

@@ -12,9 +12,23 @@ import numpy as np
 
 from .alternatives import as_alternatives
 from .dist import Choice, Dist, Fixed, Normal, ResampleOn, Uniform
-from .spec import Pose, SceneSpec
+from .spec import CameraOptics, Pose, SceneSpec
 
 _PHASES = {"build": 0, "reload": 1, "reset": 2}
+
+
+def camera_optics_row(optics):
+    """Numeric snapshot row. EV100 can be zero; focus values must be positive."""
+    optics = optics or CameraOptics()
+    return np.array([optics.exposure_ev100 is not None, optics.exposure_ev100 or 0.,
+                     optics.f_stop or 0., optics.focus_distance or 0.], dtype=np.float64)
+
+
+def camera_optics_from_row(row):
+    override, exposure, f_stop, distance = row
+    if override not in (0, 1) or (not override and exposure != 0.):
+        raise ValueError("Invalid camera exposure override")
+    return CameraOptics(exposure if override else None, f_stop or None, distance or None)
 
 
 def mask_ids(mask, num_envs):

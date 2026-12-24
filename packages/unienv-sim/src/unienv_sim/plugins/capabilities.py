@@ -190,6 +190,8 @@ class Graphics:
 @dataclass(frozen=True)
 class RenderCapabilities:
     lens_models: FrozenSet[str] = field(default=frozenset({"none"}), kw_only=True)
+    #: Per-camera RGB controls, shared across environments.
+    camera_optics: FrozenSet[Literal["exposure", "focus"]] = field(default=frozenset(), kw_only=True)
     #: Adapter consumes RenderInputs.render_cameras and render_sample for non-native equidistant lenses.
     cubemap_faces: bool = field(default=False, kw_only=True)
     #: Simulator-free hook (camera, variant) -> effective camera and lens metadata.
@@ -277,6 +279,10 @@ class RenderCapabilities:
             object.__setattr__(self, "splat_outputs", splats)
         if len({g.api for g in self.graphics}) != len(self.graphics):
             raise ValueError("A renderer may declare a graphics API only once")
+        optics = frozenset(self.camera_optics)
+        if unknown := optics - {"exposure", "focus"}:
+            raise ValueError(f"Unknown camera optics: {sorted(unknown)}")
+        object.__setattr__(self, "camera_optics", optics)
         channels = frozenset(self.material_channels)
         if unknown := channels - MATERIAL_CHANNELS:
             raise ValueError(f"Unknown material channels: {sorted(unknown)}")

@@ -125,6 +125,8 @@ def _encode(value, annotation, Asset):
             del data["distortion"]
         if isinstance(value, CameraSpec) and value.oversample == 1.:
             del data["oversample"]
+        if isinstance(value, CameraSpec) and value.optics is None:
+            del data["optics"]
         if isinstance(value, DeformableSpec):
             for key in ("visual_material", "uv_tile_m"):
                 if data[key] is None:

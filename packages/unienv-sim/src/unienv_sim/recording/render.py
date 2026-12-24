@@ -295,8 +295,12 @@ class EpisodeRenderer:
         if not outputs or set(outputs) - current.keys():
             raise ValueError("Episode render outputs must name at least one recorded camera")
         # Keep unrouted cameras in the scene: packets still carry their poses.
-        cameras = tuple(replace(camera, outputs={k: (v if v is not None else renderer) for k, v in
-                                                 outputs.get(camera.name, {}).items()}) for camera in scene.cameras)
+        def routed(camera):
+            requested = outputs.get(camera.name, {})
+            return replace(camera, outputs={k: (v if v is not None else renderer) for k, v in requested.items()},
+                           optics=camera.optics if "rgb" in requested else None)
+
+        cameras = tuple(map(routed, scene.cameras))
         scene = replace(scene, cameras=cameras, native_elements=())
         backend = renderer.partition(".")[0]
         spec = BackendSpec("episode-playback", {}, physics=PhysicsRole(
@@ -323,14 +327,17 @@ class EpisodeRenderer:
                      singleton_space(native_replay.world.state_space))
             world._playback_space = (batch_space(space, len(self.episodes)) if space is not None else
                                      _packet_space(world._packet))
-            sampled = world.sampler.sample("build").values
+            sampled = world.sampler.sample("build")
             rows = []
             for i, source in enumerate(self.episodes):
                 stored = source.metadata["sampled_scene"]
                 if self.visual_layer is not None:
                     stored = {k: v for k, v in stored.items() if k != "_lighting"}
-                rows.append(_restore_values(_sample_row(sampled, i), stored))
-            world._scene_values = _stack_rows(rows)
+                rows.append(_restore_values(_sample_row(sampled.values, i), stored))
+            # Initialize shared optics before the first frame packet is applied.
+            sampled = replace(sampled, values=_stack_rows(rows))
+            world.render_pipeline._preserve_runtime(sampled, {})
+            world._scene_values = sampled.values
             if len(self.episodes) == 1:
                 restore_effective_asset_irs(world)
             if self.visual_layer is None:

@@ -118,6 +118,36 @@ def demo(tmp_path):
         yield episode
 
 
+def test_episode_camera_optics(tmp_path, monkeypatch):
+    pytest.importorskip("h5py")
+    from unienv_sim import CameraOptics
+    from unienv_sim._reference import spec
+
+    # Exercise the ordinary on-disk recording and playback paths on CPU.
+    for name in ("BACKEND", "CAMERA"):
+        backend = getattr(spec, name)
+        caps = replace(backend.render.capabilities, camera_optics={"exposure", "focus"})
+        monkeypatch.setattr(spec, name, replace(backend, render=replace(backend.render, capabilities=caps)))
+    authored, edited = CameraOptics(0.), CameraOptics(-1., 2.8, .3)
+    source = scene()
+    source.cameras[0].optics = authored
+    env, recorder = task_env(source, record=tmp_path)
+    try:
+        env.reset()
+        env.world.render_pipeline.set_camera_optics("front", exposure_ev100=-1., f_stop=2.8, focus_distance=.3)
+        env.step(np.array([[.5, 0.]]))
+    finally:
+        env.close()
+    with Episode(recorder.episodes[0]) as episode:
+        with EpisodeRenderer(episode, "reference-camera", batch=[episode, episode]) as renderer:
+            renderer.seek(0)
+            assert renderer.world.render_pipeline.camera_optics("front") == edited
+            renderer.seek(None)
+            assert renderer.world.render_pipeline.camera_optics("front") == authored
+        with EpisodeRenderer(episode, "reference-camera", outputs={"front": {"depth": None}}) as renderer:
+            renderer.seek(0)  # Unrequested RGB controls don't gate unrelated outputs.
+
+
 def test_historical_episode_preserves_retired_physics_selectors(demo):
     policy = {"isaaclab": {"joint.velocity_limit": ["reject"]}}
     demo.metadata["scene"]["fallback_policy"] = policy

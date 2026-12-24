@@ -12,16 +12,20 @@ from ..scene.sample import (
     DOME_FIELDS,
     LIGHT_FIELDS,
     SceneSample,
+    camera_optics_from_row,
+    camera_optics_row,
     normalize_pose_rows,
     pose_components,
 )
+from ..scene.spec import CameraOptics
 from ..state.arrays import to_numpy
 from . import _stains
+from ._routes import require_optics
 from ._runtime_writes import RuntimeWriteWarning
 from .build_report import WORLD_RULES
 from .lighting import _varying_fields, adapt_light, light_kind, resolve_backdrop_source
 
-_SHAPES = {"pose": (7,), "color": (3,), "size": (2,)}
+_SHAPES = {"pose": (7,), "optics": (4,), "color": (3,), "size": (2,)}
 
 
 def _leaf(tree, path):
@@ -52,7 +56,7 @@ def _rows(value, field, label, ids, total, *, snapshot=False):
         raise ValueError(f"{label} {field}: values must be finite")
     if field == "pose":
         a = normalize_pose_rows(a, (label, field))
-    elif field != "rotation" and np.any(a < 0):
+    elif field not in ("rotation", "optics") and np.any(a < 0):
         raise ValueError(f"{label} {field}: values must be nonnegative")
     if field == "cone_angle" and np.any((a <= 0) | (a > 90)):
         raise ValueError(f"{label} cone_angle: expected a half-angle in (0, 90] degrees")
@@ -68,6 +72,9 @@ class RuntimeRenderControl:
         # Variants can share a backend name but build independent native scenes.
         self._runtime_dirty = {}
         self._runtime_used = False
+        self._optics_routes = {name: route for name, outputs in self._routes.items()
+                               if (route := outputs.get("rgb"))
+                               and self.capabilities[route[0]].for_variant(route[1]).camera_optics}
         self._authored_options = {str(i): o.value for i, o in enumerate(as_alternatives(self.world.scene.lighting).options)}
         self._plans_by_option = {}
         for backend, plans in self._lighting.items():
@@ -230,6 +237,23 @@ class RuntimeRenderControl:
             raise KeyError(f"Unknown camera {name!r}")
         return self.world._scene_values[name]["pose"][self.world.env_ids(mask)].copy()
 
+    def camera_optics(self, name):
+        """Current overrides, with None for scene exposure or a sharp image."""
+        self._require_runtime_sample()
+        if name not in self._cameras:
+            raise KeyError(f"Unknown camera {name!r}")
+        if name not in self._optics_routes:
+            return CameraOptics()
+        return camera_optics_from_row(self.world._scene_values[name]["optics"][0])
+
+    def set_camera_optics(self, name, *, exposure_ev100=..., f_stop=..., focus_distance=...):
+        """Edit all rows. Omitted fields stay unchanged; None clears an override."""
+        current = self.camera_optics(name)
+        optics = CameraOptics(current.exposure_ev100 if exposure_ev100 is ... else exposure_ev100,
+                              current.f_stop if f_stop is ... else f_stop,
+                              current.focus_distance if focus_distance is ... else focus_distance)
+        self._write_runtime({(name, "optics"): camera_optics_row(optics)}, self.world.env_ids(None))
+
     def _has_direct(self, name, plan):
         # A light currently below the row's capacity cut can still be edited;
         # changing its brightness or pose can make it a winner next frame.
@@ -275,11 +299,12 @@ class RuntimeRenderControl:
                              for index in indices for field, value in values.items()}, self.world.env_ids(mask))
 
     def render_state(self, mask=None):
-        """Snapshot of stain masks, camera offsets and lighting; each leaf is (N, ...)."""
+        """Snapshot of stain masks, camera poses, optics and lighting; each leaf is (N, ...)."""
         self._require_runtime_sample()
         ids = self.world.env_ids(mask)
         source = self.world._scene_values["_lighting"]["options"]
-        return {**_stains.snapshot(self.world, ids),
+        optics = {name: self.world._scene_values[name]["optics"][ids].copy() for name in self._optics_routes}
+        return {**_stains.snapshot(self.world, ids), **({"optics": optics} if optics else {}),
                 "cameras": {name: self.world._scene_values[name]["pose"][ids].copy() for name in self._cameras},
                 "options": {index: {"lights": {name: {k: v[ids].copy() for k, v in fields.items() if k in LIGHT_FIELDS
                                                         and (index, "lights", name, k) not in self._lighting_refusals}
@@ -299,8 +324,11 @@ class RuntimeRenderControl:
     def _restore_render_state(self, snapshot, mask, *, validate_only=False):
         self._require_runtime_sample()
         ids = self.world.env_ids(mask)
-        masks = _stains.prepare_masks(self.world, {k: snapshot[k] for k in snapshot.keys() - {"cameras", "options"}}, ids)
+        stains = snapshot.keys() - {"cameras", "options", "optics"}
+        masks = _stains.prepare_masks(self.world, {k: snapshot[k] for k in stains}, ids)
         paths = {(name, "pose"): pose for name, pose in snapshot.get("cameras", {}).items()}
+        paths.update({(name, "optics"): row for name, row in snapshot.get("optics", {}).items()
+                      if name not in self._routes or "rgb" in self._routes[name]})
 
         def flatten(tree, path):
             for key, value in tree.items():
@@ -318,7 +346,8 @@ class RuntimeRenderControl:
     @property
     def has_runtime_render_state(self):
         """Whether state recording should include render state, even before the first edit."""
-        return (bool(self.world.scene.stains) or self._runtime_used or any(c.runtime_control for c in self._cameras.values())
+        return (bool(self.world.scene.stains) or self._runtime_used
+                or any(c.runtime_control or c.optics is not None for c in self._cameras.values())
                 or any((rig.dome is not None and rig.dome.runtime_control) or any(light.runtime_control for light in rig.lights)
                        for rig in self._authored_options.values()))
 
@@ -332,8 +361,8 @@ class RuntimeRenderControl:
         for path, value in paths.items():
             field = path[-1]
             if path[0] != "_lighting":
-                if len(path) != 2 or path[0] not in self._cameras or field != "pose":
-                    raise ValueError(f"Unknown camera pose {'.'.join(path)}")
+                if len(path) != 2 or path[0] not in self._cameras or field not in ("pose", "optics"):
+                    raise ValueError(f"Unknown camera {field} {'.'.join(path)}")
                 label = f"camera {path[0]!r}"
                 stream = ("camera", *path)
             else:
@@ -353,7 +382,7 @@ class RuntimeRenderControl:
                 if (route := routes.get(path[2:])) is not None:
                     route(label)  # Build-bound refusal or constant replay no-op.
                     continue
-            if snapshot:
+            if snapshot and field != "optics":
                 try:
                     _leaf(tree, path)
                 except KeyError as exc:
@@ -367,6 +396,14 @@ class RuntimeRenderControl:
             for path, (label, stream) in targets.items():
                 a, broadcast = _rows(draws.get(stream, paths[path]), path[-1], label, ids, world.batch_size,
                                      snapshot=snapshot)
+                if path[-1] == "optics":
+                    name = path[0]
+                    if not broadcast or (len(ids) != world.batch_size and name in self._optics_routes
+                                         and not np.array_equal(_leaf(tree, path)[ids], a)):
+                        raise ValueError(f"{label} optics are shared across environments")
+                    require_optics(name, camera_optics_from_row(a[0]), self._routes[name].get("rgb"), self.capabilities)
+                    if name not in self._optics_routes:
+                        continue  # Default optics on a different replay renderer.
                 if (bounds := self._runtime_bounds.get(path[2:])) is not None:
                     lo, hi = bounds
                     if np.any((a < lo) | (a > hi)):
@@ -393,7 +430,8 @@ class RuntimeRenderControl:
             owner[path[-1]] = current
             if path[0] != "_lighting":
                 name = path[0]
-                for route in self._routes[name].values():
+                routes = (self._optics_routes[name],) if path[-1] == "optics" else self._routes[name].values()
+                for route in routes:
                     if route is not None:
                         self._runtime_dirty.setdefault(self.renderer_for_route(route), set()).add(name)
             else:
@@ -427,6 +465,12 @@ class RuntimeRenderControl:
         # Use the retained values even for an initial distribution that has not
         # been edited yet. Copy into the packed sample passed to both roles.
         for name, c in self._cameras.items():
+            if name in self._optics_routes and name in sample.values:
+                if name in previous and (c.runtime_control or len(sample.env_ids) != self.world.batch_size):
+                    rows = previous[name]["optics"][sample.env_ids]
+                else:
+                    rows = np.tile(camera_optics_row(c.optics), (len(sample.env_ids), 1))
+                sample.values[name]["optics"] = rows
             if c.runtime_control and name in previous and name in sample.values:
                 sample.values[name]["pose"] = previous[name]["pose"][sample.env_ids].copy()
         if "_lighting" in sample.values and "_lighting" in previous:
@@ -463,7 +507,7 @@ class RuntimeRenderControl:
     def _runtime_updates(self, renderer):
         dirty = self._runtime_dirty.get(renderer, ())
         lighting = self._lighting_sample() if "_lighting" in dirty else None
-        cameras = {name: {"pose": self.world._scene_values[name]["pose"].copy()}
+        cameras = {name: {k: v.copy() for k, v in self.world._scene_values[name].items()}
                    for name in dirty if name in self._cameras}
         # Use the existing scene-edit packet: split and hosted render_synced
         # stage it once before sync, including when images are chunked.

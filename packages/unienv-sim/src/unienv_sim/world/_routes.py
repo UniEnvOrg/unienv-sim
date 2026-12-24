@@ -4,7 +4,7 @@ from numbers import Real
 import numpy as np
 
 from ..cameras.lens import rays
-from ..errors import UnsupportedError
+from ..errors import UnsupportedError, unsupported
 from .build_report import OUTPUT_RULES, output_id
 from .segmentation import SEG_OUTPUTS, segmentation_sources
 
@@ -14,6 +14,31 @@ def _alternative(capabilities, backend, variant, method, *args, **kwargs):
     choices = [f"{backend}.{v}" for v in caps.renderers
                if v != variant and getattr(caps.for_variant(v), method)(*args, **kwargs)]
     return f"; select {' or '.join(choices)}" if choices else ""
+
+
+def require_optics(name, optics, route, capabilities):
+    required = set()
+    if optics.exposure_ev100 is not None:
+        required.add("exposure")
+    if optics.f_stop is not None:
+        required.add("focus")
+    supported = capabilities[route[0]].for_variant(route[1]).camera_optics if route else frozenset()
+    if not (missing := required - supported):
+        return
+
+    from ..plugins import backends
+
+    known = {key: status.spec.render.capabilities for key, status in backends().items()
+             if status.enabled and status.spec.render}
+    choices = sorted(f"{key}.{variant}" for key, caps in {**known, **capabilities}.items()
+                     for variant in caps.renderers if required <= caps.for_variant(variant).camera_optics
+                     and "rgb" in caps.for_variant(variant).outputs)
+    consumer = ".".join(route) if route else None
+    reason = f"{consumer} lacks {', '.join(sorted(missing))}" if route else "no RGB output"
+    hint = f"select {' or '.join(choices)}" if choices else "no compatible renderer found"
+    raise unsupported(OUTPUT_RULES, "output.unsupported", output_id(name, "rgb"),
+                      f"Camera {name!r} optics: {reason}; {hint}",
+                      subject=f"{name}/rgb", consumer=consumer, role="render")
 
 
 def needs_cubemap(camera, caps):
@@ -138,6 +163,8 @@ def plan_routes(scene, capabilities, default, num_envs, *, fused=None, split_cou
                     refuse("output.unsupported", camera, output, f"{backend}.{variant}",
                            f"Camera {camera.name!r}: invalid intrinsics or clipping planes for position")
             selected[output] = backend, variant
+        if camera.optics is not None:
+            require_optics(camera.name, camera.optics, selected.get("rgb"), capabilities)
         if scene.splats:
             rgb_route = selected.get("rgb")
             rgb_has_splats = rgb_route is not None and capabilities[rgb_route[0]].for_variant(rgb_route[1]).draws_splats("rgb")

@@ -56,7 +56,7 @@ def render_sample(sample, faces):
         if camera in values:
             for face in indices:
                 offset = np.r_[np.zeros(3), _ROTATION[face]]
-                values[face_name(camera, face)] = {'pose': compose_pose(values[camera]['pose'], offset)}
+                values[face_name(camera, face)] = {**values[camera], 'pose': compose_pose(values[camera]['pose'], offset)}
     return replace(sample, values=values)
 
 

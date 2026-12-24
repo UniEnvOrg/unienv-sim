@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass, field, replace
+from numbers import Real
 from typing import Any, Dict, Literal, Mapping, Optional, Sequence, Tuple, Union
 
 import numpy as np
@@ -308,6 +309,38 @@ class Distortion:
         return self.model == "none" and not self.coefficients and self.max_angle is None and self.mask is None
 
 
+@dataclass(frozen=True)
+class CameraOptics:
+    """RGB optics shared by all environments of one camera.
+
+    Exposure defaults to the scene lighting. Increasing EV100 by one halves
+    linear brightness. Set both f-number and focus distance (metres) to enable
+    depth of field without changing exposure, or neither for a sharp image.
+
+    Nyx uses thin-lens blur with a 24 mm sensor height, so focal length
+    is ``24 * fy / image_height`` mm. At equal fields of view and for
+    subjects much farther away than the focal length, use the real
+    f-number times ``24 / real_sensor_height_mm``. For exact thin-lens
+    scaling also multiply by ``(S - f_real) / (S - f_sim)``, where focus
+    distance S and both focal lengths are in the same units.
+    """
+    exposure_ev100: Optional[float] = None
+    f_stop: Optional[float] = None
+    focus_distance: Optional[float] = None
+
+    def __post_init__(self):
+        for name in ("exposure_ev100", "f_stop", "focus_distance"):
+            value = getattr(self, name)
+            if value is None:
+                continue
+            if isinstance(value, bool) or not isinstance(value, Real) or not np.isfinite(value):
+                raise ValueError(f"Camera {name} must be a finite number")
+            if name != "exposure_ev100" and value <= 0:
+                raise ValueError(f"Camera {name} must be positive")
+        if (self.f_stop is None) != (self.focus_distance is None):
+            raise ValueError("Camera f_stop and focus_distance must be given together")
+
+
 @dataclass
 class CameraSpec:
     """A camera. ``outputs`` maps each output to the renderer that produces it
@@ -331,11 +364,12 @@ class CameraSpec:
     #: Render period in seconds (``None``: every control step).
     period: Optional[float] = None
     resample_on: ResampleOn = "reset"
-    #: Keep the initial sample and subsequent runtime poses across resets and reloads.
+    #: Keep the initial sample and subsequent runtime poses and optics across resets and reloads.
     runtime_control: bool = False
     distortion: Distortion = field(default_factory=Distortion)
     #: Cubemap face resolution multiplier. Ignored by native lens paths.
     oversample: float = 1.0
+    optics: Optional[CameraOptics] = None
 
     @classmethod
     def from_sensor(cls, asset_ref, sensor, *, entity, mode=None, name=None, frame=None, **overrides):
@@ -640,7 +674,7 @@ class StainSpec:
     def __post_init__(self):
         if not .25 <= self.strength <= 2:
             raise ValueError("Stain strength must be in [0.25, 2]")
-        if self.name in ("cameras", "options", "_lighting") or not self.name:
+        if self.name in ("cameras", "options", "optics", "_lighting") or not self.name:
             raise ValueError("Stain name must not shadow render state groups")
         if self.kind not in ("coffee_ring", "sauce_smear", "water_spill"):
             raise ValueError(f"Unknown stain kind {self.kind!r}")
