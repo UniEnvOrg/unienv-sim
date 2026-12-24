@@ -100,6 +100,14 @@ def launch(*, device, options=None, physics_scene=None, proxy_bodies=(),
         physics = newton_config(physics_scene, options or {}, proxy_bodies)
     else:
         physics = configure(options=options, ovphysx=ovphysx)
+        if physics_scene is not None and not ovphysx:
+            from unienv_sim.world._mjwarp_capacity import contact_floor
+
+            # Seed rigid MJWarp with the minimum automatic floor so ordinary
+            # small scenes don't need a second solver construction after S0.
+            cfg = physics.solver_cfg
+            if cfg.nconmax is None and cfg.use_mujoco_contacts and not cfg.use_mujoco_cpu and not cfg.disable_contacts:
+                cfg.nconmax = contact_floor(0)
     if ovrtx:
         from ._ovrtx import launch_ovrtx
 

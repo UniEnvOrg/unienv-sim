@@ -32,10 +32,10 @@ def test_native_solver_values(isaac_backend, isaac_world, caplog):
     if backend == "isaaclab-newton":
         assert report["newton_contact_pipeline"] == "mujoco"
         assert report["newton_contact_capacity"] == report["newton_contact_floor"] == 128
-        assert report["newton_contact_capacity_source"] == "auto_s0"
+        assert report["newton_contact_capacity_source"] == "static"
         assert report["newton_contact_s0_peak"] == 0
         assert report["newton_contact_probe_seconds"] > 0
-        assert report["newton_contact_rebuilt"] and report["newton_contact_rebuild_seconds"] > 0
+        assert not report["newton_contact_rebuilt"] and report["newton_contact_rebuild_seconds"] == 0
         assert report["newton_contact_first_step_peak"] == 0
         assert report["newton_constraint_first_step_peak"] >= 0
         assert not any("first step used" in m for m in caplog.messages)
@@ -257,6 +257,16 @@ def test_newton_contact_pipeline_capacity(count, capacity):
         native = newton_contact_options({"newton_contact_pipeline": "mujoco"})
         assert rigid_contact_options(native, assets)["solver"] == {
             "use_mujoco_contacts": True, "enable_multiccd": True, "nconmax": 256, "njmax": 1024}
+
+
+def test_s0_preserves_upstream_headroom_above_seed():
+    from unienv_sim_isaaclab._newton_capacity import _upstream_bucket
+
+    assert _upstream_bucket(128) == 128
+    assert _upstream_bucket(134) == 192  # bimanual template raises the initial request
+    assert _upstream_bucket(192) == 192
+    assert _upstream_bucket(193) == 256
+    assert _upstream_bucket(8193) == 8193
 
 
 def test_s0_sizing_only_grows_above_one_quarter():

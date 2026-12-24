@@ -270,26 +270,26 @@ def test_first_step_capacity(isaac_backend, isaac_world, caplog, adapter):
 def test_s0_rebuild_and_push(isaac_backend, isaac_world, explicit_rows):
     from unienv_sim_isaaclab._identity import mjwarp_solver
 
-    # Six four-point floor manifolds need 24 contact slots and 96 rows.
-    # The native 48/300 budgets leave less than the requested 4x headroom.
+    # Nine four-point floor manifolds need 36 contact slots and 144 rows.
+    # The seeded 128/300 budgets leave less than the requested 4x headroom.
     options = {'enable_multiccd': True, 'cone': 'pyramidal'}
     if explicit_rows:
         options['njmax'] = 400
-    w = _build(isaac_world, isaac_backend, 6, solver=options, sensor=True)
+    w = _build(isaac_world, isaac_backend, 9, solver=options, sensor=True)
     report = w.build_report()['native_options']['physics']['effective']
     assert report['newton_contact_capacity_source'] == 'auto_s0'
     assert report['newton_contact_rebuilt'] and report['newton_contact_rebuild_seconds'] > 0
     assert report['newton_contact_probe_seconds'] > 0
-    assert report['newton_contact_s0_peak'] == 24 and report['newton_constraint_s0_peak'] == 96
+    assert report['newton_contact_s0_peak'] == 36 and report['newton_constraint_s0_peak'] == 144
     data = mjwarp_solver(w).mjw_data
-    assert report['newton_contact_capacity'] == report['solver']['nconmax'] == data.naconmax // data.nworld == 128
-    assert report['solver']['njmax'] == data.njmax == (400 if explicit_rows else 512)
+    assert report['newton_contact_capacity'] == report['solver']['nconmax'] == data.naconmax // data.nworld == 256
+    assert report['solver']['njmax'] == data.njmax == (400 if explicit_rows else 1024)
     # Push into the adjacent box, replaying the graph against the new buffers.
     w.write_state({'box0': {'root_twist': [[3., 0., 0., 0., 0., 0.]] * 2}})
     for _ in range(40):
         w.step()
     r = w.contact_pairs()
-    assert (host(r.union.count) > 6).all()
+    assert (host(r.union.count) > 9).all()
     assert not host(r.union.native_overflow).any()
     assert not host(r.union.overflow).any()
     sensor = w.native_element('touch')['box']
@@ -321,7 +321,7 @@ def test_broadphase_capacity(isaac_backend, isaac_world, caplog, explicit):
     else:
         assert report['newton_contact_s0_peak'] == 0
         assert report['newton_collision_s0_peak'] == 16
-        assert report['newton_contact_rebuilt'] and report['newton_contact_capacity'] == 128
+        assert not report['newton_contact_rebuilt'] and report['newton_contact_capacity'] == 128
         assert not warnings
 
 

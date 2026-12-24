@@ -410,9 +410,10 @@ builder's reference state nor the live simulation. Broadphase
 candidates (`ncollision`) and narrowphase contacts (`nacon`) are each limited
 by `naconmax`. Keep at least the upstream allocation and the MJWarp headroom
 `newton_contact_floor = min(256, max(128, 2 × newton_moving_colliders))` per
-world. For this count Newton includes only the largest choice of each park
-slot. If `4 × max(ncollision, nacon)` exceeds that budget, the adapter grows
-it to the next power of two covering that target. The same fourfold rule
+world. Newton counts only the largest choice of each park slot. The first
+allocation starts at 128; if the CPU template needs more, keep MJWarp's
+usual rounded capacity. If `4 × max(ncollision, nacon)` exceeds that budget,
+the adapter grows it to the next power of two. The same fourfold rule
 applies to constraint rows unless `solver.njmax` was supplied.
 The solver is rebuilt at most once, only when a budget grows, before binding
 readers and capturing the CUDA graph. Neither budget shrinks. Setting either

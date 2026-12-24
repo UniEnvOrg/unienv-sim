@@ -198,6 +198,12 @@ def _moving_count(world, solver):
     return total + sum(largest.values())
 
 
+def _upstream_bucket(minimum):
+    # Preserve MJWarp 4.1's nconmax=None buckets if Newton raises the 128 seed.
+    return next((v for v in (128, 192, 256, 384, 512, 768, 1024, 1536, 2048, 3072, 4096, 6144, 8192)
+                 if v >= minimum), minimum)
+
+
 def _target(current, peak):
     return 1 << (4 * peak - 1).bit_length() if 4 * peak > current else current
 
@@ -229,7 +235,7 @@ def size_initial_contacts(world):
     probe_time = perf_counter() - start
     del solver  # do not keep the old allocation alive beyond initialize_solver()
 
-    target = _target(max(nconmax, floor), max(contacts, collisions))
+    target = _target(max(_upstream_bucket(nconmax), floor), max(contacts, collisions))
     rows = njmax if options.get('njmax') is not None else _target(njmax, constraints)
     rebuild = target > nconmax or rows > njmax
     if overflow:
