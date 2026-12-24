@@ -13213,7 +13213,7 @@ attachment on a missed grasp.</p>
 <td>Object slot modes (<code>slot_modes</code>)</td>
 <td><code>park</code>, <code>reload</code></td>
 <td><code>reload</code></td>
-<td><code>park</code>, <code>reload</code></td>
+<td><code>park</code>, <code>native</code>, <code>reload</code></td>
 <td><code>park</code>, <code>reload</code></td>
 <td><code>park</code>, <code>reload</code></td>
 <td>n/a</td>
@@ -13926,7 +13926,7 @@ can force a documented path for verification.</p>
 <tr>
 <td>Different objects in different envs</td>
 <td>Native per-env assets, emulation, or user's choice</td>
-<td>Decided: slots with a user-chosen mode, <code>ObjectSlot("target", choices=[mug, bowl, can], mode=...)</code>, the choice drawn per env from the core's seeded streams. <code>"native"</code>: the backend's own support (for example Isaac multi-asset spawning, if masked choice changes are supported; Genesis heterogeneous entities fix that assignment at build). <code>"park"</code>: every choice is built in every env and the active one is placed; the inactive ones are frozen and parked apart, out of reach, hidden from cameras (spread apart even when a backend can filter their contacts per environment, for example via MJWarp’s batched geom margins). <code>"reload"</code>: one choice for all envs per reload; no variety within a batch, and every change costs a rebuild. Default: first declared mode in native → park → reload. Reject unsupported modes or empty capability sets at composition. The state has one entry per slot (the active object) plus its choice index.</td>
+<td>Decided: slots with a user-chosen mode, <code>ObjectSlot("target", choices=[mug, bowl, can], mode=...)</code>, the choice drawn per env from the core's seeded streams. <code>"native"</code>: the backend's own support (for example Isaac multi-asset spawning, if masked choice changes are supported; Genesis heterogeneous entities fix that assignment at build). <code>"park"</code>: every choice is built in every env and the active one is placed; the inactive ones are frozen and parked apart, out of reach, hidden from cameras (spread apart even when a backend can filter their contacts per environment, for example via MJWarp’s batched geom margins). <code>"reload"</code>: one choice for all envs per reload; no variety within a batch, and every change costs a rebuild. Default: first declared mode in park → native → reload. Reject unsupported modes or empty capability sets at composition. The state has one entry per slot (the active object) plus its choice index.</td>
 </tr>
 <tr>
 <td>Collision filtering</td>

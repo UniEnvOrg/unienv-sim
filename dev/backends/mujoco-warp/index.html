@@ -2196,6 +2196,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#native-rigid-slots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Native rigid slots
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#solved-geom-pairs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -10801,6 +10812,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#native-rigid-slots" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Native rigid slots
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#solved-geom-pairs" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11100,7 +11122,7 @@
 <li><strong>Components.</strong> <code>Contact</code>, and <code>BodyProperties</code> with per-environment mass (scaling inertia and recomputing derived constants), sliding friction and restitution (direct <code>solref</code> at the physics substep; rebound still depends on solver and contact geometry). Per-body friction and restitution need contact geoms with a uniform scalar value and no overriding explicit contact pairs.</li>
 <li><strong>Object scale.</strong> The shared MuJoCo build path supports one positive uniform <code>ObjectSpec.scale</code> per object or slot choice, with the same density and mass semantics. Geometry is shared across environments; scale variation per row is not supported.</li>
 <li><strong>Overrides.</strong> Native <code>LinkPose</code> and <code>JointState</code> nodes read straight from the GPU arrays; constructing the generic nodes returns them automatically (<code>impl="generic"</code> forces the generic ones).</li>
-<li><strong>Slots.</strong> <code>park</code> and batch-wide <code>reload</code>. Native collision masks, geometry types and body topology are shared by the whole native batch, so native heterogeneous slots are not supported. Masked reload retains the compiled topology and redraws only selected rows. Parked variants are frozen and hidden from rays. A per-world negative geom margin excludes ordinary contacts in addition to spatial separation; contact planes in the scene no longer need fixed +Z normals. Keep parked poses within the margin’s effective range (ordinary metre-scale scenes), and avoid infinite planes in a parked variant. Explicit pairs get a per-world negative <code>pair_margin</code> if either endpoint is parked. The authored margin returns when both are active.</li>
+<li><strong>Slots.</strong> <code>park</code> (default), <a href="#native-rigid-slots">native rigid slots</a> and batch-wide <code>reload</code>. Masked reload retains the compiled topology and redraws only selected rows. Parked variants are frozen and hidden from rays. A per-world negative geom margin excludes ordinary contacts in addition to spatial separation; contact planes in the scene no longer need fixed +Z normals. Keep parked poses within the margin’s effective range (ordinary metre-scale scenes), and avoid infinite planes in a parked variant. Explicit pairs get a per-world negative <code>pair_margin</code> if either endpoint is parked. The authored margin returns when both are active.</li>
 <li><strong>Deformables.</strong> Native CUDA flex rods, cloth and volumes share the <a href="../mujoco/#physics">MuJoCo topology and material rules</a>. Link attachments, cloth self-collision, masked reset and batched <code>vertex_pos</code> / <code>vertex_vel</code> are supported. The ray tracer refits its BVH to canonical vertices and produces surface labels in fused and split rendering.</li>
 <li>Not declared: particles, one-way deformable coupling, native IK. Some native actuators (site or thruster transmissions) can run in the native model without a canonical scalar-joint target in the IR.</li>
 </ul>
@@ -11113,6 +11135,23 @@ bitwise guarantee.</p>
 <p>Native MJCF with consecutive cylinder idlers, spools, or pull-only cables
 (<code>springlength="0 L"</code>) with damping or stiffness that can push is refused during model build on the standalone 4.1.0 wheel.
 Use MuJoCo or MJX for these tendons; ordinary spatial tendons remain available.</p>
+<h3 id="native-rigid-slots">Native rigid slots<a class="headerlink" href="#native-rigid-slots" title="Permanent link">&para;</a></h3>
+<p><code>ObjectSlot("target", choices=[mug, box, bottle], mode="native")</code> keeps one simulated free body
+per slot instead of one per choice. Use it when many choices would otherwise leave most of the
+solver's degrees of freedom parked. Each choice must be one free rigid link with finite primitive
+or mesh geometry, no joints, actuators, tendons or equalities. A choice has one fixed scale across
+environments; different choices can use different scales. Mass, friction and restitution can vary by row.</p>
+<p>The batch shares a set of geom rows grouped by type, collision masks and other non-batched fields.
+Each environment selects the compiled shapes, material and inertia of its own choice. Unused shapes
+are hidden and excluded from collisions. The shared-slot state and mask rules are the same as for
+<code>park</code>, including <code>choice=-1</code> when <code>allow_empty=True</code>. A choice write launches the switch and a
+batch-wide update of derived constants; a pose-only write does not. Runtime body-property edits
+survive writes of the same choice, <strong>not</strong> a change of choice or an episode reset. Returning to an
+object restores this episode's sampled properties. Native checkpoints also restore the live edits.</p>
+<p>Use <code>park</code> instead if an explicit contact pair touches a choice, or the scene uses density or
+viscosity and a choice (including empty) would leave an unused fluid ellipsoid. The CPU MuJoCo
+sidecar cannot represent these per-world geometry changes. The MJWarp ray tracer, contact-pair
+names and geometric Range follow the selected choice.</p>
 <h3 id="solved-geom-pairs">Solved geom pairs<a class="headerlink" href="#solved-geom-pairs" title="Permanent link">&para;</a></h3>
 <p>Set <code>SceneSpec.contact_pairs=ContactPairsSpec(capacity=512, union=True)</code> before
 building to identify contacts by <code>(entity, link, collision geom)</code>. Read
@@ -11675,6 +11714,14 @@ stay unchanged.</p>
 <td><code>mujoco-warp 4.1.0</code></td>
 <td>MJWarp changes per-world equality storage or the sparse Jacobian layout.</td>
 <td><code>test_suction.py::test_suction_lift</code></td>
+</tr>
+<tr>
+<td><code>slot.native.unsupported_choices</code></td>
+<td><strong>refused</strong>: Use mode="park" for these scenes.</td>
+<td>One free link per slot with a fixed geom layout. Explicit pairs touching the slot bypass the margins that disable unused primitives. With density or viscosity, unused fluid ellipsoids still contribute passive forces. The CPU sidecar's fixed mesh BVH cannot follow per-world mesh IDs, including -1 for absent shapes.</td>
+<td><code>mujoco-warp 4.1.0</code>, <code>mujoco 4.1.0</code></td>
+<td>MJWarp exposes a per-world geom enable mask that also gates explicit pairs and fluid forces.</td>
+<td><code>test_native_slots.py::test_native_slot_refuses_explicit_pair</code></td>
 </tr>
 </tbody>
 </table>

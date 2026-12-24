@@ -20015,12 +20015,12 @@ authored world attachment and anchor the object in place.</p>
 
         <p>A place in the scene filled by one of several objects, chosen per environment.</p>
 <p><code>mode</code>:
-- <code>"native"</code>: the backend's own per-environment assets (Isaac multi-asset spawning,
-  Genesis heterogeneous entities). Requires <code>"native"</code> in <code>PhysicsCapabilities.slot_modes</code>.
+- <code>"native"</code>: the backend's own per-environment assets (for example,
+  MJWarp rigid variants). Requires <code>"native"</code> in <code>PhysicsCapabilities.slot_modes</code>.
 - <code>"park"</code>: every choice is built in every environment; the active one is placed,
   the others are frozen, parked apart out of reach and hidden from cameras.
 - <code>"reload"</code>: one choice for all environments per reload (no variety within a batch).
-- <code>None</code>: the first declared mode in <code>("native", "park", "reload")</code>.</p>
+- <code>None</code>: the first declared mode in <code>("park", "native", "reload")</code>.</p>
 <p>In the state, the slot is one entity (the active object's fields) plus <code>"choice"</code>,
 the index of the active choice per environment. With <code>allow_empty=True</code>,
 writing <code>choice=-1</code> parks all choices in the selected rows. This is

@@ -10949,7 +10949,7 @@ use <code>resample_on="build"</code> if you only need a draw for each build.</p>
 <tbody>
 <tr>
 <td><code>"park"</code></td>
-<td>Every choice is built in every environment; the active one is placed, the others are frozen, hidden and parked far apart. The default if <code>"native"</code> is not declared and <code>"park"</code> is.</td>
+<td>Every choice is built in every environment; the active one is placed, the others are frozen, hidden and parked far apart. The default if supported.</td>
 </tr>
 <tr>
 <td><code>"native"</code></td>
@@ -10961,9 +10961,13 @@ use <code>resample_on="build"</code> if you only need a draw for each build.</p>
 </tr>
 </tbody>
 </table>
-<p>The composer uses the first declared mode from <code>native → park → reload</code> if <code>mode</code> is omitted.
+<p>The composer uses the first declared mode from <code>park → native → reload</code> if <code>mode</code> is omitted.
 An explicit unsupported mode (or an empty <code>slot_modes</code> set) is a composition error.
-MuJoCo, MJWarp, Genesis, Newton and OvPhysX declare <code>park</code> and <code>reload</code>; MJX declares only <code>reload</code>.</p>
+MuJoCo, MJWarp, Genesis, Newton and OvPhysX declare <code>park</code> and <code>reload</code>; MJX declares only <code>reload</code>.
+MJWarp also supports <a href="../../backends/mujoco-warp/#native-rigid-slots">native rigid slots</a>.
+Use <code>mode="native"</code> for many free, single-link choices: each slot shares one body across its choices,
+with geometry and mass selected per environment. Use <code>park</code> for fixed or articulated choices, explicit
+contact pairs or the CPU sidecar. With four or fewer choices, step-only savings are usually small.</p>
 <p>In the <a href="../state/">state</a>, a slot whose choices share one layout (for example rigid objects) is one entity with the active choice's fields plus <code>choice</code>. Otherwise each choice is its own entity <code>"&lt;slot&gt;.&lt;choice&gt;"</code> with an <code>active</code> flag.</p>
 <p><code>write_state</code> patches a shared slot: changing <code>choice</code> keeps omitted fields, including pose and twist
 (zero twist for fixed roots). From an empty slot, omitted fields start at the new choice's defaults,
