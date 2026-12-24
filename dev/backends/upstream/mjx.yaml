@@ -311,3 +311,11 @@
   checked_with: {mujoco-mjx: '4.1.0'}
   recheck_when: The JAX contact solver supports surface velocities.
   probe: test_surface_velocity.py::test_unsupported
+
+- feature: physics.suction
+  rung: refused
+  fallback: Use MJWarp for batched suction.
+  reason: Static JAX constraint sizing reserves six rows for every candidate weld even when disabled. There is no verified portable suction implementation for either MJX mode.
+  checked_with: {mujoco-mjx: '4.1.0'}
+  recheck_when: MJX supports a compact active equality set and per-world reaction reads.
+  probe: test_suction.py::test_suction_unsupported

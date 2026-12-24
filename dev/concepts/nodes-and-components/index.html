@@ -1054,6 +1054,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#suction-cups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Suction cups
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5533,6 +5544,8 @@
       
         
       
+        
+      
     
     
     
@@ -6468,6 +6481,34 @@
     
   
     test_sensors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_suction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_suction
   
 
     
@@ -9784,6 +9825,8 @@
       
         
       
+        
+      
     
     
     
@@ -10431,6 +10474,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/suction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    suction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim_mujoco/surface/" class="md-nav__link">
         
   
@@ -10649,6 +10720,17 @@
     <span class="md-ellipsis">
       
         Belts and turntables
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#suction-cups" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Suction cups
       
     </span>
   </a>
@@ -10944,27 +11026,76 @@ coefficient, so a belt at 1 and box at 0.5 slide with coefficient 1.</p>
 </tr>
 </tbody>
 </table>
+<h3 id="suction-cups">Suction cups<a class="headerlink" href="#suction-cups" title="Permanent link">&para;</a></h3>
+<p>Use <code>Suction</code> to pick up free, single-link rigid objects with a <strong>soft weld</strong>.
+MuJoCo, MJWarp and Isaac Lab Newton (rigid MJWarp solver with MuJoCo contacts)
+support it. Install <code>unienv-sim[sensors]</code> for the collision rays, including on
+CPU. Bind the cup <strong>before building</strong> the world. For example, for a tool with
+its lip 65 mm below the <code>carriage</code> link origin:</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">Pose</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.plugins</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_component</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">Suction</span> <span class="o">=</span> <span class="n">resolve_component</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"Suction"</span><span class="p">)</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">cup</span> <span class="o">=</span> <span class="n">Suction</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"cup"</span><span class="p">,</span> <span class="s2">"tool"</span><span class="p">,</span> <span class="s2">"carriage"</span><span class="p">,</span> <span class="p">[</span><span class="s2">"parcel"</span><span class="p">,</span> <span class="s2">"parts_slot"</span><span class="p">],</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a>              <span class="n">pose</span><span class="o">=</span><span class="n">Pose</span><span class="p">((</span><span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="o">-</span><span class="mf">.065</span><span class="p">),</span> <span class="p">(</span><span class="mf">0.</span><span class="p">,</span> <span class="mf">1.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">,</span> <span class="mf">0.</span><span class="p">)),</span> <span class="n">radius</span><span class="o">=</span><span class="mf">.015</span><span class="p">,</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>              <span class="n">max_pull</span><span class="o">=</span><span class="mf">50.</span><span class="p">,</span> <span class="n">max_shear</span><span class="o">=</span><span class="mf">20.</span><span class="p">,</span> <span class="n">max_torque</span><span class="o">=</span><span class="mf">2.</span><span class="p">)</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a><span class="c1"># After build/reset, with the cup against a candidate:</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a><span class="n">cup</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a><span class="n">world</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a><span class="n">held</span> <span class="o">=</span> <span class="n">cup</span><span class="o">.</span><span class="n">attached</span>   <span class="c1"># 0 = parcel, 1 = parts_slot, -1 = empty</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a><span class="n">loads</span> <span class="o">=</span> <span class="n">cup</span><span class="o">.</span><span class="n">load</span>      <span class="c1"># columns: pull (N), shear (N), torque (N·m)</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a><span class="n">cup</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="kc">False</span><span class="p">)</span>        <span class="c1"># release before the next solve</span>
+</code></pre></div>
+<p><code>pose</code> is the lip centre in <strong>tool link</strong> coordinates; local +Z points out of
+the cup towards the payload. Choose positive limits for the actual cup. Multiple
+cups on one tool are separate components; the solver determines load sharing.
+A park slot contributes one candidate per choice, but only the active choice
+can seal. Name the slot, not its individual choices. Reload slots, articulated,
+fixed and deformable payloads are unsupported. Genesis, OvPhysX and MJX do not
+provide this component.</p>
+<ul>
+<li>At the start of each control tick, an enabled empty cup tests nine rays (centre
+  and eight rim points) against <strong>only</strong> candidate collision geometry. Provide
+  explicit convex pieces, not a request for runtime convex decomposition. All
+  rays must hit the same body, with facing normals within <code>normal_angle</code> (15°)
+  of the opposing axis and the centre normal. Every signed gap must be between
+  <code>-max_overlap</code> (−1 mm) and <code>gap</code> (4 mm). Back off if pressed too deeply.</li>
+<li>The weld keeps the measured orientation. Its target shifts along the cup axis
+  only if needed to give the closest sample <code>standoff</code> (1 mm) clearance. There
+  is no teleport or collision suppression. Unsampled protrusions and support
+  contacts can still affect the reaction.</li>
+<li>The <strong>last solver substep</strong> of each control tick supplies the weld reaction at
+  the cup centre. Compression does not count towards pull. Exceeding any limit
+  releases immediately; a shorter peak inside the tick can be missed. Outside
+  a control interval each <code>world.step()</code> is one tick. A command left on retries
+  the seal on the next tick. <code>set(on, mask=...)</code> selects rows. <code>get_observation()</code>
+  returns <code>attached</code> (n,) and <code>load</code> (n, 3); load is zero while detached.</li>
+<li>Reset clears the command and attachment in the selected rows. A pose or joint
+  position write to the tool or held object, a choice write to its slot, a reload
+  or a portable state restore releases the seal. A native checkpoint preserves
+  the command, attachment, weld target and load, including on masked restores.</li>
+</ul>
 <h2 id="solved-geom-pairs">Solved geom pairs<a class="headerlink" href="#solved-geom-pairs" title="Permanent link">&para;</a></h2>
 <p>Use the <code>contact_pairs</code> physics capability when you need to know <strong>which collision
 geoms touched</strong>, rather than the net force on a body. Opt in before building a
 world. The default (<code>None</code>) allocates no pair buffers and adds no key to the
 scene document. For example, given a <code>scene</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace</span>
-<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">ContactPairsSpec</span><span class="p">,</span> <span class="n">make_world</span>
-<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
-<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">scene</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">contact_pairs</span><span class="o">=</span><span class="n">ContactPairsSpec</span><span class="p">(</span><span class="n">capacity</span><span class="o">=</span><span class="mi">512</span><span class="p">,</span> <span class="n">union</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
-<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mujoco"</span><span class="p">,</span> <span class="n">render</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">try</span><span class="p">:</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">world</span><span class="o">.</span><span class="n">reload</span><span class="p">()</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="n">world</span><span class="o">.</span><span class="n">reload_stage2</span><span class="p">()</span>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="n">world</span><span class="o">.</span><span class="n">after_reload</span><span class="p">()</span>
-<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="n">names</span> <span class="o">=</span> <span class="n">world</span><span class="o">.</span><span class="n">contact_pair_names</span>
-<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="n">world</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
-<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>    <span class="n">r</span> <span class="o">=</span> <span class="n">world</span><span class="o">.</span><span class="n">contact_pairs</span><span class="p">()</span>
-<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>    <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">count</span><span class="p">[</span><span class="mi">0</span><span class="p">])):</span>
-<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">names</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">j</span><span class="p">])],</span> <span class="n">names</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">b</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">j</span><span class="p">])],</span> <span class="n">r</span><span class="o">.</span><span class="n">normal_force</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">j</span><span class="p">])</span>
-<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="k">finally</span><span class="p">:</span>
-<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>    <span class="n">world</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">ContactPairsSpec</span><span class="p">,</span> <span class="n">make_world</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="n">scene</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">contact_pairs</span><span class="o">=</span><span class="n">ContactPairsSpec</span><span class="p">(</span><span class="n">capacity</span><span class="o">=</span><span class="mi">512</span><span class="p">,</span> <span class="n">union</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mujoco"</span><span class="p">,</span> <span class="n">render</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="n">world</span><span class="o">.</span><span class="n">reload</span><span class="p">()</span>
+<a id="__codelineno-5-8" name="__codelineno-5-8" href="#__codelineno-5-8"></a>    <span class="n">world</span><span class="o">.</span><span class="n">reload_stage2</span><span class="p">()</span>
+<a id="__codelineno-5-9" name="__codelineno-5-9" href="#__codelineno-5-9"></a>    <span class="n">world</span><span class="o">.</span><span class="n">after_reload</span><span class="p">()</span>
+<a id="__codelineno-5-10" name="__codelineno-5-10" href="#__codelineno-5-10"></a>    <span class="n">names</span> <span class="o">=</span> <span class="n">world</span><span class="o">.</span><span class="n">contact_pair_names</span>
+<a id="__codelineno-5-11" name="__codelineno-5-11" href="#__codelineno-5-11"></a>    <span class="n">world</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+<a id="__codelineno-5-12" name="__codelineno-5-12" href="#__codelineno-5-12"></a>    <span class="n">r</span> <span class="o">=</span> <span class="n">world</span><span class="o">.</span><span class="n">contact_pairs</span><span class="p">()</span>
+<a id="__codelineno-5-13" name="__codelineno-5-13" href="#__codelineno-5-13"></a>    <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">count</span><span class="p">[</span><span class="mi">0</span><span class="p">])):</span>
+<a id="__codelineno-5-14" name="__codelineno-5-14" href="#__codelineno-5-14"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">names</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">j</span><span class="p">])],</span> <span class="n">names</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">b</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">j</span><span class="p">])],</span> <span class="n">r</span><span class="o">.</span><span class="n">normal_force</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">j</span><span class="p">])</span>
+<a id="__codelineno-5-15" name="__codelineno-5-15" href="#__codelineno-5-15"></a><span class="k">finally</span><span class="p">:</span>
+<a id="__codelineno-5-16" name="__codelineno-5-16" href="#__codelineno-5-16"></a>    <span class="n">world</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 </code></pre></div>
 <p>Supported locally on <code>mujoco</code> (CPU), <code>mjwarp</code> (CUDA), and <code>isaaclab-newton</code>
 (verified rigid CUDA MJWarp solver, <code>newton_contact_pipeline="mujoco"</code>).

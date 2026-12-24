@@ -5712,6 +5712,8 @@
       
         
       
+        
+      
     
     
     
@@ -6647,6 +6649,34 @@
     
   
     test_sensors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_suction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_suction
   
 
     
@@ -9963,6 +9993,8 @@
       
         
       
+        
+      
     
     
     
@@ -10590,6 +10622,34 @@
     
   
     spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/suction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    suction
   
 
     
@@ -12476,6 +12536,14 @@ was found in those engine/docs trees).</p>
 <td><code>genesis-world 1.5.1</code></td>
 <td>The rigid solver exposes prescribed surface motion in the contact solve.</td>
 <td><code>test_surface_velocity.py::test_unsupported</code></td>
+</tr>
+<tr>
+<td><code>physics.suction</code></td>
+<td><strong>refused</strong>: Use MuJoCo, MJWarp or Isaac Lab Newton.</td>
+<td>The rigid solver locks the current pose, suppresses collisions between the welded links and refuses a second weld on the same pair.</td>
+<td><code>genesis-world 1.5.1</code></td>
+<td>Dynamic welds support separated targets, retained contacts and multiple cups on a pair.</td>
+<td><code>test_suction.py::test_suction_unsupported</code></td>
 </tr>
 </tbody>
 </table>

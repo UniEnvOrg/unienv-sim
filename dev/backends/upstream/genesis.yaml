@@ -866,3 +866,11 @@
   checked_with: {genesis-world: '1.5.1'}
   recheck_when: The rigid solver exposes prescribed surface motion in the contact solve.
   probe: test_surface_velocity.py::test_unsupported
+
+- feature: physics.suction
+  rung: refused
+  fallback: Use MuJoCo, MJWarp or Isaac Lab Newton.
+  reason: The rigid solver locks the current pose, suppresses collisions between the welded links and refuses a second weld on the same pair.
+  checked_with: {genesis-world: '1.5.1'}
+  recheck_when: Dynamic welds support separated targets, retained contacts and multiple cups on a pair.
+  probe: test_suction.py::test_suction_unsupported

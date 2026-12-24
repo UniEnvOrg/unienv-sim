@@ -6029,6 +6029,8 @@
       
         
       
+        
+      
     
     
     
@@ -6964,6 +6966,34 @@
     
   
     test_sensors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_suction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_suction
   
 
     
@@ -10280,6 +10310,8 @@
       
         
       
+        
+      
     
     
     
@@ -10907,6 +10939,34 @@
     
   
     spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/suction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    suction
   
 
     
@@ -13731,6 +13791,14 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td>Newton changes mocap root integration or exposes independent per-geom contact velocities.</td>
 <td><code>test_surface_velocity.py::test_multiple_colliders</code></td>
 </tr>
+<tr>
+<td><code>physics.suction</code></td>
+<td><strong>mapped</strong>: Use the rigid MJWarp solver with MuJoCo contacts.</td>
+<td>A world builder hook declares the welds. Constraint property updates change their targets and activation without rebuilding the solver.</td>
+<td><code>isaaclab 3.1.0</code>, <code>newton 1.9.0</code>, <code>mujoco-warp 4.1.0</code></td>
+<td>Newton changes weld replication, solver mapping or constraint refresh.</td>
+<td><code>test_suction.py::test_suction_lift</code></td>
+</tr>
 </tbody>
 </table>
 <h3 id="ovphysx_2"><code>ovphysx</code><a class="headerlink" href="#ovphysx_2" title="Permanent link">&para;</a></h3>
@@ -13970,6 +14038,14 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td><code>isaaclab 3.1.0</code>, <code>ovphysx 0.8.1.45833638316</code></td>
 <td>PhysX supports surface velocity with DirectGPU enabled on the Lab runtime.</td>
 <td><code>test_surface_velocity.py::test_unsupported</code></td>
+</tr>
+<tr>
+<td><code>physics.suction</code></td>
+<td><strong>refused</strong>: Use MuJoCo, MJWarp or Isaac Lab Newton.</td>
+<td>No verified route re-arms a joint with a new target in selected environments and reports its solved wrench.</td>
+<td><code>isaaclab 3.1.0</code>, <code>ovphysx 0.8.1.45833638316</code></td>
+<td>The Lab tensor API exposes per-environment joint switching, targets and reactions.</td>
+<td><code>test_suction.py::test_suction_unsupported</code></td>
 </tr>
 </tbody>
 </table>

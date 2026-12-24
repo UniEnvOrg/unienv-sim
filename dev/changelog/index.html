@@ -5434,6 +5434,8 @@
       
         
       
+        
+      
     
     
     
@@ -6369,6 +6371,34 @@
     
   
     test_sensors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/unienv_sim/conformance/test_suction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_suction
   
 
     
@@ -9685,6 +9715,8 @@
       
         
       
+        
+      
     
     
     
@@ -10332,6 +10364,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../api/unienv_sim_mujoco/suction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    suction
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../api/unienv_sim_mujoco/surface/" class="md-nav__link">
         
   
@@ -10512,6 +10572,7 @@
 <p>Nothing has been released yet; every package is at <code>0.0.1</code>. What is on <code>main</code>:</p>
 <ul>
 <li><strong>OvPhysX:</strong> Share identical exported physics materials across clones to avoid exhausting the 64K material table. Runtime shape edits stay isolated.</li>
+<li><strong>Suction:</strong> Pick up free rigid objects or park-slot choices with breakable vacuum cups in MuJoCo, MJWarp and Isaac Lab Newton. Read pull, shear and torque and restore attachments from native checkpoints.</li>
 <li><strong>SurfaceVelocity:</strong> Drive conveyor belts and turntables through contact friction on fixed links in MuJoCo, MJWarp, MJX-Warp and Isaac Lab Newton (one twist per mocap root).</li>
 <li><strong>OvPhysX:</strong> Batch reads, swaps and resets of passive rigid park slots. Inactive choices no longer need a pose write every step.</li>
 <li><strong>Behaviour change — object slots:</strong> On Genesis, Newton and OvPhysX, changing an occupied shared slot now preserves omitted fields as on MuJoCo and MJWarp. An empty slot starts at the selected choice’s sampled defaults. Conflicting reload choices raise <code>SelectionError</code> on the host or in debug mode.</li>

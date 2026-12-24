@@ -5634,6 +5634,8 @@
       
         
       
+        
+      
     
     
     
@@ -6569,6 +6571,34 @@
     
   
     test_sensors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_suction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_suction
   
 
     
@@ -9885,6 +9915,8 @@
       
         
       
+        
+      
     
     
     
@@ -10512,6 +10544,34 @@
     
   
     spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/suction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    suction
   
 
     
@@ -11607,6 +11667,14 @@ stay unchanged.</p>
 <td><code>mujoco-warp 4.1.0</code></td>
 <td>The MJWarp surface field or contact kernel capture changes.</td>
 <td><code>test_surface_velocity.py::test_turntable_and_masked_reset</code></td>
+</tr>
+<tr>
+<td><code>physics.suction</code></td>
+<td><strong>mapped</strong>: Use free rigid payloads with explicit collision geometry.</td>
+<td>Weld data and activation vary by world without recapture. Reading the last solved wrench uses dense or sparse Jacobian columns.</td>
+<td><code>mujoco-warp 4.1.0</code></td>
+<td>MJWarp changes per-world equality storage or the sparse Jacobian layout.</td>
+<td><code>test_suction.py::test_suction_lift</code></td>
 </tr>
 </tbody>
 </table>

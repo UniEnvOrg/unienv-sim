@@ -5517,6 +5517,8 @@
       
         
       
+        
+      
     
     
     
@@ -6452,6 +6454,34 @@
     
   
     test_sensors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_suction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_suction
   
 
     
@@ -9768,6 +9798,8 @@
       
         
       
+        
+      
     
     
     
@@ -10395,6 +10427,34 @@
     
   
     spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/suction/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    suction
   
 
     
@@ -11209,6 +11269,14 @@ process RSS reached 68.16 GiB at 1,133 s. This was not a model refusal.</p>
 <td><code>mujoco-mjx 4.1.0</code></td>
 <td>The JAX contact solver supports surface velocities.</td>
 <td><code>test_surface_velocity.py::test_unsupported</code></td>
+</tr>
+<tr>
+<td><code>physics.suction</code></td>
+<td><strong>refused</strong>: Use MJWarp for batched suction.</td>
+<td>Static JAX constraint sizing reserves six rows for every candidate weld even when disabled. There is no verified portable suction implementation for either MJX mode.</td>
+<td><code>mujoco-mjx 4.1.0</code></td>
+<td>MJX supports a compact active equality set and per-world reaction reads.</td>
+<td><code>test_suction.py::test_suction_unsupported</code></td>
 </tr>
 </tbody>
 </table>

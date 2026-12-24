@@ -249,3 +249,11 @@
   checked_with: {mujoco: '4.1.0'}
   recheck_when: The surface field, enable flag or Batch expansion changes.
   probe: test_surface_velocity.py::test_belt
+
+- feature: physics.suction
+  rung: mapped
+  fallback: Use free rigid payloads with explicit collision geometry.
+  reason: The nine-ray seal arms a native weld with a per-world anchor and target. The cup reads the last solved reaction.
+  checked_with: {mujoco: '4.1.0'}
+  recheck_when: MuJoCo changes batched equality data or Jacobian storage.
+  probe: test_suction.py::test_suction_lift
