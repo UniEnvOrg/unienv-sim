@@ -44,8 +44,10 @@
 - feature: render.nyx.depth_and_segmentation
   rung: mapped
   fallback: Route depth and IDs explicitly to raster; neither auxiliary pass includes splats.
-  reason: The Nyx camera sensor interface returns RGB only.
-  checked_with: {gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
+  reason: >-
+    The Nyx camera sensor returns RGB only. The SDK's packed depth debug view replaces RGB on
+    the shared renderer; it does not supply a simultaneous metric depth or segmentation plane.
+  checked_with: {genesis-world: '1.7.0', gs-nyx-plugin: '0.2.1', gs-nyx: '0.2.1'}
   recheck_when: NyxCameraData exposes depth or IDs, ideally including Gaussian fields.
   probe: test_render.py::test_projection_metric_depth_and_labels
 - feature: render.nyx.multiple_link_visuals
@@ -71,9 +73,9 @@
     derive from link name and geom index (installed nyx_scene_utils.py:107-117), so repeated empty
     names collide within an instance. The MJCF importer assigns deterministic names from the
     compiled depth-first body index, avoiding authored name collisions. The Nyx URDF scene keeps
-    those canonical names and poses. Two unnamed bodies per entity appeared in their distinct
-    locations in the brush scene probe, including with two copies of the naming pattern.
-  checked_with: {genesis-world: '1.5.1', gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
+    those canonical names and poses.
+    The earlier brush probe showed distinct locations with the adapter’s canonical names.
+  checked_with: {genesis-world: '1.7.0', gs-nyx-plugin: '0.2.1', gs-nyx: '0.2.1'}
   recheck_when: Nyx fixes #25 and keys native MJCF transforms by a unique ID even for unnamed bodies.
   probe: null
 - feature: render.nyx.mjcf_albedo_export
@@ -82,27 +84,24 @@
   reason: >-
     [Nyx #22](https://github.com/Genesis-Embodied-AI/genesis-nyx/issues/22): installed
     nyx_scene_utils.py:99-104 always sends native MJCF meshes through the in-memory path;
-    nyx_scene_exporter.py:323-333,398-404 gives the OBJ a unique name but leaves its
+    nyx_scene_exporter.py:322-332,398-400 gives the OBJ a unique name but leaves its
     material.mtl and material_0.png sidecar names to trimesh in a shared export directory.
     Path and material names in MJCF do not change that exporter call. Canonical URDF proxies
-    instead refer to uniquely named GLBs per entity and link. Two distinct textured MJCF
-    entities kept their red and green albedos in the same frame, with no plugin patch.
-  checked_with: {genesis-world: '1.5.1', gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
+    instead refer to uniquely named GLBs per entity and link. A two-mesh OBJ export reproduced the
+    shared texture overwrite. The earlier URDF proxy probe kept both albedos in one frame.
+  checked_with: {genesis-world: '1.7.0', gs-nyx-plugin: '0.2.1', gs-nyx: '0.2.1'}
   recheck_when: Nyx fixes #22 by isolating native MJCF texture and material resources per mesh or instance.
   probe: null
 - feature: render.nyx.dome_orientation
   rung: mapped
   fallback: Reflect lat-long texel columns once in the derived cache and negate yaw passed to the public SDK. Convert a horizontal cube cross to the same reflected lat-long layout.
   reason: >-
-    Nyx 0.1.12 LongLat samples file longitude as -azimuth - native yaw; the portable convention
-    samples azimuth - portable yaw, with +X at the central meridian and +Z up. The SDK
-    EnvironmentMapAsset exposes yaw, not longitude reflection. At 0 and +90 degrees, an
-    asymmetric four-sector probe on +X,+Y,-X,-Y gave red/green/blue/yellow and
-    yellow/red/green/blue for both portable layouts. Raster reduces texture domes to lighting
-    and a flat background, and Madrona has no texture sky. Legacy Nyx angles can be reused
-    with unmodified HDR files to preserve the sampled column at +X only; other views adopt
-    the portable handedness.
-  checked_with: {genesis-world: '1.5.1', gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12', gs-madrona: '0.0.10'}
+    LongLat samples file longitude as -azimuth - native yaw. The portable convention samples
+    azimuth - portable yaw, with +X at the central meridian and +Z up. The SDK exposes yaw,
+    not longitude reflection. A native four-sector sky at 0 and +90 degrees on +X,+Y,-X,-Y
+    gave red/yellow/blue/green and yellow/blue/green/red. Reflecting columns and negating yaw
+    gave the expected red/green/blue/yellow and yellow/red/green/blue in the same batch.
+  checked_with: {genesis-world: '1.7.0', gs-nyx-plugin: '0.2.1', gs-nyx: '0.2.1'}
   recheck_when: Nyx exposes a public conversion to the portable orientation, or changes its environment-map orientation or yaw convention.
   probe: null
 - feature: render.nyx.per_env_splat_pose
