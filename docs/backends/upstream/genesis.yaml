@@ -108,11 +108,11 @@
   rung: refused
   fallback: Use one build-time pose shared across environments and Nyx cameras.
   reason: >-
-    Installed gs-nyx-plugin 0.1.12 builds Gaussian light fields as scene assets, not per-environment instances.
-    The Nyx rendering guide and gs-nyx 0.1.9 / plugin 0.1.10 changelog describe batched camera rendering, not per-row light-field poses.
-  checked_with: {gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
+    NyxCameraSensor collects the cameras' light_fields into one list. NyxSceneExporter adds each field once
+    with SceneAsset.set_light_field. Unlike environment maps these assets have no row selector.
+  checked_with: {gs-nyx-plugin: '0.2.1', gs-nyx: '0.2.1'}
   recheck_when: Nyx accepts per-environment light-field transforms or instance visibility.
-  probe: null
+  probe: test_nyx_splats.py::test_nyx_rejects_per_env_splat_placement
 - feature: lighting.per_env
   rung: refused
   fallback: Broadcast the same rig; reject per-environment light/dome variation.
@@ -219,10 +219,12 @@
 - feature: render.nyx.sparse_batch_draw_and_particle_surfaces
   rung: exact
   fallback: Slice Nyx's batched RGB result; use the existing active-particle surface adapter.
-  reason: Nyx updates and renders every camera/environment and reconstructs particle surfaces on the CPU. No supported per-row dirty or reconstruction-cache API was found.
-  checked_with: {gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
+  reason: >-
+    NyxCameraSensor calls render_all even when only one environment is requested. The renderer loops over all
+    environments to reconstruct MPM and SPH surfaces on the CPU before drawing the batch.
+  checked_with: {gs-nyx-plugin: '0.2.1', gs-nyx: '0.2.1'}
   recheck_when: The plugin accepts a draw mask and exposes active-particle surface reconstruction with dirty tracking.
-  probe: null
+  probe: test_deformables.py::test_deformable_render_honors_live_state
 - feature: lighting.madrona_runtime_rebuild
   rung: exact
   fallback: Coalesce changes; rebuild only when batch is next requested, using a kernel cache scoped to the CUDA architecture.
@@ -331,10 +333,9 @@
   rung: native
   fallback: Pass the requested rows to Scene.reset(envs_idx=...). The adapter still reapplies its canonical sampling and attachments.
   reason: >-
-    Genesis 1.4.7 fixed partial reset (#3758, #3817) and introduced solver checkpoint declarations (#3766).
-    Installed 1.5.1 Simulator.reset forwards the selector to checkpointable solvers. Native probes reset FEM, PBD,
-    SPH and MPM rows without altering the others. This is not a masked full checkpoint.
-  checked_with: {genesis-world: '1.5.1'}
+    Simulator.reset forwards the selector to each checkpointable system. Two-row resets preserved the
+    other row for FEM, cloth and SPH, and preserved the MPM stress packet. This is not a masked full checkpoint.
+  checked_with: {genesis-world: '1.7.0'}
   recheck_when: The simulator changes SimState or selective reset semantics.
   probe: test_deformables.py::test_native_masked_soft_reset_preserves_other_rows
 
@@ -343,9 +344,9 @@
   fallback: >-
     Override Nyx reconstruction for live particle slots.
   reason: >-
-    The default reconstruction reads inactive emitter slots and can include them in the surface. The 0.1.12
-    adapter checks the existing _update_recon_slot method and backing vertex/index buffers before patching it.
-  checked_with: {gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
+    NyxPyRenderer._update_recon_slot passes every position to particles_to_mesh without reading get_particles_active.
+    Inactive emitter slots can therefore contribute to the surface.
+  checked_with: {gs-nyx-plugin: '0.2.1', gs-nyx: '0.2.1'}
   recheck_when: Nyx reconstruction respects the native active-particle mask.
   probe: test_deformables.py::test_deformable_render_honors_live_state
 - feature: render.raster.context_metadata
@@ -625,25 +626,27 @@
   rung: refused
   fallback: Use a one-environment Genesis world for L2 per-env recording, use L0/L1, or store the whole-batch packet separately.
   reason: >-
-    Installed Genesis 1.5.1 checkpoint arrays have mixed row axes and shared values, and Scene.__setstate__ requires the entire matching EnvironmentLayout. The [Checkpoints guide (1.4.5)](https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/checkpoints.html) documents a scene record, not independent env trajectories; [1.4.6 and 1.4.7 releases/changelog](https://github.com/Genesis-Embodied-AI/genesis-world/releases) do not add a row checkpoint protocol.
-  checked_with: {genesis-world: '1.5.1'}
+    Scene.__setstate__ requires the entire matching EnvironmentLayout. A multi-row checkpoint cannot be
+    restored into independent single-environment trajectories.
+  checked_with: {genesis-world: '1.7.0'}
   recheck_when: Upstream exposes row checkpointing or UniEnv adds whole-batch episode storage.
   probe: test_parity.py::test_l2_episode_records_one_genesis_env_and_refuses_to_split_batch
 - feature: adapter.batch_checkpoint.callbacks
   rung: refused
   fallback: Use recordable native declarations or a portable packet.
   reason: >-
-    Installed Genesis 1.5.1 Scene._reject_unexportable warns that callbacks are left out. The [1.4.5 Checkpoints guide](https://genesis-world.readthedocs.io/en/v1.4.5/user_guide/configuration/checkpoints.html) notes that the checkpoint omits callbacks; [1.5.1 and 1.4.7 GitHub releases/changelog](https://github.com/Genesis-Embodied-AI/genesis-world/releases) do not add a way to restore arbitrary callback state.
-  checked_with: {genesis-world: '1.5.1'}
+    Scene._reject_unexportable warns that pre-step callbacks are omitted. Restoring a packet without
+    the callback and its state would change subsequent physics.
+  checked_with: {genesis-world: '1.7.0'}
   recheck_when: Native checkpoints can capture and restore unrecordable physics callback state.
   probe: test_parity.py::test_native_checkpoint_refuses_unrecordable_physics_callback
 - feature: adapter.soft_batch_checkpoint
   rung: refused
   fallback: Use portable state and the existing MPM stress packet; full rigid snapshots do not replace these paths.
   reason: >-
-    Genesis 1.5.1 #3598 and #3859 added export for non-rigid entities. SceneCheckpoint still does not
-    restore adapter-managed soft bindings. The adapter restricts whole-batch packets to rigid scenes.
-  checked_with: {genesis-world: '1.5.1'}
+    SceneCheckpoint does not restore adapter-managed soft bindings. A soft scene with MPM retains its
+    per-row stress packet, not a rigid batch snapshot.
+  checked_with: {genesis-world: '1.7.0'}
   recheck_when: The adapter can restore non-rigid bindings and managed soft state together with solver checkpoints.
   probe: test_deformables.py::test_mpm_l2_roundtrip_is_packed_and_leaves_other_rows_untouched
 - feature: adapter.masked_checkpoint
@@ -815,12 +818,9 @@
   rung: refused
   fallback: Retain the native Nyx appearance, or route RGB to Genesis raster and request flat shading there.
   reason: >-
-    The [Genesis 1.5.0 Nyx rendering guide](https://genesis-world.readthedocs.io/en/latest/user_guide/rendering/nyx_renderer.html)
-    and [Nyx 0.1.12 changelog](https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/changelog.html)
-    do not expose a deformable normal policy. Installed gs-nyx-plugin 0.1.12 nyx_scene_exporter.py sets
-    InstanceAsset.smooth from the particle reconstruction route and assigns False in its FEM instance setup;
-    neither setting reads Genesis Surface.smooth. A portable flat override cannot be guaranteed through this path.
-  checked_with: {genesis-world: '1.5.1', gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
+    NyxSceneExporter sets InstanceAsset.smooth from the particle reconstruction route and assigns False in its
+    FEM instance setup. Neither reads Genesis Surface.smooth, so a portable flat override cannot be guaranteed.
+  checked_with: {genesis-world: '1.7.0', gs-nyx-plugin: '0.2.1', gs-nyx: '0.2.1'}
   recheck_when: Nyx selects deformable normals from the public surface settings.
   probe: test_deformables.py::test_nyx_refuses_flat_deformable_shading
 - feature: physics.contact_partner_filter
