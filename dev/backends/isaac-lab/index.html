@@ -12285,13 +12285,19 @@ Setting only low-level <code>solver.use_mujoco_contacts=False</code> retains nat
 <h3 id="contact-capacity-and-first-step-diagnostics">Contact capacity and first-step diagnostics<a class="headerlink" href="#contact-capacity-and-first-step-diagnostics" title="Permanent link">&para;</a></h3>
 <p>On the verified rigid <code>"mujoco"</code> path, leaving both <code>newton_contact_capacity</code>
 and <code>solver.nconmax</code> unset enables <strong>initial-state sizing</strong>. After Lab initializes
-its solver, the adapter runs a position-only pass for world 0 at the authored
-initial state (S0), before any episode-specific state writes. This uses scratch
-MJWarp data for one world and never steps the live simulation. Broadphase
+its solver, the adapter runs position-only passes in one scratch MJWarp world.
+It samples up to 256 distinct combinations of initial joint positions and park
+choices, including row zero and the reference joint posture with row zero's
+choices. Other model parameters stay at row zero. This changes neither the
+builder's reference state nor the live simulation. Broadphase
 candidates (<code>ncollision</code>) and narrowphase contacts (<code>nacon</code>) are each limited
-by <code>naconmax</code>. If <code>4 × max(ncollision, nacon)</code> exceeds the allocated per-world
-budget, the adapter grows it to the next power of two covering that target.
-The same rule applies to constraint rows unless <code>solver.njmax</code> was supplied.
+by <code>naconmax</code>. Keep at least the upstream allocation and the MJWarp headroom
+<code>newton_contact_floor = min(256, max(128, 2 × newton_moving_colliders))</code> per
+world. Newton counts only the largest choice of each park slot. The first
+allocation starts at 128; if the CPU template needs more, keep MJWarp's
+usual rounded capacity. If <code>4 × max(ncollision, nacon)</code> exceeds that budget,
+the adapter grows it to the next power of two. The same fourfold rule
+applies to constraint rows unless <code>solver.njmax</code> was supplied.
 The solver is rebuilt at most once, only when a budget grows, before binding
 readers and capturing the CUDA graph. Neither budget shrinks. Setting either
 contact capacity knob skips the probe and rebuild. The <code>"newton"</code> collision
@@ -12305,7 +12311,9 @@ pipeline retains the sizing described above and does not run the S0 probe.</p>
   contact budget. The nested <code>solver</code> reflects the final Lab configuration.</li>
 <li><code>newton_contact_s0_peak</code>, <code>newton_collision_s0_peak</code> and
   <code>newton_constraint_s0_peak</code> count contacts, broadphase candidates and
-  constraint rows in world 0, or are <code>None</code> when skipped.
+  constraint rows at their respective peaks, or are <code>None</code> when skipped.
+  For articulated scenes <code>initial_assignments_sampled</code> and
+  <code>initial_assignments_total</code> give the number probed and the distinct total.
   <code>newton_contact_probe_seconds</code>, <code>newton_contact_rebuilt</code> and
   <code>newton_contact_rebuild_seconds</code> report the work done at build; skipped
   work takes zero seconds.</li>
