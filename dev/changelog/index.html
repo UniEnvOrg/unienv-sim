@@ -3755,6 +3755,8 @@
       
         
       
+        
+      
     
     
     
@@ -3934,6 +3936,34 @@
     
   
     calibration
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/unienv_sim/assets/collider_fit/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    collider_fit
   
 
     
@@ -4205,7 +4235,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11_1_1_14" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11_1_1_15" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -4227,14 +4257,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_11_1_1_14" id="__nav_11_1_1_14_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_11_1_1_15" id="__nav_11_1_1_15_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_11_1_1_14_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_11_1_1_14">
+        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_11_1_1_15_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11_1_1_15">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -4482,7 +4512,7 @@
       
         
         
-        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11_1_1_16" >
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11_1_1_17" >
         
           
           <div class="md-nav__link md-nav__container">
@@ -4504,14 +4534,14 @@
             </a>
             
               
-              <label class="md-nav__link " for="__nav_11_1_1_16" id="__nav_11_1_1_16_label" tabindex="0">
+              <label class="md-nav__link " for="__nav_11_1_1_17" id="__nav_11_1_1_17_label" tabindex="0">
                 <span class="md-nav__icon md-icon"></span>
               </label>
             
           </div>
         
-        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_11_1_1_16_label" aria-expanded="false">
-          <label class="md-nav__title" for="__nav_11_1_1_16">
+        <nav class="md-nav" data-md-level="4" aria-labelledby="__nav_11_1_1_17_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11_1_1_17">
             <span class="md-nav__icon md-icon"></span>
             
   
@@ -5436,6 +5466,8 @@
       
         
       
+        
+      
     
     
     
@@ -6203,6 +6235,34 @@
     
   
     test_overrides
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/unienv_sim/conformance/test_pixel_centres/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_pixel_centres
   
 
     
@@ -10571,6 +10631,8 @@
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <p>Nothing has been released yet; every package is at <code>0.0.1</code>. What is on <code>main</code>:</p>
 <ul>
+<li><strong>Isaac Lab:</strong> Fix centimetre-scale shifts in OVRTX images of scenes with parked slot choices. Physics and recorded poses are unchanged.</li>
+<li><strong>Collision fitting:</strong> New SimReady and ArtVIP decompositions preserve hull extrema and shared cut vertices. <code>scripts/refit_colliders.py</code> compares SimReady candidates against accessible surfaces, openings and settling without editing the library.</li>
 <li><strong>MuJoCo Warp:</strong> Batch state reads and masked switches for shared park slots of passive free rigid bodies.</li>
 <li><strong>MuJoCo Warp:</strong> Use <code>ObjectSlot(mode="native")</code> to switch free rigid objects per environment with one simulated body per slot. The default remains <code>park</code>.</li>
 <li><strong>Newton:</strong> Size automatic contact buffers from the initial and reference joint postures, avoiding spurious contacts from closed grippers at builder zero.</li>
@@ -10586,6 +10648,7 @@
 <li><strong>Newton:</strong> <code>TactileNode</code> now reads rigid-link pressure on the default MuJoCo contact pipeline. MJWarp and Newton read multiple pads in one pass.</li>
 <li><strong>Newton:</strong> Cables no longer collide with themselves unless <code>self_collision=True</code>. Cable contact with rigid bodies is unchanged.</li>
 <li><strong>Newton:</strong> Use MJWarp's box–box primitive by default to prevent intermittent loss of support on nearly aligned boxes. Set <code>newton_nativeccd=True</code> to restore the upstream generic collider.</li>
+<li><strong>Isaac Lab cameras:</strong> Pinhole images from Newton Warp, Newton OptiX and OVRTX (Newton and OvPhysX) shift half a pixel right and down compared with earlier versions. They now match the documented integer pixel centres. The reported intrinsics are unchanged.</li>
 <li><strong>Newton OptiX:</strong> Exclude offstage slot choices when sizing the scene so they no longer distort nearby images. Set <code>optix.extent</code> for larger workspaces; escaping shapes now trigger a warning.</li>
 <li><strong>Newton:</strong> <code>isaaclab-newton.optix</code> is supported for rigid scenes. Nightly runs it with the Newton interpreter. OVRTX remains the default.</li>
 <li><strong>Newton:</strong> Fixed objects with an infinite plane collider (<code>Plane()</code>) now collide, as a 100 m square. They had zero width, so objects fell through.</li>
@@ -10598,6 +10661,7 @@
 <li><strong>USD:</strong> Scalar joint exports now write <code>newton:armature</code>, which older Isaac versions may not read. Legacy <code>physxJoint:armature</code> remains readable.</li>
 <li><strong>Cameras:</strong> Set exposure and depth of field per RGB camera on Genesis Nyx with <code>CameraOptics</code> and <code>render_control.set_camera_optics</code>. Edits apply to all environments and follow the camera through recording and replay.</li>
 <li><strong>Genesis (breaking):</strong> Dropped Genesis 1.5 and 1.6 and Nyx 0.1.x. Use Genesis 1.7 with Quadrants 1.6, Madrona 0.0.10 for batch, and Nyx SDK and plugin 0.2.1 for Nyx.</li>
+<li><strong>Genesis:</strong> Align Madrona and Nyx pinhole images with OpenCV integer pixel centres, including off-centre cameras. Nyx crops preserve the physical focal length for depth of field.</li>
 <li><strong>Genesis Nyx:</strong> Set dome texture, yaw, tint and intensity per environment. Masked runtime edits change only the selected skies and their lighting.</li>
 <li><strong>Genesis:</strong> Faster full-batch rigid scene updates for Nyx and other split renderers.</li>
 <li><strong>Genesis:</strong> Faster net contact force reads for full batches of ordinary rigid bodies.</li>

@@ -57,6 +57,10 @@
          <lastmod>2026-12-24</lastmod>
     </url>
     <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/assets/collider_fit/</loc>
+         <lastmod>2026-12-24</lastmod>
+    </url>
+    <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/assets/commands/</loc>
          <lastmod>2026-12-24</lastmod>
     </url>
@@ -334,6 +338,10 @@
     </url>
     <url>
          <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/conformance/test_overrides/</loc>
+         <lastmod>2026-12-24</lastmod>
+    </url>
+    <url>
+         <loc>https://unienvorg.github.io/unienv-sim/dev/api/unienv_sim/conformance/test_pixel_centres/</loc>
          <lastmod>2026-12-24</lastmod>
     </url>
     <url>
