@@ -101,7 +101,7 @@ def _stage(path, ir, floor, positions, camera_pose, intrinsics, lift, resolution
         background = (0., 0., 0.)
     if lighting.dome is not None:
         author_dome(stage, lighting, prepare_rtx_dome_texture(lighting.dome))
-    author_direct_lights(stage, lighting, 0, partitioned=False, ovrtx=True)
+    author_direct_lights(stage, lighting, 0, partitioned=False)
 
     product_path, color_path = "/Render/Product", "/Render/Vars/HdrColor"
     stage.DefinePrim("/Render", "Scope")
