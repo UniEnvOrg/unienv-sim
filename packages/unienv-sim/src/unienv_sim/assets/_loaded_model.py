@@ -90,8 +90,8 @@ def contact_evidence(world, entity):
     if world.backend_name == 'genesis':
         native = world._rigids[entity].native
         geoms = {int(g.idx): g for link in world._rigids[entity].links for g in link.geoms}
-        pairs = sorted({tuple(sorted((int(i), int(j)))) for i, j in native.detect_collision()
-                        if i in geoms and j in geoms})
+        contacts, = native.detect_collision().tolist()  # one audit environment, including for zero pairs
+        pairs = sorted({tuple(sorted((i, j))) for i, j in contacts if i in geoms and j in geoms})
         result = {'engine': 'genesis', 'active_pairs': len(pairs), 'penetrating_pairs': len(pairs),
                   'deepest': [{'geom_ids': list(pair)} for pair in pairs[:4]]}
         if not pairs:

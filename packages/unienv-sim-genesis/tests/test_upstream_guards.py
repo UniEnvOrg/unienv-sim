@@ -79,6 +79,23 @@ def test_collision_pair_table_excludes_same_link_and_fixed_pairs(world_factory):
     }
 
 
+def test_audit_detects_batched_self_contacts_without_stepping(world_factory):
+    from genesis_test_helpers import box_link
+    from unienv_sim import Asset, Pose, RobotSpec, SceneSpec
+    from unienv_sim.assets import AssetIR, Joint, JointLimits
+    from unienv_sim.assets._loaded_model import contact_evidence
+    from unienv_sim.conformance.scenes import initialize
+
+    links = tuple(box_link(name) for name in ("base", "left", "right"))
+    joints = tuple(Joint(name, "prismatic", "base", name, origin=Pose((x, 0., .5)), axis=(1., 0., 0.),
+                         limits=JointLimits(-1., 1.)) for name, x in (("left", -.2), ("right", .2)))
+    robot = RobotSpec("asset", Asset(AssetIR("slider", "base", links, joints)), fixed_base=True)
+    w = initialize(world_factory(SceneSpec(.01, robots=[robot])))
+    assert contact_evidence(w._composed_world, "asset")["active_pairs"] == 0
+    w.write_state({"asset": {"joint_pos": [[.15, -.15]]}})
+    assert contact_evidence(w._composed_world, "asset")["active_pairs"] == 1
+
+
 def test_nyx_refreshes_all_cameras_once_after_pose_writes():
     import torch
     from unienv_sim_genesis._render.nyx import Nyx
