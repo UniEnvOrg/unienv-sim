@@ -220,3 +220,15 @@
   checked_with: {mujoco-warp: '4.1.0'}
   recheck_when: MJWarp changes per-world equality storage or the sparse Jacobian layout.
   probe: test_suction.py::test_suction_lift
+
+- feature: slot.native.unsupported_choices
+  rung: refused
+  fallback: Use mode="park" for these scenes.
+  reason: >-
+    One free link per slot with a fixed geom layout. Explicit pairs touching the slot bypass
+    the margins that disable unused primitives. With density or viscosity, unused fluid
+    ellipsoids still contribute passive forces. The CPU sidecar's fixed mesh BVH cannot
+    follow per-world mesh IDs, including -1 for absent shapes.
+  checked_with: {mujoco-warp: '4.1.0', mujoco: '4.1.0'}
+  recheck_when: MJWarp exposes a per-world geom enable mask that also gates explicit pairs and fluid forces.
+  probe: test_native_slots.py::test_native_slot_refuses_explicit_pair

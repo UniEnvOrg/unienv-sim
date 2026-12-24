@@ -38,7 +38,9 @@ world.close()
   substep with stiff `solimp`; the actual bounce also depends on the contact and
   solve. Per-body friction/restitution requires contact geoms with a uniform
   scalar value and no overriding explicit contact pairs.
-- **Slots:** `park` and batch-wide choice replacement on full reload. Masked
+- **Slots:** `park` (default), `native` and batch-wide `reload`. Native switches
+  free, single-link mesh or primitive objects on one body per slot. Use `park`
+  for articulated choices, explicit contact pairs or the CPU sidecar. Masked
   reload redraws selected rows within the compiled topology. Parked variants
   are frozen, hidden from rays, and spaced apart. Row-local `geom_margin` and
   `pair_margin` suppress ordinary and explicit-pair constraints respectively;

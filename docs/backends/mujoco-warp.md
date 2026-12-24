@@ -41,7 +41,7 @@ The cube starts where it did on MuJoCo: scene draws come from the core's per-env
 - **Components.** `Contact`, and `BodyProperties` with per-environment mass (scaling inertia and recomputing derived constants), sliding friction and restitution (direct `solref` at the physics substep; rebound still depends on solver and contact geometry). Per-body friction and restitution need contact geoms with a uniform scalar value and no overriding explicit contact pairs.
 - **Object scale.** The shared MuJoCo build path supports one positive uniform `ObjectSpec.scale` per object or slot choice, with the same density and mass semantics. Geometry is shared across environments; scale variation per row is not supported.
 - **Overrides.** Native `LinkPose` and `JointState` nodes read straight from the GPU arrays; constructing the generic nodes returns them automatically (`impl="generic"` forces the generic ones).
-- **Slots.** `park` and batch-wide `reload`. Native collision masks, geometry types and body topology are shared by the whole native batch, so native heterogeneous slots are not supported. Masked reload retains the compiled topology and redraws only selected rows. Parked variants are frozen and hidden from rays. A per-world negative geom margin excludes ordinary contacts in addition to spatial separation; contact planes in the scene no longer need fixed +Z normals. Keep parked poses within the margin’s effective range (ordinary metre-scale scenes), and avoid infinite planes in a parked variant. Explicit pairs get a per-world negative `pair_margin` if either endpoint is parked. The authored margin returns when both are active.
+- **Slots.** `park` (default), [native rigid slots](#native-rigid-slots) and batch-wide `reload`. Masked reload retains the compiled topology and redraws only selected rows. Parked variants are frozen and hidden from rays. A per-world negative geom margin excludes ordinary contacts in addition to spatial separation; contact planes in the scene no longer need fixed +Z normals. Keep parked poses within the margin’s effective range (ordinary metre-scale scenes), and avoid infinite planes in a parked variant. Explicit pairs get a per-world negative `pair_margin` if either endpoint is parked. The authored margin returns when both are active.
 - **Deformables.** Native CUDA flex rods, cloth and volumes share the [MuJoCo topology and material rules](mujoco.md#physics). Link attachments, cloth self-collision, masked reset and batched `vertex_pos` / `vertex_vel` are supported. The ray tracer refits its BVH to canonical vertices and produces surface labels in fused and split rendering.
 - Not declared: particles, one-way deformable coupling, native IK. Some native actuators (site or thruster transmissions) can run in the native model without a canonical scalar-joint target in the IR.
 
@@ -56,6 +56,27 @@ Portable scalar metallic and roughness map to the ray tracer's Phong specular an
 Native MJCF with consecutive cylinder idlers, spools, or pull-only cables
 (`springlength="0 L"`) with damping or stiffness that can push is refused during model build on the standalone 4.1.0 wheel.
 Use MuJoCo or MJX for these tendons; ordinary spatial tendons remain available.
+
+### Native rigid slots
+
+`ObjectSlot("target", choices=[mug, box, bottle], mode="native")` keeps one simulated free body
+per slot instead of one per choice. Use it when many choices would otherwise leave most of the
+solver's degrees of freedom parked. Each choice must be one free rigid link with finite primitive
+or mesh geometry, no joints, actuators, tendons or equalities. A choice has one fixed scale across
+environments; different choices can use different scales. Mass, friction and restitution can vary by row.
+
+The batch shares a set of geom rows grouped by type, collision masks and other non-batched fields.
+Each environment selects the compiled shapes, material and inertia of its own choice. Unused shapes
+are hidden and excluded from collisions. The shared-slot state and mask rules are the same as for
+`park`, including `choice=-1` when `allow_empty=True`. A choice write launches the switch and a
+batch-wide update of derived constants; a pose-only write does not. Runtime body-property edits
+survive writes of the same choice, **not** a change of choice or an episode reset. Returning to an
+object restores this episode's sampled properties. Native checkpoints also restore the live edits.
+
+Use `park` instead if an explicit contact pair touches a choice, or the scene uses density or
+viscosity and a choice (including empty) would leave an unused fluid ellipsoid. The CPU MuJoCo
+sidecar cannot represent these per-world geometry changes. The MJWarp ray tracer, contact-pair
+names and geometric Range follow the selected choice.
 
 ### Solved geom pairs
 

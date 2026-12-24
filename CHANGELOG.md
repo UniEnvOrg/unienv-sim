@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **MuJoCo Warp:** Use `ObjectSlot(mode="native")` to switch free rigid objects per environment with one simulated body per slot. The default remains `park`.
 - **Newton:** Size automatic contact buffers from the initial and reference joint postures, avoiding spurious contacts from closed grippers at builder zero.
 - **OvPhysX:** Share identical exported physics materials across clones to avoid exhausting the 64K material table. Runtime shape edits stay isolated.
 - **Suction:** Pick up free rigid objects or park-slot choices with breakable vacuum cups in MuJoCo, MJWarp and Isaac Lab Newton. Read pull, shear and torque and restore attachments from native checkpoints.
