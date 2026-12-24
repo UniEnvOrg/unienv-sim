@@ -49,6 +49,11 @@ def test_validation(declared, value, match):
         resolve(declared['mujoco'], 'physics', {'mujoco': {'option': value}})
 
 
+def test_optional_enum_lists_all_valid_spellings(declared):
+    with pytest.raises(ValueError, match=r"rigid.broadphase_traversal: expected one of .*sap.*all_vs_all.*None"):
+        resolve(declared['genesis'], 'physics', {'genesis': {'rigid': {'broadphase_traversal': 'unknown'}}})
+
+
 def test_adapter_group_is_explicit_and_validated(declared):
     spec = declared['mujoco']
     with pytest.raises(ValueError, match=r'mujoco.*misprint.*unknown or unsupported group'):

@@ -38,6 +38,9 @@ def validate(value, rule, path):
                 return validate(value, item, path)
             except ValueError:
                 pass
+        if all("enum" in branch for branch in rule["anyOf"]):
+            choices = [choice for branch in rule["anyOf"] for choice in branch["enum"]]
+            raise ValueError(f"{path}: expected one of {choices}, got {value!r}")
         raise ValueError(f"{path}: value {value!r} does not match any permitted type")
     kind = rule.get("type")
     if isinstance(value, str):
