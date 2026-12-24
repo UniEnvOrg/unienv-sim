@@ -339,6 +339,20 @@
   recheck_when: The adapter can attest each referenced USD closure against its pinned canonical input and prove isolation for the transient oracle.
   probe: test_loaded_parity_runner.py::test_newton_referenced_assembly_measures_equality_without_transient_oracle
 
+- feature: physics.solver.steel
+  rung: refused
+  fallback: Use the MJWarp solver on isaaclab-newton.
+  reason: >-
+    At 2 ms per step, experimental Steel dropped a 64 g cube in 50 of 64 Franka Hand grasps
+    with 8 sweeps. With 32 sweeps it held all 64 for 10 s with 0.31 mm peak creep.
+    At N=1024 on an RTX PRO 6000 Blackwell, 32 sweeps took 1.6× as long as the faster MJWarp
+    baseline for an FR3 alone, 6.8× for the grasp and 6.4× for 16 YCB props. The arm alone
+    took 0.510 ms per step at both 8 and 32 sweeps, versus 0.328 ms for MJWarp.
+    Steel ignores per-body gravity compensation. A state-force callback can supply it.
+    Fixed tendons are unsupported, so the published Robotiq 2F-85 cannot bind.
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0', mujoco-warp: '4.1.0'}
+  recheck_when: Newton drops the experimental label or changes Steel's convergence or speed.
+  probe: null
 - feature: physics.solver.tolerance
   rung: approximated
   fallback: Use a solver tolerance of 1e-6 or higher on GPU. Use CPU MuJoCo if tighter convergence is required.
