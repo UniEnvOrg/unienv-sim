@@ -48,7 +48,7 @@ class Cameras:
         self.segmentation = Segmentation(world, self.routes)
         if any(world.device.type not in cap.for_variant(v).output_devices for v in self.variants):
             raise ValueError(f"Genesis renderer variants {sorted(self.variants)} cannot run on {world.device}")
-        self._rigs = {variant: world.lighting(variant).at(sample) for variant in self.variants}
+        self._rigs = {variant: self._resolve_rig(variant, sample) for variant in self.variants}
         self._pending_rigs = {}
         self._adapters = {cls.name: cls(self, scene, sample) for cls in _ADAPTERS if cls.name in self.variants}
         self._geometry_listeners = tuple(adapter.geometry_changed for adapter in self._adapters.values()
@@ -147,6 +147,10 @@ class Cameras:
         for adapter in self._adapters.values():
             adapter.release()
 
+    def _resolve_rig(self, variant, sample):
+        plan = self.world.lighting(variant)
+        return plan.batch(sample) if variant == "nyx" else plan.at(sample)
+
     def rig(self, variant):
         return self._rigs[variant]
 
@@ -175,7 +179,7 @@ class Cameras:
         # rig until that variant is actually requested; a raster read should
         # not pay for rebuilding idle Madrona or Nyx buffers.
         for variant, current in self._rigs.items():
-            rig = self.world.lighting(variant).at(sample)
+            rig = self._resolve_rig(variant, sample)
             if rig == current:
                 self._pending_rigs.pop(variant, None)
             else:

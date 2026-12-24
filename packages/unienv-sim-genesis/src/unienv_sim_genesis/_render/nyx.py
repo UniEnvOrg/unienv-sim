@@ -166,7 +166,7 @@ class Nyx(CameraAdapter):
         self._set_pose = {}
         self._replace_dome = None
         self._lighting = None
-        self._dome_texture = None
+        self._dome_textures = {}
         self._splat_placements = _splat_placements(scene, sample, cameras.world.render_plan.backdrop_geometry.get("splat"))
 
     # UPSTREAM(render.nyx.light_units)
@@ -180,6 +180,26 @@ class Nyx(CameraAdapter):
                 native.update(range=1.e6, intensity=candela(light))
         return settings
 
+    def _texture(self, dome):
+        if dome.texture is None:
+            return _nyx_white_texture()
+        key = dome.texture, dome.layout
+        if key not in self._dome_textures:
+            baked = Path(_nyx_dome_texture(*key))
+            # Keep one URI per source alive even if the derived cache evicts it.
+            path = Path(self.cameras.world._files.name) / f"dome-{len(self._dome_textures)}{baked.suffix}"
+            self._dome_textures[key] = str(copyfile(baked, path))
+        return self._dome_textures[key]
+
+    def _env_maps(self, rigs):
+        first = rigs[0].dome
+        if first is None:
+            return ()
+        # The SDK uses the final map for all remaining environments.
+        if all(rig.dome == first for rig in rigs):
+            rigs = rigs[:1]
+        return tuple(_nyx_environment(rig.dome, self._texture(rig.dome)) for rig in rigs)
+
     def add_camera(self, name, scene, opts):
         from gs_nyx import nyx_py_sdk as nps
         from gs_nyx_plugin.nyx_camera_options import NyxCameraOptions
@@ -187,24 +207,15 @@ class Nyx(CameraAdapter):
         settings = nyx_settings(self.cameras.world)
         opts.update(spp=settings.get("nyx_spp", 4), denoise=settings.get("nyx_denoise", True),
                     anti_aliasing=nps.EAntiAliasing.SMAA)
-        rig = self.cameras.rig("nyx")
+        rigs = self.cameras.rig("nyx")
+        rig = rigs[0]
         opts["camera_profile"] = _nyx_profile(opts.pop("fov"), rig.exposure_ev100)
         if not self.native:
             vendor = nyx_vendor(settings.get("gpu_vendor"))
             opts["gpu_vendor"] = {"amd": nps.EGPUVendor.AMD, "nvidia": nps.EGPUVendor.Nvidia}.get(vendor)
             opts["lights"] = self._nyx_lights(rig)
-            self._lighting = rig
-            if rig.dome is not None:
-                dome = rig.dome
-                if dome.texture is None:
-                    self._dome_texture = _nyx_white_texture()
-                else:
-                    baked = Path(_nyx_dome_texture(dome.texture, dome.layout))
-                    # Keep the URI available until this scene is destroyed,
-                    # even if the shared derived cache evicts its copy.
-                    path = Path(self.cameras.world._files.name) / f"dome{baked.suffix}"
-                    self._dome_texture = str(copyfile(baked, path))
-                opts["env_maps"] = (_nyx_environment(dome, self._dome_texture),)
+            self._lighting = rigs
+            opts["env_maps"] = self._env_maps(rigs)
             if self._splat_placements:
                 # Importing NyxCameraOptions registers SDK startup with Genesis;
                 # assigning a URI before that startup is unsafe before the SDK starts.
@@ -226,27 +237,25 @@ class Nyx(CameraAdapter):
     def finalize(self, scene):
         camera = next(iter(self.native.values()))
         self._forget_frames = scene.sim.checkpoint_systems[type(camera).__name__].forget_frames
-        dome = self._lighting.dome
+        dome = self._lighting[0].dome
         if dome is not None and dome.runtime_control:
             self._replace_dome = bind_nyx_dome_replacement(camera, scene)
-            warn("Genesis Nyx runtime dome edits replace the SDK scene before the next capture "
-                 "(~9.5 ms more than capture at 1 and 64 rows in the audit); "
+            warn("Genesis Nyx runtime dome edits replace the SDK scene before the next capture; "
                  "light edits use the native setter instead. See the backend’s Sharp bits.",
                  RuntimeWriteWarning, stacklevel=3)
         if any(not b.mesh for b in self.cameras.world._soft.values()):
             install_nyx_recon(camera)
 
-    def apply_lighting(self, scene, rig):
+    def apply_lighting(self, scene, rigs):
         camera = next(iter(self.native.values()))
-        replace_dome = self._lighting.dome != rig.dome
         # The portable Nyx rig has fixed light slots. set_light updates the
         # shared SceneAsset and invalidates every camera using the public API.
-        if self._lighting.lights != rig.lights:
-            for i, settings in enumerate(self._nyx_lights(rig)):
+        if self._lighting[0].lights != rigs[0].lights:
+            for i, settings in enumerate(self._nyx_lights(rigs[0])):
                 camera.set_light(i, settings)
-        if replace_dome:
-            self._replace_dome([_nyx_environment(rig.dome, self._dome_texture)] if rig.dome is not None else [])
-        self._lighting = rig
+        if any(old.dome != new.dome for old, new in zip(self._lighting, rigs, strict=True)):
+            self._replace_dome(self._env_maps(rigs))
+        self._lighting = rigs
 
     def render(self, group, rows, data):
         cameras = self.cameras

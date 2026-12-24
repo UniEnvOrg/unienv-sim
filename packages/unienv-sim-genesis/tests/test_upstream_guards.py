@@ -124,10 +124,10 @@ def test_nyx_fixed_slots_use_public_set_light_without_sdk_bridge():
     camera = NS(set_light=lambda slot, light: calls.append((slot, light)))
     adapter = Nyx.__new__(Nyx)
     adapter.native = {"cam": camera}
-    adapter._lighting = Lighting(dome=None, lights=(DistantLight("sun", illuminance=100.),))
+    adapter._lighting = (Lighting(dome=None, lights=(DistantLight("sun", illuminance=100.),)),)
     adapter._replace_dome = None
     rig = Lighting(dome=None, lights=(DistantLight("sun", illuminance=300.),))
-    adapter.apply_lighting(None, rig)
+    adapter.apply_lighting(None, (rig,))
     assert calls == [(0, adapter._nyx_lights(rig)[0])]
     assert adapter._replace_dome is None
 

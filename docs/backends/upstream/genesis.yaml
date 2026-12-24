@@ -110,13 +110,13 @@
   probe: test_nyx_splats.py::test_nyx_rejects_per_env_splat_placement
 - feature: lighting.per_env
   rung: refused
-  fallback: Broadcast the same rig; reject per-environment light/dome variation.
+  fallback: Use one shared direct-light rig. Only Nyx supports a different dome per row.
   reason: >-
-    Installed Genesis 1.5.1 VisOptions.lights, gs-madrona 0.0.10 BatchRenderer lights and gs-nyx-plugin 0.1.12 light fields
-    are scene-wide. The Genesis rendering guides, 1.4.6–1.5.1 release notes and Nyx 0.1.9 / 0.1.10 changelog do not add row-scoped lights.
-  checked_with: {genesis-world: '1.5.1', gs-madrona: '0.0.10', gs-nyx-plugin: '0.1.12'}
-  recheck_when: Any camera path exposes row-scoped lights or domes and isolates their illumination.
-  probe: test_lighting.py::test_per_env_sampled_light_reaches_native_rows
+    Raster, Madrona and Nyx keep direct lights on the scene. Nyx accepts one EnvironmentMapAsset
+    per environment; a single entry broadcasts when all rows agree.
+  checked_with: {genesis-world: '1.7.0', gs-madrona: '0.0.10', gs-nyx-plugin: '0.2.1'}
+  recheck_when: A camera path exposes row-scoped direct lights and isolates their illumination.
+  probe: test_nyx_cameras.py::test_nyx_per_env_dome_yaw_and_masked_edit
 - feature: slots.masked_native_switch
   rung: approximated
   fallback: Park prebuilt choices apart or rebuild batch-wide; native masked remap is refused.

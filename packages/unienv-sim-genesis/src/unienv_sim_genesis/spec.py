@@ -47,7 +47,7 @@ NYX = RenderCapabilities(renderers=("nyx",), render_only=True, resolve_authored_
     graphics=(Graphics("vulkan", ("nvidia:cuda", "amd:hip"), ("nvidia:cuda",)),), outputs=frozenset({"rgb"}), splat_outputs=None, backdrop_splats=frozenset({".ply", ".spz"}),
     deformable_surfaces=True, particle_surfaces=True,
     lighting=LightingCapabilities(dome=frozenset({"uniform", "texture"}), background=frozenset(),
-                                  dome_background_coupled=True, texture_dome_shadows="always",
+                                  dome_background_coupled=True, per_env=frozenset({"dome"}), texture_dome_shadows="always",
                                   uniform_dome_shadows="always", spot_profile="inner_outer"))
 
 BACKEND = BackendSpec(
