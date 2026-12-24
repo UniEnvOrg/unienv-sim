@@ -31,11 +31,11 @@ def test_native_solver_values(isaac_backend, isaac_world, caplog):
     assert {key: report[group][key] for key in expected} == expected
     if backend == "isaaclab-newton":
         assert report["newton_contact_pipeline"] == "mujoco"
-        assert report["newton_contact_capacity"] > 0
-        assert report["newton_contact_capacity_source"] == "upstream"
+        assert report["newton_contact_capacity"] == report["newton_contact_floor"] == 128
+        assert report["newton_contact_capacity_source"] == "auto_s0"
         assert report["newton_contact_s0_peak"] == 0
         assert report["newton_contact_probe_seconds"] > 0
-        assert not report["newton_contact_rebuilt"] and report["newton_contact_rebuild_seconds"] == 0
+        assert report["newton_contact_rebuilt"] and report["newton_contact_rebuild_seconds"] > 0
         assert report["newton_contact_first_step_peak"] == 0
         assert report["newton_constraint_first_step_peak"] >= 0
         assert not any("first step used" in m for m in caplog.messages)

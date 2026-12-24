@@ -402,13 +402,18 @@ Setting only low-level `solver.use_mujoco_contacts=False` retains native sizing.
 
 On the verified rigid `"mujoco"` path, leaving both `newton_contact_capacity`
 and `solver.nconmax` unset enables **initial-state sizing**. After Lab initializes
-its solver, the adapter runs a position-only pass for world 0 at the authored
-initial state (S0), before any episode-specific state writes. This uses scratch
-MJWarp data for one world and never steps the live simulation. Broadphase
+its solver, the adapter runs position-only passes in one scratch MJWarp world.
+It samples up to 256 distinct combinations of initial joint positions and park
+choices, including row zero and the reference joint posture with row zero's
+choices. Other model parameters stay at row zero. This changes neither the
+builder's reference state nor the live simulation. Broadphase
 candidates (`ncollision`) and narrowphase contacts (`nacon`) are each limited
-by `naconmax`. If `4 × max(ncollision, nacon)` exceeds the allocated per-world
-budget, the adapter grows it to the next power of two covering that target.
-The same rule applies to constraint rows unless `solver.njmax` was supplied.
+by `naconmax`. Keep at least the upstream allocation and the MJWarp headroom
+`newton_contact_floor = min(256, max(128, 2 × newton_moving_colliders))` per
+world. For this count Newton includes only the largest choice of each park
+slot. If `4 × max(ncollision, nacon)` exceeds that budget, the adapter grows
+it to the next power of two covering that target. The same fourfold rule
+applies to constraint rows unless `solver.njmax` was supplied.
 The solver is rebuilt at most once, only when a budget grows, before binding
 readers and capturing the CUDA graph. Neither budget shrinks. Setting either
 contact capacity knob skips the probe and rebuild. The `"newton"` collision
@@ -423,7 +428,9 @@ Check `world.build_report()["native_options"]["physics"]["effective"]`:
   contact budget. The nested `solver` reflects the final Lab configuration.
 - `newton_contact_s0_peak`, `newton_collision_s0_peak` and
   `newton_constraint_s0_peak` count contacts, broadphase candidates and
-  constraint rows in world 0, or are `None` when skipped.
+  constraint rows at their respective peaks, or are `None` when skipped.
+  For articulated scenes `initial_assignments_sampled` and
+  `initial_assignments_total` give the number probed and the distinct total.
   `newton_contact_probe_seconds`, `newton_contact_rebuilt` and
   `newton_contact_rebuild_seconds` report the work done at build; skipped
   work takes zero seconds.

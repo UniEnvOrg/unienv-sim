@@ -848,3 +848,16 @@ def test_physics_kind_declarations_distinguish_unrestricted_and_empty(kinds):
     assert getattr(replace(enabled, **{kinds: {'test'}}), kinds) == frozenset({'test'})
     disabled = replace(enabled, **{kinds: frozenset()})
     assert getattr(disabled, kinds) == frozenset()
+
+
+def test_initial_templates_cap_keeps_reference_and_row_zero():
+    from types import SimpleNamespace
+
+    world = SimpleNamespace(scene=SceneSpec(.02), batch_size=1024)
+    # The reference equals row 1, which the normal stride would skip.
+    joints = np.append(np.arange(world.batch_size), 1)[:, None]
+    report = {}
+    rows = [i for i, _ in SimWorld._initial_templates(world, report, joints=joints)]
+    assert len(set(rows)) == len(rows) == report['initial_assignments_sampled'] == 256
+    assert rows[-1] == 0 and 1 in rows
+    assert report['initial_assignments_total'] == 1024

@@ -550,23 +550,45 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         Keep the rest of the contact-sizing template at row zero. Probe actual
         assignments, not the Cartesian product or all choices piled together.
         """
+        for _, poses in self._initial_templates(report):
+            yield poses
+
+    def _initial_templates(self, report, *, joints=None):
+        """First occurrence of each park layout and optional joint assignment.
+
+        The optional last joint row is the reference posture paired with row
+        zero's choices. Deduplicate it with the samples *before* capping.
+        """
         from ..state.kinematics import compose_pose
 
         slots = [slot for slot in self.scene.slots if self.slot_modes[slot.name] == "park"]
-        if not slots:
-            return
         draws = [self._scene_values[slot.name] for slot in slots]
-        _, first = np.unique(np.stack([v["choice"] for v in draws], axis=1), axis=0, return_index=True)
+        columns = [v["choice"] for v in draws]
+        if joints is not None:
+            columns = [np.append(c, c[0]) for c in columns] + [joints]
+        if not columns:
+            return
+        _, first, inverse = np.unique(np.column_stack(columns), axis=0, return_index=True, return_inverse=True)
         # A large multi-slot batch can have thousands of distinct layouts.
         # Bound the number of forwards, deterministically including row zero;
         # normal capacity headroom and runtime overflow reporting still apply.
         rows = np.sort(first)
         if len(rows) > 256:
             rows = rows[np.linspace(0, len(rows) - 1, 256, dtype=int)]
+            if joints is not None:
+                # Always include the reference, even when it equals an
+                # ordinary sample that the stride would otherwise skip.
+                ref = first[inverse.ravel()[-1]]
+                if ref not in rows:
+                    rows[-1] = ref
         if report is not None:
-            report.update(park_assignments_sampled=len(rows), park_assignments_total=len(first))
+            if slots:
+                report.update(park_assignments_sampled=len(rows), park_assignments_total=len(first))
+            if joints is not None:
+                report.update(initial_assignments_sampled=len(rows), initial_assignments_total=len(first))
         # MJWarp reuses the last forward pass for its row-zero template.
-        for row in reversed(rows):
+        for index in reversed(rows):
+            row = 0 if index == self.batch_size else index
             poses = {}
             for slot, values in zip(slots, draws, strict=True):
                 for i, obj in enumerate(slot.choices):
@@ -575,7 +597,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
                         poses[key] = compose_pose(values["pose"][row], values["choices"][obj.name]["pose"][row])
                     else:
                         poses[key] = self._parking_pose(slot.name, i)
-            yield poses
+            yield index, poses
 
     @property
     def is_built(self):

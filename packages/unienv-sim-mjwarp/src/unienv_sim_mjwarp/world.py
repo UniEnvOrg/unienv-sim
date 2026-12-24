@@ -34,6 +34,7 @@ from unienv_sim.state.slots import (
 )
 from unienv_sim.state.spaces import deformable_state_space, entity_state_space
 from unienv_sim.world import Renderer, SimWorld
+from unienv_sim.world._mjwarp_capacity import collider_bodies, contact_floor
 from unienv_sim.world._runtime_writes import batched_body_properties, dynamic_body_properties, runtime_body_properties_option
 from unienv_sim.world.sim_world import ActuatorTargetKind, Role
 from unienv_sim_mujoco.assembly import attach_entities
@@ -106,10 +107,9 @@ def _solver_capacity(model, data, options, warp_model=None, *, report=None, init
         return explicit
 
     ncon, nefc = initial or (data.ncon, data.nefc)
-    collidable = (model.geom_contype | model.geom_conaffinity) != 0
-    moving = model.body_dofnum[model.body_weldid[model.geom_bodyid]] > 0
-    count = int(np.count_nonzero(collidable & moving))
-    contacts = min(256, max(128, 2 * count))  # headroom, not a worst-case bound
+    collidable, bodies = collider_bodies(model)
+    count = len(bodies)
+    contacts = contact_floor(count)
     cmax = int(max(model.geom_condim[collidable].max(initial=1), model.pair_dim.max(initial=1)))
     elliptic = model.opt.cone == mj.mjtCone.mjCONE_ELLIPTIC
     rows_per_contact = cmax if elliptic else max(1, 2 * (cmax - 1))

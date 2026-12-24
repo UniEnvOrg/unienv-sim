@@ -2,6 +2,9 @@
 import logging
 from time import perf_counter
 
+import numpy as np
+
+from unienv_sim.world._mjwarp_capacity import collider_bodies, contact_floor
 from unienv_sim.world.native_options import effective_native_options, publish
 
 from ._identity import mjwarp_solver
@@ -49,11 +52,68 @@ def park_prototype(world, builder):
                                              wp.transform_get_rotation(transform))
 
 
-def _assignments(world, solver, scratch, report):
-    """Apply each sampled park layout in the disposable MJWarp world."""
+def _joint_positions(world, solver, roots):
+    """Columns in scratch qpos, and the same joint values as first reset.
+
+    Lab has not yet bound the articulations. Match the compiled joint labels
+    in world zero; the USD and canonical joint orders need not agree.
+    """
+    from collections import defaultdict
+
+    from unienv_sim.state.kinematics import compose_pose
+    from unienv_sim.state.layout import joint_reference_position, joint_slices, split_asset_key
+    from unienv_sim.world._initial_state import _joint_defaults
+
     from ._visual_mirror import ENV0
 
-    if "park" not in world.slot_modes.values():
+    model = solver.mj_model
+    addresses = defaultdict(list)
+    starts = np.append(model.jnt_qposadr, model.nq)
+    for j, native in enumerate(solver.mjc_jnt_to_newton_jnt.numpy()[0]):
+        if native >= 0:
+            label = solver.model.joint_label[native].removeprefix(ENV0 + '/')
+            addresses[label.partition('/')[0], label.rpartition('/')[2]].extend(range(starts[j], starts[j + 1]))
+    columns, blocks = [], []
+    for i, (key, entry) in enumerate(world._entries.items()):
+        ir = world.asset_ir(key)
+        if not ir.movable_joints:
+            continue
+        if key in world._slot_sources:
+            slot, choice = split_asset_key(key)
+            values = world._scene_values[slot]['choices'][choice]
+        else:
+            values = world._scene_values[key]
+        sample = _joint_defaults(world, key, ir, np.arange(world.batch_size), values)
+        defaults = np.concatenate([joint_reference_position(j) for j in ir.movable_joints])
+        q = np.vstack((sample, defaults))
+        offset = len(columns)
+        for name, (start, width, _, _) in joint_slices(ir).items():
+            if name == ir.scene_base:
+                # The free base is represented by a world-frame free joint.
+                base = ir.scene_base_joint.origin
+                ref = compose_pose(entry.poses[0], np.array((*base.position, *base.quat)))
+                q[:, start:start+7] = compose_pose(ref, q[:, start:start+7])
+                adr = model.jnt_qposadr[model.body_jntadr[roots[key]]]
+                columns.extend(range(adr, adr + 7))
+            else:
+                label = entry.joints[name]
+                # Floating joints lower to three slides and a ball; planar
+                # joints lower to multiple coordinates sharing one label.
+                for part in (label,) if isinstance(label, str) else label:
+                    columns.extend(addresses[f'Entity{i}', part])
+            if len(columns) != offset + start + width:
+                raise ValueError(f'Newton S0: no unique compiled coordinates for {key}/{name}')
+        blocks.append(q)
+    return columns, np.column_stack(blocks).astype(np.float32) if blocks else None
+
+
+def _assignments(world, solver, scratch, report):
+    """Only edit the disposable world: never change builder qpos0 or live state."""
+    import mujoco as mj
+
+    from ._visual_mirror import ENV0
+
+    if 'park' not in world.slot_modes.values() and not any(world.asset_ir(key).movable_joints for key in world._entries):
         yield
         return
     model = solver.mj_model
@@ -63,11 +123,18 @@ def _assignments(world, solver, scratch, report):
         if native < 0 or model.body_parentid[body] != 0:
             continue
         label = solver.model.body_label[native].removeprefix(ENV0 + '/')
-        if (key := entities.get(label.partition('/')[0])) in world._slot_sources:
-            roots[key] = body
+        if (key := entities.get(label.partition('/')[0])) is not None:
+            # A scene wrapper can also have anchored scenery. Its moving
+            # subtree, not the last fixed sibling, owns the free joint.
+            j = model.body_jntadr[body]
+            if key not in roots or (j >= 0 and model.jnt_type[j] == mj.mjtJoint.mjJNT_FREE):
+                roots[key] = body
     q = scratch.qpos.numpy().copy()
     pos, quat = scratch.mocap_pos.numpy().copy(), scratch.mocap_quat.numpy().copy()
-    for poses in world._park_templates(report):
+    columns, joints = _joint_positions(world, solver, roots)
+    for row, poses in world._initial_templates(report, joints=joints):
+        if joints is not None:
+            q[0, columns] = joints[row]
         for key, pose in poses.items():
             body = roots[key]
             mocap = model.body_mocapid[body]
@@ -106,6 +173,31 @@ def _probe(world, solver, nconmax, njmax, report=None):
         return contacts, collisions, constraints, overflow
 
 
+def _moving_count(world, solver):
+    """Allow the largest choice per park slot, regardless of the sampled assignment."""
+    from collections import Counter
+
+    from ._visual_mirror import ENV0
+
+    _, bodies = collider_bodies(solver.mj_model)
+    if 'park' not in world.slot_modes.values():
+        return len(bodies)
+    # Newton compiles all choices. A choice may span several welded or
+    # articulated bodies, so total its colliders before taking the slot max.
+    native = solver.mjc_body_to_newton.numpy()[0]
+    counts = Counter(solver.model.body_label[i].removeprefix(ENV0 + '/').partition('/')[0]
+                     for i in native[bodies] if i >= 0)
+    total, largest = len(bodies), {}
+    for i, key in enumerate(world._entries):
+        if key in world._slot_sources:
+            slot, _ = world._slot_sources[key]
+            if world.slot_modes[slot] == 'park':
+                count = counts[f'Entity{i}']
+                total -= count
+                largest[slot] = max(largest.get(slot, 0), count)
+    return total + sum(largest.values())
+
+
 def _target(current, peak):
     return 1 << (4 * peak - 1).bit_length() if 4 * peak > current else current
 
@@ -126,7 +218,9 @@ def size_initial_contacts(world):
     nconmax = solver.mjw_data.naconmax // solver.mjw_data.nworld
     njmax = solver.mjw_data.njmax
     start = perf_counter()
-    report = {}
+    moving = _moving_count(world, solver)
+    floor = contact_floor(moving)
+    report = {'newton_moving_colliders': moving, 'newton_contact_floor': floor}
     for factor in (16, 32):
         contacts, collisions, constraints, overflow = _probe(
             world, solver, factor * max(nconmax, 1), factor * max(njmax, 1), report)
@@ -135,7 +229,7 @@ def size_initial_contacts(world):
     probe_time = perf_counter() - start
     del solver  # do not keep the old allocation alive beyond initialize_solver()
 
-    target = _target(nconmax, max(contacts, collisions))
+    target = _target(max(nconmax, floor), max(contacts, collisions))
     rows = njmax if options.get('njmax') is not None else _target(njmax, constraints)
     rebuild = target > nconmax or rows > njmax
     if overflow:

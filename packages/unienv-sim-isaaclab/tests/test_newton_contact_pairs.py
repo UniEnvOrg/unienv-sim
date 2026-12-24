@@ -321,7 +321,7 @@ def test_broadphase_capacity(isaac_backend, isaac_world, caplog, explicit):
     else:
         assert report['newton_contact_s0_peak'] == 0
         assert report['newton_collision_s0_peak'] == 16
-        assert report['newton_contact_rebuilt'] and report['newton_contact_capacity'] == 64
+        assert report['newton_contact_rebuilt'] and report['newton_contact_capacity'] == 128
         assert not warnings
 
 
@@ -409,6 +409,8 @@ def test_park_s0_sizes_active_assignments_only(isaac_backend, isaac_world):
     report = w.build_report()['native_options']['physics']['effective']
     assert report['newton_contact_s0_peak'] == 4
     assert report['newton_constraint_s0_peak'] == 16
+    assert report['newton_moving_colliders'] == 1  # not all three choices
+    assert report['newton_contact_floor'] == 128
     assert report['park_assignments_sampled'] == report['park_assignments_total'] == 3
 
 
@@ -453,3 +455,27 @@ def test_park_close_then_rebuild(isaac_backend, isaac_world):
         assert park in callbacks
         w.close()
         assert park not in callbacks
+
+
+@pytest.mark.parametrize('touch', [False, True])
+def test_s0_probes_sampled_joints_and_reference_not_builder_zero(isaac_backend, isaac_world, touch):
+    from unienv_sim import Asset, Choice, RobotSpec, SceneSpec
+    from unienv_sim.assets.ir import AssetIR, Box, CollisionGeom, Inertial, Joint, JointLimits, Link, Sphere
+
+    # q=0 (Newton's builder state) would put the tip into the floor. Both
+    # reference and first-reset positions clear it unless we sample .001.
+    mass = Inertial(1., inertia=(.001, .001, .001, 0., 0., 0.))
+    links = (Link('base', mass, collisions=(CollisionGeom('base', Sphere(.01)),)),
+             Link('tip', mass, collisions=(CollisionGeom('tip', Sphere(.02)),)))
+    slide = Joint('slide', 'prismatic', 'base', 'tip', Pose((.15, 0, .118)), axis=(0., 0., 1.),
+                  limits=JointLimits(-.5, .5), default_position=.1)
+    robot = RobotSpec('arm', Asset(AssetIR('slider', 'base', links, (slide,))),
+                      initial_joint_positions={'slide': Choice([.2, .001 if touch else .3])})
+    floor = Link('pad', mass, collisions=(CollisionGeom('pad', Box((.1, .1, .05))),))
+    pad = ObjectSpec('table', Asset(AssetIR('table', 'pad', (floor,))), fixed=True, pose=Pose((.15, 0., -.025)))
+    scene = SceneSpec(.02, robots=[robot], objects=[pad])
+    w = initialize(isaac_world(scene, physics=isaac_backend, render=False, num_envs=16), seed=123)
+    report = w.build_report()['native_options']['physics']['effective']
+    assert len(np.unique(host(w.state()['arm']['joint_pos']))) == 2
+    assert report['initial_assignments_total'] == report['initial_assignments_sampled'] == 3
+    assert report['newton_contact_s0_peak'] == int(touch)
