@@ -10596,6 +10596,7 @@
 <li><strong>Isaac Lab:</strong> Compare angular <code>newton:velocityLimit</code> in degrees per second, not radians per second.</li>
 <li><strong>USD:</strong> Write hinge spring rests in mjcPhysics degrees by default, respect radian scenes, and read legacy UniEnv rests as radians.</li>
 <li><strong>USD:</strong> Scalar joint exports now write <code>newton:armature</code>, which older Isaac versions may not read. Legacy <code>physxJoint:armature</code> remains readable.</li>
+<li><strong>Genesis (breaking):</strong> Dropped Genesis 1.5 and 1.6 and Nyx 0.1.x. Use Genesis 1.7 with Quadrants 1.6, Madrona 0.0.10 for batch, and Nyx SDK and plugin 0.2.1 for Nyx.</li>
 <li><strong>Genesis:</strong> Faster full-batch rigid scene updates for Nyx and other split renderers.</li>
 <li><strong>Genesis:</strong> Faster net contact force reads for full batches of ordinary rigid bodies.</li>
 <li><strong>Genesis:</strong> Faster full-batch Madrona draws with mounted cameras.</li>
@@ -10626,7 +10627,6 @@
 <li><strong>Procedural sponges:</strong> Generate <a href="../concepts/procedural-objects/#sponges">seeded kitchen sponges</a> with optional scour pads, metric pore textures, analytic mass properties and calibrated compliant contacts.</li>
 <li><strong>Procedural vessels:</strong> Generate replayable open <a href="../concepts/procedural-objects/#cups-mugs-and-bowls">cups, mugs and bowls</a>, with explicit mass properties, rim and floor dimensions, bounded convex colliders and a tintable speckled stoneware finish.</li>
 <li><strong>Pair-specific friction:</strong> The recordable <a href="../concepts/native-elements/#pair-specific-friction"><code>contact_pair</code> native element</a> changes friction between selected links of two entities on MuJoCo CPU, MJWarp and MJX without replacing their contact compliance or changing friction against other bodies.</li>
-<li><strong>Genesis:</strong> Support 1.7 with Quadrants 1.6, including native sensor attachment and whole-batch sensor checkpoints. Genesis 1.5.1 and 1.6 remain supported. Madrona stays at 0.0.10; Nyx still requires Genesis 1.5.1 or 1.6.</li>
 <li><strong>Control:</strong> <code>RobotSpec.target_interpolation="linear"</code> ramps joint-position commands over one update on MuJoCo CPU, MJWarp and Isaac Lab Newton, including hand drives. Ramps start at the <code>CommandLatency</code> release tick and may continue into the next interval. <a href="../concepts/controllers/#joint-target-interpolation">Stepped targets remain the default.</a></li>
 <li><strong>Native USD segmentation:</strong> Isaac Lab and Blender now match a mesh to the canonical visuals split from its material subsets. The native mesh uses the lexicographically first visual name, so the entity and link remain exact. <code>output_metadata(camera, "seg_visual")["merged_visual_ids"]</code>, when present, maps each representative ID to all visual IDs it covers (including itself). Use canonical export for separate per-material labels.</li>
 <li>

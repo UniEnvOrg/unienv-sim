@@ -10715,7 +10715,7 @@
 
 
 <h1 id="genesis-native-options">genesis native options<a class="headerlink" href="#genesis-native-options" title="Permanent link">&para;</a></h1>
-<p>Generated from <code>genesis-world &gt;=1.5.1,&lt;1.8</code>.</p>
+<p>Generated from <code>genesis-world &gt;=1.7,&lt;1.8</code>.</p>
 <p>See <a href="../../../guides/native-options/">Native Simulator Options</a> for precedence and recording. Defaults can be overridden by the adapter or derived from the scene; the build report gives the actual values.</p>
 <h2 id="coupler"><code>coupler</code><a class="headerlink" href="#coupler" title="Permanent link">&para;</a></h2>
 <p>Set in <code>SceneSpec.physics.backends["genesis"]</code>.</p>
@@ -11189,7 +11189,7 @@
 </tr>
 <tr>
 <td><code>broadphase_traversal</code></td>
-<td><code>"SAP"</code>, <code>"ALL_VS_ALL"</code> or <code>null</code></td>
+<td><code>"sap"</code>, <code>"all_vs_all"</code> or <code>null</code></td>
 <td><code>null</code></td>
 <td>—</td>
 <td>yes</td>
@@ -11197,8 +11197,8 @@
 </tr>
 <tr>
 <td><code>constraint_solver</code></td>
-<td><code>"CG"</code>, <code>"Newton"</code></td>
-<td><code>"Newton"</code></td>
+<td><code>"cg"</code>, <code>"newton"</code></td>
+<td><code>"newton"</code></td>
 <td>—</td>
 <td>yes</td>
 <td>Genesis RigidOptions.constraint_solver.</td>
@@ -11357,7 +11357,7 @@
 </tr>
 <tr>
 <td><code>integrator</code></td>
-<td><code>"Euler"</code>, <code>"implicitfast"</code>, <code>"approximate_implicitfast"</code></td>
+<td><code>"euler"</code>, <code>"implicitfast"</code>, <code>"approximate_implicitfast"</code></td>
 <td><code>"approximate_implicitfast"</code></td>
 <td>—</td>
 <td>yes</td>
