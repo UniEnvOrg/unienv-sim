@@ -113,7 +113,7 @@ MuJoCo, MJWarp, Genesis, Newton and OvPhysX declare `park` and `reload`; MJX dec
 MJWarp also supports [native rigid slots](../backends/mujoco-warp.md#native-rigid-slots).
 Use `mode="native"` for many free, single-link choices: each slot shares one body across its choices,
 with geometry and mass selected per environment. Use `park` for fixed or articulated choices, explicit
-contact pairs or the CPU sidecar. With four or fewer choices the savings are usually small.
+contact pairs or the CPU sidecar. With four or fewer choices, step-only savings are usually small.
 
 In the [state](state.md), a slot whose choices share one layout (for example rigid objects) is one entity with the active choice's fields plus `choice`. Otherwise each choice is its own entity `"<slot>.<choice>"` with an `active` flag.
 
