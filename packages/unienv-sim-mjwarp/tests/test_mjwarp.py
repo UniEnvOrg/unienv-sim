@@ -394,6 +394,38 @@ def test_batched_park_masked_writes_and_checkpoint():
 
 
 @needs_gpu
+def test_masked_park_switch_restores_rgb_and_link_labels(tmp_path):
+    from unienv_sim import ObjectSlot
+    from unienv_sim.conformance.scenes import host
+
+    # Exercise both visibility tables: geom alpha and material alpha.
+    red, green = tmp_path / "red.xml", tmp_path / "green.xml"
+    red.write_text('''<mujoco><worldbody><body name="red">
+        <geom name="box" type="box" size=".2 .2 .1" rgba="1 0 0 1"/>
+        </body></worldbody></mujoco>''')
+    green.write_text('''<mujoco><asset><material name="paint" rgba="0 1 0 1"/></asset>
+        <worldbody><body name="green"><geom name="box" type="box" size=".2 .2 .2" material="paint"/>
+        </body></worldbody></mujoco>''')
+    slot = ObjectSlot("item", [ObjectSpec("a", str(red)), ObjectSpec("b", str(green))], p=[1., 0.],
+                      mode="park", pose=Pose((0., 0., 1.)))
+    scene = SceneSpec(.02, cameras=[camera({"rgb", "seg_link"})], slots=[slot])
+    w = initialize(make_world(scene, physics="mjwarp", render="mjwarp", num_envs=2))
+    try:
+        labels = {}
+        for choice in (0, 1, 0, 1):
+            w.write_state({"item": {"choice": [choice]}}, mask=[False, True])
+            frame = w.render_pipeline.render(["camera"])["camera"]
+            for row, i in enumerate((0, choice)):
+                rgb = host(frame["rgb"])[row, 12, 16]
+                assert rgb[i] > rgb[1-i]
+                label = int(host(frame["seg_link"])[row, 12, 16])
+                assert label > 0 and labels.setdefault(i, label) == label
+        assert labels[0] != labels[1]
+    finally:
+        w.close()
+
+
+@needs_gpu
 def test_parked_choices_filter_contacts_per_row(tmp_path):
     from unienv_sim import ObjectSlot
     import warp as wp
@@ -424,6 +456,15 @@ def test_parked_choices_filter_contacts_per_row(tmp_path):
             assert len(mine) > 0, (row, geoms, worlds)
             assert np.isin(mine, w._slots['slot'][active].gids).any()
             assert not np.isin(mine, w._slots['slot'][1-active].gids).any()
+        # The pin graph sees custom parking; a same-choice write restores the
+        # default only for rows in the mask, even if this choice stays parked.
+        p = w._slots['slot'][1]
+        q = w.tensor('qpos')[:, p.qroot:p.qroot+7]
+        assert torch.equal(q[[0, 2]], both)
+        w.write_state({'slot': {'choice': [0]}}, mask=[True, False, False])
+        w.step()
+        assert torch.equal(q[0], p.parking[0])
+        assert torch.equal(q[2], both[1])
         after = wp.to_torch(m.geom_margin).clone()
         w.write_state({'slot': {'choice': [0]}}, mask=[False, True, False])
         w.write_state(original)
