@@ -641,7 +641,7 @@ class IsaacWorld(SimWorld, Renderer):
         # Whole-environment replication provides native rigid clone isolation.
         # Deformables instead need USD parsing and an explicit group per clone.
         physx_deformables = not self.uses_newton and bool(self._soft_cfgs)
-        if self._suctions:
+        if "physics" in self.roles and self._suctions:
             from ._suction import replicate_with_welds
 
             replicate_with_welds(self, replicate)

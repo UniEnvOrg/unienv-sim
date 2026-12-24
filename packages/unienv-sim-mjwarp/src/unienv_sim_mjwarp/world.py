@@ -431,7 +431,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             fields.add("geom_margin")
             if m.npair:
                 fields.add("pair_margin")
-        if self._suctions or any(flex.equalities for flex in self._flexes.values()):
+        if (not self._render_only and self._suctions) or any(flex.equalities for flex in self._flexes.values()):
             fields.add("eq_data")
         self._property_fields = frozenset(fields)
         self._checkpoint_fields = sorted(fields)
