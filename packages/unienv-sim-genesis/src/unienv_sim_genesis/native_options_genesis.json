@@ -492,8 +492,8 @@
           {
             "description": "Strategy for broad-phase collision detection in the rigid solver.\n\nBroad-phase quickly eliminates geometry pairs that cannot collide before the more expensive narrow-phase runs.\n\nAt init time, geometry pairs that can never collide are filtered out (same-link, fixed-vs-fixed, contype/conaffinity\nmismatch, etc.), producing a list of *valid pairs*. The geometries of a link keep their pose in the link, so the\nlinks are swept first, each with the box bounding all its geometries, and the geometry pairs are only tested under\nthe link pairs whose boxes overlap. The two strategies differ in how they sweep the links each step:\n\nAttributes\n----------\nSAP : str\n    Sweep-and-prune. Sorts the link boxes along one axis then only checks the link pairs that overlap on that axis.\n    The sort and sweep are single-threaded per environment, which uses GPU cores poorly when there are few\n    environments. The boxes stay nearly sorted from one step to the next, so the sort usually runs in near-linear\n    time, up to O(n_links^2) after a large reordering, and the sweep checks the k link pairs overlapping along\n    the axis.\nALL_VS_ALL : str\n    Checks every valid link pair every step, in parallel across GPU threads. The cost per step grows with the number\n    of valid link pairs, which grows quadratically with the number of independent bodies in the scene. With\n    heterogeneous entities, every environment also checks the link pairs of the variants it does not carry.\n\nNotes\n-----\n``RigidOptions.broadphase_traversal`` defaults to ``None``, which lets the solver choose automatically:\n\n- **CPU backend** -> ``SAP`` (sequential sweep is efficient on CPU).\n- **GPU backend** -> ``ALL_VS_ALL`` (parallel pair checking is faster).\n- **GPU with heterogeneous entities** -> ``SAP`` (the links of the variants an environment does not carry have\n  empty boxes, which yield no candidate pair).",
             "enum": [
-              "SAP",
-              "ALL_VS_ALL"
+              "sap",
+              "all_vs_all"
             ],
             "type": "string"
           },
@@ -508,11 +508,11 @@
         "needs_rebuild": true
       },
       "constraint_solver": {
-        "default": "Newton",
+        "default": "newton",
         "description": "Genesis RigidOptions.constraint_solver.",
         "enum": [
-          "CG",
-          "Newton"
+          "cg",
+          "newton"
         ],
         "needs_rebuild": true,
         "type": "string"
@@ -738,7 +738,7 @@
         "default": "approximate_implicitfast",
         "description": "Genesis RigidOptions.integrator.",
         "enum": [
-          "Euler",
+          "euler",
           "implicitfast",
           "approximate_implicitfast"
         ],
@@ -1081,6 +1081,6 @@
   ],
   "schema_version": 1,
   "versions": {
-    "genesis-world": ">=1.5.1,<1.8"
+    "genesis-world": ">=1.7,<1.8"
   }
 }

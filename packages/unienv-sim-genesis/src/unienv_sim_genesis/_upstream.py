@@ -290,34 +290,25 @@ def eligible_geom_pairs(solver):
     import numpy as np
 
     collider = solver.collider
-    modern = satisfies(version("genesis-world"), ">=1.6")
-    pairs = getattr(collider, "_valid_geom_pairs" if modern else "_valid_collision_pairs", None)
+    pairs = getattr(collider, "_valid_geom_pairs", None)
     if pairs is None:
         return None
-    # Both tables enumerate the strict upper triangle in solver-global geom
+    # The table enumerates the strict upper triangle in solver-global geom
     # indices, after filtering (including masks, adjacency and exclusions).
     n = solver.n_geoms
     if (pairs.ndim != 2 or pairs.shape[1] != 2 or not np.issubdtype(pairs.dtype, np.integer)
             or np.any(pairs < 0) or np.any(pairs >= n) or np.any(pairs[:, 0] >= pairs[:, 1])):
         raise RuntimeError("Genesis: invalid eligible collision geom indices")
-    if modern:
-        # 1.6 also exposes a public symmetric inverse table: -1 means filtered.
-        index = collider.geom_pair_idx
-        i, j = pairs.T
-        ids = np.arange(len(pairs))
-        if (index.shape != (n, n) or np.count_nonzero(index >= 0) != 2 * len(pairs)
-                or not np.array_equal(index[i, j], ids) or not np.array_equal(index[j, i], ids)):
-            raise RuntimeError("Genesis: collision filters disagree with the eligible geom pairs")
+    index = collider.geom_pair_idx
+    i, j = pairs.T
+    ids = np.arange(len(pairs))
+    if (index.shape != (n, n) or np.count_nonzero(index >= 0) != 2 * len(pairs)
+            or not np.array_equal(index[i, j], ids) or not np.array_equal(index[j, i], ids)):
+        raise RuntimeError("Genesis: collision filters disagree with the eligible geom pairs")
     return {tuple(row) for row in pairs.tolist()}
 
 
 # UPSTREAM(adapter.canonical_deformable_entities)
-def _cloth_rest_fields():
-    if satisfies(version("genesis-world"), ">=1.6"):
-        return "edges_len0", "inner_edges_len0", "pos0"
-    return "edges_len_rest", "inner_edges_len_rest", "pos_rest"
-
-
 def add_canonical_deformable(scene, spec, rest, points, model, material, surface):
     """Register the canonical mesh directly, without remeshing or tetrahedralizing."""
     import genesis as gs
@@ -341,15 +332,12 @@ def add_canonical_deformable(scene, spec, rest, points, model, material, surface
         # Bend across the shared edge: the rest length joins the two opposite vertices.
         opposite = faces[adjacency].sum(axis=-1) - shared.sum(axis=1)[:, None]
         inner = np.column_stack((shared, opposite)).astype(gs.np_int)
-        edge_length, bend_length, _ = _cloth_rest_fields()
         desc = PBDClothDescription(
             native_spec, surface, init_particles=verts, origin=np.asarray(morph.pos, dtype=gs.np_float),
             vmesh=mesh, mesh=mesh, mass=mesh.area * material.rho, edges=edges,
             inner_edges=inner,
-            **{
-                edge_length: np.linalg.norm(verts[edges[:, 0]] - verts[edges[:, 1]], axis=1),
-                bend_length: np.linalg.norm(verts[inner[:, 2]] - verts[inner[:, 3]], axis=1),
-            },
+            edges_len0=np.linalg.norm(verts[edges[:, 0]] - verts[edges[:, 1]], axis=1),
+            inner_edges_len0=np.linalg.norm(verts[inner[:, 2]] - verts[inner[:, 3]], axis=1),
         )
     else:
         # Core canonicalizes tetrahedron winding; retain every element and ID.
@@ -402,8 +390,7 @@ def set_cloth_rest_tags(scene, bindings):
     # touching layers collide. A single tag suppresses self-collision.
     if not any(b.mesh and b.model == "pbd" for b in bindings.values()):
         return
-    _, _, rest_position = _cloth_rest_fields()
-    field = getattr(scene.sim.pbd_solver.pbd_info.particles, rest_position)
+    field = scene.sim.pbd_solver.pbd_info.particles.pos0
     data = qd_to_torch(field, copy=True)
     # Separate every tag by more than any one cloth's x extent. Keep
     # original world distances within a self-colliding connected patch.
@@ -571,13 +558,11 @@ def _require_nyx_layout():
     engine = version("genesis-world")
     plugin = version("gs-nyx-plugin")
     sdk = version("gs-nyx")
-    # The plugin's engine constraint is narrower than the physics adapter's.
-    if (not ((plugin == "0.1.12" and satisfies(engine, ">=1.5.1,<1.6"))
-             or (plugin == "0.1.13" and satisfies(engine, ">=1.6,<1.7")))
-            or sdk != BACKEND.verified_with["gs-nyx"]):
-        raise RuntimeError(f"Genesis Nyx: require gs-nyx-plugin 0.1.12 for Genesis >=1.5.1,<1.6 or 0.1.13 "
-                           f"for 1.6.x, and gs-nyx 0.1.12; no plugin for Genesis 1.7. "
-                           f"Installed Genesis {engine}, plugin {plugin}, SDK {sdk}")
+    pins = BACKEND.verified_with
+    if (not satisfies(engine, pins["genesis-world"]) or plugin != pins["gs-nyx-plugin"] or sdk != pins["gs-nyx"]):
+        raise RuntimeError(f"Genesis Nyx: require genesis-world{pins['genesis-world']}, "
+                           f"gs-nyx-plugin {pins['gs-nyx-plugin']} and gs-nyx {pins['gs-nyx']}; "
+                           f"installed Genesis {engine}, plugin {plugin}, SDK {sdk}")
 
 
 def require_madrona_layout():
@@ -847,12 +832,8 @@ def checkpoint_capture(scene, layout, *, device):
     from genesis.utils.misc import data_to_array
 
     sim = scene.sim
-    # Since 1.7 the public owner map also covers sensor arrays. They are
-    # required on restore, even for a sensor with no noise or history.
-    if satisfies(version("genesis-world"), ">=1.7"):
-        systems = sim.checkpoint_systems
-    else:
-        systems = {type(system).__name__: system for system in (*sim.active_solvers, sim.coupler)}
+    # Sensor arrays are required on restore, even without noise or history.
+    systems = sim.checkpoint_systems
     if not layout["solvers"].keys() <= systems.keys():
         raise RuntimeError("Genesis checkpoint systems changed; cannot prepare fused capture")
     if not gs.use_zerocopy.is_supported:

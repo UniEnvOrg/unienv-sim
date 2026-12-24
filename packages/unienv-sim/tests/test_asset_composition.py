@@ -568,7 +568,7 @@ def test_l0_composition_replays_across_collision_variants(tmp_path, physics, cap
     pytest.importorskip("unienv_sim_mujoco")
     if physics == "genesis":
         if not genesis_available:
-            pytest.skip("requires genesis-world>=1.5.1,<1.8")
+            pytest.skip("requires genesis-world>=1.7,<1.8")
         pytest.importorskip("unienv_sim_genesis")
     from unienv_sim import CameraSpec, Intrinsics, RobotSpec, make_env, make_world
     from unienv_sim.assets._resources import fingerprint

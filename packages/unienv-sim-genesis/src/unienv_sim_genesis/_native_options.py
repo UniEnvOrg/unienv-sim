@@ -1,7 +1,5 @@
 """Pass portable option data through the installed Genesis pydantic validators."""
 from collections.abc import Mapping
-from enum import Enum
-from typing import get_args
 
 import numpy as np
 from unienv_sim.assets._mujoco_friction import HOLD_SOLIMP
@@ -46,22 +44,7 @@ def option(cls, values, name):
     if missing := values.keys() - cls.model_fields.keys():
         raise ValueError(f'genesis: {name}: installed Genesis does not expose {sorted(missing)}')
     try:
-        resolved = {}
-        for key, value in values.items():
-            annotation = cls.model_fields[key].annotation
-            # Nullable enums (e.g. rigid.friction_cone) still require a
-            # native member for non-null values. Leave None to Genesis.
-            args = get_args(annotation)
-            if value is not None and len(args) == 2 and type(None) in args:
-                annotation = next(arg for arg in args if arg is not type(None))
-            if isinstance(annotation, type) and issubclass(annotation, Enum) and not isinstance(value, annotation):
-                # 1.6 serializes e.g. Newton and SAP as newton and sap. Resolve
-                # either spelling against the installed enum, including on 1.5.
-                if isinstance(value, str):
-                    value = next((m for k, m in annotation.__members__.items() if k.casefold() == value.casefold()), value)
-                value = annotation(value)
-            resolved[key] = value
-        return cls(**resolved)
+        return cls(**values)
     except (KeyError, TypeError, ValueError) as exc:
         raise ValueError(f'genesis: {name}: {exc}') from exc
 

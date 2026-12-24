@@ -1,4 +1,4 @@
-"""Opaque whole-batch Genesis 1.5 checkpoint."""
+"""Opaque whole-batch Genesis checkpoint."""
 from importlib.metadata import version
 
 import torch

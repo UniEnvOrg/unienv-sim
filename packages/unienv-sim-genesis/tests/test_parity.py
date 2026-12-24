@@ -820,11 +820,9 @@ def test_batch_checkpoint_immediately_after_reset_restores_unsolved_observations
     try:
         env.reset()
         packet = world.native_state()
-        # Genesis 1.7 checkpoints the sensor arrays alongside the solvers.
-        if hasattr(world.native.sim, "checkpoint_systems"):
-            owners = world.native.sim.checkpoint_systems
-            assert len(owners) > len(world.native.sim.active_solvers) + 1  # coupler + native force
-            assert packet["_native"]["genesis"]["batch"]["scene"]["solvers"].keys() == owners.keys()
+        owners = world.native.sim.checkpoint_systems
+        assert len(owners) > len(world.native.sim.active_solvers) + 1  # coupler + native force
+        assert packet["_native"]["genesis"]["batch"]["scene"]["solvers"].keys() == owners.keys()
         initial = observe()
         assert all(np.isnan(host(a)).all() for node in initial.values() for a in node.values())
         for _ in range(80):

@@ -70,7 +70,7 @@ BACKEND = BackendSpec(
     native_options_schema="unienv_sim_genesis:native_options_genesis.json",
     hosting=Hosting(python=">=3.12"), native_handle="genesis.Scene",
     verified_with={
-        "genesis-world": ">=1.5.1,<1.8", "quadrants": ">=1.5.0,<1.7", "gs-madrona": "0.0.10",
-        "gs-nyx-plugin": ">=0.1.12,<=0.1.13", "gs-nyx": "0.1.12",
+        "genesis-world": ">=1.7,<1.8", "quadrants": ">=1.6,<1.7", "gs-madrona": "0.0.10",
+        "gs-nyx-plugin": "0.2.1", "gs-nyx": "0.2.1",
     },
 )

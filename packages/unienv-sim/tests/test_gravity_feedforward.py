@@ -18,7 +18,7 @@ from unienv_sim.state import fields as f
 def physics(request, genesis_available):
     if request.param == 'genesis':
         if not genesis_available:
-            pytest.skip('requires genesis-world>=1.5.1,<1.8')
+            pytest.skip('requires genesis-world>=1.7,<1.8')
     else:
         pytest.importorskip('mujoco', minversion='4.1.0')
     return request.param

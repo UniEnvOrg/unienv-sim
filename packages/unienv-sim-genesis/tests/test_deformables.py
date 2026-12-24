@@ -59,7 +59,7 @@ def test_canonical_descriptions_preserve_mesh_and_rest_lengths(world_factory, mo
 
         solver = sim.pbd_solver
         particles = solver.pbd_info.particles
-        tags = host(qd_to_torch(particles.pos0 if hasattr(particles, "pos0") else particles.pos_rest, copy=True))
+        tags = host(qd_to_torch(particles.pos0, copy=True))
         # Rest tags translate the first connected panel, collapse the second (no self contact).
         stride = .28 + 2 * solver.particle_size
         expected = rest.vertices + (.4 + .28 + stride, 0., .5)
@@ -74,8 +74,7 @@ def test_canonical_descriptions_preserve_mesh_and_rest_lengths(world_factory, mo
         if model == "cloth":
             np.testing.assert_array_equal(desc.mesh.faces, rest.faces)
             verts = desc.init_particles
-            rest_lengths = ((desc.edges_len0, desc.inner_edges_len0) if hasattr(desc, "edges_len0") else
-                            (desc.edges_len_rest, desc.inner_edges_len_rest))
+            rest_lengths = (desc.edges_len0, desc.inner_edges_len0)
             for edges, lengths in zip((desc.edges, desc.inner_edges[:, 2:]), rest_lengths, strict=True):
                 np.testing.assert_array_equal(lengths, np.linalg.norm(verts[edges[:, 0]] - verts[edges[:, 1]], axis=1))
         else:

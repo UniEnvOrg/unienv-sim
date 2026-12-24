@@ -19,41 +19,25 @@ def test_nyx_native_hooks_are_not_created_when_missing(hook, monkeypatch):
     assert not hasattr(camera, "_convert_light_dict_to_asset")
 
 
-@pytest.mark.parametrize("engine, plugin", [("1.5.1", "0.1.12"), ("1.6.0", "0.1.13")])
-def test_renderer_version_pairs(engine, plugin, monkeypatch):
-    versions = {"genesis-world": engine, "gs-nyx-plugin": plugin, "gs-nyx": "0.1.12", "gs-madrona": "0.0.10"}
+def test_renderer_versions(monkeypatch):
+    versions = {"genesis-world": "1.7.0", "gs-nyx-plugin": "0.2.1", "gs-nyx": "0.2.1", "gs-madrona": "0.0.10"}
     monkeypatch.setattr(native, "version", versions.__getitem__)
-    native._require_nyx_layout.cache_clear()
-    native._require_nyx_layout()
+    check_nyx = native._require_nyx_layout.__wrapped__
+    check_nyx()
     native.require_madrona_layout()
-    native._require_nyx_layout.cache_clear()
-    versions["gs-nyx-plugin"] = "0.1.12" if plugin == "0.1.13" else "0.1.13"
-    with pytest.raises(RuntimeError, match="require gs-nyx-plugin"):
-        native.bind_nyx_pose(NS(_apply_camera_transform=lambda _: None))
-    versions.update({"gs-nyx-plugin": plugin, "gs-nyx": "0.1.13", "gs-madrona": "0.0.11"})
-    with pytest.raises(RuntimeError, match="gs-nyx 0.1.12"):
-        native._require_nyx_layout()
-    with pytest.raises(RuntimeError, match="gs-madrona 0.0.10"):
-        native.require_madrona_layout()
-
-
-def test_genesis_17_requires_pinned_madrona_and_has_no_nyx_plugin(monkeypatch):
-    versions = {"genesis-world": "1.7.0", "gs-nyx-plugin": "0.1.13", "gs-nyx": "0.1.12", "gs-madrona": "0.0.10"}
-    monkeypatch.setattr(native, "version", versions.__getitem__)
-    native._require_nyx_layout.cache_clear()
-    with pytest.raises(RuntimeError, match="no plugin for Genesis 1.7"):
-        native._require_nyx_layout()
-    native.require_madrona_layout()
+    for name in ("gs-nyx-plugin", "gs-nyx", "genesis-world"):
+        with monkeypatch.context() as patch:
+            patch.setitem(versions, name, "0.0.0")
+            with pytest.raises(RuntimeError, match="Genesis Nyx: require genesis-world"):
+                check_nyx()
     versions["gs-madrona"] = "0.0.11"
     with pytest.raises(RuntimeError, match="gs-madrona 0.0.10"):
         native.require_madrona_layout()
 
 
-@pytest.mark.parametrize("engine", ["1.5.1", "1.6.0", "1.7.0"])
-def test_collision_pair_table_uses_global_geom_indices(engine, monkeypatch):
+def test_collision_pair_table_uses_global_geom_indices():
     import numpy as np
 
-    monkeypatch.setattr(native, "version", lambda _: engine)
     pairs = np.array([[0, 2], [1, 3]], dtype=np.int32)
     inverse = np.full((4, 4), -1)
     inverse[0, 2] = inverse[2, 0] = 0
@@ -61,15 +45,11 @@ def test_collision_pair_table_uses_global_geom_indices(engine, monkeypatch):
     collider = NS(geom_pair_idx=inverse)
     solver = NS(collider=collider, n_geoms=4)
     assert native.eligible_geom_pairs(solver) is None
-    if engine == "1.5.1":
-        collider._valid_collision_pairs = pairs
-    else:
-        collider._valid_geom_pairs = pairs
+    collider._valid_geom_pairs = pairs
     assert native.eligible_geom_pairs(solver) == {(0, 2), (1, 3)}
-    if engine != "1.5.1":
-        inverse[3, 1] = 0  # correct count but wrong inverse for one orientation
-        with pytest.raises(RuntimeError, match="collision filters disagree"):
-            native.eligible_geom_pairs(solver)
+    inverse[3, 1] = 0  # correct count but wrong inverse for one orientation
+    with pytest.raises(RuntimeError, match="collision filters disagree"):
+        native.eligible_geom_pairs(solver)
     pairs[0, 1] = 4
     with pytest.raises(RuntimeError, match="invalid eligible collision geom indices"):
         native.eligible_geom_pairs(solver)

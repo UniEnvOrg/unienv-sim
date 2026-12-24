@@ -31,6 +31,7 @@ Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 - **Isaac Lab:** Compare angular `newton:velocityLimit` in degrees per second, not radians per second.
 - **USD:** Write hinge spring rests in mjcPhysics degrees by default, respect radian scenes, and read legacy UniEnv rests as radians.
 - **USD:** Scalar joint exports now write `newton:armature`, which older Isaac versions may not read. Legacy `physxJoint:armature` remains readable.
+- **Breaking — Genesis:** Dropped Genesis 1.5 and 1.6 and Nyx 0.1.x. Use Genesis 1.7 with Quadrants 1.6, Madrona 0.0.10 for batch, and Nyx SDK and plugin 0.2.1 for Nyx.
 - **Genesis:** Faster full-batch rigid scene updates for Nyx and other split renderers.
 - **Genesis:** Faster net contact force reads for full batches of ordinary rigid bodies.
 - **Genesis:** Faster full-batch Madrona draws with mounted cameras.
