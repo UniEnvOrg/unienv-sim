@@ -177,7 +177,9 @@ def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, opti
                                          k1=k1, k2=k2, k3=k3, k4=k4, apply_lens_distortion=True,
                                          max_fov=2 * angular_limit(spec.distortion))
     else:
-        lens = OpenCvPinholeDistortionCfg(fx=k.fx, fy=k.fy, cx=k.cx, cy=k.cy, image_size=(w, h),
+        # Like fisheye, both Newton and OVRTX sample at pixel + 0.5. Only
+        # shift the native lens; portable rays and recordings use integer centres.
+        lens = OpenCvPinholeDistortionCfg(fx=k.fx, fy=k.fy, cx=k.cx + .5, cy=k.cy + .5, image_size=(w, h),
                                          apply_lens_distortion=False)
     types = [_OUTPUTS[key] for key in outputs]
     if variant == "ovrtx" and "rgb" in outputs:

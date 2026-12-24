@@ -61,8 +61,8 @@ def test_runtime_camera_projection(sim_backend, render_role, split):
                     # differ by at most one additional pixel from the back face.
                     front = 2. - .3 - .09
                     expect_x = 40. - 88. * (.08 + local_x[row]) / front
-                    assert (x.min() + x.max()) / 2 + .5 == pytest.approx(expect_x, abs=1.6), (v, row)
-                    assert (y.min() + y.max()) / 2 + .5 == pytest.approx(32., abs=1.6), (v, row)
+                    assert (x.min() + x.max()) / 2 == pytest.approx(expect_x, abs=1.6), (v, row)
+                    assert (y.min() + y.max()) / 2 == pytest.approx(32., abs=1.6), (v, row)
 
         for name in variants:
             pipe.set_camera_pose(name, Pose((.12, 0., .3)))

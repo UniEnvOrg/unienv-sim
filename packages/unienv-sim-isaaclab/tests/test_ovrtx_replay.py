@@ -405,7 +405,7 @@ def test_ovrtx_cloned_semantics_and_camera_origin_range(isaac_backend, isaac_wor
     frames = world.render_pipeline.render(["a", "b"])
     # At the card, optical Z is constant. Off axis, range includes the full oblique ray.
     y, x = np.mgrid[20:44, 20:44]
-    expected = .99 * np.sqrt(1 + ((x + .5 - 31.5)**2 + (y + .5 - 31.5)**2) / 64**2)
+    expected = .99 * np.sqrt(1 + ((x - 31.5)**2 + (y - 31.5)**2) / 64**2)
     for frame in frames.values():
         for key in ("seg_entity", "seg_visual"):
             ids = host(frame[key])[:, y, x]
