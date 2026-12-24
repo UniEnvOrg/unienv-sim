@@ -538,21 +538,6 @@ def set_raster_lights(scene, opts, shadow):
     graph.bump_revision()
 
 
-# UPSTREAM(render.nyx.light_units)
-def _nyx_light_converter(converter):
-    from gs_nyx import nyx_py_sdk as nps
-
-    def convert(self, settings):
-        light = converter(self, settings)
-        if settings["type"] in ("point", "spot"):
-            # Use explicit on-axis candela. The SDK's Lumen conversion is not
-            # a reliable normalization for the cone profile in this release.
-            light.unit = nps.ELightUnit.Candela
-            light.intensity = settings["axis_cd"]
-        return light
-    return convert
-
-
 @lru_cache(maxsize=1)
 def _require_nyx_layout():
     engine = version("genesis-world")
@@ -572,14 +557,6 @@ def require_madrona_layout():
             or madrona != BACKEND.verified_with["gs-madrona"]):
         raise RuntimeError(f"Genesis Madrona: require genesis-world{BACKEND.verified_with['genesis-world']} and "
                            f"gs-madrona 0.0.10; installed Genesis {engine}, gs-madrona {madrona}")
-
-
-def set_nyx_light_units(camera):
-    _require_nyx_layout()
-    convert = getattr(type(camera), "_convert_light_dict_to_asset", None)
-    if not callable(convert):
-        raise RuntimeError("Genesis Nyx: missing native light conversion hook")
-    camera._convert_light_dict_to_asset = MethodType(_nyx_light_converter(convert), camera)
 
 
 # UPSTREAM(render.nyx.gpu_backends)
@@ -617,14 +594,16 @@ def bind_nyx_dome_replacement(camera, scene):
         raise GraphicsUnavailable("Genesis Nyx: unexpected SDK renderer type")
 
     def description():
+        from gs_nyx_plugin.nyx_entity_utils import driving_vgeom_indices
+        from gs_nyx_plugin.nyx_scene_utils import node_name
+
         rigid = scene.rigid_solver
         uuids = {id(entity): uid for entity, uid in pairs}
+        # One driver per visual, not per mesh part. Match the plugin's interop buffers.
         refs = []
-        for geom in rigid.vgeoms:
-            morph = geom.entity.morph
-            name = (geom.link.name if isinstance(morph, gs.morphs.URDF) else
-                    f"{geom.link.name}_{geom.link.vgeoms.index(geom)}" if isinstance(morph, gs.morphs.MJCF) else "")
-            refs.append((geom.entity, name))
+        for i in driving_vgeom_indices(rigid.vgeoms):
+            geom = rigid.vgeoms[i]
+            refs.append((geom.entity, node_name(geom)))
         mpm = scene.mpm_solver.entities
         fluids = (gs.materials.MPM.Liquid, gs.materials.MPM.Sand, gs.materials.MPM.Snow)
 

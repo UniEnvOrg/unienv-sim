@@ -8,7 +8,7 @@ from unienv_sim.world.graphics import GraphicsUnavailable
 from unienv_sim_genesis import _upstream as native
 
 
-@pytest.mark.parametrize("hook", [native.bind_nyx_pose, native.set_nyx_light_units, native.install_nyx_recon])
+@pytest.mark.parametrize("hook", [native.bind_nyx_pose, native.install_nyx_recon])
 def test_nyx_native_hooks_are_not_created_when_missing(hook, monkeypatch):
     monkeypatch.setattr(native, "_require_nyx_layout", lambda: None)
     renderer = NS(_deformable_verts_backend=object(), _deformable_indices_backend=object())
@@ -16,7 +16,6 @@ def test_nyx_native_hooks_are_not_created_when_missing(hook, monkeypatch):
     with pytest.raises(RuntimeError, match="missing .*hook"):
         hook(camera)
     assert not hasattr(renderer, "_update_recon_slot")
-    assert not hasattr(camera, "_convert_light_dict_to_asset")
 
 
 def test_renderer_versions(monkeypatch):
@@ -78,6 +77,25 @@ def test_collision_pair_table_excludes_same_link_and_fixed_pairs(world_factory):
     assert native.eligible_geom_pairs(w.native.rigid_solver) == {
         tuple(sorted((a.idx, b.idx))) for a in moving for b in fixed
     }
+
+
+def test_nyx_refreshes_all_cameras_once_after_pose_writes():
+    import torch
+    from unienv_sim_genesis._render.nyx import Nyx
+
+    events = []
+    adapter = Nyx.__new__(Nyx)
+    adapter.cameras = NS(world=NS(batch_size=2), transform=lambda *_: torch.eye(4), pack=lambda *args: args[3])
+    adapter._transforms = {}
+    adapter._forget_frames = lambda: events.append("refresh")
+    adapter._set_pose = {}
+    adapter.native = {}
+    names = ("left", "right")
+    for name in names:
+        adapter._set_pose[name] = lambda pose, name=name: events.append(("write", name))
+        adapter.native[name] = NS(read=lambda name=name: events.append(("read", name)) or NS(rgb=torch.zeros(2, 2, 2, 3)))
+    adapter.render([(name, None) for name in names], slice(None), {name: {} for name in names})
+    assert events == [("write", "left"), ("write", "right"), "refresh", ("read", "left"), ("read", "right")]
 
 
 def test_nyx_fixed_slots_use_public_set_light_without_sdk_bridge():

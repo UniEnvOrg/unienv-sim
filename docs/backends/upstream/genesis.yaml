@@ -390,13 +390,13 @@
   recheck_when: Raster exposes a public live rig setter with graph invalidation.
   probe: test_runtime_render.py::test_runtime_light_photometry
 - feature: render.nyx.light_units
-  rung: mapped
+  rung: native
   fallback: >-
     Convert installed point and spot lights with explicit on-axis candela.
   reason: >-
-    The native Lumen conversion does not normalize the cone profile reliably.
-  checked_with: {gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
-  recheck_when: The public camera settings accept candela directly.
+    The plugin accepts lux for distant lights and on-axis candela for point and spot lights directly.
+  checked_with: {gs-nyx-plugin: '0.2.1', gs-nyx: '0.2.1'}
+  recheck_when: The camera changes its light dictionary units.
   probe: test_runtime_render.py::test_runtime_light_photometry
 - feature: render.nyx.live_lighting
   rung: mapped
@@ -404,14 +404,14 @@
   reason: >-
     The [Nyx renderer guide](https://genesis-world.readthedocs.io/en/latest/user_guide/rendering/nyx_renderer.html)
     and [SDK changelog](https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/changelog.html) describe
-    shared camera rendering. Installed gs-nyx 0.1.12 nyx_py_renderer.pyi documents public replace_scene and
-    BridgeSceneDesc. The plugin does not expose the SDK handle publicly. The first dome edit lazily binds the
+    shared camera rendering. Installed gs-nyx 0.2.1 nyx_py_renderer.pyi documents public replace_scene and
+    BridgeSceneDesc. The plugin does not expose the SDK handle publicly. A runtime-controlled dome binds the
     version-checked bridge (camera._shared_metadata, renderer._renderer and the documented
     exporter._entity_uuid_pairs) and caches its scene references. This one-time setup uses host metadata only;
-    scenes without dome edits never bind it. DynamicTexture buffers cannot be rebound by this route, so those edits refuse.
-    Drawing uses the existing per-environment transform hook, which also invalidates that camera's cache; the adapter
-    does not read or write the plugin's stale flag. Fixed-slot edits keep the plugin's own cache invalidation and sync.
-  checked_with: {genesis-world: '1.5.1', gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
+    scenes without runtime domes never bind it. DynamicTexture buffers cannot be rebound by this route, so those edits refuse.
+    Scene references follow the plugin's driving_vgeom_indices and node_name so that a multipart visual
+    occupies just one slot. The adapter calls forget_frames once per capture after writing all poses. Fixed-slot edits keep the plugin's own cache invalidation and sync.
+  checked_with: {genesis-world: '1.7.0', gs-nyx-plugin: '0.2.1', gs-nyx: '0.2.1'}
   recheck_when: The plugin exposes public scene replacement with buffer rebinding.
   probe: test_runtime_render.py::test_runtime_dome_tint
 
@@ -421,8 +421,9 @@
     Upload the batched native transform with the plugin hook.
   reason: >-
     The public camera pose setter is uniform over environments. The adapter binds the version-checked
-    _apply_camera_transform hook at build; it also invalidates the sensor's cache without detaching it.
-  checked_with: {gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
+    _apply_camera_transform hook at build. It does not invalidate frames, so the adapter calls the camera
+    array's forget_frames before the first read.
+  checked_with: {gs-nyx-plugin: '0.2.1', gs-nyx: '0.2.1'}
   recheck_when: The plugin offers a batched public camera transform setter.
   probe: test_nyx_splats.py::test_nyx_spz_pose_and_rigid_only_depth_and_segmentation
 - feature: render.batch.segmentation_palette
@@ -753,7 +754,7 @@
   probe: test_render.py::test_projection_metric_depth_and_labels
 - feature: render.nyx.gpu_backends
   rung: native
-  fallback: Use Vulkan with the CUDA or HIP runtime provided by PyTorch. Set gpu_vendor on the first Nyx camera for the shared renderer, or leave it unset (most VRAM).
+  fallback: Use Vulkan with the CUDA or HIP runtime provided by PyTorch. Set gpu_vendor on the first Nyx camera for the shared renderer, or leave it unset to follow the Genesis GPU (PyTorch's current GPU for CPU physics).
   reason: >-
     The GPU guide (https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/advanced/gpu_backends.html),
     installation guide (https://genesis-embodied-ai.github.io/genesis-nyx/latest/user_guide/installation.html) and wheel changelog
@@ -763,7 +764,7 @@
     uses torch.version.hip to choose HIP versus CUDA imports. The adapter reads the shared renderer's device through
     the upstream boundary for both metadata and safe interop teardown. AMD RDNA 2+ hardware is documented upstream,
     not locally verified. CPU rendering through Nyx is refused; use raster instead.
-  checked_with: {gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
+  checked_with: {gs-nyx-plugin: '0.2.1', gs-nyx: '0.2.1'}
   recheck_when: AMD hardware becomes available for conformance, or the plugin publicly exposes the shared renderer device on the camera.
   probe: test_nyx_splats.py::test_nyx_spz_pose_and_rigid_only_depth_and_segmentation
 - feature: physics.amdgpu.nonrigid

@@ -26,7 +26,6 @@ from .._upstream import (
     bind_nyx_pose,
     install_nyx_recon,
     nyx_render_device,
-    set_nyx_light_units,
 )
 from ._adapter import CameraAdapter
 from ._pinhole import _light_dict
@@ -170,6 +169,7 @@ class Nyx(CameraAdapter):
         self._dome_texture = None
         self._splat_placements = _splat_placements(scene, sample, cameras.world.render_plan.backdrop_geometry.get("splat"))
 
+    # UPSTREAM(render.nyx.light_units)
     @staticmethod
     def _nyx_lights(rig):
         settings = [_light_dict(light) for light in rig.lights]
@@ -177,21 +177,21 @@ class Nyx(CameraAdapter):
             if isinstance(light, SpotLight):
                 native.update(inner_angle=light.cone_angle*(1-light.cone_softness), outer_angle=light.cone_angle)
             if not isinstance(light, DistantLight):
-                native.update(range=1.e6, axis_cd=candela(light))
+                native.update(range=1.e6, intensity=candela(light))
         return settings
 
     def add_camera(self, name, scene, opts):
+        from gs_nyx import nyx_py_sdk as nps
         from gs_nyx_plugin.nyx_camera_options import NyxCameraOptions
 
         settings = nyx_settings(self.cameras.world)
-        opts.update(spp=settings.get("nyx_spp", 4), denoise=settings.get("nyx_denoise", True))
+        opts.update(spp=settings.get("nyx_spp", 4), denoise=settings.get("nyx_denoise", True),
+                    anti_aliasing=nps.EAntiAliasing.SMAA)
         rig = self.cameras.rig("nyx")
         opts["camera_profile"] = _nyx_profile(opts.pop("fov"), rig.exposure_ev100)
         if not self.native:
-            if (vendor := nyx_vendor(settings.get("gpu_vendor"))) is not None:
-                from gs_nyx import nyx_py_sdk as nps
-
-                opts["gpu_vendor"] = {"amd": nps.EGPUVendor.AMD, "nvidia": nps.EGPUVendor.Nvidia}[vendor]
+            vendor = nyx_vendor(settings.get("gpu_vendor"))
+            opts["gpu_vendor"] = {"amd": nps.EGPUVendor.AMD, "nvidia": nps.EGPUVendor.Nvidia}.get(vendor)
             opts["lights"] = self._nyx_lights(rig)
             self._lighting = rig
             if rig.dome is not None:
@@ -210,8 +210,6 @@ class Nyx(CameraAdapter):
                 # assigning a URI before that startup is unsafe before the SDK starts.
                 opts["light_fields"] = _nyx_splats(self._splat_placements)
         cam = scene.add_sensor(NyxCameraOptions(**opts))
-        if not self.native and any(not isinstance(light, DistantLight) for light in rig.lights):
-            set_nyx_light_units(cam)
         self._set_pose[name] = bind_nyx_pose(cam)
         self.native[name] = cam
 
@@ -227,6 +225,7 @@ class Nyx(CameraAdapter):
 
     def finalize(self, scene):
         camera = next(iter(self.native.values()))
+        self._forget_frames = scene.sim.checkpoint_systems[type(camera).__name__].forget_frames
         dome = self._lighting.dome
         if dome is not None and dome.runtime_control:
             self._replace_dome = bind_nyx_dome_replacement(camera, scene)
@@ -258,9 +257,10 @@ class Nyx(CameraAdapter):
                     cameras.world.batch_size, 1, 1)
             current = self._transforms[name]
             current[rows] = transform
-            # The native batched transform hook also marks this camera stale,
-            # so same-tick pose, geometry and dome edits are visible on read.
             self._set_pose[name](current)
+        # The batched pose hook bypasses invalidation. Refresh once after all
+        # writes: the first read renders the entire array, even on the same tick.
+        self._forget_frames()
         for name, _ in group:
-            # A later lighting edit can release Nyx's imported Vulkan storage.
-            data[name]["rgb"] = cameras.pack(name, "rgb", "nyx", self.native[name].read().rgb[..., :3], rows).clone()
+            # Sensor.read returns an owned copy, independent of Vulkan storage.
+            data[name]["rgb"] = cameras.pack(name, "rgb", "nyx", self.native[name].read().rgb[..., :3], rows)

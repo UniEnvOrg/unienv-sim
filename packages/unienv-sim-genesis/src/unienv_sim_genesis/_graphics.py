@@ -40,8 +40,8 @@ def setup(backend, variants, options):
     family = {"amd": "amd:hip", "nvidia": "nvidia:cuda"}.get(vendor)
 
     # Normalize the former API spelling. On a ROCm build, the interop path
-    # must be HIP, but that is not a GPU vendor request. The SDK still picks
-    # the GPU with most VRAM unless the user explicitly supplies gpu_vendor.
+    # must be HIP, but that is not a vendor request. By default Nyx follows
+    # the Genesis GPU (PyTorch's current GPU for CPU physics).
     options = dict(options)
     graphics = options.get("graphics")
     if isinstance(graphics, Mapping) and graphics.get("nyx") == "nyx":
