@@ -297,3 +297,17 @@
   checked_with: {mujoco-mjx: '4.1.0', jax: '0.12.1'}
   recheck_when: The MJX-JAX friction solver or its precision changes.
   probe: test_mjx_native_options.py::test_friction_hold_reaches_compiled_jax_model
+- feature: physics.surface_velocity.warp
+  rung: native
+  fallback: Select impl="warp" and bind SurfaceVelocity before building the world.
+  reason: The Warp solve consumes geom_surfacevel through the versioned MJX model implementation field, with per-row parameters.
+  checked_with: {mujoco-mjx: '4.1.0', jax: '0.12.2'}
+  recheck_when: MJX changes the Warp model field layout or its batching rules.
+  probe: test_surface_velocity.py::test_turntable_and_masked_reset
+- feature: physics.surface_velocity.jax
+  rung: refused
+  fallback: Select MJX-Warp or MuJoCo.
+  reason: MJX-JAX carries the flag but does not solve collider surface motion.
+  checked_with: {mujoco-mjx: '4.1.0'}
+  recheck_when: The JAX contact solver supports surface velocities.
+  probe: test_surface_velocity.py::test_unsupported

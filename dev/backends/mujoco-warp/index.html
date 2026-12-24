@@ -5632,6 +5632,8 @@
       
         
       
+        
+      
     
     
     
@@ -6567,6 +6569,34 @@
     
   
     test_sensors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_surface_velocity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_surface_velocity
   
 
     
@@ -9853,6 +9883,8 @@
       
         
       
+        
+      
     
     
     
@@ -10480,6 +10512,34 @@
     
   
     spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    surface
   
 
     
@@ -11539,6 +11599,14 @@ stay unchanged.</p>
 <td><code>mujoco-warp 4.1.0</code></td>
 <td>The T2 adapters support variant-aware contact partner bindings.</td>
 <td>—</td>
+</tr>
+<tr>
+<td><code>physics.surface_velocity</code></td>
+<td><strong>native</strong>: Use SurfaceVelocity on fixed colliders with either friction cone.</td>
+<td>MJWarp reads per-world geom_surfacevel in the captured solve. The flag and expansion must be set before capture.</td>
+<td><code>mujoco-warp 4.1.0</code></td>
+<td>The MJWarp surface field or contact kernel capture changes.</td>
+<td><code>test_surface_velocity.py::test_turntable_and_masked_reset</code></td>
 </tr>
 </tbody>
 </table>

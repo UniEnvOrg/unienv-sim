@@ -6027,6 +6027,8 @@
       
         
       
+        
+      
     
     
     
@@ -6962,6 +6964,34 @@
     
   
     test_sensors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_surface_velocity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_surface_velocity
   
 
     
@@ -10248,6 +10278,8 @@
       
         
       
+        
+      
     
     
     
@@ -10875,6 +10907,34 @@
     
   
     spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    surface
   
 
     
@@ -13456,6 +13516,14 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td><code>test_loaded_parity_runner.py::test_newton_referenced_assembly_measures_equality_without_transient_oracle</code></td>
 </tr>
 <tr>
+<td><code>physics.solver.steel</code></td>
+<td><strong>refused</strong>: Use the MJWarp solver on isaaclab-newton.</td>
+<td>At 2 ms per step, experimental Steel dropped a 64 g cube in 50 of 64 Franka Hand grasps with 8 sweeps. With 32 sweeps it held all 64 for 10 s with 0.31 mm peak creep. At N=1024 on an RTX PRO 6000 Blackwell, 32 sweeps took 1.6× as long as the faster MJWarp baseline for an FR3 alone, 6.8× for the grasp and 6.4× for 16 YCB props. The arm alone took 0.510 ms per step at both 8 and 32 sweeps, versus 0.328 ms for MJWarp. Steel ignores per-body gravity compensation. A state-force callback can supply it. Fixed tendons are unsupported, so the published Robotiq 2F-85 cannot bind.</td>
+<td><code>isaaclab 3.1.0</code>, <code>newton 1.9.0</code>, <code>mujoco-warp 4.1.0</code></td>
+<td>Newton drops the experimental label or changes Steel's convergence or speed.</td>
+<td>—</td>
+</tr>
+<tr>
 <td><code>physics.solver.tolerance</code></td>
 <td><strong>approximated</strong>: Use a solver tolerance of 1e-6 or higher on GPU. Use CPU MuJoCo if tighter convergence is required.</td>
 <td>MJWarpSolverCfg accepts 1e-8, but mujoco-warp 4.1 clamps the solver tolerance to at least 1e-6 in float32 execution (mujoco_warp/_src/io.py:831–834).</td>
@@ -13654,6 +13722,14 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td><code>isaaclab 3.1.0</code>, <code>ovrtx 0.7.0.1794596436</code></td>
 <td>RTX changes image-plane distance to signed Z, offers independent FTheta scales or handles wide-angle OpenCV rays.</td>
 <td><code>test_fisheye.py::test_fisheye_alignment</code></td>
+</tr>
+<tr>
+<td><code>physics.surface_velocity</code></td>
+<td><strong>mapped</strong>: Select all colliders of one fixed mocap root and broadcast one twist across them. Use the MJWarp solver with MuJoCo contacts.</td>
+<td>Newton rewrites geom_surfacevel from the kinematic root every step. Lab's link-velocity setter supplies the twist without integrating the pose. Independent velocities on the same body and welded child geoms are unavailable.</td>
+<td><code>isaaclab 3.1.0</code>, <code>newton 1.9.0</code>, <code>mujoco-warp 4.1.0</code></td>
+<td>Newton changes mocap root integration or exposes independent per-geom contact velocities.</td>
+<td><code>test_surface_velocity.py::test_multiple_colliders</code></td>
 </tr>
 </tbody>
 </table>
@@ -13886,6 +13962,14 @@ its 30% native visibility floor has not been calibrated to the portable contract
 <td><code>isaaclab 3.1.0</code>, <code>ovrtx 0.7.0.1794596436</code>, <code>ovphysx 0.8.1.45833638316</code></td>
 <td>RTX changes image-plane distance to signed Z, offers independent FTheta scales or handles wide-angle OpenCV rays.</td>
 <td><code>test_fisheye.py::test_fisheye_alignment</code></td>
+</tr>
+<tr>
+<td><code>physics.surface_velocity</code></td>
+<td><strong>refused</strong>: Use a MuJoCo-family backend for belts or turntables.</td>
+<td>PhysxSurfaceVelocityAPI requires a kinematic body and DirectGPU off, unlike Lab's CUDA direct GPU path. Static prim values are ignored.</td>
+<td><code>isaaclab 3.1.0</code>, <code>ovphysx 0.8.1.45833638316</code></td>
+<td>PhysX supports surface velocity with DirectGPU enabled on the Lab runtime.</td>
+<td><code>test_surface_velocity.py::test_unsupported</code></td>
 </tr>
 </tbody>
 </table>

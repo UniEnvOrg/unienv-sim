@@ -859,3 +859,10 @@
   checked_with: {'genesis-world': '1.5.1'}
   recheck_when: Genesis exposes separate friction and joint-limit constraint settings.
   probe: test_genesis_native_options.py::test_friction_hold_pinned_clock
+- feature: physics.surface_velocity
+  rung: refused
+  fallback: Use a MuJoCo-family backend for belts or turntables.
+  reason: The rigid solver has no native collider surface velocity API. Moving the carrier instead would change its pose.
+  checked_with: {genesis-world: '1.5.1'}
+  recheck_when: The rigid solver exposes prescribed surface motion in the contact solve.
+  probe: test_surface_velocity.py::test_unsupported

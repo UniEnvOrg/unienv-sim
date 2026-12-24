@@ -1040,6 +1040,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Components">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#belts-and-turntables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Belts and turntables
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -5514,6 +5531,8 @@
       
         
       
+        
+      
     
     
     
@@ -6449,6 +6468,34 @@
     
   
     test_sensors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_surface_velocity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_surface_velocity
   
 
     
@@ -9735,6 +9782,8 @@
       
         
       
+        
+      
     
     
     
@@ -10382,6 +10431,34 @@
   
   
     <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    surface
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
       <a href="../../api/unienv_sim_mujoco/visual_materials/" class="md-nav__link">
         
   
@@ -10564,6 +10641,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Components">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#belts-and-turntables" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Belts and turntables
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -10724,6 +10818,11 @@ own <code>UNIENV_SIM_DEBUG</code> for solver checks.</p>
 <td><code>get(entity, prop)</code> / <code>set(entity, prop, values)</code> for <code>mass</code>, <code>friction</code>, <code>restitution</code>, per canonical body</td>
 </tr>
 <tr>
+<td><code>SurfaceVelocity</code> (1.0)</td>
+<td>physics</td>
+<td><code>get(mask=None)</code> / <code>set(velocity, mask=None)</code> for belts and turntables on fixed colliders</td>
+</tr>
+<tr>
 <td><code>Deformables</code></td>
 <td>physics</td>
 <td>Material parameters of deformable entities at run time</td>
@@ -10796,27 +10895,76 @@ adapter rejects a slot or slot choice at either endpoint, regardless of slot mod
 <a id="__codelineno-2-6" name="__codelineno-2-6" href="#__codelineno-2-6"></a>ValueError: Backend 'reference' does not provide component 'Contact'
 </code></pre></div>
 <p>A third party can provide a component for a backend it doesn't own, under the <code>"&lt;backend&gt;:&lt;Kind&gt;"</code> key of the <code>unienv_sim.components</code> entry-point group. When two packages provide the same key, resolution is an error until the user picks one with <code>impl=</code> or in <code>unienv_sim.toml</code>; see <a href="../plugins/">Plugins</a>.</p>
+<h3 id="belts-and-turntables">Belts and turntables<a class="headerlink" href="#belts-and-turntables" title="Permanent link">&para;</a></h3>
+<p>Declare a surface <strong>before building</strong> the world. For example, given a fixed object
+named <code>belt</code> with a payload resting on it:</p>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim.plugins</span><span class="w"> </span><span class="kn">import</span> <span class="n">resolve_component</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">SurfaceVelocity</span> <span class="o">=</span> <span class="n">resolve_component</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"SurfaceVelocity"</span><span class="p">)</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">belt</span> <span class="o">=</span> <span class="n">SurfaceVelocity</span><span class="p">(</span><span class="n">world</span><span class="p">,</span> <span class="s2">"drive"</span><span class="p">,</span> <span class="s2">"belt"</span><span class="p">,</span> <span class="n">velocity</span><span class="o">=</span><span class="p">[</span><span class="mf">.5</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="c1"># After the usual world build, switch to a turntable at 1 rad/s about link Z.</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">belt</span><span class="o">.</span><span class="n">set</span><span class="p">([</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
+</code></pre></div>
+<p><code>geoms=None</code> selects all canonical colliders; pass e.g. <code>geoms=["top"]</code> to
+select by name. Use fixed links on ordinary rigid entities, not moving links,
+slots or slot choices. A payload can itself be a slot. Values broadcast to
+<code>(n, G, 6)</code>: selected environments in order, selected colliders, then linear
+(m/s) and angular (rad/s) velocity <strong>in each link's axes about its origin</strong>.
+A point at offset <code>r</code> moves at <code>v + ω × r</code>. <code>get(mask)</code> returns the same layout.
+The next physics tick uses the new value. <code>reset(mask=...)</code> restores the
+constructor value (default zero) in those rows. Pose writes and portable state
+restores keep the setting; native checkpoints include it where supported.</p>
+<p>The surface moves through friction, not a pose update: the carrier stays still
+and <code>state()</code> reports zero twist. A frictionless (<code>condim=1</code>) contact supplies
+no traction. At equal geom priority MuJoCo takes the larger sliding friction
+coefficient, so a belt at 1 and box at 0.5 slide with coefficient 1.</p>
+<table>
+<thead>
+<tr>
+<th>Physics backend</th>
+<th>Support</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MuJoCo, MJWarp</td>
+<td>Per collider, including different values per environment.</td>
+</tr>
+<tr>
+<td>MJX</td>
+<td><code>impl="warp"</code> only; the JAX solver ignores surface velocities.</td>
+</tr>
+<tr>
+<td>Isaac Lab Newton</td>
+<td>MJWarp solver with MuJoCo contacts. Select all colliders of one fixed mocap root, no welded children. One twist per body: <code>(6,)</code>, <code>(n, 6)</code> or <code>(n, 1, 6)</code>, not a longer collider axis.</td>
+</tr>
+<tr>
+<td>OvPhysX, Genesis</td>
+<td>Unavailable; component resolution fails at composition.</td>
+</tr>
+</tbody>
+</table>
 <h2 id="solved-geom-pairs">Solved geom pairs<a class="headerlink" href="#solved-geom-pairs" title="Permanent link">&para;</a></h2>
 <p>Use the <code>contact_pairs</code> physics capability when you need to know <strong>which collision
 geoms touched</strong>, rather than the net force on a body. Opt in before building a
 world. The default (<code>None</code>) allocates no pair buffers and adds no key to the
 scene document. For example, given a <code>scene</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace</span>
-<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">ContactPairsSpec</span><span class="p">,</span> <span class="n">make_world</span>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>
-<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">scene</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">contact_pairs</span><span class="o">=</span><span class="n">ContactPairsSpec</span><span class="p">(</span><span class="n">capacity</span><span class="o">=</span><span class="mi">512</span><span class="p">,</span> <span class="n">union</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
-<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mujoco"</span><span class="p">,</span> <span class="n">render</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
-<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="k">try</span><span class="p">:</span>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a>    <span class="n">world</span><span class="o">.</span><span class="n">reload</span><span class="p">()</span>
-<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a>    <span class="n">world</span><span class="o">.</span><span class="n">reload_stage2</span><span class="p">()</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a>    <span class="n">world</span><span class="o">.</span><span class="n">after_reload</span><span class="p">()</span>
-<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a>    <span class="n">names</span> <span class="o">=</span> <span class="n">world</span><span class="o">.</span><span class="n">contact_pair_names</span>
-<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a>    <span class="n">world</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
-<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a>    <span class="n">r</span> <span class="o">=</span> <span class="n">world</span><span class="o">.</span><span class="n">contact_pairs</span><span class="p">()</span>
-<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>    <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">count</span><span class="p">[</span><span class="mi">0</span><span class="p">])):</span>
-<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">names</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">j</span><span class="p">])],</span> <span class="n">names</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">b</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">j</span><span class="p">])],</span> <span class="n">r</span><span class="o">.</span><span class="n">normal_force</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">j</span><span class="p">])</span>
-<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="k">finally</span><span class="p">:</span>
-<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a>    <span class="n">world</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+<div class="language-python highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">dataclasses</span><span class="w"> </span><span class="kn">import</span> <span class="n">replace</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="kn">from</span><span class="w"> </span><span class="nn">unienv_sim</span><span class="w"> </span><span class="kn">import</span> <span class="n">ContactPairsSpec</span><span class="p">,</span> <span class="n">make_world</span>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">scene</span> <span class="o">=</span> <span class="n">replace</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">contact_pairs</span><span class="o">=</span><span class="n">ContactPairsSpec</span><span class="p">(</span><span class="n">capacity</span><span class="o">=</span><span class="mi">512</span><span class="p">,</span> <span class="n">union</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">world</span> <span class="o">=</span> <span class="n">make_world</span><span class="p">(</span><span class="n">scene</span><span class="p">,</span> <span class="n">physics</span><span class="o">=</span><span class="s2">"mujoco"</span><span class="p">,</span> <span class="n">render</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">try</span><span class="p">:</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">world</span><span class="o">.</span><span class="n">reload</span><span class="p">()</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="n">world</span><span class="o">.</span><span class="n">reload_stage2</span><span class="p">()</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="n">world</span><span class="o">.</span><span class="n">after_reload</span><span class="p">()</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="n">names</span> <span class="o">=</span> <span class="n">world</span><span class="o">.</span><span class="n">contact_pair_names</span>
+<a id="__codelineno-4-11" name="__codelineno-4-11" href="#__codelineno-4-11"></a>    <span class="n">world</span><span class="o">.</span><span class="n">step</span><span class="p">()</span>
+<a id="__codelineno-4-12" name="__codelineno-4-12" href="#__codelineno-4-12"></a>    <span class="n">r</span> <span class="o">=</span> <span class="n">world</span><span class="o">.</span><span class="n">contact_pairs</span><span class="p">()</span>
+<a id="__codelineno-4-13" name="__codelineno-4-13" href="#__codelineno-4-13"></a>    <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">count</span><span class="p">[</span><span class="mi">0</span><span class="p">])):</span>
+<a id="__codelineno-4-14" name="__codelineno-4-14" href="#__codelineno-4-14"></a>        <span class="nb">print</span><span class="p">(</span><span class="n">names</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">j</span><span class="p">])],</span> <span class="n">names</span><span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">b</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">j</span><span class="p">])],</span> <span class="n">r</span><span class="o">.</span><span class="n">normal_force</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="n">j</span><span class="p">])</span>
+<a id="__codelineno-4-15" name="__codelineno-4-15" href="#__codelineno-4-15"></a><span class="k">finally</span><span class="p">:</span>
+<a id="__codelineno-4-16" name="__codelineno-4-16" href="#__codelineno-4-16"></a>    <span class="n">world</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
 </code></pre></div>
 <p>Supported locally on <code>mujoco</code> (CPU), <code>mjwarp</code> (CUDA), and <code>isaaclab-newton</code>
 (verified rigid CUDA MJWarp solver, <code>newton_contact_pipeline="mujoco"</code>).

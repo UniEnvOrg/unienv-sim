@@ -5515,6 +5515,8 @@
       
         
       
+        
+      
     
     
     
@@ -6450,6 +6452,34 @@
     
   
     test_sensors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_surface_velocity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_surface_velocity
   
 
     
@@ -9736,6 +9766,8 @@
       
         
       
+        
+      
     
     
     
@@ -10363,6 +10395,34 @@
     
   
     spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    surface
   
 
     
@@ -11133,6 +11193,22 @@ process RSS reached 68.16 GiB at 1,133 s. This was not a model refusal.</p>
 <td><code>mujoco-mjx 4.1.0</code>, <code>jax 0.12.1</code></td>
 <td>The MJX-JAX friction solver or its precision changes.</td>
 <td><code>test_mjx_native_options.py::test_friction_hold_reaches_compiled_jax_model</code></td>
+</tr>
+<tr>
+<td><code>physics.surface_velocity.warp</code></td>
+<td><strong>native</strong>: Select impl="warp" and bind SurfaceVelocity before building the world.</td>
+<td>The Warp solve consumes geom_surfacevel through the versioned MJX model implementation field, with per-row parameters.</td>
+<td><code>mujoco-mjx 4.1.0</code>, <code>jax 0.12.2</code></td>
+<td>MJX changes the Warp model field layout or its batching rules.</td>
+<td><code>test_surface_velocity.py::test_turntable_and_masked_reset</code></td>
+</tr>
+<tr>
+<td><code>physics.surface_velocity.jax</code></td>
+<td><strong>refused</strong>: Select MJX-Warp or MuJoCo.</td>
+<td>MJX-JAX carries the flag but does not solve collider surface motion.</td>
+<td><code>mujoco-mjx 4.1.0</code></td>
+<td>The JAX contact solver supports surface velocities.</td>
+<td><code>test_surface_velocity.py::test_unsupported</code></td>
 </tr>
 </tbody>
 </table>

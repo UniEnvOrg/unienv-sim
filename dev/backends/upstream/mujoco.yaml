@@ -242,3 +242,10 @@
   checked_with: {mujoco: '4.1.0'}
   recheck_when: The T2 adapters support variant-aware contact partner bindings.
   probe: null
+- feature: physics.surface_velocity
+  rung: native
+  fallback: Use SurfaceVelocity on fixed colliders. Set the link-frame linear and angular velocity, not a carrier pose trajectory.
+  reason: MuJoCo solves geom_surfacevel in friction. Even a zero initial value needs flg_surfacevel set before Batch copies the model.
+  checked_with: {mujoco: '4.1.0'}
+  recheck_when: The surface field, enable flag or Batch expansion changes.
+  probe: test_surface_velocity.py::test_belt

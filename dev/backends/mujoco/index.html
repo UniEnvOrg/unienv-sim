@@ -5610,6 +5610,8 @@
       
         
       
+        
+      
     
     
     
@@ -6545,6 +6547,34 @@
     
   
     test_sensors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_surface_velocity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_surface_velocity
   
 
     
@@ -9831,6 +9861,8 @@
       
         
       
+        
+      
     
     
     
@@ -10458,6 +10490,34 @@
     
   
     spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    surface
   
 
     
@@ -11357,6 +11417,14 @@ through those attributes.</p>
 <td><code>mujoco 4.1.0</code></td>
 <td>The T2 adapters support variant-aware contact partner bindings.</td>
 <td>—</td>
+</tr>
+<tr>
+<td><code>physics.surface_velocity</code></td>
+<td><strong>native</strong>: Use SurfaceVelocity on fixed colliders. Set the link-frame linear and angular velocity, not a carrier pose trajectory.</td>
+<td>MuJoCo solves geom_surfacevel in friction. Even a zero initial value needs flg_surfacevel set before Batch copies the model.</td>
+<td><code>mujoco 4.1.0</code></td>
+<td>The surface field, enable flag or Batch expansion changes.</td>
+<td><code>test_surface_velocity.py::test_belt</code></td>
 </tr>
 </tbody>
 </table>

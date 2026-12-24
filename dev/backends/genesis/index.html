@@ -5710,6 +5710,8 @@
       
         
       
+        
+      
     
     
     
@@ -6645,6 +6647,34 @@
     
   
     test_sensors
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim/conformance/test_surface_velocity/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    test_surface_velocity
   
 
     
@@ -9931,6 +9961,8 @@
       
         
       
+        
+      
     
     
     
@@ -10558,6 +10590,34 @@
     
   
     spec
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../api/unienv_sim_mujoco/surface/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    surface
   
 
     
@@ -12408,6 +12468,14 @@ was found in those engine/docs trees).</p>
 <td><code>genesis-world 1.5.1</code></td>
 <td>Genesis exposes separate friction and joint-limit constraint settings.</td>
 <td><code>test_genesis_native_options.py::test_friction_hold_pinned_clock</code></td>
+</tr>
+<tr>
+<td><code>physics.surface_velocity</code></td>
+<td><strong>refused</strong>: Use a MuJoCo-family backend for belts or turntables.</td>
+<td>The rigid solver has no native collider surface velocity API. Moving the carrier instead would change its pose.</td>
+<td><code>genesis-world 1.5.1</code></td>
+<td>The rigid solver exposes prescribed surface motion in the contact solve.</td>
+<td><code>test_surface_velocity.py::test_unsupported</code></td>
 </tr>
 </tbody>
 </table>
