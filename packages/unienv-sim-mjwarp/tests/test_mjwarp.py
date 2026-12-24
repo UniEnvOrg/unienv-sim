@@ -355,6 +355,45 @@ def test_parked_choices_are_frozen_across_substeps():
 
 
 @needs_gpu
+def test_batched_park_masked_writes_and_checkpoint():
+    from unienv_sim import ObjectSlot
+    from unienv_sim.conformance.test_checkpoint import _assert_tree
+
+    boxes = [ObjectSpec(name, asset("box.urdf"), pose=Pose((0., 0., 1.))) for name in ("a", "b", "c")]
+    scene = SceneSpec(.002, slots=[ObjectSlot("slot", boxes, mode="park", allow_empty=True, p=[1, 0, 0])])
+    w = initialize(make_world(scene, physics="mjwarp", num_envs=3, render=False))
+    try:
+        middle = np.array([False, True, False])
+        twist = [[1., 2., 3., 4., 5., 6.]]
+        w.write_state({"slot": {"root_twist": twist}}, middle)
+        w.write_state({"slot": {"root_pose": [[0., .1, 1., .3, .4, .5, .6]]}}, middle)
+        torch.testing.assert_close(w.state(middle)["slot"]["root_twist"].cpu(), torch.tensor(twist))
+        for _ in range(3):
+            w.step()
+            snapshot = w.state()["slot"]  # exercise state graph replay
+        w.write_state({"slot": {"choice": [-1, 2, 1]}})
+        switched = w.state()["slot"]
+        assert switched["choice"].tolist() == [-1, 2, 1]
+        assert snapshot["choice"].tolist() == [0, 0, 0]
+        assert switched["root_pose"][0].tolist() == [0., 0., 0., 1., 0., 0., 0.]
+        torch.testing.assert_close(switched["root_twist"][1:], snapshot["root_twist"][1:])
+        first, _, third = w._slots["slot"]
+        assert torch.equal(first.values["root_twist"], snapshot["root_twist"])
+        assert torch.equal(third.values["root_pose"][1], snapshot["root_pose"][1])
+        saved = w.state(middle, include_native=True)
+        w.reset(mask=middle)
+        w.write_state({"slot": {"choice": [1]}}, middle)
+        other = w.state(~middle, include_native=True)
+        w.write_state(saved, middle)
+        _assert_tree(w.state(~middle, include_native=True), other)
+        _assert_tree(w.state(middle, include_native=True), saved)
+        w.step()
+        assert w.state()["slot"]["choice"].tolist() == [-1, 2, 1]
+    finally:
+        w.close()
+
+
+@needs_gpu
 def test_parked_choices_filter_contacts_per_row(tmp_path):
     from unienv_sim import ObjectSlot
     import warp as wp

@@ -69,7 +69,7 @@ from unienv_sim_mujoco.world_hooks import FamilyWorldMixin
 
 from . import kernels
 from ._parts import WarpFlex, WarpPart
-from . import _native_slots
+from . import _native_slots, _park
 from ._pid import physics_speed
 from ._schedule import ScheduledStep
 from .components import (
@@ -182,6 +182,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         self._view = {}
         self._choices = {}
         self._poses = self._wp_poses = self._contact = self._wp_contact = self._wp_reset = None
+        self._rigid_slots = {}
         self._parked = ()
         self._variants = {}
         self._reset_mask = None
@@ -332,6 +333,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                              for name, v in self.sampled_scene().values.items() if name in self._slots}
             for part in self._parts.values():
                 self._bind_part(part)
+            self._rigid_slots = _park.groups(self)
             self._park_pairs = tuple((tuple(self._parts[key] for key in keys), self._indexer(ids),
                                       self._tensor(m.pair_margin[ids], torch.float32))
                                      for keys, ids in parked_pair_groups(m, (p for p in self._parts.values()
@@ -776,7 +778,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._check_step_state()
         if mask is None and self._cached is not None:
             return self.overlay_controller_state(self._cached)
-        if (mask is None and self._parts and not self._slots and not self._flexes
+        if (mask is None and self._parts and len(self._slots) == len(self._rigid_slots) and not self._flexes
                 and all(p.present and not p.virtual for p in self._parts.values())):
             # The compiled model owns all input buffers until _dispose.
             out = self._torch_graph(self._state_graphs, "state", lambda: self._pack_state(rows))
@@ -795,9 +797,13 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 out[name] = {f.VERTEX_POS: self._data_view("qpos")[:, flex.q_flat][rows].reshape(-1, *flex.origin.shape) + flex.origin_gpu,
                              f.VERTEX_VEL: self._data_view("qvel")[:, flex.v_flat][rows].reshape(-1, *flex.origin.shape)}
                 continue
-            out[name] = {k: (self._choices[name][rows] if k == f.SLOT_CHOICE else
-                             self._entity_parts(name)[0].active[rows] if k == f.ACTIVE else
-                             self._read_entity(name, k, rows)) for k in self._space[name].keys()}
+            if name in self._rigid_slots:
+                gathered = self._rigid_slots[name].gather(self, rows)
+                out[name] = {k: gathered[k] for k in self._space[name].keys()}
+            else:
+                out[name] = {k: (self._choices[name][rows] if k == f.SLOT_CHOICE else
+                                 self._entity_parts(name)[0].active[rows] if k == f.ACTIVE else
+                                 self._read_entity(name, k, rows)) for k in self._space[name].keys()}
             if (slot := self.slot_specs.get(name)) is not None and slot.allow_empty:
                 fields = out[name]
                 empty = fields[f.SLOT_CHOICE] == -1
@@ -1028,6 +1034,9 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                         assign=lambda choice, flag, i: torch.where(flag, i, choice))
             if self.slot_modes[name] == "reload":
                 chosen = previous
+            if name in self._rigid_slots:
+                updates.append((name, chosen, alias))
+                continue
             values = []
             for p in parts:
                 selected = chosen == p.choice
@@ -1072,6 +1081,9 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         if self._variants:
             _native_slots.write(self, rows, patches)
         for name, chosen, values in updates:
+            if name in self._rigid_slots:
+                self._rigid_slots[name].scatter(self, rows, chosen, values)
+                continue
             self._choices[name][rows] = chosen
             for p, selected, merged in values:
                 p.active[rows] = selected
