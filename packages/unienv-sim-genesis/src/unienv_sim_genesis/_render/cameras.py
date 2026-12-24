@@ -27,6 +27,16 @@ from .raster import Raster
 _ADAPTERS: tuple[type[CameraAdapter], ...] = (Raster, Batch, Nyx)
 
 
+def _canvas_size(size, center, scale):
+    # The first and last pixel centres are at 0 and size-1, not at the edges.
+    return round(2 * max(center, size - 1 - center) * scale) + 1
+
+
+def _nearest(size, center, scale, canvas):
+    pos = (np.arange(size) - center) * scale + (canvas - 1) / 2
+    return np.rint(pos).astype(np.int64)
+
+
 class Cameras:
     """Own the shared camera contract and dispatch draws in native renderer order."""
 
@@ -89,48 +99,48 @@ class Cameras:
             if not is_valid_pinhole_camera(spec):
                 raise ValueError(f"Invalid intrinsics or clipping planes for Genesis camera {name!r}")
             for variant in sorted({v for _, v in self.routes[name]}):
-                centered = np.allclose((intr.fx, intr.cx, intr.cy), (intr.fy, w / 2, h / 2), rtol=0., atol=1e-8)
-                if centered or not self._adapters[variant].needs_calibration:
+                if not self._adapters[variant].needs_calibration:
                     camera_opts[name, variant] = w, h, intr.fy
-                else:
-                    # Native batch/Nyx expose only a centered square-pixel FOV. Render
-                    # a wider centered pinhole, then select the rays for the calibrated
-                    # image. Use nearest-neighbor for every pass to avoid blending IDs
-                    # or depth at silhouettes; supersampling bounds the projection error.
-                    focal = 2 * max(intr.fx, intr.fy)
-                    ww = math.ceil(2 * focal * max(abs(intr.cx), abs(w - intr.cx)) / intr.fx)
-                    hh = math.ceil(2 * focal * max(abs(intr.cy), abs(h - intr.cy)) / intr.fy)
-                    if max(ww, hh) > 8192 or ww * hh > 32 * w * h:
-                        raise ValueError(f"Genesis {variant} calibrated canvas for {name!r} would be {ww}x{hh}")
-                    camera_opts[name, variant] = ww, hh, focal
+                    continue
+                # Symmetric square-pixel FOV. An integer or half-integer axis
+                # needs only an exact crop. Otherwise supersample, choosing
+                # the same nearest ray across RGB, depth and ID boundaries.
+                exact = intr.fx == intr.fy and all(2*c == round(2*c) for c in (intr.cx, intr.cy))
+                # A non-integral stride avoids a line of identical rounding
+                # ties at quarter-pixel offsets (even round-to-even is biased).
+                focal = intr.fy if exact else 2.03 * max(intr.fx, intr.fy)
+                ww = _canvas_size(w, intr.cx, focal / intr.fx)
+                hh = _canvas_size(h, intr.cy, focal / intr.fy)
+                if max(ww, hh) > 8192 or ww * hh > 32 * w * h:
+                    raise ValueError(f"Genesis {variant} calibrated canvas for {name!r} would be {ww}x{hh}")
+                camera_opts[name, variant] = ww, hh, focal
         return camera_opts
 
     def _calibrate(self, name, variant, ww, hh, focal):
         spec = self.cameras[name]
         w, h = spec.resolution
         k = spec.intrinsics
-        if (ww, hh) == (w, h) and (k.fx, k.fy, k.cx, k.cy) == (focal, focal, w / 2, h / 2):
+        if focal == k.fy:
+            if (ww, hh) != (w, h):
+                x, y = int((ww - 1) / 2 - k.cx), int((hh - 1) / 2 - k.cy)
+                self._pixel_maps[name, variant] = slice(y, y+h), slice(x, x+w)
             return
-        x = np.floor((np.arange(w) + .5 - k.cx) * focal / k.fx + ww / 2).astype(np.int64)
-        y = np.floor((np.arange(h) + .5 - k.cy) * focal / k.fy + hh / 2).astype(np.int64)
-        self._pixel_maps[name, variant] = (torch.as_tensor(y.clip(0, hh - 1), device=self.world.device),
-                                          torch.as_tensor(x.clip(0, ww - 1), device=self.world.device))
+        x = _nearest(w, k.cx, focal / k.fx, ww)
+        y = _nearest(h, k.cy, focal / k.fy, hh)
+        self._pixel_maps[name, variant] = (torch.as_tensor(y, device=self.world.device),
+                                          torch.as_tensor(x, device=self.world.device))
 
     def _rays(self, name, variant, ww, hh, focal):
         spec = self.cameras[name]
-        w, h = spec.resolution
-        xc = torch.arange(w, dtype=torch.float32, device=self.world.device)
-        yc = torch.arange(h, dtype=torch.float32, device=self.world.device)
-        if not self._adapters[variant].needs_calibration:
-            k = spec.intrinsics
-            # Calibrated raster depth uses integer pixel centres.
-            x, y = (xc - k.cx) / k.fx, (yc - k.cy) / k.fy
+        if self.resampled(name, variant):
+            iy, ix = self._pixel_maps[name, variant]
+            x = (ix.to(torch.float32) - (ww - 1) / 2) / focal
+            y = (iy.to(torch.float32) - (hh - 1) / 2) / focal
         else:
-            pixels = self._pixel_maps.get((name, variant))
-            if pixels is not None:
-                iy, ix = pixels
-                xc, yc = ix.to(torch.float32), iy.to(torch.float32)
-            x, y = (xc + .5 - ww / 2) / focal, (yc + .5 - hh / 2) / focal
+            w, h = spec.resolution
+            k = spec.intrinsics
+            x = (torch.arange(w, device=self.world.device, dtype=torch.float32) - k.cx) / k.fx
+            y = (torch.arange(h, device=self.world.device, dtype=torch.float32) - k.cy) / k.fy
         rx, ry = torch.broadcast_tensors(x[None, :], y[:, None])
         return torch.stack((rx, ry, torch.ones_like(rx)), dim=-1)
 
@@ -159,7 +169,8 @@ class Cameras:
         return sum(adapter.rebuild_count for adapter in self._adapters.values())
 
     def resampled(self, name: str, variant: str) -> bool:
-        return (name, variant) in self._pixel_maps
+        pixels = self._pixel_maps.get((name, variant))
+        return pixels is not None and not isinstance(pixels[0], slice)
 
     def far(self, name: str) -> float:
         return self.cameras[name].far
@@ -226,7 +237,7 @@ class Cameras:
         pixels = self._pixel_maps.get((name, variant))
         if pixels is not None:
             y, x = pixels
-            value = value[:, y[:, None], x]
+            value = value[:, y, x] if isinstance(y, slice) else value[:, y[:, None], x]
         if key == "depth":
             spec = self.cameras[name]
             clear = float(_clear_depth(spec.near, spec.far))

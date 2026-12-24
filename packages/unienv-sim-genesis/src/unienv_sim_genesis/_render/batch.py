@@ -23,9 +23,27 @@ class Batch(Pinhole):
         return gs.renderers.BatchRenderer(use_rasterizer=True)
 
     def fit_canvases(self, canvases):
-        # The batch must share one canvas size even when cameras have different FOVs.
+        # One native size for all cameras. Exact crops need matching parity:
+        # the native axis lies on a pixel for odd sizes, between pixels for
+        # even sizes. Mixed cases share an odd canvas; double the sampling
+        # rate only for cameras that would otherwise miss by half a pixel.
+        exact = {n: (w % 2, h % 2) for n, (w, h, f) in canvases.items()
+                 if f == self.cameras.cameras[n].intrinsics.fy}
+        if len(set(exact.values())) > 1:
+            for name, parity in exact.items():
+                if parity != (1, 1):
+                    w, h, focal = canvases[name]
+                    canvases[name] = 2*w - 1, 2*h - 1, 2*focal
+            parity = (1, 1)
+        else:
+            parity = next(iter(exact.values()), None)
         ww = max(w for w, _, _ in canvases.values())
         hh = max(h for _, h, _ in canvases.values())
+        if parity:
+            ww += (ww - parity[0]) % 2
+            hh += (hh - parity[1]) % 2
+        if max(ww, hh) > 8192:
+            raise ValueError(f"Genesis batch shared canvas would be {ww}x{hh}")
         for name, (_, _, focal) in canvases.items():
             canvases[name] = ww, hh, focal
 

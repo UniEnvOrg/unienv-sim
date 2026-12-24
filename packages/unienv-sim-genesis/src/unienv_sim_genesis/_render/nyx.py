@@ -47,7 +47,7 @@ def _exposure(optics, scene_ev):
 
 
 @lru_cache(maxsize=128)
-def _nyx_profile(fov, ev, optics, far):
+def _nyx_profile(fov, ev, optics, far, focal_mm):
     from gs_nyx import nyx_py_sdk as nps
 
     profile = nps.CameraProfileAsset()
@@ -63,6 +63,8 @@ def _nyx_profile(fov, ev, optics, far):
     profile.lens.aperture.farBokehRadiusMultiplier = 1.
     profile.lens.focus.focusManualDistance = optics.focus_distance or far
     profile.lens.focus.focusDepth = 0. if optics.focus_distance else 2 * far
+    # A larger canvas must not shorten the physical lens and reduce blur.
+    profile.sensor.sensorHeight = 2 * focal_mm * math.tan(math.radians(fov) / 2)
     profile.set_fov_y(math.radians(fov))
     path = Path(_profile_directory().name) / f"{uuid4().hex}.json"
     nps.export_camera_profile_file(str(path), profile)
@@ -231,7 +233,8 @@ class Nyx(CameraAdapter):
         rig = rigs[0]
         spec = self.cameras.cameras[name]
         self._optics.setdefault(name, spec.optics or CameraOptics())
-        opts["camera_profile"] = _nyx_profile(opts.pop("fov"), rig.exposure_ev100, self._optics[name], spec.far)
+        focal_mm = 24 * spec.intrinsics.fy / spec.resolution[1]
+        opts["camera_profile"] = _nyx_profile(opts.pop("fov"), rig.exposure_ev100, self._optics[name], spec.far, focal_mm)
         if not self.native:
             vendor = nyx_vendor(settings.get("gpu_vendor"))
             opts["gpu_vendor"] = {"amd": nps.EGPUVendor.AMD, "nvidia": nps.EGPUVendor.Nvidia}.get(vendor)
