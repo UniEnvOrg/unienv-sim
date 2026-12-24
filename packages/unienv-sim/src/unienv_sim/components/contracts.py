@@ -225,3 +225,73 @@ class VisualMaterials(Component):
     @abstractmethod
     def set_material(self, entity: str, geom: Optional[str], params: Mapping[str, Any], mask: Any = None) -> None:
         """``params``: any of the PBRMaterial fields (base_color, base_color_texture, roughness, ...)."""
+
+
+class Suction(Component):
+    """Breakable vacuum cup. Local +Z points from the rim towards the payload."""
+    kind: ClassVar[str] = "Suction"
+    contract_version: ClassVar[str] = "1.0"
+    role = "physics"
+
+    def __init__(self, world, name, entity, body, payloads, *, pose, radius, max_pull, max_shear,
+                 max_torque, gap=.004, max_overlap=.001, standoff=.001, normal_angle=15.):
+        import math
+
+        from ..scene.spec import Pose
+
+        self.world, self.name, self.entity, self.body = world, name, entity, body
+        if (isinstance(payloads, str) or not isinstance(payloads, Sequence) or not payloads
+                or any(not isinstance(p, str) for p in payloads) or len(set(payloads)) != len(payloads)):
+            raise ValueError("Suction payloads must be a nonempty sequence of distinct names")
+        self.payloads = tuple(payloads)
+        if (not isinstance(pose, Pose) or len(pose.position) != 3 or len(pose.quat) != 4
+                or not all(map(math.isfinite, (*pose.position, *pose.quat)))
+                or not math.isclose(math.hypot(*pose.quat), 1., abs_tol=1e-5)):
+            raise ValueError("Suction requires a finite link-local pose with a unit quaternion")
+        self.pose = pose
+        self.radius = float(radius)
+        self.limits = (float(max_pull), float(max_shear), float(max_torque))
+        if any(not math.isfinite(x) or x <= 0 for x in (self.radius, *self.limits)):
+            raise ValueError("Suction radius and pull, shear and torque limits must be finite and positive")
+        self.gap, self.max_overlap, self.standoff = float(gap), float(max_overlap), float(standoff)
+        if any(not math.isfinite(x) or x < 0 for x in (self.gap, self.max_overlap, self.standoff)):
+            raise ValueError("Suction gap, max_overlap and standoff must be finite and nonnegative")
+        if not 0 <= normal_angle < 90:
+            raise ValueError("Suction normal_angle must be in [0,90) degrees")
+        self._cos = math.cos(math.radians(normal_angle))
+        if hasattr(world, "bind_on_freeze"):
+            world.bind_on_freeze(self._declare)
+        else:
+            self._declare(world)
+
+    def _refuse(self, reason):
+        from ..errors import unsupported
+        from ..world.build_report import WORLD_RULES
+
+        backend = self.world.backend_name
+        raise unsupported(WORLD_RULES, "world.suction.unsupported", f"component/{self.name}",
+                          f"{backend}: Suction {reason}", consumer=f"{backend}:physics", role="physics")
+
+    def _declare(self, world):
+        if world._compiled:
+            raise ValueError("Declare Suction before building the world")
+        self.world = world
+        if any(c.name == self.name for c in world._suctions):
+            raise ValueError(f"Duplicate Suction name {self.name!r}")
+        if contact_entity_kinds(world.scene).get(self.entity) != "rigid" or self.entity in self.payloads:
+            self._refuse("requires a rigid tool distinct from its payloads")
+        world._suctions.append(self)
+
+    @abstractmethod
+    def set(self, on, mask=None):
+        """Command the selected rows on/off at the next control tick."""
+
+    @property
+    @abstractmethod
+    def attached(self):
+        """Index in payloads per row, or -1 if released."""
+
+    @property
+    @abstractmethod
+    def load(self):
+        """Last solver substep's pull (N), shear (N), torque (Nm) at the cup; zero if released."""

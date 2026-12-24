@@ -202,6 +202,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             require_callback_free(request, 'compile capped world')
             prepare_native_drives(self)
             prepare_tactile(self)
+            for cup in self._suctions:
+                cup._add_welds()
         m = self._spec.compile()
         require_plugin_free(m, request)
         self._host = m
@@ -226,6 +228,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
 
         enable_surfaces(self, m, fields)
         self._sim = simulation_rows(m, self.batch_size, self._threads)
+        self._sim.retain_solve = bool(self._suctions)
         self._parked = [()] * self.batch_size
         self._base_collision = {key: getattr(self._host, key).copy()
                                 for key in ("geom_contype", "geom_conaffinity")}
@@ -249,6 +252,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             base = entity_state_space(part.ir, self.batch_size, backend=self.backend, dtype=self.backend.float32,
                                       body_pose=True, coupling_active=True)
             part.values = {key: np.zeros(base[key].shape, base[key].dtype) for key in base.keys()}
+        for cup in self._suctions:
+            cup._bind_model(m)
         for surface in self._surface_velocities:
             surface._bind_model(self, m)
         from ._contact_pairs import CpuPairs
@@ -266,7 +271,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         fields |= {"body_mass", "body_inertia", "geom_friction", "geom_solref", "geom_solimp"}
         if any(self.slot_modes[name] == "park" for name in self._slots):
             fields.update(self._base_collision)
-        if any(flex.equalities for flex in self._flexes.values()):
+        if self._suctions or any(flex.equalities for flex in self._flexes.values()):
             fields.add("eq_data")
         # A single live row mutates the host model itself. Cache its authored
         # bias before any node writes so rebinding cannot compound the load.
@@ -329,6 +334,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         if self._render_only:
             return self._host, (self._render_scratch,)
         self._sim = self._sim.as_live()
+        self._sim.retain_solve = bool(self._suctions)
         return self._host, self._sim.data
 
     @property
@@ -501,7 +507,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         payload["sensor_inputs"] = {k: self.sensor_field(k)[ids] for k in self._native_sensor_data}
         for group in ("choices", "parked"):
             payload[group] = {k: v[ids] for k, v in payload[group].items()}
-        for group in ("values", "controllers"):
+        groups = ("values", "controllers", "suctions") if self._suctions else ("values", "controllers")
+        for group in groups:
             payload[group] = {k: {field: v[ids] for field, v in item.items()}
                               for k, item in payload[group].items()}
         return self._checkpoint.pack(payload)
@@ -522,6 +529,7 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             "sensor_inputs": self._native_sensor_data,
             "solved_sensors": {k: s.saved for k, s in self._checkpoint_sensors.items()},
             "controllers": self.native_controller_arrays(),
+            **({"suctions": {c.name: c._arrays for c in self._suctions}} if self._suctions else {}),
         }
 
     def write_native_state(self, fields, mask=None):
@@ -536,6 +544,9 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         commit = self.stage_native_controller_write(payload.pop("controllers"), mask)
         if not len(ids):
             return
+        for cup in self._suctions:
+            for key, value in payload["suctions"][cup.name].items():
+                cup._arrays[key][ids] = value
         for k, v in payload["choices"].items():
             self._choices[k][ids] = v
         for k, v in payload["parked"].items():
@@ -590,6 +601,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         self.complete_slot_writes(fields, patches, ids, mask)
         choices = self._resolve_choices(patches, ids)
         self._check_fixed_twist(patches, choices)
+        for cup in self._suctions:
+            cup._release_writes(fields, ids)
         if not patches or not len(ids):
             return
         if patches.keys() <= (self._ordinary.keys() | self._flexes.keys()):
@@ -939,12 +952,14 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             require_callback_free(clamp.request, 'step capped world')
         self._native_sensor_rows.fill(False)
         pairs = self._pair_reader
+        if self._suctions:
+            self._begin_suction()
         if any(self._parked) or (self._substeps > 1 and pairs is not None and pairs.spec.union):
             # Parked parts are independent collision-free subtrees. Put them
             # back into their frozen state after each solver substep.
             for _ in range(self._substeps):
                 if clamp is None:
-                    self._sim.step(1, contacts=self._body_contacts or pairs is not None)
+                    self._sim.step(1, contacts=self._body_contacts or pairs is not None or bool(self._suctions))
                 else:
                     self._sim.step_clamped(1, clamp)
                 if pairs is not None:
@@ -956,9 +971,11 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             if clamp is not None:
                 self._sim.step_clamped(self._substeps, clamp)
             else:
-                self._sim.step(ticks * self._substeps, contacts=self._body_contacts or pairs is not None)
+                self._sim.step(ticks * self._substeps, contacts=self._body_contacts or pairs is not None or bool(self._suctions))
             if pairs is not None:
                 pairs.accumulate(self)
+        if self._suctions:
+            self._end_suction(ticks)
         if self._body_contacts:
             self._contact_valid.fill(True)
             self._contact_dirty.fill(True)

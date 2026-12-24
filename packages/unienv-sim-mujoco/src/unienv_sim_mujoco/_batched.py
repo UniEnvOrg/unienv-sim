@@ -323,25 +323,28 @@ class _LiveRows(_Rows):
             mj.mj_resetData(self.models[row], self.data[row])
 
     def step(self, substeps, *, contacts):
-        self._advance(substeps, None)
+        self._advance(substeps, None, retain_solve=self.retain_solve)
 
     def step_clamped(self, substeps, clamp):
         self._advance(substeps, clamp)
 
-    def _advance(self, substeps, clamp):
+    retain_solve = False
+
+    def _advance(self, substeps, clamp, retain_solve=False):
         # Chunk work rather than submit N futures; mj_step releases the GIL.
         def advance(start, stop):
             for row in range(start, stop):
                 model, data = self.models[row], self.data[row]
                 if clamp is None:
                     mj.mj_step(model, data, substeps)
-                    mj.mj_kinematics(model, data)
+                    if not retain_solve:
+                        mj.mj_kinematics(model, data)
                 else:
                     clamp.apply_scalar(data.qvel)
                     for _ in range(substeps):
                         mj.mj_step(model, data)
                         clamp.apply_scalar(data.qvel)
-        self.poses_current = clamp is None
+        self.poses_current = clamp is None and not retain_solve
         workers = self._legacy_workers
         if workers > 1:
             if self._pool is None:

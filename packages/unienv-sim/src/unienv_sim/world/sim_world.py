@@ -86,6 +86,9 @@ class _ControlInterval:
         self.previous_ticks = world._staging_ticks
         self.previous_schedule = world._target_schedule
         self.previous_group = world._fold_group
+        if world._suctions:
+            self.previous_cup = world._suction_period, world._suction_tick
+            world._suction_period, world._suction_tick = self.ticks, 0
         world._fold_group = self if self.fold and self.ticks > 1 else None
         self.position = 0
         world._begin_target_period(self.ticks)
@@ -101,6 +104,8 @@ class _ControlInterval:
             world._target_schedule = self.previous_schedule
             world._staging_ticks = self.previous_ticks
             world._fold_group = self.previous_group
+            if world._suctions:
+                world._suction_period, world._suction_tick = self.previous_cup
 
 
 class SimWorld(World, RenderInputs, RecordingState, ABC):
@@ -143,6 +148,9 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         self._scene_values = {}
         self._sensor_choices = {}
         self._surface_velocities = []
+        self._suctions = []
+        self._suction_period = 1
+        self._suction_tick = 0
         self._compiled = False
         self._pending = None
         self._controller_state = ControllerState(self)
@@ -291,6 +299,17 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
 
     def _can_fold(self):
         return False
+
+    def _begin_suction(self):
+        if self._suction_tick == 0:
+            for cup in self._suctions:
+                cup._before()
+
+    def _end_suction(self, ticks=1):
+        self._suction_tick = (self._suction_tick + ticks) % self._suction_period
+        if self._suction_tick == 0:
+            for cup in self._suctions:
+                cup._after()
 
     def _fold_ticks(self):
         # One control interval can span several node updates. Recheck after
