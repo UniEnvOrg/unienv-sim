@@ -9824,6 +9824,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.world.pipeline.RenderPipeline.camera_optics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;camera_optics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.world.pipeline.RenderPipeline.set_camera_optics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;set_camera_optics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.world.pipeline.RenderPipeline.light" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11276,6 +11298,28 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#unienv_sim.world.pipeline.RenderPipeline.camera_optics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;camera_optics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#unienv_sim.world.pipeline.RenderPipeline.set_camera_optics" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-method"></code>&nbsp;set_camera_optics
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#unienv_sim.world.pipeline.RenderPipeline.light" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11642,6 +11686,22 @@
               </td>
             </tr>
             <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            camera_optics (unienv_sim.world.pipeline.RenderPipeline.camera_optics)" href="#unienv_sim.world.pipeline.RenderPipeline.camera_optics">camera_optics</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Current overrides, with None for scene exposure or a sharp image.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            set_camera_optics (unienv_sim.world.pipeline.RenderPipeline.set_camera_optics)" href="#unienv_sim.world.pipeline.RenderPipeline.set_camera_optics">set_camera_optics</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Edit all rows. Omitted fields stay unchanged; None clears an override.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
               <td><code><a class="autorefs autorefs-internal" title="            light (unienv_sim.world.pipeline.RenderPipeline.light)" href="#unienv_sim.world.pipeline.RenderPipeline.light">light</a></code></td>
               <td>
                 <div class="doc-md-description">
@@ -11669,7 +11729,7 @@
               <td><code><a class="autorefs autorefs-internal" title="            render_state (unienv_sim.world.pipeline.RenderPipeline.render_state)" href="#unienv_sim.world.pipeline.RenderPipeline.render_state">render_state</a></code></td>
               <td>
                 <div class="doc-md-description">
-                  <p>Snapshot of stain masks, camera offsets and lighting; each leaf is (N, ...).</p>
+                  <p>Snapshot of stain masks, camera poses, optics and lighting; each leaf is (N, ...).</p>
                 </div>
               </td>
             </tr>
@@ -12423,6 +12483,46 @@
 <div class="doc doc-object doc-function">
 
 
+<h3 id="unienv_sim.world.pipeline.RenderPipeline.camera_optics" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">camera_optics</span>
+
+
+<a href="#unienv_sim.world.pipeline.RenderPipeline.camera_optics" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">camera_optics</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Current overrides, with None for scene exposure or a sharp image.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="unienv_sim.world.pipeline.RenderPipeline.set_camera_optics" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">set_camera_optics</span>
+
+
+<a href="#unienv_sim.world.pipeline.RenderPipeline.set_camera_optics" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">set_camera_optics</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="o">*</span><span class="p">,</span> <span class="n">exposure_ev100</span><span class="o">=...</span><span class="p">,</span> <span class="n">f_stop</span><span class="o">=...</span><span class="p">,</span> <span class="n">focus_distance</span><span class="o">=...</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Edit all rows. Omitted fields stay unchanged; None clears an override.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h3 id="unienv_sim.world.pipeline.RenderPipeline.light" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">light</span>
 
@@ -12493,7 +12593,7 @@
 
     <div class="doc doc-contents ">
 
-        <p>Snapshot of stain masks, camera offsets and lighting; each leaf is (N, ...).</p>
+        <p>Snapshot of stain masks, camera poses, optics and lighting; each leaf is (N, ...).</p>
 
 
     </div>

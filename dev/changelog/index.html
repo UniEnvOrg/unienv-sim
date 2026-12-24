@@ -10596,7 +10596,9 @@
 <li><strong>Isaac Lab:</strong> Compare angular <code>newton:velocityLimit</code> in degrees per second, not radians per second.</li>
 <li><strong>USD:</strong> Write hinge spring rests in mjcPhysics degrees by default, respect radian scenes, and read legacy UniEnv rests as radians.</li>
 <li><strong>USD:</strong> Scalar joint exports now write <code>newton:armature</code>, which older Isaac versions may not read. Legacy <code>physxJoint:armature</code> remains readable.</li>
+<li><strong>Cameras:</strong> Set exposure and depth of field per RGB camera on Genesis Nyx with <code>CameraOptics</code> and <code>render_control.set_camera_optics</code>. Edits apply to all environments and follow the camera through recording and replay.</li>
 <li><strong>Genesis (breaking):</strong> Dropped Genesis 1.5 and 1.6 and Nyx 0.1.x. Use Genesis 1.7 with Quadrants 1.6, Madrona 0.0.10 for batch, and Nyx SDK and plugin 0.2.1 for Nyx.</li>
+<li><strong>Genesis Nyx:</strong> Set dome texture, yaw, tint and intensity per environment. Masked runtime edits change only the selected skies and their lighting.</li>
 <li><strong>Genesis:</strong> Faster full-batch rigid scene updates for Nyx and other split renderers.</li>
 <li><strong>Genesis:</strong> Faster net contact force reads for full batches of ordinary rigid bodies.</li>
 <li><strong>Genesis:</strong> Faster full-batch Madrona draws with mounted cameras.</li>

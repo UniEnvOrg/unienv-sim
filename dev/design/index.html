@@ -12140,7 +12140,7 @@ environments, even though some physical properties can be varied per row.</p>
 <td>direct lights; dome occlusion always on</td>
 <td>uniform, texture (visible sky)</td>
 <td>—</td>
-<td>—</td>
+<td>dome</td>
 </tr>
 <tr>
 <td>Isaac Lab RTX (UsdLux)</td>
@@ -12171,7 +12171,7 @@ environments, even though some physical properties can be varied per row.</p>
 </tr>
 </tbody>
 </table>
-<p>Classic GL uses its native omnidirectional OpenGL light for a point (no point shadow map). Madrona's light tensors and Nyx's environment are scene-wide. Nyx exposes area <em>shapes</em> but not their authored extents in the Python SDK, so rect and disk options fall back. Nyx cannot hide its environment or author an independent background without changing its illumination. Filament can draw the two separately. It approximates dome occlusion with screen-space ambient occlusion, not traced environment visibility. <code>shadow_lights</code>, <code>texture_dome_shadows</code>, and <code>dome_background_coupled</code> describe these restrictions without adding parameters to scene specs.</p>
+<p>Classic GL uses its native omnidirectional OpenGL light for a point (no point shadow map). Madrona and Nyx share direct lights across environments. Nyx takes one dome per environment. Nyx exposes area <em>shapes</em> but not their authored extents in the Python SDK, so rect and disk options fall back. Nyx cannot hide its environment or author an independent background without changing its illumination. Filament can draw the two separately. It approximates dome occlusion with screen-space ambient occlusion, not traced environment visibility. <code>shadow_lights</code>, <code>texture_dome_shadows</code>, and <code>dome_background_coupled</code> describe these restrictions without adding parameters to scene specs.</p>
 <p>Fallback table, applied only to the option step 3 chose (every row is a reported fallback item):</p>
 <table>
 <thead>
