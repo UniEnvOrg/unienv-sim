@@ -313,6 +313,10 @@ class MjxFuncWorld(FuncWorld):
         return audit_position_constraints(self._row_model, state)
 
     def _row_model(self, data, params=None):
+        if params is not None and "geom_surfacevel" in params:
+            from ._upstream import with_surface_field
+
+            return with_surface_field(self.model, params)
         model = self.model if params is None else self.model.replace(**params)
         if len(self._mocap_bodies) and not self._warp:
             # MJX 4.0.1 patches mocap poses after traversing the tree. Seed

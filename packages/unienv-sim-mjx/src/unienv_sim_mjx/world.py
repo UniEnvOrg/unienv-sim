@@ -315,6 +315,10 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         self._sampled_property_fields = None if runtime_body_properties_option(self) else self._dynamic_properties
         self._property_writers = BodyProperties.bind_writers(self)
         fields = bind_native_overrides(self, host)
+        if self._surface_velocities:
+            from unienv_sim_mujoco.surface import enable_surfaces
+
+            enable_surfaces(self, host, fields)
         for prop in batched_body_properties(self.scene, self):
             fields.update(PROPERTY_FIELDS[prop])
         if fields & _CHANGED_INERTIA:
@@ -337,8 +341,18 @@ class MjxWorld(FamilyWorldMixin, SimWorld, FuncWorldBasedWorld):
         except ValueError as exc:
             raise ValueError(f"mjx: cannot lower composed scene to impl={self.impl!r}: {exc}") from exc
         self._dtype = model.qpos0.dtype
-        params = {k: jax.device_put(jnp.broadcast_to(getattr(model, k), (self.batch_size, *getattr(model, k).shape)), self.device)
-                  for k in sorted(fields)}
+        if self._surface_velocities:
+            from ._upstream import warp_surface_field
+
+            surface_field = warp_surface_field(model)
+            if surface_field is None:
+                self._surface_velocities[0]._refuse("requires the verified MJX-Warp geom_surfacevel field")
+            for surface in self._surface_velocities:
+                surface._bind_model(self, host)
+        params = {}
+        for key in sorted(fields):
+            value = surface_field if key == "geom_surfacevel" else getattr(model, key)
+            params[key] = jax.device_put(jnp.broadcast_to(value, (self.batch_size, *value.shape)), self.device)
         self._host = host
         self._uses_direct_restitution = bool(direct_restitution_mask(host.geom_solref, host.geom_solimp).any())
         observe(self, mj, host.opt, "mjx", model.opt)

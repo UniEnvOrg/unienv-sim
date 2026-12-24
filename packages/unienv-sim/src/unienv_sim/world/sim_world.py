@@ -142,6 +142,7 @@ class SimWorld(World, RenderInputs, RecordingState, ABC):
         self._built_asset_scales = {}
         self._scene_values = {}
         self._sensor_choices = {}
+        self._surface_velocities = []
         self._compiled = False
         self._pending = None
         self._controller_state = ControllerState(self)

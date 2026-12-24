@@ -18,6 +18,7 @@ from unienv_sim.components.contracts import (
 from unienv_sim.errors import UnienvSimError
 from unienv_sim.state.arrays import host_array
 from unienv_sim.world._runtime_writes import bind_property_writers, body_property_writer, require_body_property_layout
+from unienv_sim_mujoco.surface import FamilySurfaceVelocity
 from unienv_sim_mujoco.contacts import (
     FamilyBodyProperties,
     FamilyContact,
@@ -321,3 +322,49 @@ class BodyProperties(FamilyBodyProperties):
             w.world_state = func._set(w._require_state(), values, w._mask(mask))
             w._uses_direct_restitution |= prop == "restitution"
             w._cached = None
+
+
+class SurfaceVelocity(FamilySurfaceVelocity):
+    def _declare(self, world):
+        if world.impl != "warp":
+            self._refuse("requires impl='warp'; MJX-JAX ignores geom_surfacevel")
+        super()._declare(world)
+
+    def _array(self, value):
+        return self.world.backend.asarray(value, dtype=self.world._dtype, device=self.world.device)
+
+    def _reset(self, rows):
+        flag = np.zeros(self.world.batch_size, bool)
+        flag[rows] = True
+        self._write(self._initial, self.world._mask(flag))
+
+    def _write(self, values, mask):
+        state = self.world._require_state()
+        field = state.parameters["geom_surfacevel"]
+        native = (self._to_geom * values[..., None, :]).sum(-1)
+        if mask is not None:
+            native = jnp.where(mask[:, None, None], native, field[:, self._ids])
+        field = field.at[:, self._ids].set(native)
+        self.world.world_state = state._replace(parameters={**state.parameters, "geom_surfacevel": field})
+
+    def set(self, velocity, mask=None):
+        values = self._array(velocity)
+        if isinstance(mask, jax.Array):
+            flag = self.world._mask(mask)
+            if values.ndim == 3 and len(values) != 1:
+                if not len(values):
+                    return
+                values = values[jnp.maximum(jnp.cumsum(flag) - 1, 0)]
+            full = jnp.broadcast_to(values, self._initial.shape)
+        else:
+            rows = self.world.env_ids(mask)
+            flag = self.world._mask(mask)
+            values = jnp.broadcast_to(values, (len(rows), len(self._ids), 6))
+            full = self.world._packed(values, rows, (len(self._ids), 6), self.world._dtype)
+        self._write(full, flag)
+
+    def get(self, mask=None):
+        native = self.world._require_state().parameters["geom_surfacevel"][:, self._ids]
+        if mask is not None:
+            native = native[self.world._row_ids(mask)]
+        return (self._to_link * native[..., None, :]).sum(-1)

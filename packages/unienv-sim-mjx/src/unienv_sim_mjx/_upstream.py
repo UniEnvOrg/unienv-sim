@@ -163,3 +163,15 @@ def has_initialized_gpu_client() -> bool:
     except Exception:
         # The diagnostic is best-effort across supported JAX versions.
         return False
+
+
+def warp_surface_field(model):
+    if _supported_data_layout() and model.impl.value == "warp":
+        return getattr(model._impl, "geom_surfacevel", None)
+    return None
+
+
+def with_surface_field(model, params):
+    fields = dict(params)
+    fields["_impl.geom_surfacevel"] = fields.pop("geom_surfacevel")
+    return model.tree_replace(fields)

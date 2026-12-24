@@ -34,7 +34,7 @@ register_verbatim_asset("mujoco", "physics", "mjcf")
 register_verbatim_composition("mujoco", "physics", "mjcf")
 
 BACKEND = BackendSpec(
-    "mujoco", {kind: ">=1,<2" for kind in ("World", "Renderer", "VisualMaterials", "Contact", "BodyProperties", "Deformables")},
+    "mujoco", {kind: ">=1,<2" for kind in ("World", "Renderer", "VisualMaterials", "Contact", "BodyProperties", "SurfaceVelocity", "Deformables")},
     physics=PhysicsRole(
         _WORLD,
         PhysicsCapabilities(coupling_active=True, contact_pairs=True, contact_partner_filter=True, tick_scheduled_targets=True,
@@ -56,6 +56,7 @@ BACKEND = BackendSpec(
                             per_env_collision_toggle=True, body_properties_per_env=True, per_env_overrides=PER_ENV_OVERRIDES),
         ("mjcf",),
         components={"Contact": "unienv_sim_mujoco.components:Contact",
+                    "SurfaceVelocity": "unienv_sim_mujoco.surface:SurfaceVelocity",
                     "BodyProperties": "unienv_sim_mujoco.components:BodyProperties",
                     "Deformables": "unienv_sim.components.contracts:Deformables"},
         hosted_components=frozenset({"Contact", "BodyProperties"}),

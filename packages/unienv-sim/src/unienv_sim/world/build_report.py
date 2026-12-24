@@ -50,6 +50,8 @@ WORLD_RULES = ParityRules("world", (
     ParityRule("world.command_latency.step_quantized", "actuator.command_latency", "approximated",
                "round to the nearest control boundary", requires_opt_in=True),
     ParityRule("world.command_latency.reject", "actuator.command_latency", "refused", "reject unavailable tick scheduling"),
+    ParityRule("world.surface_velocity.unsupported", "physics.surface_velocity", "refused",
+               "reject unavailable surface motion or moving carriers"),
     ParityRule("world.contact_partner.unsupported", "physics.contact_partner_filter", "refused", "reject unavailable partner filter"),
     ParityRule("world.contact_partner.slot", "physics.contact_partner_filter.slots", "refused",
                "reject a slot endpoint until the adapter can bind variants (T2)", refusal_code="adapter_refusal"),

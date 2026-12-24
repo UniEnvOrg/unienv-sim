@@ -21,6 +21,7 @@ from unienv_sim_mujoco.contacts import (
     read_restitution,
 )
 from unienv_sim_mujoco.overrides import CONSTANT_FIELDS, native_writes
+from unienv_sim_mujoco.surface import FamilySurfaceVelocity
 
 from ._upstream import mjw
 
@@ -221,3 +222,49 @@ def apply_native_overrides(w, sample, mask):
     if any(name in CONSTANT_FIELDS or name == "mass_only" for name, _, _ in writes):
         with w._cuda():
             mjw.set_const(m, w._data)
+
+
+class SurfaceVelocity(FamilySurfaceVelocity):
+    def _array(self, value):
+        return self.world._tensor(value, torch.float32)
+
+    def _bind_model(self, world, model):
+        super()._bind_model(world, model)
+        self._ids = world._tensor(self._ids)
+
+    @property
+    def _field(self):
+        return wp.to_torch(self.world._model.geom_surfacevel)
+
+    def _reset(self, rows):
+        rows = self.world._upload_rows(rows)
+        self._write(rows, self._initial[rows])
+
+    def _write(self, rows, values):
+        native = (self._to_geom * values[..., None, :]).sum(-1)
+        self._field[rows[:, None], self._ids] = native
+
+    def set(self, velocity, mask=None):
+        values = self._array(velocity)
+        if isinstance(mask, torch.Tensor) and mask.is_cuda:
+            # Pack by rank instead of nonzero(), which synchronizes the stream.
+            flag = self.world._mask(mask)
+            n = len(values) if values.ndim == 3 else 1
+            packed = torch.broadcast_to(values, (n, len(self._ids), 6))
+            if not len(packed):
+                return
+            values = packed[(flag.cumsum(0) - 1).clamp(0, len(packed) - 1)]
+            native = (self._to_geom * values[..., None, :]).sum(-1)
+            field = self._field
+            field[:, self._ids] = torch.where(flag[:, None, None], native, field[:, self._ids])
+        elif mask is None:
+            values = torch.broadcast_to(values, self._initial.shape)
+            self._field[:, self._ids] = (self._to_geom * values[..., None, :]).sum(-1)
+        else:
+            rows = self.world._rows(mask)
+            self._write(rows, torch.broadcast_to(values, (len(rows), len(self._ids), 6)))
+
+    def get(self, mask=None):
+        rows = self.world._rows(mask)
+        native = self._field[rows if mask is None else rows[:, None], self._ids]
+        return (self._to_link * native[..., None, :]).sum(-1)

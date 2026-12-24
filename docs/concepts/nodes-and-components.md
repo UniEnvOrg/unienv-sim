@@ -74,6 +74,7 @@ Contracts are in `unienv_sim.components`:
 | `Contact` (1.1) | physics | Observation `net_force` (N, B, 3) per selected body, world frame; NaN until the first physics step after a build, reset or state write |
 | `IMU` | physics | `lin_acc`, `ang_vel`, `quat` of a frame |
 | `BodyProperties` | physics | `get(entity, prop)` / `set(entity, prop, values)` for `mass`, `friction`, `restitution`, per canonical body |
+| `SurfaceVelocity` (1.0) | physics | `get(mask=None)` / `set(velocity, mask=None)` for belts and turntables on fixed colliders |
 | `Deformables` | physics | Material parameters of deformable entities at run time |
 | `Particles` | physics | Emitting particles within a fixed capacity |
 | `VisualMaterials` | render | Per-environment material and texture changes |
@@ -106,6 +107,42 @@ ValueError: Backend 'reference' does not provide component 'Contact'
 ```
 
 A third party can provide a component for a backend it doesn't own, under the `"<backend>:<Kind>"` key of the `unienv_sim.components` entry-point group. When two packages provide the same key, resolution is an error until the user picks one with `impl=` or in `unienv_sim.toml`; see [Plugins](plugins.md).
+
+### Belts and turntables
+
+Declare a surface **before building** the world. For example, given a fixed object
+named `belt` with a payload resting on it:
+
+```python
+from unienv_sim.plugins import resolve_component
+
+SurfaceVelocity = resolve_component(world, "SurfaceVelocity")
+belt = SurfaceVelocity(world, "drive", "belt", velocity=[.5, 0, 0, 0, 0, 0])
+# After the usual world build, switch to a turntable at 1 rad/s about link Z.
+belt.set([0, 0, 0, 0, 0, 1])
+```
+
+`geoms=None` selects all canonical colliders; pass e.g. `geoms=["top"]` to
+select by name. Use fixed links on ordinary rigid entities, not moving links,
+slots or slot choices. A payload can itself be a slot. Values broadcast to
+`(n, G, 6)`: selected environments in order, selected colliders, then linear
+(m/s) and angular (rad/s) velocity **in each link's axes about its origin**.
+A point at offset `r` moves at `v + ω × r`. `get(mask)` returns the same layout.
+The next physics tick uses the new value. `reset(mask=...)` restores the
+constructor value (default zero) in those rows. Pose writes and portable state
+restores keep the setting; native checkpoints include it where supported.
+
+The surface moves through friction, not a pose update: the carrier stays still
+and `state()` reports zero twist. A frictionless (`condim=1`) contact supplies
+no traction. At equal geom priority MuJoCo takes the larger sliding friction
+coefficient, so a belt at 1 and box at 0.5 slide with coefficient 1.
+
+| Physics backend | Support |
+| --- | --- |
+| MuJoCo, MJWarp | Per collider, including different values per environment. |
+| MJX | `impl="warp"` only; the JAX solver ignores surface velocities. |
+| Isaac Lab Newton | MJWarp solver with MuJoCo contacts. Select all colliders of one fixed mocap root, no welded children. One twist per body: `(6,)`, `(n, 6)` or `(n, 1, 6)`, not a longer collider axis. |
+| OvPhysX, Genesis | Unavailable; component resolution fails at composition. |
 
 ## Solved geom pairs
 

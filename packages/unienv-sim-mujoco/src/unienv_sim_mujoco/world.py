@@ -222,6 +222,9 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
         # Set clamp/bias flags on the template before Batch takes its model copy.
         self._property_writers = BodyProperties.bind_writers(self)
         fields = bind_native_overrides(self, m)
+        from .surface import enable_surfaces
+
+        enable_surfaces(self, m, fields)
         self._sim = simulation_rows(m, self.batch_size, self._threads)
         self._parked = [()] * self.batch_size
         self._base_collision = {key: getattr(self._host, key).copy()
@@ -246,6 +249,8 @@ class MujocoWorld(FamilyWorldMixin, ClassicGL, SimWorld, Renderer):
             base = entity_state_space(part.ir, self.batch_size, backend=self.backend, dtype=self.backend.float32,
                                       body_pose=True, coupling_active=True)
             part.values = {key: np.zeros(base[key].shape, base[key].dtype) for key in base.keys()}
+        for surface in self._surface_velocities:
+            surface._bind_model(self, m)
         from ._contact_pairs import CpuPairs
 
         self._pair_reader = CpuPairs(self) if self.scene.contact_pairs is not None else None

@@ -205,3 +205,10 @@
   checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436', ovphysx: '0.8.1.45833638316'}
   recheck_when: RTX changes image-plane distance to signed Z, offers independent FTheta scales or handles wide-angle OpenCV rays.
   probe: test_fisheye.py::test_fisheye_alignment
+- feature: physics.surface_velocity
+  rung: refused
+  fallback: Use a MuJoCo-family backend for belts or turntables.
+  reason: PhysxSurfaceVelocityAPI requires a kinematic body and DirectGPU off, unlike Lab's CUDA direct GPU path. Static prim values are ignored.
+  checked_with: {isaaclab: '3.1.0', ovphysx: '0.8.1.45833638316'}
+  recheck_when: PhysX supports surface velocity with DirectGPU enabled on the Lab runtime.
+  probe: test_surface_velocity.py::test_unsupported

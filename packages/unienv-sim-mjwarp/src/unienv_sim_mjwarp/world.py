@@ -414,6 +414,11 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
         fields = set()
         if not self._render_only:
             fields = bind_native_overrides(self, m)
+            from unienv_sim_mujoco.surface import enable_surfaces
+
+            enable_surfaces(self, m, fields)
+            for surface in self._surface_velocities:
+                surface._bind_model(self, m)
             for prop in batched_body_properties(self.scene, self):
                 fields.update(PROPERTY_FIELDS[prop])
             if fields & CONSTANT_FIELDS:

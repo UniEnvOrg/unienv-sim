@@ -67,7 +67,7 @@ def _renderers():
 
 
 BACKEND = BackendSpec(
-    "mjwarp", {kind: ">=1,<2" for kind in ("World", "Renderer", "VisualMaterials", "Contact", "BodyProperties", "Deformables")},
+    "mjwarp", {kind: ">=1,<2" for kind in ("World", "Renderer", "VisualMaterials", "Contact", "BodyProperties", "SurfaceVelocity", "Deformables")},
     physics=PhysicsRole(
         "unienv_sim_mjwarp.world:MjWarpWorld",
         PhysicsCapabilities(coupling_active=True, contact_pairs=True, contact_partner_filter=True, tick_scheduled_targets=True,
@@ -91,6 +91,7 @@ BACKEND = BackendSpec(
         validate_scene="unienv_sim_mjwarp._pid:validate_scene",
         components={"Contact": "unienv_sim_mjwarp.components:Contact",
                     "BodyProperties": "unienv_sim_mjwarp.components:BodyProperties",
+                    "SurfaceVelocity": "unienv_sim_mjwarp.components:SurfaceVelocity",
                     "Deformables": "unienv_sim.components.contracts:Deformables"},
         overrides={**{kind: f"unienv_sim_mjwarp.nodes:{kind}" for kind in ("LinkPose", "JointState")},
                    **{kind: f"unienv_sim_mujoco.sensors:{kind}" for kind in _SENSORS}},

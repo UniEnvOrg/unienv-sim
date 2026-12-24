@@ -553,3 +553,12 @@
   checked_with: {isaaclab: '3.1.0', ovrtx: '0.7.0.1794596436'}
   recheck_when: RTX changes image-plane distance to signed Z, offers independent FTheta scales or handles wide-angle OpenCV rays.
   probe: test_fisheye.py::test_fisheye_alignment
+- feature: physics.surface_velocity
+  rung: mapped
+  fallback: Select all colliders of one fixed mocap root and broadcast one twist across them. Use the MJWarp solver with MuJoCo contacts.
+  reason: >-
+    Newton rewrites geom_surfacevel from the kinematic root every step. Lab's link-velocity setter supplies the twist
+    without integrating the pose. Independent velocities on the same body and welded child geoms are unavailable.
+  checked_with: {isaaclab: '3.1.0', newton: '1.9.0', mujoco-warp: '4.1.0'}
+  recheck_when: Newton changes mocap root integration or exposes independent per-geom contact velocities.
+  probe: test_surface_velocity.py::test_multiple_colliders

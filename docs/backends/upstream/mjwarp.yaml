@@ -205,3 +205,10 @@
   checked_with: {mujoco-warp: '4.1.0'}
   recheck_when: The T2 adapters support variant-aware contact partner bindings.
   probe: null
+- feature: physics.surface_velocity
+  rung: native
+  fallback: Use SurfaceVelocity on fixed colliders with either friction cone.
+  reason: MJWarp reads per-world geom_surfacevel in the captured solve. The flag and expansion must be set before capture.
+  checked_with: {mujoco-warp: '4.1.0'}
+  recheck_when: The MJWarp surface field or contact kernel capture changes.
+  probe: test_surface_velocity.py::test_turntable_and_masked_reset

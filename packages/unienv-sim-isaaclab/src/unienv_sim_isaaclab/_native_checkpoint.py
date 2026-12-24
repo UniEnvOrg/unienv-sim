@@ -99,6 +99,8 @@ class NewtonCheckpoint(NativeCheckpoint):
             data = out['bindings'][key] = {'pose': binding.pose, 'targets': binding.targets,
                                            'actuator_draws': {f'{i}:{field}': value
                                                               for (i, field), value in binding._actuator_draws.items()}}
+            if binding.surface_velocity is not None:
+                data['surface_velocity'] = binding.surface_velocity.values
             if binding.parked is not None:
                 data['parked'], data['saved'] = binding.parked, binding.saved
         outputs = manager.get_solver_observables()

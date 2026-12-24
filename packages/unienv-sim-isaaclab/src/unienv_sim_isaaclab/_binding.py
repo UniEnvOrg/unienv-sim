@@ -63,6 +63,7 @@ class Binding:
         _, authored, fixed, pose, joints, bodies, self.empty_frames, self.pinned_base, frozen_fixed_base = entry
         ir = authored.with_pinned_scene_base() if self.pinned_base else authored
         self.world, self.ir, self._native, self.fixed = world, ir, native, fixed
+        self.surface_velocity = None
         self._pending_ticks = 0
         self.pending_slot = None
         self.dirty = bool(ir.actuators)
@@ -367,6 +368,8 @@ class Binding:
             actor = self._base_reference(rows) if self.pinned_base else pose
             native = torch.cat((actor[:, :3] + self.world._origins[rows], xyzw(actor[:, 3:])), dim=1)
             self.native.write_root_link_pose_to_sim_index(root_pose=native.contiguous(), env_ids=rows)
+            if self.surface_velocity is not None:
+                self.surface_velocity.apply(rows)
         if not self.fixed and f.ROOT_TWIST in patch:
             self.native.write_root_link_velocity_to_sim_index(root_velocity=patch[f.ROOT_TWIST].contiguous(), env_ids=rows)
         if q is not None:

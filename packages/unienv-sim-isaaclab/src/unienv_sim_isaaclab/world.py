@@ -797,6 +797,9 @@ class IsaacWorld(SimWorld, Renderer):
                         joint_ids=self._ids_tensor(indices))
             if name not in self._slot_sources:
                 self._index[name], spaces[name] = bind.index, schema(bind.ir, body_pose=bind.has_link_poses)
+        if self.uses_newton and "physics" in self.roles:
+            for surface in self._surface_velocities:
+                surface.bind(self)
         if not self.uses_newton:
             _native_options.publish_contact_coverage(self, contact_floor_results)
         if self._speed_clamp is not None:

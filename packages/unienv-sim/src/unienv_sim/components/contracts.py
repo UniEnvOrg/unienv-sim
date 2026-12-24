@@ -104,6 +104,68 @@ class IMU(Component):
     role = "physics"
 
 
+class SurfaceVelocity(Component):
+    """Physics. Prescribe surface motion on fixed colliders without moving the link."""
+    kind: ClassVar[str] = "SurfaceVelocity"
+    contract_version: ClassVar[str] = "1.0"
+    role = "physics"
+
+    def __init__(self, world, name, entity, geoms=None, *, velocity=0):
+        self.world, self.name, self.entity = world, name, entity
+        if geoms is not None and (isinstance(geoms, str) or not isinstance(geoms, Sequence)
+                                  or any(not isinstance(g, str) for g in geoms)):
+            raise ValueError("SurfaceVelocity geoms must be a sequence of canonical collider names or None")
+        self.geoms = None if geoms is None else tuple(geoms)
+        self._velocity = velocity
+        if hasattr(world, "bind_on_freeze"):
+            world.bind_on_freeze(self._declare)
+        else:
+            self._declare(world)
+
+    def _refuse(self, reason):
+        from ..errors import unsupported
+        from ..world.build_report import WORLD_RULES
+
+        backend = self.world.backend_name
+        raise unsupported(WORLD_RULES, "world.surface_velocity.unsupported", f"component/{self.name}",
+                          f"{backend}: SurfaceVelocity {reason}", consumer=f"{backend}:physics", role="physics")
+
+    def _declare(self, world):
+        if world._compiled:
+            raise ValueError("Declare SurfaceVelocity before building the world")
+        kind = contact_entity_kinds(world.scene).get(self.entity)
+        if kind is None:
+            raise ValueError(f"Unknown SurfaceVelocity entity {self.entity!r}")
+        if kind != "rigid":
+            self._refuse(f"requires an ordinary rigid entity, not a {kind} ({self.entity!r})")
+        world._surface_velocities.append(self)
+
+    def _select(self, ir, fixed):
+        available = [(link.name, g.name) for link in ir.links for g in link.collisions]
+        names = [name for _, name in available]
+        selected = names if self.geoms is None else self.geoms
+        if not selected or set(selected) - set(names):
+            raise ValueError(f"Invalid SurfaceVelocity geoms {selected} for {self.entity!r}; valid colliders: {names}")
+        if self.geoms is not None and (len(set(selected)) != len(selected) or any(names.count(g) != 1 for g in selected)):
+            raise ValueError(f"Ambiguous SurfaceVelocity collider name for {self.entity!r}: {selected}")
+        pairs = available if self.geoms is None else [available[names.index(g)] for g in selected]
+        parents = {joint.child: joint for joint in ir.joints}
+        for link, _ in pairs:
+            while link in parents and parents[link].type == "fixed":
+                link = parents[link].parent
+            if not fixed or link != ir.root:
+                self._refuse(f"requires fixed links; {self.entity!r}/{link} is movable")
+        return pairs
+
+    @abstractmethod
+    def get(self, mask: Any = None) -> Any:
+        """(n, G, 6) linear then angular motion about each collider's link origin, in link axes."""
+
+    @abstractmethod
+    def set(self, velocity: Any, mask: Any = None) -> None:
+        """Broadcast to (n, G, 6). Holds until changed or reset to the constructor value."""
+
+
 class BodyProperties(Component):
     """Physics. Read and write mass, friction and restitution per body (for randomization).
     Inertia scales with mass. A property the backend lacks raises, naming the backend."""

@@ -120,6 +120,8 @@ def write_initial_state(self, ids, mask):
 
         fields[spec.name] = initial_deformable_state(spec, self.rest_geometry(spec.name),
                                                      self._scene_values[spec.name]["pose"][ids])
+    for surface in self._surface_velocities:
+        surface._reset(ids)
     if fields:
         self.write_state(fields, mask=mask)
     if any(spec.attachments for spec in self.scene.deformables):

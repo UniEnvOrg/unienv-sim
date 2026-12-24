@@ -22,7 +22,7 @@ from .spec import (
 )
 
 # Current contract versions (there is no previous major version yet).
-_CONTRACTS = dict.fromkeys(("World", "Renderer", "Contact", "IMU", "BodyProperties",
+_CONTRACTS = dict.fromkeys(("World", "Renderer", "Contact", "IMU", "BodyProperties", "SurfaceVelocity",
                             "Deformables", "Particles", "VisualMaterials"), "1.0")
 _CONTRACTS["Contact"] = "1.1"
 _RUNTIME: dict[str, BackendSpec] = {}

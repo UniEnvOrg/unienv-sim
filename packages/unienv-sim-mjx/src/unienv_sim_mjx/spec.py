@@ -31,7 +31,7 @@ JOINT_SPRING_RULES = ParityRules("physics.mjx", (
 physics_speed = UnsupportedPhysicalSpeed("mjx")
 
 BACKEND = BackendSpec(
-    "mjx", {kind: ">=1,<2" for kind in ("World", "Contact", "BodyProperties", "Deformables")},
+    "mjx", {kind: ">=1,<2" for kind in ("World", "Contact", "BodyProperties", "SurfaceVelocity", "Deformables")},
     physics=PhysicsRole(
         "unienv_sim_mjx.world:MjxWorld",
         PhysicsCapabilities(contact_partner_filter=True, tick_scheduled_targets=True,
@@ -46,7 +46,7 @@ BACKEND = BackendSpec(
         select_capabilities="unienv_sim_mjx.spec:select_capabilities",
         validate_scene="unienv_sim_mjx.spec:physics_speed.validate_scene",
         overrides={kind: f"unienv_sim_mujoco.sensors:{kind}" for kind in _NATIVE_SENSORS},
-        components={**{kind: f"unienv_sim_mjx.components:{kind}" for kind in ("Contact", "BodyProperties")},
+        components={**{kind: f"unienv_sim_mjx.components:{kind}" for kind in ("Contact", "BodyProperties", "SurfaceVelocity")},
                     "Deformables": "unienv_sim.components.contracts:Deformables"},
     ),
     families=("mujoco",), hosting=Hosting(python=">=3.11"),

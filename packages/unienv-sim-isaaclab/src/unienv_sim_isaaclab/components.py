@@ -4,9 +4,14 @@ import torch
 from unienv_interface.space import BoxSpace, DictSpace
 from unienv_interface.space.space_utils.metadata_utils import proprio_metadata
 from unienv_sim import NativeElement
-from unienv_sim.state.arrays import host_array
+from unienv_sim.components.contracts import (
+    BodyProperties as BodyPropertiesContract,
+    Contact as ContactContract,
+    SurfaceVelocity as SurfaceVelocityContract,
+)
 from unienv_sim.nodes.sensors import native_sensor_prefix
-from unienv_sim.components.contracts import BodyProperties as BodyPropertiesContract, Contact as ContactContract
+from unienv_sim.state.arrays import host_array
+from unienv_sim.state.kinematics import rotate
 
 from ._contact import REBOUND_NOTE, TIME_CONSTANT, solref_ratio, solref_restitution
 from ._parity import PHYSICS_RULES
@@ -279,3 +284,80 @@ class BodyProperties(BodyPropertiesContract):
         native.set_masses_index(masses=values.contiguous(), body_ids=body_ids, env_ids=rows)
         if new_inertia is not None:
             native.set_inertias_index(inertias=new_inertia, body_ids=body_ids, env_ids=rows)
+
+
+class SurfaceVelocity(SurfaceVelocityContract):
+    """Newton derives all carried geom velocities from one kinematic root twist."""
+
+    def bind(self, world):
+        from ._identity import geom_identity, mjwarp_solver
+
+        bind = world._rigids[self.entity]
+        pairs = self._select(bind.ir, bind.fixed)
+        cfg = world.native.cfg.physics.solver_cfg
+        if world.scene.deformables or not cfg.use_mujoco_contacts or cfg.disable_contacts:
+            self._refuse("requires MJWarp with MuJoCo contacts")
+        solver = mjwarp_solver(world, required=False)
+        if solver is None or not getattr(solver.mjw_model, "flg_surfacevel", False):
+            self._refuse(f"requires MJWarp with a mocap root for {self.entity!r}")
+        root = bind.ir.root
+        if any(link != root for link, _ in pairs) or bind.welded_static or self.entity in world._attachment_mounts:
+            self._refuse(f"requires a single mocap root without welded child geoms on {self.entity!r}")
+        expected = {(link.name, geom.name) for link in bind.ir.links if link.name == root for geom in link.collisions}
+        if set(pairs) != expected or bind.surface_velocity is not None:
+            self._refuse(f"requires all root colliders of {self.entity!r} in one component")
+        names = geom_identity(world).geom_identity
+        ids = [i for i, (entity, link, _) in enumerate(names) if entity == self.entity and link == root]
+        model = solver.mj_model
+        if not ids or (model.body_mocapid[model.geom_bodyid[ids]] < 0).any():
+            self._refuse(f"requires a mocap root for {self.entity!r}")
+        self._count = len(pairs)
+        self._initial = self._twist(self._velocity).expand(world.batch_size, 6).clone()
+        self.values = self._initial.clone()
+        bind.surface_velocity = self
+
+    def _twist(self, velocity):
+        value = self.world._array(velocity).detach()
+        if value.ndim == 3:
+            if value.shape[1] != 1:
+                self._refuse("requires one twist per body on this backend (broadcast over all colliders)")
+            value = value[:, 0]
+        return value
+
+    def _reset(self, rows):
+        # Initial state writes the pose next, which also publishes this twist.
+        rows = self.world._ids_tensor(rows)
+        self.values[rows] = self._initial[rows]
+
+    def apply(self, rows, mask=None):
+        bind = self.world._rigids[self.entity]
+        q = bind.pose[rows, 3:]
+        v, w = self.values[rows].split(3, dim=1)
+        # Lab handles the link-origin to COM shift, including offset colliders.
+        velocity = torch.cat([rotate(q, x, self.world.backend) for x in (v, w)], dim=1)
+        if mask is None:
+            bind.native.write_root_link_velocity_to_sim_index(root_velocity=velocity, env_ids=rows)
+        else:
+            import warp as wp
+
+            bind.native.write_root_link_velocity_to_sim_mask(root_velocity=velocity, env_mask=wp.from_torch(mask))
+
+    def set(self, velocity, mask=None):
+        value = self._twist(velocity)
+        if isinstance(mask, torch.Tensor) and mask.is_cuda:
+            if mask.dtype != torch.bool or mask.shape != (self.world.batch_size,):
+                raise ValueError("Expected one boolean per environment")
+            if value.ndim == 2 and len(value) != 1:
+                if not len(value):
+                    return
+                value = value[(mask.cumsum(0) - 1).clamp(0, len(value) - 1)]
+            self.values.copy_(torch.where(mask[:, None], value, self.values))
+            self.apply(self.world._rows(None), mask)
+        else:
+            rows = self.world._rows(mask)
+            if len(rows):
+                self.values[rows] = value
+                self.apply(rows)
+
+    def get(self, mask=None):
+        return self.values[self.world._rows(mask), None, :].expand(-1, self._count, -1)
