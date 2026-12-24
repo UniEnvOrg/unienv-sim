@@ -1,5 +1,6 @@
 """Check the emitted overlay, including USD composition, on a tiny synthetic part."""
 
+import shutil
 from pathlib import Path
 
 import numpy as np
@@ -73,6 +74,18 @@ version = "unchanged"
     assert recipe["metadata"] == {"version": "unchanged"}
     assert recipe["version"] == "0.1.8" and recipe["attribution"]["physics"]["mass_kg"] == 0.15
     assert recipe["attribution"]["physics"]["generated"]["rung"] == "F"
+    assert recipe["attribution"]["physics"]["generated"]["source_params"] == {"max_convex_hull": 2}
+    with monkeypatch.context() as patch:
+        patch.setattr(cli, "version", lambda package: "new")
+        with pytest.raises(ValueError, match="fitter"):
+            cli.refit(root, out)
+
+    # Refit the emitted recipe. The fitted hull is already exact, so F cannot
+    # buy 1 mm. C must receive the original recipe despite a short deadline.
+    shutil.copytree(root / "simready_usd", dest / "simready_usd")
+    second = cli.refit(dest, tmp_path / "second", seconds=0.1)
+    recorded = next(t for t in second["trials"] if t["rung"] == "C")
+    assert recorded["options"]["parts"] == [{"max_convex_hull": 2, "decimate": False}]
     assert all(p.read_bytes() == v for p, v in before.items())
     asset.write_text(asset.read_text().replace('over "hull_00"', 'over "custom"'))
     refused = cli.refit(root, tmp_path / "invalid")
@@ -85,6 +98,9 @@ version = "unchanged"
     stage = cli.Usd.Stage.Open(str(source))
     stage.GetPrimAtPath("/Body/Mesh").RemoveProperty("material:binding:physics")
     stage.GetRootLayer().Save()
+    # Some generated layers reference a UV-remapped visual beside asset.usda.
+    assert stage.GetRootLayer().Export(str(root / "udim.usdc"))
+    asset.write_text(asset.read_text().replace("simready_usd/source.usda", "udim.usdc"))
     output = tmp_path / "unbound"
     legacy = cli.refit(root, output)
     assert legacy["status"] == "target" and legacy["default_material"]

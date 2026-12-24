@@ -239,7 +239,8 @@ def _load(src, asset, generated):
         world[:3, :3].T,
         bool(foot),
     )
-    return Inputs(meshes, materials, groups, mass, generated.get("params", {}))
+    recipe = generated.get("params", generated.get("source_params", {}))
+    return Inputs(meshes, materials, groups, mass, recipe)
 
 
 def _recipe(text, result):
@@ -253,7 +254,15 @@ def _recipe(text, result):
     prefix, physics = text.split("[attribution.physics]\n")
     physics, tail = physics.split("[attribution.physics.generated]\n")
     generated_text, section, suffix = tail.partition("\n[")
-    tail = re.sub(r"^(tool|version|params) = .+(?:\n|$)", "", generated_text, flags=re.MULTILINE)
+    # Preserve the original inline table, not a JSON round-trip or this
+    # trial's options: a later refit must be able to repeat rung C.
+    generated_text = re.sub(r"^params = ", "source_params = ", generated_text, flags=re.MULTILINE)
+    tail = re.sub(
+        r"^(tool|version|rung|coacd_version|options|missing_mm|excess_mm|gap_mm|pieces|residual) = .+(?:\n|$)",
+        "",
+        generated_text,
+        flags=re.MULTILINE,
+    )
     tail += section + suffix
     physics = re.sub(
         r"^collision = .+$",
@@ -289,12 +298,22 @@ def _recipe(text, result):
     parsed = tomllib.loads(updated)
     if parsed.pop("version") == old.pop("version"):
         raise ValueError("Unrecognised package version")
+    source = old["attribution"]["physics"]["generated"]
+    if parsed["attribution"]["physics"]["generated"].get("source_params") != source.get(
+        "params", source.get("source_params")
+    ):
+        raise ValueError("Could not preserve the source recipe")
     for spec in (old, parsed):
         physics = spec["attribution"]["physics"]
         del physics["collision"], physics["generated"]
     if parsed != old:
         raise ValueError("Metadata changed outside physics attribution")
     return updated
+
+
+def _side_layers(src):
+    # UV-remapped recipes compose a sibling layer rather than the raw visual.
+    return [src / name for name in ("udim.usdc", "uv2.usdc") if (src / name).is_file()]
 
 
 def _write(src, dest, inputs, result, asset, recipe):
@@ -312,6 +331,8 @@ def _write(src, dest, inputs, result, asset, recipe):
         if not layer.GetRootLayer().Export(str(tmp / "collision.usda")):
             raise ValueError("USD export failed")
         shutil.copytree(src / "simready_usd", tmp / "simready_usd")
+        for layer in _side_layers(src):
+            shutil.copyfile(layer, tmp / layer.name)
         _verify(_stage(tmp / "asset.usda"), updated, materials)
         dest.mkdir(exist_ok=True)
         for name in FILES:
@@ -360,6 +381,19 @@ def _sheet(dest, inputs, result):
     sheet.save(dest)
 
 
+def _input_key(src):
+    """Only resume outputs of this recipe, fitter implementation and CoACD version."""
+    module = Path(collider_fit.__file__)
+    files = [module, *sorted(module.parent.glob("_collider_*.py")), Path(__file__)]
+    files.extend(src / name for name in FILES)
+    files.extend(_side_layers(src))
+    key = sha256(version("coacd").encode())
+    for path in files:
+        key.update(path.name.encode())
+        key.update(sha256(path.read_bytes()).digest())
+    return key.hexdigest()
+
+
 def refit(src, out, *, seconds=600, sheet=False):
     src = src.resolve()
     out = out.resolve()
@@ -380,11 +414,11 @@ def refit(src, out, *, seconds=600, sheet=False):
     image = out / f"{name}.png"
     if record.with_suffix(".tmp").is_symlink() or image.is_symlink():
         raise ValueError("Refusing to overwrite a symlink")
-    key = sha256(b"".join((src / f).read_bytes() for f in FILES)).hexdigest()
+    key = _input_key(src)
     if record.exists():
         saved = json.loads(record.read_text())
         if saved["input"] != key or saved.get("seconds_per_attempt", 600) != seconds:
-            raise ValueError("Changed recipe or time limit; use a new output directory")
+            raise ValueError("Changed recipe, fitter or time limit; use a new output directory")
         if "folder" in saved:
             folder = (out / saved["folder"]).resolve()
             if not folder.is_relative_to(out) or any(not (folder / f).is_file() for f in FILES):
