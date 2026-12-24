@@ -3,6 +3,7 @@
 import math
 
 import warp as wp
+from unienv_interface.space import BoxSpace, DictSpace
 
 from ..nodes._raycast import RayScene, _quat
 from ..state import fields as f
@@ -125,6 +126,11 @@ class FamilySuction(Suction):
                                origins=offsets, bodies={key: i for i, key in enumerate(self.keys)})
         self._slots = tuple(slot.name for slot in w.scene.slots)
         self._n = n = w.batch_size
+        xp = w.backend
+        self.observation_space = DictSpace(xp, {
+            'attached': BoxSpace(xp, low=-1, high=len(self.payloads) - 1, shape=(n,), dtype=xp.int32),
+            'load': BoxSpace(xp, low=0., high=math.inf, shape=(n, 3), dtype=xp.float32),
+        })
         self._device = str(w.device or 'cpu')
         self._local = wp.transform(wp.vec3(*self.pose.position), wp.quat(*self.pose.quat[1:], self.pose.quat[0]))
 
@@ -147,7 +153,7 @@ class FamilySuction(Suction):
         self._public = view(wp.array([*self._index, -1], dtype=wp.int32, device=self._device))
 
     def set(self, on, mask=None):
-        rows = slice(None) if mask is None else self.world.env_ids(mask)
+        rows = slice(None) if mask is None else self.world._row_ids(mask)
         self._arrays['on'][rows] = self.world.backend.asarray(on, device=self.world.device, dtype=self.world.backend.bool)
 
     @property
@@ -156,7 +162,13 @@ class FamilySuction(Suction):
 
     @property
     def load(self):
-        return self._arrays['load']
+        return self._arrays['load'].copy() if self._device == 'cpu' else self._arrays['load'].clone()
+
+    def get_observation(self, mask=None):
+        if mask is None:
+            return {'attached': self.attached, 'load': self.load}
+        rows = self.world._row_ids(mask)
+        return {'attached': self.attached[rows], 'load': self._arrays['load'][rows]}
 
     def _reset(self, rows):
         self._arrays['on'][rows] = False
@@ -164,7 +176,7 @@ class FamilySuction(Suction):
 
     def _release(self, rows):
         self._arrays['active'][rows] = -1
-        self.load[rows] = 0.
+        self._arrays['load'][rows] = 0.
         self._publish()
 
     def _release_writes(self, fields, rows):
@@ -185,7 +197,7 @@ class FamilySuction(Suction):
             xp = self.world.backend
             active = self._arrays['active']
             active[rows] = xp.where(changed, -1, active[rows])
-            self.load[rows] = xp.where(changed[:, None], 0., self.load[rows])
+            self._arrays['load'][rows] = xp.where(changed[:, None], 0., self._arrays['load'][rows])
             self._publish()
 
     def _seal(self):
@@ -200,3 +212,58 @@ class FamilySuction(Suction):
         wp.launch(_reaction, self._n, inputs=[self._poses, self._local, self._active, self._generalized,
                                               wp.vec3(*self.limits), self._load], device=self._device)
         self._publish()
+
+
+@wp.kernel
+def _solver_frames(bids: wp.array(dtype=int), pos: wp.array2d(dtype=wp.vec3), quat: wp.array2d(dtype=wp.quat),
+                   poses: wp.array3d(dtype=float)):
+    i, j = wp.tid()
+    body = bids[j]
+    for k in range(3):
+        poses[i, j, k] = pos[i, body][k]
+    for k in range(4):
+        poses[i, j, 3 + k] = quat[i, body][k]  # MJWarp stores wxyz
+
+
+@wp.kernel
+def _weld_columns(active: wp.array(dtype=int), eq: wp.array(dtype=int), dof: wp.array(dtype=int),
+                  count: wp.array(dtype=int), kind: wp.array2d(dtype=int), ids: wp.array2d(dtype=int),
+                  force: wp.array2d(dtype=float), jac: wp.array3d(dtype=float), sparse: bool,
+                  adr: wp.array2d(dtype=int), nnz: wp.array2d(dtype=int), cols: wp.array3d(dtype=int),
+                  generalized: wp.array2d(dtype=float)):
+    i, k = wp.tid()
+    j = active[i]
+    if j < 0 or j >= eq.shape[0]:
+        return
+    col = dof[j] + k
+    result = float(0.)  # noqa: UP018 - typed Warp loop variable
+    for r in range(wp.min(count[i], ids.shape[1])):
+        if kind[i, r] != 0 or ids[i, r] != eq[j]:  # mjCNSTR_EQUALITY, this cup only
+            continue
+        if sparse:
+            for p in range(adr[i, r], wp.min(adr[i, r] + nnz[i, r], jac.shape[2])):
+                if cols[i, 0, p] == col:
+                    result += jac[i, 0, p] * force[i, r]
+        else:
+            result += jac[i, r, col] * force[i, r]
+    generalized[i, k] = result
+
+
+class WarpSolution:
+    """Last-solve wrench, for both direct MJWarp and Newton's SolverMuJoCo."""
+
+    def __init__(self, cup, bodies, eq, dof):
+        self.cup = cup
+        self.bodies, self.eq, self.dof = (wp.array(v, dtype=int, device=cup._device) for v in (bodies, eq, dof))
+
+    def frames(self, data):
+        c = self.cup
+        wp.launch(_solver_frames, (c._n, len(c.keys) + 1), inputs=[self.bodies, data.xpos, data.xquat, c._poses],
+                  device=c._device)
+
+    def measure(self, model, data):
+        c, efc = self.cup, data.efc
+        wp.launch(_weld_columns, (c._n, 6), inputs=[c._active, self.eq, self.dof, data.nefc, efc.type, efc.id,
+                  efc.force, efc.J, model.is_sparse, efc.J_rowadr, efc.J_rownnz, efc.J_colind, c._generalized],
+                  device=c._device)
+        c._measure()

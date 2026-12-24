@@ -343,6 +343,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             self._native_sensor_rows = torch.zeros(self.batch_size, device=self.device, dtype=torch.bool)
             self._native_sensor_rows_dirty = False
             self._prepare_sensor_frames()
+            for cup in self._suctions:
+                cup._bind_model(m)
             self._checkpoint = Checkpoint(self)
             if self.scene.contact_pairs is not None:
                 from ._contact_pairs import MjwarpPairs
@@ -368,6 +370,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
     def _compile_host(self):
         if not self._render_only:
             prepare_native_drives(self)
+            for cup in self._suctions:
+                cup._add_welds()
         self._host = self._spec.compile()
         if "render" in self.roles:
             self._prepare_render_model()
@@ -427,7 +431,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             fields.add("geom_margin")
             if m.npair:
                 fields.add("pair_margin")
-        if any(flex.equalities for flex in self._flexes.values()):
+        if self._suctions or any(flex.equalities for flex in self._flexes.values()):
             fields.add("eq_data")
         self._property_fields = frozenset(fields)
         self._checkpoint_fields = sorted(fields)
@@ -517,6 +521,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                           [*p.park_args, d.qpos, d.qvel, d.qacc_warmstart])
         # Contacts and reaction wrenches belong to the *last solved* pose,
         # not the subsequently integrated pose used for state and rendering.
+        for cup in self._suctions:
+            cup._solution.frames(d)
         if self._sensor_rne and not m.sensor_rne_postconstraint:
             mjw.rne_postconstraint(m, d)
         if self._sensor_frame_ids:
@@ -581,7 +587,11 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
                 self._graphs[key] = self._capture(lambda: self._step_graph(ticks))
                 self.graph_capture_seconds += time.perf_counter() - start
             graph = self._graphs[key]
+        if self._suctions:
+            self._begin_suction()
         self._launch(graph)
+        if self._suctions:
+            self._end_suction(ticks)
         if self._tactile is not None:
             self._tactile.pending = True
         if self._target_schedule is not None:
@@ -881,6 +891,7 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             "parking": {p.key: wp.to_torch(p.park_q) for p in self._parked},
             "values": {p.key: p.values for p in self._parts.values()},
             "controllers": self.native_controller_arrays(),
+            **({"suctions": {c.name: c._arrays for c in self._suctions}} if self._suctions else {}),
             "contact_force": self._contact,
             "sensor_inputs": self._checkpoint_sensor_inputs(),
             "solved_sensors": {k: sensor.saved for k, sensor in self._checkpoint_sensors.items()},
@@ -993,6 +1004,8 @@ class MjWarpWorld(FamilyWorldMixin, Cuda, RayRenderer, SimWorld, Renderer):
             return
         self.complete_slot_writes(fields, patches, rows, mask)
         updates = self._plan_state_write(rows, patches)
+        for cup in self._suctions:
+            cup._release_writes(fields, rows)
         for name, p in self._ordinary.items():
             patch = patches.get(name, {})
             if patch:

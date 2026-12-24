@@ -66,13 +66,24 @@ def test_suction_hold(suction, create_world, sim_backend, n):
     assert (host(w.state()['load']['root_twist'])[:, 2] < -.15).all()
 
 
-@pytest.mark.parametrize('mesh', [False, True])
-def test_suction_lift(suction, create_world, sim_backend, mesh):
+@pytest.mark.parametrize('geometry', ['primitive', 'mesh', 'scale', 'mjcf'])
+def test_suction_lift(suction, create_world, sim_backend, geometry, tmp_path):
     from .helpers import mechanism
 
     scene = _scene(sim_backend)
     load = scene.objects[1]
-    if mesh:
+    if geometry == 'scale':
+        load = replace(load, scale=.8, mass=1., pose=Pose((0., 0., .236)))
+    if geometry == 'mjcf':
+        if sim_backend not in ('mujoco', 'mjwarp'):
+            pytest.skip('verbatim MJCF-specific frame check')
+        path = tmp_path / 'offset.xml'
+        path.write_text('<mujoco><worldbody><body name="payload" pos="1.2 -.3 .2" quat=".5 .5 .5 .5">'
+                        '<geom name="load" type="box" size=".04 .07 .09" mass="1"/>'
+                        '</body></worldbody></mujoco>')
+        # Scene placement composes with the authored MJCF base transform.
+        load = replace(load, asset=str(path), pose=Pose((.3, -.2, -.982), (.5, -.5, -.5, -.5)))
+    if geometry == 'mesh':
         import trimesh
 
         from unienv_sim.assets.ir import TriangleMesh
@@ -210,3 +221,27 @@ def test_suction_refused(suction, create_world, sim_backend, case):
     with pytest.raises(UnsupportedError, match='Suction'):
         _cup(suction, w)
         initialize(w)
+
+
+def test_suction_single_tick_and_unrelated_write(suction, create_world, sim_backend):
+    # K=16 also exercises MJWarp's sparse Jacobian with a nonzero weld ID.
+    scene = _scene(sim_backend)
+    tool, box = scene.objects
+    extra = [replace(box, name=f'other{i}', pose=Pose((.2 * (i + 1), 0., .218))) for i in range(15)]
+    w = create_world(replace(scene, objects=[tool, *extra, box]), num_envs=3)
+    cup = _cup(suction, w, payloads=[o.name for o in [*extra, box]])
+    initialize(w)
+    cup.set(True)
+    for _ in range(100):
+        w.step()
+    obs = cup.get_observation()
+    np.testing.assert_array_equal(host(obs['attached']), 15)
+    np.testing.assert_allclose(host(obs['load'])[:, 0], 9.81, rtol=.02)
+    w.write_state({'other0': {'root_pose': w.state()['other0']['root_pose']}})
+    np.testing.assert_array_equal(host(cup.attached), host(obs['attached']))
+    np.testing.assert_array_equal(host(cup.load), host(obs['load']))
+    cup.set(False)
+    w.step()
+    np.testing.assert_array_equal(host(cup.attached), -1)
+    np.testing.assert_array_equal(host(cup.load), 0)
+    np.testing.assert_allclose(host(obs['load'])[:, 0], 9.81, rtol=.02)

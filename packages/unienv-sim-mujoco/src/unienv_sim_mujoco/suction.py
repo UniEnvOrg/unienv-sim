@@ -21,6 +21,8 @@ class WeldSuction(FamilySuction):
 
     def _bind_model(self, model):
         self._eq = np.array([model.equality(name).id for name in self._names])
+        # model assembly cancels the authored top-level placement, so
+        # the single canonical link and the free wrapper share their frame.
         self._bodies = np.r_[model.eq_obj2id[self._eq], model.eq_obj1id[self._eq[0]]]
         self._dof = np.array([self.world._parts[key].vroot for key in self.keys])
 
@@ -40,6 +42,8 @@ class Suction(WeldSuction):
         poses[i, :, 3:] = d.xquat[self._bodies]
 
     def _before(self):
+        if not self._arrays['on'].any() and not (self._arrays['active'] >= 0).any():
+            return
         for i in range(self._n):
             self._frames(i, self.world._sim.kinematic_snapshot(i))
         for j, slot in enumerate(self._slots):
@@ -47,6 +51,9 @@ class Suction(WeldSuction):
         self._seal()
 
     def _after(self):
+        if not (self._arrays['active'] >= 0).any():
+            self._arrays['load'].fill(0.)
+            return
         sim = self.world._sim
         for i, j in enumerate(self._arrays['active']):
             if j < 0:
