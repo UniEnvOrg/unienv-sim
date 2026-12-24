@@ -2,6 +2,8 @@
 
 The current pilot packages are `objects/simready/dishware_bowl_a01@0.1.1` and `objects/simready/{box_cardboard_a01,dishware_mug_a01}@0.1.0`. The `_usd` specs below are historical intake used to reproduce the NVIDIA pins. The released `_glb` pilot specs are withdrawn, not alternative sources for the new packages.
 
+With `unienv-sim[collider-fit,usd]`, run `python scripts/refit_colliders.py --source MATERIALIZED_SIMREADY --output REVIEW --sheet objects/simready/NAME` on local package trees including their pinned `simready_usd/` dependencies. It compares reduced hulls, undecimated CoACD cuts and round-vessel sectors against the surfaces a 3 mm probe can reach, through-openings and CPU settling. Recorded input simplifications require the exact tool versions in the recipe. The output contains JSON decisions, optional comparison images and three-file overrides in `pass/` or `review/`; apply neither without the normal export checks. No library file or lock is updated. The pilot counts below describe the released versions, not new fits.
+
 ## Shared source and physics
 
 All three packages select `asset.usda` for every backend. This small layer composes NVIDIA's original USD from `nvidia/simready-assets@dd1221ce6cb796f5a62dc6534bf9e902c995bfb2`, including its geometry, materials and authored datum. There is no GLB, copied upstream USD, MDL or texture in the archive. The layer disables collision on the upstream render mesh, applies explicit body-level mass/COM/inertia, and references the separate hash-locked `collision.usda` containing the convex pieces. Contact material bindings retain the upstream USD material. The native USD route keeps its bindings; the portable route imports their supported PBR inputs.
