@@ -1,4 +1,4 @@
-"""Nyx URDF proxies: one visual mesh per material, one material per link."""
+"""Nyx URDF proxies: one visual mesh per material on each canonical link."""
 from hashlib import sha256
 from xml.etree import ElementTree as ET
 
@@ -93,34 +93,17 @@ def visual_files(handle, folder, key):
         result = export_cached(ir, get_exporter('ir-json'), None, False, visual_quality=options['visual_quality'])
         ir = read(result.path).ir
     out = Output(ir, folder, "render", False, "urdf+glb")
-    # Use stable, unique native names for fixed children. Canonical link names
-    # (including canonical names assigned to unnamed MJCF bodies) stay intact.
-    used = {link.name for link in ir.links}
-    for i, link in enumerate(ir.links):
+    for link in ir.links:
         if not link.visuals:
             continue
         names = ET.Element("robot", name=link.name)
         root = ET.SubElement(names, "link", name=link.name)
         for j, group in enumerate(_mesh_groups(out, link)):
-            name = link.name if not j else f"__unienv_nyx_{i}_{j}"
-            if j:
-                while name in used:
-                    name += "_"
-                used.add(name)
-                node = ET.SubElement(names, "link", name=name)
-                inertial = ET.SubElement(node, "inertial")
-                ET.SubElement(inertial, "mass", value="0")
-                ET.SubElement(inertial, "inertia", dict.fromkeys(("ixx", "iyy", "izz", "ixy", "ixz", "iyz"), "0"))
-                joint = ET.SubElement(names, "joint", name=f"__unienv_nyx_joint_{i}_{j}", type="fixed")
-                ET.SubElement(joint, "parent", link=link.name)
-                ET.SubElement(joint, "child", link=name)
-                origin(joint, Pose())
-            else:
-                node = root
+            name = link.name if not j else f"{link.name}_{j}"
             mesh = _group_glb(group, out, name)
             digest = sha256(repr((key, link.name, j)).encode() + b"\0" + mesh).hexdigest()
             file = derived_file("genesis-nyx", digest, ".glb", lambda path: path.write_bytes(mesh))
-            visual = ET.SubElement(node, "visual", name=name)
+            visual = ET.SubElement(root, "visual", name=name)
             # Genesis's URDF parser interprets mesh coordinates as Z-up. The
             # standard GLB is Y-up, so carry the same correction as raster URDFs.
             origin(visual, Pose(quat=(2**-0.5, 2**-0.5, 0., 0.)))

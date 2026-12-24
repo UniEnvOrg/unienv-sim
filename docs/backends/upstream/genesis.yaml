@@ -51,20 +51,15 @@
   recheck_when: NyxCameraData exposes depth or IDs, ideally including Gaussian fields.
   probe: test_render.py::test_projection_metric_depth_and_labels
 - feature: render.nyx.multiple_link_visuals
-  rung: mapped
-  fallback: Fuse same-material geometry in each link frame and put each additional material on a massless, collisionless fixed child in the Nyx render copy.
+  rung: native
+  fallback: Preserve separate URDF visuals on one link of the Nyx render copy, one GLB per material group.
   reason: >-
-    [Nyx #23](https://github.com/Genesis-Embodied-AI/genesis-nyx/issues/23): the installed plugin's
-    nyx_entity_utils.py:133-147 selects whole-entity export for URDF, and nyx_scene_exporter.py:269-278
-    hands the URDF to the SDK, which draws only the first visual per link. The adapter writes one
-    GLB per material group, using the core primitive tessellation, UVs and local poses. Batched and
-    slotted proxies use the existing render-time pose sync. Canonical and native state, sensors,
-    and the separate raster and Madrona visual IDs do not see the proxy hierarchy. A two-row
-    brush probe restored the wooden grip and separately textured bristles; all 172 compared
-    state, native-packet, raster-depth and raster-ID arrays matched with and without Nyx.
-  checked_with: {genesis-world: '1.5.1', gs-nyx-plugin: '0.1.12', gs-nyx: '0.1.12'}
-  recheck_when: Nyx fixes #23 and renders all URDF visuals per link; remove the visual proxy shim where no longer needed.
-  probe: null
+    [Nyx #23](https://github.com/Genesis-Embodied-AI/genesis-nyx/issues/23) no longer reproduced.
+    Multiple textured GLBs, including a repeated file with different scales and origins, matched
+    the old fixed-child layout at different poses in three environments.
+  checked_with: {genesis-world: '1.7.0', gs-nyx-plugin: '0.2.1', gs-nyx: '0.2.1'}
+  recheck_when: The URDF importer or batched visual driver mapping changes.
+  probe: test_parity.py::test_nyx_multiple_materials_follow_one_link
 - feature: render.nyx.unnamed_mjcf_bodies
   rung: exact
   fallback: Keep canonical path-derived body names when lowering MJCF visuals to independent URDF link proxies.

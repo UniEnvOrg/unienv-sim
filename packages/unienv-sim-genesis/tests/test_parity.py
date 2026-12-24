@@ -516,6 +516,31 @@ def test_pinhole_refreshes_pose_before_next_step(variant, world_factory):
 
 @pytest.mark.gpu
 @pytest.mark.nyx
+def test_nyx_multiple_materials_follow_one_link(world_factory):
+    from unienv_sim import DistantLight, Lighting
+    from unienv_sim.assets.ir import PBRMaterial
+    from unienv_sim.conformance.helpers import lighting_camera
+
+    plate = Box((.22, .22, .05))
+    link = replace(_link('body'), visuals=(
+        VisualGeom('left', plate, Pose((-.22, 0., 0.)), PBRMaterial('red', (.95, .01, .01, 1.))),
+        VisualGeom('right', plate, Pose((.22, 0., 0.)), PBRMaterial('blue', (.01, .01, .95, 1.))),
+    ))
+    box = ObjectSpec('box', Asset(AssetIR('pair', 'body', (link,))))
+    sun = DistantLight('key', illuminance=1000., angle=0., cast_shadows=False)
+    scene = SceneSpec(.02, objects=[box], cameras=[lighting_camera('genesis.nyx')],
+                      lighting=Lighting(lights=[sun], dome=None, exposure_ev100=9.))
+    options = {'genesis': {'nyx_spp': 4, 'nyx_denoise': False}}
+    world = initialize(world_factory(scene, num_envs=2, render_options=options))
+    world.write_state({'box': {'root_pose': [[0., y, 0., 1., 0., 0., 0.] for y in (-.2, .2)]}})
+    frames = host(world.render_pipeline.render(['camera'])['camera']['rgb'])
+    for frame, row in zip(frames, (38, 25), strict=True):
+        left, right = frame[row, [25, 39]].astype(float)
+        assert left[0] > left[2] + 60 and right[2] > right[0] + 60
+
+
+@pytest.mark.gpu
+@pytest.mark.nyx
 def test_nyx_refreshes_same_tick_camera_light_and_dome(world_factory, tmp_path):
     from unienv_sim import DistantLight, DomeLight, Lighting
     from unienv_sim.conformance.helpers import lighting_camera
