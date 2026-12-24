@@ -114,6 +114,7 @@ class IsaacWorld(SimWorld, Renderer):
         self._collider_paths = {}
         self._geom_identity = None
         self._index, self._space = {}, None
+        self._park_visuals = None
         self._origins = self._clone_plan = self._build_sample = self._valid_contacts = None
         self._did_step = False
         self._native_checkpoint = None
@@ -212,6 +213,9 @@ class IsaacWorld(SimWorld, Renderer):
             elif self.uses_ovphysx:
                 for slot in self._rigid_slots.values():
                     slot.view.close()
+            if self._park_visuals is not None:
+                self._park_visuals.close()
+                self._park_visuals = None
             self._mirror.close_writer()
             type(sim).clear_instance()
         finally:
@@ -723,6 +727,11 @@ class IsaacWorld(SimWorld, Renderer):
             capture.ovrtx_renderer = tune_products(
                 self._sim, capture.configs, self.backend_name,
                 isolate_clones=self.batch_size > 1)
+            slots = [s for s in self.slot_specs if "physics" not in self.roles or self.slot_modes[s] == "park"]
+            if slots:
+                from ._ovrtx_park import ParkVisuals
+
+                self._park_visuals = ParkVisuals(self, slots, capture)
             for mirror in (*self._mirror.cloths.values(), *self._mirror.stains.values()):
                 mirror.bind(capture.ovrtx_renderer)
             if self._native_visual_plans:

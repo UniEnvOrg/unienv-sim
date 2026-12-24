@@ -203,13 +203,14 @@ def test_range_slots(physics, sensor_world, mode, split):
                       p=[1, 0], mode=mode, pose=Pose((1.2345, 0., 0.)), allow_empty=mode != "reload")
     world = sensor_world(SceneSpec(.01, objects=[eye], slots=[slot]), num_envs=3)
     # An inactive mesh must not shorten a nearby hit, even at long range.
-    node = RangeNode(world, "scan", mount=("eye", "eye"), directions=[(1, 0, 0), (1, 1, -1)], max_range=2e6)
+    node = RangeNode(world, "scan", mount=("eye", "eye"),
+                     directions=[(1, 0, 0), (1, 1, -1), (0, 0, -1)], max_range=float(np.finfo(np.float32).max))
     assert node.computed == "derived"
 
     def check(expected):
         reading = host(node.get_observation()["range"])
         np.testing.assert_allclose(reading[:, 0], expected, atol=1e-6, rtol=0)
-        assert np.isposinf(reading[:, 1]).all()  # toward choice 0’s parking pose
+        assert np.isposinf(reading[:, 1:]).all()  # toward parked choice 0 and straight down
 
     with make_env(world, [node]) as env:
         env.reset()

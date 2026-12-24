@@ -661,3 +661,43 @@ def test_native_slot_render_switch(sim_backend, tmp_path, n):
         assert labels[0] != labels[1]
     finally:
         w.close()
+
+
+def test_park_slot_camera_centre(sim_backend, physics, render_role, graphics_path):
+    """Inactive choices must not degrade projection in *any* clone."""
+    if 'park' not in physics.capabilities.slot_modes or graphics_path is None:
+        pytest.skip('requires park slots and a camera')
+    variant, api, device, forced = graphics_path
+    caps = render_role.capabilities.for_variant(variant)
+    if not caps.batched or not {'depth', 'seg_link'} <= caps.outputs:
+        pytest.skip('requires batched depth and link IDs')
+    route = f'{sim_backend}.{variant}'
+    settings = {'graphics': api, 'device': device} if api else {}
+    box = asset('box.urdf')
+    # 1 mm per pixel at the front face; every edge falls between pixels.
+    xyz = (.017, .023, 1.513)
+    slot = ObjectSlot('item', [ObjectSpec(name, box) for name in ('a', 'b')],
+                      pose=Pose(xyz), mode='park', p=[1, 0])
+    camera = CameraSpec('cam', (128, 192), Intrinsics(1423., 1423., 63.5, 95.5),
+                        outputs={'depth': route, 'seg_link': route})
+    try:
+        w = make_world(SceneSpec(.02, cameras=[camera], slots=[slot]), num_envs=4,
+                       physics=sim_backend, render=sim_backend, render_options={sim_backend: settings})
+        try:
+            initialize(w)
+            for choice in (None, 1, 0):
+                if choice is not None:
+                    w.write_state({'item': {'choice': [choice, choice]}}, mask=[True, False, False, True])
+                pose = host(w.state()['item']['root_pose'])
+                np.testing.assert_allclose(pose[:, :3], [xyz] * 4, atol=1e-6)
+                images = w.render_pipeline.render(['cam'])['cam']
+                for depth, labels in zip(host(images['depth']), host(images['seg_link']), strict=True):
+                    y, x = np.nonzero(labels > 0)
+                    np.testing.assert_allclose([x.mean(), y.mean()], [80.5, 118.5], atol=.1)
+                    np.testing.assert_allclose(np.median(depth[y, x]), 1.423, atol=1e-4)
+        finally:
+            w.close()
+    except GraphicsUnavailable as exc:
+        if not forced:
+            pytest.skip(str(exc))
+        raise

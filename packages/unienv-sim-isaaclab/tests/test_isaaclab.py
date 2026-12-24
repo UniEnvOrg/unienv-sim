@@ -2214,3 +2214,33 @@ def test_remote_fixed_root_drop(isaac_backend):
     assert result["elapsed_s"] >= .25
     assert result["max_shift_m"] <= 1e-4
     assert result["max_rotation_rad"] <= 1e-3
+
+
+@pytest.mark.gpu
+@pytest.mark.ovrtx
+def test_ovrtx_async_park_switch(isaac_backend, isaac_world):
+    from unienv_sim import CameraSpec, Intrinsics, ObjectSlot, ObjectSpec, Pose, SceneSpec
+    from unienv_sim.conformance.scenes import asset, host, initialize
+    from unienv_sim.scene.spec import RenderSpec
+
+    box = asset("box.urdf")
+    slot = ObjectSlot("item", [ObjectSpec(key, box) for key in ("a", "b")],
+                      mode="park", p=[1, 0], pose=Pose((.017, .023, 1.513)))
+    cam = CameraSpec("cam", (128, 192), Intrinsics(1423., 1423., 63.5, 95.5),
+                     outputs={"seg_link": isaac_backend + ".ovrtx"})
+    scene = SceneSpec(.02, cameras=[cam], slots=[slot],
+                      render=RenderSpec(backends={isaac_backend: {"ovrtx": {"async_rendering": True}}}))
+    world = isaac_world(scene, physics=isaac_backend, render=isaac_backend, num_envs=4)
+    initialize(world)
+    pipe = world.render_pipeline
+    # One frame latency: the two swapped rows must show the *previous*
+    # choice at full scale, even on consecutive switches with no step.
+    for choice, expected in ((None, "a"), (1, "a"), (0, "b"), (1, "a")):
+        if choice is not None:
+            world.write_state({"item": {"choice": [choice, choice]}}, mask=[True, False, False, True])
+        ids = host(pipe.render(["cam"])["cam"]["seg_link"])
+        table = pipe.segmentation_labels("cam", "link")
+        for labels, key in zip(ids, [expected, "a", "a", expected], strict=True):
+            y, x = np.nonzero(labels > 0)
+            np.testing.assert_allclose([x.mean(), y.mean()], [80.5, 118.5], atol=.1)
+            assert table[labels[118, 80]].startswith(f"item.{key}/")

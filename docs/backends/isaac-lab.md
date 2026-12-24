@@ -693,6 +693,12 @@ OVRTX 0.7 updates [partition bounds](https://nvidia-omniverse.github.io/ovrtx/0.
 when vertices move. Split cloth replay writes both surfaces directly in world
 space, including masked updates. No moving mesh origin is needed.
 
+Keep visible bodies near the workspace. A distant body can expand the partition
+bounds enough to displace nearby objects in RGB, depth and IDs (about 1 mm
+at 100 km in one scene). On both Isaac Lab backends, the renderer now replaces
+inactive slot links with tiny copies below the scene, including in split replay.
+This leaves physical parking poses and recorded state unchanged.
+
 ### Gaussian splats on Newton Warp
 
 For RGB with degree-zero Gaussian splats use `isaaclab-newton.warp`.
