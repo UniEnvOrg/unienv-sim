@@ -245,3 +245,14 @@ def test_suction_single_tick_and_unrelated_write(suction, create_world, sim_back
     np.testing.assert_array_equal(host(cup.attached), -1)
     np.testing.assert_array_equal(host(cup.load), 0)
     np.testing.assert_allclose(host(obs['load'])[:, 0], 9.81, rtol=.02)
+
+
+def test_suction_newton_pipeline(suction, create_world, sim_backend):
+    from unienv_sim.errors import UnsupportedError
+
+    if sim_backend != 'isaaclab-newton':
+        pytest.skip('Newton-specific contact pipeline selection')
+    w = create_world(_scene(sim_backend), num_envs=1, options={'newton_contact_pipeline': 'newton'})
+    _cup(suction, w)
+    with pytest.raises(UnsupportedError, match='MuJoCo contacts'):
+        initialize(w)

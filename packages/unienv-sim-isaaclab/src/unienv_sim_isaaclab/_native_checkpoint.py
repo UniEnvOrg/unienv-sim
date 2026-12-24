@@ -95,6 +95,10 @@ class NewtonCheckpoint(NativeCheckpoint):
                'contacts': {k: saved for k, (_, _, saved) in w._checkpoint_contacts.items()},
                'solved_sensors': {k: saved for k, (_, saved) in w._checkpoint_sensors.items()},
                'contact_valid': w._valid_contacts}
+        if w._suctions:
+            out["suctions"] = {c.name: c._arrays for c in w._suctions}
+            out["welds"] = self._fields_of(self.model.mujoco, ("equality_constraint_anchor",
+                "equality_constraint_relpose", "equality_constraint_enabled"))
         for key, binding in w._rigids.items():
             data = out['bindings'][key] = {'pose': binding.pose, 'targets': binding.targets,
                                            'actuator_draws': {f'{i}:{field}': value
@@ -170,6 +174,8 @@ class NewtonCheckpoint(NativeCheckpoint):
         changed = _changed_parameters(layout['model_parameters'], parameters, None if rows is w._all_rows else rows)
         data['model_parameters'] = {flag.name: parameters[flag.name] for flag in changed}
         write(layout, data)
+        if w._suctions:
+            self.manager.add_model_change(ModelFlags.CONSTRAINT_PROPERTIES)
         for entity, ramp in (w._target_ramps or {}).items():
             ramp.reset(w._position_target_cache(entity), rows)
         for binding in w._rigids.values():

@@ -641,7 +641,12 @@ class IsaacWorld(SimWorld, Renderer):
         # Whole-environment replication provides native rigid clone isolation.
         # Deformables instead need USD parsing and an explicit group per clone.
         physx_deformables = not self.uses_newton and bool(self._soft_cfgs)
-        replicate(self._clone_plan)
+        if self._suctions:
+            from ._suction import replicate_with_welds
+
+            replicate_with_welds(self, replicate)
+        else:
+            replicate(self._clone_plan)
         if self._defer_usd:
             self._clone_usd()
         if self.batch_size > 1 and (physx_deformables or (self.uses_ovphysx and self._entries)):
@@ -800,6 +805,8 @@ class IsaacWorld(SimWorld, Renderer):
         if self.uses_newton and "physics" in self.roles:
             for surface in self._surface_velocities:
                 surface.bind(self)
+            for cup in self._suctions:
+                cup.bind()
         if not self.uses_newton:
             _native_options.publish_contact_coverage(self, contact_floor_results)
         if self._speed_clamp is not None:
@@ -911,6 +918,8 @@ class IsaacWorld(SimWorld, Renderer):
                 patch.pop(f.ROOT_TWIST, None)
         self.complete_slot_writes(fields, updates, rows, mask)
         changes, actions = plan_slot_writes(self, rows, updates)
+        for cup in self._suctions:
+            cup._release_writes(fields, rows)
         if len(rows) and updates:
             self._cache = None
             if self._cameras:
@@ -1115,7 +1124,11 @@ class IsaacWorld(SimWorld, Renderer):
                     bind.pending_slot = None  # Lab's next update refreshes the root buffers.
                     continue
                 bind.step()
+        if self._suctions:
+            self._begin_suction()
         self._sim.step(render=False)
+        if self._suctions:
+            self._end_suction()
         if self._first_step_data is not None:
             _native_options.publish_newton_peaks(self, self._first_step_data)
             self._first_step_data = None

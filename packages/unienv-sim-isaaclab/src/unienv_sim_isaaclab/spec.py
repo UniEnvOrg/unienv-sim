@@ -78,7 +78,7 @@ def _backend(name, world, extra, *, validate, prepare):
     seg = {"seg_entity", "seg_link", "seg_visual", "seg_class"}
     return BackendSpec(
         name, {"World": ">=1,<2", "Renderer": ">=1,<2", "Contact": ">=1,<2", "BodyProperties": ">=1,<2", "Deformables": ">=1,<2",
-               **({} if physx else {"SurfaceVelocity": ">=1,<2"})},
+               **({} if physx else {"SurfaceVelocity": ">=1,<2", "Suction": ">=1,<2"})},
         families=("isaac",), hosting=Hosting(python=f"=={PYTHON_VERSION[0]}.{PYTHON_VERSION[1]}.*", extras=extra),
         physics=PhysicsRole(factory, PhysicsCapabilities(
             mujoco_sidecar=not physx,
@@ -106,7 +106,8 @@ def _backend(name, world, extra, *, validate, prepare):
             "Deformables": "unienv_sim.components.contracts:Deformables",
             "Contact": "unienv_sim_isaaclab.components:Contact",
             "BodyProperties": "unienv_sim_isaaclab.components:BodyProperties",
-            **({} if physx else {"SurfaceVelocity": "unienv_sim_isaaclab.components:SurfaceVelocity"}),
+            **({} if physx else {"SurfaceVelocity": "unienv_sim_isaaclab.components:SurfaceVelocity",
+                                 "Suction": "unienv_sim_isaaclab._suction:Suction"}),
         }, overrides={
             "IMU": "unienv_sim_isaaclab.sensors:IMU",
             "ForceTorque": "unienv_sim_isaaclab.sensors:ForceTorque",
