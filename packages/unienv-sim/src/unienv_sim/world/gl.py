@@ -59,9 +59,12 @@ def configure_gl_loader(backend_name, api, *, check_loaded=None, environment=Non
     pygl = sys.modules.get("OpenGL.platform")
     if pygl is not None:
         loaded = type(pygl.PLATFORM).__module__.rsplit(".", 1)[-1]
-        if loaded != platform:
+        # PyOpenGL 4 serves both EGL and GLX from one platform, chosen per context.
+        usable = ("egl", "glx") if loaded == "linux" else (loaded,)
+        if platform not in usable:
             raise GraphicsUnavailable(f"{backend_name}: requested {api} but PyOpenGL already uses {loaded}; "
-                                      f"available in this process: opengl-{loaded}. Use a fresh process to switch.")
+                                      f"available in this process: {', '.join('opengl-' + p for p in usable)}. "
+                                      "Use a fresh process to switch.")
     if check_loaded is not None:
         check_loaded(platform)
     os.environ["PYOPENGL_PLATFORM"] = platform

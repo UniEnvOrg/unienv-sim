@@ -58,7 +58,8 @@ def test_render_options_for_split_renderer_and_graphics_metadata():
         world.close()
 
 
-def test_configure_gl_loader_checks_live_platform_then_sets_declared_environment(monkeypatch):
+@pytest.mark.parametrize("name", ["egl", "linux"])  # PyOpenGL 3 and 4
+def test_configure_gl_loader_checks_live_platform_then_sets_declared_environment(monkeypatch, name):
     import os
     import sys
     from types import SimpleNamespace
@@ -69,9 +70,9 @@ def test_configure_gl_loader_checks_live_platform_then_sets_declared_environment
     monkeypatch.delenv("PYOPENGL_PLATFORM", raising=False)
     monkeypatch.delenv("ADAPTER_GL", raising=False)
     monkeypatch.setitem(sys.modules, "OpenGL.platform", SimpleNamespace(
-        PLATFORM=type("EGLPlatform", (), {"__module__": "OpenGL.platform.egl"})()))
+        PLATFORM=type("Platform", (), {"__module__": f"OpenGL.platform.{name}"})()))
     calls = []
-    with pytest.raises(GraphicsUnavailable, match="already uses egl"):
+    with pytest.raises(GraphicsUnavailable, match=f"already uses {name}"):
         configure_gl_loader("test", "opengl-osmesa", check_loaded=calls.append)
     assert calls == [] and "PYOPENGL_PLATFORM" not in os.environ
     configure_gl_loader("test", "opengl-egl", check_loaded=calls.append,
