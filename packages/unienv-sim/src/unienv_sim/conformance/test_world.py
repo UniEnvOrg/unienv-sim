@@ -133,7 +133,8 @@ def test_shared_slot_write_is_a_patch(create_world, physics, mode):
     world.write_state({"item": {f.SLOT_CHOICE: [1, 1]}}, mask=[True, True, False])
     item = world.state()["item"]
     assert_equal(item[f.SLOT_CHOICE], [1, 1, 0])
-    assert_close(item[f.ROOT_POSE], [a, b, a])
+    # The sampled pose is float64; engines may store it as float32 world coordinates.
+    assert_close(item[f.ROOT_POSE], [a, b, a], atol=1e-6)
     assert_close(item[f.ROOT_TWIST], [zero] * 3)
     world.write_state(initial)
     assert_state(world.state(), initial)
