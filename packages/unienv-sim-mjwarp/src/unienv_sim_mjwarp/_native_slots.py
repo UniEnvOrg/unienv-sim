@@ -90,11 +90,16 @@ def compress(world):
         world._host = m
         world._prepare_render_model()
         labels = world._geom_labels_host
-    return {name: NativeSlot(world, m, parts, names, labels) for name, parts in slots.items()}
+    # A spec deletion scans references across the whole scene. Group redundant
+    # wrappers under one identity frame so MuJoCo can remove them in one pass.
+    discard = world._spec.worldbody.add_frame()
+    variants = {name: NativeSlot(world, m, parts, names, labels, discard) for name, parts in slots.items()}
+    world._spec.delete(discard)
+    return variants
 
 
 class NativeSlot:
-    def __init__(self, world, model, parts, names, labels):
+    def __init__(self, world, model, parts, names, labels, discard):
         spec = world._spec
         self.parts = parts
         first = parts[0]
@@ -140,7 +145,7 @@ class NativeSlot:
                 attrs['meshname'] = model.mesh(model.geom_dataid[g]).name
             body.add_geom(name=f'{first.prefix}__variant{j}', size=model.geom_size[g], mass=0., **attrs)
         for p in parts[1:]:
-            spec.delete(spec.body(p.wrapper))
+            spec.body(p.wrapper).set_frame(discard)
             p.wrapper, p.prefix = first.wrapper, first.prefix
             p.root_name = p.ir.root if first.root_name else ''
             p.body_map = {p.ir.root: first.body_map.get(first.ir.root, first.ir.root)}
