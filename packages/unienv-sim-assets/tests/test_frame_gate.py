@@ -33,6 +33,26 @@ def test_com_outside_support_fails_upright_rest():
     assert finding["status"] == "failed" and finding["support_clearance_m"] < 0
 
 
+@pytest.mark.parametrize("lift, width, status", [(.0001, .05, "passed"),  # slightly uneven base
+                                                 (.0003, .05, "failed"),  # leans beyond the band
+                                                 (.0001, .005, "failed")])  # narrow blade edge
+def test_near_floor_recheck_limits_depth_and_angle(lift, width, status):
+    feet = tuple(CollisionGeom(str(i), Box((.02, width, .01)), Pose((x, 0., .005 + i * lift)))
+                 for i, x in enumerate((-.04, .04)))
+    a = Asset(AssetIR("feet", "base", (Link("base", Inertial(1., com=(0., 0., .01)), collisions=feet),)))
+    checks = frame.inspect(a, "object")["checks"]
+    up = checks["up"]
+    assert checks["origin"]["status"] == "passed"
+    assert up["status"] == status
+    assert up["support_clearance_m"] == -.03 and up["support_band_m"] == 1e-8
+    assert up["near_floor_band_m"] == .0002
+    if lift > .0002:
+        assert up["near_floor_clearance_m"] == -.03
+    else:
+        assert up["near_floor_clearance_m"] == width / 2
+        assert (up["near_floor_angle_deg"] <= .5) == (status == "passed")
+
+
 def test_front_uses_robot_home_and_never_reference_joint_values():
     from math import pi
 
@@ -184,6 +204,7 @@ def test_near_floor_vertices_do_not_support_an_off_center_single_contact():
     a = Asset(AssetIR("foot", "base", (Link("base", Inertial(1., com=(0, 0, .05)), collisions=(CollisionGeom("h", mesh),)),)))
     finding = frame.inspect(a, "object")["checks"]["up"]
     assert finding["status"] == "inconclusive" and finding["contact_points"] == 1
+    assert "near_floor_band_m" not in finding
 
 
 @pytest.mark.parametrize("deployed,status", [({"turn": 3.141592653589793, "second": 0.}, "failed"),

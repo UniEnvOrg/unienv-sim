@@ -366,10 +366,15 @@ broad category size bounds (longest home extent: 2.5 cm–1 m for EEFs,
 0.1–100 m for scenes). An object's authored +Z rest pose passes if the centre
 of mass projects strictly inside its support polygon with more than 1% of
 its maximum extent in clearance, capped at 1 mm. A projection on or within
-that margin of the boundary is inconclusive. Only coplanar lowest vertices
-support the body (10 nm mesh precision floor). Curved primitives use their
-actual point, line or end-face contacts rather than tessellated facets; near-floor vertices are not projected into the polygon. The lowest-COM stable
-pose is reported only for comparison; a tall upright object may be stable.
+that margin of the boundary is inconclusive. The first check uses the lowest
+coplanar points (10 nm mesh precision floor), with analytic contacts for
+curved primitives. Only a failure, not an inconclusive result, gets a second
+check: project points within 0.2% of the larger horizontal extent above the
+floor. The same clearance must hold, and `atan(h / w)` must be at most 0.5°,
+where `h` is the greatest height of a support polygon vertex above the floor
+and `w` is the polygon's minimum width. The report records both clearances,
+the band and the angle. The lowest-COM stable pose is reported only for
+comparison; a tall upright object may be stable.
 Origin uses 1 mm for ground height and 5% of the full X/Y dimension for
 centring. Robot bases use a 1 mm ground tolerance. Front uses the authored
 default keyframe when specified (otherwise the key named `home`): all exported

@@ -310,6 +310,33 @@ def _floor_contacts(ir, poses, points):
     return np.concatenate([*poly.values(), *(_primitive_contacts(shape, pose) for shape, pose in curated)]), True
 
 
+def _clearance(polygon, center):
+    planes = polygon.equations
+    return float(-(planes[:, :2] @ center[:2] + planes[:, 2]).max())
+
+
+def _near_floor(exact, floor, band, center, margin, evidence):
+    # Project the lowest point at each XY; only vertices of the resulting
+    # polygon count towards the depth, not high points inside the footprint.
+    near = exact[exact[:, 2] <= floor + band]
+    near = near[np.argsort(near[:, 2])]
+    near = near[np.unique(near[:, :2], axis=0, return_index=True)[1]]
+    try:
+        polygon = ConvexHull(near[:, :2])
+    except QhullError:
+        return False
+    clearance = _clearance(polygon, center)
+    vertices = near[polygon.vertices]
+    depth = float(vertices[:, 2].max() - floor)
+    # The minimum width is attained perpendicular to some polygon edge.
+    width = min(float(np.ptp(vertices[:, :2] @ normal)) for normal in polygon.equations[:, :2])
+    angle = float(np.degrees(np.arctan2(depth, width)))
+    evidence.update(near_floor_band_m=round(band, 8), near_floor_clearance_m=round(clearance, 8),
+                    near_floor_depth_m=round(depth, 8), near_floor_width_m=round(width, 8),
+                    near_floor_angle_deg=round(angle, 8))
+    return clearance > margin and angle <= .5
+
+
 def _stable(ir, poses, points, *, exact, floor, curved):
     """Test the authored resting surface; lowest COM is diagnostic only."""
     try:
@@ -318,14 +345,12 @@ def _stable(ir, poses, points, *, exact, floor, curved):
     except QhullError:
         return row("inconclusive", "Collision hull has no volume"), None
     length = float(np.max(np.ptp(points, axis=0)))
-    # Only coplanar contacts support the authored rest. The tolerance is for
-    # mesh precision (10 nm), not a projected near-floor contact band.
+    # First test coplanar contacts at mesh precision (10 nm).
     epsilon = max(1e-8, 32 * np.finfo(float).eps * float(np.abs(points).max()))
     margin = min(HEIGHT, length * .01)
     support = exact[exact[:, 2] <= floor + epsilon, :2]
     try:
-        polygon = ConvexHull(support).equations
-        clearance = float(-(polygon[:, :2] @ center[:2] + polygon[:, 2]).max())
+        clearance = _clearance(ConvexHull(support), center)
     except QhullError:
         clearance = None  # point or line contact cannot support a static rest with margin
     stable = clearance is not None and clearance > margin and center[2] > floor
@@ -358,6 +383,10 @@ def _stable(ir, poses, points, *, exact, floor, curved):
     if clearance is None or abs(clearance) <= margin:
         return row("inconclusive", "COM clearance or contact polygon is insufficient to establish a stable +Z rest",
                    **evidence), None
+    if not stable and center[2] > floor:
+        band = .002 * float(np.ptp(points[:, :2], axis=0).max())
+        if _near_floor(exact, floor, band, center, margin, evidence):
+            return result(True, "COM inside near-floor support with margin and angle at most 0.5°", **evidence), _axis("+z")
     up = _axis("+z") if stable else best_up
     return result(stable, "Authored +Z rest pose has COM strictly inside its support polygon with margin", **evidence), up
 
