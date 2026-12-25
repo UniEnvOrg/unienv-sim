@@ -47,6 +47,22 @@ source. It requires USD, NumPy, OpenCV and Pillow.
 
 ### Mass review
 
+Model sealed retail goods full and open or reusable containers empty. A
+published weight for that product in that state wins over estimates. Net
+contents alone exclude the package.
+
+For reviewed single-body USD and MJCF recipes, preview changes with
+`python scripts/revise_masses.py --table review.csv --library library --packages RESOLVED`.
+The CSV columns are `id,digest,link,mass_kg,inertia,basis`. Use the reviewed
+parent digest, link name or USD path, and a sentence explaining the estimate
+or weighing. `scale` preserves the COM and principal axes; `solid` integrates
+uniform density over the union of the collision pieces. The `overlap` column
+is the fraction of summed volume removed by that union. `RESOLVED` contains
+complete local `<id>/<version>` directories, including upstream files. Repeat
+`--refit ID` for collision-only overrides in the recipe. Inspect the adjacent
+`review.report.csv` before adding `--write`; only an entirely valid table is
+applied. Stage and check the version bump separately.
+
 `mass_policy.py` checks kg and metre-scale home collision bounds regardless of
 whether the mass is authored or estimated. `build_collision.py` runs the gate
 before writing the rigid override. For articulated intake, call

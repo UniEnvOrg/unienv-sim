@@ -58,6 +58,7 @@ class Prior:
     reason: str
     board: bool = False
     vessel: bool = False
+    sealed: bool = False
 
 
 # Engineering review intervals for loose props, not manufacturer weights.
@@ -80,12 +81,12 @@ _PRIOR_GROUPS = {
         0.05, 1.2, "Countertop dispenser including pump.", vessel=True
     ),
     "utensil_dishdrainer": Prior(0.2, 10, "Dish rack to 85 cm tall, mostly open wire."),
-    "cleaning_abrasivepowder": Prior(0.05, 1.5, "Hand shaker, sub-litre even filled.", vessel=True),
+    "cleaning_abrasivepowder": Prior(0.05, 1.5, "Full retail shaker, sub-litre.", sealed=True),
     "consumable_lubricant_grease consumable_lubricant_oil": Prior(
-        0.1, 2, "Handheld retail can or cartridge.", vessel=True
+        0.1, 2, "Full retail can or cartridge.", sealed=True
     ),
-    "food_packaged_bread_loaf": Prior(0.15, 2, "Retail loaf with wrapper; porous crumb."),
-    "grocery_pepper_greeninbag": Prior(0.1, 5, "Bag of retail produce with film, not a crate."),
+    "food_packaged_bread_loaf": Prior(0.15, 2, "Retail loaf with wrapper; porous crumb.", sealed=True),
+    "grocery_pepper_greeninbag": Prior(0.1, 5, "Bag of retail produce with film, not a crate.", sealed=True),
     "appliance_scale_vintage": Prior(0.3, 20, "Countertop scale, possibly cast housing."),
     "appliance_toaster": Prior(0.8, 3.0, "Empty pop-up toaster, two to four slots."),
     "lighting_tablelamp": Prior(0.25, 12, "Table lamp with weighted base."),
@@ -330,8 +331,17 @@ _REVIEWED_STOCK = {
 }
 
 
-def source_or_estimate(source, estimate):
-    """Prefer a positive source mass within a factor of two of an independent estimate."""
+def source_or_estimate(source, estimate, *, measured=None):
+    """Use the published gross weight of this exact product in the modelled state first.
+
+    Model sealed retail products full and open or reusable containers empty. A
+    label's net contents or a similar product's weight is not a gross weighing.
+    Otherwise accept a source within a factor of two of an independent estimate.
+    """
+    if measured is not None:
+        if not math.isfinite(measured) or measured <= 0:
+            raise ValueError("Need a positive finite published weight")
+        return measured
     if not math.isfinite(estimate) or estimate <= 0:
         raise ValueError("Need a positive finite engineering estimate")
     if (
@@ -470,7 +480,7 @@ def _target(p, prior):
         if name.startswith("handtool_wrench_adjustable_") and not 0.1 <= mass <= 0.5:
             raise ValueError("Solid estimate outside adjustable wrench range")
         return mass, "B+ solid: sum of hull volume × bound density", "no class prior"
-    if "full" in p.name.split("_") and p.contents_kg is None:
+    if (prior.sealed or "full" in name.split("_")) and p.contents_kg is None:
         raise ValueError("Filled package needs separately reviewed contents")
     bundle = BUNDLES.get(Path(p.name).name.lower())
     if bundle:

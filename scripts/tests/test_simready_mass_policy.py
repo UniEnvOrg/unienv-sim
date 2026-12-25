@@ -286,3 +286,11 @@ def test_reviewed_targets_and_bindings(name, review):
         for hull in group.nameChildren:
             material, = hull.relationships["material:binding:physics"].targetPathList.GetAppliedItems()
             assert layer.GetPrimAtPath(material).attributes["physics:density"].default == 7850
+
+
+def test_sealed_retail_and_published_gross_weight():
+    with pytest.raises(ValueError, match="contents"):
+        m.correct(package(name="cleaning_abrasivepowder_a01"))
+    assert m.source_or_estimate(1, 2, measured=0.25) == 0.25
+    with pytest.raises(ValueError, match="published weight"):
+        m.source_or_estimate(1, 2, measured=0)
