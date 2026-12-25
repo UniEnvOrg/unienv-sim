@@ -1,5 +1,5 @@
 id = "objects/simready/servicetool_tester_pressuredualgauge_a01"
-version = "0.1.3"
+version = "0.1.4"
 kind = "object"
 
 [sources]
@@ -53,7 +53,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "serviceTool_tester_pressureDualGauge_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "serviceTool_tester_pressureDualGauge_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/serviceTool_tester_pressureDualGauge_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/serviceTool_tester_pressureDualGauge_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -62,7 +62,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", 
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 1.9897745661437511
-mass_basis = "Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Positive source masses kept. Otherwise the existing material/size rule is applied per part. Fixed groups combine masses and inertias using the parallel-axis theorem. Revised COM and inertia normalized to each original link mass: valve_01_obj_00: uniform solid in the Boolean union of 2 published convex pieces (open visual mesh)."
 collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
 friction_hold_drift = "Pinned, no contact, gravity from home. Max absolute held-joint displacement (m) at 1 s, 10 s; 0.1.1 -> 0.1.2. MuJoCo 2 ms: 0.0098068 -> 9.7224e-06, 0.011467 -> 9.8008e-05; MuJoCo 5 ms: 0.0098233 -> 9.7389e-06, 0.011467 -> 9.8025e-05; MJWarp 5 ms: 0.0098233 -> 9.7406e-06, 0.011467 -> 9.8039e-05; MJX f32 5 ms: 0.0098114 -> 7.2799e-05, 0.011468 -> 0.00020755; MJX f64 5 ms: 0.0098233 -> 9.7357e-06, 0.011467 -> 9.7988e-05; Isaac Lab Newton 5 ms: 0.0098233 -> 9.7406e-06, 0.01114 -> 9.8039e-05; OvPhysX 2 ms: 1.5315e-05 -> 1.5315e-05, 0.00015336 -> 0.00015336; OvPhysX 5 ms: 3.8293e-05 -> 3.8293e-05, 0.00038297 -> 0.00038297; Genesis 2 ms: 0.0050438 -> 4.891e-06, 0.011208 -> 4.9043e-05; Genesis 5 ms: 0.0050587 -> 4.9058e-06, 0.011208 -> 4.9058e-05."
 joint_policy = "Original anchors, axes and limits; adjacent collisions filtered. SI subtree at home: G = 9.81 m times max(COM lever, 0.005) for hinges, 9.81 m for slides. Passive force damping 1.4 sqrt(I G) or 1.4 m (2 pi 5), floors 1e-5/1e-3. Equal static/dynamic friction G times 0.2 free, 1.5 held (clock hands, knobs, dials), 0.05 return (controls, scale needle, retained springs), floors 1e-4/1e-3. Return spring at home: G/0.02 rad or G/0.001 m; original passive springs retained instead where listed. Held joints request dry friction hold without raising breakaway effort."

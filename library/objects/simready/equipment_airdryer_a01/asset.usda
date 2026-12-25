@@ -267,11 +267,11 @@ over "RootNode" (
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.012290175, 0.00005734465, -0.0332292)
-            float3 physics:diagonalInertia = (0.00010888533, 0.00020663773, 0.00023155854)
+            point3f physics:centerOfMass = (-0.0041376948038, 1.3478633022e-06, -0.014583166009)
+            float3 physics:diagonalInertia = (7.8098875574e-05, 0.00015000062853, 0.00015224887524)
             prepend rel physics:filteredPairs = </RootNode/Geometry/wheel_03_obj_00>
             float physics:mass = 0.41888025
-            quatf physics:principalAxes = (0.5, -0.5, -0.5, -0.5)
+            quatf physics:principalAxes = (0.51853822285, 0.00030694825995, 0.85505436978, -0.00020479422378)
 
             over "wheelsHolder3_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -307,11 +307,11 @@ over "RootNode" (
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.012290202, -0.000057333993, -0.0332292)
-            float3 physics:diagonalInertia = (0.00010888542, 0.00020663773, 0.00023155863)
+            point3f physics:centerOfMass = (0.0041377102277, -1.34127462e-06, -0.014583166947)
+            float3 physics:diagonalInertia = (7.8098880863e-05, 0.00015000062502, 0.00015224887466)
             prepend rel physics:filteredPairs = </RootNode/Geometry/wheel_02_obj_00>
             float physics:mass = 0.41888025
-            quatf physics:principalAxes = (0.5, -0.5, -0.5, -0.5)
+            quatf physics:principalAxes = (0.00030583780305, 0.51853816051, -0.00020273549486, 0.85505440848)
 
             over "wheelsHolder2_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -432,11 +432,11 @@ over "RootNode" (
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.00343029, -0.000057321657, -0.025331207)
-            float3 physics:diagonalInertia = (0.000108885346, 0.00020663776, 0.00023155859)
+            point3f physics:centerOfMass = (-0.0041407348293, -1.3342657295e-06, -0.0066851700672)
+            float3 physics:diagonalInertia = (7.8098876335e-05, 0.00015000060767, 0.00015224885927)
             prepend rel physics:filteredPairs = </RootNode/Geometry/wheel_01_obj_00>
             float physics:mass = 0.41888025
-            quatf physics:principalAxes = (0.5, -0.5, -0.5, -0.5)
+            quatf physics:principalAxes = (-0.00020319806073, 0.85505439827, 0.00030596622748, 0.51853817709)
 
             over "wheelsHolder1_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -518,11 +518,11 @@ over "RootNode" (
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.012290185, 0.000057322355, -0.0332292)
-            float3 physics:diagonalInertia = (0.00010888533, 0.00020663775, 0.00023155856)
+            point3f physics:centerOfMass = (0.0041377077778, 1.3354321739e-06, -0.014583158782)
+            float3 physics:diagonalInertia = (7.8098869437e-05, 0.00015000058004, 0.00015224882342)
             prepend rel physics:filteredPairs = </RootNode/Geometry/wheel_04_obj_00>
             float physics:mass = 0.41888025
-            quatf physics:principalAxes = (0.5, -0.5, -0.5, -0.5)
+            quatf physics:principalAxes = (0.85505444019, -0.00020253903816, 0.51853810849, 0.00030550432233)
 
             over "wheelsHolder4_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

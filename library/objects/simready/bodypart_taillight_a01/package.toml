@@ -1,5 +1,5 @@
 id = "objects/simready/bodypart_taillight_a01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [metadata]
@@ -68,7 +68,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "bodyPart_tailLight_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. 0.1.1: Mass now uses the authored source values."
+text = "bodyPart_tailLight_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. 0.1.1: Mass now uses the authored source values. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/bodyPart_tailLight_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/bodyPart_tailLight_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -77,7 +77,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", 
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 2.751279905438423
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. glass_01_mesh_00: 0.07526 kg pinned (authored COM; fitted inertia; authored mass kept; hull volume overstates solid volume for this open/hollow part); body_01_mesh_00: 2.67602 kg pinned (authored COM and inertia)."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. glass_01_mesh_00: 0.07526 kg pinned (authored COM; fitted inertia; authored mass kept; hull volume overstates solid volume for this open/hollow part); body_01_mesh_00: 2.67602 kg pinned (authored COM and inertia). Revised COM and inertia normalized to each original link mass: housing area, nominal equal thickness: Al 2700, polymer 1050, glass 2500, rubber 1150 kg/m3; by visual area; glass 39.0%, metal 33.5%, plastic 27.5%."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 contact = "An upstream collider has no authored contact material; simulator defaults apply there."
 [attribution.physics.generated]

@@ -78,14 +78,14 @@ over "RootNode"
             prepend apiSchemas = ["PhysicsMassAPI", "PhysicsArticulationRootAPI", "PhysicsFilteredPairsAPI"]
         )
         {
-            point3f physics:centerOfMass = (0.0038061433, 0.008748229, 0.14476539)
-            float3 physics:diagonalInertia = (0.007651816, 0.012691909, 0.0131564485)
+            point3f physics:centerOfMass = (-0.00088825635256, -0.0031882512351, 0.1070002565)
+            float3 physics:diagonalInertia = (0.0074607629462, 0.010650918153, 0.011107223635)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/sm_kitchenware_kettle_q01_lid_obj_00>,
                 </RootNode/Geometry/sm_kitchenware_kettle_q01_switch_obj_00>,
             ]
             float physics:mass = 1.2914386
-            quatf physics:principalAxes = (0.70710677, -0, -0.70710677, -0)
+            quatf physics:principalAxes = (-0.70398376077, -0.053141875824, 0.70661040923, -0.047796811328)
 
             over "sm_kitchenware_kettle_q01_body_mesh_00" (
                 instanceable = false

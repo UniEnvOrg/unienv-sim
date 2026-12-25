@@ -1,5 +1,5 @@
 id = "objects/simready/construction_trafficcone_doubleband_b01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "construction_trafficCone_doubleBand_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.39 mm, excess 3.08 mm, gap 0.01 mm."
+text = "construction_trafficCone_doubleBand_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.39 mm, excess 3.08 mm, gap 0.01 mm. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/construction_trafficCone_doubleBand_b01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/construction_trafficCone_doubleBand_b01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -57,7 +57,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.2578831613063812
-mass_basis = "Source (pinned USD collider; not a weighing): 0.257883 kg. Use 0.258 kg for a small 23 cm flexible cone with no modeled ballast versus 15 cm footprint; the cone-envelope volume includes trapped air and is not uniform solid PVC. Keep the source COM, diagonal inertia and principal axes."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Source (pinned USD collider; not a weighing): 0.257883 kg. Use 0.258 kg for a small 23 cm flexible cone with no modeled ballast versus 15 cm footprint; the cone-envelope volume includes trapped air and is not uniform solid PVC. Keep the source COM, diagonal inertia and principal axes. Revised COM and inertia normalized to each original link mass: hollow cone; trim treated as wall; uniform wall on visual triangles."
 collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.39 mm, excess 3.08 mm, gap 0.01 mm."
 [attribution.physics.generated]
 tool = "UniEnv collider_fit"

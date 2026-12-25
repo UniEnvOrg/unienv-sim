@@ -19,10 +19,10 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-1.0206792e-8, 5.9715948e-9, -1.3338994e-8)
-            float3 physics:diagonalInertia = (0.00022103671, 0.00015665693, 0.0003485186)
+            point3f physics:centerOfMass = (1.8856720537e-05, 0.00075259575909, -0.092477593569)
+            float3 physics:diagonalInertia = (0.00041778396973, 0.00078705799792, 0.00078868410658)
             float physics:mass = 0.26435322
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            quatf physics:principalAxes = (0.26169921214, 0.65796446197, 0.26083968858, -0.65616990636)
 
             over "grocery_gojiBerries_driedJarred_a02_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

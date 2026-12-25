@@ -1,5 +1,5 @@
 id = "objects/simready/handtool_ratchet_c01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -62,7 +62,7 @@ assembly_notes = ["Kept child pivots through the ratchet components and correcte
 joint_frame_corrections = ["RootNode/Joints/joint_release_01_joint_00: 3.0445641 mm / 0 deg; rezero; recomputed body0; home 0, shift -0 deg; reviewed: keep child", "RootNode/Joints/joint_button_01_joint_00: 3.0445641 mm / 0 deg; prismatic-reanchor; recomputed body0; home 0, shift -0 stage units; reviewed: keep child", "RootNode/Joints/joint_switch_01_joint_00: 3.0445641 mm / 0 deg; rezero; recomputed body0; home 0, shift -0 deg; reviewed: keep child", "RootNode/Joints/joint_drive_01_joint_00: 3.0445641 mm / 0 deg; rezero; recomputed body0; home 0, shift -0 deg; reviewed: keep child"]
 
 modified = ["asset.usda", "collision.usda"]
-text = "handTool_ratchet_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept moving joints except as documented in assembly_notes, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "handTool_ratchet_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept moving joints except as documented in assembly_notes, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/handTool_ratchet_c01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/handTool_ratchet_c01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -72,7 +72,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 collision_filter_basis = "Excluded 1 non-adjacent link pairs with overlapping collision solids at the rest pose (inscribed radius > 0.1 micrometre): [[\"button_01_obj_00\", \"release_01_obj_00\"]]. Filtered parts may pass through one another when moved."
 author = "UniEnv"
 mass_kg = 1.0565723311156034
-mass_basis = "Positive source masses kept except documented density rejections. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Positive source masses kept except documented density rejections. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem. Revised COM and inertia normalized to each original link mass: body_01_obj_00, drive_01_obj_00: steel tool link; closed visual volume."
 collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
 joint_policy = "Original axes and limits; anchor corrections as documented. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
 [attribution.physics.generated]

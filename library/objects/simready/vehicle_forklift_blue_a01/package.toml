@@ -1,5 +1,5 @@
 id = "objects/simready/vehicle_forklift_blue_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ include = [".metadata/LICENSE.txt", "simready_usd/Textures/T_ForkliftDecal_A1_Al
 
 [attribution]
 modified = ["asset.usda", "collision.usda", "simready_usd/payloads/materials.usda", "textures/udim_atlas/opaque__metal__painted_unique_forklift_a_0_Albedo.png", "textures/udim_atlas/opaque__metal__painted_unique_forklift_a_1_Normal.png", "textures/udim_atlas/opaque__metal__painted_unique_forklift_a_2_ORM.png", "udim.usdc"]
-text = "vehicle_forklift_blue_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. materials.usda modified: UDIM paths → atlas. UDIM textures (3 tiles) packed into a single 2056×2056 atlas per channel, UVs remapped. Other layers and MDL referenced externally."
+text = "vehicle_forklift_blue_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. materials.usda modified: UDIM paths → atlas. UDIM textures (3 tiles) packed into a single 2056×2056 atlas per channel, UVs remapped. Other layers and MDL referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/vehicle_forklift_blue_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/vehicle_forklift_blue_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -43,7 +43,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", 
 collision_filter_basis = "Excluded 1 non-adjacent link pairs with overlapping collision solids at the rest pose (inscribed radius > 0.1 micrometre): [[\"sm_body_a01_obj_00\", \"sm_rudder_a01_obj_00\"]]. Filtered parts may pass through one another when moved."
 author = "UniEnv"
 mass_kg = 274.66663475730456
-mass_basis = "Positive source masses kept. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Positive source masses kept. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem. Revised COM and inertia normalized to each original link mass: sm_fork_a01_obj_00: uniform solid in the Boolean union of 4 published convex pieces (open visual mesh)."
 collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
 joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
 [attribution.physics.generated]

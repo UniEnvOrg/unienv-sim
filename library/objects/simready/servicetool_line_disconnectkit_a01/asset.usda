@@ -19,11 +19,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.038156893, 0.08903211, 0.0076137227)
-            float3 physics:diagonalInertia = (0.003259722, 0.0033623527, 0.006397163)
+            point3f physics:centerOfMass = (0.10260749905, 0.08902727943, 0.017554447096)
+            float3 physics:diagonalInertia = (0.0016950098379, 0.0033960575792, 0.0049362331996)
             prepend rel physics:filteredPairs = </RootNode/Geometry/button_01_obj_00>
             float physics:mass = 0.3926366
-            quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
+            quatf physics:principalAxes = (0.00622096059, 0.70707954333, -0.70707928762, -0.0062209384203)
 
             over "lid_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

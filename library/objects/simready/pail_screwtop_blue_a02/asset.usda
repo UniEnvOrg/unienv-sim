@@ -22,14 +22,14 @@ def "RootNode" (
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.0007302215, 0.00016219843, 0.2233822)
-            float3 physics:diagonalInertia = (0.034844376, 0.036266796, 0.03639033)
+            point3f physics:centerOfMass = (-0.00018280542056, 2.2298673996e-06, 0.16014826282)
+            float3 physics:diagonalInertia = (0.033852334431, 0.033941549447, 0.034014149859)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/sm_handle_a02_obj_00>,
                 </RootNode/Geometry/sm_lock_a02_obj_00>,
             ]
             float physics:mass = 2.0686252
-            quatf physics:principalAxes = (0.4842677, -0.49002808, -0.5117176, -0.5133248)
+            quatf physics:principalAxes = (-0.33481618604, 0.36373493062, 0.57224642429, 0.65431571256)
 
             over "sm_cover_a02_obj_00" (
                 delete apiSchemas = ["PhysicsRigidBodyAPI"]

@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_knife_c01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "kitchenware_knife_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.98 mm, excess 1.72 mm, gap 0.00 mm."
+text = "kitchenware_knife_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.98 mm, excess 1.72 mm, gap 0.00 mm. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_knife_c01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_knife_c01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -60,7 +60,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.1994355469942093
-mass_basis = "Source (pinned USD collider; not a weighing): 0.199436 kg. Source weight is plausible at this modeled solid utensil geometry; exact material inferred only as ordinary kitchen-metal construction, as a nonfunctional rigid prop. Keep the source COM, diagonal inertia and principal axes."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Source (pinned USD collider; not a weighing): 0.199436 kg. Source weight is plausible at this modeled solid utensil geometry; exact material inferred only as ordinary kitchen-metal construction, as a nonfunctional rigid prop. Keep the source COM, diagonal inertia and principal axes. Revised COM and inertia normalized to each original link mass: tool densities kg/m3: steel 7850, plastic 1050, wood 650, rubber 1150; closed vol else per-part hull; wood 56.2%, metal 43.8%."
 collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.98 mm, excess 1.72 mm, gap 0.00 mm."
 [attribution.physics.generated]
 tool = "UniEnv collider_fit"

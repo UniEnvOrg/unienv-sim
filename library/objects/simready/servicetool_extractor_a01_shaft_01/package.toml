@@ -1,5 +1,5 @@
 id = "objects/simready/servicetool_extractor_a01_shaft_01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -81,7 +81,7 @@ include = [
 [attribution]
 assembly_notes = ["Split from simready_usd/sm_serviceTool_extractor_a01_01.usd (servicetool_extractor_a01): source authors 12 separate rigid bodies with no joint between groups and a 123.371 mm air gap (nearest visual surfaces); published as separate packages.", "Re-origined to bottom-centre; source offset (1.243099451515869, -2.086162567138672e-07, 0.002152621745696228) m"]
 modified = ["asset.usda", "collision.usda"]
-text = "serviceTool_extractor_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "serviceTool_extractor_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/serviceTool_extractor_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/serviceTool_extractor_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -90,7 +90,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 14.767219543457031
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. shaft_01_mesh_00: 14.7672 kg pinned (authored COM and inertia)."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. shaft_01_mesh_00: 14.7672 kg pinned (authored COM and inertia). Revised COM and inertia normalized to each original link mass: part densities kg/m3: steel 7850, plastic 1050, rubber 1150; closed vol else per-part hull; metal 99.3%, rubber 0.4%, plastic 0.3%."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

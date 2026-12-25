@@ -20,11 +20,11 @@ def "RootNode" (
             prepend apiSchemas = ["PhysicsMassAPI", "PhysicsArticulationRootAPI", "PhysicsFilteredPairsAPI"]
         )
         {
-            point3f physics:centerOfMass = (0.0008423957, -0.029038496, 0.0900238)
-            float3 physics:diagonalInertia = (0.0030662087, 0.0035972276, 0.0045415624)
+            point3f physics:centerOfMass = (0.00019290939806, -0.0069772760783, 0.06159110395)
+            float3 physics:diagonalInertia = (0.0026191676784, 0.0027535308166, 0.0032222504229)
             prepend rel physics:filteredPairs = </RootNode/Geometry/sm_kitchenware_kettle_k01_handle_obj_00>
             float physics:mass = 0.8164834
-            quatf physics:principalAxes = (0.4182267, 0.56907356, 0.4171545, 0.57203484)
+            quatf physics:principalAxes = (0.60548454083, 0.34990712736, 0.61424750451, 0.36558648258)
 
             over "sm_kitchenware_kettle_k01_lid_obj_00" (
                 delete apiSchemas = ["PhysicsRigidBodyAPI"]

@@ -235,10 +235,10 @@ def "RootNode" (
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.0025244686, -0.007323276, 0.0003168005)
-            float3 physics:diagonalInertia = (4.2811564e-8, 2.425598e-7, 2.815114e-7)
+            point3f physics:centerOfMass = (-0.0012690596134, -0.024124266333, 0.00031707721126)
+            float3 physics:diagonalInertia = (4.122225094e-08, 4.7618181197e-07, 5.160893498e-07)
             float physics:mass = 0.0019086004
-            quatf physics:principalAxes = (0.49341142, 0.49341142, 0.50650287, 0.50650287)
+            quatf physics:principalAxes = (0.51252378419, 0.51252386408, 0.48715437093, 0.48715426537)
 
             over "clip_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

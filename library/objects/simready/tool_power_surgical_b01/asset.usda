@@ -241,10 +241,10 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.0013270588, -3.1245466e-9, -0.026146574)
-            float3 physics:diagonalInertia = (0.00009732292, 0.00065133465, 0.0007178683)
+            point3f physics:centerOfMass = (-0.0046519234329, -3.8382088048e-05, -0.051350736133)
+            float3 physics:diagonalInertia = (3.9980641404e-05, 0.00046430710078, 0.00047641454275)
             float physics:mass = 0.22685269
-            quatf physics:principalAxes = (0.5, -0.5, -0.5, -0.5)
+            quatf physics:principalAxes = (-0.41012942326, -0.42010310306, -0.56519304479, 0.57953779954)
 
             over "handle_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

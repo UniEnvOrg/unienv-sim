@@ -18,10 +18,10 @@ over "RootNode"
             prepend apiSchemas = ["PhysicsMassAPI"]
         )
         {
-            point3f physics:centerOfMass = (0.013863753, 0.0051298616, 0.007659805)
-            float3 physics:diagonalInertia = (0.00001100279, 0.00016422955, 0.00017464014)
+            point3f physics:centerOfMass = (0.009386100592, -0.011628420263, 0.0080337236218)
+            float3 physics:diagonalInertia = (3.4633982764e-06, 0.00012190871633, 0.00012504494697)
             float physics:mass = 0.048360635
-            quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
+            quatf physics:principalAxes = (0.76494877167, -0.012303132831, 0.012173433438, -0.64385853816)
 
             over "sm_utensils_scissors_e01_right_handle_mesh_00" (
                 instanceable = false
@@ -130,11 +130,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.01339545, 0.005084675, 0.006078953)
-            float3 physics:diagonalInertia = (0.000011099852, 0.00016357555, 0.00017408055)
+            point3f physics:centerOfMass = (-0.0090646347441, -0.01163294273, 0.0057993925966)
+            float3 physics:diagonalInertia = (3.4564857283e-06, 0.00012201821927, 0.00012514323073)
             prepend rel physics:filteredPairs = </RootNode/Geometry/sm_utensils_scissors_e01_right_handle_obj_00>
             float physics:mass = 0.04836063
-            quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
+            quatf physics:principalAxes = (-0.013223381966, 0.76577291886, 0.6428693649, -0.011660127745)
 
             over "sm_utensils_scissors_e01_left_handle_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

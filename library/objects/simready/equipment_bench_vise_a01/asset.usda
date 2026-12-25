@@ -19,14 +19,14 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.027288763, 0.00010021111, 0.000054433345)
-            float3 physics:diagonalInertia = (0.00003293017, 0.0023389696, 0.0023400034)
+            point3f physics:centerOfMass = (0.0090408360228, -4.0010549799e-06, -4.0962840126e-06)
+            float3 physics:diagonalInertia = (2.1222067921e-05, 0.0031126283429, 0.0031139535909)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/handle_01_obj_00>,
                 </RootNode/Geometry/stationaryJaw_01_obj_00>,
             ]
             float physics:mass = 0.49689808
-            quatf physics:principalAxes = (0.70710677, 0.70710677, 0, 0)
+            quatf physics:principalAxes = (-0.70543955889, 0.70877007971, -5.1194257085e-05, 1.5436356247e-05)
 
             over "screw_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -69,11 +69,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.012269972, -0.003922574, 0.10910085)
-            float3 physics:diagonalInertia = (0.019534918, 0.022401476, 0.024494536)
+            point3f physics:centerOfMass = (0.019839183495, -9.1643099618e-05, 0.052301062638)
+            float3 physics:diagonalInertia = (0.01245793926, 0.022143279298, 0.023195244289)
             prepend rel physics:filteredPairs = </RootNode/Geometry/slidingJaw_01_obj_00>
             float physics:mass = 5.753067
-            quatf physics:principalAxes = (0.5, 0.5, 0.5, 0.5)
+            quatf physics:principalAxes = (-0.0012725815105, 0.89576497952, 0.0018683315211, 0.44452220568)
 
             over "stationaryJaw_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -144,11 +144,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.10234526, -0.000009216937, -0.017392734)
-            float3 physics:diagonalInertia = (0.003445847, 0.013497975, 0.0142106)
+            point3f physics:centerOfMass = (0.018864928979, 2.7658814166e-07, -0.001438434893)
+            float3 physics:diagonalInertia = (0.0071515159408, 0.019299743021, 0.021111090063)
             prepend rel physics:filteredPairs = </RootNode/Geometry/screw_01_obj_00>
             float physics:mass = 4.075946
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            quatf physics:principalAxes = (0.69655177018, 0.6965521639, -0.12171738493, 0.1217193191)
 
             over "slidingJaw_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

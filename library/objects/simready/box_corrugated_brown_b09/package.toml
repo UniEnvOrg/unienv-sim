@@ -1,5 +1,5 @@
 id = "objects/simready/box_corrugated_brown_b09"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -56,7 +56,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "box_corrugated_brown_b09 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived one replacement convex hull from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "box_corrugated_brown_b09 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived one replacement convex hull from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/box_corrugated_brown_b09"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/box_corrugated_brown_b09"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -65,7 +65,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.9524489045143127
-mass_basis = "Pinned USD collider: 0.952449 kg; 20 kg/m³ over 0.0483476 m³ of convex pieces (type range 2–1100 kg/m³). Source COM; inertia from convex pieces. Mass properties retained from 0.1.1, not recalculated from the envelope."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Pinned USD collider: 0.952449 kg; 20 kg/m³ over 0.0483476 m³ of convex pieces (type range 2–1100 kg/m³). Source COM; inertia from convex pieces. Mass properties retained from 0.1.1, not recalculated from the envelope. Revised COM and inertia normalized to each original link mass: uniform visual wall (open mesh; surface and hull centroids differ by over 3% of size)."
 collision = "One reduced convex envelope of the original USD visual in body coordinates (recipe E), replacing the inflated CoACD contact geometry. Improved but uneven support: a two-high self-stack retains a median visual gap of 0.990 mm. See DERIVATION.md."
 [attribution.physics.generated]
 tool = "Visual convex envelope"

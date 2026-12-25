@@ -1,5 +1,5 @@
 id = "objects/simready/food_produce_sweetpotato_d01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_produce_sweetPotato_d01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "food_produce_sweetPotato_d01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_produce_sweetPotato_d01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_produce_sweetPotato_d01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -57,7 +57,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.19201263785362244
-mass_basis = "Pinned USD collider: 0.192013 kg; 1115 kg/m³ over 0.000172195 m³ of convex pieces (type range 350–1500 kg/m³). Source COM and inertia."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Pinned USD collider: 0.192013 kg; 1115 kg/m³ over 0.000172195 m³ of convex pieces (type range 350–1500 kg/m³). Source COM and inertia. Revised COM and inertia normalized to each original link mass: uniform solid in the Boolean union of 25 published convex pieces (open visual mesh)."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

@@ -162,14 +162,14 @@ def "RootNode" (
             prepend apiSchemas = ["PhysicsMassAPI", "PhysicsFilteredPairsAPI"]
         )
         {
-            point3f physics:centerOfMass = (0.00040573473, -0.23196264, -0.2083991)
-            float3 physics:diagonalInertia = (0.7597078, 1.9054916, 2.6470556)
+            point3f physics:centerOfMass = (0.0006983362226, -0.3787013377, -0.39260114084)
+            float3 physics:diagonalInertia = (0.2164598296, 1.8973875208, 2.0782796702)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/sm_mast_stage3_c01_obj_00>,
                 </RootNode/Geometry/sm_mast_stage4_c01_obj_00>,
             ]
             float physics:mass = 14.533162
-            quatf physics:principalAxes = (0.5, 0.5, 0.5, 0.5)
+            quatf physics:principalAxes = (0.4291765311, 0.56196039387, 0.42913349114, 0.56200753345)
 
             over "sm_fork2_c01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -289,14 +289,14 @@ def "RootNode" (
             prepend apiSchemas = ["PhysicsMassAPI", "PhysicsFilteredPairsAPI"]
         )
         {
-            point3f physics:centerOfMass = (-0.0004057346, -0.23196267, -0.2083991)
-            float3 physics:diagonalInertia = (0.7597078, 1.9054916, 2.6470556)
+            point3f physics:centerOfMass = (-0.00069833867384, -0.37870131577, -0.39260113943)
+            float3 physics:diagonalInertia = (0.21645983326, 1.8973873606, 2.0782795193)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/sm_mast_stage3_c01_obj_00>,
                 </RootNode/Geometry/sm_mast_stage4_c01_obj_00>,
             ]
             float physics:mass = 14.533162
-            quatf physics:principalAxes = (0.5, 0.5, 0.5, 0.5)
+            quatf physics:principalAxes = (0.42913348855, 0.56200753566, 0.42917652261, 0.56196040013)
 
             over "sm_fork1_c01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

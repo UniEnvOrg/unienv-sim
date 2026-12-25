@@ -125,15 +125,15 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.00001248704, -0.14784771, 0.24048465)
-            float3 physics:diagonalInertia = (0.27167958, 0.2941209, 0.46673125)
+            point3f physics:centerOfMass = (-2.0372633487e-06, -0.1618552959, 0.35608391662)
+            float3 physics:diagonalInertia = (0.1261299408, 0.18239183548, 0.19267111205)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/sm_wheel2_a01_obj_00>,
                 </RootNode/Geometry/sm_wheel1_a01_obj_00>,
                 </RootNode/Geometry/sm_lid_a01_obj_00>,
             ]
             float physics:mass = 1.6724625
-            quatf physics:principalAxes = (0.5, 0.5, 0.5, 0.5)
+            quatf physics:principalAxes = (-0.70300980712, 0.075979217692, 0.70302434227, -0.075902198541)
 
             over "sm_body_a01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

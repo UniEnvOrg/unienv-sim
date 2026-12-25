@@ -19,10 +19,10 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.0007316839, 0.0008137948, 0.053249095)
-            float3 physics:diagonalInertia = (0.000014942023, 0.00004426104, 0.000044408334)
+            point3f physics:centerOfMass = (-0.0006045100729, 1.6873988402e-05, 0.026333670146)
+            float3 physics:diagonalInertia = (1.5619166946e-05, 1.6704445827e-05, 1.6932749043e-05)
             float physics:mass = 0.0383674
-            quatf physics:principalAxes = (0.7072569, -0.031584736, -0.70603883, -0.017297057)
+            quatf physics:principalAxes = (0.067380241011, 0.75207814973, -0.10696304074, 0.64683635313)
 
             over "food_prepared_cupcake_d01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

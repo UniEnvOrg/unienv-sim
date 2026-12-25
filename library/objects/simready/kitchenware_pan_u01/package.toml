@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_pan_u01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "kitchenware_pan_u01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.68 mm, excess 7.57 mm, gap 0.01 mm. Collision: openings not modelled. Do not plan through these openings."
+text = "kitchenware_pan_u01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.68 mm, excess 7.57 mm, gap 0.01 mm. Collision: openings not modelled. Do not plan through these openings. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_pan_u01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_pan_u01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -60,7 +60,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 3.080758810043335
-mass_basis = "Pinned USD collider: 3.08076 kg; 3250 kg/m³ over 0.000947802 m³ of convex pieces (type range 250–8800 kg/m³). Source COM and inertia."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Pinned USD collider: 3.08076 kg; 3250 kg/m³ over 0.000947802 m³ of convex pieces (type range 250–8800 kg/m³). Source COM and inertia. Revised COM and inertia normalized to each original link mass: effective thickness mm @ kg/m3: bowl 3@2700, grip plastic 3@1050 / wood 5@650, wrap 0.5@800; by visual area; metal 97.6%, plastic 2.4%."
 collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.68 mm, excess 7.57 mm, gap 0.01 mm. Collision: openings not modelled. Do not plan through these openings."
 [attribution.physics.generated]
 tool = "UniEnv collider_fit"

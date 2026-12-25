@@ -1,5 +1,5 @@
 id = "objects/simready/decor_candle_h01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [metadata]
@@ -57,7 +57,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "decor_candle_h01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.89 mm, excess 2.01 mm, gap 0.00 mm."
+text = "decor_candle_h01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.89 mm, excess 2.01 mm, gap 0.00 mm. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/decor_candle_h01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/decor_candle_h01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -66,7 +66,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.300283015789032
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. sm_decor_candle_h01_holder_mesh_00: 0.296457 kg pinned (authored COM and inertia); sm_decor_candle_h01_mesh_00: 0.0038265 kg estimated (wax oriented solid 4.20492e-06 m³ at 910 kg/m³; rejected 0.29646 kg at 7.05e+04 kg/m³)."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. sm_decor_candle_h01_holder_mesh_00: 0.296457 kg pinned (authored COM and inertia); sm_decor_candle_h01_mesh_00: 0.0038265 kg estimated (wax oriented solid 4.20492e-06 m³ at 910 kg/m³; rejected 0.29646 kg at 7.05e+04 kg/m³). Revised COM and inertia normalized to each original link mass: food, ball, paper or sealed/filled unit; closed visual volume."
 collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.89 mm, excess 2.01 mm, gap 0.00 mm."
 [attribution.physics.generated]
 tool = "UniEnv collider_fit"

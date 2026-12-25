@@ -22,14 +22,14 @@ def "RootNode" (
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.05226237, 0.018541632, 0.009243883)
-            float3 physics:diagonalInertia = (0.00012836583, 0.009206456, 0.009274574)
+            point3f physics:centerOfMass = (0.013470675321, 0.017943580348, 0.0092194095637)
+            float3 physics:diagonalInertia = (0.00011229264288, 0.0040787194028, 0.0041276624052)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/hanlde_02_obj_00>,
                 </RootNode/Geometry/jaw_01_obj_00>,
             ]
             float physics:mass = 1.1385297
-            quatf physics:principalAxes = (0.9999806, -0.0023539441, -0.00012092975, -0.005762702)
+            quatf physics:principalAxes = (0.999904872, 0.00075799926782, 8.8076628423e-06, -0.013772157341)
 
             over "linkBar_01_obj_00" (
                 delete apiSchemas = ["PhysicsRigidBodyAPI"]

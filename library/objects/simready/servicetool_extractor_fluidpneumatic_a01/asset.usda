@@ -19,10 +19,10 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.013304418, -0.018694483, 0.016979586)
-            float3 physics:diagonalInertia = (0.000005427966, 0.000006566453, 0.000010832694)
+            point3f physics:centerOfMass = (-0.012484616468, -0.020939345818, 0.023202072707)
+            float3 physics:diagonalInertia = (9.1571439388e-06, 1.2480862402e-05, 2.154605788e-05)
             float physics:mass = 0.03939415
-            quatf physics:principalAxes = (0.6362518, -0.30851847, -0.30851847, -0.6362518)
+            quatf physics:principalAxes = (0.27029394291, 0.65755434388, -0.63404199678, 0.30422724335)
 
             over "lever_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -220,10 +220,10 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.0035643023, -0.06895905, 0.025164602)
-            float3 physics:diagonalInertia = (0.000017474755, 0.00016177776, 0.00017764936)
+            point3f physics:centerOfMass = (0.0034818765103, -0.081349385529, 0.014030542424)
+            float3 physics:diagonalInertia = (4.9537682708e-06, 0.00010771428163, 0.00011201199892)
             float physics:mass = 0.083801836
-            quatf physics:principalAxes = (0.49482474, 0.49482474, 0.50512224, 0.50512224)
+            quatf physics:principalAxes = (0.52303106429, 0.47584718598, 0.52303381289, 0.4758608956)
 
             over "handle_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

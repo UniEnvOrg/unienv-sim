@@ -1,5 +1,5 @@
 id = "objects/simready/food_prepared_cake_d01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_prepared_cake_d01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.57 mm, excess 1.05 mm, gap 0.01 mm."
+text = "food_prepared_cake_d01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.57 mm, excess 1.05 mm, gap 0.01 mm. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_prepared_cake_d01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_prepared_cake_d01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -60,7 +60,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.14476680755615234
-mass_basis = "Pinned USD body: 0.144767 kg; 296 kg/m³ over 0.000489782 m³ of convex pieces (type range 100–850 kg/m³). Source COM and inertia."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Pinned USD body: 0.144767 kg; 296 kg/m³ over 0.000489782 m³ of convex pieces (type range 100–850 kg/m³). Source COM and inertia. Revised COM and inertia normalized to each original link mass: uniform solid in the Boolean union of 12 published convex pieces (open visual mesh)."
 collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.57 mm, excess 1.05 mm, gap 0.01 mm."
 [attribution.physics.generated]
 tool = "UniEnv collider_fit"

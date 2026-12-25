@@ -1,5 +1,5 @@
 id = "objects/simready/servicetool_waste_oil_tank_c01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -33,7 +33,7 @@ include = [".metadata/LICENSE.txt", "simready_usd/payloads/MuJoCo/disabled.usda"
 
 [attribution]
 modified = ["asset.usda", "collision.usda", "simready_usd/payloads/materials.usda", "textures/udim_atlas/m_opaque__metal__wasteOilTank_c01_0_alb.png", "textures/udim_atlas/m_opaque__metal__wasteOilTank_c01_1_nor.png", "textures/udim_atlas/m_opaque__metal__wasteOilTank_c01_2_orm.png", "udim.usdc"]
-text = "serviceTool_waste_oil_tank_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. materials.usda modified: UDIM paths → atlas. UDIM textures (4 tiles) packed into a single 8192×8192 atlas per channel, UVs remapped; tiles downscaled ×0.996094. Other layers and MDL referenced externally."
+text = "serviceTool_waste_oil_tank_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. materials.usda modified: UDIM paths → atlas. UDIM textures (4 tiles) packed into a single 8192×8192 atlas per channel, UVs remapped; tiles downscaled ×0.996094. Other layers and MDL referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/serviceTool_waste_oil_tank_c01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/serviceTool_waste_oil_tank_c01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -43,7 +43,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 collision_filter_basis = "Excluded 1 non-adjacent link pairs with overlapping collision solids at the rest pose (inscribed radius > 0.1 micrometre): [[\"body_01_obj_00\", \"tireSmall_01_obj_00\"]]. Filtered parts may pass through one another when moved."
 author = "UniEnv"
 mass_kg = 38.24422054737806
-mass_basis = "Positive source masses kept. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Positive source masses kept. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem. Revised COM and inertia normalized to each original link mass: wheelSmall_01_obj_00, wheelSmall_02_obj_00: single-material moving component; closed visual volume."
 collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
 joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
 [attribution.physics.generated]

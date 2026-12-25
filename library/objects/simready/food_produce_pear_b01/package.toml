@@ -1,5 +1,5 @@
 id = "objects/simready/food_produce_pear_b01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_produce_pear_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.01 mm, excess 0.86 mm, gap 0.00 mm."
+text = "food_produce_pear_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.01 mm, excess 0.86 mm, gap 0.00 mm. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_produce_pear_b01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_produce_pear_b01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -60,7 +60,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.1394558995962143
-mass_basis = "Source (pinned USD body; not a weighing): 0.139456 kg. The 131.7 cm³ scan implies 1059 kg/m³, plausible for fruit of this size with juicy flesh, core and internal voids. Keep the source COM, diagonal inertia and principal axes."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Source (pinned USD body; not a weighing): 0.139456 kg. The 131.7 cm³ scan implies 1059 kg/m³, plausible for fruit of this size with juicy flesh, core and internal voids. Keep the source COM, diagonal inertia and principal axes. Revised COM and inertia normalized to each original link mass: food, ball, paper or sealed/filled unit; closed visual volume."
 collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.01 mm, excess 0.86 mm, gap 0.00 mm."
 [attribution.physics.generated]
 tool = "UniEnv collider_fit"

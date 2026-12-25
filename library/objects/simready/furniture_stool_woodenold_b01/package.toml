@@ -1,5 +1,5 @@
 id = "objects/simready/furniture_stool_woodenold_b01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "furniture_stool_woodenOld_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "furniture_stool_woodenOld_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/furniture_stool_woodenOld_b01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/furniture_stool_woodenOld_b01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -57,7 +57,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 7.969809055328369
-mass_basis = "Source (pinned USD collider; not a weighing): 7.96981 kg. 779 kg/m³ is plausible for dense hardwood and a 7.97 kg freestanding stool with this modeled set of legs and seat. Keep the source COM, diagonal inertia and principal axes."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Source (pinned USD collider; not a weighing): 7.96981 kg. 779 kg/m³ is plausible for dense hardwood and a 7.97 kg freestanding stool with this modeled set of legs and seat. Keep the source COM, diagonal inertia and principal axes. Revised COM and inertia normalized to each original link mass: solid monomaterial part; closed visual volume."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

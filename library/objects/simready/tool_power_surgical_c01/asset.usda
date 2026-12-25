@@ -21,10 +21,10 @@ over "RootNode" (
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.00010507027, 0.002038509, 0.000774163)
-            float3 physics:diagonalInertia = (0.000008098465, 0.000038812246, 0.00003967258)
+            point3f physics:centerOfMass = (0.00051700740568, 0.0065172475181, 0.0064401009147)
+            float3 physics:diagonalInertia = (7.2533926025e-06, 2.414024214e-05, 2.6616588934e-05)
             float physics:mass = 0.13508952
-            quatf physics:principalAxes = (0.5, -0.5, -0.5, -0.5)
+            quatf physics:principalAxes = (0.48897060036, 0.51500259441, -0.45084174251, 0.54076039328)
 
             over "button_04_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -327,10 +327,10 @@ over "RootNode" (
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.000105069084, -0.0020390279, 0.00077416236)
-            float3 physics:diagonalInertia = (0.000008095656, 0.00003881337, 0.00003967281)
+            point3f physics:centerOfMass = (0.00064812175618, -0.006524896381, 0.0065350953658)
+            float3 physics:diagonalInertia = (7.06354822e-06, 2.3761407578e-05, 2.6163152373e-05)
             float physics:mass = 0.13507599
-            quatf physics:principalAxes = (0.5, -0.5, -0.5, -0.5)
+            quatf physics:principalAxes = (-0.5128179068, -0.47586648579, 0.55775409206, -0.44663100537)
 
             over "button_05_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -366,10 +366,10 @@ over "RootNode" (
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.014346714, 0.00048280906, -0.0017339691)
-            float3 physics:diagonalInertia = (0.00021060507, 0.00023760302, 0.00027108786)
+            point3f physics:centerOfMass = (0.038734644661, 0.00077144264169, 0.00044282031266)
+            float3 physics:diagonalInertia = (0.00016723604666, 0.00030374794724, 0.00041619287256)
             float physics:mass = 0.46768248
-            quatf physics:principalAxes = (0.99999654, 0, -0.002633825, -0)
+            quatf physics:principalAxes = (0.67109372163, 0.69386062054, -0.18438640325, 0.18491162848)
 
             over "drillbit_01_mesh_00"
             {

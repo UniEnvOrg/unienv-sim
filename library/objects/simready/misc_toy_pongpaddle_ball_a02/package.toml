@@ -1,5 +1,5 @@
 id = "objects/simready/misc_toy_pongpaddle_ball_a02"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "misc_toy_pongPaddle_ball_a02 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived a replacement convex hull from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.17 mm, excess 0.00 mm, gap 0.00 mm."
+text = "misc_toy_pongPaddle_ball_a02 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived a replacement convex hull from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.17 mm, excess 0.00 mm, gap 0.00 mm. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/misc_toy_pongPaddle_ball_a02"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/misc_toy_pongPaddle_ball_a02"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -60,7 +60,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.0023
-mass_basis = "Unladen: seamed hollow sphere: 0.004111 m² × 0.42 mm × 1330 kg/m³ gives 0.0023 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Unladen: seamed hollow sphere: 0.004111 m² × 0.42 mm × 1330 kg/m³ gives 0.0023 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass. Revised COM and inertia normalized to each original link mass: hollow ball; uniform wall on visual triangles."
 collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.17 mm, excess 0.00 mm, gap 0.00 mm."
 [attribution.physics.generated]
 tool = "UniEnv collider_fit"

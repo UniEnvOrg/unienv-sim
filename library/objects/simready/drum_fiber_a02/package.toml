@@ -1,5 +1,5 @@
 id = "objects/simready/drum_fiber_a02"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [metadata]
@@ -62,7 +62,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "drum_fiber_a02 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "drum_fiber_a02 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/drum_fiber_a02"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/drum_fiber_a02"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -71,7 +71,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 4.060991857147217
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. sm_drumbody_a02_mesh_00: 3.44589 kg pinned (authored COM and inertia); sm_drumlid_a02_obj_00: 0.6151 kg estimated (Estimate for component: 0.6151 kg from 57.75 × 58.61 × 2.40 cm overall, 42% of the bounding volume in cardboard at 180 kg/m³.; rejected 13.595 kg at 1968 kg/m³)."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. sm_drumbody_a02_mesh_00: 3.44589 kg pinned (authored COM and inertia); sm_drumlid_a02_obj_00: 0.6151 kg estimated (Estimate for component: 0.6151 kg from 57.75 × 58.61 × 2.40 cm overall, 42% of the bounding volume in cardboard at 180 kg/m³.; rejected 13.595 kg at 1968 kg/m³). Revised COM and inertia normalized to each original link mass: uniform solid in the Boolean union of 19 published convex pieces (open visual mesh)."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

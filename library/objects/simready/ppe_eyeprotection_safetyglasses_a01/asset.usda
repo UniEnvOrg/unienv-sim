@@ -150,10 +150,10 @@ def "RootNode" (
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.07129199, -0.002641075, -0.017952848)
-            float3 physics:diagonalInertia = (0.0000022094555, 0.0000087615945, 0.000010872448)
+            point3f physics:centerOfMass = (-0.054125021358, -0.0013026678598, -0.0064165229485)
+            float3 physics:diagonalInertia = (6.4295588989e-07, 8.1824409694e-06, 8.8037936342e-06)
             float physics:mass = 0.006964894
-            quatf physics:principalAxes = (0.70710677, 0.70710677, 0, 0)
+            quatf physics:principalAxes = (0.73055739338, 0.6690204651, -0.08609789072, 0.1062293061)
 
             over "templeLeft_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -196,10 +196,10 @@ def "RootNode" (
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.07916118, 0.002944978, -0.020020157)
-            float3 physics:diagonalInertia = (0.0000025174222, 0.000010541154, 0.000012949826)
+            point3f physics:centerOfMass = (-0.054158620853, 0.0013009483914, -0.0064209730065)
+            float3 physics:diagonalInertia = (6.4305034552e-07, 8.1775601151e-06, 8.7990425392e-06)
             float physics:mass = 0.006964412
-            quatf physics:principalAxes = (0.70710677, 0.70710677, 0, 0)
+            quatf physics:principalAxes = (0.7305461409, -0.6690154359, -0.086153829003, -0.10629299269)
 
             over "templeRight_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

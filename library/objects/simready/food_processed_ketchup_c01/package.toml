@@ -1,5 +1,5 @@
 id = "objects/simready/food_processed_ketchup_c01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [metadata]
@@ -57,7 +57,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_processed_ketchup_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.69 mm, excess 0.26 mm, gap 0.00 mm."
+text = "food_processed_ketchup_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.69 mm, excess 0.26 mm, gap 0.00 mm. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_processed_ketchup_c01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_processed_ketchup_c01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -66,7 +66,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.1649505440145731
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. food_processed_ketchup_c01_body_mesh_00: 0.143684 kg pinned (authored COM and inertia); food_processed_ketchup_c01_lid_mesh_00: 0.0212662 kg pinned (authored COM and inertia)."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. food_processed_ketchup_c01_body_mesh_00: 0.143684 kg pinned (authored COM and inertia); food_processed_ketchup_c01_lid_mesh_00: 0.0212662 kg pinned (authored COM and inertia). Revised COM and inertia normalized to each original link mass: food, ball, paper or sealed/filled unit; closed visual volume."
 collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.69 mm, excess 0.26 mm, gap 0.00 mm."
 [attribution.physics.generated]
 tool = "UniEnv collider_fit"

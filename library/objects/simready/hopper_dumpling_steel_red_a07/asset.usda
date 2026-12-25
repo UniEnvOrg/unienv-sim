@@ -19,10 +19,10 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.06695979, 0.5895924, 0.20296636)
-            float3 physics:diagonalInertia = (685.5541, 509.14728, 690.841)
+            point3f physics:centerOfMass = (-0.00055948929189, 0.10018012388, 0.58641512286)
+            float3 physics:diagonalInertia = (435.0077843, 591.14339181, 691.21856686)
             float physics:mass = 963.2642
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            quatf physics:principalAxes = (0.99451727072, -0.10456476063, 0.00032486220409, -0.0012261895067)
 
             over "sm_hopper_dumpling_steel_red_a07_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

@@ -1,5 +1,5 @@
 id = "objects/simready/tiretool_tire_changer_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -103,7 +103,7 @@ include = [
 assembly_notes = ["lockingdevice_01_mesh_00 fixed to body_01_mesh_00: recovered the two out-of-scope instance relationship targets from authored property stacks (gap under 0.00002 mm). Contracted at authored pose.", "pneumaticcylinder_01_mesh_01 fixed to body_01_mesh_00: recovered the two out-of-scope instance relationship targets from authored property stacks (gap under 0.00002 mm). Contracted at authored pose."]
 
 modified = ["asset.usda", "collision.usda"]
-text = "tireTool_tire_changer_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept moving joints except as documented in assembly_notes, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "tireTool_tire_changer_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept moving joints except as documented in assembly_notes, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/tireTool_tire_changer_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/tireTool_tire_changer_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -113,7 +113,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", 
 collision_filter_basis = "Excluded 8 non-adjacent link pairs with overlapping collision solids at the rest pose (inscribed radius > 0.1 micrometre): [[\"body_01_obj_00\", \"bottomarminsert_01_obj_00\"], [\"body_01_obj_00\", \"bottombreakerroll_01_obj_00\"], [\"body_01_obj_00\", \"guideboard_01_obj_00\"], [\"body_01_obj_00\", \"shortarm_01_obj_00\"], [\"body_01_obj_00\", \"toparminsert_01_obj_00\"], [\"body_01_obj_00\", \"verticalarm_01_obj_00\"], [\"body_01_obj_00\", \"wheelcart_01_obj_00\"], [\"bottomplatebolts_01_obj_00\", \"wheelcart_01_obj_00\"]]. Filtered parts may pass through one another when moved."
 author = "UniEnv"
 mass_kg = 492.27414190693526
-mass_basis = "Positive source masses kept except documented density rejections. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Positive source masses kept except documented density rejections. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem. Revised COM and inertia normalized to each original link mass: bottomplatebolts_01_obj_00: metal component; closed visual volume; toparm_01_obj_00: single-material moving component; closed visual volume."
 collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
 joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
 retained_passive_springs = ["joint_handlebutton_01_joint_00"]

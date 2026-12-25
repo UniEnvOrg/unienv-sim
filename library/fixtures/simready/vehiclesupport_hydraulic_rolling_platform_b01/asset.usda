@@ -2938,11 +2938,11 @@ def "RootNode" (
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.000020840806, -0.00004804626, 0.02419806)
-            float3 physics:diagonalInertia = (0.017269582, 0.25589132, 0.26137826)
+            point3f physics:centerOfMass = (-0.46783697269, -3.3218858371e-05, -1.7716241538e-06)
+            float3 physics:diagonalInertia = (0.0005216365319, 0.06928677422, 0.069304258784)
             prepend rel physics:filteredPairs = </RootNode/Geometry/gasliftWheel_01_obj_00>
             float physics:mass = 2
-            quatf physics:principalAxes = (0.70710677, 0.70710677, 0, 0)
+            quatf physics:principalAxes = (0.99999999939, 1.7880502459e-06, 1.1026785838e-05, 3.2985610903e-05)
 
             over "spindle_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

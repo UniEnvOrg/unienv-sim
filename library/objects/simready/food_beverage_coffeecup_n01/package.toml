@@ -1,5 +1,5 @@
 id = "objects/simready/food_beverage_coffeecup_n01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [metadata]
@@ -57,7 +57,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_beverage_coffeeCup_n01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "food_beverage_coffeeCup_n01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_beverage_coffeeCup_n01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_beverage_coffeeCup_n01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -66,7 +66,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.06062059476971626
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_food_beverage_coffeeCup_n01_body_mesh_00: 0.0263803 kg pinned (authored COM and inertia); sm_food_beverage_coffeeCup_n01_lid_mesh_00: 0.0342403 kg pinned (authored COM and inertia)."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_food_beverage_coffeeCup_n01_body_mesh_00: 0.0263803 kg pinned (authored COM and inertia); sm_food_beverage_coffeeCup_n01_lid_mesh_00: 0.0342403 kg pinned (authored COM and inertia). Revised COM and inertia normalized to each original link mass: empty cup; uniform wall on visual triangles."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

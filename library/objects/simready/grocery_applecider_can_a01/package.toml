@@ -1,5 +1,5 @@
 id = "objects/simready/grocery_applecider_can_a01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "grocery_appleCider_can_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "grocery_appleCider_can_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_appleCider_can_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_appleCider_can_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -57,7 +57,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.4000000059604645
-mass_basis = "Source (pinned USD collider; not a weighing): 0.4 kg. 400 g is credible for an unopened cider can at this 66 mm by 120 mm size, including liquid and shell. This is a filled packaging scenario, not the empty pantry can family. Keep the source COM, diagonal inertia and principal axes."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Source (pinned USD collider; not a weighing): 0.4 kg. 400 g is credible for an unopened cider can at this 66 mm by 120 mm size, including liquid and shell. This is a filled packaging scenario, not the empty pantry can family. Keep the source COM, diagonal inertia and principal axes. Revised COM and inertia normalized to each original link mass: food, ball, paper or sealed/filled unit; closed visual volume."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

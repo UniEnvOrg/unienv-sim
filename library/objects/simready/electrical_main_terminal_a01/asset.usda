@@ -341,10 +341,10 @@ def "RootNode" (
             prepend apiSchemas = ["PhysicsMassAPI"]
         )
         {
-            point3f physics:centerOfMass = (-0.00079308863, 0.03618745, 0.076755725)
-            float3 physics:diagonalInertia = (0.032458194, 0.07819679, 0.10853797)
+            point3f physics:centerOfMass = (0.033519739546, 0.0017115683733, 0.072182984797)
+            float3 physics:diagonalInertia = (0.032717291343, 0.078740168795, 0.11078394696)
             float physics:mass = 2.4710062
-            quatf physics:principalAxes = (0.50012505, 0.50012505, 0.4998749, 0.4998749)
+            quatf physics:principalAxes = (-0.51737830128, -0.47267821705, 0.48080879969, 0.52698946349)
 
             over "screen_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

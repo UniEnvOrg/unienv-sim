@@ -1,5 +1,5 @@
 id = "objects/simready/utensil_spatula_silicone_a01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "utensil_spatula_silicone_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.00 mm, excess 2.23 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
+text = "utensil_spatula_silicone_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.00 mm, excess 2.23 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_spatula_silicone_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_spatula_silicone_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -60,7 +60,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.12802420556545258
-mass_basis = "Pinned USD collider: 0.128024 kg; 1099 kg/m³ over 0.000116489 m³ of convex pieces (type range 90–1400 kg/m³). Source COM and inertia."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Pinned USD collider: 0.128024 kg; 1099 kg/m³ over 0.000116489 m³ of convex pieces (type range 90–1400 kg/m³). Source COM and inertia. Revised COM and inertia normalized to each original link mass: tool densities kg/m3: steel 7850, plastic 1050, wood 650, rubber 1150; closed vol else per-part hull; rubber 75.1%, wood 24.9%."
 collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.00 mm, excess 2.23 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
 [attribution.physics.generated]
 tool = "UniEnv collider_fit"

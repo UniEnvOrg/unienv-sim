@@ -1,5 +1,5 @@
 id = "objects/simready/equipment_robot_trolley_c01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -67,7 +67,7 @@ include = [".metadata/LICENSE.txt", "simready_usd/Textures/t_plastic_emissive_a0
 
 [attribution]
 modified = ["asset.usda", "collision.usda", "simready_usd/payloads/materials.usda", "textures/udim_atlas/m_opaque__metal__equipment_robot_trolley_c01_0_alb.png", "textures/udim_atlas/m_opaque__metal__equipment_robot_trolley_c01_1_nor.png", "textures/udim_atlas/m_opaque__metal__equipment_robot_trolley_c01_2_orm.png", "udim.usdc"]
-text = "equipment_robot_trolley_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. materials.usda modified: UDIM paths → atlas. UDIM textures (15 tiles) packed into a single 8192×8192 atlas per channel, UVs remapped; tiles downscaled ×0.498047. Approximation: missing upstream tile 1021 (1068 faces on body and four drawers) filled with constant sRGB (124, 124, 124) from the OmniPBR default diffuse color (0.2 linear; neither metal material overrides it), flat normal (128, 128, 255) and neutral ORM (255, 128, 0); no texture detail synthesized. Other layers and MDL referenced externally."
+text = "equipment_robot_trolley_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. materials.usda modified: UDIM paths → atlas. UDIM textures (15 tiles) packed into a single 8192×8192 atlas per channel, UVs remapped; tiles downscaled ×0.498047. Approximation: missing upstream tile 1021 (1068 faces on body and four drawers) filled with constant sRGB (124, 124, 124) from the OmniPBR default diffuse color (0.2 linear; neither metal material overrides it), flat normal (128, 128, 255) and neutral ORM (255, 128, 0); no texture detail synthesized. Other layers and MDL referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/equipment_robot_trolley_c01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/equipment_robot_trolley_c01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -76,7 +76,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 196.97159135341644
-mass_basis = "Positive source masses kept. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Positive source masses kept. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem. Revised COM and inertia normalized to each original link mass: drawer_01_obj_00, drawer_02_obj_00, drawer_03_obj_00, drawer_04_obj_00, drawer_05_obj_00, drawer_06_obj_00, drawer_07_obj_00, drawer_08_obj_00, drawer_09_obj_00, drawer_10_obj_00, drawer_11_obj_00, drawer_12_obj_00, drawer_13_obj_00, drawer_14_obj_00, drawer_15_obj_00, drawer_16_obj_00: open drawer; uniform wall on visual triangles."
 collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
 joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
 [attribution.physics.generated]

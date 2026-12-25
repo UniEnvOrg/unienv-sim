@@ -533,11 +533,11 @@ def "RootNode" (
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.44929263, -0.014781959, -0.008062463)
-            float3 physics:diagonalInertia = (0.009987533, 0.30589372, 0.31500214)
+            point3f physics:centerOfMass = (0.28640165044, -0.038493713637, -0.0095093933458)
+            float3 physics:diagonalInertia = (0.0070906829486, 0.16462547285, 0.17100035496)
             prepend rel physics:filteredPairs = </RootNode/Geometry/wheelcart_01_obj_00>
             float physics:mass = 5.605805
-            quatf physics:principalAxes = (0.92698735, -1.3072585e-10, 0.37509266, 8.3436436e-10)
+            quatf physics:principalAxes = (1.2309426859e-05, 0.99999901839, -0.00019408565143, 0.0013875866488)
 
             over "bottomplatebolts_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -939,11 +939,11 @@ def "RootNode" (
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.10607742, 0.054954812, 0.009401506)
-            float3 physics:diagonalInertia = (0.15034398, 0.3339391, 0.4233501)
+            point3f physics:centerOfMass = (0.012259214108, 0.10390635088, -0.072259257544)
+            float3 physics:diagonalInertia = (0.23030917687, 0.38833627224, 0.55588605958)
             prepend rel physics:filteredPairs = </RootNode/Geometry/toparminsert_01_obj_00>
             float physics:mass = 15
-            quatf physics:principalAxes = (0.7010184, 0.701019, -0.09258914, -0.09258962)
+            quatf physics:principalAxes = (-0.49192208857, -0.42491870795, -0.4685201961, 0.59828553071)
 
             over "toparm_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

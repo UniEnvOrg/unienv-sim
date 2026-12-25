@@ -1,5 +1,5 @@
 id = "objects/simready/consumable_lightbulb_py21w_amber_a01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [metadata]
@@ -59,7 +59,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "consumable_lightBulb_py21w_amber_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "consumable_lightBulb_py21w_amber_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/consumable_lightBulb_py21w_amber_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/consumable_lightBulb_py21w_amber_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -68,7 +68,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", 
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.013023529999999998
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. glass_01_obj_00: 0.00040353 kg estimated (glass oriented solid 1.64707e-07 m³ at 2450 kg/m³; rejected 0.04612 kg at 2.8e+05 kg/m³); body_01_obj_00: 0.01262 kg estimated (Estimate for component: 0.01262 kg from 4.00 × 1.64 × 1.70 cm overall, 42% of the bounding volume in alum at 2700 kg/m³.; rejected 0.082651 kg at 2.002e+04 kg/m³)."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. glass_01_obj_00: 0.00040353 kg estimated (glass oriented solid 1.64707e-07 m³ at 2450 kg/m³; rejected 0.04612 kg at 2.8e+05 kg/m³); body_01_obj_00: 0.01262 kg estimated (Estimate for component: 0.01262 kg from 4.00 × 1.64 × 1.70 cm overall, 42% of the bounding volume in alum at 2700 kg/m³.; rejected 0.082651 kg at 2.002e+04 kg/m³). Revised COM and inertia normalized to each original link mass: effective mm @ kg/m3: glass 0.45@2500, brass base 0.35@8300; by visual area; metal 59.7%, glass 40.3%."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

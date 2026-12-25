@@ -20,11 +20,11 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.038546614, 0.011476644, 0.009016823)
-            float3 physics:diagonalInertia = (0.00069620484, 0.0007091882, 0.0014000395)
+            point3f physics:centerOfMass = (0.022067561467, -0.00044876692797, 0.0084459001802)
+            float3 physics:diagonalInertia = (0.00034780824265, 0.00059823470605, 0.00094434466521)
             bool physics:kinematicEnabled = 0
             float physics:mass = 0.09071242
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            quatf physics:principalAxes = (0.99941105063, 0.017992736442, -0.005344313633, 0.028727192992)
             bool physics:rigidBodyEnabled = 1
 
             over "hose_01_mesh_00" (

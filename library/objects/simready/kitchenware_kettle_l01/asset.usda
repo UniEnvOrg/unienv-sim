@@ -214,10 +214,10 @@ def "RootNode" (
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.047318973, -0.000090285386, -0.032972887)
-            float3 physics:diagonalInertia = (0.000003125572, 0.000003437554, 0.000004660616)
+            point3f physics:centerOfMass = (0.042730709905, -4.09086193e-05, -0.034616507283)
+            float3 physics:diagonalInertia = (1.4224078102e-06, 9.8662358606e-06, 1.0316874392e-05)
             float physics:mass = 0.015361316
-            quatf physics:principalAxes = (0.5, -0.5, -0.5, -0.5)
+            quatf physics:principalAxes = (0.94420953605, -0.0059738343306, 0.32928532806, 0.0019590951944)
 
             over "sm_kitchenware_kettle_l01_spout_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

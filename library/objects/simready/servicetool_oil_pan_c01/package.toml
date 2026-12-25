@@ -1,5 +1,5 @@
 id = "objects/simready/servicetool_oil_pan_c01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "serviceTool_oil_pan_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.71 mm, excess 28.28 mm, gap 0.02 mm. Collision: openings not modelled. Do not plan through these openings."
+text = "serviceTool_oil_pan_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.71 mm, excess 28.28 mm, gap 0.02 mm. Collision: openings not modelled. Do not plan through these openings. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/serviceTool_oil_pan_c01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/serviceTool_oil_pan_c01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -60,7 +60,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 3.762
-mass_basis = "Estimate for serviceTool_oil_pan_c01: 3.762 kg from 43.71 × 32.84 × 39.75 cm overall, empty metal kitchenware sheet/base, 42% of envelope area at 10 kg/m². pinned USD mass outside type range 250–8800 kg/m³: collider 1.484 kg (73 kg/m³). COM and inertia from convex pieces."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Estimate for serviceTool_oil_pan_c01: 3.762 kg from 43.71 × 32.84 × 39.75 cm overall, empty metal kitchenware sheet/base, 42% of envelope area at 10 kg/m². pinned USD mass outside type range 250–8800 kg/m³: collider 1.484 kg (73 kg/m³). COM and inertia from convex pieces. Revised COM and inertia normalized to each original link mass: empty container or panel; uniform wall on visual triangles."
 collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.71 mm, excess 28.28 mm, gap 0.02 mm. Collision: openings not modelled. Do not plan through these openings."
 [attribution.physics.generated]
 tool = "UniEnv collider_fit"

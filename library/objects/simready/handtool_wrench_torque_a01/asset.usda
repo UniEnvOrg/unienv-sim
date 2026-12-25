@@ -172,10 +172,10 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-0.000008568834, -0.000018492487, -0.0027367822)
-            float3 physics:diagonalInertia = (3.131205e-7, 3.8870397e-7, 3.9041745e-7)
+            point3f physics:centerOfMass = (-2.1261800984e-05, 1.1920282346e-05, -0.0058993491939)
+            float3 physics:diagonalInertia = (2.876378257e-07, 2.9123276705e-07, 3.2516459633e-07)
             float physics:mass = 0.011588103
-            quatf physics:principalAxes = (0.71085674, 0.039016105, -0.70040345, 0.050946146)
+            quatf physics:principalAxes = (0.022667035903, -0.7067190658, 0.70677011341, 0.022591465495)
 
             over "gear_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -211,15 +211,15 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.088237055, 0.000054921064, -0.0012992033)
-            float3 physics:diagonalInertia = (0.00003945548, 0.0060716663, 0.006081479)
+            point3f physics:centerOfMass = (0.021338666318, -5.0873616957e-07, -0.00054474007656)
+            float3 physics:diagonalInertia = (3.3055097081e-05, 0.0032692966158, 0.0032814266505)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/lever_01_obj_00>,
                 </RootNode/Geometry/gear_01_obj_00>,
                 </RootNode/Geometry/button_01_obj_00>,
             ]
             float physics:mass = 0.6033008
-            quatf physics:principalAxes = (0.99999386, 0.0006081041, 0.003448999, 0.00013863333)
+            quatf physics:principalAxes = (0.99999345289, 5.4169954841e-05, 0.0036181804229, -4.0168417744e-06)
 
             over "body_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

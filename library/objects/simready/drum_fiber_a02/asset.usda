@@ -16,11 +16,11 @@ over "RootNode"
         prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
     )
     {
-        point3f physics:centerOfMass = (0.0000033158847, -0.00026658157, 0.5936453)
-        float3 physics:diagonalInertia = (0.26070046, 0.38981414, 0.39055386)
+        point3f physics:centerOfMass = (0.0017622247545, -0.0036815920998, 0.42566318743)
+        float3 physics:diagonalInertia = (0.26086011136, 0.50029058254, 0.51013617019)
         bool physics:kinematicEnabled = 0
         float physics:mass = 4.060992
-        quatf physics:principalAxes = (0.707101, -0.0053605535, -0.70705575, -0.007184436)
+        quatf physics:principalAxes = (-0.70224625541, 0.074859082674, 0.70394103421, 0.075586604955)
         bool physics:rigidBodyEnabled = 1
 
         over "sm_drumbody_a02_obj_00" (

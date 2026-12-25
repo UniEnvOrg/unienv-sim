@@ -16,11 +16,11 @@ over "RootNode"
         prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
     )
     {
-        point3f physics:centerOfMass = (-0.00010625676, 0.0000039093816, 0.1055102)
-        float3 physics:diagonalInertia = (0.000096434705, 0.0004775349, 0.00047760055)
+        point3f physics:centerOfMass = (-0.00068722954398, -0.00047185239084, 0.079909646283)
+        float3 physics:diagonalInertia = (8.4952889718e-05, 0.00051994389093, 0.00052058014469)
         bool physics:kinematicEnabled = 0
         float physics:mass = 0.18077976
-        quatf physics:principalAxes = (0.5000545, -0.5000684, -0.49993023, -0.49994683)
+        quatf physics:principalAxes = (0.63895759391, 0.29811606497, 0.64080467466, -0.3036928941)
         bool physics:rigidBodyEnabled = 1
 
         over "cap_01_obj_00" (

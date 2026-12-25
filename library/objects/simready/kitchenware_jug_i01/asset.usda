@@ -85,14 +85,14 @@ over "RootNode"
             prepend apiSchemas = ["PhysicsMassAPI", "PhysicsArticulationRootAPI", "PhysicsFilteredPairsAPI"]
         )
         {
-            point3f physics:centerOfMass = (-2.4912878e-9, -8.440823e-9, 0.22204702)
-            float3 physics:diagonalInertia = (0.013171563, 0.031037135, 0.031281684)
+            point3f physics:centerOfMass = (0.0040830014202, 0.00011243111356, 0.14285829324)
+            float3 physics:diagonalInertia = (0.013649194885, 0.023931139431, 0.023941920425)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/sm_kitchenware_rollingPin_a01_handle_obj_00>,
                 </RootNode/Geometry/sm_kitchenware_rollingPin_a01_lid_obj_00>,
             ]
             float physics:mass = 1.6268917
-            quatf physics:principalAxes = (0.5, -0.5, -0.5, -0.5)
+            quatf physics:principalAxes = (-0.50594912217, 0.49158127191, 0.50829806682, 0.49395993172)
 
             over "sm_kitchenware_rollingPin_a01_mesh_00" (
                 instanceable = false

@@ -228,10 +228,10 @@ def "RootNode" (
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-5.399404e-11, 0.0023400432, -0.004375241)
-            float3 physics:diagonalInertia = (8.4199723e-7, 0.0000010578121, 0.0000014542245)
+            point3f physics:centerOfMass = (1.4009078918e-05, -0.002845468322, 0.0031290815591)
+            float3 physics:diagonalInertia = (4.0599980851e-07, 7.1106838731e-07, 8.6736922331e-07)
             float physics:mass = 0.0058828145
-            quatf physics:principalAxes = (0.5, 0.5, 0.5, 0.5)
+            quatf physics:principalAxes = (-0.59281788194, 0.38723459821, 0.59857562961, -0.37459783828)
 
             over "sm_cleaning_soapDispenser_a01_push_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

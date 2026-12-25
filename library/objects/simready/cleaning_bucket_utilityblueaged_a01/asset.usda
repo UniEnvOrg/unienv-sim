@@ -20,14 +20,14 @@ def "RootNode" (
             prepend apiSchemas = ["PhysicsMassAPI", "PhysicsArticulationRootAPI", "PhysicsFilteredPairsAPI"]
         )
         {
-            point3f physics:centerOfMass = (9.23853e-9, 4.3755374e-8, 0.33816612)
-            float3 physics:diagonalInertia = (0.07026789, 0.10283772, 0.10320764)
+            point3f physics:centerOfMass = (-4.0170720824e-09, 1.027626787e-07, 0.23570956657)
+            float3 physics:diagonalInertia = (0.070653763735, 0.10119636667, 0.10156761106)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/handle_01_obj_00>,
                 </RootNode/Geometry/handle_02_obj_00>,
             ]
             float physics:mass = 2.9777534
-            quatf physics:principalAxes = (0.5, -0.5, -0.5, -0.5)
+            quatf physics:principalAxes = (0.49998948816, 0.50001052786, -0.49998969302, 0.50001029053)
 
             over "lid_01_obj_00" (
                 delete apiSchemas = ["PhysicsRigidBodyAPI"]

@@ -79,10 +79,10 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (0.01265705, -0.0006582096, 0.0030408166)
-            float3 physics:diagonalInertia = (0.0000012898228, 0.00005641563, 0.000057587815)
+            point3f physics:centerOfMass = (0.0064364874041, -0.018685055031, 0.0037421962124)
+            float3 physics:diagonalInertia = (7.5866681448e-07, 2.4227171823e-05, 2.4947451082e-05)
             float physics:mass = 0.018836023
-            quatf physics:principalAxes = (0.0060123876, -0.68261564, -0.73072636, 0.006227922)
+            quatf physics:principalAxes = (0.76127505819, -0.0089644507033, 0.011519776212, -0.6482647755)
 
             over "sm_utensils_scissors_b01_right_handle_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

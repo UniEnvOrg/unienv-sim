@@ -1,5 +1,5 @@
 id = "objects/simready/utensils_scissors_b01"
-version = "0.1.3"
+version = "0.1.4"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "utensils_scissors_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Rebound the blade and rivet collision pieces to source metal. Original USD, MDL and textures are unchanged and referenced externally."
+text = "utensils_scissors_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Rebound the blade and rivet collision pieces to source metal. Original USD, MDL and textures are unchanged and referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensils_scissors_b01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensils_scissors_b01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -60,7 +60,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.040857206372783075
-mass_basis = "Rebound blade and rivet hulls to source metal. Each open visual blade subset: 0.001331 m² one side × 1.109 mm width-weighted thickness (200 sections) × 7850 kg/m³, not the undersized hull. Grip hulls 8.876 and 9.295 cm³ × 950 kg/m³ plastic. Steel rivet hull 0.0531 cm³ × 7850; 2 g stability floor paid by heavier handle. Review band 0.03–0.20 kg for this 163 mm pair. Hull volume inertia."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Rebound blade and rivet hulls to source metal. Each open visual blade subset: 0.001331 m² one side × 1.109 mm width-weighted thickness (200 sections) × 7850 kg/m³, not the undersized hull. Grip hulls 8.876 and 9.295 cm³ × 950 kg/m³ plastic. Steel rivet hull 0.0531 cm³ × 7850; 2 g stability floor paid by heavier handle. Review band 0.03–0.20 kg for this 163 mm pair. Hull volume inertia. Revised COM and inertia normalized to each original link mass: sm_utensils_scissors_b01_right_handle_obj_00: tool densities kg/m3: steel 7850, plastic 1050, wood 650, rubber 1150; closed vol else per-part hull; metal 70.9%, plastic 29.1%."
 collision = "Original CoACD base. UniEnv selectively modeled the indicated contact hulls in Blender 5.3, preserving piece slots, rigid-body ownership, and existing collision settings. UniEnv rebound blade and rivet hulls to source metal."
 joint_policy = "Original anchors, axes and limits; adjacent collisions filtered. SI subtree at home: G = 9.81 m times max(COM lever, 0.005) for hinges, 9.81 m for slides. Passive force damping 1.4 sqrt(I G) or 1.4 m (2 pi 5), floors 1e-5/1e-3. Equal static/dynamic friction G times 0.2 free, 1.5 held (clock hands, knobs, dials), 0.05 return (controls, scale needle, retained springs), floors 1e-4/1e-3. Return spring at home: G/0.02 rad or G/0.001 m; original passive springs retained instead where listed."
 [attribution.physics.generated]

@@ -1,5 +1,5 @@
 id = "objects/simready/handtool_screwdriver_slotted_4mm_a01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "handTool_screwdriver_slotted_4mm_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "handTool_screwdriver_slotted_4mm_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/handTool_screwdriver_slotted_4mm_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/handTool_screwdriver_slotted_4mm_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -60,7 +60,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.03647007420659065
-mass_basis = "Pinned USD body: 0.0364701 kg; 1088 kg/m³ over 3.35333e-05 m³ of convex pieces (type range 150–9100 kg/m³). Source COM and inertia."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Pinned USD body: 0.0364701 kg; 1088 kg/m³ over 3.35333e-05 m³ of convex pieces (type range 150–9100 kg/m³). Source COM and inertia. Revised COM and inertia normalized to each original link mass: tool densities kg/m3: steel 7850, plastic 1050, wood 650, rubber 1150; closed vol else per-part hull; plastic 90.1%, metal 9.9%."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

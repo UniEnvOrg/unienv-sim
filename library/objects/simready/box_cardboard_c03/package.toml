@@ -1,5 +1,5 @@
 id = "objects/simready/box_cardboard_c03"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "box_cardboard_c03 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "box_cardboard_c03 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/box_cardboard_c03"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/box_cardboard_c03"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -60,7 +60,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.5359018445014954
-mass_basis = "Source (pinned USD collider; not a measured weight): 0.535902 kg is 0.517 kg/m² of the visible envelope, plausible for folded corrugate. The outer mesh does not model wall thickness. Preserve upstream COM/inertia/axes."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Source (pinned USD collider; not a measured weight): 0.535902 kg is 0.517 kg/m² of the visible envelope, plausible for folded corrugate. The outer mesh does not model wall thickness. Preserve upstream COM/inertia/axes. Revised COM and inertia normalized to each original link mass: food, ball, paper or sealed/filled unit; closed visual volume."
 collision = "One 30-vertex inscribed convex hull, fitted from the original USD in its original body frame; replaces upstream SDF."
 [attribution.physics.generated]
 tool = "build_collision.py:greedy-support-hull"

@@ -1,5 +1,5 @@
 id = "objects/simready/cleaning_broom_b01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "cleaning_broom_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "cleaning_broom_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/cleaning_broom_b01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/cleaning_broom_b01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -57,7 +57,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.699999988079071
-mass_basis = "Pinned USD collider: 0.7 kg; 438 kg/m³ over 0.00159718 m³ of convex pieces (type range 80–2400 kg/m³). Source COM and inertia."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Pinned USD collider: 0.7 kg; 438 kg/m³ over 0.00159718 m³ of convex pieces (type range 80–2400 kg/m³). Source COM and inertia. Revised COM and inertia normalized to each original link mass: plastic shaft/cap/block 1050, bristle bundles bulk 200 kg/m3; closed vol else per-part hull; plastic 85.4%, tufts 14.6%."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

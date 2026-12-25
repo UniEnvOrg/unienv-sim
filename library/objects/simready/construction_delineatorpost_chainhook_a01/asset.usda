@@ -18,10 +18,10 @@ over "RootNode"
             prepend apiSchemas = ["PhysicsMassAPI"]
         )
         {
-            point3f physics:centerOfMass = (-0.009143545, -0.00051427906, 0.5388193)
-            float3 physics:diagonalInertia = (0.3854191, 0.372505, 0.10164104)
+            point3f physics:centerOfMass = (-0.0094817826011, -0.00042483794579, 0.078828725771)
+            float3 physics:diagonalInertia = (0.065847083158, 0.16023921439, 0.16071951729)
             float physics:mass = 3.3956554
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            quatf physics:principalAxes = (0.70769252437, 0.0048185339549, -0.70648353736, 0.0053929688561)
 
             over "sm_construction_delineatorPost_chainHook_a01_mesh_00" (
                 instanceable = false

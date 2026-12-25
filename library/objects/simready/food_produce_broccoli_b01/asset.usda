@@ -19,11 +19,11 @@ over "RootNode"
             prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
         )
         {
-            point3f physics:centerOfMass = (3.4490664e-9, 9.574518e-11, 0.12050101)
-            float3 physics:diagonalInertia = (0.0007592477, 0.0009686924, 0.0009891165)
+            point3f physics:centerOfMass = (-0.0053527797574, 0.00052534513149, 0.066966988994)
+            float3 physics:diagonalInertia = (0.00061127132487, 0.00081677213466, 0.00083819632244)
             bool physics:kinematicEnabled = 0
             float physics:mass = 0.3433821
-            quatf physics:principalAxes = (0.70710677, -0, -0.70710677, -0)
+            quatf physics:principalAxes = (0.76053875372, 0.61861603391, -0.15028060371, 0.12771353422)
             bool physics:rigidBodyEnabled = 1
 
             over "sm_food_produce_broccoli_b01_mesh_00" (

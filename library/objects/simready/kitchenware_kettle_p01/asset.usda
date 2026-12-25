@@ -16,11 +16,11 @@ over "RootNode"
         prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
     )
     {
-        point3f physics:centerOfMass = (-0.000084482635, 0.035936657, 0.11268436)
-        float3 physics:diagonalInertia = (0.0036322118, 0.0038117159, 0.0052258545)
+        point3f physics:centerOfMass = (-4.2051279587e-07, -0.00083211144696, 0.074517830954)
+        float3 physics:diagonalInertia = (0.0026784730714, 0.0032179755019, 0.0032959979806)
         bool physics:kinematicEnabled = 0
         float physics:mass = 0.45628437
-        quatf physics:principalAxes = (0.65860057, 0.2575909, -0.65847695, -0.25748855)
+        quatf physics:principalAxes = (-0.058052368836, 0.70417669306, 0.70528076831, 0.057828585219)
         bool physics:rigidBodyEnabled = 1
 
         over "sm_kitchenware_kettle_p01_lid_obj_00" (

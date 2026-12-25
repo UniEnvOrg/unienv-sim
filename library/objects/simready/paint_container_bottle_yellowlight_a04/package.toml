@@ -1,5 +1,5 @@
 id = "objects/simready/paint_container_bottle_yellowlight_a04"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -58,7 +58,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda", "simready_usd/recovery.usda"]
-text = "paint_container_bottle_yellowLight_a04 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 1 loose part group welded to the main body at their authored pose (body_01_obj_00): cap_01_obj_00 (bottle cap). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "paint_container_bottle_yellowLight_a04 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 1 loose part group welded to the main body at their authored pose (body_01_obj_00): cap_01_obj_00 (bottle cap). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/paint_container_bottle_yellowLight_a04"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/paint_container_bottle_yellowLight_a04"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -67,7 +67,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 0.17238218055546284
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. body_01_mesh_00: 0.15503 kg estimated (6.2010733e-05 m³ summed convex pieces × bound density 2500 kg/m³ (physics_mat_m_opaque__glass__paint_container_bottle_a01, minimum 0.1 g); authored mass 0.255486 kg rejected as implausible (implied density 4120.03 kg/m³); estimated 0.15503 kg); cap_01_mesh_00: 0.0173522 kg pinned (authored COM and inertia)."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. body_01_mesh_00: 0.15503 kg estimated (6.2010733e-05 m³ summed convex pieces × bound density 2500 kg/m³ (physics_mat_m_opaque__glass__paint_container_bottle_a01, minimum 0.1 g); authored mass 0.255486 kg rejected as implausible (implied density 4120.03 kg/m³); estimated 0.15503 kg); cap_01_mesh_00: 0.0173522 kg pinned (authored COM and inertia). Revised COM and inertia normalized to each original link mass: uniform solid in the Boolean union of 28 published convex pieces (open visual mesh)."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

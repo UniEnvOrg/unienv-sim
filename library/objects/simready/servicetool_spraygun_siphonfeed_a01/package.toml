@@ -1,5 +1,5 @@
 id = "objects/simready/servicetool_spraygun_siphonfeed_a01"
-version = "0.1.4"
+version = "0.1.5"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "serviceTool_sprayGun_siphonFeed_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "serviceTool_sprayGun_siphonFeed_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/serviceTool_sprayGun_siphonFeed_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/serviceTool_sprayGun_siphonFeed_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -60,7 +60,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 1.5732793780770988
-mass_basis = "Visual geometry (volumes in cm³, @ density in kg/m³): Empty steel cup: 507.32 cm² exterior × assumed 0.8 mm. Cast gun, fittings and trigger: 57.054 closed + 102.778 sections; all @7850. Ignore open details under 3 cm² each (~16 cm² total). E=1.57327938 kg; S=5.150246724 kg. Use E (S outside 2×). Only the trigger matches a synthetic area-based shell estimate; the source body is exactly 5 kg. Moving links from visual volume × density (closed pieces and sectioned pendulum disk where present): trigger 1.37456 @7850 → 10.79 g; balance 1.5624891 kg to base. Shell inertia on sprayGun_01_obj_00, volume inertia on other links."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Visual geometry (volumes in cm³, @ density in kg/m³): Empty steel cup: 507.32 cm² exterior × assumed 0.8 mm. Cast gun, fittings and trigger: 57.054 closed + 102.778 sections; all @7850. Ignore open details under 3 cm² each (~16 cm² total). E=1.57327938 kg; S=5.150246724 kg. Use E (S outside 2×). Only the trigger matches a synthetic area-based shell estimate; the source body is exactly 5 kg. Moving links from visual volume × density (closed pieces and sectioned pendulum disk where present): trigger 1.37456 @7850 → 10.79 g; balance 1.5624891 kg to base. Shell inertia on sprayGun_01_obj_00, volume inertia on other links. Revised COM and inertia normalized to each original link mass: sprayGun_01_obj_00: uniform solid in the Boolean union of 17 published convex pieces (open visual mesh)."
 collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
 joint_policy = "Original anchors, axes and limits; adjacent collisions filtered. SI subtree at home: G = 9.81 m times max(COM lever, 0.005) for hinges, 9.81 m for slides. Passive force damping 1.4 sqrt(I G) or 1.4 m (2 pi 5), floors 1e-5/1e-3. Equal static/dynamic friction G times 0.2 free, 1.5 held (clock hands, knobs, dials), 0.05 return (controls, scale needle, retained springs), floors 1e-4/1e-3. Return spring at home: G/0.02 rad or G/0.001 m; original passive springs retained instead where listed."
 [attribution.physics.generated]

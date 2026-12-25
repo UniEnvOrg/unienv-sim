@@ -21,8 +21,8 @@ def "RootNode" (
             prepend apiSchemas = ["PhysicsMassAPI", "PhysicsArticulationRootAPI", "PhysicsFilteredPairsAPI"]
         )
         {
-            point3f physics:centerOfMass = (-0.00010253695, 0.000025585425, -0.1038586)
-            float3 physics:diagonalInertia = (0.798046, 0.88433486, 1.2131406)
+            point3f physics:centerOfMass = (1.0653755915e-05, 2.4270395538e-05, -0.18997067698)
+            float3 physics:diagonalInertia = (0.8425316218, 0.9297031597, 1.3103698681)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/lock_03_obj_00>,
                 </RootNode/Geometry/lock_06_obj_00>,
@@ -34,7 +34,7 @@ def "RootNode" (
                 </RootNode/Geometry/lock_02_obj_00>,
             ]
             float physics:mass = 10.777095
-            quatf physics:principalAxes = (0.00003080066, 0.7071068, 0.7071067, 0.000052970412)
+            quatf physics:principalAxes = (2.2757169436e-05, 0.7071068303, -0.70710673161, 1.1246727008e-05)
 
             over "foam_01_obj_00" (
                 delete apiSchemas = ["PhysicsRigidBodyAPI"]
