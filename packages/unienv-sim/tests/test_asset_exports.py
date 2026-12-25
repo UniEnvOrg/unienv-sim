@@ -1148,3 +1148,37 @@ def test_usd_spring_units(kind, tmp_path):
     api.GetBody0Rel().SetTargets([target])
     api.GetBody1Rel().SetTargets([])
     assert read('reversed') == pytest.approx(-.42)
+
+
+@pytest.mark.parametrize('kind', ['revolute', 'prismatic'])
+def test_usd_marked_drive_is_read_as_a_passive_spring(kind, tmp_path):
+    pytest.importorskip('pxr')
+    from pxr import Sdf, Usd, UsdPhysics
+    from unienv_sim.assets import get_importer
+
+    inertia = Inertial(1., inertia=(1., 1., 1., 0., 0., 0.))
+    ir = AssetIR('drive', 'base', (Link('base', inertia), Link('load', inertia)), (Joint('spring', kind, 'base', 'load'),))
+    stage = Usd.Stage.Open(str(get_exporter('usd').export(ir, tmp_path).path))
+    prim, = [p for p in stage.Traverse() if p.IsA(UsdPhysics.RevoluteJoint) or p.IsA(UsdPhysics.PrismaticJoint)]
+    for name in ('mjc:stiffness', 'mjc:springref'):
+        prim.RemoveProperty(name)
+    drive = UsdPhysics.DriveAPI.Apply(prim, 'linear' if kind == 'prismatic' else 'angular')
+    unit = 1. if kind == 'prismatic' else np.pi / 180
+    drive.CreateStiffnessAttr(.05 * unit)
+    drive.CreateDampingAttr(.01 * unit)
+    drive.CreateTargetPositionAttr(.42 / unit)
+    prim.SetCustomDataByKey('unienvSimPassiveSpring', True)
+
+    def read():
+        out = tmp_path / 'marked.usda'
+        stage.Export(str(out))
+        ir = get_importer('usd').load(out).ir
+        assert not ir.actuators
+        joint, = (j for j in ir.joints if j.name == 'spring')
+        assert joint.damping == pytest.approx(.01)
+        return joint.stiffness, joint.springref
+
+    assert read() == pytest.approx((.05, .42))
+    # Authored MuJoCo attributes take precedence over the drive.
+    prim.CreateAttribute('mjc:springref', Sdf.ValueTypeNames.Double).Set(0.)
+    assert read() == (0., 0.)

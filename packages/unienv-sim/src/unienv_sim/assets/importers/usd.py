@@ -1702,7 +1702,7 @@ class _Reader:
                             self.loss(prim, "joint_spring", "a capped or biased zero-stiffness force drive is not an uncapped passive spring")
                         else:
                             damping = drive.kd
-                            if k is None and rest is None and drive.kp:
+                            if k is None and prim.GetAttribute("mjc:springref").Get() is None and drive.kp:
                                 stiffness, springref = drive.kp, drive.effort_bias / drive.kp
                     elif drive and prim.GetCustomDataByKey("unienvSimPassiveDamping") is True:
                         damping = drive.kd
