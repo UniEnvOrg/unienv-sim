@@ -2269,3 +2269,39 @@ def Xform "root" (prepend apiSchemas = ["PhysicsMassAPI"]) {{
     original = layer(1, 'UsdPreviewSurface')
     assert layer(2, 'UsdPreviewSurface') == original
     assert layer(1, 'Other') != original
+
+
+def test_picture_proof_expands_nested_instances(tmp_path):
+    Usd = pytest.importorskip('pxr.Usd')
+    from pxr import UsdGeom, UsdPhysics
+
+    def layer(*, material='blue', width=1., hidden=True, instance=True):
+        # External references ensure the source mesh does not also appear as a
+        # separate, uninstanced prim on the stage being compared.
+        leaf = Usd.Stage.CreateInMemory()
+        root = UsdGeom.Xform.Define(leaf, '/Leaf').GetPrim()
+        leaf.SetDefaultPrim(root)
+        root.SetCustomDataByKey('finish', material)
+        mesh = UsdGeom.Mesh.Define(leaf, '/Leaf/Hull')
+        UsdPhysics.CollisionAPI.Apply(mesh.GetPrim())
+        mesh.CreatePointsAttr([(0, 0, 0), (width, 0, 0), (0, 1, 0)])
+        if hidden:
+            mesh.MakeInvisible()
+        leaf.GetRootLayer().Export(str(tmp_path / 'leaf.usda'))
+        for file, source, flag in [('middle', 'leaf', instance), ('asset', 'middle', True)]:
+            stage = Usd.Stage.CreateInMemory()
+            parent = UsdGeom.Xform.Define(stage, '/Root').GetPrim()
+            stage.SetDefaultPrim(parent)
+            child = stage.DefinePrim('/Root/Child')
+            child.GetReferences().AddReference('./' + source + '.usda')
+            child.SetInstanceable(flag)
+            stage.GetRootLayer().Export(str(tmp_path / (file + '.usda')))
+        return rap._native_layers(tmp_path, 'asset.usda')
+
+    original = layer()
+    assert rap._native_layers(tmp_path, 'asset.usda') == original
+    assert original[1] == ['/Root/Child', '/Root/Child/Child']
+    assert layer(instance=False) != original
+    assert layer(material='red') != original
+    assert layer(width=2.) == original
+    assert layer(hidden=False) != layer(hidden=False, width=2.)

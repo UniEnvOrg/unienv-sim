@@ -3787,7 +3787,16 @@ def _native_layers(root, source):
 
     # Only erase invisible collision meshes and authored mass values. Flatten
     # before removing anything, so inherited visual opinions cannot escape.
-    layer = Usd.Stage.Open(str(root / source)).Flatten(addSourceFileComment=False)
+    # Flatten's generated prototype paths depend on load order. Expand instances
+    # in the temporary session layer and keep their original paths in the hash.
+    original = Usd.Stage.Open(str(root / source))
+    instances = []
+    with Usd.EditContext(original, original.GetSessionLayer()):
+        while batch := [p for p in original.Traverse() if p.IsInstance()]:
+            for prim in batch:
+                instances.append(str(prim.GetPath()))
+                prim.SetInstanceable(False)
+    layer = original.Flatten(addSourceFileComment=False)
     stage = Usd.Stage.Open(layer)
     for prim in list(stage.Traverse()):
         if (prim.HasAPI(UsdPhysics.CollisionAPI) and prim.IsA(UsdGeom.Mesh) and not prim.GetChildren()
@@ -3800,7 +3809,7 @@ def _native_layers(root, source):
     files = {str(p.relative_to(root)): file_hash(p) for p in root.rglob('*')
              if p.is_file() and p.suffix.lower() not in ('.usd', '.usda', '.usdc')
              and p.name not in ('package.json', 'manifest.json')}
-    return sha256(layer.ExportToString().encode()).hexdigest(), files
+    return sha256(layer.ExportToString().encode()).hexdigest(), sorted(instances), files
 
 
 def _static_inputs(package, asset, key, route):
