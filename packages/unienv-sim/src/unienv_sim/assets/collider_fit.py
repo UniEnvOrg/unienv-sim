@@ -341,12 +341,18 @@ def _generate(parts, counts, surface, trial, budget, deadline):
     if rung == "R":
         from ._collider_rings import rings
 
-        def handle(mesh):
-            options = _pilot(mesh, 0.05, 6, handle=True)
-            trial.options["handle"] = options
+        def handle(mesh, *, fine=False):
+            options = _pilot(mesh, 0.02 if fine else 0.05, 10 if fine else 6, handle=True)
+            trial.options.setdefault("handles", []).append(options)
             return _cut(mesh, options, deadline)
 
-        return rings(surface, [p.mesh for p in parts], budget, handle, trial.options)
+        return rings(
+            surface,
+            [p.mesh for p in parts],
+            budget,
+            handle,
+            trial.options,
+        )
     raw = []
     owners = []
     caps = _allocate(counts, budget)
@@ -473,6 +479,10 @@ def _settled(pieces, raw, body):
     return result
 
 
+def _lost_opening(old, new):
+    return any(a >= 0.8 > b for a, b in zip(old.openings, new.openings))
+
+
 def _classify(q, old, target):
     gain = restored = old is None
     blocked = False
@@ -484,7 +494,7 @@ def _classify(q, old, target):
         ):
             return "regression"
         gain = max(old.missing - q.missing, old.excess - q.excess, old.gap - q.gap) >= 1
-        blocked = any(a >= 0.8 > b for a, b in zip(old.openings, q.openings))
+        blocked = _lost_opening(old, q)
         restored = any(a < 0.8 <= b for a, b in zip(old.openings, q.openings))
     if (gain or restored) and min(q.openings, default=1) >= 0.8 and q.gap < 0.1:
         if q.worst <= target:
@@ -508,31 +518,50 @@ def _rank(trial):
     )
 
 
-def _trial(surface, parts, counts, body, trial, budget, seconds):
-    start = time.monotonic()
-    raw, owners = _generate(parts, counts, surface, trial, budget, start + seconds)
-    pieces = _reduce(raw)
-    if body and body.balance_foot:
-        from .support_foot import balance_support_foot
+def _trial(surface, parts, counts, body, trial, budget, seconds, old=None):
+    deadline = time.monotonic() + seconds
+    while True:
+        raw, owners = _generate(parts, counts, surface, trial, budget, deadline)
+        pieces = _reduce(raw)
+        if body and body.balance_foot:
+            from .support_foot import balance_support_foot
 
-        balanced, report = balance_support_foot(
-            [hull_mesh(v)[0] for v in pieces],
-            surface.mesh.copy().apply_scale(0.001),
-            body.center,
-        )
-        if not report["ok"] or len(balanced) != len(owners):
-            raise ValueError("Support foot requires review")
-        pieces = [v.vertices for v in balanced]
-    if body and body.upright:
-        pieces = restore_base(surface.mesh.vertices * 0.001, pieces, body)
-    if time.monotonic() - start > seconds:
-        raise TimeoutError("Generation timed out")
-    if set(owners) != set(range(len(parts))):
-        raise ValueError("Missing piece owner")
-    if len(pieces) > budget or max(map(len, pieces)) > 64:
-        raise ValueError("Hull budget exceeded")
-    pieces = [p.astype("f").astype(float) for p in pieces]
-    trial.quality = surface.score(pieces)
+            balanced, report = balance_support_foot(
+                [hull_mesh(v)[0] for v in pieces],
+                surface.mesh.copy().apply_scale(0.001),
+                body.center,
+            )
+            if not report["ok"] or len(balanced) != len(owners):
+                raise ValueError("Support foot requires review")
+            pieces = [v.vertices for v in balanced]
+        if body and body.upright:
+            pieces = restore_base(surface.mesh.vertices * 0.001, pieces, body)
+        if time.monotonic() > deadline:
+            raise TimeoutError("Generation timed out")
+        if set(owners) != set(range(len(parts))):
+            raise ValueError("Missing piece owner")
+        if len(pieces) > budget or max(map(len, pieces)) > 64:
+            raise ValueError("Hull budget exceeded")
+        pieces = [p.astype("f").astype(float) for p in pieces]
+        trial.quality = surface.score(pieces)
+        opts = trial.options
+        if not (
+            trial.rung == "R"
+            and old
+            and opts.get("handles")
+            and not opts.get("handle_retry")
+            and _lost_opening(old, trial.quality)
+        ):
+            break
+        # Quality is measured after reducing the pieces. Its through-rays
+        # can regress even if a full-diameter finger still fits.
+        indices = opts["passages"] or list(range(len(opts["handles"])))
+        trial.options = {
+            "handle_retry": indices,
+            "retry_reason": "opening fraction",
+            "coarse_openings": trial.quality.openings,
+        }
+        trial.quality = None
     if body:
         trial.rest = _settled(pieces, raw, body)
         if body.upright:
@@ -586,7 +615,7 @@ def fit(
         trials.append(trial)
         start = time.monotonic()
         try:
-            candidate = _trial(surface, parts, counts, mass_properties, trial, budget, seconds)
+            candidate = _trial(surface, parts, counts, mass_properties, trial, budget, seconds, old)
         except (ValueError, RuntimeError, TimeoutError, QhullError) as error:
             trial.reason = str(error)
             trial.status = "timeout" if isinstance(error, TimeoutError) else "failed"

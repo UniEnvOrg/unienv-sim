@@ -193,3 +193,128 @@ def test_round_sole_is_not_flattened():
     assert bottom.sum() > 3
     assert np.isclose(points[:, 2], -0.02).sum() == 1
     np.testing.assert_allclose(np.linalg.norm(points[bottom], axis=1), 0.02)
+
+
+@pytest.mark.parametrize("kind", ["bowl", "mug", "square", "oblong", "stepped"])
+def test_vessel_sections(kind, monkeypatch):
+    pytest.importorskip("open3d")
+    pytest.importorskip("mujoco")
+    polygon = kind in ("square", "oblong")
+    if polygon:
+        outline = [[0, 0], [63, 0], [78, 23], [73, 23], [59, 4], [0, 4]]
+    elif kind == "bowl":
+        # A shallow central high spot must not become part of the wall.
+        outline = [
+            [0, 0],
+            [29, 0],
+            [45, 11],
+            [58, 32],
+            [60, 33],
+            [54, 33],
+            [41, 14],
+            [27, 4],
+            [8, 4],
+            [0, 5],
+        ]
+    elif kind == "stepped":
+        outline = [
+            [0, 0],
+            [32, 0],
+            [32, 65],
+            [39, 65],
+            [39, 70],
+            [29, 70],
+            [29, 4],
+            [0, 4],
+        ]
+    else:
+        pytest.importorskip("coacd")
+        outline = [
+            [0, 0],
+            [33, 0],
+            [41, 32],
+            [41, 58],
+            [34, 90],
+            [30, 90],
+            [37, 57],
+            [37, 32],
+            [30, 5],
+            [0, 5],
+        ]
+    mesh = trimesh.creation.revolve(
+        np.array([*outline, outline[0]]) * 0.001, sections=4 if polygon else 64
+    )
+    if kind == "oblong":
+        mesh.apply_scale([1.8, 1, 1])
+    if kind == "mug":
+        handle = trimesh.creation.torus(
+            major_radius=0.029, minor_radius=0.004, major_sections=32, minor_sections=12
+        )
+        handle.apply_transform(trimesh.transformations.rotation_matrix(np.pi / 2, [1, 0, 0]))
+        handle = handle.slice_plane([0, 0, 0], [1, 0, 0], cap=True, engine="earcut")
+        mesh = trimesh.util.concatenate([mesh, handle.apply_translation([0.036, 0, 0.045])])
+    body = cf.MassProperties(
+        0.2,
+        mesh.center_mass,
+        np.full(3, 0.0003),
+        np.array([1.0, 0, 0, 0]),
+        upright=True,
+    )
+    if kind == "mug":
+        # Force the coarse decomposition to block the visible aperture.
+        cut = cf._cut
+
+        def obstruct(part, settings, deadline):
+            if settings["threshold"] == 0.05:
+                return [part.vertices]
+            return cut(part, settings, deadline)
+
+        monkeypatch.setattr(cf, "_cut", obstruct)
+    trial = cf.Trial("R", "failed")
+    (pieces,) = cf._trial(cf.Surface(mesh), [cf.Part(mesh)], [1], body, trial, 32, 60)
+    if kind == "mug":
+        assert trial.options["handle_retry"] == [0]
+        assert [(m["threshold"], m["max_convex_hull"]) for m in trial.options["handles"]] == [
+            (0.05, 6),
+            (0.02, 10),
+        ]
+    assert ("handles" in trial.options) == (kind == "mug")
+    assert 4 <= trial.quality.pieces <= 32 and max(map(len, pieces)) <= 64
+    assert trial.quality.worst < 6 and trial.quality.gap < 0.1
+    assert trial.rest["clearance_mm"] > 0 and trial.rest["settled"]
+    assert all(p["settled"] and p["tilt_deg"] < 0.25 for p in trial.rest["placement"])
+    # Sweep the centre of a 17 mm sphere down the mouth and through the handle.
+    line = np.linspace(0.018, max(0.1, mesh.bounds[1, 2] + 0.01), 171)
+    path = np.column_stack((np.zeros((len(line), 2)), line))
+    if kind == "mug":
+        path = np.vstack((path, [[0.051, y, 0.045] for y in np.linspace(-0.05, 0.05, 201)]))
+    for piece in pieces:
+        hull, planes = cf.hull_mesh(piece * 1000)
+        assert ((path * 1000 @ planes[:, :3].T + planes[:, 3]).max(1) > 0).all()
+        distance = (
+            cf.ray_scene(hull).compute_distance((path * 1000).astype("f"), nthreads=1).numpy()
+        )
+        assert distance.min() > 8.51
+
+
+@pytest.mark.parametrize("spent", [True, False])
+def test_retry_one_opening_only_once(monkeypatch, spent):
+    # A coarse trial may lose passing through-rays even when a sphere fits.
+    old = cf.Quality(3, 4, 0, (0.9,), 32, {})
+    calls = []
+
+    from types import SimpleNamespace
+
+    def generate(parts, counts, surface, trial, budget, deadline):
+        calls.append(trial.options.get("handle_retry"))
+        trial.options.update(handles=[{}, {}], passages=[0])
+        if spent:
+            trial.options["handle_retry"] = [0]
+        return [np.vstack([np.zeros(3), np.eye(3)])], [0]
+
+    monkeypatch.setattr(cf, "_generate", generate)
+    surface = SimpleNamespace(score=lambda _: replace(old, openings=(0.7,)))
+    trial = cf.Trial("R", "failed")
+    cf._trial(surface, [None], [1], None, trial, 32, 20, old)
+    assert calls == ([None] if spent else [None, [0]])
+    assert cf._lost_opening(old, trial.quality)
