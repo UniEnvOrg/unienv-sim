@@ -487,10 +487,13 @@ def _classify(q, old, target):
     gain = restored = old is None
     blocked = False
     if old is not None:
+        # Allow a small transfer between directions only for a substantial
+        # net improvement. Gaps and protected openings are independent.
+        tolerance = 1.0 if old.worst - q.worst >= 2 else 0.3
         if (
             q.gap > old.gap + 0.3
-            or q.missing > max(target, old.missing + 0.3)
-            or q.excess > max(target, old.excess + 0.3)
+            or q.missing > max(target, old.missing + tolerance)
+            or q.excess > max(target, old.excess + tolerance)
         ):
             return "regression"
         gain = max(old.missing - q.missing, old.excess - q.excess, old.gap - q.gap) >= 1

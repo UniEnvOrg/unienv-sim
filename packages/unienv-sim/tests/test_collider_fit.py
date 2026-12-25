@@ -318,3 +318,20 @@ def test_retry_one_opening_only_once(monkeypatch, spent):
     cf._trial(surface, [None], [1], None, trial, 32, 20, old)
     assert calls == ([None] if spent else [None, [0]])
     assert cf._lost_opening(old, trial.quality)
+
+
+@pytest.mark.parametrize("reverse", [False, True])
+def test_trade_surface_errors_only_for_large_improvements(reverse):
+    def quality(missing, excess):
+        if reverse:
+            missing, excess = excess, missing
+        return cf.Quality(missing, excess, 0.0, (0.9,), 32, {})
+
+    old = quality(18.6, 4.11)
+    new = quality(0.33, 4.75)
+    assert cf._classify(new, old, 2) == "improved, above limit"
+    assert cf._classify(quality(0.33, 5.31), old, 2) == "regression"
+    assert cf._classify(quality(17.1, 4.91), old, 2) == "regression"
+    assert cf._classify(quality(16.6, 5.11), old, 2) == "improved, above limit"
+    assert cf._classify(replace(new, gap=0.31), old, 2) == "regression"
+    assert cf._classify(replace(new, openings=(0.79,)), old, 2) == "rejected"
