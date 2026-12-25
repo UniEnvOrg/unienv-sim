@@ -3965,8 +3965,11 @@ def _parent_media(root, pin, route, identity, revision, expected, parent_git=Non
             # the pinned record and LFS pointer are the evidence in this case.
             if parent_git is None or not media.is_file():
                 media = Path(HfApi().hf_hub_download(RENDERS_REPO, still, **args))
-            record = remote
+            record = remote.copy()
             if recipe is not None:
+                # Cards project the parent's reuse evidence without its local receipt
+                # checksum. The commit and LFS pointer pin this immediate parent.
+                record.pop("reused_from", None)
                 # Restore the fields proved by this route and the decoded still,
                 # never claim a producer version or loaded-physics witness.
                 record.update(content_hash=key, physics=RENDERERS[route].physics, frames=1,

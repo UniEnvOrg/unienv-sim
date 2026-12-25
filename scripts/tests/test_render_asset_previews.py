@@ -1668,13 +1668,14 @@ def _still_pair(tmp_path, monkeypatch, *, change=None, different_ir=False):
     packages = {}
     row = {}
     store = tmp_path / 'store'
-    for index, field in enumerate(('parent', 'published')):
+    fields = ('parent', 'published', 'successor') if change == 'chain' else ('parent', 'published')
+    for index, field in enumerate(fields):
         version = f'0.1.{index}'
         path = tmp_path / version
         path.mkdir()
-        meta = {'id': pid, 'kind': 'object', 'version': version, 'metadata': {'noun': ['ball', 'sphere'][index]}}
-        if index and change == 'metadata':
-            meta['metadata']['mass'] = 42
+        meta = {'id': pid, 'kind': 'object', 'version': version, 'metadata': {'noun': 'sphere' if index else 'ball'}}
+        if index and change in ('metadata', 'chain'):
+            meta['metadata']['mass'] = 41 + index
         (path / 'package.json').write_text(json.dumps(meta))
         (path / 'model.obj').write_text('new mesh' if index and change == 'mesh' else 'same mesh')
         hashes = {p.name: sha256(p.read_bytes()).hexdigest() for p in path.iterdir()}
@@ -1700,11 +1701,11 @@ def _still_pair(tmp_path, monkeypatch, *, change=None, different_ir=False):
     monkeypatch.setattr(rap, '_find', packages.__getitem__)
     monkeypatch.setattr(rap, '_load', lambda p: (SimpleNamespace(ir=SimpleNamespace(
         content_hash=lambda: p.ref if different_ir else DIGEST)), None))
-    return ref, row, store
+    return f'local://{pid}@0.1.1', row, store
 
 
 @pytest.mark.parametrize('change', [
-    'mass', 'collider', 'texture', 'material', 'mesh', 'transform', 'collision-source', 'standing',
+    'chain', 'mass', 'collider', 'texture', 'material', 'mesh', 'transform', 'collision-source', 'standing',
     'missing', 'camera', 'studio', 'epoch', 'held', 'corrected', 'lighting', 'fallback', 'mujoco.gl', 'mujoco.filament',
 ])
 def test_picture_only_reuse(tmp_path, monkeypatch, change):
@@ -1716,7 +1717,8 @@ def test_picture_only_reuse(tmp_path, monkeypatch, change):
     from unienv_sim.assets._resources import bind
     from unienv_sim_assets.publish import ovrtx
 
-    ref, row, store = _still_pair(tmp_path, monkeypatch, change='mesh' if change == 'texture' else 'metadata')
+    patch = {'texture': 'mesh', 'chain': 'chain'}.get(change, 'metadata')
+    ref, row, store = _still_pair(tmp_path, monkeypatch, change=patch)
     monkeypatch.syspath_prepend(str(scripts))
     monkeypatch.setattr(rap, 'hdri_path', lambda: None)
     monkeypatch.setattr(rap, '_still_studio', lambda _: {'hdri': rap.HDRI})
@@ -1735,7 +1737,10 @@ def test_picture_only_reuse(tmp_path, monkeypatch, change):
         # A changed collision name has no effect on bounds, but still disqualifies a collision-sourced link.
         collider = ir.CollisionGeom('new' if patch == 'collision-source' else 'c',
                                     ir.Box((2., 2., 2.)) if patch == 'collider' else geom)
-        link = ir.Link('root', ir.Inertial(2. if patch == 'mass' else 1.),
+        mass = 2. if patch == 'mass' else 1.
+        if change == 'chain':
+            mass = package.metadata['metadata'].get('mass', 41.)
+        link = ir.Link('root', ir.Inertial(mass),
                        () if change == 'collision-source' else (visual,), (collider,))
         asset = ir.AssetIR('asset', 'root', (link,))
         return SimpleNamespace(ir=bind(asset, {'map': package.path / 'model.obj'})), None
@@ -1769,7 +1774,7 @@ def test_picture_only_reuse(tmp_path, monkeypatch, change):
         monkeypatch.setattr(rap, '_git_parent', lambda *args: (card, sha256(data).hexdigest(), len(data)))
     options = {} if change == 'missing' else dict(parent_git=tmp_path, revision='c' * 40)
     key = row['published'].split(':')[-1]
-    if change not in ('mass', 'collider'):
+    if change not in ('mass', 'collider', 'chain'):
         with pytest.raises(ValueError):
             rap.reuse_stills_from_parent(ref, row, store, routes=(route,), **options)
         assert not (store / key).exists()
@@ -1780,13 +1785,27 @@ def test_picture_only_reuse(tmp_path, monkeypatch, change):
     receipt = json.loads(meta.read_bytes())
     assert receipt['versions'] == ({'ovrtx': 'recorded'} if change == 'collider' else 'not recorded on the published card')
     proof = ovrtx._check_still(image, meta, key)
-    assert proof['proof'] == ('mass-only' if change == 'mass' else 'collider-and-mass-only')
+    assert proof['proof'] == ('collider-and-mass-only' if change == 'collider' else 'mass-only')
     assert proof['ref'] == row['parent'] and proof['still_sha256'] == sha256(data).hexdigest()
-    assert rap._record(dict(receipt, motion=None), route)['reused_from'] == proof
+    card = rap._record(dict(receipt, motion=None), route)
+    assert card['reused_from'] == proof and 'reuse_sha256' not in card
     receipt['reused_from']['inputs_sha256'] = 'f' * 64
     meta.write_text(json.dumps(receipt))
     with pytest.raises(ValueError, match='Changed OVRTX'):
         ovrtx._check_still(image, meta, key)
+
+    if change == 'chain':
+        # The pinned card must not bypass validation of a full local receipt.
+        successor = dict(parent=row['published'], published=row['successor'], render_key=key)
+        target = ref.replace('@0.1.1', '@0.1.2')
+        with pytest.raises(ValueError, match='Changed OVRTX'):
+            rap.reuse_stills_from_parent(target, successor, store, routes=(route,), **options)
+        meta.unlink()  # Only the projected card and the pinned still are available.
+        rap.reuse_stills_from_parent(target, successor, store, routes=(route,), **options)
+        next_key = row['successor'].split(':')[-1]
+        still = rap.render_dir(store / next_key, route) / 'still.webp'
+        parent = ovrtx._check_still(still, still.with_suffix('.json'), next_key)
+        assert parent['ref'] == row['published'] and still.read_bytes() == data
 
 
 def test_parent_still_copy_and_export_identity(tmp_path, monkeypatch):
