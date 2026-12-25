@@ -10631,6 +10631,7 @@
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <p>Nothing has been released yet; every package is at <code>0.0.1</code>. What is on <code>main</code>:</p>
 <ul>
+<li><strong>USD import:</strong> Load joints whose passive spring is stored as a marked USD drive again. Since 921e36d6f they raised <code>NameError</code>.</li>
 <li><strong>Asset releases:</strong> Register installed USD schemas before computing preview proofs so the input hash no longer depends on which package loads first.</li>
 <li><strong>Isaac Lab:</strong> Fix centimetre-scale shifts in OVRTX images of scenes with parked slot choices. Physics and recorded poses are unchanged.</li>
 <li><strong>Collision fitting:</strong> New SimReady and ArtVIP decompositions preserve hull extrema and shared cut vertices. <code>scripts/refit_colliders.py</code> compares SimReady candidates against accessible surfaces, openings and settling without editing the library.</li>
