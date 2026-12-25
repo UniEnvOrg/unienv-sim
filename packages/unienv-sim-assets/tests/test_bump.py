@@ -134,3 +134,53 @@ def test_noncanonical_or_changed_views_still_compare_render_consumers(tmp_path, 
     monkeypatch.setattr(bump, "_effective", effective)
     required_bump(*pair)
     assert roles.count("render") == 6
+
+
+def test_matching_inline_meshes_skip_expansion_not_inertial_changes(monkeypatch):
+    from unienv_sim.assets.ir import VisualGeom
+    from unienv_sim_assets import bump
+
+    def fixture(mass):
+        mesh = TriangleMesh(((0., 0., 0.), (1., 0., 0.), (0., 1., 0.)), ((0, 1, 2),),
+                            texcoords=(((0., 0.), (1., 0.), (0., 1.)),))
+        link = Link("base", Inertial(mass, inertia=(.1, .1, .1, 0., 0., 0.)),
+                    collisions=(CollisionGeom("shape", mesh),), visuals=(VisualGeom("paint", mesh),))
+        return Asset(AssetIR("example", "base", (link,), ()))
+
+    pair = fixture(1.), fixture(2.)
+    with monkeypatch.context() as slow:
+        slow.setattr(bump, "_hash_views", lambda a, b: ((a, b), 0))
+        expected = required_bump(*pair)
+    original = AssetIR.content_hash
+
+    def checked(ir):
+        link = ir.links[0]
+        assert not any(g.geometry.vertices for g in (*link.visuals, *link.collisions))
+        return original(ir)
+
+    monkeypatch.setattr(AssetIR, "content_hash", checked)
+    monkeypatch.setattr(bump, "_shapes", lambda *a, **kw: pytest.fail("measured identical triangles"))
+    report = required_bump(*pair)
+    assert report.identical_meshes_skipped == 2
+    assert report.required == expected.required == "minor"
+    assert report.findings == expected.findings
+    assert pair[0].ir.links[0].visuals[0].geometry.vertices
+
+
+def test_inline_payload_skip_requires_identical_typed_streams():
+    from unienv_sim.assets.ir import VisualGeom
+    from unienv_sim_assets import bump
+
+    def fixture(z=0., u=0., origin=None):
+        mesh = TriangleMesh(((0., 0., z), (1., 0., 0.), (0., 1., 0.)), ((0, 1, 2),),
+                            texcoords=(((u, 0.), (1., 0.), (0., 1.)),))
+        link = Link("base", visuals=(VisualGeom("paint", mesh, origin=origin or Pose()),))
+        return Asset(AssetIR("example", "base", (link,), ()))
+
+    for asset, rung in ((fixture(z=-0.), "none"), (fixture(z=0), "revision"), (fixture(u=.1), "revision"),
+                        (fixture(origin=Pose((0., 0., 1.))), "minor")):
+        report = required_bump(fixture(), asset)
+        assert report.identical_meshes_skipped == 0
+        assert report.required == rung
+    assert not bump._same_stream(((1, 2),), ((1,), (2,)))
+    assert not bump._same_stream((float("nan"),), (float("nan"),))

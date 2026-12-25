@@ -6,6 +6,7 @@ from dataclasses import dataclass, fields, is_dataclass, replace
 from math import isclose, isfinite
 from numbers import Real
 from pathlib import Path
+from struct import pack
 from types import SimpleNamespace
 from typing import Literal
 
@@ -92,6 +93,8 @@ class BumpReport:
 
     required: Bump
     findings: tuple[BumpFinding, ...]
+    # Count paired inline meshes omitted from content checks, per comparison.
+    identical_meshes_skipped: int = 0
 
 
 def _scalar_changes(a, b, fraction, path):
@@ -356,6 +359,52 @@ def _geometry_changes(a, b, tolerance, *, physics):
                 yield from element_changes
 
 
+def _same_stream(x, y):
+    """Compare inline arrays in place, preserving type, nesting and signed zero."""
+    if type(x) is not type(y):
+        return False
+    if type(x) is tuple:
+        return len(x) == len(y) and all(map(_same_stream, x, y))
+    if type(x) is float:
+        return isfinite(x) and pack("d", x) == pack("d", y)
+    return type(x) is int and x == y
+
+
+def _hash_views(a, b):
+    """Cancel identical inline payloads at corresponding positions for paired hashes only.
+
+    Avoid expanding millions of identical coordinates into canonical JSON. Keep
+    all references and materials, and use the full IR for actual shape checks.
+    """
+    # Render hashes discard links without visuals. Only cancel payloads at
+    # positions that will still correspond after that projection.
+    if tuple(bool(link.visuals) for link in a.links) != tuple(bool(link.visuals) for link in b.links):
+        return (a, b), 0
+    common = set()
+    for i, (old, new) in enumerate(zip(a.links, b.links)):
+        for kind in ("visuals", "collisions"):
+            for j, (g, h) in enumerate(zip(getattr(old, kind), getattr(new, kind))):
+                x, y = g.geometry, h.geometry
+                if (type(x) is type(y) is TriangleMesh and g.origin == h.origin and
+                        getattr(g, "mesh_approximation", None) == getattr(h, "mesh_approximation", None) and
+                        all(_same_stream(getattr(x, f.name), getattr(y, f.name)) for f in fields(x))):
+                    common.add((i, kind, j))
+
+    def compact(ir):
+        if not common:
+            return ir
+        links = []
+        for i, link in enumerate(ir.links):
+            changes = {}
+            for kind in ("visuals", "collisions"):
+                changes[kind] = tuple(replace(g, geometry=TriangleMesh((), ())) if (i, kind, j) in common else g
+                                      for j, g in enumerate(getattr(link, kind)))
+            links.append(replace(link, **changes))
+        return replace_ir(ir, links=tuple(links))
+
+    return (compact(a), compact(b)), len(common)
+
+
 def _content(ir, *, physics):
     if not physics:
         # Render-only sources may move joints or change mass without a physics
@@ -380,9 +429,9 @@ class _Source:
         return {part: _file_bytes(path) for part, path in self.paths}
 
 
-def _changes(old, new, tolerance, *, physics):
+def _changes(old, new, tolerance, views, *, physics):
     a, b = old.ir, new.ir
-    same = _content(a, physics=physics) == _content(b, physics=physics)
+    same = _content(views[0], physics=physics) == _content(views[1], physics=physics)
     if same:
         if old.native_bytes() != new.native_bytes():
             yield "revision", "native-only change, not compared"
@@ -451,14 +500,13 @@ def _literal(asset, key, option, path, *, expected=None, render_only=False):
     return _Source(apply_overrides(ir, asset.overrides)[0], key, option, (((), path),))
 
 
-def _same_except_inertials(old, new, a, b):
-    def stripped(asset, source):
-        ir = asset._at_package_size(source.ir)
+def _same_except_inertials(a, b):
+    def stripped(ir):
         links = tuple(replace(link, inertial=None) for link in ir.links)
         return replace_ir(ir, links=links).content_hash()
 
     try:
-        return stripped(old, a) == stripped(new, b)
+        return stripped(a) == stripped(b)
     except (OSError, ValueError):
         # Leave unavailable sources to the normal per-consumer diagnostics.
         return False
@@ -473,14 +521,24 @@ def required_bump(old: Asset, new: Asset, *, tolerances: BumpTolerances = BumpTo
     ``release_bump`` to apply the version line's release-numbering policy.
     """
     findings, seen = [], set()
+    canonical_views, skipped = None, 0
     a, b = _canonical(old), _canonical(new)
 
     def compare(before, after, *, consumer=None, physics=True):
+        nonlocal canonical_views, skipped
+        canonical = before is a and after is b
         key = after.key or before.key or "*"
         try:
             before = replace(before, ir=old._at_package_size(before.ir))
             after = replace(after, ir=new._at_package_size(after.ir))
-            for rung, detail in _changes(before, after, tolerances, physics=physics):
+            if canonical and canonical_views is not None:
+                views = canonical_views
+            else:
+                views, count = _hash_views(before.ir, after.ir)
+                skipped += count
+                if canonical:
+                    canonical_views = views
+            for rung, detail in _changes(before, after, tolerances, views, physics=physics):
                 findings.append(BumpFinding(rung, key, after.option, detail, consumer, before.key, before.option))
         except (OSError, ValueError) as exc:
             findings.append(BumpFinding("major" if physics else "minor", key, after.option,
@@ -496,7 +554,7 @@ def required_bump(old: Asset, new: Asset, *, tolerances: BumpTolerances = BumpTo
         findings.append(BumpFinding("revision", key, None, "source key added" if key in new.sources else "source key removed"))
 
     standalone = old.composition is None and new.composition is None
-    same_render = use_backends and standalone and _same_except_inertials(old, new, a, b)
+    same_render = use_backends and standalone and canonical_views is not None and _same_except_inertials(*canonical_views)
     render_findings = None
 
     def compare_consumer(backend, role, variant=None):
@@ -554,4 +612,5 @@ def required_bump(old: Asset, new: Asset, *, tolerances: BumpTolerances = BumpTo
                     compare(_literal(old, key, option, oa[option]), _literal(new, key, option, ob[option]), physics=physics)
                 except (AssetError, OSError, ImportError, ValueError) as exc:
                     findings.append(BumpFinding("major" if physics else "minor", key, option, f"source option unverified: {exc}"))
-    return BumpReport(max((f.required for f in findings), default="none", key=_RANK.__getitem__), tuple(findings))
+    return BumpReport(max((f.required for f in findings), default="none", key=_RANK.__getitem__),
+                      tuple(findings), skipped)
