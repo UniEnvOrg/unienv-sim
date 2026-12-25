@@ -1,5 +1,5 @@
 id = "objects/simready/utensil_skimmer_spidervintage_a01"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "utensil_skimmer_spiderVintage_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "utensil_skimmer_spiderVintage_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.00 mm, excess 5.76 mm, gap 0.01 mm. Collision: openings not modelled. Do not plan through these openings."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_skimmer_spiderVintage_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_skimmer_spiderVintage_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -58,11 +58,19 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 author = "UniEnv"
 mass_kg = 0.022142207719256447
 mass_basis = "Material-density estimate, not measured: 3.163172531e-05 m³ closed source volume × 700 kg/m³ (bound USD material physics_mat_m_opaque__wood__utensil_skimmer_spider_vintage_a01). Uniform effective material; hollow or composite construction may differ. Integrate COM and inertia from this surface."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.00 mm, excess 5.76 mm, gap 0.01 mm. Collision: openings not modelled. Do not plan through these openings."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209, input_simplifier = "pymeshlab", input_simplifier_version = "2025.7.post1", input_target_faces = 50000, input_faces = 50000, original_faces = 520788, input_sample_tolerance_m = 0.0016170812845230102, input_preserve_topology = true, input_preserve_normal = true }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "E"
+coacd_version = "1.0.14"
+options = "{\"counts\":[32],\"parts\":[{\"decimate\":false,\"max_convex_hull\":32,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"on\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.02}]}"
+missing_mm = 0.0
+excess_mm = 5.761813603386095
+gap_mm = 0.005734795924783497
+pieces = 32
+residual = "improved, above limit: worst surface error 5.762 mm"
+source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209, input_simplifier = "pymeshlab", input_simplifier_version = "2025.7.post1", input_target_faces = 50000, input_faces = 50000, original_faces = 520788, input_sample_tolerance_m = 0.0016170812845230102, input_preserve_topology = true, input_preserve_normal = true }
 
 [metadata]
 noun = "wire skimmer"

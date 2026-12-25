@@ -1,5 +1,5 @@
 id = "objects/simready/grocery_kaoliang_bottled_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -50,7 +50,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "grocery_kaoliang_bottled_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "grocery_kaoliang_bottled_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_kaoliang_bottled_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_kaoliang_bottled_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -58,8 +58,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniGlass.m
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.46211413960633946
-mass_basis = "Material-density estimate, not measured: 0.000171153385 m³ closed source volume × 2700 kg/m³ (bound USD material physics_mat_m_opaque__metal__liquor_kaoliang_bottled_a01). Uniform effective material; hollow or composite construction may differ. Integrate COM and inertia from this surface."
+mass_kg = 0.941
+mass_basis = "Full product: labeled bottle: 600 mL × 910 kg/m³ + 395 g packaging gives 0.941 kg; estimate, not a weighing. Uniform density over the union of the collision pieces."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_fork_g01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "kitchenware_fork_g01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "kitchenware_fork_g01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. We fitted one hull to the grip and used CoACD on the fork head to preserve the individual tines. Residual: missing 0.34 mm, excess 1.29 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_fork_g01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_fork_g01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,11 +61,16 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.02243
 mass_basis = "Estimate for kitchenware_fork_g01: 0.02243 kg from 2.19 × 21.94 × 1.70 cm overall, 50% of the bounding volume in wood at 550 kg/m³. pinned USD mass outside type range 90–1400 kg/m³: body 0.17302 kg (5385 kg/m³), collider 0.17302 kg (5385 kg/m³). COM and inertia from convex pieces."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "We fitted one hull to the grip and used CoACD on the fork head to preserve the individual tines. Residual: missing 0.34 mm, excess 1.29 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv reviewed convex fit"
+version = "1"
+pieces = 15
+shape_sha256 = "8563a79b82e61c4c81d7c8ed4fa734b62d91cfbfb362176e2f416bb430c8c3d2"
+missing_mm = 0.3391016
+excess_mm = 1.2885571
+gap_mm = 0.0031363
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata]
 noun = "fork"

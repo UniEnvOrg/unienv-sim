@@ -1,5 +1,5 @@
 id = "objects/simready/food_produce_apple_o01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_produce_apple_o01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. 0.1.1: Mass now uses the authored source value."
+text = "food_produce_apple_o01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. 0.1.1: Mass now uses the authored source value. We refitted each convex piece to the nearest part of the visual mesh and shared cut points along mesh edges at the joins. Residual: missing 0.90 mm, excess 1.68 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_produce_apple_o01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_produce_apple_o01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,11 +61,16 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.11877921968698502
 mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_food_produce_apple_o01_obj_00: 0.1187792 kg pinned (authored COM and inertia)."
-collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+collision = "We refitted each convex piece to the nearest part of the visual mesh and shared cut points along mesh edges at the joins. Residual: missing 0.90 mm, excess 1.68 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv reviewed convex fit"
+version = "1"
+pieces = 11
+shape_sha256 = "f6456c6c9f2700e473ca87c207d5abeec4d7a2a16eed2f88d795d7d87fbdc963"
+missing_mm = 0.904914
+excess_mm = 1.6773993
+gap_mm = 1e-07
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata]
 noun = "apple"

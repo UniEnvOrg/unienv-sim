@@ -1,5 +1,5 @@
 id = "objects/simready/box_flat_a05"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "box_flat_a05 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "box_flat_a05 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/box_flat_a05"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/box_flat_a05"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -62,8 +62,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.35628631711006165
-mass_basis = "Source (pinned USD collider; not a weighing): 0.356286 kg. The shallow lidded shell encloses 629.2 cm³ of modeled board, giving 566 kg/m³ with the source mass, plausible for corrugate and paper liner. Keep the source COM, diagonal inertia and principal axes."
+mass_kg = 0.157
+mass_basis = "Empty: board 0.63 kg/m² × 0.24903024 m² × 1 gives 0.157 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

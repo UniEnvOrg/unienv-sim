@@ -1,5 +1,5 @@
 id = "objects/abo/b07g2l79ty"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -72,7 +72,7 @@ kind = "object"
 "fixed" = false
 "graspable" = false
 "language_annotations" = ["dumbbell", "dumbbell set on rack", "blue and yellow dumbbell set on rack"]
-"mass" = 2.0320968340811967
+"mass" = 22.3
 "material_class" = "mixed"
 "obb" = [[0.0, 0.0, 0.212999565], [0.4093698, 0.25491, 0.42599913], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.24112379665435346
@@ -99,7 +99,7 @@ kind = "object"
 "open_or_nonmanifold_components" = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 16, 22, 28, 34, 36, 40, 41, 42, 43, 45, 46, 47, 48]
 "original_obj_sha256" = "ef59cdb4673a4b1cbcd018ab1d099dc37ba97b02dbb69d9db5f5d8a7de2acfbd"
 "override_reasons" = []
-"simulation_model" = "Dynamic: 2.032097 kg from 75.2 kg/m³ and uniform effective density over the convex envelope of a non-watertight scan. Explicit COM and inertia tensor are estimates, not measurements. 48 bounded convex pieces. Connected components subdivided by 5 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 99.81%; degenerate pieces may use a local bounding box instead."
+"simulation_model" = "Dynamic: 22.3 kg. Printed weights of the three visible pairs plus an estimated stand: 2 × (4 + 8 + 12) lb × 0.45359237 kg/lb + 0.53 kg stand gives 22.3 kg. Original COM and principal axes; moments scaled by mass. 48 bounded convex pieces. Connected components subdivided by 5 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 99.81%; degenerate pieces may use a local bounding box instead."
 "source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/Y/B07G2L79TY.glb"
 "source_id" = "B07G2L79TY"
 "source_sha256" = "43c270a795c8d24e86b05feedaae57b33d67923b5ee0a6ba6468a9563bde1229"

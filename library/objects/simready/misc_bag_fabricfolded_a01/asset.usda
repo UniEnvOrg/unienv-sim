@@ -19,8 +19,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.0024741467, 0.04909359, 0.010448016)
-            float3 physics:diagonalInertia = (0.0026190644, 0.0065409117, 0.009131633)
-            float physics:mass = 0.7054798
+            float3 physics:diagonalInertia = (0.0007350668, 0.0018357727, 0.0025628845)
+            float physics:mass = 0.198
             quatf physics:principalAxes = (0.99994564, 0.0074039726, -0.0073388983, -0.000063688596)
 
             over "body_01_mesh_00" (
@@ -75,6 +75,62 @@ over "RootNode"
                 }
 
                 over "hull_05" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__fabric__fabricBag_a01>
+                }
+
+                over "hull_06" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__fabric__fabricBag_a01>
+                }
+
+                over "hull_07" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__fabric__fabricBag_a01>
+                }
+
+                over "hull_08" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__fabric__fabricBag_a01>
+                }
+
+                over "hull_09" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__fabric__fabricBag_a01>
+                }
+
+                over "hull_10" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__fabric__fabricBag_a01>
+                }
+
+                over "hull_11" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__fabric__fabricBag_a01>
+                }
+
+                over "hull_12" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__fabric__fabricBag_a01>
+                }
+
+                over "hull_13" (
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {

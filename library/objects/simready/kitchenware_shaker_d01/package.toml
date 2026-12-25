@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_shaker_d01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [metadata]
@@ -57,7 +57,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "kitchenware_shaker_d01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "kitchenware_shaker_d01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, assigns reviewed mass properties, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_shaker_d01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_shaker_d01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -65,8 +65,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.1234370048570633
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. sm_kitchenware_shaker_d01_body_mesh_00: 0.070507 kg pinned (authored COM and inertia); sm_kitchenware_shaker_d01_cap_mesh_00: 0.05293 kg estimated (Estimate for component: 0.05293 kg from 3.99 × 3.99 × 1.85 cm overall, 40% of the bounding volume in metal at 4500 kg/m³.; rejected 0.29093 kg at 3.191e+04 kg/m³)."
+mass_kg = 0.0257
+mass_basis = "Empty: body + closure: 0.01586 m² × 1 mm × 990 kg/m³ + 10 g gives 0.0257 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

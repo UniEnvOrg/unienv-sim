@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_mug_m01"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "kitchenware_mug_m01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "kitchenware_mug_m01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. We modelled the mug with a base, two rings of wedges and a handle split into convex pieces with CoACD to keep the loop open. Residual: missing 0.58 mm, excess 2.51 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_mug_m01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_mug_m01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,11 +61,16 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.27865
 mass_basis = "Estimate: 113.736 cm³ of watertight empty glazed ceramic mug scenario at 2450 kg/m³ (nominal ceramic from ordinary large rigid mug forms and glaze-like atlases, with original air cavity excluded by source shell and native cavity check required); USD mass 1.39148 kg. Integrate COM and inertia from the same source surface."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "We modelled the mug with a base, two rings of wedges and a handle split into convex pieces with CoACD to keep the loop open. Residual: missing 0.58 mm, excess 2.51 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+tool = "UniEnv reviewed convex fit"
+version = "1"
+pieces = 32
+shape_sha256 = "901082eaab06a54445de7ce3f7b41b7cd34572f33898e29ba56ce2de126342ac"
+missing_mm = 0.5819401
+excess_mm = 2.5086908
+gap_mm = 0.0019293
+source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]
 noun = "mug"

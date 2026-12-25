@@ -1,5 +1,5 @@
 id = "objects/simready/bodypart_wiper_blades_b01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -52,7 +52,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "bodyPart_wiper_blades_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "bodyPart_wiper_blades_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.17 mm, excess 3.69 mm, gap 0.01 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/bodyPart_wiper_blades_b01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/bodyPart_wiper_blades_b01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -62,11 +62,19 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.004996192095974806
 mass_basis = "Material-density estimate, not measured: 5.259149575e-06 m³ closed source volume × 950 kg/m³ (nominal density inferred from m_opaque__plastic__black_a01, not authored). Uniform effective material; hollow or composite construction may differ. Integrate COM and inertia from this surface."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.17 mm, excess 3.69 mm, gap 0.01 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "E"
+coacd_version = "1.0.14"
+options = "{\"counts\":[5],\"parts\":[{\"decimate\":false,\"max_convex_hull\":32,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"on\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.02}]}"
+missing_mm = 0.1721814681044954
+excess_mm = 3.6944518367020085
+gap_mm = 0.008925637195119577
+pieces = 5
+residual = "documented: worst surface error 3.694 mm"
+source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]
 noun = "wiper blade"

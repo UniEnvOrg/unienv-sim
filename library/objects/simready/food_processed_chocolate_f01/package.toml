@@ -1,5 +1,5 @@
 id = "objects/simready/food_processed_chocolate_f01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -59,8 +59,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.014914189465343952
-mass_basis = "Pinned USD collider: 0.0149142 kg; 127 kg/m³ over 0.000117754 m³ of convex pieces (type range 70–1400 kg/m³). Source COM and inertia."
+mass_kg = 0.0565
+mass_basis = "Full product: 50 g chocolate net + 6.5 g packaging gives 0.0565 kg; estimate, not a weighing. Uniform density over the union of the collision pieces."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

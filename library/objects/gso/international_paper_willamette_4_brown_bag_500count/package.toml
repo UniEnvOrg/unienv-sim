@@ -1,5 +1,5 @@
 id = "objects/gso/international_paper_willamette_4_brown_bag_500count"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [frame]
@@ -49,12 +49,6 @@ base_color_source = "Pinned upstream GSO texture.png."
 [attribution.materials]
 material_0 = { metallic = 0.0, roughness = 0.72, rationale = "Mixed scan without separately identified finishes; retain the texture and use a dielectric estimate." }
 
-[attribution.mass]
-source = "https://github.com/UniEnvOrg/unienv-genesis/blob/4ee0740246b2ec9d0e57250b0042da5465bbad24/unienv_genesis_collection/objects/hub_objects/gso_object.py"
-source_sha256 = "8fac7bac7473fcbeb8d5b6bb3b6c109f54600dcbf7ee5fa1235cd2b5a5a9e502"
-method = "Curated legacy estimate for this named product; not supplied by the scan."
-inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
-
 [metadata]
 noun = "paper bag pack"
 noun_aliases = ["bundle of paper bags", "package"]
@@ -62,9 +56,14 @@ source_id = "INTERNATIONAL_PAPER_Willamette_4_Brown_Bag_500Count"
 language_annotations = ["international paper willamette #4 brown bag 500-count"]
 tags = []
 graspable = false
-mass = 0.9
+mass = 3.39
 
 [metadata.language_provenance]
 source = "visual-review"
 basis = "The rendered object is recognizable as a paper bag pack."
 reviewed = "2026-12-15"
+
+[attribution.mass]
+
+method = "Full product: 500 × ~6.7 g #4 kraft bags; unfolded ~0.118 m² each × 57 g/m² + 44.7 g packaging gives 3.39 kg; estimate, not a weighing."
+inertia = "Uniform density over the union of the collision pieces."

@@ -1,5 +1,5 @@
 id = "objects/simready/container_jar_glass_gold_a02_lid_01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -68,8 +68,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", 
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.14735
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. lid_01_mesh_00: 0.14735 kg estimated (area 0.42 × 0.035083909 m² × 10 kg/m² (physics_mat_m_opaque__metal__container_jar_glass_gold_a01) (minimum 0.1 g); authored mass 1.23928 kg rejected as implausible (implied density 18502.8 kg/m³); estimated 0.14735 kg)."
+mass_kg = 0.0393
+mass_basis = "Empty: pilot lid area ÷ 0.735² + liner: 0.01788 m² × 0.26 mm × 7800 kg/m³ + 3 g gives 0.0393 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

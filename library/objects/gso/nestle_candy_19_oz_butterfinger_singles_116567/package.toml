@@ -1,5 +1,5 @@
 id = "objects/gso/nestle_candy_19_oz_butterfinger_singles_116567"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [frame]
@@ -49,12 +49,6 @@ base_color_source = "Pinned upstream GSO texture.png."
 [attribution.materials]
 material_0 = { metallic = 0.0, roughness = 0.72, rationale = "Mixed scan without separately identified finishes; retain the texture and use a dielectric estimate." }
 
-[attribution.mass]
-source = "https://github.com/UniEnvOrg/unienv-genesis/blob/4ee0740246b2ec9d0e57250b0042da5465bbad24/unienv_genesis_collection/objects/hub_objects/gso_object.py"
-source_sha256 = "8fac7bac7473fcbeb8d5b6bb3b6c109f54600dcbf7ee5fa1235cd2b5a5a9e502"
-method = "Curated legacy estimate for this named product; not supplied by the scan."
-inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
-
 [metadata]
 noun = "candy bar"
 noun_aliases = []
@@ -62,9 +56,14 @@ source_id = "Nestle_Candy_19_oz_Butterfinger_Singles_116567"
 language_annotations = ["household item", "nestle candy 1.9 oz. butterfinger singles 116567"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
-mass = 0.6
+mass = 0.0548
 
 [metadata.language_provenance]
 source = "visual-review"
 reviewed = "2026-12-14"
 basis = "The named single candy bar is in a yellow wrapper."
+
+[attribution.mass]
+
+method = "Full product: 1.9 oz single net + 0.941 g packaging gives 0.0548 kg; estimate, not a weighing."
+inertia = "Original COM and principal axes; moments scaled by mass."

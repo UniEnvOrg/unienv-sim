@@ -1,5 +1,5 @@
 id = "objects/simready/ppe_eyeprotection_goggles_a01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [metadata]
@@ -60,7 +60,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "ppe_eyeProtection_goggles_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "ppe_eyeProtection_goggles_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, assigns reviewed mass properties, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/ppe_eyeProtection_goggles_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/ppe_eyeProtection_goggles_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -68,8 +68,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", 
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.30361913966655735
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. frame_01_mesh_00: 0.102124 kg pinned (authored COM and inertia); strap_01_mesh_00: 0.1743 kg estimated (Estimate for component: 0.1743 kg from 4.45 × 16.47 × 4.32 cm overall, 50% of the bounding volume in rubber at 1100 kg/m³.; rejected 0.10294 kg at 4428 kg/m³); visor_01_mesh_00: 0.027195 kg estimated (glass oriented solid 1.11001e-05 m³ at 2450 kg/m³; rejected 0.2432 kg at 2.191e+04 kg/m³)."
+mass_kg = 0.0877
+mass_basis = "Empty: curved lens + frame and strap: 0.016 m² × 2.1 mm × 1210 kg/m³ + 47 g gives 0.0877 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

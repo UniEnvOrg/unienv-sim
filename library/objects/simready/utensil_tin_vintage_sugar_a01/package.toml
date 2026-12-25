@@ -1,5 +1,5 @@
 id = "objects/simready/utensil_tin_vintage_sugar_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -55,7 +55,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda", "simready_usd/recovery.usda"]
-text = "utensil_tin_vintage_sugar_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 1 loose part group welded to the main body at their authored pose (body_01_obj_00): lid_01_obj_00 (lid). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "utensil_tin_vintage_sugar_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, assigns reviewed mass properties, and replaces original mesh colliders with per-part convex pieces. 1 loose part group welded to the main body at their authored pose (body_01_obj_00): lid_01_obj_00 (lid). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_tin_vintage_sugar_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_tin_vintage_sugar_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -63,8 +63,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 1.690289
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. lid_01_mesh_00: authored mass 0.586484 kg rejected as implausible (implied density 173759 kg/m³ outside [55, 9200] kg/m³); estimated 0.015189 kg (metal oriented solid 3.37528e-06 m³ at 4500 kg/m³); body_01_mesh_00: authored mass 2.77528 kg rejected as implausible (implied density 13254.2 kg/m³ outside [55, 9200] kg/m³); estimated 1.6751 kg (0.00020938942 m³ summed convex pieces × bound density 8000 kg/m³ (physics_mat_m_opaque__metal__utensil_tin_vintage_sugar_a01, minimum 0.1 g))."
+mass_kg = 0.12
+mass_basis = "Empty: rolled cylinder + ends: 0.0653 m² × 0.235 mm × 7850 kg/m³ gives 0.12 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

@@ -1,5 +1,5 @@
 id = "objects/simready/food_processed_chocolate_d01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_processed_chocolate_d01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "food_processed_chocolate_d01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. We refitted each convex piece to its nearest visual vertices while retaining shared cut points along the joins. Residual: missing 0.32 mm, excess 1.89 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_processed_chocolate_d01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_processed_chocolate_d01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,11 +61,16 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.02123
 mass_basis = "Estimate for food_processed_chocolate_d01: 0.02123 kg from 6.39 × 13.19 × 0.750097 cm overall, 70% of the bounding volume at 480 kg/m³ for packaged contents. pinned USD mass outside type range 70–1400 kg/m³: body 0.18586 kg (3248 kg/m³), collider 0.18586 kg (3248 kg/m³). COM and inertia from convex pieces."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "We refitted each convex piece to its nearest visual vertices while retaining shared cut points along the joins. Residual: missing 0.32 mm, excess 1.89 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv reviewed convex fit"
+version = "1"
+pieces = 9
+shape_sha256 = "b58d0655f959891fe1889ac89572c7cfa4ed9512bb2a37ba747d8859af28ec6c"
+missing_mm = 0.3207457
+excess_mm = 1.888083
+gap_mm = 1e-07
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata]
 noun = "chocolate bar"

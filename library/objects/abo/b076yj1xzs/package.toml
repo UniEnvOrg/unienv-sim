@@ -1,5 +1,5 @@
 id = "objects/abo/b076yj1xzs"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -62,7 +62,7 @@ kind = "object"
 "fixed" = false
 "graspable" = true
 "language_annotations" = ["hub", "usb hub", "white usb hub"]
-"mass" = 0.011045159815837891
+"mass" = 0.103
 "material_class" = "mixed"
 "obb" = [[0.0, 0.0, 0.01154698], [0.04418598, 0.14479803, 0.02309396], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.07569489797939043
@@ -88,7 +88,7 @@ kind = "object"
 "open_or_nonmanifold_components" = [0, 1, 2, 3, 4, 8, 10, 11, 13, 16, 22, 27, 29, 33, 34, 37, 41, 44, 46, 48, 49, 50, 51, 58]
 "original_obj_sha256" = "5621241226a372b724a2c4e8366314b601af3bdfef4a7163b1a9b8092d390b29"
 "override_reasons" = []
-"simulation_model" = "Dynamic: 0.011045 kg from 75.2 kg/m³ and uniform effective density over the convex envelope of a non-watertight scan. Explicit COM and inertia tensor are estimates, not measurements. 38 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 98.62%; degenerate pieces may use a local bounding box instead."
+"simulation_model" = "Dynamic: 0.103 kg. Unladen: same-size same-series hub body, without accessories, using ABO B076YFNTRS as a weight reference gives 0.103 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass. 38 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 98.62%; degenerate pieces may use a local bounding box instead."
 "source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/S/B076YJ1XZS.glb"
 "source_id" = "B076YJ1XZS"
 "source_sha256" = "4b3106e12178786d2bd1cb22033d8927f2cf6494f11f0aafe7ed4f432bd5b21a"

@@ -1,5 +1,5 @@
 id = "objects/simready/paint_container_bottle_green_a03"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "paint_container_bottle_green_a03 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "paint_container_bottle_green_a03 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.52 mm, excess 1.67 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/paint_container_bottle_green_a03"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/paint_container_bottle_green_a03"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,11 +61,18 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.1974
 mass_basis = "Estimate for paint_container_bottle_green_a03: 0.1974 kg from 5.12 × 5.02 × 9.23 cm overall, 64% of the bounding volume at 1.3 kg/L for filled paint or pigment. pinned USD mass outside type range 450–2200 kg/m³: collider 0.27271 kg (2570 kg/m³). COM and inertia from convex pieces."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.52 mm, excess 1.67 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "R"
+coacd_version = "1.0.14"
+options = "{\"bands\":[],\"counts\":[4]}"
+missing_mm = 1.5249015578127312
+excess_mm = 1.6725145224360647
+gap_mm = 4.6655194717249103e-07
+pieces = 4
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata]
 noun = "paint bottle"

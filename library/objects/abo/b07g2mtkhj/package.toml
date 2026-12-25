@@ -1,5 +1,5 @@
 id = "objects/abo/b07g2mtkhj"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -72,7 +72,7 @@ kind = "object"
 "fixed" = false
 "graspable" = false
 "language_annotations" = ["dumbbell", "dumbbell set on rack", "multicoloured dumbbell set on rack"]
-"mass" = 2.131472517940044
+"mass" = 27.8
 "material_class" = "mixed"
 "obb" = [[0.0, 0.0, 0.212999565], [0.41636596, 0.26136288, 0.42599913], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.24580030903592046
@@ -99,7 +99,7 @@ kind = "object"
 "open_or_nonmanifold_components" = [1, 6, 9, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 24, 30, 34, 35, 36, 38, 39, 40, 44, 45, 47]
 "original_obj_sha256" = "147b51f561968558e1434c10548c9c3019c511bd0d3f1384aae97a7959df1b43"
 "override_reasons" = []
-"simulation_model" = "Dynamic: 2.131473 kg from 75.2 kg/m³ and uniform effective density over the convex envelope of a non-watertight scan. Explicit COM and inertia tensor are estimates, not measurements. 48 bounded convex pieces. Connected components subdivided by 5 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 99.82%; degenerate pieces may use a local bounding box instead."
+"simulation_model" = "Dynamic: 27.8 kg. Printed weights of the three visible pairs plus an estimated stand: 2 × (5 + 10 + 15) lb × 0.45359237 kg/lb + 0.58 kg stand gives 27.8 kg. Original COM and principal axes; moments scaled by mass. 48 bounded convex pieces. Connected components subdivided by 5 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 99.82%; degenerate pieces may use a local bounding box instead."
 "source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/J/B07G2MTKHJ.glb"
 "source_id" = "B07G2MTKHJ"
 "source_sha256" = "961ebe5315a44cb69d4de502199e4d01189d834342351a11d12f67214a6bb9f6"

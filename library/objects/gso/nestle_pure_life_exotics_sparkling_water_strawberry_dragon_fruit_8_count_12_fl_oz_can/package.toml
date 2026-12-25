@@ -1,5 +1,5 @@
 id = "objects/gso/nestle_pure_life_exotics_sparkling_water_strawberry_dragon_fruit_8_count_12_fl_oz_can"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [frame]
@@ -49,12 +49,6 @@ base_color_source = "Pinned upstream GSO texture.png."
 [attribution.materials]
 material_0 = { metallic = 0.0, roughness = 0.72, rationale = "Mixed scan without separately identified finishes; retain the texture and use a dielectric estimate." }
 
-[attribution.mass]
-source = "https://github.com/UniEnvOrg/unienv-genesis/blob/4ee0740246b2ec9d0e57250b0042da5465bbad24/unienv_genesis_collection/objects/hub_objects/gso_object.py"
-source_sha256 = "8fac7bac7473fcbeb8d5b6bb3b6c109f54600dcbf7ee5fa1235cd2b5a5a9e502"
-method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, clamped to [0.02, 5.0] kg."
-inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
-
 [metadata]
 noun = "case of sparkling water"
 noun_aliases = ["sparkling water carton"]
@@ -62,9 +56,14 @@ source_id = "Nestle_Pure_Life_Exotics_Sparkling_Water_Strawberry_Dragon_Fruit_8_
 language_annotations = ["household item", "nestle pure life exotics sparkling water, strawberry dragon fruit - 8 count, 12 fl oz can"]
 tags = ["consumer_goods"]
 graspable = false
-mass = 0.9115590547777842
+mass = 3.05
 
 [metadata.language_provenance]
 source = "visual-review"
 reviewed = "2026-12-14"
 basis = "The source name and carton identify a pack of sparkling water cans."
+
+[attribution.mass]
+
+method = "Full product: 8 × 12 fl oz (355 mL) cans: 2840 mL × 1000 kg/m³ + 213 g packaging gives 3.05 kg; estimate, not a weighing."
+inertia = "Uniform density over the union of the collision pieces."

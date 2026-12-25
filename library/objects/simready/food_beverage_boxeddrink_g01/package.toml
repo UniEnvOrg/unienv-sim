@@ -1,5 +1,5 @@
 id = "objects/simready/food_beverage_boxeddrink_g01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [metadata]
@@ -57,7 +57,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_beverage_boxedDrink_g01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "food_beverage_boxedDrink_g01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, assigns reviewed mass properties, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Size/label mismatch: 1 litre artwork on a ~0.38 L external carton."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_beverage_boxedDrink_g01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_beverage_boxedDrink_g01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -65,8 +65,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.016017824527807534
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_food_beverage_boxedDrink_g01_body_obj_00: 0.0147274 kg pinned (authored COM and inertia); sm_food_beverage_boxedDrink_g01_cap_mesh_00: 0.00129042 kg pinned (authored COM and inertia)."
+mass_kg = 0.367
+mass_basis = "Full product: small juice carton less seams: 362 mL inside × 0.94 fill × 1040 kg/m³ + 13.1 g packaging gives 0.367 kg; label mismatch: 1 litre artwork on a ~0.38 L external carton; estimate, not a weighing. Uniform density over the union of the collision pieces."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

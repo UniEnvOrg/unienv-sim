@@ -1,5 +1,5 @@
 id = "objects/simready/power_battery_9v_a01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -59,8 +59,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.1993185430765152
-mass_basis = "Pinned USD body: 0.199319 kg; 8479 kg/m³ over 2.35064e-05 m³ of convex pieces (type range 150–9100 kg/m³). Source COM and inertia."
+mass_kg = 0.046
+mass_basis = "Unladen: PP3 9V alkaline cell; steel can plus chemistry, one at about 46 g gives 0.046 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

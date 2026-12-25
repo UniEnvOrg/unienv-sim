@@ -1,5 +1,5 @@
 id = "objects/simready/utensil_spoon_servingstainlesssteel_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -55,7 +55,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda", "simready_usd/recovery.usda"]
-text = "utensil_spoon_servingStainlessSteel_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 1 loose part group welded to the main body at their authored pose (body_01_obj_00): hook_01_obj_00 (hook). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "utensil_spoon_servingStainlessSteel_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, assigns reviewed mass properties, and replaces original mesh colliders with per-part convex pieces. 1 loose part group welded to the main body at their authored pose (body_01_obj_00): hook_01_obj_00 (hook). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_spoon_servingStainlessSteel_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_spoon_servingStainlessSteel_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -63,8 +63,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 1.0921965043136597
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. body_01_mesh_00: 1.08692 kg pinned (authored COM and inertia); hook_01_mesh_00: 0.0052797 kg estimated (steel oriented solid 6.76886e-07 m³ at 7800 kg/m³; authored mass 0.0303804 kg rejected as implausible (implied density 44882.6 kg/m³); estimated 0.0052797 kg)."
+mass_kg = 0.288
+mass_basis = "Unladen: visual component integrals ~31.5 cm³ metal plus ~57.32 cm³ grip (open pieces approximate) at 7850 and 710 kg/m³ gives 0.288 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

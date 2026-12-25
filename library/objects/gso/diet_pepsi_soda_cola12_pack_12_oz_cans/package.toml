@@ -1,5 +1,5 @@
 id = "objects/gso/diet_pepsi_soda_cola12_pack_12_oz_cans"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [frame]
@@ -49,12 +49,6 @@ base_color_source = "Pinned upstream GSO texture.png."
 [attribution.materials]
 material_0 = { metallic = 0.0, roughness = 0.72, rationale = "Mixed scan without separately identified finishes; retain the texture and use a dielectric estimate." }
 
-[attribution.mass]
-source = "https://github.com/UniEnvOrg/unienv-genesis/blob/4ee0740246b2ec9d0e57250b0042da5465bbad24/unienv_genesis_collection/objects/hub_objects/gso_object.py"
-source_sha256 = "8fac7bac7473fcbeb8d5b6bb3b6c109f54600dcbf7ee5fa1235cd2b5a5a9e502"
-method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, clamped to [0.02, 5.0] kg."
-inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
-
 [metadata]
 noun = "case of soda"
 noun_aliases = ["case of cola", "soda carton"]
@@ -62,9 +56,14 @@ source_id = "Diet_Pepsi_Soda_Cola12_Pack_12_oz_Cans"
 language_annotations = ["household item", "diet pepsi soda cola,12 pack 12 oz cans"]
 tags = ["consumer_goods"]
 graspable = false
-mass = 1.3300290638537853
+mass = 4.57
 
 [metadata.language_provenance]
 source = "visual-review"
 reviewed = "2026-12-14"
 basis = "The package names a multipack of soda cans and the still shows the long carton."
+
+[attribution.mass]
+
+method = "Full product: 12 × 12 fl oz (355 mL) cans: 4260 mL × 1000 kg/m³ + 309 g packaging gives 4.57 kg; estimate, not a weighing."
+inertia = "Uniform density over the union of the collision pieces."

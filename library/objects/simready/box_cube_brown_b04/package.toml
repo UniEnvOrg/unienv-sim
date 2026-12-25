@@ -1,5 +1,5 @@
 id = "objects/simready/box_cube_brown_b04"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -63,8 +63,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.6053355932235718
-mass_basis = "Pinned USD collider: 0.605336 kg; 34 kg/m³ over 0.0176336 m³ of convex pieces (type range 2–1100 kg/m³). Source COM; inertia from convex pieces. Mass properties retained from 0.1.1, not recalculated from the envelope."
+mass_kg = 0.256
+mass_basis = "Empty: board 0.63 kg/m² × 0.40582802 m² × 1 gives 0.256 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
 collision = "One reduced convex envelope of the original USD visual in body coordinates (recipe E), replacing the inflated CoACD contact geometry. See DERIVATION.md."
 [attribution.physics.generated]
 tool = "Visual convex envelope"

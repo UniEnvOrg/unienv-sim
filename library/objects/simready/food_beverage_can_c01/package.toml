@@ -1,5 +1,5 @@
 id = "objects/simready/food_beverage_can_c01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_beverage_can_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "food_beverage_can_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Size/label mismatch: 355 mL on Ø60 × 122 mm can, gross cylinder ~341 mL before recesses."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_beverage_can_c01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_beverage_can_c01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -59,8 +59,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.8596331431324662
-mass_basis = "Material-density estimate, not measured: 0.0003183826456 m³ closed source volume × 2700 kg/m³ (bound USD material physics_mat_m_opaque__metal__can_c01). Uniform effective material; hollow or composite construction may differ. Integrate COM and inertia from this surface."
+mass_kg = 0.317
+mass_basis = "Full product: small drink can with recessed ends: 311 mL inside × 0.95 fill × 1030 kg/m³ + 12.9 g packaging gives 0.317 kg; label mismatch: 355 mL on Ø60 × 122 mm can, gross cylinder ~341 mL before recesses; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

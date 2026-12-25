@@ -19,8 +19,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.00006456324, 0.000049702656, 0.05984278)
-            float3 physics:diagonalInertia = (0.00045021862, 0.001212891, 0.0012129487)
-            float physics:mass = 0.93558097
+            float3 physics:diagonalInertia = (0.00018238171, 0.00049133715, 0.00049136055)
+            float physics:mass = 0.379
             quatf physics:principalAxes = (0.49549478, -0.5045027, -0.49505535, -0.50485855)
 
             over "sm_food_beverage_can_m01_mesh_00" (
@@ -68,6 +68,27 @@ over "RootNode"
                 }
 
                 over "hull_04" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__can_m01>
+                }
+
+                over "hull_05" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__can_m01>
+                }
+
+                over "hull_06" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__can_m01>
+                }
+
+                over "hull_07" (
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {

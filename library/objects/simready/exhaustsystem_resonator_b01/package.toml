@@ -1,5 +1,5 @@
 id = "objects/simready/exhaustsystem_resonator_b01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "exhaustSystem_resonator_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "exhaustSystem_resonator_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.22 mm, excess 12.42 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/exhaustSystem_resonator_b01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/exhaustSystem_resonator_b01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,11 +61,19 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 1.32412
 mass_basis = "Estimate: 169.759 cm³ of watertight steel resonator outer shell at 7800 kg/m³ (apply nominal steel to the 170 cm³ oriented thin shell, not the 4.34 kg source value implying 25.5 t/m³; excludes any internal features absent in the model); USD mass 4.33615 kg. Integrate COM and inertia from the same source surface."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.22 mm, excess 12.42 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "C"
+coacd_version = "1.0.14"
+options = "{\"counts\":[21],\"parts\":[{\"decimate\":false,\"max_convex_hull\":28,\"preprocess_mode\":\"off\",\"resolution\":3000,\"seed\":20261209,\"threshold\":0.07}]}"
+missing_mm = 0.2161552409426116
+excess_mm = 12.418732261701992
+gap_mm = 0.0029465297115033153
+pieces = 21
+residual = "improved, above limit: worst surface error 12.419 mm"
+source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]
 noun = "exhaust resonator"

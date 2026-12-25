@@ -1,5 +1,5 @@
 id = "objects/simready/food_beverage_can_i01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -59,8 +59,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.07172739505767822
-mass_basis = "Pinned USD body: 0.0717274 kg; 558 kg/m³ over 0.000128528 m³ of convex pieces (type range 550–1600 kg/m³). Source COM and inertia."
+mass_kg = 0.405
+mass_basis = "Full product: beverage can, recessed ends and rolled rim: 403 mL inside × 0.94 fill × 1030 kg/m³ + 15.1 g packaging gives 0.405 kg; estimate, not a weighing. Uniform density over the union of the collision pieces."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

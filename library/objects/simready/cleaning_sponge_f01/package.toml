@@ -1,5 +1,5 @@
 id = "objects/simready/cleaning_sponge_f01"
-version = "0.2.0"
+version = "0.3.0"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "cleaning_sponge_f01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "cleaning_sponge_f01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. We refitted each convex piece to the nearest part of the visual mesh and shared cut points along mesh edges at the joins. Residual: missing 0.38 mm, excess 1.00 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/cleaning_sponge_f01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/cleaning_sponge_f01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,11 +61,16 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.01236
 mass_basis = "Estimate: 176.526 cm³ of watertight dry sponge envelope at 70 kg/m³ (nominal dry open-cell sponge including some denser skins; 11 kg/m³ upstream is unusually low for this kitchen sponge scale); USD mass 0.00189908 kg. Integrate COM and inertia from the same source surface."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "We refitted each convex piece to the nearest part of the visual mesh and shared cut points along mesh edges at the joins. Residual: missing 0.38 mm, excess 1.00 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+tool = "UniEnv reviewed convex fit"
+version = "1"
+pieces = 2
+shape_sha256 = "5579f5ae6e55ffbee783c18c938a49de83e6d2eaaf9124d20984f6acc0c3ce39"
+missing_mm = 0.3809883
+excess_mm = 0.9951342
+gap_mm = 1e-07
+source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]
 noun = "sponge"

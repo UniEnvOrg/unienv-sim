@@ -1,5 +1,5 @@
 id = "objects/gso/2_of_jenga_classic_game"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [frame]
@@ -53,8 +53,14 @@ material_0 = { metallic = 0, roughness = 0.72, rationale = "Dielectric scan esti
 noun = "stacking blocks"
 noun_aliases = ["stacking game", "jenga blocks"]
 language_annotations = ["stacking blocks", "stack of light brown wooden blocks", "rectangular blocks arranged in alternating rows"]
+mass = 0.994
 
 [metadata.language_provenance]
 source = "visual-review"
 reviewed = "2026-12-14"
 basis = "The named stacking game appears as interlocking rows of wooden blocks."
+
+[attribution.mass]
+
+method = "Full product: 54 visible stacked wood pieces 75 × 25 × 15 mm at 625 kg/m³ + sleeve gives 0.994 kg; estimate, not a weighing."
+inertia = "Uniform density over the union of the collision pieces."

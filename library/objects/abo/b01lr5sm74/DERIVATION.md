@@ -6,7 +6,7 @@ The OBJ and atlas were regenerated using the legacy converter from the pinned-ha
 
 48 bounded convex pieces. Connected components subdivided by 21 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 100.00%; degenerate pieces may use a local bounding box instead.
 
-Dynamic: 1.261911 kg from 470 kg/m³ and uniform material density integrated over the closed scan. Explicit COM and inertia tensor are estimates, not measurements. Friction (0.8 / 0.005 / 0.0001) is an unmeasured simulation default.
+Dynamic: 14.9 kg. Printed weights of the three visible pairs plus an estimated stand: 2 × (3 + 5 + 8) lb × 0.45359237 kg/lb + 0.39 kg stand gives 14.9 kg. Original COM and principal axes; moments scaled by mass. Friction (0.8 / 0.005 / 0.0001) is an unmeasured simulation default.
 
 Catalogue dielectric default; no reliable per-region finish masks. The scan remains a single material with its original base-colour atlas and UVs.
 See `package.toml` for source, attribution, edit history and per-file licence declarations.

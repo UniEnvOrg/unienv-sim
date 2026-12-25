@@ -19,8 +19,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.0016590927, -0.00006622775, 0.005005066)
-            float3 physics:diagonalInertia = (0.007282654, 0.0084363315, 0.015687857)
-            float physics:mass = 0.6763
+            float3 physics:diagonalInertia = (0.0025521056, 0.002956396, 0.005497593)
+            float physics:mass = 0.237
             quatf physics:principalAxes = (0.00014391623, -0.7799858, -0.62579715, 0.00014875647)
 
             over "placeMat_01_mesh_00" (
@@ -40,13 +40,6 @@ over "RootNode"
             )
             {
                 over "hull_00" (
-                    prepend apiSchemas = ["MaterialBindingAPI"]
-                )
-                {
-                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__wood__placeMat_table_woven_a01>
-                }
-
-                over "hull_01" (
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {

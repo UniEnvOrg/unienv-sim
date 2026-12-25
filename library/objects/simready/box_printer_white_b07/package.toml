@@ -1,5 +1,5 @@
 id = "objects/simready/box_printer_white_b07"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "box_printer_white_b07 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "box_printer_white_b07 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/box_printer_white_b07"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/box_printer_white_b07"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -62,8 +62,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.4193020164966583
-mass_basis = "Source (pinned USD collider; not a weighing): 0.419302 kg. Closed shell volume 719 cm³ and effective 584 kg/m³ are consistent with empty corrugated board and overlapping folded flaps; no printer or contents modeled as extra mass. Keep the source COM, diagonal inertia and principal axes."
+mass_kg = 0.187
+mass_basis = "Empty: board 0.63 kg/m² × 0.29741111 m² × 1 gives 0.187 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

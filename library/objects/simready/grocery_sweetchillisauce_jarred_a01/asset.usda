@@ -20,8 +20,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.00004901973, 0.000035325815, -0.028378721)
-            float3 physics:diagonalInertia = (0.000015773654, 0.00012351792, 0.0001235956)
-            float physics:mass = 0.07812
+            float3 physics:diagonalInertia = (0.000071478156, 0.0005597202, 0.00056007225)
+            float physics:mass = 0.354
             quatf physics:principalAxes = (0.70156544, -0.08508362, -0.7022847, -0.08580738)
 
             over "grocery_sweetChilliSauce_jarred_a01_mesh_00" (

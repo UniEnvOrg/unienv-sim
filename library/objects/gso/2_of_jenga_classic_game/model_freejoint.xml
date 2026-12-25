@@ -37,6 +37,7 @@
   <include file="pbr-materials.xml" /></asset>
   <worldbody>
     <body name="model">
+      <inertial pos="-0.0010564896724564081 0.000953583227528522 0.038046458510427886" mass="0.994" fullinertia="0.0009242065161830137 0.007032959899853888 0.007045929066348256 0.00013398748427452339 -6.059663861364928e-05 2.7844617062880636e-06" />
       <freejoint name="freejoint" />
       <geom material="material_0" mesh="model" type="mesh" contype="0" conaffinity="0" group="2" quat="0.71109918 0.00659986 0.70302904 0.00667562" pos="-0.14622620051 0.00011615309469 0.0361388549043" />
       <geom mesh="model_collision_0" type="mesh" group="3" quat="0.71109918 0.00659986 0.70302904 0.00667562" pos="-0.14622620051 0.00011615309469 0.0361388549043" />

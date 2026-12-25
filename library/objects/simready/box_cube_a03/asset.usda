@@ -20,8 +20,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.012213448, -0.0009153707, 0.10677118)
-            float3 physics:diagonalInertia = (0.0038525774, 0.004367083, 0.004575894)
-            float physics:mass = 0.38092542
+            float3 physics:diagonalInertia = (0.0016384245, 0.0018572335, 0.0019460367)
+            float physics:mass = 0.162
             quatf physics:principalAxes = (0.98928595, -0.0960286, -0.01939091, -0.10823951)
 
             over "sm_box_cube_a03_mesh_00" (

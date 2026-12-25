@@ -1,5 +1,5 @@
 id = "objects/gso/phillips_milk_of_magnesia_saline_laxative_liquid_original"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [frame]
@@ -49,12 +49,6 @@ base_color_source = "Pinned upstream GSO texture.png."
 [attribution.materials]
 material_0 = { metallic = 0.0, roughness = 0.72, rationale = "Mixed scan without separately identified finishes; retain the texture and use a dielectric estimate." }
 
-[attribution.mass]
-source = "https://github.com/UniEnvOrg/unienv-genesis/blob/4ee0740246b2ec9d0e57250b0042da5465bbad24/unienv_genesis_collection/objects/hub_objects/gso_object.py"
-source_sha256 = "8fac7bac7473fcbeb8d5b6bb3b6c109f54600dcbf7ee5fa1235cd2b5a5a9e502"
-method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, clamped to [0.02, 5.0] kg."
-inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
-
 [metadata]
 noun = "medicine bottle"
 noun_aliases = ["bottle of medicine"]
@@ -62,9 +56,14 @@ source_id = "Phillips_Milk_of_Magnesia_Saline_Laxative_Liquid_Original"
 language_annotations = ["household item", "phillips milk of magnesia saline laxative liquid original"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
-mass = 0.09985244943331514
+mass = 0.44
 
 [metadata.language_provenance]
 source = "visual-review"
 reviewed = "2026-12-14"
 basis = "The named liquid medicine is in a purple bottle."
+
+[attribution.mass]
+
+method = "Full product: 12 fl oz / 355 mL milk of magnesia: 355 mL × 1110 kg/m³ + 45.6 g packaging gives 0.44 kg; estimate, not a weighing."
+inertia = "Uniform density over the union of the collision pieces."

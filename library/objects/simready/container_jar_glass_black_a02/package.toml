@@ -1,5 +1,5 @@
 id = "objects/simready/container_jar_glass_black_a02"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [metadata]
@@ -60,7 +60,7 @@ include = [
 [attribution]
 assembly_notes = ["Split from simready_usd/sm_container_jar_glass_black_a02_01.usd (container_jar_glass_black_a02): source authors 2 separate rigid bodies with no joint between groups and a 34.440 mm air gap (nearest visual surfaces); published as separate packages.", "Split siblings: container_jar_glass_black_a02_lid_01"]
 modified = ["asset.usda", "collision.usda"]
-text = "container_jar_glass_black_a02 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "container_jar_glass_black_a02 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. We fitted the jar with a solid base and two rings of wall segments, smoothing the threads and filling the recess under the foot. Underside recess filled; threads smoothed. Residual: missing 0.89 mm, excess 7.02 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/container_jar_glass_black_a02"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/container_jar_glass_black_a02"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -70,11 +70,17 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", 
 author = "UniEnv"
 mass_kg = 1.9032431840896606
 mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. jar_01_mesh_00: 1.90324 kg pinned (authored COM and inertia)."
-collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+collision = "We fitted the jar with a solid base and two rings of wall segments, smoothing the threads and filling the recess under the foot. Underside recess filled; threads smoothed. Residual: missing 0.89 mm, excess 7.02 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv reviewed convex fit"
+version = "1"
+pieces = 32
+shape_sha256 = "cbf6d0fb5c727d3cac077cad8a99062b962ecccf656a41e72ec49916bc8b17f6"
+missing_mm = 0.8870563
+excess_mm = 7.0208824
+gap_mm = 1e-07
+residual = "Underside recess filled; threads smoothed."
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata.language_provenance]
 source = "visual-review"

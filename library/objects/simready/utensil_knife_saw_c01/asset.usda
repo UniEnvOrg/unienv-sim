@@ -82,10 +82,38 @@ over "RootNode"
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_knife_saw_c01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__scratchedGlossy_a01>
             }
 
             over "hull_04" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__scratchedGlossy_a01>
+            }
+
+            over "hull_05" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__scratchedGlossy_a01>
+            }
+
+            over "hull_06" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__scratchedGlossy_a01>
+            }
+
+            over "hull_07" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__utensil_knife_saw_c01>
+            }
+
+            over "hull_08" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {

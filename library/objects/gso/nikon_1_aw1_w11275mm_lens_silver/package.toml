@@ -1,5 +1,5 @@
 id = "objects/gso/nikon_1_aw1_w11275mm_lens_silver"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [frame]
@@ -49,12 +49,6 @@ base_color_source = "Pinned upstream GSO texture.png."
 [attribution.materials]
 material_0 = { metallic = 0.0, roughness = 0.6, rationale = "Coated or molded consumer-electronics finish; dielectric estimate without per-material masks." }
 
-[attribution.mass]
-source = "https://github.com/UniEnvOrg/unienv-genesis/blob/4ee0740246b2ec9d0e57250b0042da5465bbad24/unienv_genesis_collection/objects/hub_objects/gso_object.py"
-source_sha256 = "8fac7bac7473fcbeb8d5b6bb3b6c109f54600dcbf7ee5fa1235cd2b5a5a9e502"
-method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, clamped to [0.02, 5.0] kg."
-inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
-
 [metadata]
 noun = "camera lens"
 noun_aliases = ["lens"]
@@ -62,9 +56,14 @@ source_id = "Nikon_1_AW1_w11275mm_Lens_Silver"
 language_annotations = ["camera lens", "silver camera lens with a ribbed barrel"]
 tags = ["box_gripper_graspable", "camera"]
 graspable = true
-mass = 0.04808281183828077
+mass = 0.19
 
 [metadata.language_provenance]
 source = "visual-review"
 basis = "The rendered object is recognizable as a camera lens."
 reviewed = "2026-12-15"
+
+[attribution.mass]
+
+method = "Unladen: zoom lens including optics; barrel-only scan, one at about 190 g gives 0.19 kg; estimate, not a weighing."
+inertia = "Original COM and principal axes; moments scaled by mass."

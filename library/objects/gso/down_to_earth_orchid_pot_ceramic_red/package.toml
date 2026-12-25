@@ -1,5 +1,5 @@
 id = "objects/gso/down_to_earth_orchid_pot_ceramic_red"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [frame]
@@ -49,12 +49,6 @@ base_color_source = "Pinned upstream GSO texture.png."
 [attribution.materials]
 material_0 = { metallic = 0.0, roughness = 0.72, rationale = "Mixed scan without separately identified finishes; retain the texture and use a dielectric estimate." }
 
-[attribution.mass]
-source = "https://github.com/UniEnvOrg/unienv-genesis/blob/4ee0740246b2ec9d0e57250b0042da5465bbad24/unienv_genesis_collection/objects/hub_objects/gso_object.py"
-source_sha256 = "8fac7bac7473fcbeb8d5b6bb3b6c109f54600dcbf7ee5fa1235cd2b5a5a9e502"
-method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, clamped to [0.02, 5.0] kg."
-inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
-
 [metadata]
 noun = "orchid pot"
 noun_aliases = ["plant pot", "flowerpot"]
@@ -62,9 +56,14 @@ source_id = "Down_To_Earth_Orchid_Pot_Ceramic_Red"
 language_annotations = ["household item", "down to earth orchid pot, ceramic, red"]
 tags = ["consumer_goods"]
 graspable = false
-mass = 0.11771829361524914
+mass = 0.513
 
 [metadata.language_provenance]
 source = "visual-review"
 reviewed = "2026-12-14"
 basis = "The named orchid pot has openings around its sides and a matching saucer."
+
+[attribution.mass]
+
+method = "Empty: footed ware; flared cylinder: 0.04422 m² × 5 mm × 2320 kg/m³ gives 0.513 kg; estimate, not a weighing."
+inertia = "Original COM and principal axes; moments scaled by mass."

@@ -1,5 +1,5 @@
 id = "objects/simready/food_can_tomatosoup_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -57,8 +57,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 2.7165
-mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. food_can_tomatoSoup_a01_mesh_01: 2.7165 kg estimated (0.00034827087 m³ summed convex pieces × bound density 7800 kg/m³ (physics_mat_m_opaque__metal__tomatosoup_a01, minimum 0.1 g); used estimate instead of source 0.4 kg (1149 kg/m³) for open or out-of-range source)."
+mass_kg = 0.36
+mass_basis = "Full product: 10.75 oz / 305 g condensed soup net + 54.6 g packaging gives 0.36 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

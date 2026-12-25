@@ -62,27 +62,6 @@ over "RootNode"
                 {
                     rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__glass__paint_container_bottle_a01>
                 }
-
-                over "hull_04" (
-                    prepend apiSchemas = ["MaterialBindingAPI"]
-                )
-                {
-                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__glass__paint_container_bottle_a01>
-                }
-
-                over "hull_05" (
-                    prepend apiSchemas = ["MaterialBindingAPI"]
-                )
-                {
-                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__glass__paint_container_bottle_a01>
-                }
-
-                over "hull_06" (
-                    prepend apiSchemas = ["MaterialBindingAPI"]
-                )
-                {
-                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__glass__paint_container_bottle_a01>
-                }
             }
         }
     }

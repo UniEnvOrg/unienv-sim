@@ -19,10 +19,10 @@ over "RootNode"
             instanceable = false
         )
         {
-            point3f physics:centerOfMass = (-1.862644e-9, 0, 0.15499991)
-            float3 physics:diagonalInertia = (0.00045556444, 0.0006227433, 0.00033674747)
-            float physics:mass = 0.105636284
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            point3f physics:centerOfMass = (0, -9.759706e-19, 0.155)
+            float3 physics:diagonalInertia = (0.0022724706, 0.0046516974, 0.0064619733)
+            float physics:mass = 0.552
+            quatf physics:principalAxes = (0.5000093, -0.49999073, -0.5000093, -0.49999073)
 
             over "food_processed_boxed_cereal_a08_carton_mesh_01" (
                 delete apiSchemas = ["PhysicsMassAPI"]

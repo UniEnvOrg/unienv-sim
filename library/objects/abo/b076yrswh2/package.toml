@@ -1,5 +1,5 @@
 id = "objects/abo/b076yrswh2"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -53,7 +53,7 @@ kind = "object"
 "fixed" = false
 "graspable" = true
 "language_annotations" = ["hub", "usb hub", "black usb hub"]
-"mass" = 0.008358881491956311
+"mass" = 0.0784
 "material_class" = "mixed"
 "obb" = [[0.0, 0.0, 0.01154698], [0.04418598, 0.10971575, 0.02309396], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.05913955238802307
@@ -80,7 +80,7 @@ kind = "object"
 "open_or_nonmanifold_components" = [0, 1, 2, 6, 8, 10, 15, 19, 23, 24, 27, 31, 34, 36, 38, 39, 40, 41]
 "original_obj_sha256" = "b1bfd10775d3562ef311bdf9b2a5049bd67817da741d9aa21a61ec1ca11d489a"
 "override_reasons" = []
-"simulation_model" = "Dynamic: 0.008359 kg from 75.2 kg/m³ and uniform effective density over the convex envelope of a non-watertight scan. Explicit COM and inertia tensor are estimates, not measurements. 29 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 98.67%; degenerate pieces may use a local bounding box instead."
+"simulation_model" = "Dynamic: 0.0784 kg. Unladen: same-size same-series hub body, without accessories, using ABO B076YJFGCW as a weight reference gives 0.0784 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass. 29 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 98.67%; degenerate pieces may use a local bounding box instead."
 "source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/2/B076YRSWH2.glb"
 "source_id" = "B076YRSWH2"
 "source_sha256" = "773a64e442d692cf4241f8230554e8b1f0baedd6beb4c09997a457ab90ed8ed5"

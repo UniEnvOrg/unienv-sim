@@ -1,5 +1,5 @@
 id = "objects/simready/bottle_laboratory_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -64,7 +64,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "bottle_laboratory_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "bottle_laboratory_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, assigns reviewed mass properties, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/bottle_laboratory_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/bottle_laboratory_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -72,8 +72,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", 
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.7105933092534542
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. cap_01_mesh_00: 0.0236444 kg pinned (authored COM and inertia); part_01_mesh_00: 0.00722 kg pinned (authored COM and inertia); body_01_mesh_00: 0.679729 kg pinned (authored COM and inertia)."
+mass_kg = 0.273
+mass_basis = "Empty: closed inner and outer glass skins 101.52 cm³ at 2400 kg/m³ + 29 g cap; lower bound thinner glass gives 0.273 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 contact = "An upstream collider has no authored contact material; simulator defaults apply there."
 [attribution.physics.generated]

@@ -25,9 +25,9 @@ over "RootNode"
     )
     {
         point3f physics:centerOfMass = (-0.02270789, -0.006529841, 0.028236676)
-        float3 physics:diagonalInertia = (0.00040776766, 0.0009837021, 0.0012378785)
+        float3 physics:diagonalInertia = (0.000117783165, 0.0002841411, 0.0003575596)
         bool physics:kinematicEnabled = 0
-        float physics:mass = 0.30361915
+        float physics:mass = 0.0877
         quatf physics:principalAxes = (0.12934484, 0.72421366, 0.6639718, 0.13388771)
         bool physics:rigidBodyEnabled = 1
 

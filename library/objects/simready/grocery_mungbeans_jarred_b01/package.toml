@@ -1,5 +1,5 @@
 id = "objects/simready/grocery_mungbeans_jarred_b01"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "grocery_mungBeans_jarred_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "grocery_mungBeans_jarred_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.66 mm, excess 1.26 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_mungBeans_jarred_b01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_mungBeans_jarred_b01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -64,11 +64,18 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniGlass.m
 author = "UniEnv"
 mass_kg = 0.09977334605832161
 mass_basis = "Material-density estimate, not measured: 0.0002494333651 m³ closed source volume × 400 kg/m³ (bound USD material physics_mat_m_opaque__organic__mungbeans_dried_a01). Uniform effective material; hollow or composite construction may differ. Integrate COM and inertia from this surface."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.66 mm, excess 1.26 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "on", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209, input_simplifier = "pymeshlab", input_simplifier_version = "2025.7.post1", input_target_faces = 50000, input_faces = 50000, original_faces = 72772, input_sample_tolerance_m = 0.00044550517201423647, input_preserve_topology = true, input_preserve_normal = true }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "R"
+coacd_version = "1.0.14"
+options = "{\"bands\":[[[0,71.82867592428578,75.54019879402479],9],[[0,75.54019879402479,82.699454997055],10],[[1,0.0,2.413572346695],7]],\"counts\":[32]}"
+missing_mm = 1.65521818908599
+excess_mm = 1.2648788494902021
+gap_mm = 1e-07
+pieces = 32
+source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "on", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209, input_simplifier = "pymeshlab", input_simplifier_version = "2025.7.post1", input_target_faces = 50000, input_faces = 50000, original_faces = 72772, input_sample_tolerance_m = 0.00044550517201423647, input_preserve_topology = true, input_preserve_normal = true }
 
 [metadata]
 noun = "jar of mung beans"

@@ -18,10 +18,10 @@ over "RootNode"
             prepend apiSchemas = ["PhysicsMassAPI"]
         )
         {
-            point3f physics:centerOfMass = (6.4028427e-10, -7.993853e-9, 0.09526986)
-            float3 physics:diagonalInertia = (0.000077320234, 0.00005342224, 0.000040276074)
-            float physics:mass = 0.03803911
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            point3f physics:centerOfMass = (3.866921e-15, -5.8305255e-14, 0.09653086)
+            float3 physics:diagonalInertia = (0.0006890302, 0.0013233162, 0.0019258752)
+            float physics:mass = 0.426
+            quatf physics:principalAxes = (0.707108, 0.000038396345, -0.7071055, -0.000010019545)
 
             over "sm_food_processed_boxedFood_c01_mesh_00" (
                 instanceable = false

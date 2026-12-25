@@ -16,7 +16,7 @@
   <worldbody>
     <body name="object">
       <freejoint name="free" />
-      <inertial pos="-0.060295984814 0.000612690880036 0.0413567808206" mass="0.274035450075" fullinertia="0.00094058156153 0.00243789436849 0.00312702295873 -1.8811365749e-05 -0.000309320242282 -3.94952556218e-06" />
+      <inertial pos="-0.060295984814 0.000612690880036 0.0413567808206" mass="0.754" fullinertia="0.002587980851380803 0.0067077903728819605 0.00860390621081005 -5.175888656326793e-05 -0.000851085006034061 -1.0866996489208585e-05" />
       <geom name="scan_visual" type="mesh" mesh="scan" material="scan_finish" group="2" contype="0" conaffinity="0" pos="-0.108476385 -2.50000000007e-08 -0" quat="1 0 0 0" />
       <geom name="hull_00" type="mesh" mesh="hull_00" pos="-0.108476385 -2.50000000007e-08 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
       <geom name="hull_01" type="mesh" mesh="hull_01" pos="-0.108476385 -2.50000000007e-08 -0" quat="1 0 0 0" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />

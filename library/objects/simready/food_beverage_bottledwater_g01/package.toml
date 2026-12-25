@@ -1,5 +1,5 @@
 id = "objects/simready/food_beverage_bottledwater_g01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [metadata]
@@ -57,7 +57,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_beverage_bottledWater_g01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "food_beverage_bottledWater_g01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, assigns reviewed mass properties, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_beverage_bottledWater_g01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_beverage_bottledWater_g01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -65,8 +65,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.11032639443874359
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_food_beverage_bottledWater_g01_body_mesh_00: 0.0995006 kg pinned (authored COM and inertia); sm_food_beverage_bottledWater_g01_cap_mesh_00: 0.0108257 kg pinned (fitted COM and inertia)."
+mass_kg = 0.571
+mass_basis = "Full product: bottled water/soft drink; shoulder and base deduction: 594 mL inside × 0.93 fill × 1000 kg/m³ + 18.3 g packaging gives 0.571 kg; estimate, not a weighing. Uniform density over the union of the collision pieces."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 weld_anchor_repair = "At the untouched source rest pose, the fixed-joint frames were reconciled at the measured part seam before contracting the glued links. No upstream transforms were changed and no new weld relationships were invented."
 [attribution.physics.generated]

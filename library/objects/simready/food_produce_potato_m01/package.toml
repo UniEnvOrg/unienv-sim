@@ -1,5 +1,5 @@
 id = "objects/simready/food_produce_potato_m01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_produce_potato_m01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "food_produce_potato_m01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived a replacement convex hull from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. We fitted a single convex hull to the visual mesh and retained up to 64 outer points by repeatedly adding the farthest missed point. Residual: missing 2.14 mm, excess 0.54 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_produce_potato_m01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_produce_potato_m01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,11 +61,16 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.25275
 mass_basis = "Estimate: 234.030 cm³ of watertight whole starchy tuber at 1080 kg/m³ (water-rich tissue with substantial dry starch solids; estimate against the original closed tuber geometry); USD mass 0.195625 kg. Integrate COM and inertia from the same source surface."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "We fitted a single convex hull to the visual mesh and retained up to 64 outer points by repeatedly adding the farthest missed point. Residual: missing 2.14 mm, excess 0.54 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+tool = "UniEnv reviewed convex fit"
+version = "1"
+pieces = 1
+shape_sha256 = "2400cb956e87375a1faf5d488c43937ecf20fd0627268d4db5e6b6327abe5284"
+missing_mm = 2.1399889
+excess_mm = 0.5437156
+gap_mm = 0.0
+source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]
 noun = "potato"

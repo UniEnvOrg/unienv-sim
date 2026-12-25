@@ -20,8 +20,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.000059549937, 0.000008099363, 0.0266369)
-            float3 physics:diagonalInertia = (0.000059924358, 0.000050881234, 0.000026404765)
-            float physics:mass = 0.19931854
+            float3 physics:diagonalInertia = (0.000013829724, 0.000011742694, 0.0000060938596)
+            float physics:mass = 0.046
             quatf physics:principalAxes = (1, 0, 0, 0)
 
             over "battery_01_mesh_00" (

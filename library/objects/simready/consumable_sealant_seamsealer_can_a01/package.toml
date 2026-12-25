@@ -1,5 +1,5 @@
 id = "objects/simready/consumable_sealant_seamsealer_can_a01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -59,8 +59,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.1643
-mass_basis = "Estimate for consumable_sealant_seamSealer_can_a01: 0.1643 kg from 4.77 × 7.41 × 13.84 cm overall, 70% of the bounding volume at 480 kg/m³ for packaged contents. pinned USD mass outside type range 70–1400 kg/m³: collider 1 kg (2734 kg/m³). COM and inertia from convex pieces."
+mass_kg = 0.45
+mass_basis = "Full product: seam sealer can; bevel and spout allowance: 372 mL inside × 0.88 fill × 1160 kg/m³ + 70.2 g packaging gives 0.45 kg; estimate, not a weighing. Uniform density over the union of the collision pieces."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

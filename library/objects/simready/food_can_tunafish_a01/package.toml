@@ -1,5 +1,5 @@
 id = "objects/simready/food_can_tunafish_a01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -56,8 +56,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.027743227779865265
-mass_basis = "Pinned USD collider: 0.0277432 kg; 160 kg/m³ over 0.0001732 m³ of convex pieces (type range 150–9100 kg/m³). Source COM and inertia."
+mass_kg = 0.173
+mass_basis = "Full product: 0.134 kg net + 0.0388 kg packaging (compared with a 171 g YCB tuna can) gives 0.173 kg; estimate, not a weighing of this asset. Uniform density over the union of the collision pieces."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

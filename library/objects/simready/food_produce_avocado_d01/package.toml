@@ -1,5 +1,5 @@
 id = "objects/simready/food_produce_avocado_d01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_produce_avocado_d01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "food_produce_avocado_d01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived a replacement convex hull from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. We fitted a single convex hull to the visual mesh and retained up to 64 outer points by repeatedly adding the farthest missed point. Hollow bridged by the convex fit, not by thinning; full unreduced excess 2.03 mm. Residual: missing 2.21 mm, excess 1.70 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_produce_avocado_d01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_produce_avocado_d01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,11 +61,17 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.26209
 mass_basis = "Estimate: integrate the 262.091 cm³ watertight source geometry as a whole avocado at 1000 kg/m³ (approximate water-density bulk flesh and pit; the source mass would imply 1.4–1.75× water density); the USD collider mass is 0.370083 kg. Integrate COM and inertia from the same surface."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "We fitted a single convex hull to the visual mesh and retained up to 64 outer points by repeatedly adding the farthest missed point. Hollow bridged by the convex fit, not by thinning; full unreduced excess 2.03 mm. Residual: missing 2.21 mm, excess 1.70 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+tool = "UniEnv reviewed convex fit"
+version = "1"
+pieces = 1
+shape_sha256 = "14d262e5392435e8386bff7f682c70c4c3b7ca6c24ee76f48b0ff72097b507b7"
+missing_mm = 2.2080907
+excess_mm = 1.7017241
+gap_mm = 0.0
+residual = "Hollow bridged by the convex fit, not by thinning; full unreduced excess 2.03 mm."
+source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]
 noun = "avocado"

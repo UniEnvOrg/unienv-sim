@@ -1,5 +1,5 @@
 id = "objects/simready/dishware_glass_tumbler_b01"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -53,7 +53,7 @@ include = ["simready_usd/payloads/materials/OmniPBRBase.mdl"]
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "dishware_glass_tumbler_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. OmniPBRBase.mdl supplied from modular_warehouse_h450cm_straight_e01/simready_usd/payloads/materials/OmniPBRBase.mdl in the same pinned SimReady revision (NVIDIA, BSD-3-Clause)"
+text = "dishware_glass_tumbler_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. OmniPBRBase.mdl supplied from modular_warehouse_h450cm_straight_e01/simready_usd/payloads/materials/OmniPBRBase.mdl in the same pinned SimReady revision (NVIDIA, BSD-3-Clause) We modelled the tumbler with a solid base and three rings of wedges to follow its curved wall. Residual: missing 0.61 mm, excess 3.33 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/dishware_glass_tumbler_b01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/dishware_glass_tumbler_b01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -63,11 +63,16 @@ notices = ["NOTICE.txt", ".metadata/LICENSE.txt", "simready_usd/payloads/materia
 author = "UniEnv"
 mass_kg = 0.21511
 mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. glass_01_mesh_00: 0.21511 kg estimated (glass oriented solid 8.78009e-05 m³ at 2450 kg/m³; authored mass 0.706068 kg rejected as implausible (implied density 8041.69 kg/m³); estimated 0.21511 kg)."
-collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+collision = "We modelled the tumbler with a solid base and three rings of wedges to follow its curved wall. Residual: missing 0.61 mm, excess 3.33 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv reviewed convex fit"
+version = "1"
+pieces = 32
+shape_sha256 = "345dfd5650635928e7ef3fc7b09eae8c12a59468487293e733a4525ea3db3639"
+missing_mm = 0.6126965
+excess_mm = 3.328145
+gap_mm = 1e-07
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata]
 noun = "tumbler"

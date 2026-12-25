@@ -1,5 +1,5 @@
 id = "objects/simready/food_prepared_hotdog_e01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_prepared_hotDog_e01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "food_prepared_hotDog_e01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. We split the visual mesh into 32 convex pieces with CoACD and retained up to 64 outer points on each piece by adding the farthest missed point first. Under the sauce strip: excess 4.27 to 4.36 mm, within the 0.30 mm allowance; missing 6.18 to 0.21 mm. Residual: missing 0.21 mm, excess 4.36 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_prepared_hotDog_e01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_prepared_hotDog_e01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -58,11 +58,17 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 author = "UniEnv"
 mass_kg = 0.12529434263706207
 mass_basis = "Source (pinned USD collider; not a weighing): 0.125294 kg. 125 g is consistent with bun and sausage at the original ~15 cm modeled size. The apparent 503 kg/m³ includes porosity of the bun and air gaps. Keep the source COM, diagonal inertia and principal axes."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "We split the visual mesh into 32 convex pieces with CoACD and retained up to 64 outer points on each piece by adding the farthest missed point first. Under the sauce strip: excess 4.27 to 4.36 mm, within the 0.30 mm allowance; missing 6.18 to 0.21 mm. Residual: missing 0.21 mm, excess 4.36 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+tool = "UniEnv reviewed convex fit"
+version = "1"
+pieces = 32
+shape_sha256 = "5a23ae3d04d806c51192c613d496f4a3787f5c864ebbfc4e31b37cbdb4a1cc51"
+missing_mm = 0.2095808
+excess_mm = 4.3609175
+gap_mm = 0.002233
+residual = "Under the sauce strip: excess 4.27 to 4.36 mm, within the 0.30 mm allowance; missing 6.18 to 0.21 mm."
+source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]
 noun = "hot dog"

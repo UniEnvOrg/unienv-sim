@@ -24,9 +24,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.00060499273, -0.00053500605, -0.003983277)
-            float3 physics:diagonalInertia = (0.00016600941, 0.00016943277, 0.00031727183)
+            float3 physics:diagonalInertia = (0.000044276687, 0.000045189736, 0.00008462017)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 0.14735
+            float physics:mass = 0.0393
             quatf physics:principalAxes = (0.00038994954, -0.435068, -0.9003962, 0.0015221887)
             bool physics:rigidBodyEnabled = 1
 
@@ -182,55 +182,6 @@ over "RootNode"
                 }
 
                 over "hull_20" (
-                    prepend apiSchemas = ["MaterialBindingAPI"]
-                )
-                {
-                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__container_jar_glass_black_a01>
-                }
-
-                over "hull_21" (
-                    prepend apiSchemas = ["MaterialBindingAPI"]
-                )
-                {
-                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__container_jar_glass_black_a01>
-                }
-
-                over "hull_22" (
-                    prepend apiSchemas = ["MaterialBindingAPI"]
-                )
-                {
-                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__container_jar_glass_black_a01>
-                }
-
-                over "hull_23" (
-                    prepend apiSchemas = ["MaterialBindingAPI"]
-                )
-                {
-                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__container_jar_glass_black_a01>
-                }
-
-                over "hull_24" (
-                    prepend apiSchemas = ["MaterialBindingAPI"]
-                )
-                {
-                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__container_jar_glass_black_a01>
-                }
-
-                over "hull_25" (
-                    prepend apiSchemas = ["MaterialBindingAPI"]
-                )
-                {
-                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__container_jar_glass_black_a01>
-                }
-
-                over "hull_26" (
-                    prepend apiSchemas = ["MaterialBindingAPI"]
-                )
-                {
-                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__container_jar_glass_black_a01>
-                }
-
-                over "hull_27" (
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {

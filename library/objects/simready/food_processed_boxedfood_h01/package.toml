@@ -1,5 +1,5 @@
 id = "objects/simready/food_processed_boxedfood_h01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -47,7 +47,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_processed_boxedFood_h01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "food_processed_boxedFood_h01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_processed_boxedFood_h01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_processed_boxedFood_h01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -55,8 +55,8 @@ notices = [".metadata/LICENSE.txt"]
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.07346205413341522
-mass_basis = "Source (pinned USD collider; not a weighing): 0.0734621 kg. 73 g fits lightweight empty folded retail board at the modeled size. The exterior volume mostly encloses air; no cereal/food contents are assumed. Keep the source COM, diagonal inertia and principal axes."
+mass_kg = 0.688
+mass_basis = "Full product: boxed pasta with tray and sachet allowance: 2490 mL inside × 0.64 fill × 400 kg/m³ + 50.3 g packaging gives 0.688 kg; estimate, not a weighing. Uniform density over the union of the collision pieces."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

@@ -1,5 +1,5 @@
 id = "objects/abo/b01lr5seke"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -25,7 +25,7 @@ kind = "object"
 "fixed" = false
 "graspable" = false
 "language_annotations" = ["dumbbell", "hexagonal dumbbell", "grey hexagonal dumbbell"]
-"mass" = 2.2050006590386944
+"mass" = 6.8
 "material_class" = "metal"
 "obb" = [[0.0, 0.0, 0.05255446], [0.23956904, 0.11625492000000001, 0.10510892], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.1331432793560456
@@ -52,7 +52,7 @@ kind = "object"
 "open_or_nonmanifold_components" = []
 "original_obj_sha256" = "b665391a5f7208f062109d4275b6cf8af867dfc3dc61e3f8a9fb2ff3d63093dc"
 "override_reasons" = []
-"simulation_model" = "Dynamic: 2.205001 kg from 2100 kg/m³ and uniform material density integrated over the closed scan. Explicit COM and inertia tensor are estimates, not measurements. One directional support hull fitted to the scan. Detailed features, openings and recesses may be filled in."
+"simulation_model" = "Dynamic: 6.8 kg. Printed weight: 15 lb × 0.45359237 = 6.8 kg. Original COM and principal axes; moments scaled by mass. One directional support hull fitted to the scan. Detailed features, openings and recesses may be filled in."
 "source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/E/B01LR5SEKE.glb"
 "source_id" = "B01LR5SEKE"
 "source_sha256" = "5aa6516e249e9480f2c061727ec9f1042cde5d7872d52fb925f675933d405856"

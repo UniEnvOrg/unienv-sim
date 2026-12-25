@@ -1,5 +1,5 @@
 id = "objects/simready/food_produce_avocado_g01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_produce_avocado_g01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "food_produce_avocado_g01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived a replacement convex hull from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. We fitted a single convex hull to the visual mesh and retained up to 64 outer points by repeatedly adding the farthest missed point. Roll about long axis arbitrary; at 6 s axis is 10.13° above floor vs 13.26° unreduced. Extra excess from shallow hollow. Residual: missing 2.01 mm, excess 0.43 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_produce_avocado_g01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_produce_avocado_g01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,11 +61,17 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.22476
 mass_basis = "Estimate: 224.756 cm³ of watertight whole avocado at 1000 kg/m³ (bulk flesh and pit near water density; the source mass is too high for the dimensions); USD mass 0.35203 kg. Integrate COM and inertia from the same source surface."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "We fitted a single convex hull to the visual mesh and retained up to 64 outer points by repeatedly adding the farthest missed point. Roll about long axis arbitrary; at 6 s axis is 10.13° above floor vs 13.26° unreduced. Extra excess from shallow hollow. Residual: missing 2.01 mm, excess 0.43 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+tool = "UniEnv reviewed convex fit"
+version = "1"
+pieces = 1
+shape_sha256 = "dfa549e4ee66fc2ce450ac33e628ea8d006623e77a1aeb3eb2062ed9610fc019"
+missing_mm = 2.0146104
+excess_mm = 0.4299904
+gap_mm = 0.0
+residual = "Roll about long axis arbitrary; at 6 s axis is 10.13° above floor vs 13.26° unreduced. Extra excess from shallow hollow."
+source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]
 noun = "avocado"

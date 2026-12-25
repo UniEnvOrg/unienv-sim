@@ -1,5 +1,5 @@
 id = "objects/simready/dishware_bowl_metalsmall_a01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "dishware_bowl_metalSmall_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "dishware_bowl_metalSmall_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.21 mm, excess 5.82 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/dishware_bowl_metalSmall_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/dishware_bowl_metalSmall_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -56,13 +56,21 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 1.14154
-mass_basis = "Estimate: integrate the 145.418 cm³ watertight source geometry as sheet steel at 7850 kg/m³ (upstream steel-density material, not a measured composition); the USD collider mass is 5.1974 kg. Integrate COM and inertia from the same surface."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+mass_kg = 0.407
+mass_basis = "Empty: two skins ÷ 2: 0.07357 m² × 0.7 mm × 7900 kg/m³; use real drawn sheet, not 2–3 mm display shell gives 0.407 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.21 mm, excess 5.82 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "R"
+coacd_version = "1.0.14"
+options = "{\"bands\":[[[0,2.240000741456802,37.89820418094601],10],[[0,37.89820418094601,88.53972043449865],11],[[0,88.53972043449865,97.45004309533778],9]],\"counts\":[32]}"
+missing_mm = 0.20762030848090485
+excess_mm = 5.822725916192704
+gap_mm = 1e-07
+pieces = 32
+residual = "improved, above limit: worst surface error 5.823 mm"
+source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]
 noun = "bowl"

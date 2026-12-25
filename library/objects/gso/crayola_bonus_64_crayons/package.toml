@@ -1,5 +1,5 @@
 id = "objects/gso/crayola_bonus_64_crayons"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [frame]
@@ -49,12 +49,6 @@ base_color_source = "Pinned upstream GSO texture.png."
 [attribution.materials]
 material_0 = { metallic = 0.0, roughness = 0.72, rationale = "Mixed scan without separately identified finishes; retain the texture and use a dielectric estimate." }
 
-[attribution.mass]
-source = "https://github.com/UniEnvOrg/unienv-genesis/blob/4ee0740246b2ec9d0e57250b0042da5465bbad24/unienv_genesis_collection/objects/hub_objects/gso_object.py"
-source_sha256 = "8fac7bac7473fcbeb8d5b6bb3b6c109f54600dcbf7ee5fa1235cd2b5a5a9e502"
-method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, clamped to [0.02, 5.0] kg."
-inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
-
 [metadata]
 noun = "crayon box"
 noun_aliases = ["box of crayons", "box"]
@@ -62,9 +56,14 @@ source_id = "Crayola_Bonus_64_Crayons"
 language_annotations = ["crayola bonus 64 crayons"]
 tags = ["box_gripper_graspable"]
 graspable = true
-mass = 0.14568271715120054
+mass = 0.319
 
 [metadata.language_provenance]
 source = "visual-review"
 basis = "The rendered object is recognizable as a crayon box."
 reviewed = "2026-12-15"
+
+[attribution.mass]
+
+method = "Full product: 64 × ~4.5 g wax crayon (Ø8 × 90 mm plus wrapper) + 30.7 g packaging gives 0.319 kg; estimate, not a weighing."
+inertia = "Uniform density over the union of the collision pieces."

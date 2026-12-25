@@ -1,5 +1,5 @@
 id = "objects/gso/polar_herring_fillets_smoked_peppered_705_oz_total"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [frame]
@@ -49,12 +49,6 @@ base_color_source = "Pinned upstream GSO texture.png."
 [attribution.materials]
 material_0 = { metallic = 0.0, roughness = 0.72, rationale = "Mixed scan without separately identified finishes; retain the texture and use a dielectric estimate." }
 
-[attribution.mass]
-source = "https://github.com/UniEnvOrg/unienv-genesis/blob/4ee0740246b2ec9d0e57250b0042da5465bbad24/unienv_genesis_collection/objects/hub_objects/gso_object.py"
-source_sha256 = "8fac7bac7473fcbeb8d5b6bb3b6c109f54600dcbf7ee5fa1235cd2b5a5a9e502"
-method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, clamped to [0.02, 5.0] kg."
-inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
-
 [metadata]
 noun = "tin of herring"
 noun_aliases = ["can of herring"]
@@ -62,9 +56,14 @@ source_id = "Polar_Herring_Fillets_Smoked_Peppered_705_oz_total"
 language_annotations = ["household item", "polar herring fillets, smoked peppered - 7.05 oz total"]
 tags = ["box_gripper_graspable", "consumer_goods"]
 graspable = true
-mass = 0.04902441658952945
+mass = 0.255
 
 [metadata.language_provenance]
 source = "visual-review"
 reviewed = "2026-12-14"
 basis = "The label on the pull-tab can identifies herring."
+
+[attribution.mass]
+
+method = "Full product: 7.05 oz net + 54.5 g packaging gives 0.255 kg; estimate, not a weighing."
+inertia = "Uniform density over the union of the collision pieces."

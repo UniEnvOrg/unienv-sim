@@ -19,8 +19,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.00088500243, 0.00061341934, 0.060843784)
-            float3 physics:diagonalInertia = (0.0003802204, 0.0011234165, 0.0011234902)
-            float physics:mass = 0.85963315
+            float3 physics:diagonalInertia = (0.00014021082, 0.00041427327, 0.00041430042)
+            float physics:mass = 0.317
             quatf physics:principalAxes = (0.4959764, -0.5039569, -0.49561033, -0.504386)
 
             over "sm_food_beverage_can_c01_mesh_00" (

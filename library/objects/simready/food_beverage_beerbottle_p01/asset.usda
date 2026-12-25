@@ -16,11 +16,11 @@ over "RootNode"
         prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
     )
     {
-        point3f physics:centerOfMass = (0.0000022670852, 0.0000021002777, 0.0929968)
-        float3 physics:diagonalInertia = (0.000094665986, 0.0008702441, 0.00087027275)
+        point3f physics:centerOfMass = (-0.00033920878, 0.00003424735, 0.09379488)
+        float3 physics:diagonalInertia = (0.00024724778, 0.002108756, 0.0021120363)
         bool physics:kinematicEnabled = 0
-        float physics:mass = 0.1885275
-        quatf physics:principalAxes = (0.6790887, 0.1971459, -0.6790429, 0.19716178)
+        float physics:mass = 0.516
+        quatf physics:principalAxes = (0.6225863, -0.33942425, -0.61921227, -0.33727375)
         bool physics:rigidBodyEnabled = 1
 
         over "sm_food_beverage_beerBottle_p01_body_obj_00" (

@@ -48,6 +48,27 @@ over "RootNode"
                 {
                     rel material:binding:physics = </RootNode/Geometry/wiperBlade_01_obj_00/VisualMaterials/m_opaque__plastic__black_a01>
                 }
+
+                over "hull_02" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/wiperBlade_01_obj_00/VisualMaterials/m_opaque__plastic__black_a01>
+                }
+
+                over "hull_03" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/wiperBlade_01_obj_00/VisualMaterials/m_opaque__plastic__black_a01>
+                }
+
+                over "hull_04" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/wiperBlade_01_obj_00/VisualMaterials/m_opaque__plastic__black_a01>
+                }
             }
         }
     }

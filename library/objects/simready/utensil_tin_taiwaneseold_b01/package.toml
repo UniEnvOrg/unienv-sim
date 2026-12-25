@@ -1,5 +1,5 @@
 id = "objects/simready/utensil_tin_taiwaneseold_b01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [metadata]
@@ -55,7 +55,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda", "simready_usd/recovery.usda"]
-text = "utensil_tin_taiwaneseOld_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. source collider proxies (194 thin panels) replaced by a convex decomposition of the visible shell; welded contents not separable. 1 loose part group welded to the main body at their authored pose (body_01_obj_00): lid_01_obj_01 (lid). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "utensil_tin_taiwaneseOld_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, assigns reviewed mass properties, and replaces original mesh colliders with per-part convex pieces. source collider proxies (194 thin panels) replaced by a convex decomposition of the visible shell; welded contents not separable. 1 loose part group welded to the main body at their authored pose (body_01_obj_00): lid_01_obj_01 (lid). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_tin_taiwaneseOld_b01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_tin_taiwaneseOld_b01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -63,8 +63,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.20429545640945435
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. lid_01_obj_01: 0.0482392 kg pinned (authored COM and inertia); body_01_obj_00: 0.156056 kg pinned (authored COM and inertia)."
+mass_kg = 0.0887
+mass_basis = "Empty: rolled cylinder + ends: 0.04806 m² × 0.235 mm × 7850 kg/m³ gives 0.0887 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
 collision = "Build-time manifold-preprocessed CoACD per part (0 near-convex closed parts with ≤10% hull excess used single hulls, simplified where necessary), in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

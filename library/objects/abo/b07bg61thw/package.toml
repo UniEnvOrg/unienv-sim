@@ -1,5 +1,5 @@
 id = "objects/abo/b07bg61thw"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -32,7 +32,7 @@ kind = "object"
 "fixed" = false
 "graspable" = false
 "language_annotations" = ["pan", "frying pan", "black frying pan"]
-"mass" = 0.2740354500746865
+"mass" = 0.754
 "material_class" = "mixed"
 "obb" = [[0.0, 0.0, 0.05233361], [0.47197267, 0.25501770999999995, 0.10466722], [1.0, 0.0, 0.0, 0.0]]
 "radius" = 0.2682313523996463
@@ -58,7 +58,7 @@ kind = "object"
 "open_or_nonmanifold_components" = [1, 2, 3, 5]
 "original_obj_sha256" = "ff5b8af3d113db2cc6d7e2ee61705f973dc1b166df9c12afa106fb418c4fa0b5"
 "override_reasons" = []
-"simulation_model" = "Dynamic: 0.274035 kg from 75.2 kg/m³ and uniform effective density over the convex envelope of a non-watertight scan. Explicit COM and inertia tensor are estimates, not measurements. 8 bounded convex pieces. Connected components subdivided by 1 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 100.00%; degenerate pieces may use a local bounding box instead."
+"simulation_model" = "Dynamic: 0.754 kg. Empty: pan side + base + handle (and lid if present): 0.1047 m² × 2.1 mm × 2700 kg/m³ + 160 g gives 0.754 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass. 8 bounded convex pieces. Connected components subdivided by 1 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 100.00%; degenerate pieces may use a local bounding box instead."
 "source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/W/B07BG61THW.glb"
 "source_id" = "B07BG61THW"
 "source_sha256" = "ccfc1f4ef9fedcba4bb128598d627dd7ee92068e540724e677460a8c07ffebe7"

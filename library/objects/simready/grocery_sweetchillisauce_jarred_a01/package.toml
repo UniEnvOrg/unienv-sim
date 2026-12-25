@@ -1,5 +1,5 @@
 id = "objects/simready/grocery_sweetchillisauce_jarred_a01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -58,8 +58,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniGlass.m
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.07812
-mass_basis = "Estimate for grocery_sweetChilliSauce_jarred_a01: 0.07812 kg from 4.14 × 4.14 × 13.54 cm overall, 70% of the bounding volume at 480 kg/m³ for packaged contents. pinned USD mass outside type range 70–1400 kg/m³: collider 1.8891 kg (11161 kg/m³). COM and inertia from convex pieces."
+mass_kg = 0.354
+mass_basis = "Full product: 165 g chili sauce net + 189 g packaging gives 0.354 kg; estimate, not a weighing. Uniform density over the union of the collision pieces."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

@@ -1,5 +1,5 @@
 id = "objects/simready/consumable_lubricant_grease_red_tacky_a01"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [metadata]
@@ -57,7 +57,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "consumable_lubricant_grease_red_tacky_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "consumable_lubricant_grease_red_tacky_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, assigns reviewed mass properties, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/consumable_lubricant_grease_red_tacky_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/consumable_lubricant_grease_red_tacky_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -65,8 +65,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.23020651136449177
-mass_basis = "area 0.42 × 0.054811074 m² × 10 kg/m² (physics_mat_m_opaque__metal__painted_consumableLubricant_a01); scaled mass and inertia; prior [0.1, 2] kg. Primary body_01_mesh_00 bound to physics_mat_m_opaque__metal__painted_consumableLubricant_a01. Previous: 2.726373898681641 kg (mixed USD + estimate); Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. cap_01_mesh_00: 0.018759 kg estimated (metal oriented solid 4.16865e-06 m³ at 4500 kg/m³; rejected 0.16476 kg at 3.952e+04 kg/m³); body_01_obj_00: 2.70761 kg pinned (authored COM and inertia)."
+mass_kg = 0.497
+mass_basis = "Full product: 14 oz multipurpose grease cartridge net + 100 g packaging gives 0.497 kg; estimate, not a weighing. Uniform density over the union of the collision pieces."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

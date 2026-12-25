@@ -2,7 +2,20 @@
   <compiler angle="radian" />
   <asset>
     <mesh name="apple_visual_mesh" file="apple/textured.obj" />
-    <mesh name="apple_fitted_00_mesh" file="collision/fitted_00.obj" />
+    <mesh name="fitted_00" file="collision/fitted_00.obj" />
+    <mesh name="fitted_01" file="collision/fitted_01.obj" />
+    <mesh name="fitted_02" file="collision/fitted_02.obj" />
+    <mesh name="fitted_03" file="collision/fitted_03.obj" />
+    <mesh name="fitted_04" file="collision/fitted_04.obj" />
+    <mesh name="fitted_05" file="collision/fitted_05.obj" />
+    <mesh name="fitted_06" file="collision/fitted_06.obj" />
+    <mesh name="fitted_07" file="collision/fitted_07.obj" />
+    <mesh name="fitted_08" file="collision/fitted_08.obj" />
+    <mesh name="fitted_09" file="collision/fitted_09.obj" />
+    <mesh name="fitted_10" file="collision/fitted_10.obj" />
+    <mesh name="fitted_11" file="collision/fitted_11.obj" />
+    <mesh name="fitted_12" file="collision/fitted_12.obj" />
+    <mesh name="fitted_13" file="collision/fitted_13.obj" />
     <texture name="apple_texture" type="2d" file="apple/texture_map.png" />
     <material name="apple_material" texture="apple_texture" metallic="0" roughness="0.70" />
   </asset>
@@ -11,7 +24,20 @@
       <freejoint name="apple_joint" />
       <!-- Use the original YCB package frame, in metres. -->
       <geom name="apple_visual_geom" type="mesh" mesh="apple_visual_mesh" material="apple_material" pos="-0.000422907984978 -8.82316965854e-06 0.0373926961455" euler="0 0 0" contype="0" conaffinity="0" group="0" />
-      <geom name="apple_fitted_00" type="mesh" mesh="apple_fitted_00_mesh" pos="-0.000422907984978 -8.82316965854e-06 0.0373926961455" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_00" mesh="fitted_00" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_01" mesh="fitted_01" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_02" mesh="fitted_02" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_03" mesh="fitted_03" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_04" mesh="fitted_04" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_05" mesh="fitted_05" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_06" mesh="fitted_06" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_07" mesh="fitted_07" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_08" mesh="fitted_08" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_09" mesh="fitted_09" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_10" mesh="fitted_10" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_11" mesh="fitted_11" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_12" mesh="fitted_12" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_13" mesh="fitted_13" type="mesh" contype="1" conaffinity="1" group="3" />
       <inertial pos="-0.000422907989 -8.8231665e-06 0.0373926961" mass="0.068" diaginertia="4.1524028e-05 4.20175287e-05 4.23191204e-05" quat="0.837491004 0.494005905 0.0428407113 -0.229633745" />
     </body>
   </worldbody>

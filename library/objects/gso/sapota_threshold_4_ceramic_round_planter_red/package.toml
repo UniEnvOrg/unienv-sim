@@ -1,5 +1,5 @@
 id = "objects/gso/sapota_threshold_4_ceramic_round_planter_red"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [frame]
@@ -49,12 +49,6 @@ base_color_source = "Pinned upstream GSO texture.png."
 [attribution.materials]
 material_0 = { metallic = 0.0, roughness = 0.72, rationale = "Mixed scan without separately identified finishes; retain the texture and use a dielectric estimate." }
 
-[attribution.mass]
-source = "https://github.com/UniEnvOrg/unienv-genesis/blob/4ee0740246b2ec9d0e57250b0042da5465bbad24/unienv_genesis_collection/objects/hub_objects/gso_object.py"
-source_sha256 = "8fac7bac7473fcbeb8d5b6bb3b6c109f54600dcbf7ee5fa1235cd2b5a5a9e502"
-method = "Legacy estimate: sum of signed V-HACD piece volumes × 200 kg/m³, clamped to [0.02, 5.0] kg."
-inertia = "MuJoCo infers the principal axes, COM and tensor from collision pieces only; the tensor is rescaled by the selected/inferred mass ratio. No assertion of measured inertia."
-
 [metadata]
 noun = "plant pot"
 noun_aliases = ["flowerpot", "planter"]
@@ -62,9 +56,14 @@ source_id = "Sapota_Threshold_4_Ceramic_Round_Planter_Red"
 language_annotations = ["household item", "sapota threshold 4\" ceramic round planter red"]
 tags = ["consumer_goods"]
 graspable = false
-mass = 0.04482204165913748
+mass = 0.463
 
 [metadata.language_provenance]
 source = "visual-review"
 reviewed = "2026-12-14"
 basis = "The red pot has a round opening and tapered sides."
+
+[attribution.mass]
+
+method = "Empty: footed ware; flared cylinder: 0.03498 m² × 5.7 mm × 2320 kg/m³ gives 0.463 kg; estimate, not a weighing."
+inertia = "Original COM and principal axes; moments scaled by mass."

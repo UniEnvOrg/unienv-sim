@@ -41,8 +41,8 @@
   <worldbody>
     <body name="model">
       <freejoint name="freejoint" />
-      <inertial pos="-5.3531612185009025e-05 -0.00049321426939513127 0.061657650869764331" quat="0.99999828554177794 0.00062703438876135682 -0.00037047925899230357 -0.0017024941992729828" mass="0.027949332790216979" diaginertia="4.9543516920115419e-05 3.5962821901160573e-05 1.4561447141323306e-05" />
-      <!-- Collision-only inferred COM/tensor with legacy mass policy; translate the whole scan to its collision datum. -->
+      <inertial pos="-5.3531612185009025e-05 -0.00049321426939513127 0.061657650869764331" quat="0.99999828554177794 0.00062703438876135682 -0.00037047925899230357 -0.0017024941992729828" mass="0.165" diaginertia="0.0002924821266102067 0.0002123079523303865 8.596408352042429e-05" />
+      <!-- Reviewed explicit inertia; translate the whole scan to its collision datum. -->
       <geom material="material_0" mesh="model" type="mesh" contype="0" conaffinity="0" group="2" name="visual" pos="6.2743999999999994e-05 -0.00016738649999999827 -6.9363000000000007e-05" />
       <geom mesh="model_collision_0" type="mesh" group="3" name="model_collision_0" pos="6.2743999999999994e-05 -0.00016738649999999827 -6.9363000000000007e-05" />
       <geom mesh="model_collision_1" type="mesh" group="3" name="model_collision_1" pos="6.2743999999999994e-05 -0.00016738649999999827 -6.9363000000000007e-05" />
