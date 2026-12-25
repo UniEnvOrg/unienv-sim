@@ -3503,6 +3503,32 @@ def test_picture_reuse_does_not_reuse_physics_or_bump(project, monkeypatch):
     assert sidecar['ovrtx_still_reuse'] == proof
 
 
+@pytest.mark.parametrize("version,skipped", [("0.2.0", True), ("0.1.1", False)])
+def test_settled_bump_skips_only_the_largest_step(project, monkeypatch, version, skipped):
+    p = project
+    p.author()
+    parent, = p.stage(out=p.base / 'first')
+    assert p.verify(parent)[0]['ok']
+    p.publish(parent)
+    p.author(version=version, xml=XML.replace('mass="1"', 'mass="1.1"'))
+    child, = p.stage()
+    compared, required_bump = [], verify.bump.required_bump
+    monkeypatch.setattr(verify.bump, "required_bump", lambda *a, **k: compared.append(1) or required_bump(*a, **k))
+    row, = p.verify(child, skip_settled_bump=True)
+    gate = row['gates']['G8']
+    assert bool(compared) is not skipped
+    if skipped:
+        assert row['ok'] and gate['evidence']['compared'] is False
+        assert (gate['evidence']['compatibility_required'], gate['evidence']['required']) == ('major', 'minor')
+        assert gate['evidence']['previous'] == exact(store.read_json(parent / SIDECAR))
+        p.publish(child)
+    else:
+        assert 'compared' not in gate.get('evidence', {})
+        compared.clear()
+        p.verify(child)
+        assert compared
+
+
 def test_mdl_closure_reads_using_declarations(tmp_path):
     """OmniGlass.mdl pulls OmniGlass_Opacity.mdl with `using`, not `import ...::*`."""
     path = tmp_path / "OmniGlass.mdl"

@@ -32,6 +32,8 @@ def _parser():
                    help="use a digest-bound administrative gave_up JSON row instead of running that backend")
     v.add_argument("--support-hold", action="store_true",
                    help="also measure the 20 s resting hold on MuJoCo and OvPhysX (diagnostic, never binding)")
+    v.add_argument("--skip-settled-bump", action="store_true",
+                   help="skip the G8 comparison when the declared bump is already the largest for the version line")
     v.add_argument("--host-env", action="append", default=[], metavar="BACKEND=ENV")
     p = commands.add_parser("publish", help="Publish one verified immutable release after confirmation")
     p.add_argument("staging", type=Path)
@@ -107,7 +109,8 @@ def main(argv=None, *, supervisor=None):
             reports = verify.verify(args.staging.resolve(), catalog=catalog, backends=backends,
                                     host_env=args.host_env, library=args.library, frame_sheets=args.frame_sheets,
                                     supervisor=supervisor, disposition_rows=rows, ovrtx_store=args.ovrtx_store,
-                                    published_renders=args.published_renders, support_hold=args.support_hold)
+                                    published_renders=args.published_renders, support_hold=args.support_hold,
+                                    skip_settled_bump=args.skip_settled_bump)
             for report in reports:
                 for gate, result in report["gates"].items():
                     if result["status"] == "failed":

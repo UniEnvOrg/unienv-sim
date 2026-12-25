@@ -140,7 +140,7 @@ def _reusable_parent(evidence, catalog, work, backends):
     return parent
 
 
-def _bump(sidecar, spec, catalog, snapshot, asset, work, tree=None):
+def _bump(sidecar, spec, catalog, snapshot, asset, work, tree=None, *, skip_settled=False):
     tier = catalog.tier
     checks.check_published_digest(snapshot.index, spec.id, spec.version, sidecar["digest"])
     versions = snapshot.index["packages"].get(spec.id, {})
@@ -157,6 +157,10 @@ def _bump(sidecar, spec, catalog, snapshot, asset, work, tree=None):
         result = {"required": "revision" if sidecar["digest"] != metadata["digest"] else "none", "findings": []}
     elif tree is not None and _descriptive_only(prior, tree):
         result = {"required": "none", "findings": [], "descriptive_only": True}
+    elif skip_settled and bump._RANK[declared] >= bump._RANK[bump.release_bump("major", previous_version)]:
+        # No comparison can need more than the declared bump, so record the strictest answer unmeasured.
+        result = {"required": "major", "compared": False,
+                  "findings": [{"detail": "Not compared: declared the largest bump for this version line"}]}
     else:
         from unienv_sim.assets import Asset
 
@@ -231,7 +235,8 @@ def _dispositions(envelopes, rows, backends):
 
 @lossless_exports()
 def verify(staging, *, catalog, backends=parity.RELEASE_BACKENDS, host_env=(), library=None, frame_sheets=False,
-           supervisor=None, disposition_rows=(), ovrtx_store=None, published_renders=None, support_hold=False):
+           supervisor=None, disposition_rows=(), ovrtx_store=None, published_renders=None, support_hold=False,
+           skip_settled_bump=False):
     backends = tuple(backends)
     if len(set(backends)) != len(backends) or not set(backends) <= set(parity.BACKENDS):
         raise ValueError("Expected all, none, or a comma-separated list of distinct physics backends")
@@ -267,7 +272,8 @@ def verify(staging, *, catalog, backends=parity.RELEASE_BACKENDS, host_env=(), l
         try:
             catalog.prepare_externals(pair for _, _, _, inv, _ in copies if inv for pair in inv.external.values())
             reports = [_one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error,
-                            frame_sheets, supervisor, dispositions.get(envelope, {}), ovrtx_store, published_renders, support_hold)
+                            frame_sheets, supervisor, dispositions.get(envelope, {}), ovrtx_store, published_renders, support_hold,
+                            skip_settled_bump)
                        for envelope, sidecar, copy, inventory, error in copies]
         finally:
             catalog.local.clear()  # Do not leave scratch entries in a caller's catalog.
@@ -278,7 +284,7 @@ def verify(staging, *, catalog, backends=parity.RELEASE_BACKENDS, host_env=(), l
 
 
 def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy, inventory, error,
-         frame_sheets, supervisor, dispositions, ovrtx_store, published_renders, support_hold):
+         frame_sheets, supervisor, dispositions, ovrtx_store, published_renders, support_hold, skip_settled_bump):
     if catalog.copies is not None:
         catalog.copies.counts.clear()
     run = parity.run if supervisor is None else supervisor.run
@@ -446,7 +452,7 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                 asset = gate("G6", lambda: checks.canonical(scratch, spec.kind, inventory.hashes))
                 if gates["G6"]["status"] == "passed":
                     sidecar["physics_class"] = checks.physics_class(asset)
-                    gate("G8", lambda: _bump(sidecar, spec, catalog, snapshot, asset, work, tree))
+                    gate("G8", lambda: _bump(sidecar, spec, catalog, snapshot, asset, work, tree, skip_settled=skip_settled_bump))
                     flange = gate("G14", lambda: frame.flange_colliders(asset))
                     if flange:
                         violations = (row for row in flange["colliders"] if row["status"] == "failed")

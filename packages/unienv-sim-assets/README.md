@@ -216,6 +216,11 @@ counts exclude package archives and metadata requests.
   (dispositions, inspection notes), or a different backend selection, run
   the full gate.
 
+  `verify --skip-settled-bump` skips the slow G8 geometry comparison when the
+  declared bump is already the largest one for the version line (a new minor
+  before 1.0), because no finding could require more. The report then records
+  `required: major` with `compared: false`. Smaller bumps are always compared.
+
   `verify --support-hold` additionally measures a resting hold on MuJoCo and
   OvPhysX and records it in `gates.G7.support_hold` (`status: recorded`, or
   `error` with a detail). It is a diagnostic only and never blocks
