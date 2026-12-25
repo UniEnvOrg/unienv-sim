@@ -43,6 +43,7 @@ class MassProperties:
     axes: np.ndarray
     rotation: np.ndarray = field(default_factory=lambda: np.eye(3))
     balance_foot: bool = False
+    upright: bool = False
 
 
 @dataclass
@@ -148,7 +149,7 @@ def _thin(points, cuts, limit):
     return points[ids]
 
 
-def _reduce(raw, limit=64):
+def _reduce(raw, limit=64, *, sole=None):
     """Detect common cuts in millimetres, return selected points in metres."""
     vertices = [np.unique(p[ConvexHull(p).vertices], axis=0) for p in raw]
     interfaces = [[] for _ in raw]
@@ -168,7 +169,84 @@ def _reduce(raw, limit=64):
             )
             if len(near):
                 interfaces[other].append(near)
+    if sole is not None:
+        up, floor = sole
+        for part, cuts in zip(vertices, interfaces):
+            near = np.flatnonzero(part @ up <= floor + _SOLE_MM + 1e-6)
+            if len(near):
+                cuts.append(near)
     return [_thin(p, c, limit) * 0.001 for p, c in zip(vertices, interfaces)]
+
+
+_SOLE_MM = 0.3
+
+
+def base_clearance(pieces, body):
+    """Signed COM clearance in mm; None when the near-floor polygon has no area."""
+    points = np.vstack(pieces) @ body.rotation.T * 1000
+    near = points[points[:, 2] <= points[:, 2].min() + _SOLE_MM, :2]
+    try:
+        planes = ConvexHull(near).equations
+    except QhullError:
+        return None
+    center = (body.rotation @ body.center)[:2] * 1000
+    return float(-(planes[:, :2] @ center + planes[:, 2]).max())
+
+
+def _footprint_distance(points, piece):
+    """Distance to projected polygon; break overlapping footprints by 3-D proximity."""
+    hull = ConvexHull(piece[:, :2])
+    edge = piece[hull.vertices, :2]
+    delta = np.roll(edge, -1, axis=0) - edge
+    offset = points[:, None, :2] - edge
+    t = np.clip((offset * delta).sum(2) / (delta * delta).sum(1), 0, 1)
+    distances = np.linalg.norm(offset - t[:, :, None] * delta, axis=2).min(1)
+    planes = hull.equations
+    inside = (points[:, :2] @ planes[:, :2].T + planes[:, 2]).max(1) <= 1e-9
+    distances[inside] = 0
+    return distances + 1e-6 * cdist(points, piece).min(1)
+
+
+def restore_base(vertices, pieces, body):
+    """Restore the visual sole of one free, upright body. Inputs/outputs are metres.
+
+    Extend the hull with the nearest footprint. Keep
+    the visual's actual Z values, not a flattened patch on a curved object.
+    """
+    up = body.rotation[2]
+    heights = vertices @ up
+    floor = heights.min()
+    points = vertices[heights <= floor + _SOLE_MM / 1000]
+    planes = [ConvexHull(p).equations for p in pieces]
+    for start in range(0, len(points), 2048):
+        batch = points[start : start + 2048]
+        covered = np.zeros(len(batch), bool)
+        for e in planes:
+            covered |= (batch @ e[:, :3].T + e[:, 3]).max(1) <= 1e-8
+        if not covered.all():
+            break
+    else:
+        return pieces
+    # Include *all* sole points. Clamping a protruding piece can expose
+    # points that were inside the original hull.
+    additions = [[] for _ in pieces]
+    for start in range(0, len(points), 2048):
+        batch = points[start : start + 2048]
+        distance = [
+            _footprint_distance(batch @ body.rotation.T, p @ body.rotation.T) for p in pieces
+        ]
+        owners = np.argmin(distance, axis=0)
+        for i in np.unique(owners):
+            additions[i].append(batch[owners == i])
+    clouds = []
+    changed = []
+    for piece, extra in zip(pieces, additions):
+        cloud = np.vstack([piece, *extra])
+        below = np.maximum(0, floor - cloud @ up)
+        changed.append(bool(extra) or below.max() > 1e-8)
+        clouds.append((cloud + below[:, None] * up) * 1000)
+    reduced = _reduce(clouds, sole=(up, floor * 1000))
+    return [new if edit else old for old, new, edit in zip(pieces, reduced, changed)]
 
 
 def reduce_hull(points: np.ndarray, limit: int = 64) -> np.ndarray:
@@ -296,17 +374,64 @@ def _generate(parts, counts, surface, trial, budget, deadline):
     return raw, owners
 
 
+def _drop_model(pieces, body, *, timestep, height):
+    import mujoco as mj
+
+    altitude = height - min((p @ body.rotation.T)[:, 2].min() for p in pieces)
+    quat = np.roll(Rotation.from_matrix(body.rotation).as_quat(), 1)
+    assets, geoms = mesh_xml(pieces)
+    return mj.MjModel.from_xml_string(f'''<mujoco><option timestep="{timestep}"/>{assets}
+        <worldbody><geom type="plane" size="1 1 .1"/><body pos="0 0 {altitude}" quat="{numbers(quat)}"><freejoint/>
+        <inertial pos="{numbers(body.center)}" quat="{numbers(body.axes)}" mass="{float(body.mass)}" diaginertia="{numbers(body.inertia)}"/>
+        {geoms}</body></worldbody></mujoco>''')
+
+
+def _placement(pieces, body):
+    """A body that has fallen over can still be perfectly still at six seconds."""
+    import mujoco as mj
+
+    model = _drop_model(pieces, body, timestep=0.001, height=0)
+    results = []
+    for height in (0, 1):
+        data = mj.MjData(model)
+        data.qpos[2] += height * 0.001
+        mj.mj_step(model, data, nstep=1700)
+        start = data.qpos.copy()
+        mj.mj_step(model, data, nstep=300)
+        q = data.qpos
+        relative = np.empty(4)
+        mj.mju_mulQuat(relative, q[3:], model.qpos0[3:] * [1, -1, -1, -1])
+        tilt = np.degrees(np.arccos(np.clip(1 - 2 * float(relative[1:3] @ relative[1:3]), -1, 1)))
+        settled = bool(
+            data.ncon
+            and not any(w.number for w in data.warning)
+            and np.linalg.norm(data.qvel[:3]) < 0.01
+            and np.linalg.norm(data.qvel[3:]) < 0.2
+            and np.linalg.norm(q[:3] - start[:3]) < 0.003
+            and abs(q[3:] @ start[3:]) > np.cos(np.radians(1.5))
+        )
+        results.append({"drop_mm": height, "tilt_deg": float(tilt), "settled": settled})
+    return {"clearance_mm": base_clearance(pieces, body), "placement": results}
+
+
+def _regression(source, candidate):
+    if (source["clearance_mm"] or 0) > 0 and (candidate["clearance_mm"] or 0) <= 0:
+        return "base_regressed"
+    for before, after in zip(source["placement"], candidate["placement"]):
+        if before["settled"] and (
+            not after["settled"]
+            or before["tilt_deg"] <= 1 < after["tilt_deg"]
+            or after["tilt_deg"] > before["tilt_deg"] + 5
+        ):
+            return "placement_regressed"
+    return None
+
+
 def _rest(pieces, body):
     """Drop from 2 mm. Record drift in seconds 4–5 and 5–6 to identify slow rolls."""
     import mujoco as mj
 
-    altitude = 0.002 - min((p @ body.rotation.T)[:, 2].min() for p in pieces)
-    quat = np.roll(Rotation.from_matrix(body.rotation).as_quat(), 1)
-    assets, geoms = mesh_xml(pieces)
-    model = mj.MjModel.from_xml_string(f'''<mujoco><option timestep=".0005"/>{assets}
-        <worldbody><geom type="plane" size="1 1 .1"/><body pos="0 0 {altitude}" quat="{numbers(quat)}"><freejoint/>
-        <inertial pos="{numbers(body.center)}" quat="{numbers(body.axes)}" mass="{float(body.mass)}" diaginertia="{numbers(body.inertia)}"/>
-        {geoms}</body></worldbody></mujoco>''')
+    model = _drop_model(pieces, body, timestep=0.0005, height=0.002)
     data = mj.MjData(model)
     mj.mj_step(model, data, nstep=8000)
     drifts = []
@@ -398,6 +523,8 @@ def _trial(surface, parts, counts, body, trial, budget, seconds):
         if not report["ok"] or len(balanced) != len(owners):
             raise ValueError("Support foot requires review")
         pieces = [v.vertices for v in balanced]
+    if body and body.upright:
+        pieces = restore_base(surface.mesh.vertices * 0.001, pieces, body)
     if time.monotonic() - start > seconds:
         raise TimeoutError("Generation timed out")
     if set(owners) != set(range(len(parts))):
@@ -408,6 +535,8 @@ def _trial(surface, parts, counts, body, trial, budget, seconds):
     trial.quality = surface.score(pieces)
     if body:
         trial.rest = _settled(pieces, raw, body)
+        if body.upright:
+            trial.rest.update(_placement(pieces, body))
     trial.options["counts"] = [owners.count(j) for j in range(len(parts))]
     return [[p for p, owner in zip(pieces, owners) if owner == j] for j in range(len(parts))]
 
@@ -423,7 +552,9 @@ def fit(
     """Try full hulls, recorded cuts, rings and two finer decompositions in order.
 
     Supply one group of shipped point sets per owner and mass_properties to
-    check settling on CPU. The first target (2 mm or 1.5% of the shortest
+    check settling on CPU. Set mass_properties.upright only for a free
+    object with a declared upright pose, to protect its base and compare
+    placement against the shipped pieces. The first target (2 mm or 1.5% of the shortest
     side, whichever is larger) stops search. Rank eligible trials by worst
     error plus 0.1 mm per piece. Above-limit improvements require review.
     If no candidate passes and there is no shipped shape, raise ValueError.
@@ -448,6 +579,8 @@ def fit(
     groups = None
     if old:
         trials.append(Trial("A", "kept", old))
+        if mass_properties and mass_properties.upright:
+            trials[0].rest = _placement([v for group in shipped for v in group], mass_properties)
     for rung in "FCR" if old and old.pieces >= 16 else "FCRPE":
         trial = Trial(rung, "failed")
         trials.append(trial)
@@ -465,6 +598,8 @@ def fit(
             if trial.rest.get("settled", True)
             else "unsettled"
         )
+        if old and mass_properties and mass_properties.upright:
+            trial.status = _regression(trials[0].rest, trial.rest) or trial.status
         if trial.status not in ("target", "documented", "improved, above limit"):
             continue
         if best is None or _rank(trial) < _rank(best):

@@ -128,3 +128,68 @@ def test_public_decomposition_and_owner_boundaries():
     assert result.rung == "F" and list(map(len, result.pieces)) == [1, 1]
     assert result.pieces[0][0][:, 0].max() == pytest.approx(0.02)
     assert result.pieces[1][0][:, 0].min() == pytest.approx(0.02)
+
+
+def _upright():
+    return cf.MassProperties(
+        0.5, np.zeros(3), np.array([0.002, 0.002, 0.001]), np.array([1.0, 0, 0, 0]), upright=True
+    )
+
+
+def test_protected_bottle_sole_survives_reduction():
+    pytest.importorskip("mujoco")
+    body = _upright()
+    visual = trimesh.creation.cylinder(0.03, 0.22, sections=128)
+    # A rounded approximation of the body has only one vertex at full depth.
+    pieces = [
+        np.array(
+            [
+                [0.029, 0, -0.11],
+                [-0.03, 0, -0.104],
+                [0, -0.03, -0.104],
+                [0, 0.03, -0.104],
+                [0, 0, 0.11],
+            ]
+        )
+    ]
+    fixed = cf.restore_base(visual.vertices, pieces, body)
+    assert cf.base_clearance(pieces, body) is None
+    assert len(fixed) == 1 and len(fixed[0]) <= 64
+    assert cf.base_clearance(fixed, body) > 20
+    before, after = (cf._placement(p, body) for p in (pieces, fixed))
+    assert cf._regression(after, before) == "base_regressed"
+    assert cf._regression(before, after) is None
+    assert all(t["settled"] and t["tilt_deg"] <= 1 for t in after["placement"])
+    # A fallen bottle can be perfectly stationary by the end of the old rest test.
+    fallen = dict(after, placement=[dict(t, tilt_deg=90.0) for t in after["placement"]])
+    assert cf._regression(after, fallen) == "placement_regressed"
+    leaning = dict(after, placement=[dict(t, tilt_deg=1.5) for t in after["placement"]])
+    assert cf._regression(leaning, fallen) == "placement_regressed"
+
+
+def test_board_support_preserves_separate_pieces_and_good_fits():
+    body = _upright()
+    board = trimesh.creation.box([0.02, 0.2, 0.4])
+    halves = [
+        trimesh.creation.box([0.02, 0.1, 0.4]).apply_translation([0, y, 0]).vertices.copy()
+        for y in (-0.05, 0.05)
+    ]
+    assert cf.restore_base(board.vertices, halves, body) is halves
+    bad = [p.copy() for p in halves]
+    bad[0][0, 2] -= 0.001
+    bad[1][bad[1][:, 2] < 0, 2] += 0.002
+    fixed = cf.restore_base(board.vertices, bad, body)
+    assert len(fixed) == 2 and fixed[0][:, 1].max() <= 0 <= fixed[1][:, 1].min()
+    assert cf.base_clearance(fixed, body) == pytest.approx(10)
+    assert all(p[:, 2].min() == pytest.approx(-0.2) for p in fixed)
+
+
+def test_round_sole_is_not_flattened():
+    sphere = trimesh.creation.icosphere(subdivisions=4, radius=0.02)
+    body = _upright()
+    coarse = trimesh.creation.icosphere(subdivisions=1, radius=0.019)
+    (points,) = cf.restore_base(sphere.vertices, [coarse.vertices], body)
+    bottom = points[:, 2] <= -0.0197
+    assert bottom.sum() > 3
+    assert np.isclose(points[:, 2], -0.02).sum() == 1
+    np.testing.assert_allclose(np.linalg.norm(points[bottom], axis=1), 0.02)

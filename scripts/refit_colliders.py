@@ -238,6 +238,8 @@ def _load(src, asset, generated):
         field("principalAxes"),
         world[:3, :3].T,
         bool(foot),
+        upright=not body.GetAttribute("physics:kinematicEnabled").Get()
+        and not any(p.IsA(UsdPhysics.Joint) for p in nodes),
     )
     recipe = generated.get("params", generated.get("source_params", {}))
     return Inputs(meshes, materials, groups, mass, recipe)
@@ -436,6 +438,9 @@ def refit(src, out, *, seconds=600, sheet=False):
         if "collision" not in physics or "generated" not in physics:
             raise ValueError("Missing generated physics attribution")
         inputs = _load(src, asset, physics["generated"])
+        inputs.body.upright &= (
+            source.get("kind") == "object" and source.get("frame", {}).get("up") == "+z"
+        )
         if inputs.materials == [None]:
             data["default_material"] = True
         parts = [collider_fit.Part(mesh, inputs.recipe) for mesh in inputs.meshes]
