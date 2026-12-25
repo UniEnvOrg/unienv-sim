@@ -19,8 +19,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.0018683289, 0.0008977978, 0.02199705)
-            float3 physics:diagonalInertia = (0.000053200176, 0.00010589411, 0.00014716163)
-            float physics:mass = 0.05903
+            float3 physics:diagonalInertia = (0.000022801363, 0.000045385754, 0.00006307283)
+            float physics:mass = 0.0253
             quatf physics:principalAxes = (0.0033175752, 0.6995875, 0.7145268, -0.0042174994)
 
             over "sm_food_processed_chips_i01_mesh_00" (
@@ -47,6 +47,62 @@ over "RootNode"
                 }
 
                 over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__chips_i01>
+                }
+
+                over "hull_02" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__chips_i01>
+                }
+
+                over "hull_03" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__chips_i01>
+                }
+
+                over "hull_04" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__chips_i01>
+                }
+
+                over "hull_05" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__chips_i01>
+                }
+
+                over "hull_06" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__chips_i01>
+                }
+
+                over "hull_07" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__chips_i01>
+                }
+
+                over "hull_08" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__chips_i01>
+                }
+
+                over "hull_09" (
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {

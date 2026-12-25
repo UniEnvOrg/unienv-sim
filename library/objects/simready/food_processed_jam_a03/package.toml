@@ -1,5 +1,5 @@
 id = "objects/simready/food_processed_jam_a03"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [metadata]
@@ -57,7 +57,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_processed_jam_a03 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "food_processed_jam_a03 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, assigns reviewed mass properties, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.66 mm, excess 1.33 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_processed_jam_a03"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_processed_jam_a03"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -65,13 +65,20 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.24015668779611588
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_food_processed_jam_a03_lid_mesh_00: 0.0784714 kg pinned (authored COM and inertia); sm_food_processed_jam_a03_body_mesh_00: 0.161685 kg pinned (authored COM and inertia)."
-collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+mass_kg = 0.593
+mass_basis = "Full product: 17.6 oz / 500 g preserve tub net + 93.4 g packaging gives 0.593 kg; estimate, not a weighing. Uniform density over the union of the collision pieces."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.66 mm, excess 1.33 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "R"
+coacd_version = "1.0.14"
+options = "{\"bands\":[[[0,111.48827311599102,114.36702214759512],14],[[1,0.0,4.534411568225195],13]],\"counts\":[16,16]}"
+missing_mm = 0.6572335705372971
+excess_mm = 1.3273422215295128
+gap_mm = 1.8314690774870147e-07
+pieces = 32
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata.language_provenance]
 source = "visual-review"

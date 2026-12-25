@@ -1,5 +1,5 @@
 id = "objects/simready/grocery_fructosesyrup_bottled_a01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "grocery_fructoseSyrup_bottled_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "grocery_fructoseSyrup_bottled_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.39 mm, excess 0.97 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_fructoseSyrup_bottled_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_fructoseSyrup_bottled_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -58,11 +58,18 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 author = "UniEnv"
 mass_kg = 0.711078405380249
 mass_basis = "Pinned USD collider: 0.711078 kg; 1027 kg/m³ over 0.000692641 m³ of convex pieces (type range 70–1400 kg/m³). Source COM and inertia."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.39 mm, excess 0.97 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "R"
+coacd_version = "1.0.14"
+options = "{\"bands\":[[[0,0.0,3.059871976922729],10],[[0,3.059871976922729,4.301701317706611],7]],\"counts\":[21]}"
+missing_mm = 1.3884736075081183
+excess_mm = 0.9744388075123998
+gap_mm = 1e-07
+pieces = 21
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata]
 noun = "syrup bottle"

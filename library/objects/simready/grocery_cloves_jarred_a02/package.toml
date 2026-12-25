@@ -1,5 +1,5 @@
 id = "objects/simready/grocery_cloves_jarred_a02"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "grocery_cloves_jarred_a02 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "grocery_cloves_jarred_a02 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.72 mm, excess 1.30 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_cloves_jarred_a02"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_cloves_jarred_a02"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -64,11 +64,18 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniGlass.m
 author = "UniEnv"
 mass_kg = 0.24013780057430267
 mass_basis = "Source (pinned USD collider; not a weighing): 0.240138 kg. 1789 kg/m³ on the 134.2 cm³ modeled solid is plausible for soda-lime glass (source material binding physics_mat_m_trans__glass__clovesGlass); largest span 11.1 cm. Keep the source COM, diagonal inertia and principal axes."
-collision = "One inscribed convex hull of up to 30 vertices fitted from the original USD in its original body frame; replaces upstream SDF. Closed filled retail-jar scenario: approximate only its outside contact envelope; interior contents and lid threads are not independent colliders."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.72 mm, excess 1.30 mm, gap 0.00 mm. Closed filled retail-jar scenario: approximate only its outside contact envelope; interior contents and lid threads are not independent colliders."
 [attribution.physics.generated]
-tool = "build_collision.py:greedy-support-hull"
+tool = "UniEnv collider_fit"
 version = "1"
-params = { max_vertices = 30 }
+rung = "R"
+coacd_version = "1.0.14"
+options = "{\"bands\":[[[0,71.8434915869277,74.82040521850466],9],[[0,74.82040521850466,82.82023181641307],10],[[1,0.0,2.4467567089775546],7]],\"counts\":[32]}"
+missing_mm = 1.7210597426214662
+excess_mm = 1.2984918943327841
+gap_mm = 1e-07
+pieces = 32
+source_params = { max_vertices = 30 }
 
 [metadata]
 noun = "clove jar"

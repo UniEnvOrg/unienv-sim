@@ -1,5 +1,5 @@
 id = "objects/simready/utensil_rollingpin_wooden_a03"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "utensil_rollingPin_wooden_a03 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "utensil_rollingPin_wooden_a03 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived a replacement convex hull from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.17 mm, excess 0.01 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_rollingPin_wooden_a03"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_rollingPin_wooden_a03"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -58,11 +58,18 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 author = "UniEnv"
 mass_kg = 0.14210468530654907
 mass_basis = "Source (pinned USD collider; not a measured weight): 0.142105 kg for 203.0 cm³, implying 700 kg/m³, plausible for solid hardwood. Preserve upstream COM/inertia/axes."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.17 mm, excess 0.01 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "F"
+coacd_version = "1.0.14"
+options = "{\"counts\":[1]}"
+missing_mm = 1.165696353531713
+excess_mm = 0.007559746564684389
+gap_mm = 0.0
+pieces = 1
+source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]
 noun = "rolling pin"

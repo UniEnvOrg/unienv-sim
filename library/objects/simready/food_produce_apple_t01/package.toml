@@ -1,5 +1,5 @@
 id = "objects/simready/food_produce_apple_t01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_produce_apple_t01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "food_produce_apple_t01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.77 mm, excess 2.16 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_produce_apple_t01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_produce_apple_t01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,11 +61,19 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.15012139081954956
 mass_basis = "Source (pinned USD body; not a weighing): 0.150121 kg. 157.3 cm³ of whole fruit implies 954 kg/m³, plausible for fresh fruit and its rind/air spaces. Keep the source COM, diagonal inertia and principal axes."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.77 mm, excess 2.16 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "C"
+coacd_version = "1.0.14"
+options = "{\"counts\":[12],\"parts\":[{\"decimate\":false,\"max_convex_hull\":28,\"preprocess_mode\":\"off\",\"resolution\":3000,\"seed\":20261209,\"threshold\":0.07}]}"
+missing_mm = 0.7677854804466856
+excess_mm = 2.158085518439975
+gap_mm = 0.0005057321060763082
+pieces = 12
+residual = "documented: worst surface error 2.158 mm"
+source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]
 noun = "apple"

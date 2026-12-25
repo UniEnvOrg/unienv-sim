@@ -1,5 +1,5 @@
 id = "objects/simready/decor_calendar_walltaiwanese_a01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "decor_calendar_wallTaiwanese_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "decor_calendar_wallTaiwanese_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.37 mm, excess 3.79 mm, gap 0.01 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/decor_calendar_wallTaiwanese_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/decor_calendar_wallTaiwanese_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -58,11 +58,19 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 author = "UniEnv"
 mass_kg = 3.3084263801574707
 mass_basis = "Pinned USD collider: 3.30843 kg; 1038 kg/m³ over 0.00318724 m³ of convex pieces (type range 10–1200 kg/m³). Source COM and inertia."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.37 mm, excess 3.79 mm, gap 0.01 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "E"
+coacd_version = "1.0.14"
+options = "{\"counts\":[13],\"parts\":[{\"decimate\":false,\"max_convex_hull\":32,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"on\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.02}]}"
+missing_mm = 0.37174229186437024
+excess_mm = 3.7937068976943564
+gap_mm = 0.010924115786705877
+pieces = 13
+residual = "documented: worst surface error 3.794 mm"
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata]
 noun = "wall calendar"

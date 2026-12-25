@@ -19,8 +19,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.0018710293, -0.06084337, 0.0118685365)
-            float3 physics:diagonalInertia = (0.00003780378, 0.0021625774, 0.0021722498)
-            float physics:mass = 0.51508486
+            float3 physics:diagonalInertia = (0.000009687917, 0.0005542003, 0.0005566791)
+            float physics:mass = 0.132
             quatf physics:principalAxes = (0.0006274055, -0.7098547, -0.7043478, 0.00023006057)
 
             over "sm_kitchenware_knife_j01_mesh_00" (
@@ -47,6 +47,13 @@ over "RootNode"
                 }
 
                 over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__knife_j01>
+                }
+
+                over "hull_02" (
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {

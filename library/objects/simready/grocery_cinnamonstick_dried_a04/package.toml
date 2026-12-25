@@ -1,5 +1,5 @@
 id = "objects/simready/grocery_cinnamonstick_dried_a04"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "grocery_cinnamonStick_dried_a04 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "grocery_cinnamonStick_dried_a04 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived a replacement convex hull from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.20 mm, excess 1.76 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_cinnamonStick_dried_a04"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_cinnamonStick_dried_a04"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -58,11 +58,18 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 author = "UniEnv"
 mass_kg = 0.00231
 mass_basis = "Estimate: 4.449 cm³ of watertight dried bark stick at 520 kg/m³ (nominal apparent dry bark density, which is consistent with a few grams for a single 94 mm stick, unlike the source 27 g opinion); USD mass 0.0272021 kg. Integrate COM and inertia from the same source surface."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.20 mm, excess 1.76 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "F"
+coacd_version = "1.0.14"
+options = "{\"counts\":[1]}"
+missing_mm = 0.201649780794023
+excess_mm = 1.763471561410853
+gap_mm = 0.0
+pieces = 1
+source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]
 noun = "cinnamon stick"

@@ -1,5 +1,5 @@
 id = "objects/simready/medical_sample_bag_a01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -61,8 +61,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniGlass.m
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.18035434186458588
-mass_basis = "Pinned USD collider: 0.180354 kg; 535 kg/m³ over 0.000336817 m³ of convex pieces (type range 80–2400 kg/m³). Source COM and inertia."
+mass_kg = 0.0114
+mass_basis = "Empty: two panels + gussets: 0.07149 m² × 0.065 mm × 955 kg/m³ + 7 g gives 0.0114 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

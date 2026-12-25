@@ -1,5 +1,5 @@
 id = "objects/simready/food_processed_ketchup_c01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [metadata]
@@ -57,7 +57,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_processed_ketchup_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "food_processed_ketchup_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.69 mm, excess 0.26 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_processed_ketchup_c01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_processed_ketchup_c01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -67,11 +67,18 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.1649505440145731
 mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. food_processed_ketchup_c01_body_mesh_00: 0.143684 kg pinned (authored COM and inertia); food_processed_ketchup_c01_lid_mesh_00: 0.0212662 kg pinned (authored COM and inertia)."
-collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.69 mm, excess 0.26 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "R"
+coacd_version = "1.0.14"
+options = "{\"bands\":[],\"counts\":[2,3]}"
+missing_mm = 1.6869296929855822
+excess_mm = 0.2593290563452337
+gap_mm = 1e-07
+pieces = 5
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata.language_provenance]
 source = "source-name"

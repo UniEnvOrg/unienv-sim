@@ -18,10 +18,10 @@ over "RootNode"
             prepend apiSchemas = ["PhysicsMassAPI"]
         )
         {
-            point3f physics:centerOfMass = (-0.0032992717, -0.0014496875, 0.019081542)
-            float3 physics:diagonalInertia = (0.00010019624, 0.00018214861, 0.0002622362)
-            float physics:mass = 0.084426545
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            point3f physics:centerOfMass = (0.005050041, -0.0010627853, 0.020138444)
+            float3 physics:diagonalInertia = (0.00002129534, 0.00003259634, 0.00005031164)
+            float physics:mass = 0.0269
+            quatf physics:principalAxes = (0.9998346, 0.016788604, 0.0010216463, -0.0069151623)
 
             over "sm_food_processed_chips_g01_mesh_00" (
                 instanceable = false
@@ -61,6 +61,13 @@ over "RootNode"
                 }
 
                 over "hull_03" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__chips_g01>
+                }
+
+                over "hull_04" (
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {

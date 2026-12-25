@@ -1,5 +1,5 @@
 id = "objects/simready/container_jar_glass_black_a01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [metadata]
@@ -60,7 +60,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "container_jar_glass_black_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "container_jar_glass_black_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 2.06 mm, excess 1.66 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/container_jar_glass_black_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/container_jar_glass_black_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -70,11 +70,19 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", 
 author = "UniEnv"
 mass_kg = 2.1050431840896606
 mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. lid_01_mesh_00: 0.2018 kg estimated (Estimate for component: 0.2018 kg from 10.96 × 10.96 × 2.45 cm overall, 28% of the bounding volume in glass at 2450 kg/m³.; rejected 1.0362 kg at 1.855e+04 kg/m³); jar_01_mesh_00: 1.90324 kg pinned (authored COM and inertia)."
-collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 2.06 mm, excess 1.66 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "R"
+coacd_version = "1.0.14"
+options = "{\"bands\":[[[0,0.0,2.3739167174425106],12],[[0,2.3739167174425106,6.853325409500835],13]],\"counts\":[2,30]}"
+missing_mm = 2.0558375177372104
+excess_mm = 1.6580479914918982
+gap_mm = 1e-07
+pieces = 32
+residual = "documented: worst surface error 2.056 mm"
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata.language_provenance]
 source = "visual-review"

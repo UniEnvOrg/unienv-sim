@@ -90,49 +90,49 @@ over "RootNode"
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__paper__sesamePaste_jarred_a01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__sesamePaste_jarred_a01>
             }
 
             over "hull_03" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__paper__sesamePaste_jarred_a01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__sesamePaste_jarred_a01>
             }
 
             over "hull_04" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__paper__sesamePaste_jarred_a01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__sesamePaste_jarred_a01>
             }
 
             over "hull_05" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__paper__sesamePaste_jarred_a01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__sesamePaste_jarred_a01>
             }
 
             over "hull_06" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__paper__sesamePaste_jarred_a01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__sesamePaste_jarred_a01>
             }
 
             over "hull_07" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__paper__sesamePaste_jarred_a01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__sesamePaste_jarred_a01>
             }
 
             over "hull_08" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__paper__sesamePaste_jarred_a01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__sesamePaste_jarred_a01>
             }
 
             over "hull_09" (
@@ -188,21 +188,21 @@ over "RootNode"
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__sesamePaste_jarred_a01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__organic__sesamePaste_jarred_a01>
             }
 
             over "hull_17" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__sesamePaste_jarred_a01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__organic__sesamePaste_jarred_a01>
             }
 
             over "hull_18" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__sesamePaste_jarred_a01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__organic__sesamePaste_jarred_a01>
             }
 
             over "hull_19" (
@@ -234,6 +234,62 @@ over "RootNode"
             }
 
             over "hull_23" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__organic__sesamePaste_jarred_a01>
+            }
+
+            over "hull_24" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__organic__sesamePaste_jarred_a01>
+            }
+
+            over "hull_25" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__organic__sesamePaste_jarred_a01>
+            }
+
+            over "hull_26" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__organic__sesamePaste_jarred_a01>
+            }
+
+            over "hull_27" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__organic__sesamePaste_jarred_a01>
+            }
+
+            over "hull_28" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__organic__sesamePaste_jarred_a01>
+            }
+
+            over "hull_29" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__organic__sesamePaste_jarred_a01>
+            }
+
+            over "hull_30" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__organic__sesamePaste_jarred_a01>
+            }
+
+            over "hull_31" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {

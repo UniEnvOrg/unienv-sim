@@ -1,5 +1,5 @@
 id = "objects/simready/utensil_knife_cleaver_b04"
-version = "0.1.3"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -49,7 +49,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "utensil_knife_cleaver_b04 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "utensil_knife_cleaver_b04 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.52 mm, excess 3.02 mm, gap 0.01 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_knife_cleaver_b04"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_knife_cleaver_b04"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -59,11 +59,19 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 author = "UniEnv"
 mass_kg = 0.24110786616802216
 mass_basis = "Source (pinned USD collider; not a weighing): 0.241108 kg. Pinned weight is consistent with the modeled ordinary kitchen utensil size and a mixed metal/grip exterior, as an inert prop. No cutting behavior, material purity or exact handle fill inferred. Keep the source COM, diagonal inertia and principal axes."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends. In 0.1.3, restore the 0.1.1 geometry; see DERIVATION.md."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.52 mm, excess 3.02 mm, gap 0.01 mm. In 0.1.3, restore the 0.1.1 geometry; see DERIVATION.md."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "E"
+coacd_version = "1.0.14"
+options = "{\"counts\":[7],\"parts\":[{\"decimate\":false,\"max_convex_hull\":32,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"on\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.02}]}"
+missing_mm = 0.5155543259364176
+excess_mm = 3.0160328690063647
+gap_mm = 0.007176166595753194
+pieces = 7
+residual = "documented: worst surface error 3.016 mm"
+source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]
 noun = "kitchen cleaver"

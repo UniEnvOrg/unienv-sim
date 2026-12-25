@@ -118,6 +118,20 @@ over "RootNode"
                 {
                     rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plant__apple_a01>
                 }
+
+                over "hull_12" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plant__apple_a01>
+                }
+
+                over "hull_13" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plant__apple_a01>
+                }
             }
         }
     }

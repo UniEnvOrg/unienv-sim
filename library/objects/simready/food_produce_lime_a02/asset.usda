@@ -41,13 +41,6 @@ over "RootNode"
                 {
                     rel material:binding:physics = </RootNode/Geometry/lime_01_obj_00/VisualMaterials/m_opaque__plant__lime_a02>
                 }
-
-                over "hull_01" (
-                    prepend apiSchemas = ["MaterialBindingAPI"]
-                )
-                {
-                    rel material:binding:physics = </RootNode/Geometry/lime_01_obj_00/VisualMaterials/m_opaque__plant__lime_a02>
-                }
             }
         }
     }

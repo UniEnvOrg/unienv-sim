@@ -1,5 +1,5 @@
 id = "objects/simready/food_processed_cannedfood_n01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -47,7 +47,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_processed_cannedFood_n01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "food_processed_cannedFood_n01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived a replacement convex hull from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.62 mm, excess 0.81 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_processed_cannedFood_n01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_processed_cannedFood_n01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -55,13 +55,20 @@ notices = [".metadata/LICENSE.txt"]
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.058201685547828674
-mass_basis = "Source (pinned USD collider; not a weighing): 0.0582017 kg. 58 g is credible for an empty stamped steel can of this measured size; this deliberately models an empty can, not food-filled exterior volume. Keep the source COM, diagonal inertia and principal axes."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+mass_kg = 0.656
+mass_basis = "Full product: closed food can, rim and end relief: 609 mL inside × 0.93 fill × 1020 kg/m³ + 78.8 g packaging gives 0.656 kg; estimate, not a weighing. Uniform density over the union of the collision pieces."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.62 mm, excess 0.81 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "F"
+coacd_version = "1.0.14"
+options = "{\"counts\":[1]}"
+missing_mm = 0.6211015030885845
+excess_mm = 0.8057012084327096
+gap_mm = 0.0
+pieces = 1
+source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]
 noun = "meat can"

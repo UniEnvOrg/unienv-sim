@@ -19,8 +19,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.000005703635, -0.038490437, 0.005152283)
-            float3 physics:diagonalInertia = (0.0072157257, 0.0003917855, 0.0075955684)
-            float physics:mass = 0.7223798
+            float3 physics:diagonalInertia = (0.0014184132, 0.00007701425, 0.0014930798)
+            float physics:mass = 0.142
             quatf physics:principalAxes = (1, 0, 0, 0)
 
             over "sm_kitchenware_spatula_e01_mesh_00" (
@@ -47,6 +47,20 @@ over "RootNode"
                 }
 
                 over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__spatula_e01>
+                }
+
+                over "hull_02" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__spatula_e01>
+                }
+
+                over "hull_03" (
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {

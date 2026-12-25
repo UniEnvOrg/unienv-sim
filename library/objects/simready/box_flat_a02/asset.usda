@@ -20,9 +20,9 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.000737869, 0.01240501, 0.04917729)
-            float3 physics:diagonalInertia = (0.00062288274, 0.0011717579, 0.0011974475)
+            float3 physics:diagonalInertia = (0.00021428918, 0.00040311768, 0.0004119556)
             bool physics:kinematicEnabled = 0
-            float physics:mass = 0.23835261
+            float physics:mass = 0.082
             quatf physics:principalAxes = (0, 0.70710677, 0.70710677, 0)
             bool physics:rigidBodyEnabled = 1
 
@@ -50,6 +50,13 @@ over "RootNode"
                 }
 
                 over "hull_01" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_opaque__cardboard__brown_standard_a>
+                }
+
+                over "hull_02" (
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {

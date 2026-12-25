@@ -16,11 +16,11 @@ over "RootNode"
         prepend apiSchemas = ["PhysicsRigidBodyAPI", "PhysicsMassAPI"]
     )
     {
-        point3f physics:centerOfMass = (-0.01171445, 0.00005072816, 0.011913739)
-        float3 physics:diagonalInertia = (0.0000014141837, 0.000017510507, 0.00001798615)
+        point3f physics:centerOfMass = (-0.02104356, -0.00006918794, 0.011741448)
+        float3 physics:diagonalInertia = (0.0000036798033, 0.000040377035, 0.000041899522)
         bool physics:kinematicEnabled = 0
-        float physics:mass = 0.01375319
-        quatf physics:principalAxes = (0.9999995, 0.000028319078, 0.00092492887, -0.00020726965)
+        float physics:mass = 0.0502
+        quatf physics:principalAxes = (0.99994844, 0.009878453, 0.0018293072, 0.0014722775)
         bool physics:rigidBodyEnabled = 1
 
         over "tube_01_obj_00" (
@@ -61,55 +61,6 @@ over "RootNode"
             }
 
             over "hull_01" (
-                prepend apiSchemas = ["MaterialBindingAPI"]
-            )
-            {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__consumableAdhesives_a01>
-            }
-
-            over "hull_02" (
-                prepend apiSchemas = ["MaterialBindingAPI"]
-            )
-            {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__consumableAdhesives_a01>
-            }
-
-            over "hull_03" (
-                prepend apiSchemas = ["MaterialBindingAPI"]
-            )
-            {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__consumableAdhesives_a01>
-            }
-
-            over "hull_04" (
-                prepend apiSchemas = ["MaterialBindingAPI"]
-            )
-            {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__consumableAdhesives_a01>
-            }
-
-            over "hull_05" (
-                prepend apiSchemas = ["MaterialBindingAPI"]
-            )
-            {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__consumableAdhesives_a01>
-            }
-
-            over "hull_06" (
-                prepend apiSchemas = ["MaterialBindingAPI"]
-            )
-            {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__consumableAdhesives_a01>
-            }
-
-            over "hull_07" (
-                prepend apiSchemas = ["MaterialBindingAPI"]
-            )
-            {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__plastic__consumableAdhesives_a01>
-            }
-
-            over "hull_08" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {

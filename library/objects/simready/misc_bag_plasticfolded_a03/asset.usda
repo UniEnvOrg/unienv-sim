@@ -19,8 +19,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.0007280923, 0.0017548783, 0.032528512)
-            float3 physics:diagonalInertia = (0.003151325, 0.011728741, 0.0140823135)
-            float physics:mass = 1.6286002
+            float3 physics:diagonalInertia = (0.00004411777, 0.00016419947, 0.0001971489)
+            float physics:mass = 0.0228
             quatf physics:principalAxes = (0.9957679, -0.07233161, 0.030477643, -0.04780787)
 
             over "body_a01_mesh_00" (

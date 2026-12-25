@@ -20,8 +20,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (4.1290185e-9, 3.625166e-10, 0.047224816)
-            float3 physics:diagonalInertia = (0.0122844, 0.012284402, 0.01823857)
-            float physics:mass = 1.83997
+            float3 physics:diagonalInertia = (0.004366374, 0.004366375, 0.0064827283)
+            float physics:mass = 0.654
             quatf physics:principalAxes = (0.99048465, -2.8332082e-8, 4.2726512e-8, -0.1376233)
 
             over "body_01_mesh_00" (
@@ -225,6 +225,34 @@ over "RootNode"
                 }
 
                 over "hull_27" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__bowl_metal_a01>
+                }
+
+                over "hull_28" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__bowl_metal_a01>
+                }
+
+                over "hull_29" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__bowl_metal_a01>
+                }
+
+                over "hull_30" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__bowl_metal_a01>
+                }
+
+                over "hull_31" (
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {

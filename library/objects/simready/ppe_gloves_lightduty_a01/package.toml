@@ -1,5 +1,5 @@
 id = "objects/simready/ppe_gloves_lightduty_a01"
-version = "0.3.0"
+version = "0.4.0"
 kind = "object"
 
 [metadata]
@@ -58,7 +58,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda", "simready_usd/recovery.usda"]
-text = "ppe_gloves_lightDuty_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 1 loose part group welded to the main body at their authored pose (leftGlove_01_obj_00): rightGlove_01_obj_00 (right glove). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "ppe_gloves_lightDuty_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 1 loose part group welded to the main body at their authored pose (leftGlove_01_obj_00): rightGlove_01_obj_00 (right glove). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.00 mm, excess 8.77 mm, gap 3.99 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/ppe_gloves_lightDuty_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/ppe_gloves_lightDuty_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -68,11 +68,19 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.052
 mass_basis = "SimReady mass audit ppe_gloves_lightduty_a01 B: light-duty pair, 0.45 mm wall at 1200 kg/m³, 26 g each. left 26 g, right 26 g. COM and inertia integrated over existing convex pieces at uniform density within each part."
-collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.00 mm, excess 8.77 mm, gap 3.99 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "C"
+coacd_version = "1.0.14"
+options = "{\"counts\":[11,9],\"parts\":[{\"decimate\":false,\"max_convex_hull\":11,\"mcts_iterations\":30,\"mcts_nodes\":12,\"preprocess_mode\":\"on\",\"preprocess_resolution\":32,\"resolution\":1600,\"seed\":20261209,\"threshold\":0.055},{\"decimate\":false,\"max_convex_hull\":9,\"mcts_iterations\":30,\"mcts_nodes\":12,\"preprocess_mode\":\"on\",\"preprocess_resolution\":32,\"resolution\":1600,\"seed\":20261209,\"threshold\":0.055}]}"
+missing_mm = 0.0011265330489169838
+excess_mm = 8.771302339260153
+gap_mm = 3.9860151186920256
+pieces = 20
+residual = "improved, above limit: worst surface error 8.771 mm"
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata.language_provenance]
 source = "visual-review"

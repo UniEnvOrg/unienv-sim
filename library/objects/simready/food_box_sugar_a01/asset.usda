@@ -18,10 +18,10 @@ over "RootNode"
             prepend apiSchemas = ["PhysicsMassAPI"]
         )
         {
-            point3f physics:centerOfMass = (-0.0013766686, -0.0061850413, 0.00010621848)
-            float3 physics:diagonalInertia = (0.000092444876, 0.00003406377, 0.000110902525)
-            float physics:mass = 0.026113553
-            quatf physics:principalAxes = (0.7071068, 0.70710677, 0, 0)
+            point3f physics:centerOfMass = (0.00047843924, -0.00019314609, -0.0011817313)
+            float3 physics:diagonalInertia = (0.00037768614, 0.0012542324, 0.0015014409)
+            float physics:mass = 0.473
+            quatf physics:principalAxes = (0.500595, -0.5007759, -0.49730465, -0.5013146)
 
             over "food_box_sugar_a01_mesh_00" (
                 instanceable = false
@@ -40,6 +40,13 @@ over "RootNode"
             )
             {
                 over "hull_00" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__cardboard__food_box_sugar_a01>
+                }
+
+                over "hull_01" (
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {

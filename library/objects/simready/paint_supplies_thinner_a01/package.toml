@@ -1,5 +1,5 @@
 id = "objects/simready/paint_supplies_thinner_a01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [metadata]
@@ -57,7 +57,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "paint_supplies_thinner_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "paint_supplies_thinner_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, assigns reviewed mass properties, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Size/label mismatch: one quart / 946 mL thinner label on <550 mL external can."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/paint_supplies_thinner_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/paint_supplies_thinner_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -65,8 +65,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 1.2278728378005326
-mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. body_01_obj_00: 1.22386 kg pinned (authored COM and inertia); cap_01_mesh_00: 0.00401269 kg pinned (authored COM and inertia)."
+mass_kg = 0.397
+mass_basis = "Full product: small solvent tin excluding spout and seams: 414 mL inside × 0.92 fill × 815 kg/m³ + 86.9 g packaging gives 0.397 kg; label mismatch: one quart / 946 mL thinner label on <550 mL external can; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
 collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
 [attribution.physics.generated]
 tool = "CoACD"

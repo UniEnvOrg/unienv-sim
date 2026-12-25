@@ -1,5 +1,5 @@
 id = "objects/simready/dishware_teaset_pitcher_ceramic_old_a01"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [metadata]
@@ -55,7 +55,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda", "simready_usd/recovery.usda"]
-text = "dishware_teaset_pitcher_ceramic_old_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 1 loose part group welded to the main body at their authored pose (pincher_01_obj_00): cap_01_obj_00 (lid). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "dishware_teaset_pitcher_ceramic_old_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 1 loose part group welded to the main body at their authored pose (pincher_01_obj_00): cap_01_obj_00 (lid). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.09 mm, excess 17.85 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/dishware_teaset_pitcher_ceramic_old_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/dishware_teaset_pitcher_ceramic_old_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -65,11 +65,19 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 author = "UniEnv"
 mass_kg = 0.44630000000000003
 mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. cap_01_mesh_00: 0.06297 kg estimated (ceramic oriented solid 2.67958e-05 m³ at 2350 kg/m³; authored mass 0.44724 kg rejected as implausible (implied density 16690.7 kg/m³); estimated 0.06297 kg); pincher_01_mesh_00: 0.38333 kg estimated (ceramic oriented solid 0.000163117 m³ at 2350 kg/m³; authored mass 3.12956 kg rejected as implausible (implied density 19186 kg/m³); estimated 0.38333 kg)."
-collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.09 mm, excess 17.85 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "C"
+coacd_version = "1.0.14"
+options = "{\"counts\":[10,18],\"parts\":[{\"decimate\":false,\"max_convex_hull\":10,\"mcts_iterations\":30,\"mcts_nodes\":12,\"preprocess_mode\":\"on\",\"preprocess_resolution\":32,\"resolution\":1600,\"seed\":20261209,\"threshold\":0.055},{\"decimate\":false,\"max_convex_hull\":18,\"mcts_iterations\":30,\"mcts_nodes\":12,\"preprocess_mode\":\"on\",\"preprocess_resolution\":32,\"resolution\":1600,\"seed\":20261209,\"threshold\":0.055}]}"
+missing_mm = 0.08567121207027709
+excess_mm = 17.85472817204064
+gap_mm = 1e-07
+pieces = 28
+residual = "improved, above limit: worst surface error 17.855 mm"
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata.language_provenance]
 source = "visual-review"

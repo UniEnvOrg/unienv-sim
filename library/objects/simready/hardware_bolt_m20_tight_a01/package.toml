@@ -1,5 +1,5 @@
 id = "objects/simready/hardware_bolt_m20_tight_a01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "hardware_bolt_m20_tight_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "hardware_bolt_m20_tight_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.52 mm, excess 1.03 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/hardware_bolt_m20_tight_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/hardware_bolt_m20_tight_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -58,11 +58,18 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 author = "UniEnv"
 mass_kg = 0.20436
 mass_basis = "Estimate: 26.034 cm³ of watertight modeled steel machine element at 7850 kg/m³ (the pinned texture references scratched steel; use nominal steel on measured solid geometry rather than importing the inconsistent source mass); USD mass 0.17 kg. Integrate COM and inertia from the same source surface."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.52 mm, excess 1.03 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "C"
+coacd_version = "1.0.14"
+options = "{\"counts\":[3],\"parts\":[{\"decimate\":false,\"max_convex_hull\":28,\"preprocess_mode\":\"off\",\"resolution\":3000,\"seed\":20261209,\"threshold\":0.07}]}"
+missing_mm = 0.5162259696388098
+excess_mm = 1.0253566140448447
+gap_mm = 0.00419315730023914
+pieces = 3
+source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]
 noun = "bolt"

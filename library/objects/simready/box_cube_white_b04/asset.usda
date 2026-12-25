@@ -20,8 +20,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (0.0030336825, -0.002886104, 0.17352952)
-            float3 physics:diagonalInertia = (0.007334293, 0.0084433425, 0.008513016)
-            float physics:mass = 0.65314454
+            float3 physics:diagonalInertia = (0.0029532805, 0.0033998587, 0.0034279136)
+            float physics:mass = 0.263
             quatf physics:principalAxes = (0.57092535, -0.44973847, -0.5053509, -0.46518815)
 
             over "sm_box_cube_white_b04_mesh_00" (
@@ -36,13 +36,6 @@ over "RootNode"
             )
             {
                 over "hull_00" (
-                    prepend apiSchemas = ["MaterialBindingAPI"]
-                )
-                {
-                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_opaque__cardboard__unique_box_cube_a>
-                }
-
-                over "hull_01" (
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {

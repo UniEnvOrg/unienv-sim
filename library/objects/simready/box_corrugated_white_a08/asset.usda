@@ -44,13 +44,6 @@ over "RootNode"
                 {
                     rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_opaque__cardboard__white_a>
                 }
-
-                over "hull_01" (
-                    prepend apiSchemas = ["MaterialBindingAPI"]
-                )
-                {
-                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_opaque__cardboard__white_a>
-                }
             }
         }
     }

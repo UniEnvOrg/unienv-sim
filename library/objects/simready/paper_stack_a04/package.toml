@@ -1,5 +1,5 @@
 id = "objects/simready/paper_stack_a04"
-version = "0.2.1"
+version = "0.3.0"
 kind = "object"
 
 [metadata]
@@ -61,7 +61,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "paper_stack_a04 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "paper_stack_a04 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.20 mm, excess 3.84 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/paper_stack_a04"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/paper_stack_a04"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -71,11 +71,19 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.9331980496644974
 mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. sm_paper2_a04_mesh_00: 0.184932 kg pinned (authored COM and inertia); sm_paper3_a04_mesh_00: 0.191156 kg pinned (authored COM and inertia); sm_paper1_a04_mesh_00: 0.183834 kg pinned (authored COM and inertia); sm_paper5_a04_mesh_00: 0.186579 kg pinned (authored COM and inertia); sm_paper4_a04_mesh_00: 0.186697 kg pinned (authored COM and inertia)."
-collision = "Build-time CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts. In 0.2.0: collider regenerated with CoACD preprocessing off (same recipe otherwise) to remove ~2 mm preprocessing inflation; reviewed soles re-applied where present (none on this asset). Improved, uneven top: Uneven multi-part pile: hulls 10/09 bridge dips (16 pieces; only part 2 at its cap of 6). Residual local air can remain. Median visual gap in a two-high self-stack after 20 s: 12.454 → 7.624 mm. See DERIVATION.md."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.20 mm, excess 3.84 mm, gap 0.00 mm. In 0.2.0: collider regenerated with CoACD preprocessing off (same recipe otherwise) to remove ~2 mm preprocessing inflation; reviewed soles re-applied where present (none on this asset). Improved, uneven top: Uneven multi-part pile: hulls 10/09 bridge dips (16 pieces; only part 2 at its cap of 6). Residual local air can remain. Median visual gap in a two-high self-stack after 20 s: 12.454 → 7.624 mm. See DERIVATION.md."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "off", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "C"
+coacd_version = "1.0.14"
+options = "{\"counts\":[3,6,3,2,2],\"parts\":[{\"decimate\":false,\"max_convex_hull\":3,\"mcts_iterations\":30,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":32,\"resolution\":1600,\"seed\":20261209,\"threshold\":0.055},{\"decimate\":false,\"max_convex_hull\":6,\"mcts_iterations\":30,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":32,\"resolution\":1600,\"seed\":20261209,\"threshold\":0.055},{\"decimate\":false,\"max_convex_hull\":3,\"mcts_iterations\":30,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":32,\"resolution\":1600,\"seed\":20261209,\"threshold\":0.055},{\"decimate\":false,\"max_convex_hull\":2,\"mcts_iterations\":30,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":32,\"resolution\":1600,\"seed\":20261209,\"threshold\":0.055},{\"decimate\":false,\"max_convex_hull\":2,\"mcts_iterations\":30,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":32,\"resolution\":1600,\"seed\":20261209,\"threshold\":0.055}]}"
+missing_mm = 0.19843480899275448
+excess_mm = 3.84040473187279
+gap_mm = 1e-07
+pieces = 16
+residual = "documented: worst surface error 3.840 mm"
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "off", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata.language_provenance]
 source = "visual-review"

@@ -1,5 +1,5 @@
 id = "objects/simready/paper_stack_a05"
-version = "0.2.1"
+version = "0.3.0"
 kind = "object"
 
 [sources]
@@ -55,7 +55,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "paper_stack_a05 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "paper_stack_a05 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 2.39 mm, excess 4.51 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/paper_stack_a05"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/paper_stack_a05"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -65,11 +65,19 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 1.222
 mass_basis = "Estimate for paper_stack_a05: 1.222 kg from 25.19 × 33.83 × 4.31 cm overall, 45% of the bounding volume in paper at 740 kg/m³. pinned USD mass outside type range 30–1300 kg/m³: collider 0.039229 kg (25 kg/m³). COM and inertia retained from the 0.1.0 convex pieces."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends. In 0.2.0: collider regenerated with CoACD preprocessing off (same recipe otherwise) to remove ~2 mm preprocessing inflation; reviewed soles re-applied where present (none on this asset). Improved, uneven top: Bent stack: hull 07 bridges the main depression (9/28 pieces). Residual local air can remain. Median visual gap in a two-high self-stack after 20 s: 15.915 → 11.452 mm. See DERIVATION.md."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 2.39 mm, excess 4.51 mm, gap 0.00 mm. In 0.2.0: collider regenerated with CoACD preprocessing off (same recipe otherwise) to remove ~2 mm preprocessing inflation; reviewed soles re-applied where present (none on this asset). Improved, uneven top: Bent stack: hull 07 bridges the main depression (9/28 pieces). Residual local air can remain. Median visual gap in a two-high self-stack after 20 s: 15.915 → 11.452 mm. See DERIVATION.md."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "off", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "E"
+coacd_version = "1.0.14"
+options = "{\"counts\":[32],\"parts\":[{\"decimate\":false,\"max_convex_hull\":32,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"on\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.02}]}"
+missing_mm = 2.389005520534373
+excess_mm = 4.5129699936611685
+gap_mm = 0.0009238100455317542
+pieces = 32
+residual = "improved, above limit: worst surface error 4.513 mm"
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "off", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata]
 noun = "stack of papers"

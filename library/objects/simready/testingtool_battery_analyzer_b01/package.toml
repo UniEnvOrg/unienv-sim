@@ -1,5 +1,5 @@
 id = "objects/simready/testingtool_battery_analyzer_b01"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [metadata]
@@ -71,7 +71,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "testingTool_battery_analyzer_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "testingTool_battery_analyzer_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.13 mm, excess 9.89 mm, gap 0.01 mm. Collision: openings not modelled. Do not plan through these openings."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/testingTool_battery_analyzer_b01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/testingTool_battery_analyzer_b01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -81,11 +81,19 @@ notices = [".metadata/LICENSE.txt", "simready_usd/materials/OmniPBR/OmniGlass.md
 author = "UniEnv"
 mass_kg = 1.0988126464553833
 mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. analyzer_01_obj_00: 1.0895 kg pinned (authored COM and inertia); screen_01_obj_00: authored mass 0.221179 kg rejected as implausible (implied density 58192 kg/m³ outside [40, 3400] kg/m³); estimated 0.0093121 kg (glass oriented solid 3.80085e-06 m³ at 2450 kg/m³)."
-collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.13 mm, excess 9.89 mm, gap 0.01 mm. Collision: openings not modelled. Do not plan through these openings."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "C"
+coacd_version = "1.0.14"
+options = "{\"counts\":[19,2],\"parts\":[{\"decimate\":false,\"max_convex_hull\":19,\"mcts_iterations\":30,\"mcts_nodes\":12,\"preprocess_mode\":\"on\",\"preprocess_resolution\":32,\"resolution\":1600,\"seed\":20261209,\"threshold\":0.055},{\"decimate\":false,\"max_convex_hull\":2,\"mcts_iterations\":30,\"mcts_nodes\":12,\"preprocess_mode\":\"on\",\"preprocess_resolution\":32,\"resolution\":1600,\"seed\":20261209,\"threshold\":0.055}]}"
+missing_mm = 0.12691616604747674
+excess_mm = 9.888216853141785
+gap_mm = 0.0088219010818962
+pieces = 21
+residual = "improved, above limit: worst surface error 9.888 mm"
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata.language_provenance]
 source = "visual-review"

@@ -1,5 +1,5 @@
 id = "objects/simready/grocery_gojiberries_driedjarred_a02"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -53,7 +53,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "grocery_gojiBerries_driedJarred_a02 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "grocery_gojiBerries_driedJarred_a02 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived a replacement convex hull from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.68 mm, excess 3.03 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_gojiBerries_driedJarred_a02"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_gojiBerries_driedJarred_a02"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -63,11 +63,19 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniGlass.m
 author = "UniEnv"
 mass_kg = 0.2643532156944275
 mass_basis = "Pinned USD collider: 0.264353 kg; 231 kg/m³ over 0.0011464 m³ of convex pieces (type range 70–1400 kg/m³). Source COM and inertia."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.68 mm, excess 3.03 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "F"
+coacd_version = "1.0.14"
+options = "{\"counts\":[1]}"
+missing_mm = 1.675886921610631
+excess_mm = 3.0296201524137416
+gap_mm = 0.0
+pieces = 1
+residual = "documented: worst surface error 3.030 mm"
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata]
 noun = "jar of goji berries"

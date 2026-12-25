@@ -71,70 +71,70 @@ over "RootNode"
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__container_jar_glass_black_a01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__container_jar_glass_black_a01>
             }
 
             over "hull_03" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__container_jar_glass_black_a01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__container_jar_glass_black_a01>
             }
 
             over "hull_04" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__container_jar_glass_black_a01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__container_jar_glass_black_a01>
             }
 
             over "hull_05" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__container_jar_glass_black_a01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__container_jar_glass_black_a01>
             }
 
             over "hull_06" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__container_jar_glass_black_a01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__container_jar_glass_black_a01>
             }
 
             over "hull_07" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__container_jar_glass_black_a01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__container_jar_glass_black_a01>
             }
 
             over "hull_08" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__container_jar_glass_black_a01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__container_jar_glass_black_a01>
             }
 
             over "hull_09" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__container_jar_glass_black_a01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__container_jar_glass_black_a01>
             }
 
             over "hull_10" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__container_jar_glass_black_a01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__container_jar_glass_black_a01>
             }
 
             over "hull_11" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {
-                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__container_jar_glass_black_a01>
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__container_jar_glass_black_a01>
             }
 
             over "hull_12" (
@@ -243,6 +243,34 @@ over "RootNode"
             }
 
             over "hull_27" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__container_jar_glass_black_a01>
+            }
+
+            over "hull_28" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__container_jar_glass_black_a01>
+            }
+
+            over "hull_29" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__container_jar_glass_black_a01>
+            }
+
+            over "hull_30" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__container_jar_glass_black_a01>
+            }
+
+            over "hull_31" (
                 prepend apiSchemas = ["MaterialBindingAPI"]
             )
             {

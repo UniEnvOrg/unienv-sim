@@ -1,5 +1,5 @@
 id = "objects/simready/paint_container_bottle_mint_a04"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [metadata]
@@ -58,7 +58,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda", "simready_usd/recovery.usda"]
-text = "paint_container_bottle_mint_a04 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 1 loose part group welded to the main body at their authored pose (body_01_obj_00): cap_01_obj_00 (bottle cap). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "paint_container_bottle_mint_a04 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. 1 loose part group welded to the main body at their authored pose (body_01_obj_00): cap_01_obj_00 (bottle cap). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.28 mm, excess 7.00 mm, gap 7.90 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/paint_container_bottle_mint_a04"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/paint_container_bottle_mint_a04"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -68,11 +68,19 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.17306218055546282
 mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. body_01_mesh_00: 0.15571 kg estimated (6.2284074e-05 m³ summed convex pieces × bound density 2500 kg/m³ (physics_mat_m_opaque__glass__paint_container_bottle_a01, minimum 0.1 g); authored mass 0.255486 kg rejected as implausible (implied density 4101.95 kg/m³); estimated 0.15571 kg); cap_01_mesh_00: 0.0173522 kg pinned (authored COM and inertia)."
-collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.28 mm, excess 7.00 mm, gap 7.90 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "C"
+coacd_version = "1.0.14"
+options = "{\"counts\":[14,14],\"parts\":[{\"decimate\":false,\"max_convex_hull\":14,\"mcts_iterations\":30,\"mcts_nodes\":12,\"preprocess_mode\":\"on\",\"preprocess_resolution\":32,\"resolution\":1600,\"seed\":20261209,\"threshold\":0.055},{\"decimate\":false,\"max_convex_hull\":14,\"mcts_iterations\":30,\"mcts_nodes\":12,\"preprocess_mode\":\"on\",\"preprocess_resolution\":32,\"resolution\":1600,\"seed\":20261209,\"threshold\":0.055}]}"
+missing_mm = 0.2770902380600233
+excess_mm = 7.00066901711683
+gap_mm = 7.902540981447565
+pieces = 28
+residual = "improved, above limit: worst surface error 7.001 mm"
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata.language_provenance]
 source = "visual-review"

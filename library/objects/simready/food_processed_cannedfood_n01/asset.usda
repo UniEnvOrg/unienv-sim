@@ -18,10 +18,10 @@ over "RootNode"
             prepend apiSchemas = ["PhysicsMassAPI"]
         )
         {
-            point3f physics:centerOfMass = (-5.005209e-10, -5.2065675e-11, 0.050060038)
-            float3 physics:diagonalInertia = (0.000106721505, 0.000106721294, 0.00010111764)
-            float physics:mass = 0.058201686
-            quatf physics:principalAxes = (1, 0, 0, 0)
+            point3f physics:centerOfMass = (-0.000032361888, -0.0000049412415, 0.049989015)
+            float3 physics:diagonalInertia = (0.00072012754, 0.0009039103, 0.0009046229)
+            float physics:mass = 0.656
+            quatf physics:principalAxes = (0.548479, -0.44201297, -0.55239946, -0.44570184)
 
             over "sm_food_processed_cannedFood_n01_mesh_00" (
                 instanceable = false
@@ -40,20 +40,6 @@ over "RootNode"
             )
             {
                 over "hull_00" (
-                    prepend apiSchemas = ["MaterialBindingAPI"]
-                )
-                {
-                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__cannedFood_n01>
-                }
-
-                over "hull_01" (
-                    prepend apiSchemas = ["MaterialBindingAPI"]
-                )
-                {
-                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__cannedFood_n01>
-                }
-
-                over "hull_02" (
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {

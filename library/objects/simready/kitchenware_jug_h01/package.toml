@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_jug_h01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "kitchenware_jug_h01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "kitchenware_jug_h01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_jug_h01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_jug_h01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -59,8 +59,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 1.8301794528961182
-mass_basis = "Source (pinned USD collider; not a weighing): 1.83018 kg. About 2,365 kg/m³ fits an empty glazed ceramic jug with its unusually thick original shell; no liquid fill is assumed, and an independently measured cavity is required. Keep the source COM, diagonal inertia and principal axes."
+mass_kg = 0.542
+mass_basis = "Empty: dual-skin 774 cm³ wood integral, mid-barrel OD 123 / ID 101 mm at 700 kg/m³ gives 0.542 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

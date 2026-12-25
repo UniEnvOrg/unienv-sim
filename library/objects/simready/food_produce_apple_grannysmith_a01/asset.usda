@@ -132,6 +132,55 @@ over "RootNode"
                 {
                     rel material:binding:physics = </RootNode/Geometry/apple_01_obj_00/VisualMaterials/m_opaque__plant__apple_a01>
                 }
+
+                over "hull_14" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/apple_01_obj_00/VisualMaterials/m_opaque__plant__apple_a01>
+                }
+
+                over "hull_15" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/apple_01_obj_00/VisualMaterials/m_opaque__plant__apple_a01>
+                }
+
+                over "hull_16" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/apple_01_obj_00/VisualMaterials/m_opaque__plant__apple_a01>
+                }
+
+                over "hull_17" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/apple_01_obj_00/VisualMaterials/m_opaque__plant__apple_a01>
+                }
+
+                over "hull_18" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/apple_01_obj_00/VisualMaterials/m_opaque__plant__apple_a01>
+                }
+
+                over "hull_19" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/apple_01_obj_00/VisualMaterials/m_opaque__plant__apple_a01>
+                }
+
+                over "hull_20" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/apple_01_obj_00/VisualMaterials/m_opaque__plant__apple_a01>
+                }
             }
         }
     }

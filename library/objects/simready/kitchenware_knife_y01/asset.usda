@@ -19,8 +19,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.00079507794, -0.017827861, 0.010460999)
-            float3 physics:diagonalInertia = (0.0012239194, 0.000015063229, 0.0012331728)
-            float physics:mass = 0.29800582
+            float3 physics:diagonalInertia = (0.00041891728, 0.0000051557695, 0.00042208447)
+            float physics:mass = 0.102
             quatf physics:principalAxes = (1, 0, 0, 0)
 
             over "sm_kitchenware_knife_y01_mesh_00" (
@@ -68,6 +68,41 @@ over "RootNode"
                 }
 
                 over "hull_04" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__knife_y01>
+                }
+
+                over "hull_05" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__knife_y01>
+                }
+
+                over "hull_06" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__knife_y01>
+                }
+
+                over "hull_07" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__knife_y01>
+                }
+
+                over "hull_08" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__metal__knife_y01>
+                }
+
+                over "hull_09" (
                     prepend apiSchemas = ["MaterialBindingAPI"]
                 )
                 {

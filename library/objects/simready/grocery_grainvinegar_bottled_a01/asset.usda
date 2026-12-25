@@ -76,6 +76,13 @@ over "RootNode"
                 {
                     rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__grainVinegar_bottled_a01>
                 }
+
+                over "hull_06" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__grainVinegar_bottled_a01>
+                }
             }
         }
     }

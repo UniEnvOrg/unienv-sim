@@ -48,6 +48,76 @@ over "RootNode"
                 {
                     rel material:binding:physics = </RootNode/Geometry/forkWooden_01_obj_00/VisualMaterials/m_opaque__wood__type_utensil_b01>
                 }
+
+                over "hull_02" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/forkWooden_01_obj_00/VisualMaterials/m_opaque__wood__type_utensil_b01>
+                }
+
+                over "hull_03" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/forkWooden_01_obj_00/VisualMaterials/m_opaque__wood__type_utensil_b01>
+                }
+
+                over "hull_04" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/forkWooden_01_obj_00/VisualMaterials/m_opaque__wood__type_utensil_b01>
+                }
+
+                over "hull_05" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/forkWooden_01_obj_00/VisualMaterials/m_opaque__wood__type_utensil_b01>
+                }
+
+                over "hull_06" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/forkWooden_01_obj_00/VisualMaterials/m_opaque__wood__type_utensil_b01>
+                }
+
+                over "hull_07" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/forkWooden_01_obj_00/VisualMaterials/m_opaque__wood__type_utensil_b01>
+                }
+
+                over "hull_08" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/forkWooden_01_obj_00/VisualMaterials/m_opaque__wood__type_utensil_b01>
+                }
+
+                over "hull_09" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/forkWooden_01_obj_00/VisualMaterials/m_opaque__wood__type_utensil_b01>
+                }
+
+                over "hull_10" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/forkWooden_01_obj_00/VisualMaterials/m_opaque__wood__type_utensil_b01>
+                }
+
+                over "hull_11" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/forkWooden_01_obj_00/VisualMaterials/m_opaque__wood__type_utensil_b01>
+                }
             }
         }
     }

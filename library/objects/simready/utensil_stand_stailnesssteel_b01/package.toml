@@ -1,5 +1,5 @@
 id = "objects/simready/utensil_stand_stailnesssteel_b01"
-version = "0.1.1"
+version = "0.1.2"
 kind = "object"
 
 [sources]
@@ -56,8 +56,8 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 1.324
-mass_basis = "Estimate for utensil_stand_stailnessSteel_b01: 1.324 kg from 14.91 × 14.97 × 21.56 cm overall, 50% of the bounding volume in wood at 550 kg/m³. pinned USD mass outside type range 90–1400 kg/m³: collider 2.2025 kg (3299 kg/m³). COM and inertia from convex pieces."
+mass_kg = 0.347
+mass_basis = "Empty: open wire holder ~3.5 m × Ø4 mm rod gives 0.347 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"

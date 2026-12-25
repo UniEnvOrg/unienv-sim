@@ -1,5 +1,5 @@
 id = "objects/simready/utensil_chopstickholder_bambooset_a01"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [metadata]
@@ -55,7 +55,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda", "simready_usd/recovery.usda"]
-text = "utensil_chopstickHolder_bambooSet_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. source collider proxies (65 thin panels) replaced by a convex decomposition of the visible shell; welded contents not separable. 11 loose part group welded to the main body at their authored pose (chopstick_10_obj_00): chopstick_01_obj_00 (chopstick), chopstick_02_obj_00 (chopstick), chopstick_03_obj_00 (chopstick), chopstick_04_obj_00 (chopstick), chopstick_05_obj_00 (chopstick), chopstick_06_obj_00 (chopstick), chopstick_07_obj_00 (chopstick), chopstick_08_obj_00 (chopstick), chopstick_09_obj_00 (chopstick), chopstick_11_obj_00 (chopstick), holder_01_obj_00 (chopstick holder). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "utensil_chopstickHolder_bambooSet_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. source collider proxies (65 thin panels) replaced by a convex decomposition of the visible shell; welded contents not separable. 11 loose part group welded to the main body at their authored pose (chopstick_10_obj_00): chopstick_01_obj_00 (chopstick), chopstick_02_obj_00 (chopstick), chopstick_03_obj_00 (chopstick), chopstick_04_obj_00 (chopstick), chopstick_05_obj_00 (chopstick), chopstick_06_obj_00 (chopstick), chopstick_07_obj_00 (chopstick), chopstick_08_obj_00 (chopstick), chopstick_09_obj_00 (chopstick), chopstick_11_obj_00 (chopstick), holder_01_obj_00 (chopstick holder). Payload items are not separable in this package. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.54 mm, excess 18.87 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_chopstickHolder_bambooSet_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/utensil_chopstickHolder_bambooSet_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -65,11 +65,19 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 author = "UniEnv"
 mass_kg = 0.26668836921453476
 mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. chopstick_05_obj_00: 0.0044333 kg pinned (authored COM and inertia); chopstick_07_obj_00: 0.0044333 kg pinned (authored COM and inertia); chopstick_02_obj_00: 0.0044333 kg pinned (authored COM and inertia); chopstick_08_obj_00: 0.00443327 kg pinned (authored COM and inertia); chopstick_03_obj_00: 0.00443327 kg pinned (authored COM and inertia); chopstick_04_obj_00: 0.0044333 kg pinned (authored COM and inertia); chopstick_11_obj_00: 0.0044333 kg pinned (authored COM and inertia); holder_01_obj_00: 0.217922 kg pinned (authored COM and inertia); chopstick_09_obj_00: 0.0044333 kg pinned (authored COM and inertia); chopstick_01_obj_00: 0.0044333 kg pinned (authored COM and inertia); chopstick_06_obj_00: 0.0044333 kg pinned (authored COM and inertia); chopstick_10_obj_00: 0.00443327 kg pinned (authored COM and inertia)."
-collision = "Build-time manifold-preprocessed CoACD per part (11 near-convex closed parts with ≤10% hull excess used single hulls, simplified where necessary), in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.54 mm, excess 18.87 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "P"
+coacd_version = "1.0.14"
+options = "{\"counts\":[1,1,1,1,1,1,1,7,1,1,1,1],\"parts\":[{\"decimate\":false,\"max_convex_hull\":3,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.05},{\"decimate\":false,\"max_convex_hull\":3,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.05},{\"decimate\":false,\"max_convex_hull\":3,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.05},{\"decimate\":false,\"max_convex_hull\":2,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.05},{\"decimate\":false,\"max_convex_hull\":2,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.05},{\"decimate\":false,\"max_convex_hull\":2,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.05},{\"decimate\":false,\"max_convex_hull\":2,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.05},{\"decimate\":false,\"max_convex_hull\":7,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.05},{\"decimate\":false,\"max_convex_hull\":2,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.05},{\"decimate\":false,\"max_convex_hull\":2,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.05},{\"decimate\":false,\"max_convex_hull\":2,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.05},{\"decimate\":false,\"max_convex_hull\":2,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.05}]}"
+missing_mm = 0.5411286603777798
+excess_mm = 18.87412794809484
+gap_mm = 1e-07
+pieces = 18
+residual = "improved, above limit: worst surface error 18.874 mm"
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata.language_provenance]
 source = "visual-review"

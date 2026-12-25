@@ -1,5 +1,5 @@
 id = "objects/simready/cleaning_abrasivepowder_a01"
-version = "0.1.2"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "cleaning_abrasivePowder_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "cleaning_abrasivePowder_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.34 mm, excess 2.23 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/cleaning_abrasivePowder_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/cleaning_abrasivePowder_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -59,13 +59,21 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.24186543885740372
-mass_basis = "area 0.42 × 0.057587009 m² × 10 kg/m² (physics_mat_m_opaque__metal__painted_cleaningAbrasivePowder_a01); scaled mass and inertia; prior [0.05, 1.5] kg. Primary body_01_mesh_01 bound to physics_mat_m_opaque__metal__painted_cleaningAbrasivePowder_a01. Previous: 3.561215400695801 kg (upstream USD); Pinned USD collider: 3.56122 kg; 5655 kg/m³ over 0.000629719 m³ of convex pieces (type range 150–9100 kg/m³). Source COM and inertia."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+mass_kg = 0.645
+mass_basis = "Full product: abrasive cleanser 21 oz / 595 g net + 50 g packaging gives 0.645 kg; estimate, not a weighing. Uniform density over the union of the collision pieces."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.34 mm, excess 2.23 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "R"
+coacd_version = "1.0.14"
+options = "{\"bands\":[[[0,0.0,2.8524672893833074],11],[[1,176.28190257943652,178.427872676437],18]],\"counts\":[32]}"
+missing_mm = 0.3394841190544055
+excess_mm = 2.2293873385391088
+gap_mm = 1e-07
+pieces = 32
+residual = "documented: worst surface error 2.229 mm"
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata]
 noun = "scouring powder can"

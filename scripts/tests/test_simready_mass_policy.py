@@ -276,7 +276,12 @@ def test_reviewed_targets_and_bindings(name, review):
     assert review.reason in physics["mass_basis"]
     layer = Sdf.Layer.OpenAsAnonymous(str(root / "asset.usda"))
     collision = Usd.Stage.Open(str(root / "collision.usda"))
-    assert len(collision.GetDefaultPrim().GetChildren()) == sum(n for _, n, _ in review.parts)
+    # The review allocates mass across the original hulls. A later refit
+    # keeps that mass but records its own decomposition in the recipe.
+    generated = physics.get("generated", {})
+    expected = (generated["pieces"] if generated.get("tool") == "UniEnv collider_fit"
+                else sum(n for _, n, _ in review.parts))
+    assert len(collision.GetDefaultPrim().GetChildren()) == expected
     masses = []
     layer.Traverse("/", lambda path: masses.append(path) if path.name == "physics:mass" else None)
     path, = masses

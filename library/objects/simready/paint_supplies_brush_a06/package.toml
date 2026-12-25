@@ -1,5 +1,5 @@
 id = "objects/simready/paint_supplies_brush_a06"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "paint_supplies_brush_a06 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "paint_supplies_brush_a06 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived a replacement convex hull from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.08 mm, excess 2.16 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/paint_supplies_brush_a06"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/paint_supplies_brush_a06"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -62,13 +62,21 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.07921276986598969
-mass_basis = "Pinned USD body: 0.0792128 kg; 2313 kg/m³ over 3.42457e-05 m³ of convex pieces (type range 80–2400 kg/m³). Source COM and inertia."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+mass_kg = 0.015
+mass_basis = "Unladen: open visual integral ~12 cm³ × 1.05 g/cm³ + ferrule at 1050 kg/m³ gives 0.015 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.08 mm, excess 2.16 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "F"
+coacd_version = "1.0.14"
+options = "{\"counts\":[1]}"
+missing_mm = 1.0800433041936912
+excess_mm = 2.1566810150192195
+gap_mm = 0.0
+pieces = 1
+residual = "documented: worst surface error 2.157 mm"
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata]
 noun = "paintbrush"

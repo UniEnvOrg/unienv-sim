@@ -231,6 +231,27 @@ over "RootNode"
             {
                 rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__ginBottle_brown_a01>
             }
+
+            over "hull_25" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__ginBottle_brown_a01>
+            }
+
+            over "hull_26" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__ginBottle_brown_a01>
+            }
+
+            over "hull_27" (
+                prepend apiSchemas = ["MaterialBindingAPI"]
+            )
+            {
+                rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_trans__glass__ginBottle_brown_a01>
+            }
         }
     }
 

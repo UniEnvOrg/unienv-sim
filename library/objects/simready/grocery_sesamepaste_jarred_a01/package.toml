@@ -1,5 +1,5 @@
 id = "objects/simready/grocery_sesamepaste_jarred_a01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [metadata]
@@ -57,7 +57,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "grocery_sesamePaste_jarred_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "grocery_sesamePaste_jarred_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.54 mm, excess 0.94 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_sesamePaste_jarred_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_sesamePaste_jarred_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -67,12 +67,19 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniGlass.m
 author = "UniEnv"
 mass_kg = 0.8397779413498938
 mass_basis = "Pinned USD part masses; combined with rotated tensors and the parallel-axis theorem. label_01_mesh_00: 0.00594513 kg pinned (authored COM and inertia); bottle_01_mesh_00: 0.153475 kg pinned (authored COM and inertia); jam_01_mesh_00: 0.680358 kg pinned (authored COM and inertia)."
-collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.54 mm, excess 0.94 mm, gap 0.00 mm."
 filter_repair = "The source fill-to-label pairs are internal to the welded body. Removed these now-inapplicable pair relationships; no contacts between distinct bodies were disabled."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "R"
+coacd_version = "1.0.14"
+options = "{\"bands\":[[[0,0.0,1.831445882320404],11],[[1,1.4178790152072906,1.831445882320404],13]],\"counts\":[2,14,16]}"
+missing_mm = 1.5356595612657724
+excess_mm = 0.9364662253532003
+gap_mm = 1e-07
+pieces = 32
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata.language_provenance]
 source = "visual-review"

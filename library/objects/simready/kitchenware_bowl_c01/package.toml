@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_bowl_c01"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -47,7 +47,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "kitchenware_bowl_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "kitchenware_bowl_c01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.15 mm, excess 2.90 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_bowl_c01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_bowl_c01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -57,11 +57,19 @@ notices = [".metadata/LICENSE.txt"]
 author = "UniEnv"
 mass_kg = 0.76359
 mass_basis = "Estimate: 316.843 cm³ of watertight tableware bowl shell at 2410 kg/m³ (ceramic scenario inferred from modeled tabletop vessel form and neutral glaze-like visual atlas; exact material unmeasured, and functional cavity checked separately); USD mass 1.32089 kg. Integrate COM and inertia from the same source surface."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.15 mm, excess 2.90 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "R"
+coacd_version = "1.0.14"
+options = "{\"bands\":[[[0,22.252273399712283,33.59098361496696],9],[[0,33.59098361496696,41.77827038591944],9],[[0,41.77827038591944,62.88689307802997],11]],\"counts\":[32]}"
+missing_mm = 1.1531001951708386
+excess_mm = 2.896523765166016
+gap_mm = 1e-07
+pieces = 32
+residual = "documented: worst surface error 2.897 mm"
+source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]
 noun = "bowl"

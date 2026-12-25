@@ -19,8 +19,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.000035824294, 0.0019452503, 0.076792836)
-            float3 physics:diagonalInertia = (0.014202308, 0.018328993, 0.025853066)
-            float physics:mass = 2.331
+            float3 physics:diagonalInertia = (0.004587875, 0.0059209485, 0.008351505)
+            float physics:mass = 0.753
             quatf physics:principalAxes = (0.47182715, 0.52753484, 0.46780273, 0.52938336)
 
             over "sm_warehouse_bottleCarrier_a01_mesh_01" (

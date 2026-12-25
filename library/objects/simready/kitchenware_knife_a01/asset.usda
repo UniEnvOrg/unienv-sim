@@ -19,8 +19,8 @@ over "RootNode"
         )
         {
             point3f physics:centerOfMass = (-0.0031793574, -0.051210854, 0.012538321)
-            float3 physics:diagonalInertia = (0.00003066581, 0.0024800673, 0.002489077)
-            float physics:mass = 0.45969573
+            float3 physics:diagonalInertia = (0.000012141026, 0.0009818935, 0.0009854606)
+            float physics:mass = 0.182
             quatf physics:principalAxes = (0.0011717747, -0.72323847, -0.69059575, -0.0014979254)
 
             over "sm_kitchenware_knife_a01_mesh_00" (

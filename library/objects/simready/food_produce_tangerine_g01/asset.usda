@@ -45,13 +45,6 @@ over "RootNode"
                 {
                     rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__organic__tangerine_g01>
                 }
-
-                over "hull_01" (
-                    prepend apiSchemas = ["MaterialBindingAPI"]
-                )
-                {
-                    rel material:binding:physics = </RootNode/PhysicsMaterials/physics_mat_m_opaque__organic__tangerine_g01>
-                }
             }
         }
     }
