@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_cuttingboard_a01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "kitchenware_cuttingBoard_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.98 mm, excess 3.80 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
+text = "kitchenware_cuttingBoard_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Split the 0.2.0 convex pieces near the base into a total of 24 hulls, preserving visual surface points within 0.3 mm of the bottom during hull reduction. Contact materials are unchanged. Residual: missing 0.98 mm, excess 3.55 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_cuttingBoard_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_cuttingBoard_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,18 +61,17 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.74957
 mass_basis = "Estimate: 1102.309 cm³ of watertight wooden cutting board at 680 kg/m³ (nominal ash for explicitly named ash-wood textures, otherwise ordinary solid kitchen hardwood based on its board form and wood-colored finish; no hidden metal or measured species assumed); USD mass 1.65333 kg. Integrate COM and inertia from the same source surface."
-collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.98 mm, excess 3.80 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
+collision = "Split the 0.2.0 convex pieces near the base into a total of 24 hulls, preserving visual surface points within 0.3 mm of the bottom during hull reduction. Contact materials are unchanged. Residual: missing 0.98 mm, excess 3.55 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
 [attribution.physics.generated]
-tool = "UniEnv collider_fit"
+tool = "UniEnv base support review"
 version = "1"
-rung = "E"
-coacd_version = "1.0.14"
-options = "{\"counts\":[21],\"parts\":[{\"decimate\":false,\"max_convex_hull\":32,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.02}]}"
-missing_mm = 0.9843658397031305
-excess_mm = 3.798423928819514
+parent_version = "0.2.0"
+pieces = 24
+options = "{\"max_vertices\":64,\"sole_mm\":0.3,\"split\":{\"axes\":[1],\"method\":\"split fitted hulls within 2 mm of visual base at COM offset\",\"offset_mm\":[0,1.8]}}"
+missing_mm = 0.9843614701398014
+excess_mm = 3.5517956679045577
 gap_mm = 0.0005220513067486397
-pieces = 21
-residual = "improved, above limit: worst surface error 3.798 mm"
+residual = "Reviewed: worst surface error 3.552 mm"
 source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]

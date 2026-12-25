@@ -1,5 +1,5 @@
 id = "objects/simready/cleaning_barsoap_b01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "cleaning_barSoap_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.96 mm, excess 1.89 mm, gap 0.00 mm."
+text = "cleaning_barSoap_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Refitted the 0.2.0 convex pieces at the base, preserving visual surface points within 0.3 mm of the bottom during hull reduction. Contact materials are unchanged. Residual: missing 0.97 mm, excess 1.78 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/cleaning_barSoap_b01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/cleaning_barSoap_b01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,17 +61,16 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.21913
 mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. sm_cleaning_barSoap_b01_mesh_00: 0.21913 kg estimated (0.00012173649 m³ summed convex pieces × bound density 1800 kg/m³ (physics_mat_m_opaque__mud__barsoap_b01, minimum 0.1 g); used estimate instead of source 0.74462 kg (6117 kg/m³) for open or out-of-range source)."
-collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.96 mm, excess 1.89 mm, gap 0.00 mm."
+collision = "Refitted the 0.2.0 convex pieces at the base, preserving visual surface points within 0.3 mm of the bottom during hull reduction. Contact materials are unchanged. Residual: missing 0.97 mm, excess 1.78 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "UniEnv collider_fit"
+tool = "UniEnv base support review"
 version = "1"
-rung = "P"
-coacd_version = "1.0.14"
-options = "{\"counts\":[2],\"parts\":[{\"decimate\":false,\"max_convex_hull\":32,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"on\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.05}]}"
-missing_mm = 0.9560880385665689
-excess_mm = 1.889662158725832
-gap_mm = 0.004743135162348393
+parent_version = "0.2.0"
 pieces = 2
+options = "{\"max_vertices\":64,\"sole_mm\":0.3}"
+missing_mm = 0.9703342426823499
+excess_mm = 1.783205874939191
+gap_mm = 0.0047433535570366725
 source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata]

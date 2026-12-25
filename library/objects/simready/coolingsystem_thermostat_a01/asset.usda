@@ -233,6 +233,13 @@ over "RootNode"
                 {
                     rel material:binding:physics = </RootNode/Geometry/thermostat_01_obj_00/VisualMaterials/m_opaque__metal__aluminiumBrushed_gray_a01>
                 }
+
+                over "hull_28" (
+                    prepend apiSchemas = ["MaterialBindingAPI"]
+                )
+                {
+                    rel material:binding:physics = </RootNode/Geometry/thermostat_01_obj_00/VisualMaterials/m_opaque__metal__aluminiumBrushed_gray_a01>
+                }
             }
         }
     }

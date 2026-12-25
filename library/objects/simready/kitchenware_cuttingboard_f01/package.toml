@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_cuttingboard_f01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "kitchenware_cuttingBoard_f01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived a replacement convex hull from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.73 mm, excess 0.00 mm, gap 0.00 mm."
+text = "kitchenware_cuttingBoard_f01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived a replacement convex hull from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Refitted the 0.2.0 convex pieces at the base, preserving visual surface points within 0.3 mm of the bottom during hull reduction. Contact materials are unchanged. Residual: missing 1.88 mm, excess 0.00 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_cuttingBoard_f01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_cuttingBoard_f01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,17 +61,16 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 1.50177
 mass_basis = "Estimate: 2208.483 cm³ of watertight wooden cutting board at 680 kg/m³ (nominal ash for explicitly named ash-wood textures, otherwise ordinary solid kitchen hardwood based on its board form and wood-colored finish; no hidden metal or measured species assumed); USD mass 2.12351 kg. Integrate COM and inertia from the same source surface."
-collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.73 mm, excess 0.00 mm, gap 0.00 mm."
+collision = "Refitted the 0.2.0 convex pieces at the base, preserving visual surface points within 0.3 mm of the bottom during hull reduction. Contact materials are unchanged. Residual: missing 1.88 mm, excess 0.00 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "UniEnv collider_fit"
+tool = "UniEnv base support review"
 version = "1"
-rung = "F"
-coacd_version = "1.0.14"
-options = "{\"counts\":[1]}"
-missing_mm = 1.7310827519763659
-excess_mm = 0.0003623770216719642
-gap_mm = 0.0
+parent_version = "0.2.0"
 pieces = 1
+options = "{\"max_vertices\":64,\"sole_mm\":0.3}"
+missing_mm = 1.8818984784594057
+excess_mm = 0.0002339177656213173
+gap_mm = 0.0
 source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]

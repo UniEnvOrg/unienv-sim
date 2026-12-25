@@ -1,5 +1,5 @@
 id = "objects/simready/food_beverage_beerbottle_b01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [metadata]
@@ -59,7 +59,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_beverage_beerBottle_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, assigns reviewed mass properties, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 2.96 mm, excess 0.67 mm, gap 0.00 mm."
+text = "food_beverage_beerBottle_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, assigns reviewed mass properties, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Refitted the 0.2.0 convex pieces at the base, preserving visual surface points within 0.3 mm of the bottom during hull reduction. Contact materials are unchanged. Residual: missing 2.96 mm, excess 0.62 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_beverage_beerBottle_b01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_beverage_beerBottle_b01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -69,18 +69,17 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", 
 author = "UniEnv"
 mass_kg = 0.523
 mass_basis = "Full product: labeled bottle: 330 mL × 1010 kg/m³ + 190 g packaging gives 0.523 kg; estimate, not a weighing. Uniform density over the union of the collision pieces."
-collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 2.96 mm, excess 0.67 mm, gap 0.00 mm."
+collision = "Refitted the 0.2.0 convex pieces at the base, preserving visual surface points within 0.3 mm of the bottom during hull reduction. Contact materials are unchanged. Residual: missing 2.96 mm, excess 0.62 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "UniEnv collider_fit"
+tool = "UniEnv base support review"
 version = "1"
-rung = "R"
-coacd_version = "1.0.14"
-options = "{\"bands\":[],\"counts\":[3,1]}"
-missing_mm = 2.9561331043243695
-excess_mm = 0.6738267334190631
-gap_mm = 1e-07
+parent_version = "0.2.0"
 pieces = 4
-residual = "documented: worst surface error 2.956 mm"
+options = "{\"max_vertices\":64,\"sole_mm\":0.3}"
+missing_mm = 2.9561331043243695
+excess_mm = 0.6177891726200916
+gap_mm = 1e-07
+residual = "Reviewed: worst surface error 2.956 mm"
 source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata.language_provenance]

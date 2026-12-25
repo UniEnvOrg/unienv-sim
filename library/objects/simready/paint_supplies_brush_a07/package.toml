@@ -1,5 +1,5 @@
 id = "objects/simready/paint_supplies_brush_a07"
-version = "0.2.0"
+version = "0.3.0"
 kind = "object"
 
 [sources]
@@ -54,7 +54,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "paint_supplies_brush_a07 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived a replacement convex hull from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.37 mm, excess 1.00 mm, gap 0.00 mm."
+text = "paint_supplies_brush_a07 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Refitted 5 convex pieces to the visual with CoACD, preserving surface points within 0.3 mm of the bottom during hull reduction. Contact materials are unchanged. Residual: missing 0.69 mm, excess 1.38 mm, gap 0.01 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/paint_supplies_brush_a07"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/paint_supplies_brush_a07"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -64,17 +64,16 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.003582
 mass_basis = "Estimate for paint_supplies_brush_a07: 0.003582 kg from 25.87 × 0.596984 × 0.552213 cm overall, 40% of the bounding volume in plastic at 1050 kg/m³. pinned USD mass outside type range 80–2400 kg/m³: body 0.048112 kg (5226 kg/m³), collider 0.048112 kg (5226 kg/m³). COM and inertia from convex pieces."
-collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.37 mm, excess 1.00 mm, gap 0.00 mm."
+collision = "Refitted 5 convex pieces to the visual with CoACD, preserving surface points within 0.3 mm of the bottom during hull reduction. Contact materials are unchanged. Residual: missing 0.69 mm, excess 1.38 mm, gap 0.01 mm."
 [attribution.physics.generated]
-tool = "UniEnv collider_fit"
+tool = "UniEnv base support review"
 version = "1"
-rung = "F"
-coacd_version = "1.0.14"
-options = "{\"counts\":[1]}"
-missing_mm = 0.3668374461001397
-excess_mm = 0.9950065496547401
-gap_mm = 0.0
-pieces = 1
+parent_version = "0.2.0"
+pieces = 5
+options = "{\"coacd\":{\"decimate\":false,\"max_convex_hull\":32,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"on\",\"preprocess_resolution\":125,\"resolution\":3000,\"seed\":20261226,\"threshold\":0.008},\"max_vertices\":64,\"sole_mm\":0.3}"
+missing_mm = 0.6916144919272683
+excess_mm = 1.375310480273939
+gap_mm = 0.01130970690770696
 source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata]

@@ -1,5 +1,5 @@
 id = "objects/simready/enginecomponent_oil_filter_a01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "engineComponent_oil_filter_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.77 mm, excess 7.02 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
+text = "engineComponent_oil_filter_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Refitted the 0.2.0 convex pieces at the base, preserving visual surface points within 0.3 mm of the bottom during hull reduction. Contact materials are unchanged. Residual: missing 0.86 mm, excess 7.02 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/engineComponent_oil_filter_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/engineComponent_oil_filter_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,18 +61,17 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 1.5496049206441362
 mass_basis = "Material-density estimate, not measured: 0.0001937006151 m³ closed source volume × 8000 kg/m³ (bound USD material physics_mat_m_opaque__metal__oilFilter_a01). Uniform effective material; hollow or composite construction may differ. Integrate COM and inertia from this surface."
-collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.77 mm, excess 7.02 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
+collision = "Refitted the 0.2.0 convex pieces at the base, preserving visual surface points within 0.3 mm of the bottom during hull reduction. Contact materials are unchanged. Residual: missing 0.86 mm, excess 7.02 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
 [attribution.physics.generated]
-tool = "UniEnv collider_fit"
+tool = "UniEnv base support review"
 version = "1"
-rung = "C"
-coacd_version = "1.0.14"
-options = "{\"counts\":[28],\"parts\":[{\"decimate\":false,\"max_convex_hull\":28,\"preprocess_mode\":\"off\",\"resolution\":3000,\"seed\":20261209,\"threshold\":0.07}]}"
-missing_mm = 0.765942126213589
+parent_version = "0.2.0"
+pieces = 28
+options = "{\"max_vertices\":64,\"sole_mm\":0.3}"
+missing_mm = 0.8644327823312985
 excess_mm = 7.023835930790955
 gap_mm = 1e-07
-pieces = 28
-residual = "improved, above limit: worst surface error 7.024 mm"
+residual = "Reviewed: worst surface error 7.024 mm"
 source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]

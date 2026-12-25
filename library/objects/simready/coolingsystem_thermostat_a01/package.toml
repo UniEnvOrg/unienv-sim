@@ -1,5 +1,5 @@
 id = "objects/simready/coolingsystem_thermostat_a01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -64,7 +64,7 @@ include = [
 [attribution]
 upstream_path_metadata = "retained"
 modified = ["asset.usda", "collision.usda"]
-text = "coolingSystem_thermostat_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.62 mm, excess 4.35 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
+text = "coolingSystem_thermostat_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Split the 0.2.0 convex pieces near the base into a total of 29 hulls, preserving visual surface points within 0.3 mm of the bottom during hull reduction. Contact materials are unchanged. Residual: missing 0.62 mm, excess 4.33 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/coolingSystem_thermostat_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/coolingSystem_thermostat_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -74,18 +74,17 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.22694
 mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. thermostat_01_mesh_00: 0.22694 kg estimated (8.4050499e-05 m³ summed convex pieces × nominal density 2700 kg/m³ (m_opaque__metal__aluminiumbrushed_gray_a01, minimum 0.1 g); used estimate instead of source 0.16734 kg (1991 kg/m³) for open or out-of-range source)."
-collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.62 mm, excess 4.35 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
+collision = "Split the 0.2.0 convex pieces near the base into a total of 29 hulls, preserving visual surface points within 0.3 mm of the bottom during hull reduction. Contact materials are unchanged. Residual: missing 0.62 mm, excess 4.33 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
 [attribution.physics.generated]
-tool = "UniEnv collider_fit"
+tool = "UniEnv base support review"
 version = "1"
-rung = "C"
-coacd_version = "1.0.14"
-options = "{\"counts\":[28],\"parts\":[{\"decimate\":false,\"max_convex_hull\":28,\"mcts_iterations\":30,\"mcts_nodes\":12,\"preprocess_mode\":\"on\",\"preprocess_resolution\":32,\"resolution\":1600,\"seed\":20261209,\"threshold\":0.055}]}"
+parent_version = "0.2.0"
+pieces = 29
+options = "{\"max_vertices\":64,\"sole_mm\":0.3,\"split\":{\"axes\":[0],\"method\":\"split fitted hulls within 2 mm of visual base at COM offset\",\"offset_mm\":[1,1]}}"
 missing_mm = 0.615338872109302
-excess_mm = 4.3515743569794685
+excess_mm = 4.33274448297161
 gap_mm = 0.0015495501730098693
-pieces = 28
-residual = "improved, above limit: worst surface error 4.352 mm"
+residual = "Reviewed: worst surface error 4.333 mm"
 source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata]

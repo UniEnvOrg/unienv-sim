@@ -1,5 +1,5 @@
 id = "objects/simready/prop_cleaning_barsoap_b01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "prop_cleaning_barSoap_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived a replacement convex hull from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. We fitted a single convex hull to the visual mesh and retained up to 64 outer points by repeatedly adding the farthest missed point. Residual: missing 1.32 mm, excess 2.17 mm, gap 0.00 mm."
+text = "prop_cleaning_barSoap_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived a replacement convex hull from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Refitted the 0.2.0 convex pieces at the base, preserving visual surface points within 0.3 mm of the bottom during hull reduction. Contact materials are unchanged. Residual: missing 1.95 mm, excess 2.23 mm, gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/prop_cleaning_barSoap_b01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/prop_cleaning_barSoap_b01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,15 +61,17 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.21913
 mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. sm_prop_cleaning_barSoap_b01_mesh_00: 0.21913 kg estimated (0.00012173649 m³ summed convex pieces × bound density 1800 kg/m³ (physics_mat_m_opaque__mud__barsoap_b01, minimum 0.1 g); used estimate instead of source 0.74462 kg (6117 kg/m³) for open or out-of-range source)."
-collision = "We fitted a single convex hull to the visual mesh and retained up to 64 outer points by repeatedly adding the farthest missed point. Residual: missing 1.32 mm, excess 2.17 mm, gap 0.00 mm."
+collision = "Refitted the 0.2.0 convex pieces at the base, preserving visual surface points within 0.3 mm of the bottom during hull reduction. Contact materials are unchanged. Residual: missing 1.95 mm, excess 2.23 mm, gap 0.00 mm."
 [attribution.physics.generated]
-tool = "UniEnv reviewed convex fit"
+tool = "UniEnv base support review"
 version = "1"
+parent_version = "0.2.0"
 pieces = 1
-shape_sha256 = "22eb1ad8ae610e5180ea2817781366d97e83f6c5d256031a85519bf12365ddae"
-missing_mm = 1.322909
-excess_mm = 2.165724
+options = "{\"max_vertices\":64,\"sole_mm\":0.3}"
+missing_mm = 1.9468595743820325
+excess_mm = 2.22730673170527
 gap_mm = 0.0
+residual = "Reviewed: worst surface error 2.227 mm"
 source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata]

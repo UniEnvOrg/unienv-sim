@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_knife_j01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "kitchenware_knife_j01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 2.18 mm, excess 4.17 mm, gap 0.01 mm."
+text = "kitchenware_knife_j01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Refitted the 0.2.0 convex pieces at the base, preserving visual surface points within 0.3 mm of the bottom during hull reduction. Contact materials are unchanged. Residual: missing 2.20 mm, excess 4.17 mm, gap 0.01 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_knife_j01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_knife_j01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,18 +61,17 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.132
 mass_basis = "Unladen: visual component integrals ~9.7 cm³ metal plus ~54.7 cm³ grip (open pieces approximate) at 7850 and 1030 kg/m³ gives 0.132 kg; estimate, not a weighing. Original COM and principal axes; moments scaled by mass."
-collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 2.18 mm, excess 4.17 mm, gap 0.01 mm."
+collision = "Refitted the 0.2.0 convex pieces at the base, preserving visual surface points within 0.3 mm of the bottom during hull reduction. Contact materials are unchanged. Residual: missing 2.20 mm, excess 4.17 mm, gap 0.01 mm."
 [attribution.physics.generated]
-tool = "UniEnv collider_fit"
+tool = "UniEnv base support review"
 version = "1"
-rung = "P"
-coacd_version = "1.0.14"
-options = "{\"counts\":[3],\"parts\":[{\"decimate\":false,\"max_convex_hull\":32,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"on\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.05}]}"
-missing_mm = 2.1775010571975226
-excess_mm = 4.167597974570894
-gap_mm = 0.011821558072992386
+parent_version = "0.2.0"
 pieces = 3
-residual = "improved, above limit: worst surface error 4.168 mm"
+options = "{\"max_vertices\":64,\"sole_mm\":0.3}"
+missing_mm = 2.2018174611900116
+excess_mm = 4.167597974570894
+gap_mm = 0.011821490752796848
+residual = "Reviewed: worst surface error 4.168 mm"
 source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]

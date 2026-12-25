@@ -279,7 +279,8 @@ def test_reviewed_targets_and_bindings(name, review):
     # The review allocates mass across the original hulls. A later refit
     # keeps that mass but records its own decomposition in the recipe.
     generated = physics.get("generated", {})
-    expected = (generated["pieces"] if generated.get("tool") == "UniEnv collider_fit"
+    refit_tools = ("UniEnv collider_fit", "UniEnv base support review")
+    expected = (generated["pieces"] if generated.get("tool") in refit_tools
                 else sum(n for _, n, _ in review.parts))
     assert len(collision.GetDefaultPrim().GetChildren()) == expected
     masses = []
