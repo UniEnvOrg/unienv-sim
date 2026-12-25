@@ -1,7 +1,7 @@
 #usda 1.0
 (
     defaultPrim = "RootNode"
-    doc = "UniEnv physics overrides for NVIDIA SimReady food_egg_chicken_b05; upstream visuals are unchanged."
+    doc = "UniEnv physics overrides for NVIDIA SimReady food_egg_chicken_b05; visual and collider scaled to 58 mm."
     kilogramsPerUnit = 1
     metersPerUnit = 1
     subLayers = [
@@ -18,15 +18,18 @@ over "RootNode"
             prepend apiSchemas = ["PhysicsMassAPI"]
         )
         {
-            point3f physics:centerOfMass = (-2.3848106e-9, 0.001864124, 0.029782431)
-            float3 physics:diagonalInertia = (0.000048381098, 0.00006750679, 0.000067506815)
-            float physics:mass = 0.14131
-            quatf physics:principalAxes = (0.39149955, 0.58883625, 0.58883613, 0.39149964)
+            point3f physics:centerOfMass = (-1.7494787756e-09, 0.0013514898787, 0.021592262524)
+            float3 physics:diagonalInertia = (1.0074429513e-05, 1.4056986416e-05, 1.405699069e-05)
+            float physics:mass = 0.055981125075
+            quatf physics:principalAxes = (-0.58806133982, -0.39266251907, 0.39266243756, 0.58806140568)
 
             over "sm_food_egg_chicken_b05_01_mesh_00" (
                 instanceable = false
             )
             {
+                float3 xformOp:scale = (0.725, 0.725, 0.725)
+                uniform token[] xformOpOrder = ["xformOp:scale"]
+
                 over "sm_food_egg_chicken_b05_01_mesh_00" (
                     delete apiSchemas = ["PhysicsMassAPI"]
                 )

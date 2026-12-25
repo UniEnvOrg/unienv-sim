@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_pan_b01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "kitchenware_pan_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.00 mm, excess 5.52 mm, gap 0.01 mm. Collision: openings not modelled. Do not plan through these openings."
+text = "kitchenware_pan_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.00 mm, excess 5.52 mm, gap 0.01 mm. Collision: openings not modelled. Do not plan through these openings. UniEnv replaced COM and inertia using a shell model without changing total mass."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_pan_b01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_pan_b01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -60,7 +60,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 3.4680979251861572
-mass_basis = "Pinned USD collider: 3.4681 kg; 2809 kg/m³ over 0.00123462 m³ of convex pieces (type range 250–8800 kg/m³). Source COM and inertia."
+mass_basis = "Preserve the published 3.468098 kg total. Model the main bowl as a 6 mm wall (effective 3 mm per inner/outer face, 0.153188 m²) and handle assembly as a hollow 1.5 mm wall (0.013756 m²). Normalize area times thickness to 3.319076 kg and 0.149022 kg respectively. Integrate triangular laminas for COM and inertia. Estimated, not weighed."
 collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.00 mm, excess 5.52 mm, gap 0.01 mm. Collision: openings not modelled. Do not plan through these openings."
 [attribution.physics.generated]
 tool = "UniEnv collider_fit"

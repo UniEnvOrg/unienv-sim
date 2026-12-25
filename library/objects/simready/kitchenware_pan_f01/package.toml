@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_pan_f01"
-version = "0.2.0"
+version = "0.2.1"
 kind = "object"
 
 [sources]
@@ -60,7 +60,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 3.989374876022339
-mass_basis = "Pinned USD body: 3.98937 kg; 1922 kg/m³ over 0.00207587 m³ of convex pieces (type range 250–8800 kg/m³). Source COM and inertia."
+mass_basis = "Preserve the pinned 3.989375 kg total. Assume a heavy steel bowl (0.169225 m², effective 3 mm per face of a 6 mm wall) and hollow handle with mounts (0.021087 m², effective 1.5 mm wall). Normalize area times thickness to 3.755394 kg and 0.233981 kg respectively. Integrate triangular laminas for COM and inertia. Estimated, not weighed."
 collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.01 mm, excess 14.16 mm, gap 0.00 mm."
 [attribution.physics.generated]
 tool = "UniEnv collider_fit"

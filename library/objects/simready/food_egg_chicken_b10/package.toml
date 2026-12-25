@@ -1,5 +1,5 @@
 id = "objects/simready/food_egg_chicken_b10"
-version = "0.2.0"
+version = "0.3.0"
 kind = "object"
 
 [sources]
@@ -9,7 +9,7 @@ kind = "object"
 up = "+z"
 front = "+x"
 origin = "upstream USD datum"
-reason = "Preserve the source Z-up metre frame and datum without a transform; +X is the package front convention."
+reason = "Preserve the Z-up metre frame and scale the geometry and body offset about the source datum; +X is the package front convention."
 
 [[external]]
 name = "source"
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_egg_chicken_b10 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived a replacement convex hull from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.87 mm, excess 0.00 mm, gap 0.00 mm. Size/label mismatch: The 76–77 mm egg models are oversized (about 140–162 mL, versus 55–65 mL for a typical chicken egg)."
+text = "food_egg_chicken_b10 by NVIDIA SimReady, CC BY 4.0. UniEnv disabled the render-mesh collider, derived a convex collider, scaled the asset and replaced mass properties. Original USD, MDL and textures unchanged. Uniform 0.725 scale of the 0.2.0 collider_fit hull and visual, from 80 to 58 mm long. Fit settings retained from the original fit; distances scale by 0.725. Physics material binding unchanged."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_egg_chicken_b10"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_egg_chicken_b10"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -59,17 +59,17 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 
 [attribution.physics]
 author = "UniEnv"
-mass_kg = 0.14131
-mass_basis = "Estimate: 139.907 cm³ of watertight intact modeled egg at 1010 kg/m³ (shell, contents and small air cell have a near-water bulk density; use the same ~140 cm³ source form rather than an unrelated 60–65 g source default); USD mass 0.065 kg. Integrate COM and inertia from the same source surface."
-collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.87 mm, excess 0.00 mm, gap 0.00 mm. Size/label mismatch: The 76–77 mm egg models are oversized (about 140–162 mL, versus 55–65 mL for a typical chicken egg)."
+mass_kg = 0.05598112568259239
+mass_basis = "Estimated, not weighed. Large chicken egg model, uniform linear factor 58/80 = 0.725. The closed visual mesh at final size encloses 53.315357 cm³. Assume homogeneous contents and shell together at 1.05 g/cm³. Integrate mass, centroid and solid inertia over that volume, not the simplified collision proxy."
+collision = "Uniform 0.725 scale of the 0.2.0 collider_fit hull and visual, from 80 to 58 mm long. Fit settings retained from the original fit; distances scale by 0.725. Physics material binding unchanged."
 [attribution.physics.generated]
 tool = "UniEnv collider_fit"
 version = "1"
 rung = "F"
 coacd_version = "1.0.14"
 options = "{\"counts\":[1]}"
-missing_mm = 1.874269379204394
-excess_mm = 1.8904077292517307e-06
+missing_mm = 1.3588452999231857
+excess_mm = 1.3705456037075048e-06
 gap_mm = 0.0
 pieces = 1
 source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }

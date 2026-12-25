@@ -1,5 +1,5 @@
 id = "objects/simready/cookware_pan_aged_a02"
-version = "0.1.2"
+version = "0.1.3"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "cookware_pan_aged_a02 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "cookware_pan_aged_a02 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv replaced COM and inertia using a shell model without changing total mass."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/cookware_pan_aged_a02"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/cookware_pan_aged_a02"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -57,7 +57,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 [attribution.physics]
 author = "UniEnv"
 mass_kg = 2.4596286943016783
-mass_basis = "area 0.42 × 0.58562588 m² × 10 kg/m² (physics_mat_m_opaque__metal__cookware_pan_aged_a01); scaled mass and inertia; prior [0.2, 6] kg. Primary base_01_mesh_00 bound to physics_mat_m_opaque__metal__cookware_pan_aged_a01. Previous: 11.387961387634277 kg (upstream USD); Pinned USD collider: 11.388 kg; 5124 kg/m³ over 0.00222255 m³ of convex pieces (type range 250–8800 kg/m³). Source COM and inertia."
+mass_basis = "Preserve the published 2.459629 kg total. Model the main bowl as a 6 mm wall (effective 3 mm per inner/outer face, 0.284050 m²) and handle assembly as a hollow 1.5 mm wall (0.038327 m²). Normalize area times thickness to 2.304175 kg and 0.155453 kg respectively. Integrate triangular laminas for COM and inertia. Estimated, not weighed."
 collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
 [attribution.physics.generated]
 tool = "CoACD"
