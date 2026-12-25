@@ -389,8 +389,14 @@ def _floors(mesh, basins, z, radii, multipart):
             low = level
         if basin.knob_radius > 0:
             inside = _radius(wall.triangles_center) < basin.knob_radius
-            solids.append(wall.submesh([inside], append=True, repair=False).vertices)
-            wall = wall.submesh([~inside], append=True, repair=False)
+            # The split is inferred across the whole visual. This owner may
+            # supply only the knob or only the wall, not both.
+            if inside.all():
+                solids.append(wall.vertices)
+                continue
+            if inside.any():
+                solids.append(wall.submesh([inside], append=True, repair=False).vertices)
+                wall = wall.submesh([~inside], append=True, repair=False)
         walls.append(wall)
     middle = _band(mesh, low, high)
     slabs = _slabs(middle, z, radii)

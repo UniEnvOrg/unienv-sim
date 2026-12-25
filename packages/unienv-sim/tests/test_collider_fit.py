@@ -73,6 +73,22 @@ def test_round_rung_preserves_floor_or_bore(through):
         assert min(np.vstack(result.pieces[0])[:, 2]) == pytest.approx(0)
 
 
+@pytest.mark.parametrize("radius", [2, 40])
+def test_ring_knob_split_can_miss_one_owner(radius):
+    from unienv_sim.assets import _collider_rings as rings
+
+    # A knob and the surrounding wall can be separate meshes. Only one side
+    # of the radial split then contains faces for this owner.
+    mesh = trimesh.creation.cylinder(20, 10, sections=12)
+    basin = rings._Basin(sign=1, depth=5, level=0, knob_radius=radius)
+    z = np.linspace(-5, 5, 11)
+    solids, walls = rings._floors(mesh, [basin], z, np.full_like(z, 20), multipart=True)
+    assert len(walls) == (1 if radius == 2 else 0)
+    top = walls[0].vertices if walls else solids[0]
+    np.testing.assert_allclose([top[:, 2].min(), top[:, 2].max()], [0, 5])
+    assert min(points[:, 2].min() for points in solids) == -5
+
+
 def test_error_and_piece_tradeoff_and_guards():
     old = cf.Quality(4.16, 0.17, 0, (1.0,), 32, {})
     few = replace(old, missing=2.0, excess=0.9, pieces=1)
