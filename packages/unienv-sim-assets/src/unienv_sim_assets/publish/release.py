@@ -162,6 +162,8 @@ def _check_bump(envelope, sidecar, report, inventory, catalog, snapshot):
     reused = report["gates"]["G7"].get("reused_from")
     if reused is not None and (reused != pin or evidence.get("previous") != pin or not evidence.get("descriptive_only")):
         raise ValueError("G7 was reused from a parent that is no longer the latest descriptive-only predecessor; reverify")
+    if (proof := sidecar.get("ovrtx_still_reuse")) is not None and (reused is not None or proof["ref"] != pin):
+        raise ValueError("OVRTX picture reused from a stale or conflicting predecessor; reverify")
     if evidence.get("previous") == pin:
         return  # Same predecessor bytes, declared version, and bound staged inputs.
     tree = envelope / "tree"

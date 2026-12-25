@@ -23,6 +23,10 @@ METADATA = 'reports/ovrtx.json'
 INPUTS = (STILL, METADATA)
 
 
+def input_hash(values):
+    return sha256(json.dumps(values, sort_keys=True, allow_nan=False).encode()).hexdigest()
+
+
 def render_key(sidecar, catalog, work):
     """Use the same content/part key as A8, following exact catalogue pins."""
     keys = {}
@@ -43,6 +47,27 @@ def render_key(sidecar, catalog, work):
         return sha256(json.dumps([digest, *sorted(parts)]).encode()).hexdigest() if parts else digest
 
     return visit(sidecar, frozenset())
+
+
+def _picture_proof(info, image):
+    """Only the new picture-only receipt; legacy descriptive reuse has no proof kind."""
+    from ..ref import parse_ref
+
+    proof = info.get('reused_from', {})
+    if 'proof' not in proof and 'reuse_sha256' not in info:
+        return None
+    signed = dict(info)
+    digest = signed.pop('reuse_sha256', None)
+    if (digest != input_hash(signed)
+            or proof.get('proof') not in ('mass-only', 'collider-and-mass-only')
+            or proof.get('still_sha256') != record(image)['sha256']
+            or not re.fullmatch('[0-9a-f]{64}', proof.get('inputs_sha256', ''))):
+        raise ValueError('Changed OVRTX picture reuse evidence')
+    parent = parse_ref(proof['ref'])
+    if (not parent.digest or parent.digest[7:] != proof['render_key']
+            or parent.digest[7:] in NATIVE_VISUAL_CORRECTIONS or parent.digest[7:] in NESTED_VISUAL_CORRECTIONS):
+        raise ValueError('Invalid OVRTX picture reuse parent')
+    return proof
 
 
 def _check_still(image, metadata, key, *, expected_route=None, expected_visual=None, hashes=None, source_required=False):
@@ -78,6 +103,7 @@ def _check_still(image, metadata, key, *, expected_route=None, expected_visual=N
             raise ValueError('Expected a single A8 WebP frame at the recorded resolution')
         if all(lo == hi for lo, hi in frame.convert('RGB').getextrema()):
             raise ValueError('OVRTX rendered a blank frame')
+    return _picture_proof(info, image)
 
 
 class MissingStill(ValueError):
@@ -195,4 +221,6 @@ def check(envelope, sidecar, inputs, catalog, *, reused_from=None):
         else:
             source = envelope
         expected = render_realization.expected(_staged_asset(source, sidecar))
-    _check_still(envelope / STILL, envelope / METADATA, key, expected_visual=expected, source_required=True)
+    proof = _check_still(envelope / STILL, envelope / METADATA, key, expected_visual=expected, source_required=True)
+    if reused_from is None and proof != sidecar.get('ovrtx_still_reuse'):
+        raise ValueError('OVRTX picture reuse differs from the published sidecar')

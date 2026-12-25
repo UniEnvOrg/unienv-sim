@@ -241,7 +241,10 @@ def _importer(asset):
 
 
 def _provenance(record):
-    return {k: record[k] for k in ("importer", "importer_version") if k in record}
+    fields = ("importer", "importer_version")
+    if "proof" in record.get("reused_from", {}):
+        fields += ("reused_from",)
+    return {k: record[k] for k in fields if k in record}
 
 
 def _transformed_asset(asset, route):
@@ -3743,7 +3746,7 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
     return {**summary, "commit": sha}
 
 
-# ----------------------------------------------------- metadata-only release stills
+# --------------------------------------------------------- parent release stills
 PARENT_STILL_ROUTES = ("mujoco.gl", "mujoco.filament", "isaaclab-newton.ovrtx")
 METADATA_ONLY_FIELDS = ("version", "metadata.language_annotations", "metadata.language_provenance",
                         "metadata.noun", "metadata.noun_aliases", "metadata.part_nouns", "metadata.variant_of",
@@ -3762,8 +3765,8 @@ def _unchanged_payload(package, pin):
         raise ValueError(f"{pin}: staged package does not match handoff digest")
     manifest = read_json(root / "manifest.json")
     files.pop("manifest.json")
-    if manifest["hashes"].pop("package.json") != files.pop("package.json"):
-        raise ValueError(f"{pin}: wrong package.json hash in manifest")
+    if manifest["hashes"].pop("package.json") != files.pop("package.json") or manifest["hashes"] != files:
+        raise ValueError(f"{pin}: wrong file hashes in manifest")
     meta = read_json(root / "package.json")
     if ((meta["id"], meta["version"]) != (pin.id, pin.spec) or meta["kind"] not in ("object", "fixture")
             or part_refs(package)):
@@ -3775,7 +3778,85 @@ def _unchanged_payload(package, pin):
     return json.dumps([meta, manifest, files], sort_keys=True, allow_nan=False)
 
 
-def _parent_proof(ref, row):
+def _native_layers(root, source):
+    """A native USD can carry shading beyond the portable IR. Keep it in the proof."""
+    if Path(source).suffix.lower() not in ('.usd', '.usda', '.usdc'):
+        return None
+    from pxr import Usd, UsdGeom, UsdPhysics, UsdUtils
+    from unienv_sim.assets.ir import file_hash
+
+    # Only erase invisible collision meshes and authored mass values. Flatten
+    # before removing anything, so inherited visual opinions cannot escape.
+    layer = Usd.Stage.Open(str(root / source)).Flatten(addSourceFileComment=False)
+    stage = Usd.Stage.Open(layer)
+    for prim in list(stage.Traverse()):
+        if (prim.HasAPI(UsdPhysics.CollisionAPI) and prim.IsA(UsdGeom.Mesh) and not prim.GetChildren()
+                and UsdGeom.Imageable(prim).ComputeVisibility() == UsdGeom.Tokens.invisible):
+            stage.RemovePrim(prim.GetPath())
+        elif prim.HasAPI(UsdPhysics.MassAPI):
+            for name in UsdPhysics.MassAPI.GetSchemaAttributeNames():
+                prim.GetAttribute(name).Clear()
+    UsdUtils.ModifyAssetPaths(layer, lambda path: path.removeprefix(str(root.resolve()) + '/'))
+    files = {str(p.relative_to(root)): file_hash(p) for p in root.rglob('*')
+             if p.is_file() and p.suffix.lower() not in ('.usd', '.usda', '.usdc')
+             and p.name not in ('package.json', 'manifest.json')}
+    return sha256(layer.ExportToString().encode()).hexdigest(), files
+
+
+def _static_inputs(package, asset, key, route):
+    """Use the actual static recipe, including collision-sourced framing on visually empty links."""
+    from dataclasses import replace
+
+    from unienv_sim.assets._kinematics import rotation
+    from unienv_sim.assets._resources import replace_ir
+    from unienv_sim_assets import bump, store
+    from unienv_sim_assets.publish import ovrtx
+
+    ir = asset.ir
+    manifest = store.read_json(package.path / "manifest.json")
+    source = manifest["sources"].get("*")
+    if (len(manifest["sources"]) != 1 or not isinstance(source, str) or ir.deformable_rest
+            or key in NATIVE_VISUAL_CORRECTIONS or key in NESTED_VISUAL_CORRECTIONS
+            or render_realization.expected(asset) is not None):
+        raise ValueError(f"{package.ref}: expected an ordinary single-source OVRTX still")
+    if route == render_realization.ROUTE:
+        from _visual_ovrtx import contact_pair_refusal, pid_refusal
+
+        if pid_refusal(asset) or contact_pair_refusal(asset, key):
+            raise ValueError(f"{package.ref}: detached visual requires a fresh render")
+
+    # Keep all joints, transforms, scales, keyframes and even non-drawing links.
+    # _content includes the bytes of indirect resources (e.g. OBJ -> MTL -> image).
+    links = tuple(replace(link, inertial=None) for link in ir.links)
+    mass = bump._content(replace_ir(ir, links=links), physics=True)
+    drawn = tuple(replace(link, collisions=()) if link.visuals else link for link in links)
+    visible = bump._content(replace_ir(ir, links=drawn), physics=True)
+    home, _ = _motion_keys(ir, package, None)
+    points = _points(ir, home[None])
+    standing = _standing_rotation(package)
+    applied = standing if route == OVPHYSX_STILL else None
+    if applied is not None:
+        points = points @ rotation(applied).T
+    pose, intrinsics, lift, distance = framing(points, points)
+    recipe = {"camera": {"pose": [*pose.position, *pose.quat], "distance": distance},
+              "resolution": RESOLUTION, "studio": _still_studio(hdri_path()),
+              "preview_pose": None if applied is None else {"position": [0., 0., lift], "quat_wxyz": applied,
+                  "rotation_source": "package.json:metadata.legacy_standing_quaternion_wxyz"}}
+    identity = _identity(key, route, package.metadata["kind"])
+    del identity["render_key"]
+    inputs = [package.metadata["kind"], standing, source, visible, home.tolist(), lift, identity,
+              _native_layers(package.path, source),
+              points.min(0).tolist(), points.max(0).tolist(), sha256(points.tobytes()).hexdigest(),
+              [intrinsics.fx, intrinsics.fy, intrinsics.cx, intrinsics.cy], recipe]
+    return mass, ovrtx.input_hash(inputs), recipe
+
+
+@lru_cache(maxsize=1)
+def _still_studio(hdri):
+    return studio(hdri)[1]
+
+
+def _parent_proof(ref, row, routes):
     from unienv_sim_assets.ref import Version, parse_ref
 
     parent, new = (parse_ref(row[key]) for key in ("parent", "published"))
@@ -3785,13 +3866,14 @@ def _parent_proof(ref, row):
         raise ValueError(f"{ref}: expected matching exact handoff pins")
     old = _find(f"local://{parent.id}@{parent.spec}")
     current = _find(ref)
-    if _unchanged_payload(old, parent) != _unchanged_payload(current, new):
-        raise ValueError(f"{ref}: not a metadata-only change")
+    descriptive = _unchanged_payload(old, parent) == _unchanged_payload(current, new)
+    if not descriptive and not set(routes) <= {render_realization.ROUTE, OVPHYSX_STILL}:
+        raise ValueError(f"{ref}: not a metadata-only change; select one OVRTX still route")
     before, after = (_load(p)[0] for p in (old, current))
     ir_hash = before.ir.content_hash()
-    if ir_hash != after.ir.content_hash():
+    if descriptive and ir_hash != after.ir.content_hash():
         raise ValueError(f"{ref}: IR differs from parent")
-    return parent, new, ir_hash, current.metadata["kind"], after
+    return parent, new, ir_hash, current.metadata["kind"], after, None if descriptive else (old, before, current)
 
 
 def _git_parent(git_dir, revision, folder):
@@ -3817,7 +3899,21 @@ def _git_parent(git_dir, revision, folder):
     return record, match[1].decode(), int(match[2])
 
 
-def _parent_media(root, pin, route, identity, revision, expected, parent_git=None):
+def _check_parent_recipe(record, recipe):
+    """A published card attests to the epoch and pinned studio, not to producer versions."""
+    from unienv_sim_assets.publish.ovrtx import input_hash
+
+    lighting = record.get("lighting") or {}
+    if (record.get("note") or record.get("rerender") or record.get("render_mode", "loaded") != "loaded"
+            or record.get("render_api", "ovrtx") != "ovrtx" or record.get("frames", 1) != 1
+            or record.get("physics_realized", True) is not True or "loaded_route_refusal" in record
+            or "render_realization" in record or "isaac_nested_visuals" in record
+            or lighting.get("fallbacks") or (lighting.get("selection") or {}).get("option", "studio") != "studio"
+            or any(input_hash(record[k]) != input_hash(v) for k, v in recipe.items() if k in record)):
+        raise ValueError("Parent OVRTX still not drawn with this static recipe")
+
+
+def _parent_media(root, pin, route, identity, revision, expected, parent_git=None, *, recipe=None):
     """Prefer committed local bytes, but bind even those to the pinned LFS object for live parents."""
     from unienv_sim_assets.store import read_json
 
@@ -3833,6 +3929,8 @@ def _parent_media(root, pin, route, identity, revision, expected, parent_git=Non
                 or record.get("render_key", key) != key or record.get("env", identity["env"]) != identity["env"]
                 or record.get("studio", {}).get("hdri", {}).get("sha256", HDRI["sha256"]) != HDRI["sha256"]):
             raise ValueError(f"{pin}/{route}: wrong local parent receipt")
+        if recipe is not None:
+            _check_parent_recipe(record, recipe)
     size = None
     if revision or parent_git is not None:
         from huggingface_hub import HfApi
@@ -3851,9 +3949,14 @@ def _parent_media(root, pin, route, identity, revision, expected, parent_git=Non
             item, = api.get_paths_info(RENDERS_REPO, [still], **args)
             if item.path != still or not item.lfs:
                 raise ValueError(f"{pin}/{route}: missing or conflicting LFS proof")
-            digest = item.lfs.sha256
+            digest, size = item.lfs.sha256, item.size if recipe is not None else None
         if remote.get("motion") is not False or any(remote.get(k) != v for k, v in identity.items()):
             raise ValueError(f"{pin}/{route}: wrong published parent receipt")
+        if recipe is not None:
+            _check_parent_recipe(remote, recipe)
+            if (remote.get("physics", RENDERERS[route].physics) != RENDERERS[route].physics
+                    or remote.get("content_hash", key) != key or not size):
+                raise ValueError(f"{pin}/{route}: incomplete or conflicting parent proof")
         if expected and digest != expected:
             raise ValueError(f"{pin}/{route}: missing or conflicting LFS proof")
         expected = digest
@@ -3863,8 +3966,15 @@ def _parent_media(root, pin, route, identity, revision, expected, parent_git=Non
             if parent_git is None or not media.is_file():
                 media = Path(HfApi().hf_hub_download(RENDERS_REPO, still, **args))
             record = remote
+            if recipe is not None:
+                # Restore the fields proved by this route and the decoded still,
+                # never claim a producer version or loaded-physics witness.
+                record.update(content_hash=key, physics=RENDERERS[route].physics, frames=1,
+                              resolution=recipe["resolution"])
     if record is None:
         raise ValueError(f"{pin}/{route}: no committed parent still")
+    if recipe is not None:
+        record.setdefault("versions", "not recorded on the published card")
     data = media.read_bytes()
     digest = sha256(data).hexdigest()
     if size is not None and len(data) != size:
@@ -3879,7 +3989,9 @@ def reuse_stills_from_parent(ref, row, store, *, parent_store=None, revision=Non
     """Copy only verified static route pairs. Frame is versioned and always drawn afresh."""
     if not routes or not set(routes) <= {*PARENT_STILL_ROUTES, OVPHYSX_STILL}:
         raise ValueError("Only GL, Filament and OVRTX stills can be reused")
-    parent, new, ir_hash, kind, asset = _parent_proof(ref, row)
+    from unienv_sim_assets.publish import ovrtx
+
+    parent, new, ir_hash, kind, asset, changed = _parent_proof(ref, row, routes)
     key, previous = new.digest[7:], parent.digest[7:]
     pending = []
     with tempfile.TemporaryDirectory(dir=store) as scratch:
@@ -3888,22 +4000,36 @@ def reuse_stills_from_parent(ref, row, store, *, parent_store=None, revision=Non
             identity = _identity(previous, route, kind, transformed=transformed)
             if identity != _identity(key, route, kind, transformed=transformed) | {"render_key": previous}:
                 raise ValueError(f"{ref}/{route}: different render recipe")
+            recipe = None
+            if changed:
+                old, before, current = changed
+                a, inputs, recipe = _static_inputs(old, before, previous, route)
+                b, new_inputs, _ = _static_inputs(current, asset, key, route)
+                if inputs != new_inputs:
+                    raise ValueError(f"{ref}: static render inputs differ from parent")
             data, record, digest = _parent_media(parent_store or store, parent, route, identity, revision,
-                                                 row.get("still_sha256", {}).get(route), parent_git)
+                                                 row.get("still_sha256", {}).get(route), parent_git, recipe=recipe)
             epoch = identity["render_epoch"]
             final = render_dir(store / key, route, kind, epoch=epoch) / "still.webp"
             image = Path(scratch) / f"{route}.webp"
             image.write_bytes(data)
             proof = {"render_key": previous, "ref": str(parent), "ir_content_hash": ir_hash, "still_sha256": digest}
+            receipt = image.with_suffix(".json")
+            if changed:
+                receipt.write_text(json.dumps(record))
+                ovrtx._check_still(image, receipt, previous, expected_route=route, source_required=True)
+                proof.update(proof="mass-only" if a == b else "collider-and-mass-only", inputs_sha256=inputs)
+                if revision:
+                    proof["revision"] = revision
+            record.pop("reuse_sha256", None)
             if "render_key" in record:  # published render.json names the key differently from a store receipt
                 record["render_key"] = key
             record.update(content_hash=key, ref=ref, reused_from=proof)
-            receipt = image.with_suffix(".json")
+            if changed:
+                record["reuse_sha256"] = ovrtx.input_hash(record)
             receipt.write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
-            if route == OVPHYSX_STILL:
-                from unienv_sim_assets.publish.ovrtx import _check_still
-
-                _check_still(image, receipt, key, expected_route=route)
+            if changed or route == OVPHYSX_STILL:
+                ovrtx._check_still(image, receipt, key, expected_route=route)
             if not _ready_render(image, _committed, key, route, epoch, kind):
                 raise ValueError(f"{ref}/{route}: reused parent receipt not exportable")
             pending.append((image, receipt, final))
@@ -3939,7 +4065,8 @@ def main(argv=None):
     parser.add_argument("--hdri", help=f"local copy of the pinned HDRI (default: ${HDRI_ENV})")
     parser.add_argument("--reuse-stills-from-parent", type=Path, metavar="HANDOFF_JSON",
                         help="verify parent/published pins from reuse.json, reuse static GL, Filament and OVRTX for "
-                             "--ref local://id@new (both versions staged); render g13.frame separately")
+                             "--ref local://id@new (both versions staged); physics-only changes need an explicit "
+                             "OVRTX route and the pinned studio HDRI; render g13.frame separately")
     parser.add_argument("--parent-store", type=Path, help="committed parent stills (defaults to --store)")
     parser.add_argument("--parent-renders-revision", help="pinned renders commit; omit only for local-only parents")
     parser.add_argument("--parent-renders-git", type=Path,

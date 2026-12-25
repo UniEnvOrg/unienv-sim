@@ -3470,6 +3470,39 @@ def test_physics_change_does_not_reuse_parent_g7(project):
     assert "reused_from" not in row["gates"]["G7"]
 
 
+def test_picture_reuse_does_not_reuse_physics_or_bump(project, monkeypatch):
+    p = project
+    p.author()
+    parent, = p.stage(out=p.base / 'first')
+    assert p.verify(parent)[0]['ok']
+    p.publish(parent)
+    p.author(version='0.2.0', xml=XML.replace('mass="1"', 'mass="1.1"'))
+    child, = p.stage()
+    old, new = (store.read_json(d / SIDECAR) for d in (parent, child))
+    image = _write_ovrtx(p.base / 'renders', new['digest'][7:])
+    proof = dict(ref=exact(old), render_key=old['digest'][7:], proof='mass-only',
+                 inputs_sha256='e' * 64, still_sha256=sha256(image.read_bytes()).hexdigest())
+    meta = image.with_suffix('.json')
+    receipt = dict(store.read_json(meta), reused_from=proof)
+    write(meta, dict(receipt, reuse_sha256=ovrtx.input_hash(receipt)))
+    p.auto_render = False
+    calls = []
+
+    def measure(*args, **kwargs):
+        calls.extend(kwargs.get('backends', ()))
+        return p.run(*args, **kwargs)
+
+    monkeypatch.setattr(parity, 'run', measure)
+    row, = p.verify(child, backends=parity.RELEASE_BACKENDS)
+    assert row['ok'] and calls == list(parity.RELEASE_BACKENDS)
+    assert 'reused_from' not in row['gates']['G7']
+    assert row['gates']['G8']['evidence']['previous'] == exact(old)
+    assert not row['gates']['G8']['evidence'].get('descriptive_only')
+    p.publish(child)
+    sidecar = store.read_json(p.target / 'packages' / ID / '0.2.0/sidecar.json')
+    assert sidecar['ovrtx_still_reuse'] == proof
+
+
 def test_mdl_closure_reads_using_declarations(tmp_path):
     """OmniGlass.mdl pulls OmniGlass_Opacity.mdl with `using`, not `import ...::*`."""
     path = tmp_path / "OmniGlass.mdl"

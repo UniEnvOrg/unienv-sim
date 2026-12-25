@@ -5,7 +5,6 @@ from contextlib import contextmanager
 from dataclasses import asdict, replace
 from functools import cache
 from hashlib import sha256
-import os
 from pathlib import Path
 import shutil
 from tempfile import TemporaryDirectory
@@ -288,6 +287,7 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
     sheet_record = loaded_record = render_records = None
     pending_ovrtx = False
     sidecar.pop("frame_check", None)
+    sidecar.pop("ovrtx_still_reuse", None)
     reports = envelope / "reports"
     if reports.is_symlink():
         raise ValueError("G7 evidence directory cannot be a symlink")
@@ -445,7 +445,7 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
             if scratch is not None:
                 asset = gate("G6", lambda: checks.canonical(scratch, spec.kind, inventory.hashes))
                 if gates["G6"]["status"] == "passed":
-                    sidecar["physics_class"] = physics_class = checks.physics_class(asset)
+                    sidecar["physics_class"] = checks.physics_class(asset)
                     gate("G8", lambda: _bump(sidecar, spec, catalog, snapshot, asset, work, tree))
                     flange = gate("G14", lambda: frame.flange_colliders(asset))
                     if flange:
@@ -573,7 +573,17 @@ def _one(envelope, sidecar, catalog, snapshot, backends, host_env, library, copy
                                 gates["G7"] = {"status": "deferred", "detail": "Physics complete; rerun with --ovrtx-store to bind the OVRTX still"}
                                 pending_ovrtx = True
                             else:
-                                render_records = gate("G7", lambda: ovrtx.bind(ovrtx_store, envelope, sidecar, catalog, work, asset=asset))
+                                def bind_still():
+                                    records = ovrtx.bind(ovrtx_store, envelope, sidecar, catalog, work, asset=asset)
+                                    proof = store.read_json(envelope / ovrtx.METADATA).get("reused_from", {})
+                                    # An alias binds the target’s own verified receipt, not a predecessor of the alias.
+                                    if not spec.alias and "proof" in proof:
+                                        if proof["ref"] != gates["G8"]["evidence"]["previous"]:
+                                            raise ValueError("OVRTX picture not from the immediate published predecessor")
+                                        sidecar["ovrtx_still_reuse"] = proof
+                                    return records
+
+                                render_records = gate("G7", bind_still)
                         if hold:
                             gates["G7"]["support_hold"] = hold
     sidecar["parity"] = rows

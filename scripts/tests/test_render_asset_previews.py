@@ -1678,7 +1678,7 @@ def _still_pair(tmp_path, monkeypatch, *, change=None, different_ir=False):
         (path / 'package.json').write_text(json.dumps(meta))
         (path / 'model.obj').write_text('new mesh' if index and change == 'mesh' else 'same mesh')
         hashes = {p.name: sha256(p.read_bytes()).hexdigest() for p in path.iterdir()}
-        manifest = {'hashes': hashes, 'version': 1}
+        manifest = {'hashes': hashes, 'version': 1, 'sources': {'*': 'model.xml'}}
         if index and change == 'manifest':
             manifest['version'] = 2
         if index and change == 'package_hash':
@@ -1701,6 +1701,92 @@ def _still_pair(tmp_path, monkeypatch, *, change=None, different_ir=False):
     monkeypatch.setattr(rap, '_load', lambda p: (SimpleNamespace(ir=SimpleNamespace(
         content_hash=lambda: p.ref if different_ir else DIGEST)), None))
     return ref, row, store
+
+
+@pytest.mark.parametrize('change', [
+    'mass', 'collider', 'texture', 'material', 'mesh', 'transform', 'collision-source', 'standing',
+    'missing', 'camera', 'studio', 'epoch', 'held', 'corrected', 'lighting', 'fallback', 'mujoco.gl', 'mujoco.filament',
+])
+def test_picture_only_reuse(tmp_path, monkeypatch, change):
+    from hashlib import sha256
+    from types import SimpleNamespace
+
+    from PIL import Image
+    from unienv_sim.assets import ir
+    from unienv_sim.assets._resources import bind
+    from unienv_sim_assets.publish import ovrtx
+
+    ref, row, store = _still_pair(tmp_path, monkeypatch, change='mesh' if change == 'texture' else 'metadata')
+    monkeypatch.syspath_prepend(str(scripts))
+    monkeypatch.setattr(rap, 'hdri_path', lambda: None)
+    monkeypatch.setattr(rap, '_still_studio', lambda _: {'hdri': rap.HDRI})
+    monkeypatch.setattr(rap, '_groups', lambda *args: [])
+
+    def load(package):
+        child = package.ref == ref
+        patch = change if child else ''
+        if patch == 'standing':
+            package.metadata.update(frame={'up': '+z'})
+            package.metadata['metadata']['legacy_standing_quaternion_wxyz'] = [0, 0, 0, 1]
+        geom = ir.Box((1., 1., 1.))
+        material = ir.PBRMaterial(base_color_texture='map', roughness=.5 if patch == 'material' else 1.)
+        visual = ir.VisualGeom('v', ir.Box((1., 1., 1.1)) if patch == 'mesh' else geom,
+                               ir.Pose((.01 if patch == 'transform' else 0., 0., 0.)), material)
+        # A changed collision name has no effect on bounds, but still disqualifies a collision-sourced link.
+        collider = ir.CollisionGeom('new' if patch == 'collision-source' else 'c',
+                                    ir.Box((2., 2., 2.)) if patch == 'collider' else geom)
+        link = ir.Link('root', ir.Inertial(2. if patch == 'mass' else 1.),
+                       () if change == 'collision-source' else (visual,), (collider,))
+        asset = ir.AssetIR('asset', 'root', (link,))
+        return SimpleNamespace(ir=bind(asset, {'map': package.path / 'model.obj'})), None
+
+    monkeypatch.setattr(rap, '_load', load)
+    route = change if change.startswith('mujoco.') else OVRTX
+    path = rap.render_dir(store / row['render_key'], route) / 'still.webp'
+    frame = Image.new('RGB', rap.RESOLUTION)
+    frame.putpixel((0, 0), (255, 255, 255))
+    frame.save(path, lossless=True)
+    data = path.read_bytes()
+    card = dict(rap._identity(row['render_key'], route, 'object'), motion=False, note='')
+    if change == 'collider':
+        card['versions'] = {'ovrtx': 'recorded'}
+    if change == 'corrected':
+        card['render_realization'] = rap.render_realization.IDENTITY
+    if change == 'lighting':
+        card['lighting'] = {'fallbacks': ['sky']}
+    if change in ('camera', 'studio'):
+        card[change] = {'bad': True}
+    if change == 'held':
+        monkeypatch.setattr(rap, 'NATIVE_VISUAL_CORRECTIONS', {row['render_key']})
+    if change == 'epoch':
+        card['render_epoch'] += 1
+    if change == 'fallback':
+        card['note'] = 'Visual-only still: no physics or PID drive realized.'
+    path.with_suffix('.json').unlink()
+    if change == 'missing':
+        path.unlink()
+    else:
+        monkeypatch.setattr(rap, '_git_parent', lambda *args: (card, sha256(data).hexdigest(), len(data)))
+    options = {} if change == 'missing' else dict(parent_git=tmp_path, revision='c' * 40)
+    key = row['published'].split(':')[-1]
+    if change not in ('mass', 'collider'):
+        with pytest.raises(ValueError):
+            rap.reuse_stills_from_parent(ref, row, store, routes=(route,), **options)
+        assert not (store / key).exists()
+        return
+    rap.reuse_stills_from_parent(ref, row, store, routes=(route,), **options)
+    image = rap.render_dir(store / key, route) / 'still.webp'
+    meta = image.with_suffix('.json')
+    receipt = json.loads(meta.read_bytes())
+    assert receipt['versions'] == ({'ovrtx': 'recorded'} if change == 'collider' else 'not recorded on the published card')
+    proof = ovrtx._check_still(image, meta, key)
+    assert proof['proof'] == ('mass-only' if change == 'mass' else 'collider-and-mass-only')
+    assert proof['ref'] == row['parent'] and proof['still_sha256'] == sha256(data).hexdigest()
+    assert rap._record(dict(receipt, motion=None), route)['reused_from'] == proof
+    receipt['reused_from']['inputs_sha256'] = 'f' * 64
+    meta.write_text(json.dumps(receipt))
+    with pytest.raises(ValueError, match='Changed OVRTX'):
+        ovrtx._check_still(image, meta, key)
 
 
 def test_parent_still_copy_and_export_identity(tmp_path, monkeypatch):
@@ -2145,3 +2231,22 @@ def test_readback_chunks_and_samples_by_commit(tmp_path, monkeypatch, capsys):
     assert 'seed=' + 'c' * 40 in capsys.readouterr().err
     assert check(reversed(paths), 'metadata') == first
     assert check(paths, 'full') == paths and not calls
+
+
+def test_picture_proof_keeps_native_shading(tmp_path):
+    pytest.importorskip('pxr.Usd')
+
+    def layer(mass, shader):
+        (tmp_path / 'model.usda').write_text(f'''#usda 1.0
+def Xform "root" (prepend apiSchemas = ["PhysicsMassAPI"]) {{
+    float physics:mass = {mass}
+    def Shader "material" {{
+        token info:id = "{shader}"
+    }}
+}}
+''')
+        return rap._native_layers(tmp_path, 'model.usda')
+
+    original = layer(1, 'UsdPreviewSurface')
+    assert layer(2, 'UsdPreviewSurface') == original
+    assert layer(1, 'Other') != original
