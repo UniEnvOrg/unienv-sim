@@ -6,7 +6,7 @@ import re
 import shutil
 from tempfile import TemporaryDirectory
 
-from unienv_sim.assets import render_realization
+from unienv_sim.assets import prepare_usd_import, render_realization
 
 from .. import store
 from ._render_corrections import NATIVE_VISUAL_CORRECTIONS, NESTED_VISUAL_CORRECTIONS, nested_still
@@ -114,6 +114,7 @@ def bind_published(root, envelope, parent, catalog, work, *, asset):
     """Bind the immediate parent's published OVRTX card for a descriptive-only patch."""
     from PIL import Image
 
+    prepare_usd_import()
     key = render_key(parent, catalog, work)
     if (key in NATIVE_VISUAL_CORRECTIONS or key in NESTED_VISUAL_CORRECTIONS
             or render_realization.expected(asset) is not None):
@@ -150,6 +151,7 @@ def bind_published(root, envelope, parent, catalog, work, *, asset):
 
 
 def bind(render_store, envelope, sidecar, catalog, work, *, asset=None):
+    prepare_usd_import()
     key = render_key(sidecar, catalog, work)
     expected = render_realization.expected(asset)
     aligned = expected is not None or key in NATIVE_VISUAL_CORRECTIONS
@@ -206,6 +208,7 @@ def _staged_asset(envelope, sidecar):
 
 
 def check(envelope, sidecar, inputs, catalog, *, reused_from=None):
+    prepare_usd_import()
     check_inputs(envelope, inputs)
     with TemporaryDirectory(prefix='unienv-publish-render-') as tmp:
         if reused_from is not None:

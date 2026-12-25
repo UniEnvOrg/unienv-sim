@@ -10,6 +10,7 @@ import shutil
 from tempfile import TemporaryDirectory
 
 from unienv_sim._quality import lossless_exports
+from unienv_sim.assets import prepare_usd_import
 from unienv_sim.assets.manifest import package_tier, read_manifest
 
 from .. import bump, external, store
@@ -237,6 +238,9 @@ def _dispositions(envelopes, rows, backends):
 def verify(staging, *, catalog, backends=parity.RELEASE_BACKENDS, host_env=(), library=None, frame_sheets=False,
            supervisor=None, disposition_rows=(), ovrtx_store=None, published_renders=None, support_hold=False,
            skip_settled_bump=False):
+    # Earlier gates can open USD stages before the OVRTX binding.
+    if ovrtx_store is not None or published_renders is not None:
+        prepare_usd_import()
     backends = tuple(backends)
     if len(set(backends)) != len(backends) or not set(backends) <= set(parity.BACKENDS):
         raise ValueError("Expected all, none, or a comma-separated list of distinct physics backends")

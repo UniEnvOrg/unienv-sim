@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **Asset releases:** Register installed USD schemas before computing preview proofs so the input hash no longer depends on which package loads first.
 - **Isaac Lab:** Fix centimetre-scale shifts in OVRTX images of scenes with parked slot choices. Physics and recorded poses are unchanged.
 - **Collision fitting:** New SimReady and ArtVIP decompositions preserve hull extrema and shared cut vertices. `scripts/refit_colliders.py` compares SimReady candidates against accessible surfaces, openings and settling without editing the library.
 - **MuJoCo Warp:** Batch state reads and masked switches for shared park slots of passive free rigid bodies.

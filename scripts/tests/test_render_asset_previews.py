@@ -2252,6 +2252,52 @@ def test_readback_chunks_and_samples_by_commit(tmp_path, monkeypatch, capsys):
     assert check(paths, 'full') == paths and not calls
 
 
+def test_picture_inputs_independent_of_usd_load_order(tmp_path):
+    import subprocess
+
+    if any(importlib.util.find_spec(name) is None for name in ('pxr', 'newton_usd_schemas', 'physx_usd_schemas')):
+        pytest.skip('requires standalone USD with the Isaac Lab schema plugins')
+    # PhysX defines sdfResolution as uniform. Flatten writes that qualifier
+    # only if the schema was registered before the process opened its first stage.
+    (tmp_path / 'manifest.json').write_text(json.dumps({'sources': {'*': 'model.usda'}}))
+    (tmp_path / 'model.usda').write_text('''#usda 1.0
+(
+    defaultPrim = "Box"
+    metersPerUnit = 1
+    upAxis = "Z"
+)
+def Cube "Box" (prepend apiSchemas = ["PhysicsCollisionAPI", "PhysxSDFMeshCollisionAPI"]) {
+    double size = 0.1
+    bool physics:collisionEnabled = 0
+    int physxSDFMeshCollision:sdfResolution = 256
+}
+''')
+    code = '''
+import sys
+from pathlib import Path
+from types import SimpleNamespace
+import render_asset_previews as rap
+from unienv_sim.assets import Asset
+
+package = SimpleNamespace(path=Path(sys.argv[1]), metadata={'kind': 'object', 'id': 'objects/box'})
+if sys.argv[2] == 'proof-first':
+    rap._native_layers(package.path, 'model.usda')
+asset = Asset.load(package.path / 'model.usda')
+rap.hdri_path = lambda: None
+rap._still_studio = lambda _: {'hdri': rap.HDRI}
+rap._groups = lambda *args: []
+_, inputs_sha256, _ = rap._static_inputs(package, asset, 'a' * 64, rap.render_realization.ROUTE)
+print(inputs_sha256)
+'''
+    env = {k: v for k, v in os.environ.items() if k != 'PXR_PLUGINPATH_NAME'}
+
+    def proof(order):
+        return subprocess.check_output([sys.executable, '-c', code, tmp_path, order],
+                                       cwd=scripts, env=env, text=True).splitlines()[-1]
+
+    assert proof('proof-first') == proof('asset-first')
+
+
 def test_picture_proof_keeps_native_shading(tmp_path):
     pytest.importorskip('pxr.Usd')
 

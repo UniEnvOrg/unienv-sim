@@ -5,6 +5,7 @@ from .ir import (
 )
 from .convert import (Role, LossEntry, LossReport, Severity, Diagnostic, NativeDiagnostic, AssetError, ImportResult, ExportResult,
                       Importer, Exporter, get_importer, get_exporter)
+from ._usd_preimport import prepare_usd_import as prepare_usd_import
 from .asset import Asset, AssetHandle, Assets, ConsistencyReport
 from .actuators import ActuatorDiscovery, ActuatorField
 from .source_selection import AssetSelection

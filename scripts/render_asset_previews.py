@@ -97,7 +97,7 @@ from itertools import chain
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from unienv_sim.assets import render_realization
+from unienv_sim.assets import prepare_usd_import, render_realization
 from unienv_sim.assets.manifest import license_labels, package_tier
 from unienv_sim_assets.publish._render_corrections import NATIVE_VISUAL_CORRECTIONS, NESTED_VISUAL_CORRECTIONS, nested_still
 
@@ -169,6 +169,7 @@ def _subset_proof(render_key, route):
 def _subset_producer(asset, render_key, route):
     proof = _subset_proof(render_key, route)
     if proof:
+        prepare_usd_import()
         from pxr import Tf, Usd
         from unienv_sim.assets._native_visual import Ineligible, _source_mesh
 
@@ -3782,6 +3783,9 @@ def _native_layers(root, source):
     """A native USD can carry shading beyond the portable IR. Keep it in the proof."""
     if Path(source).suffix.lower() not in ('.usd', '.usda', '.usdc'):
         return None
+    # A dry proof can open the first stage, freezing the schema registry.
+    # Flatten includes schema-defined variability (e.g. PhysX uniform fields).
+    prepare_usd_import()
     from pxr import Usd, UsdGeom, UsdPhysics, UsdUtils
     from unienv_sim.assets.ir import file_hash
 
@@ -3868,6 +3872,7 @@ def _still_studio(hdri):
 def _parent_proof(ref, row, routes):
     from unienv_sim_assets.ref import Version, parse_ref
 
+    prepare_usd_import()
     parent, new = (parse_ref(row[key]) for key in ("parent", "published"))
     if (not all(p.repo == REPOS["public"] and p.digest and p.spec for p in (parent, new))
             or parent.id != new.id or Version.parse(parent.spec).precedence >= Version.parse(new.spec).precedence
