@@ -2,38 +2,37 @@
   <compiler angle="radian" />
   <asset>
     <mesh name="mug_visual_mesh" file="mug/textured.obj" />
-    <mesh name="mug_base_mesh" file="collision/base.obj" />
-    <mesh name="mug_wall_00_mesh" file="collision/wall_00.obj" />
-    <mesh name="mug_wall_01_mesh" file="collision/wall_01.obj" />
-    <mesh name="mug_wall_02_mesh" file="collision/wall_02.obj" />
-    <mesh name="mug_wall_03_mesh" file="collision/wall_03.obj" />
-    <mesh name="mug_wall_04_mesh" file="collision/wall_04.obj" />
-    <mesh name="mug_wall_05_mesh" file="collision/wall_05.obj" />
-    <mesh name="mug_wall_06_mesh" file="collision/wall_06.obj" />
-    <mesh name="mug_wall_07_mesh" file="collision/wall_07.obj" />
-    <mesh name="mug_wall_08_mesh" file="collision/wall_08.obj" />
-    <mesh name="mug_wall_09_mesh" file="collision/wall_09.obj" />
-    <mesh name="mug_wall_10_mesh" file="collision/wall_10.obj" />
-    <mesh name="mug_wall_11_mesh" file="collision/wall_11.obj" />
-    <mesh name="mug_wall_12_mesh" file="collision/wall_12.obj" />
-    <mesh name="mug_wall_13_mesh" file="collision/wall_13.obj" />
-    <mesh name="mug_wall_14_mesh" file="collision/wall_14.obj" />
-    <mesh name="mug_wall_15_mesh" file="collision/wall_15.obj" />
-    <mesh name="mug_rim_00_mesh" file="collision/rim_00.obj" />
-    <mesh name="mug_rim_01_mesh" file="collision/rim_01.obj" />
-    <mesh name="mug_rim_02_mesh" file="collision/rim_02.obj" />
-    <mesh name="mug_rim_03_mesh" file="collision/rim_03.obj" />
-    <mesh name="mug_rim_04_mesh" file="collision/rim_04.obj" />
-    <mesh name="mug_rim_05_mesh" file="collision/rim_05.obj" />
-    <mesh name="mug_rim_06_mesh" file="collision/rim_06.obj" />
-    <mesh name="mug_rim_07_mesh" file="collision/rim_07.obj" />
-    <mesh name="mug_handle_0_mesh" file="collision/handle_0.obj" />
-    <mesh name="mug_handle_1_mesh" file="collision/handle_1.obj" />
-    <mesh name="mug_handle_2_mesh" file="collision/handle_2.obj" />
-    <mesh name="mug_handle_3_mesh" file="collision/handle_3.obj" />
-    <mesh name="mug_handle_4_mesh" file="collision/handle_4.obj" />
-    <mesh name="mug_handle_5_mesh" file="collision/handle_5.obj" />
-    <mesh name="mug_handle_6_mesh" file="collision/handle_6.obj" />
+    <mesh name="fitted_00" file="collision/fitted_00.obj" />
+    <mesh name="fitted_01" file="collision/fitted_01.obj" />
+    <mesh name="fitted_02" file="collision/fitted_02.obj" />
+    <mesh name="fitted_03" file="collision/fitted_03.obj" />
+    <mesh name="fitted_04" file="collision/fitted_04.obj" />
+    <mesh name="fitted_05" file="collision/fitted_05.obj" />
+    <mesh name="fitted_06" file="collision/fitted_06.obj" />
+    <mesh name="fitted_07" file="collision/fitted_07.obj" />
+    <mesh name="fitted_08" file="collision/fitted_08.obj" />
+    <mesh name="fitted_09" file="collision/fitted_09.obj" />
+    <mesh name="fitted_10" file="collision/fitted_10.obj" />
+    <mesh name="fitted_11" file="collision/fitted_11.obj" />
+    <mesh name="fitted_12" file="collision/fitted_12.obj" />
+    <mesh name="fitted_13" file="collision/fitted_13.obj" />
+    <mesh name="fitted_14" file="collision/fitted_14.obj" />
+    <mesh name="fitted_15" file="collision/fitted_15.obj" />
+    <mesh name="fitted_16" file="collision/fitted_16.obj" />
+    <mesh name="fitted_17" file="collision/fitted_17.obj" />
+    <mesh name="fitted_18" file="collision/fitted_18.obj" />
+    <mesh name="fitted_19" file="collision/fitted_19.obj" />
+    <mesh name="fitted_20" file="collision/fitted_20.obj" />
+    <mesh name="fitted_21" file="collision/fitted_21.obj" />
+    <mesh name="fitted_22" file="collision/fitted_22.obj" />
+    <mesh name="fitted_23" file="collision/fitted_23.obj" />
+    <mesh name="fitted_24" file="collision/fitted_24.obj" />
+    <mesh name="fitted_25" file="collision/fitted_25.obj" />
+    <mesh name="fitted_26" file="collision/fitted_26.obj" />
+    <mesh name="fitted_27" file="collision/fitted_27.obj" />
+    <mesh name="fitted_28" file="collision/fitted_28.obj" />
+    <mesh name="fitted_29" file="collision/fitted_29.obj" />
+    <mesh name="fitted_30" file="collision/fitted_30.obj" />
     <texture name="mug_texture" type="2d" file="mug/texture_map.png" />
     <material name="mug_material" texture="mug_texture" metallic="0" roughness="0.62" />
   </asset>
@@ -42,38 +41,37 @@
       <freejoint name="mug_joint" />
       <!-- Use the original YCB package frame, in metres. -->
       <geom name="mug_visual_geom" type="mesh" mesh="mug_visual_mesh" material="mug_material" pos="-0.00143293039628 0.0054727833205 0.0281272764155" euler="0 0 0" contype="0" conaffinity="0" group="0" />
-      <geom name="mug_base" type="mesh" mesh="mug_base_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_wall_00" type="mesh" mesh="mug_wall_00_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_wall_01" type="mesh" mesh="mug_wall_01_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_wall_02" type="mesh" mesh="mug_wall_02_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_wall_03" type="mesh" mesh="mug_wall_03_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_wall_04" type="mesh" mesh="mug_wall_04_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_wall_05" type="mesh" mesh="mug_wall_05_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_wall_06" type="mesh" mesh="mug_wall_06_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_wall_07" type="mesh" mesh="mug_wall_07_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_wall_08" type="mesh" mesh="mug_wall_08_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_wall_09" type="mesh" mesh="mug_wall_09_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_wall_10" type="mesh" mesh="mug_wall_10_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_wall_11" type="mesh" mesh="mug_wall_11_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_wall_12" type="mesh" mesh="mug_wall_12_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_wall_13" type="mesh" mesh="mug_wall_13_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_wall_14" type="mesh" mesh="mug_wall_14_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_wall_15" type="mesh" mesh="mug_wall_15_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_rim_00" type="mesh" mesh="mug_rim_00_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_rim_01" type="mesh" mesh="mug_rim_01_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_rim_02" type="mesh" mesh="mug_rim_02_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_rim_03" type="mesh" mesh="mug_rim_03_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_rim_04" type="mesh" mesh="mug_rim_04_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_rim_05" type="mesh" mesh="mug_rim_05_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_rim_06" type="mesh" mesh="mug_rim_06_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_rim_07" type="mesh" mesh="mug_rim_07_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_handle_0" type="mesh" mesh="mug_handle_0_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_handle_1" type="mesh" mesh="mug_handle_1_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_handle_2" type="mesh" mesh="mug_handle_2_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_handle_3" type="mesh" mesh="mug_handle_3_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_handle_4" type="mesh" mesh="mug_handle_4_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_handle_5" type="mesh" mesh="mug_handle_5_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
-      <geom name="mug_handle_6" type="mesh" mesh="mug_handle_6_mesh" pos="-0.00143293039628 0.0054727833205 0.0281272764155" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_00" mesh="fitted_00" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_01" mesh="fitted_01" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_02" mesh="fitted_02" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_03" mesh="fitted_03" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_04" mesh="fitted_04" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_05" mesh="fitted_05" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_06" mesh="fitted_06" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_07" mesh="fitted_07" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_08" mesh="fitted_08" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_09" mesh="fitted_09" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_10" mesh="fitted_10" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_11" mesh="fitted_11" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_12" mesh="fitted_12" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_13" mesh="fitted_13" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_14" mesh="fitted_14" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_15" mesh="fitted_15" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_16" mesh="fitted_16" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_17" mesh="fitted_17" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_18" mesh="fitted_18" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_19" mesh="fitted_19" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_20" mesh="fitted_20" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_21" mesh="fitted_21" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_22" mesh="fitted_22" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_23" mesh="fitted_23" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_24" mesh="fitted_24" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_25" mesh="fitted_25" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_26" mesh="fitted_26" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_27" mesh="fitted_27" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_28" mesh="fitted_28" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_29" mesh="fitted_29" type="mesh" contype="1" conaffinity="1" group="3" />
+      <geom name="fitted_30" mesh="fitted_30" type="mesh" contype="1" conaffinity="1" group="3" />
       <inertial pos="-0.0014329304 0.0054727833 0.0281272764" mass="0.118" diaginertia="0.000101489533 0.000115394133 0.00014767813" quat="0.0499106578 0.889505432 0.45410152 -0.008990128" />
     </body>
   </worldbody>

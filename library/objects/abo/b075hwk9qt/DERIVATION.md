@@ -4,7 +4,7 @@ Keep the scan orientation (after the legacy Y-up → +Z conversion). The wrapper
 The source stays at metric scale 1 and the placed frame uses identity standing pose.
 The OBJ and atlas were regenerated using the legacy converter from the pinned-hash upstream GLB.
 
-12 bounded convex pieces (components profile; 1 CoACD calls, threshold 0.055, maximum 12 hulls per call, seed 42). Tiny trims may be omitted, thin panels boxed and low vertices within 1.5 mm snapped to the scan base. Rigid proxy.
+UniEnv collider_fit (E): 32 convex pieces fitted to the visual mesh. Residual: missing 0.68 mm, excess 7.71 mm, inter-piece gap 0.00 mm.
 
 Dynamic: 0.967916 kg from 1900 kg/m³ and uniform material density integrated over the closed scan. Explicit COM and inertia tensor are estimates, not measurements. Friction (0.8 / 0.005 / 0.0001) is an unmeasured simulation default.
 

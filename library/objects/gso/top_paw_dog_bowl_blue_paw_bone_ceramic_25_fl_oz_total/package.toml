@@ -1,5 +1,5 @@
 id = "objects/gso/top_paw_dog_bowl_blue_paw_bone_ceramic_25_fl_oz_total"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [frame]
@@ -15,7 +15,7 @@ name = "gso-scan"
 url = "github:kevinzakka/mujoco_scanned_objects"
 rev = "6ff8d275cebfd5b47e49685e3cfbe64b20e49a3c"
 path = "models/Top_Paw_Dog_Bowl_Blue_Paw_Bone_Ceramic_25_fl_oz_total"
-include = ["model.obj", "model_collision_0.obj", "model_collision_1.obj", "model_collision_10.obj", "model_collision_11.obj", "model_collision_12.obj", "model_collision_13.obj", "model_collision_14.obj", "model_collision_15.obj", "model_collision_16.obj", "model_collision_17.obj", "model_collision_18.obj", "model_collision_19.obj", "model_collision_2.obj", "model_collision_20.obj", "model_collision_21.obj", "model_collision_22.obj", "model_collision_23.obj", "model_collision_24.obj", "model_collision_25.obj", "model_collision_26.obj", "model_collision_27.obj", "model_collision_28.obj", "model_collision_29.obj", "model_collision_3.obj", "model_collision_30.obj", "model_collision_31.obj", "model_collision_4.obj", "model_collision_5.obj", "model_collision_6.obj", "model_collision_7.obj", "model_collision_8.obj", "model_collision_9.obj", "texture.png"]
+include = ["model.obj", "texture.png"]
 
 [[external]]
 name = "license"
@@ -25,11 +25,44 @@ path = "."
 include = ["LICENSE"]
 
 [files]
+"collision/fitted_00.obj" = "repo:collision/fitted_00.obj"
+"collision/fitted_01.obj" = "repo:collision/fitted_01.obj"
+"collision/fitted_02.obj" = "repo:collision/fitted_02.obj"
+"collision/fitted_03.obj" = "repo:collision/fitted_03.obj"
+"collision/fitted_04.obj" = "repo:collision/fitted_04.obj"
+"collision/fitted_05.obj" = "repo:collision/fitted_05.obj"
+"collision/fitted_06.obj" = "repo:collision/fitted_06.obj"
+"collision/fitted_07.obj" = "repo:collision/fitted_07.obj"
+"collision/fitted_08.obj" = "repo:collision/fitted_08.obj"
+"collision/fitted_09.obj" = "repo:collision/fitted_09.obj"
+"collision/fitted_10.obj" = "repo:collision/fitted_10.obj"
+"collision/fitted_11.obj" = "repo:collision/fitted_11.obj"
+"collision/fitted_12.obj" = "repo:collision/fitted_12.obj"
+"collision/fitted_13.obj" = "repo:collision/fitted_13.obj"
+"collision/fitted_14.obj" = "repo:collision/fitted_14.obj"
+"collision/fitted_15.obj" = "repo:collision/fitted_15.obj"
+"collision/fitted_16.obj" = "repo:collision/fitted_16.obj"
+"collision/fitted_17.obj" = "repo:collision/fitted_17.obj"
+"collision/fitted_18.obj" = "repo:collision/fitted_18.obj"
+"collision/fitted_19.obj" = "repo:collision/fitted_19.obj"
+"collision/fitted_20.obj" = "repo:collision/fitted_20.obj"
+"collision/fitted_21.obj" = "repo:collision/fitted_21.obj"
+"collision/fitted_22.obj" = "repo:collision/fitted_22.obj"
+"collision/fitted_23.obj" = "repo:collision/fitted_23.obj"
+"collision/fitted_24.obj" = "repo:collision/fitted_24.obj"
+"collision/fitted_25.obj" = "repo:collision/fitted_25.obj"
+"collision/fitted_26.obj" = "repo:collision/fitted_26.obj"
+"collision/fitted_27.obj" = "repo:collision/fitted_27.obj"
+"collision/fitted_28.obj" = "repo:collision/fitted_28.obj"
+"collision/fitted_29.obj" = "repo:collision/fitted_29.obj"
+"collision/fitted_30.obj" = "repo:collision/fitted_30.obj"
+"collision/fitted_31.obj" = "repo:collision/fitted_31.obj"
 "model_freejoint.xml" = "repo:model_freejoint.xml"
 "material_0.mtl" = "repo:material_0.mtl"
 "unienv/LICENSE" = "repo:unienv/LICENSE"
 
 [licenses]
+"collision/**" = "CC-BY-4.0"
 "*.obj" = "CC-BY-4.0"
 "texture.png" = "CC-BY-4.0"
 "material_0.mtl" = "Apache-2.0"
@@ -37,13 +70,13 @@ include = ["LICENSE"]
 "**" = "MIT"
 
 [attribution]
-text = "Google LLC / Google Research, Google Scanned Objects (L. Downs et al., ICRA 2022), CC BY 4.0. Kevin Zakka (copyright 2022, MIT) prepared the MJCF and V-HACD collision pieces. UniEnv adds a freejoint, collision datum and explicit mass/inertia, closes the upstream OBJ-to-texture binding and adds visual-only scalar PBR estimates. Scan bytes are unchanged."
+text = "Google LLC / Google Research, Google Scanned Objects (L. Downs et al., ICRA 2022), CC BY 4.0. Kevin Zakka (copyright 2022, MIT) prepared the MJCF and V-HACD collision pieces. UniEnv adds a freejoint, collision datum and explicit mass/inertia, closes the upstream OBJ-to-texture binding and adds visual-only scalar PBR estimates. UniEnv replaced the upstream collision pieces; visual scan bytes are unchanged. UniEnv collider_fit (R): 32 convex pieces fitted to the visual mesh. Residual: missing 0.68 mm, excess 2.33 mm, inter-piece gap 0.00 mm."
 source = "https://github.com/kevinzakka/mujoco_scanned_objects/tree/6ff8d275cebfd5b47e49685e3cfbe64b20e49a3c/models/Top_Paw_Dog_Bowl_Blue_Paw_Bone_Ceramic_25_fl_oz_total"
 source_mjcf_sha256 = "b5fe63794f7fe8c0bc16b77aacb2e653f0b4acc0348d0b761e5fc1d1151fa6ff"
 scan_license_url = "https://creativecommons.org/licenses/by/4.0/"
 scan_project = "https://research.google/blog/scanned-objects-by-google-research-a-dataset-of-3d-scanned-common-household-items/"
 notices = ["LICENSE", "unienv/LICENSE"]
-modified = ["model_freejoint.xml", "material_0.mtl"]
+modified = ["model_freejoint.xml", "material_0.mtl", "collision/fitted_00.obj", "collision/fitted_01.obj", "collision/fitted_02.obj", "collision/fitted_03.obj", "collision/fitted_04.obj", "collision/fitted_05.obj", "collision/fitted_06.obj", "collision/fitted_07.obj", "collision/fitted_08.obj", "collision/fitted_09.obj", "collision/fitted_10.obj", "collision/fitted_11.obj", "collision/fitted_12.obj", "collision/fitted_13.obj", "collision/fitted_14.obj", "collision/fitted_15.obj", "collision/fitted_16.obj", "collision/fitted_17.obj", "collision/fitted_18.obj", "collision/fitted_19.obj", "collision/fitted_20.obj", "collision/fitted_21.obj", "collision/fitted_22.obj", "collision/fitted_23.obj", "collision/fitted_24.obj", "collision/fitted_25.obj", "collision/fitted_26.obj", "collision/fitted_27.obj", "collision/fitted_28.obj", "collision/fitted_29.obj", "collision/fitted_30.obj", "collision/fitted_31.obj"]
 base_color_source = "Pinned upstream GSO texture.png."
 
 [attribution.materials]

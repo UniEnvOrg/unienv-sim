@@ -4,14 +4,76 @@
     <mesh name="scan" file="model.obj" />
     <texture name="base_color" type="2d" file="texture.png" />
     <material name="scan_finish" texture="base_color" metallic="0" roughness="0.66" />
-    <mesh name="outline" file="collision/outline.obj" />
+    <mesh name="fitted_00" file="collision/fitted_00.obj" />
+    <mesh name="fitted_01" file="collision/fitted_01.obj" />
+    <mesh name="fitted_02" file="collision/fitted_02.obj" />
+    <mesh name="fitted_03" file="collision/fitted_03.obj" />
+    <mesh name="fitted_04" file="collision/fitted_04.obj" />
+    <mesh name="fitted_05" file="collision/fitted_05.obj" />
+    <mesh name="fitted_06" file="collision/fitted_06.obj" />
+    <mesh name="fitted_07" file="collision/fitted_07.obj" />
+    <mesh name="fitted_08" file="collision/fitted_08.obj" />
+    <mesh name="fitted_09" file="collision/fitted_09.obj" />
+    <mesh name="fitted_10" file="collision/fitted_10.obj" />
+    <mesh name="fitted_11" file="collision/fitted_11.obj" />
+    <mesh name="fitted_12" file="collision/fitted_12.obj" />
+    <mesh name="fitted_13" file="collision/fitted_13.obj" />
+    <mesh name="fitted_14" file="collision/fitted_14.obj" />
+    <mesh name="fitted_15" file="collision/fitted_15.obj" />
+    <mesh name="fitted_16" file="collision/fitted_16.obj" />
+    <mesh name="fitted_17" file="collision/fitted_17.obj" />
+    <mesh name="fitted_18" file="collision/fitted_18.obj" />
+    <mesh name="fitted_19" file="collision/fitted_19.obj" />
+    <mesh name="fitted_20" file="collision/fitted_20.obj" />
+    <mesh name="fitted_21" file="collision/fitted_21.obj" />
+    <mesh name="fitted_22" file="collision/fitted_22.obj" />
+    <mesh name="fitted_23" file="collision/fitted_23.obj" />
+    <mesh name="fitted_24" file="collision/fitted_24.obj" />
+    <mesh name="fitted_25" file="collision/fitted_25.obj" />
+    <mesh name="fitted_26" file="collision/fitted_26.obj" />
+    <mesh name="fitted_27" file="collision/fitted_27.obj" />
+    <mesh name="fitted_28" file="collision/fitted_28.obj" />
+    <mesh name="fitted_29" file="collision/fitted_29.obj" />
+    <mesh name="fitted_30" file="collision/fitted_30.obj" />
+    <mesh name="fitted_31" file="collision/fitted_31.obj" />
   </asset>
   <worldbody>
     <body name="object">
       <freejoint name="free" />
       <inertial pos="5.29068082369e-05 9.35002543151e-06 0.134782029125" mass="0.424639772475" fullinertia="0.00297532858799 0.00297581229729 0.00105633679166 -6.53242486754e-07 -1.49560777365e-06 -2.61766616737e-07" />
       <geom name="scan_visual" type="mesh" mesh="scan" material="scan_finish" group="2" contype="0" conaffinity="0" pos="1.4999999999e-08 -0 -0" quat="1 0 0 0" />
-      <geom name="outline" type="mesh" mesh="outline" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_00" mesh="fitted_00" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_01" mesh="fitted_01" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_02" mesh="fitted_02" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_03" mesh="fitted_03" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_04" mesh="fitted_04" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_05" mesh="fitted_05" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_06" mesh="fitted_06" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_07" mesh="fitted_07" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_08" mesh="fitted_08" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_09" mesh="fitted_09" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_10" mesh="fitted_10" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_11" mesh="fitted_11" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_12" mesh="fitted_12" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_13" mesh="fitted_13" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_14" mesh="fitted_14" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_15" mesh="fitted_15" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_16" mesh="fitted_16" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_17" mesh="fitted_17" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_18" mesh="fitted_18" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_19" mesh="fitted_19" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_20" mesh="fitted_20" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_21" mesh="fitted_21" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_22" mesh="fitted_22" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_23" mesh="fitted_23" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_24" mesh="fitted_24" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_25" mesh="fitted_25" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_26" mesh="fitted_26" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_27" mesh="fitted_27" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_28" mesh="fitted_28" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_29" mesh="fitted_29" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_30" mesh="fitted_30" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
+      <geom name="fitted_31" mesh="fitted_31" type="mesh" group="3" contype="1" conaffinity="1" friction=".8 .005 .0001" />
     </body>
   </worldbody>
 </mujoco>

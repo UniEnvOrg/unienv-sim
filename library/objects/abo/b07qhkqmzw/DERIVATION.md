@@ -4,7 +4,7 @@ Keep the scan orientation (after the legacy Y-up → +Z conversion). The wrapper
 The source stays at metric scale 1 and the placed frame uses identity standing pose.
 The OBJ and atlas were regenerated using the legacy converter from the pinned-hash upstream GLB.
 
-5 bounded convex pieces. Connected components subdivided by 0 axis-aligned cuts chosen to reduce excess hull volume; separated islands have their own hulls. Small trims omitted; very thin surfaces thickened up to 0.3 mm per side, and near-floor vertices within 0.65 mm snapped to the scan floor. No joint motion. Major surface coverage 100.00%; degenerate pieces may use a local bounding box instead.
+UniEnv collider_fit (P): 32 convex pieces fitted to the visual mesh. Residual: missing 0.22 mm, excess 12.32 mm, inter-piece gap 0.02 mm. The planter collider is still coarse, especially around the support: peak surface error 12.33 mm on the UCMA grasp screen. Check clearance before inserting objects.
 
 Dynamic: 2.417695 kg from 1900 kg/m³ and uniform material density integrated over the closed scan. Explicit COM and inertia tensor are estimates, not measurements. Friction (0.8 / 0.005 / 0.0001) is an unmeasured simulation default.
 

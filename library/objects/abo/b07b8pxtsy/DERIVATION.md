@@ -4,7 +4,7 @@ Keep the scan orientation (after the legacy Y-up → +Z conversion). The wrapper
 The source stays at metric scale 1 and the placed frame uses identity standing pose.
 The OBJ and atlas were regenerated using the legacy converter from the pinned-hash upstream GLB.
 
-Fitted base plus 15 azimuthal sectors per height band (three bands selected by minimax radial profile error over 111 elevations). Sectors overlap by 0.0009 rad at seams. Open cavity, polygonal rim and simplified curved walls; no fluid model.
+UniEnv collider_fit (R): 32 convex pieces fitted to the visual mesh. Residual: missing 1.76 mm, excess 4.25 mm, inter-piece gap 0.00 mm.
 
 Dynamic: 0.889041 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.00276549 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B07B8PXTSY).
 

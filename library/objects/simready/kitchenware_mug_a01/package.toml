@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_mug_a01"
-version = "0.2.0"
+version = "0.3.0"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "kitchenware_mug_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.74 mm, excess 6.42 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
+text = "kitchenware_mug_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv collider_fit (R): 32 convex pieces fitted to the visual mesh. Residual: missing 0.90 mm, excess 3.16 mm, inter-piece gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_mug_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_mug_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,18 +61,18 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 0.66653
 mass_basis = "Estimate: 272.054 cm³ of watertight empty glazed ceramic mug scenario at 2450 kg/m³ (nominal ceramic from ordinary large rigid mug forms and glaze-like atlases, with original air cavity excluded by source shell and native cavity check required); USD mass 1.33358 kg. Integrate COM and inertia from the same source surface."
-collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.74 mm, excess 6.42 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
+collision = "UniEnv collider_fit (R): 32 convex pieces fitted to the visual mesh. Residual: missing 0.90 mm, excess 3.16 mm, inter-piece gap 0.00 mm."
 [attribution.physics.generated]
 tool = "UniEnv collider_fit"
 version = "1"
-rung = "C"
+rung = "R"
 coacd_version = "1.0.14"
-options = "{\"counts\":[28],\"parts\":[{\"decimate\":false,\"max_convex_hull\":28,\"preprocess_mode\":\"off\",\"resolution\":3000,\"seed\":20261209,\"threshold\":0.07}]}"
-missing_mm = 0.7402681591536753
-excess_mm = 6.422290660712195
-gap_mm = 0.0030076289577767334
-pieces = 28
-residual = "improved, above limit: worst surface error 6.422 mm"
+options = "{\"bands\":[[[0,12.845045734643936,17.949571833973344],9],[[0,17.949571833973344,63.472095876932144],15]],\"counts\":[32],\"cuts\":[[2,10,18,26,34,42,50,58,66],[0,5,9,14,19,24,29,34,38,43,47,52,57,62,67]],\"handles\":[{\"decimate\":false,\"max_convex_hull\":6,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.05}],\"passages\":[]}"
+missing_mm = 0.9005153739086975
+excess_mm = 3.164673003533899
+gap_mm = 3.3571986005182285e-06
+pieces = 32
+residual = "documented: worst surface error 3.165 mm"
 source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]

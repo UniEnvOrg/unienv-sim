@@ -1,5 +1,5 @@
 id = "objects/abo/b075hwdtmm"
-version = "0.1.1"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -11,6 +11,38 @@ kind = "object"
 "up" = "+z"
 
 [files]
+"collision/fitted_00.obj" = "repo:collision/fitted_00.obj"
+"collision/fitted_01.obj" = "repo:collision/fitted_01.obj"
+"collision/fitted_02.obj" = "repo:collision/fitted_02.obj"
+"collision/fitted_03.obj" = "repo:collision/fitted_03.obj"
+"collision/fitted_04.obj" = "repo:collision/fitted_04.obj"
+"collision/fitted_05.obj" = "repo:collision/fitted_05.obj"
+"collision/fitted_06.obj" = "repo:collision/fitted_06.obj"
+"collision/fitted_07.obj" = "repo:collision/fitted_07.obj"
+"collision/fitted_08.obj" = "repo:collision/fitted_08.obj"
+"collision/fitted_09.obj" = "repo:collision/fitted_09.obj"
+"collision/fitted_10.obj" = "repo:collision/fitted_10.obj"
+"collision/fitted_11.obj" = "repo:collision/fitted_11.obj"
+"collision/fitted_12.obj" = "repo:collision/fitted_12.obj"
+"collision/fitted_13.obj" = "repo:collision/fitted_13.obj"
+"collision/fitted_14.obj" = "repo:collision/fitted_14.obj"
+"collision/fitted_15.obj" = "repo:collision/fitted_15.obj"
+"collision/fitted_16.obj" = "repo:collision/fitted_16.obj"
+"collision/fitted_17.obj" = "repo:collision/fitted_17.obj"
+"collision/fitted_18.obj" = "repo:collision/fitted_18.obj"
+"collision/fitted_19.obj" = "repo:collision/fitted_19.obj"
+"collision/fitted_20.obj" = "repo:collision/fitted_20.obj"
+"collision/fitted_21.obj" = "repo:collision/fitted_21.obj"
+"collision/fitted_22.obj" = "repo:collision/fitted_22.obj"
+"collision/fitted_23.obj" = "repo:collision/fitted_23.obj"
+"collision/fitted_24.obj" = "repo:collision/fitted_24.obj"
+"collision/fitted_25.obj" = "repo:collision/fitted_25.obj"
+"collision/fitted_26.obj" = "repo:collision/fitted_26.obj"
+"collision/fitted_27.obj" = "repo:collision/fitted_27.obj"
+"collision/fitted_28.obj" = "repo:collision/fitted_28.obj"
+"collision/fitted_29.obj" = "repo:collision/fitted_29.obj"
+"collision/fitted_30.obj" = "repo:collision/fitted_30.obj"
+"collision/fitted_31.obj" = "repo:collision/fitted_31.obj"
 "model.xml" = "repo:model.xml"
 "DERIVATION.md" = "repo:DERIVATION.md"
 "LICENSE-UNIENV.txt" = "intake:objects/abo/LICENSE-UNIENV.txt"
@@ -18,7 +50,6 @@ kind = "object"
 "material.mtl" = "intake:objects/abo/b075hwdtmm/material.mtl"
 "texture.png" = "intake:objects/abo/b075hwdtmm/texture.png"
 "LICENSE-ABO.txt" = "intake:objects/abo/b075hwdtmm/LICENSE-ABO.txt"
-"collision/outline.obj" = "intake:objects/abo/b075hwdtmm/collision/outline.obj"
 
 [metadata]
 "category" = "tabletop_object"
@@ -47,17 +78,17 @@ kind = "object"
 "flipped_components" = []
 "legacy_catalog" = "https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json"
 "materials" = { "scan_finish" = { "metallic" = 0, "rationale" = "Catalogue dielectric default; no reliable per-region finish masks.", "roughness" = 0.66 } }
-"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/outline.obj"]
+"modified" = ["model.obj", "material.mtl", "texture.png", "model.xml", "collision/fitted_00.obj", "collision/fitted_01.obj", "collision/fitted_02.obj", "collision/fitted_03.obj", "collision/fitted_04.obj", "collision/fitted_05.obj", "collision/fitted_06.obj", "collision/fitted_07.obj", "collision/fitted_08.obj", "collision/fitted_09.obj", "collision/fitted_10.obj", "collision/fitted_11.obj", "collision/fitted_12.obj", "collision/fitted_13.obj", "collision/fitted_14.obj", "collision/fitted_15.obj", "collision/fitted_16.obj", "collision/fitted_17.obj", "collision/fitted_18.obj", "collision/fitted_19.obj", "collision/fitted_20.obj", "collision/fitted_21.obj", "collision/fitted_22.obj", "collision/fitted_23.obj", "collision/fitted_24.obj", "collision/fitted_25.obj", "collision/fitted_26.obj", "collision/fitted_27.obj", "collision/fitted_28.obj", "collision/fitted_29.obj", "collision/fitted_30.obj", "collision/fitted_31.obj"]
 "notices" = ["LICENSE-ABO.txt", "LICENSE-UNIENV.txt"]
 "open_or_nonmanifold_components" = []
 "original_obj_sha256" = "bd28ac32a84e3d75c5c11c7c6db92f6818fea0749d8c06e682cd296c6bf94511"
 "override_reasons" = []
 "scale_basis" = "Retain the native metric scale of the scan. Listing size disregarded: [0.301625, 0.1507998, 0.301625] vs scan [0.13319867104291916, 0.13319866359233856, 0.26317697763442993] in metres; native geometry matches the published vase size range, unlike the listing-scaled alternative. A zero-volume base subhull after snapping invalidated the component fit; the retry yielded a single convex component. Opening advisory: the directional collision hull spans the mouth, so insertion is not supported."
-"simulation_model" = "Dynamic: 0.424640 kg from 1900 kg/m³ and uniform material density integrated over the closed scan. Explicit COM and inertia tensor are estimates, not measurements. One directional support hull fitted to the scan. Detailed features, openings and recesses may be filled in."
+"simulation_model" = "Dynamic: 0.424640 kg from 1900 kg/m³ and uniform material density integrated over the closed scan. Explicit COM and inertia tensor are estimates, not measurements. UniEnv collider_fit (R): 32 convex pieces fitted to the visual mesh. Residual: missing 0.10 mm, excess 7.51 mm, inter-piece gap 0.00 mm."
 "source" = "https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/M/B075HWDTMM.glb"
 "source_id" = "B075HWDTMM"
 "source_sha256" = "01175e9049af8d7690beebc0ea6eddfa76a1ba1a9945500e9805e9271b2e901b"
-"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B075HWDTMM: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/M/B075HWDTMM.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. Retain the native metric scale of the scan. Listing size disregarded: [0.301625, 0.1507998, 0.301625] vs scan [0.13319867104291916, 0.13319866359233856, 0.26317697763442993] in metres; native geometry matches the published vase size range, unlike the listing-scaled alternative. A zero-volume base subhull after snapping invalidated the component fit; the retry yielded a single convex component. Opening advisory: the directional collision hull spans the mouth, so insertion is not supported."
+"text" = "Amazon Berkeley Objects (ABO), Amazon.com (3D models, imagery, product metadata), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Dataset, archives and benchmarks: Matthieu Guillaumin, Thomas Dideriksen, Kenan Deng, Himanshu Arora, Jasmine Collins and Jitendra Malik. Source GLB B075HWDTMM: https://amazon-berkeley-objects.s3.amazonaws.com/3dmodels/original/M/B075HWDTMM.glb. Ordered tags and annotations from the pinned UniEnv Genesis catalogue: https://huggingface.co/datasets/UniEnvOrg/unienv_genesis_collection_assets/blob/2088b50c9fa89bfb5a0516745ea96ef39bb2ebd5/objects/abo/catalog.json. Legacy conversion reproduced from source: GLB converted to Z-up OBJ with UV/base-colour extraction; normal and metallic-roughness maps not carried into this legacy rendition. UniEnv added a canonical placement, estimated simulation material and collision model. UniEnv wrapper and derivation are MIT licensed; Amazon’s materials, the scan conversion, listing metadata and scan-derived hull files remain CC BY 4.0. Retain the native metric scale of the scan. Listing size disregarded: [0.301625, 0.1507998, 0.301625] vs scan [0.13319867104291916, 0.13319866359233856, 0.26317697763442993] in metres; native geometry matches the published vase size range, unlike the listing-scaled alternative. A zero-volume base subhull after snapping invalidated the component fit; the retry yielded a single convex component. Opening advisory: the directional collision hull spans the mouth, so insertion is not supported. UniEnv collider_fit (R): 32 convex pieces fitted to the visual mesh. Residual: missing 0.10 mm, excess 7.51 mm, inter-piece gap 0.00 mm."
 "winding_flipped" = false
 "original_listing" = "Amazon Brand – Rivet Modern Angled Stoneware Home Decor Flower Vase - 12 Inch, White"
 "source_model" = "AMZ17-39"

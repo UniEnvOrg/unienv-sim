@@ -4,7 +4,7 @@ Keep the scan orientation (after the legacy Y-up → +Z conversion). The wrapper
 The source stays at metric scale 1 and the placed frame uses identity standing pose.
 The OBJ and atlas were regenerated using the legacy converter from the pinned-hash upstream GLB.
 
-12 convex parts, components decomposition (CoACD for concavities, threshold 0.055, seed 42); trim and small fittings simplified.
+UniEnv collider_fit (R): 32 convex pieces fitted to the visual mesh. Residual: missing 0.26 mm, excess 7.75 mm, inter-piece gap 0.00 mm.
 
 Dynamic: 2.009414 kg. ABO item_weight for this ASIN, converted from pounds. Estimated COM and inertia from closed visual mesh, normalized to that mass. Rigid object in scanned state; no articulation or contents. Dry sliding / torsional / rolling friction 0.5 / 0.003 / 0.0001 estimated for ceramic; not measured. Product data: https://amazon-berkeley-objects.s3.amazonaws.com/archives/abo-listings.tar (B0842LM2DK).
 

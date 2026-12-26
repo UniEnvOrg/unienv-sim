@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_pan_p01"
-version = "0.1.2"
+version = "0.2.0"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "kitchenware_pan_p01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
+text = "kitchenware_pan_p01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry. UniEnv collider_fit (E): 32 convex pieces fitted to the visual mesh. Residual: missing 0.56 mm, excess 6.55 mm, inter-piece gap 0.01 mm. Some openings are only partially represented; check clearance before planning through them."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_pan_p01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_pan_p01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,11 +61,19 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 2.2150168418884277
 mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Pinned USD collider: 2.21502 kg; 4069 kg/m³ over 0.000544399 m³ of convex pieces (type range 250–8800 kg/m³). Source COM and inertia. Revised COM and inertia normalized to each original link mass: effective thickness mm @ kg/m3: bowl 3@2700, grip plastic 3@1050 / wood 5@650, wrap 0.5@800; by visual area; metal 96.8%, wood 3.0%, fabric 0.1%."
-collision = "Build-time CoACD convex pieces from the original USD in its original body frame, shared by all backends."
+collision = "UniEnv collider_fit (E): 32 convex pieces fitted to the visual mesh. Residual: missing 0.56 mm, excess 6.55 mm, inter-piece gap 0.01 mm. Some openings are only partially represented; check clearance before planning through them."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "E"
+coacd_version = "1.0.14"
+options = "{\"counts\":[32],\"parts\":[{\"decimate\":false,\"max_convex_hull\":32,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"on\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.02}]}"
+missing_mm = 0.5597074991311639
+excess_mm = 6.547692961615652
+gap_mm = 0.008834249613312264
+pieces = 32
+residual = "improved, above limit: worst surface error 6.548 mm"
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata]
 noun = "frying pan"

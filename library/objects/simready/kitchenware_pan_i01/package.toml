@@ -1,5 +1,5 @@
 id = "objects/simready/kitchenware_pan_i01"
-version = "0.2.0"
+version = "0.3.0"
 kind = "object"
 
 [sources]
@@ -51,7 +51,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "kitchenware_pan_i01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.60 mm, excess 8.57 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
+text = "kitchenware_pan_i01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv collider_fit (R): 32 convex pieces fitted to the visual mesh. Residual: missing 1.52 mm, excess 3.12 mm, inter-piece gap 0.00 mm. Some openings are only partially represented; check clearance before planning through them."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_pan_i01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/kitchenware_pan_i01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -61,18 +61,18 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniPBR.mdl", "s
 author = "UniEnv"
 mass_kg = 1.988992832850566
 mass_basis = "Material-density estimate, not measured: 0.0002486241041 m³ closed source volume × 8000 kg/m³ (bound USD material physics_mat_m_opaque__metal__pan_i01). Uniform effective material; hollow or composite construction may differ. Integrate COM and inertia from this surface."
-collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.60 mm, excess 8.57 mm, gap 0.00 mm. Collision: openings not modelled. Do not plan through these openings."
+collision = "UniEnv collider_fit (R): 32 convex pieces fitted to the visual mesh. Residual: missing 1.52 mm, excess 3.12 mm, inter-piece gap 0.00 mm. Some openings are only partially represented; check clearance before planning through them."
 [attribution.physics.generated]
 tool = "UniEnv collider_fit"
 version = "1"
-rung = "P"
+rung = "R"
 coacd_version = "1.0.14"
-options = "{\"counts\":[20],\"parts\":[{\"decimate\":false,\"max_convex_hull\":32,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.05}]}"
-missing_mm = 1.6013488872087658
-excess_mm = 8.565924517285644
-gap_mm = 0.001144440041306549
-pieces = 20
-residual = "improved, above limit: worst surface error 8.566 mm"
+options = "{\"bands\":[[[0,6.068065156936645,34.43969786167145],24]],\"counts\":[32],\"cuts\":[[0,3,6,9,12,15,18,21,24,27,30,33,36,39,42,45,48,52,55,56,60,63,66,69]],\"handles\":[{\"decimate\":false,\"max_convex_hull\":6,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.05}],\"passages\":[]}"
+missing_mm = 1.518549622204191
+excess_mm = 3.1187412936942653
+gap_mm = 1e-07
+pieces = 32
+residual = "improved, above limit: worst surface error 3.119 mm"
 source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]

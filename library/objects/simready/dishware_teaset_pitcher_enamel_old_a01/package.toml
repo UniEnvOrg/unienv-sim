@@ -1,5 +1,5 @@
 id = "objects/simready/dishware_teaset_pitcher_enamel_old_a01"
-version = "0.2.0"
+version = "0.3.0"
 kind = "object"
 
 [sources]
@@ -48,7 +48,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "dishware_teaset_pitcher_enamel_old_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.58 mm, excess 10.28 mm, gap 0.01 mm."
+text = "dishware_teaset_pitcher_enamel_old_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv relocated the explicit mass properties to the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv collider_fit (R): 32 convex pieces fitted to the visual mesh. Residual: missing 0.67 mm, excess 4.64 mm, inter-piece gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/dishware_teaset_pitcher_enamel_old_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/dishware_teaset_pitcher_enamel_old_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -58,18 +58,18 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniPBR.mdl
 author = "UniEnv"
 mass_kg = 1.78252
 mass_basis = "Estimate: 228.528 cm³ of watertight enamel-coated steel vessel shell at 7800 kg/m³ (model full wall volume as nominal steel substrate, excluding contents; a thin enamel layer does not justify the much larger source mass); USD mass 9.98344 kg. Integrate COM and inertia from the same source surface."
-collision = "Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 0.58 mm, excess 10.28 mm, gap 0.01 mm."
+collision = "UniEnv collider_fit (R): 32 convex pieces fitted to the visual mesh. Residual: missing 0.67 mm, excess 4.64 mm, inter-piece gap 0.00 mm."
 [attribution.physics.generated]
 tool = "UniEnv collider_fit"
 version = "1"
-rung = "C"
+rung = "R"
 coacd_version = "1.0.14"
-options = "{\"counts\":[26],\"parts\":[{\"decimate\":false,\"max_convex_hull\":28,\"preprocess_mode\":\"off\",\"resolution\":3000,\"seed\":20261209,\"threshold\":0.07}]}"
-missing_mm = 0.5848267100582936
-excess_mm = 10.2843127339506
-gap_mm = 0.007687096028033021
-pieces = 26
-residual = "improved, above limit: worst surface error 10.284 mm"
+options = "{\"bands\":[[[0,3.6348090416379275,233.88577753145896],9],[[0,233.88577753145896,251.13729698724308],7],[[0,251.13729698724308,298.45826877863146],9]],\"counts\":[32],\"cuts\":[[5,13,21,29,37,45,53,61,69],[2,12,23,33,43,53,63],[5,14,22,31,40,49,54,58,68]],\"handles\":[{\"decimate\":false,\"max_convex_hull\":6,\"mcts_iterations\":80,\"mcts_max_depth\":3,\"mcts_nodes\":12,\"preprocess_mode\":\"off\",\"preprocess_resolution\":100,\"resolution\":3000,\"seed\":20261224,\"threshold\":0.05}],\"passages\":[0]}"
+missing_mm = 0.6692844197593802
+excess_mm = 4.640866621289398
+gap_mm = 0.00116187895844597
+pieces = 32
+residual = "improved, above limit: worst surface error 4.641 mm"
 source_params = { threshold = 0.07, max_convex_hull = 28, preprocess_mode = "off", resolution = 3000, decimate = true, max_ch_vertex = 48, seed = 20261209 }
 
 [metadata]

@@ -1,5 +1,5 @@
 id = "objects/simready/grocery_readymeal_soysaucebowl_a01"
-version = "0.1.0"
+version = "0.2.0"
 kind = "object"
 
 [metadata]
@@ -57,7 +57,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "grocery_readyMeal_soySauceBowl_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally."
+text = "grocery_readyMeal_soySauceBowl_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv represents the source’s rigidly joined parts as one body, deactivates fixed joints, combines part masses, and replaces original mesh colliders with per-part convex pieces. Original USD, material bindings, MDL and textures are unchanged and referenced externally. UniEnv collider_fit (R): 32 convex pieces fitted to the visual mesh. Residual: missing 0.27 mm, excess 8.19 mm, inter-piece gap 0.00 mm."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_readyMeal_soySauceBowl_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/grocery_readyMeal_soySauceBowl_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -67,11 +67,19 @@ notices = [".metadata/LICENSE.txt", "simready_usd/payloads/materials/OmniGlass.m
 author = "UniEnv"
 mass_kg = 0.104391
 mass_basis = "Per-part source-or-estimate mass; combined with rotated tensors and the parallel-axis theorem. liquid_01_mesh_00: 0.032371 kg estimated (area 0.42 × 0.010276427 m² × 7.5 kg/m² (physics_mat_m_trans__liquid__soysaucebowl_a01) (minimum 0.1 g); authored mass 0.138732 kg rejected as implausible (implied density 3783.62 kg/m³); estimated 0.032371 kg); body_01_mesh_00: 0.07202 kg estimated (Estimate for component: 0.07202 kg from 9.92 × 9.93 × 2.61 cm overall, 35% of the bounding volume in mixed household materials and voids at 800 kg/m³.; authored mass 0.512762 kg rejected as implausible (implied density 18344.6 kg/m³); estimated 0.07202 kg)."
-collision = "Build-time manifold-preprocessed CoACD per part, in the unified body frame; each piece keeps the source part’s physics material. The piece budget is shared across parts."
+collision = "UniEnv collider_fit (R): 32 convex pieces fitted to the visual mesh. Residual: missing 0.27 mm, excess 8.19 mm, inter-piece gap 0.00 mm."
 [attribution.physics.generated]
-tool = "CoACD"
-version = "1.0.14"
-params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
+tool = "UniEnv collider_fit"
+version = "1"
+rung = "R"
+coacd_version = "1.0.14"
+options = "{\"bands\":[[[0,14.768552115634083,15.646217623725533],11],[[1,16.686060546413064,26.11893438734114],7],[[2,0.0,1.6101769064739346],9]],\"counts\":[13,19],\"cuts\":[[4,11,18,25,32,39,45,51,58,64,70],[0,11,22,33,44,55,60],[3,11,19,27,35,43,51,59,67]]}"
+missing_mm = 0.27268909506008754
+excess_mm = 8.185749022502485
+gap_mm = 1e-07
+pieces = 32
+residual = "improved, above limit: worst surface error 8.186 mm"
+source_params = { threshold = 0.055, max_convex_hull = 28, preprocess_mode = "on", resolution = 1600, decimate = true, max_ch_vertex = 48, seed = 20261209, preprocess_resolution = 32, mcts_nodes = 12, mcts_iterations = 30 }
 
 [metadata.language_provenance]
 source = "visual-review"
