@@ -12766,6 +12766,10 @@ still run natively. The source HDRI is not modified, even when another renderer
 uses it in the same scene. The OVRTX installation extras include
 <code>unienv-sim[hdr]</code> for the conversion. This change does not alter cubemap handling.</p>
 <h4 id="ovrtx-ray-offset">OVRTX ray offset<a class="headerlink" href="#ovrtx-ray-offset" title="Permanent link">&para;</a></h4>
+<p>OVRTX uses two extra specular or transmission bounces so objects inside glass
+remain visible; with two 128×128 RGB and depth cameras in each of 64 environments,
+median frame time changed by −0.6% without glass (within noise) and +5.6% with
+a filled glass jar.</p>
 <p>UniEnv authors <code>omni:rtx:geometry:rayOffset</code> (<strong>30 µm</strong>) and ambient intensity
 (<strong>0</strong>) through Lab's <code>CameraCfg.render_settings</code> and checks the values on
 every product at setup. On a batched render, the adapter also disables

@@ -4097,6 +4097,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#unienv_sim.assets.collider_fit.MassProperties.upright" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;upright
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -4273,6 +4284,28 @@
     <span class="md-ellipsis">
       
         <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;measure
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unienv_sim.assets.collider_fit.base_clearance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;base_clearance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unienv_sim.assets.collider_fit.restore_base" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;restore_base
       
     </span>
   </a>
@@ -11084,6 +11117,17 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#unienv_sim.assets.collider_fit.MassProperties.upright" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-attribute"></code>&nbsp;upright
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -11267,6 +11311,28 @@
 </li>
       
         <li class="md-nav__item">
+  <a href="#unienv_sim.assets.collider_fit.base_clearance" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;base_clearance
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unienv_sim.assets.collider_fit.restore_base" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <code class="doc-symbol doc-symbol-toc doc-symbol-function"></code>&nbsp;restore_base
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#unienv_sim.assets.collider_fit.reduce_hull" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -11430,6 +11496,22 @@ frame; quality distances and witness pairs are in millimetres. Requires [collide
               <td>
                 <div class="doc-md-description">
                   <p>Score a flat collection of convex point sets against one visual mesh.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            base_clearance (unienv_sim.assets.collider_fit.base_clearance)" href="#unienv_sim.assets.collider_fit.base_clearance">base_clearance</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Signed COM clearance in mm; None when the near-floor polygon has no area.</p>
+                </div>
+              </td>
+            </tr>
+            <tr class="doc-section-item">
+              <td><code><a class="autorefs autorefs-internal" title="            restore_base (unienv_sim.assets.collider_fit.restore_base)" href="#unienv_sim.assets.collider_fit.restore_base">restore_base</a></code></td>
+              <td>
+                <div class="doc-md-description">
+                  <p>Restore the visual sole of one free, upright body. Inputs/outputs are metres.</p>
                 </div>
               </td>
             </tr>
@@ -11648,7 +11730,8 @@ frame; quality distances and witness pairs are in millimetres. Requires [collide
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    <span class="n">axes</span><span class="p">:</span> <span class="n"><span title="numpy.ndarray">ndarray</span></span><span class="p">,</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>    <span class="n">rotation</span><span class="p">:</span> <span class="n"><span title="numpy.ndarray">ndarray</span></span> <span class="o">=</span> <span class="p">(</span><span class="k">lambda</span><span class="p">:</span> <span class="n"><span title="numpy.eye">eye</span></span><span class="p">(</span><span class="mi">3</span><span class="p">))(),</span>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>    <span class="n">balance_foot</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
-<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="p">)</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>    <span class="n">upright</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span><span class="p">,</span>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -11767,6 +11850,22 @@ frame; quality distances and witness pairs are in millimetres. Requires [collide
   
       instance-attribute
    (unienv_sim.assets.collider_fit.MassProperties.balance_foot)" href="#unienv_sim.assets.collider_fit.MassProperties.balance_foot">balance_foot</a></code></td>
+            <td>
+                  <code><span title="bool">bool</span></code>
+            </td>
+            <td>
+              <div class="doc-md-description">
+                
+              </div>
+            </td>
+          </tr>
+          <tr class="doc-section-item">
+            <td><code><a class="autorefs autorefs-internal" title="            upright
+
+
+  
+      instance-attribute
+   (unienv_sim.assets.collider_fit.MassProperties.upright)" href="#unienv_sim.assets.collider_fit.MassProperties.upright">upright</a></code></td>
             <td>
                   <code><span title="bool">bool</span></code>
             </td>
@@ -11914,6 +12013,28 @@ frame; quality distances and witness pairs are in millimetres. Requires [collide
 
 <a href="#unienv_sim.assets.collider_fit.MassProperties.balance_foot" class="headerlink" title="Permanent link">&para;</a></h3>
 <div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">balance_foot</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-attribute">
+
+
+
+<h3 id="unienv_sim.assets.collider_fit.MassProperties.upright" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">upright</span>
+
+
+  <span class="doc doc-labels">
+      <small class="doc doc-label doc-label-instance-attribute"><code>instance-attribute</code></small>
+  </span>
+
+<a href="#unienv_sim.assets.collider_fit.MassProperties.upright" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">upright</span><span class="p">:</span> <span class="n"><span title="bool">bool</span></span> <span class="o">=</span> <span class="kc">False</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -12590,6 +12711,48 @@ across pieces; openings are surviving fractions of clear through-rays.</p>
 <div class="doc doc-object doc-function">
 
 
+<h2 id="unienv_sim.assets.collider_fit.base_clearance" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">base_clearance</span>
+
+
+<a href="#unienv_sim.assets.collider_fit.base_clearance" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">base_clearance</span><span class="p">(</span><span class="n">pieces</span><span class="p">,</span> <span class="n">body</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Signed COM clearance in mm; None when the near-floor polygon has no area.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h2 id="unienv_sim.assets.collider_fit.restore_base" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">restore_base</span>
+
+
+<a href="#unienv_sim.assets.collider_fit.restore_base" class="headerlink" title="Permanent link">&para;</a></h2>
+<div class="language-python doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">restore_base</span><span class="p">(</span><span class="n">vertices</span><span class="p">,</span> <span class="n">pieces</span><span class="p">,</span> <span class="n">body</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents ">
+
+        <p>Restore the visual sole of one free, upright body. Inputs/outputs are metres.</p>
+<p>Extend the hull with the nearest footprint. Keep
+the visual's actual Z values, not a flattened patch on a curved object.</p>
+
+
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
 <h2 id="unienv_sim.assets.collider_fit.reduce_hull" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">reduce_hull</span>
 
@@ -12684,7 +12847,9 @@ across pieces; openings are surviving fractions of clear through-rays.</p>
 
         <p>Try full hulls, recorded cuts, rings and two finer decompositions in order.</p>
 <p>Supply one group of shipped point sets per owner and mass_properties to
-check settling on CPU. The first target (2 mm or 1.5% of the shortest
+check settling on CPU. Set mass_properties.upright only for a free
+object with a declared upright pose, to protect its base and compare
+placement against the shipped pieces. The first target (2 mm or 1.5% of the shortest
 side, whichever is larger) stops search. Rank eligible trials by worst
 error plus 0.1 mm per piece. Above-limit improvements require review.
 If no candidate passes and there is no shipped shape, raise ValueError.</p>
