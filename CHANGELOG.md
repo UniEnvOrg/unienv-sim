@@ -6,6 +6,7 @@ All notable changes to this repository will be documented in this file. All pack
 
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
+- **USD export:** Portable glass with a uniform tint now refracts in OVRTX instead of looking frosted or opaque. The USD Preview fallback is unchanged.
 - **OVRTX:** Objects behind glass, such as the contents of a jar, are now visible in Isaac Lab renders and asset previews.
 - **USD import:** Load joints whose passive spring is stored as a marked USD drive again. Since 921e36d6f they raised `NameError`.
 - **Asset releases:** Register installed USD schemas before computing preview proofs so the input hash no longer depends on which package loads first.

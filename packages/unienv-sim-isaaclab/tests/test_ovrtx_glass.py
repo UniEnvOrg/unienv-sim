@@ -8,13 +8,28 @@ import pytest
 
 @pytest.mark.gpu
 @pytest.mark.ovrtx
-def test_ovrtx_glass_contents(isaac_backend):
+@pytest.mark.parametrize("glass", ["native", "portable"])
+def test_ovrtx_glass_contents(isaac_backend, glass):
     pytest.importorskip("ovrtx")
-    # Keep the SDK singleton separate from Lab. Use MaterialX directly, not Preview opacity.
-    subprocess.run([sys.executable, __file__], check=True)
+    # Keep the SDK singleton separate from Lab.
+    subprocess.run([sys.executable, __file__, glass], check=True)
 
 
-def _probe():
+def _portable_glass(stage):
+    from tempfile import TemporaryDirectory
+    from pxr import Sdf, Usd, UsdShade
+    from unienv_sim.assets import AssetIR, Box, Link, PBRMaterial, VisualGeom, get_exporter
+
+    tint = PBRMaterial(transmission=1., base_color=(.9, .75, .6, 1.), ior=1.5, roughness=.03)
+    pane = VisualGeom("pane", Box((.1, .1, .002)), material=tint)
+    ir = AssetIR("pane", "pane", (Link("pane", visuals=(pane,)),))
+    with TemporaryDirectory() as tmp:
+        source = Usd.Stage.Open(str(get_exporter("usd").export(ir, tmp, role="render").path))
+        mat, = [p for p in source.Traverse() if p.IsA(UsdShade.Material)]
+        Sdf.CopySpec(source.GetRootLayer(), mat.GetPath(), stage.GetRootLayer(), "/Box/Glass")
+
+
+def _probe(glass):
     import ovrtx
     from unienv_sim_isaaclab._ovrtx import product_settings
 
@@ -46,6 +61,9 @@ def _probe():
         material.CreateSurfaceOutput("mtlx").ConnectToSource(shader.ConnectableAPI(), "surface")
         subset = binding.CreateMaterialBindSubset(name, list(indices))
         UsdShade.MaterialBindingAPI.Apply(subset.GetPrim()).Bind(material)
+
+    if glass == "portable":
+        _portable_glass(stage)
 
     UsdLux.DomeLight.Define(stage, "/Light").CreateIntensityAttr(800.)
     camera = UsdGeom.Camera.Define(stage, "/Camera")
@@ -79,4 +97,4 @@ def _probe():
 
 
 if __name__ == "__main__":
-    _probe()
+    _probe(sys.argv[1])

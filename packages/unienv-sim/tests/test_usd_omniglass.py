@@ -127,6 +127,29 @@ def test_glb_records_both_extensions_only_for_transmitting_materials(tmp_path):
         assert set(tree.get('extensionsUsed', [])) == set(expected)
 
 
+def test_materialx_glass_only_for_transmitting_materials(tmp_path):
+    pytest.importorskip('pxr')
+    from pxr import Usd, UsdShade
+
+    exporter = get_exporter('usd')
+    for name, transmission in [('glass', .75), ('opaque', 0.)]:
+        tint = (.35, .75, .95)
+        ir = _asset(PBRMaterial(transmission=transmission, base_color=(*tint, 1.), ior=1.6, roughness=.2))
+        assert bool(exporter.cache_tags(ir, 'render')) == bool(transmission)
+        result = exporter.export(ir, tmp_path / name, role='render')
+        stage = Usd.Stage.Open(str(result.path))
+        mat, = [UsdShade.Material(p) for p in stage.Traverse() if p.IsA(UsdShade.Material)]
+        assert mat.ComputeSurfaceSource()[0].GetIdAttr().Get() == 'UsdPreviewSurface'
+        assert bool(mat.GetSurfaceOutput('mtlx')) == bool(transmission)
+        if transmission:
+            shader = mat.ComputeSurfaceSource('mtlx')[0]
+            assert shader.GetIdAttr().Get() == 'ND_open_pbr_surface_surfaceshader'
+            assert shader.GetInput('transmission_weight').Get() == .75
+            assert shader.GetInput('transmission_color').Get() == pytest.approx(tuple(c**.5 for c in tint))
+            assert shader.GetInput('specular_ior').Get() == pytest.approx(1.6)
+            assert shader.GetInput('specular_roughness').Get() == pytest.approx(.2)
+
+
 @pytest.mark.parametrize('roughness,alpha', [(0., .25), (.5, .4375), (1., .45)])
 def test_transmission_uses_same_alpha_in_mjcf_and_usd(tmp_path, roughness, alpha):
     mj = pytest.importorskip('mujoco')
@@ -143,6 +166,7 @@ def test_transmission_uses_same_alpha_in_mjcf_and_usd(tmp_path, roughness, alpha
             assert native.mat_rgba[0] == pytest.approx((1., 1., 1., .25*alpha))
         else:
             stage = Usd.Stage.Open(str(result.path))
+            assert not any(p.HasAttribute('outputs:mtlx:surface') for p in stage.Traverse())
             shader, = [p for p in stage.Traverse() if p.GetName() == 'Preview']
             assert shader.GetAttribute('inputs:opacity').Get() == pytest.approx(.25*alpha)
             assert shader.GetAttribute('inputs:ior').Get() == pytest.approx(1.6)
@@ -170,6 +194,7 @@ def test_texture_alpha_survives_orm_and_cutoff_precedes_transmission(pane, tmp_p
                             enable_opacity=True, opacity_threshold=threshold)
         export = get_exporter('usd').export(result.ir, tmp_path / name, role='render')
         stage = Usd.Stage.Open(str(export.path))
+        assert not any(p.HasAttribute('outputs:mtlx:surface') for p in stage.Traverse())
         tex, = [p for p in stage.Traverse() if p.GetName() == 'BaseColor']
         with Image.open(tex.GetAttribute('inputs:file').Get().resolvedPath) as img:
             assert img.getchannel('A').getextrema() == (expected, expected)

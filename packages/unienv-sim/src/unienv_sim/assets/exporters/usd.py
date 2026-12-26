@@ -52,9 +52,12 @@ class USDExporter:
     version = "18"  # author sampler addressing on all UsdUVTexture nodes
 
     def cache_tags(self, ir, role):
+        glass = any(_has_openpbr(g.material) for link in ir.links for g in link.visuals)
+        tags = ("openpbr-glass-v2",) if glass else ()
         if role == "render":
-            return ()
-        tags = ("newton-armature-v1",) if any(j.armature and j.type in SCALAR_JOINT_TYPES for j in ir.joints) else ()
+            return tags
+        if any(j.armature and j.type in SCALAR_JOINT_TYPES for j in ir.joints):
+            tags += ("newton-armature-v1",)
         if any(j.springref and j.type in ("revolute", "continuous") for j in ir.joints):
             tags += ("mjc-springref-usd-v1",)
         if any(g.contact.backends.get("physx", {}).keys() & _COMPLIANCE.keys()
@@ -618,9 +621,33 @@ def bind_material(stage, out, geo, geom, mesh):
                               emissive=emissive, textures=textures, wraps=wraps, mode=mode, cutoff=mat.alphaCutoff,
                               base_alpha=base is not None and "A" in base.getbands(),
                               ior=pbr.ior if pbr and pbr.transmission > 0. else None)
+    if _has_openpbr(pbr):
+        _glass_surface(surface, pbr)
     s.MaterialBindingAPI.Apply(geo.GetPrim()).Bind(surface)
     if mat.doubleSided:
         geo.CreateDoubleSidedAttr(True)
+
+
+def _has_openpbr(material):
+    # Keep Preview when a uniform tint would discard a colour map or cutout.
+    return (material is not None and material.transmission > 0. and not material.base_color_texture
+            and not material.opacity_texture and material.base_color[3] == 1.)
+
+
+def _glass_surface(surface, material):
+    """Keep the universal Preview fallback; let MaterialX readers refract instead of alpha blending."""
+    from pxr import Sdf, UsdShade
+
+    shader = UsdShade.Shader.Define(surface.GetPrim().GetStage(), surface.GetPath().AppendChild("Glass"))
+    shader.CreateIdAttr("ND_open_pbr_surface_surfaceshader")
+    types = Sdf.ValueTypeNames
+    shader.CreateInput("transmission_weight", types.Float).Set(material.transmission)
+    # Light crosses two interfaces per wall. Apply the linear tint once per wall.
+    tint = vector(math.sqrt(max(0., c)) for c in material.base_color[:3])
+    shader.CreateInput("transmission_color", types.Color3f).Set(tint)
+    shader.CreateInput("specular_ior", types.Float).Set(material.ior)
+    shader.CreateInput("specular_roughness", types.Float).Set(material.roughness)
+    surface.CreateSurfaceOutput("mtlx").ConnectToSource(shader.ConnectableAPI(), "surface")
 
 
 def preview_surface(stage, path, *, rgba, metal, rough, emissive, textures, wraps=None,
