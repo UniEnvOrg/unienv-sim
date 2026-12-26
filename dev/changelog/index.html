@@ -10631,6 +10631,7 @@
 <h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
 <p>Nothing has been released yet; every package is at <code>0.0.1</code>. What is on <code>main</code>:</p>
 <ul>
+<li><strong>OVRTX:</strong> Small scenes use a 5 µm ray offset so that inserts directly behind glass remain visible. Large layouts keep 30 µm.</li>
 <li><strong>USD export:</strong> Portable glass with a uniform tint now refracts in OVRTX instead of looking frosted or opaque. The USD Preview fallback is unchanged.</li>
 <li><strong>OVRTX:</strong> Objects behind glass, such as the contents of a jar, are now visible in Isaac Lab renders and asset previews.</li>
 <li><strong>USD import:</strong> Load joints whose passive spring is stored as a marked USD drive again. Since 921e36d6f they raised <code>NameError</code>.</li>
