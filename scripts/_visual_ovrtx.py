@@ -151,7 +151,7 @@ def capture(directory, ir, floor, positions, camera_pose, intrinsics, lift, reso
     renderer = Renderer(cfg)
     try:
         renderer.open_usd(str(path))
-        set_ray_offset(renderer, [product])
+        set_ray_offset(renderer, [product], max(abs(lift), .01))  # subject and floor origins
         # The result set owns the native output handles. Keep it alive until
         # mapping and copying are complete, and release it before the renderer.
         results = renderer.step(render_products={product}, delta_time=.02)

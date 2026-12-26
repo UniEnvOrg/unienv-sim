@@ -138,14 +138,12 @@ def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, opti
     from isaaclab.sensors.camera import CameraCfg
     from isaaclab.sim import PinholeCameraCfg, OpenCvPinholeDistortionCfg
 
-    settings = {}
     predicate = f"{_label_type(seg_level)}:*" if seg_level is not None else "*:*"
     if splats:
         predicate = f"{predicate};unienv_splat:*" if seg_level else "unienv_splat:*"
     if variant == "ovrtx":
-        from ._ovrtx import product_settings, renderer_cfg
+        from ._ovrtx import renderer_cfg
 
-        settings = product_settings()
         renderer = renderer_cfg(options or {}, backend)
     else:
         # Lab Camera registers renderer_cfg via sim_ctx.get_or_create_backend.
@@ -199,7 +197,7 @@ def camera_config(spec, path, outputs, variant, seg_level, *, splats=False, opti
     if (not fisheye or variant == "ovrtx") and "depth" not in outputs:
         types.append(_OUTPUTS["depth"])
     return CameraCfg(prim_path=path, width=w, height=h, data_types=types, renderer_cfg=renderer,
-                     background_color=background_color, render_settings=settings,
+                     background_color=background_color,
                      update_period=0, spawn=PinholeCameraCfg(clipping_range=(spec.near, spec.far),
                                                              distortion=lens))
 

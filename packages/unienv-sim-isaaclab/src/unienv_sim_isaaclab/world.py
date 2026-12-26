@@ -593,6 +593,12 @@ class IsaacWorld(SimWorld, Renderer):
         positions[:, 0] = np.arange(self.batch_size) % width * self._spacing
         positions[:, 1] = np.arange(self.batch_size) // width * self._spacing
         self._origins = self._array(positions)
+        if self._cameras and "ovrtx" in self._cameras.passes:
+            from ._ovrtx import placement_extent, product_settings
+
+            settings = product_settings(placement_extent(self.scene, self._build_sample, positions))
+            for _, cfg in self._cameras.passes["ovrtx"].configs:
+                cfg.render_settings = settings.copy()
         if "physics" not in self.roles and self.scene.stains and self._cameras and "ovrtx" in self._cameras.passes:
             from ._ovrtx_stains import StainMirror
 

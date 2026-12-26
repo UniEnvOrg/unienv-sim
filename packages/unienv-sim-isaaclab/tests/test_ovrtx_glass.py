@@ -81,7 +81,7 @@ def _probe(glass):
     prim.CreateAttribute("omni:rtx:rendermode", Sdf.ValueTypeNames.Token).Set("RealTimePathTracing")
     prim.CreateAttribute("omni:rtx:waitForEvents", Sdf.ValueTypeNames.TokenArray).Set(
         ["AllLoadingFinished", "OnlyOnFirstRequest"])
-    for key, (kind, value) in product_settings().items():
+    for key, (kind, value) in product_settings(0.).items():
         prim.CreateAttribute(key, getattr(Sdf.ValueTypeNames, kind), custom=False).Set(value)
 
     renderer = ovrtx.Renderer(ovrtx.RendererConfig(active_cuda_gpus="0", log_level="warn"))

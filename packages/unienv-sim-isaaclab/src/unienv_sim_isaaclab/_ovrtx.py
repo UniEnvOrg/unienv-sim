@@ -120,16 +120,35 @@ def partition_mesh(mesh, row):
         raise RuntimeError(f"Could not set OVRTX scene partition on {mesh.GetPath()}")
 
 
-# OVRTX 0.7 auto bias darkens secondary rays near the first camera in
-# large partitions. See docs/backends/isaac-lab.md#ovrtx-ray-offset.
-# Lab and detached stills both use metres (metersPerUnit = 1). This is
-# above float32 spacing at 100 m but below thin contact details.
-RAY_OFFSET = 3e-5
 # At the default three bounces OVRTX can omit objects behind two glass surfaces.
 EXTRA_SPECULAR_AND_TRANSMISSIVE_BOUNCES = 2
 
 
-def set_ray_offset(renderer, paths):
+def ray_offset(extent_m):
+    # OVRTX 0.7 automatic bias darkens large tiles. 5 µm avoided darkening out to
+    # 100 m in the box sweep; 16 m keeps it ≥2.6× float32 spacing as a margin.
+    return 5e-6 if extent_m <= 16. else 3e-5
+
+
+def placement_extent(scene, sample, origins):
+    """Largest absolute coordinate at build, not mesh bounds or parking poses."""
+    import numpy as np
+    from unienv_sim.state.kinematics import compose_pose
+
+    extent = np.abs(origins).max()
+    for spec in (*scene.robots, *scene.objects, *scene.deformables, *scene.splats):
+        values = sample.values[spec.name]
+        pose = values.get("base_pose", values.get("pose"))
+        extent = max(extent, np.abs(origins + pose[:, :3]).max())
+    for slot in scene.slots:
+        values = sample.values[slot.name]
+        for choice in values["choices"].values():
+            pose = compose_pose(values["pose"], choice["pose"])
+            extent = max(extent, np.abs(origins + pose[:, :3]).max())
+    return extent
+
+
+def set_ray_offset(renderer, paths, extent_m):
     """Configure products of standalone SDK stills that do not use Lab CameraCfg."""
     import numpy as np
     from ovrtx import FilterKind, PrimMode
@@ -137,7 +156,7 @@ def set_ray_offset(renderer, paths):
     key = "omni:rtx:geometry:rayOffset"
     existing = set(renderer.query_prims(require_all=[(FilterKind.HAS_ATTRIBUTE, key)]))
     # A product without an authored value still needs it created explicitly.
-    value = np.array([RAY_OFFSET], dtype=np.float32)
+    value = np.array([ray_offset(extent_m)], dtype=np.float32)
     for path in paths:
         mode = PrimMode.MUST_EXIST if path in existing else PrimMode.CREATE_NEW
         renderer.write_attribute([path], key, value, prim_mode=mode)
@@ -145,17 +164,17 @@ def set_ray_offset(renderer, paths):
             raise RuntimeError(f"OVRTX did not apply {key} on {path}")
 
 
-def product_settings():
+def product_settings(extent_m):
     """CameraCfg authors these on *each* product before the detached stage loads."""
-    return {"omni:rtx:geometry:rayOffset": ("Float", RAY_OFFSET),
+    return {"omni:rtx:geometry:rayOffset": ("Float", ray_offset(extent_m)),
             "omni:rtx:rtpt:extraSpecularAndTransmissiveBounces": ("UInt", EXTRA_SPECULAR_AND_TRANSMISSIVE_BOUNCES),
             "omni:rtx:rt:ambientLight:intensity": ("Float", 0.)}
 
 
-def check_products(renderer, paths):
+def check_products(renderer, paths, settings):
     import numpy as np
 
-    for key, (_, target) in product_settings().items():
+    for key, (_, target) in settings.items():
         expected = np.array([target], dtype=np.float32)
         for path in paths:
             if not np.array_equal(np.from_dlpack(renderer.read_attribute(key, [path])), expected):
@@ -172,7 +191,7 @@ def tune_products(sim, configs, backend, *, isolate_clones):
         paths = list(renderer.query_prims(require_all=[(FilterKind.PRIM_TYPE, "RenderProduct")]))
         if not paths:
             raise RuntimeError("no camera render products registered")
-        check_products(renderer, paths)
+        check_products(renderer, paths, configs[0][1].render_settings)
         if isolate_clones:
             # Lab enables this viewer option in its detached export. OVRTX 0.7
             # can then show neighbours even to partitioned cameras when the

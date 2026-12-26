@@ -328,9 +328,54 @@ def test_tiled_large_partition_shading(isaac_backend):
         assert np.abs(a - b).mean() < 2
 
 
-def test_ray_offset_requires_readback_per_product():
+@pytest.mark.ovrtx
+@pytest.mark.gpu
+def test_ovrtx_glass_insert(isaac_backend, tmp_path):
+    """A secondary ray must not step past a paper insert 8 µm behind glass."""
+    from PIL import Image
+    from unienv_sim import Asset, CameraSpec, DomeLight, Intrinsics, Lighting, ObjectSpec, Pose, SceneSpec
+    from unienv_sim.assets.ir import AssetIR, Box, Link, PBRMaterial, TriangleMesh, VisualGeom
+    from unienv_sim.conformance.scenes import host
+    from unienv_sim.recording import EpisodeRenderer
+
+    pytest.importorskip("ovrtx")
+    path = tmp_path / "print.png"
+    image = Image.new("RGB", (32, 16), "red")
+    image.paste("blue", (16, 0, 32, 16))
+    image.save(path)
+    card = TriangleMesh(((-.05, -.05, 0.), (.05, -.05, 0.), (.05, .05, 0.), (-.05, .05, 0.)),
+                        ((0, 1, 2), (0, 2, 3)), texcoords=(((0, 0), (1, 0), (1, 1)), ((0, 0), (1, 1), (0, 1))))
+    printed = VisualGeom("print", card, material=PBRMaterial(base_color_texture=str(path)))
+    glass = VisualGeom("glass", Box((.1, .1, .002)), origin=Pose((0., 0., .001008)),
+                       material=PBRMaterial(transmission=1., roughness=.03))
+    asset = Asset(AssetIR("case", "base", (Link("base", visuals=(glass, printed)),)))
+    camera = CameraSpec("cam", (96, 96), Intrinsics(160., 160., 47.5, 47.5),
+                        pose=Pose((0., 0., .2), (0., 1., 0., 0.)), outputs={})
+    scene = SceneSpec(.02, objects=[ObjectSpec("case", asset, fixed=True)], cameras=[camera],
+                      lighting=Lighting(dome=DomeLight(intensity=350.), lights=(), exposure_ev100=9.))
+    pose = np.array([0., 0., 0., 1., 0., 0., 0.], dtype=np.float32)
+    packet = {"physics": {"case": {"root_pose": pose, "body_pose": pose[None]}}}
+    metadata = {"seed": {"world": 0}, "slot_modes": {}, "sampled_scene": {},
+                "assets": {"physics": {}}, "backends": {"physics": "mjwarp"}}
+    source = SimpleNamespace(scene=lambda: scene, metadata=metadata, initial=packet)
+    with EpisodeRenderer(source, isaac_backend + ".ovrtx", outputs={"cam": {"rgb": None}}, local=True,
+                         frame_packet=lambda row, index: row.initial) as replay:
+        rgb = host(replay.seek(None)["cam"]["rgb"])[0]
+        left, right = (rgb[32:64, x:x + 16].mean((0, 1)) for x in (20, 60))
+        assert left[0] > left[2] + 25 and right[2] > right[0] + 25, (left, right)
+
+
+def test_ray_offset_safety_margin():
+    from unienv_sim_isaaclab._ovrtx import ray_offset
+
+    assert ray_offset(0.) == ray_offset(16.) == 5e-6
+    assert ray_offset(16.01) == ray_offset(100.) == 3e-5
+
+
+@pytest.mark.parametrize("extent", [1., 100.])
+def test_ray_offset_requires_readback_per_product(extent):
     ovrtx = pytest.importorskip("ovrtx")
-    from unienv_sim_isaaclab._ovrtx import RAY_OFFSET, set_ray_offset
+    from unienv_sim_isaaclab._ovrtx import ray_offset, set_ray_offset
 
     key = "omni:rtx:geometry:rayOffset"
     products = {"/first": np.zeros(1, dtype=np.float32)}
@@ -343,19 +388,19 @@ def test_ray_offset_requires_readback_per_product():
 
     renderer = SimpleNamespace(query_prims=lambda **kw: list(products), write_attribute=write,
                                read_attribute=lambda name, paths: products[paths[0]])
-    set_ray_offset(renderer, ["/first", "/second"])
-    np.testing.assert_array_equal(products["/first"], [np.float32(RAY_OFFSET)])
+    set_ray_offset(renderer, ["/first", "/second"], extent)
+    np.testing.assert_array_equal(products["/first"], [np.float32(ray_offset(extent))])
     np.testing.assert_array_equal(products["/second"], products["/first"])
     renderer.write_attribute = lambda *args, **kwargs: None
     products["/second"].fill(0.)
     with pytest.raises(RuntimeError, match="rayOffset on /second"):
-        set_ray_offset(renderer, ["/first", "/second"])
+        set_ray_offset(renderer, ["/first", "/second"], extent)
 
 
 def test_ovrtx_glass_bounces():
     from unienv_sim_isaaclab._ovrtx import product_settings
 
-    assert product_settings()["omni:rtx:rtpt:extraSpecularAndTransmissiveBounces"] == ("UInt", 2)
+    assert product_settings(0.)["omni:rtx:rtpt:extraSpecularAndTransmissiveBounces"] == ("UInt", 2)
 
 
 @pytest.mark.parametrize("key", ["omni:rtx:geometry:rayOffset", "omni:rtx:rt:ambientLight:intensity",
@@ -363,18 +408,20 @@ def test_ovrtx_glass_bounces():
 def test_ovrtx_requires_readback_per_product(key):
     from unienv_sim_isaaclab._ovrtx import check_products, product_settings
 
-    products = {path: {k: np.array([value], dtype=np.float32) for k, (_, value) in product_settings().items()}
+    settings = product_settings(0.)
+    products = {path: {k: np.array([value], dtype=np.float32) for k, (_, value) in settings.items()}
                 for path in ("/first", "/second")}
     renderer = SimpleNamespace(read_attribute=lambda name, paths: products[paths[0]][name])
-    check_products(renderer, products)
+    check_products(renderer, products, settings)
     products["/second"][key].fill(1.)
     with pytest.raises(RuntimeError, match=f"{key} on /second"):
-        check_products(renderer, products)
+        check_products(renderer, products, settings)
 
 
 @pytest.mark.gpu
 @pytest.mark.ovrtx
-def test_ovrtx_product_settings_after_reload(isaac_backend, isaac_world):
+@pytest.mark.parametrize("x, offset", [(0., 5e-6), (13., 3e-5)])
+def test_ovrtx_product_settings_after_reload(isaac_backend, isaac_world, x, offset):
     from ovrtx import FilterKind
     from unienv_sim import CameraSpec, Intrinsics, ObjectSpec, Pose, SceneSpec
     from unienv_sim.conformance.scenes import asset, initialize
@@ -382,7 +429,7 @@ def test_ovrtx_product_settings_after_reload(isaac_backend, isaac_world):
     cameras = [CameraSpec("mounted", (64, 64), Intrinsics(80, 80, 31.5, 31.5),
                           mount=("mount", "box"), pose=Pose((0, 0, .5)), outputs={"depth": None}),
                CameraSpec("fixed", (96, 80), Intrinsics(96, 96, 47.5, 39.5), outputs={"rgb": None})]
-    scene = SceneSpec(.02, objects=[ObjectSpec("mount", asset("box.urdf"), fixed=True)], cameras=cameras)
+    scene = SceneSpec(.02, objects=[ObjectSpec("mount", asset("box.urdf"), fixed=True, pose=Pose((x, 0., 0.)))], cameras=cameras)
     world = isaac_world(scene, physics=isaac_backend, renderer="ovrtx", num_envs=2)
     for _ in range(2):
         initialize(world)
@@ -391,7 +438,7 @@ def test_ovrtx_product_settings_after_reload(isaac_backend, isaac_world):
         paths = list(renderer.query_prims(require_all=[(FilterKind.PRIM_TYPE, "RenderProduct")]))
         assert len(paths) >= 2
         for path in paths:
-            for key, expected in (("omni:rtx:geometry:rayOffset", 3e-5), ("omni:rtx:rt:ambientLight:intensity", 0.),
+            for key, expected in (("omni:rtx:geometry:rayOffset", offset), ("omni:rtx:rt:ambientLight:intensity", 0.),
                                   ("omni:rtx:rtpt:extraSpecularAndTransmissiveBounces", 2)):
                 value = np.from_dlpack(renderer.read_attribute(key, [path]))
                 np.testing.assert_array_equal(value, np.array([expected], dtype=np.float32))

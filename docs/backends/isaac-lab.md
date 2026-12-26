@@ -673,7 +673,11 @@ remain visible; with two 128×128 RGB and depth cameras in each of 64 environmen
 median frame time changed by −0.6% without glass (within noise) and +5.6% with
 a filled glass jar.
 
-UniEnv authors `omni:rtx:geometry:rayOffset` (**30 µm**) and ambient intensity
+UniEnv sets `omni:rtx:geometry:rayOffset` once at build: **5 µm** when all
+placed entity origins and environment origins are within ±16 m on each axis,
+**30 µm** for larger layouts, including many-world scenes that cross that limit.
+Surfaces closer together than the offset can disappear behind glass. Moving an
+object later does not change the offset. UniEnv sets it and ambient intensity
 (**0**) through Lab's `CameraCfg.render_settings` and checks the values on
 every product at setup. On a batched render, the adapter also disables
 `showAllPartitionsByDefault` on the detached scene's `RenderSettings`:
@@ -686,8 +690,8 @@ mean RGB 166 and 188 out of 255 after adding four 0.1 mm cubes at the corners
 of an 18 m square in each partition. Both views gave 188 with the explicit
 offset. OVRTX 0.5.1 did not show that discrepancy.
 
-Single-view RGB can change slightly too. The offset is larger than the
-float32 spacing at 100 m but small enough to preserve contact shadows on
+Single-view RGB can change slightly too. The larger offset exceeds the
+float32 spacing at 100 m but is small enough to preserve contact shadows on
 sub-millimetre details. It does not change camera clipping, depth or IDs.
 Revisit this workaround when the automatic setting passes the large-partition
 shading regression on all supported SDKs, including at large world offsets.
