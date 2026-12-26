@@ -99,7 +99,9 @@ from urllib.parse import urlsplit
 
 from unienv_sim.assets import prepare_usd_import, render_realization
 from unienv_sim.assets.manifest import license_labels, package_tier
-from unienv_sim_assets.publish._render_corrections import NATIVE_VISUAL_CORRECTIONS, NESTED_VISUAL_CORRECTIONS, nested_still
+from unienv_sim_assets.publish._render_corrections import (
+    NATIVE_VISUAL_CORRECTIONS, NESTED_VISUAL_CORRECTIONS, TRANSMISSION_STILLS, nested_still, transmissive,
+)
 
 
 @dataclass(frozen=True)
@@ -242,7 +244,7 @@ def _importer(asset):
 
 
 def _provenance(record):
-    fields = ("importer", "importer_version")
+    fields = ("importer", "importer_version", "ovrtx_transmission")
     if "proof" in record.get("reused_from", {}):
         fields += ("reused_from",)
     return {k: record[k] for k in fields if k in record}
@@ -524,18 +526,19 @@ def _layout_proof(record):
 def _ready_render(media, ready, key, route, epoch, kind=None):
     if not ready(media):
         return False
-    if correction := nested_still(key, route):
+    glass = route in TRANSMISSION_STILLS and epoch == TRANSMISSION_STILLS[route]["render_epoch"]
+    correction = TRANSMISSION_STILLS[route] if glass else nested_still(key, route)
+    if correction and epoch <= correction["render_epoch"]:
         # A paired still or a legacy clip is not evidence of this static fix.
-        if epoch <= correction["render_epoch"]:
-            from unienv_sim_assets.publish.ovrtx import _check_still
+        from unienv_sim_assets.publish.ovrtx import _check_still
 
-            if epoch != correction["render_epoch"] or media.name != "still.webp":
-                return False
-            try:
-                _check_still(media, media.with_suffix(".json"), key, expected_route=route)
-            except (OSError, ValueError, TypeError, AttributeError):
-                return False
-            return True
+        if epoch != correction["render_epoch"] or media.name != "still.webp":
+            return False
+        try:
+            _check_still(media, media.with_suffix(".json"), key, expected_route=route, expected_transmission=glass)
+        except (OSError, ValueError, TypeError, AttributeError):
+            return False
+        return True
     # Epoch 5 also held simulated GL clips before the sRGB fix. Never reuse
     # their paired still as a static render, even when its epoch matches.
     static_gl = route == "mujoco.gl" and epoch == render_epoch(route, kind, render_key=key)
@@ -1061,11 +1064,14 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
     physics = physics or RENDERERS[renderer].physics
     expected = _native_still_source(asset, digest, renderer, animated, physics)
     correction = {} if animated else nested_still(digest, renderer)
+    if not animated and renderer in TRANSMISSION_STILLS and transmissive(asset):
+        correction.update(TRANSMISSION_STILLS[renderer])
     if correction and (physics != RENDERERS[renderer].physics or expected is not None):
-        raise ValueError("Nested-visual correction requires the original loaded renderer/physics pair")
+        raise ValueError("OVRTX still correction requires the original loaded renderer/physics pair")
     transformed = _transformed_asset(asset, renderer)
     epoch = (_simulated_epoch(renderer, kind, render_key=digest, transformed=transformed) if animated else
              render_realization.STILL_EPOCH if expected is not None else
+             correction["render_epoch"] if correction else
              render_epoch(renderer, kind, render_key=digest, transformed=transformed))
     if rerender:
         if not _importer(asset):
@@ -1108,7 +1114,7 @@ def render_one(ref: str, renderer: str, store: Path, ffmpeg: str | None, physics
 
         refusal = pid_refusal(asset) or contact_pair_refusal(asset, digest)
     if refusal and correction:
-        raise RuntimeError("A detached fallback cannot prove the nested-visual correction")
+        raise RuntimeError("A detached fallback cannot prove the OVRTX still correction")
     if refusal and expected is not None:
         raise RuntimeError("A detached fallback cannot provide native aligned evidence")
     if refusal:
@@ -1219,13 +1225,14 @@ def plan(renderer: str, store: Path, *, still_only=False, physics=None):
             if names:
                 rows.append((package.ref, [n for n in names if not _committed(_keyframe_still(folder, n))]))
             continue
-        animated, expected, transformed = False, None, False
+        animated, expected, transformed, glass = False, None, False, False
         digest = content_hash(package.ref)
         if package.metadata.get("kind") != "layout" and (
-                (not still_only and renderer not in (FRAME, PREVIEW)) or renderer == render_realization.ROUTE
+                (not still_only and renderer not in (FRAME, PREVIEW)) or renderer in TRANSMISSION_STILLS
                 or renderer in TEXTURE_TRANSFORM_EPOCH_STEP):
             asset, embodiment = _load(package)
             transformed = _transformed_asset(asset, renderer)
+            glass = renderer in TRANSMISSION_STILLS and transmissive(asset)
             if not still_only and renderer != FRAME:
                 _, keys = _motion_keys(asset.ir, package, embodiment)
                 animated = bool(keys)
@@ -1234,6 +1241,7 @@ def plan(renderer: str, store: Path, *, still_only=False, physics=None):
         kind = package.metadata.get("kind")
         epoch = (_simulated_epoch(renderer, kind, render_key=digest, transformed=transformed) if animated else
                  render_realization.STILL_EPOCH if expected is not None else
+                 TRANSMISSION_STILLS[renderer]["render_epoch"] if glass else
                  render_epoch(renderer, kind, render_key=digest, transformed=transformed))
         version = SIMULATED_MOTION_VERSION if animated else MOTION_VERSION
         files = outputs(render_dir(store / digest, renderer, kind, epoch=epoch), animated, motion_version=version)
@@ -2549,14 +2557,15 @@ def _ovphysx_still(roots, kind, digest):
     from unienv_sim_assets.publish.ovrtx import _check_still
 
     if digest and digest not in NATIVE_VISUAL_CORRECTIONS:
+        epoch, proof = _store_epoch(roots, OVPHYSX_STILL, kind, digest)
         for root, ready in roots:
-            still = render_dir(root, OVPHYSX_STILL, kind, render_key=digest) / "still.webp"
+            still = render_dir(root, OVPHYSX_STILL, kind, epoch=epoch) / "still.webp"
             if ready(still):
                 try:
                     _check_still(still, still.with_suffix(".json"), digest, expected_route=OVPHYSX_STILL)
                 except (OSError, ValueError, TypeError, AttributeError):
                     continue
-                return still
+                return still, proof
     return None
 
 
@@ -2564,15 +2573,20 @@ def _store_epoch(roots, route, kind, digest, *, animated=False):
     """The exporter has the render key, not the producer's IR. Trust only a matching receipt."""
     epoch_fn = _simulated_epoch if animated else render_epoch
     legacy = epoch_fn(route, kind, render_key=digest)
-    if route not in TEXTURE_TRANSFORM_EPOCH_STEP or kind == "layout":
+    if not animated and route in TRANSMISSION_STILLS and kind != "layout":
+        proof, label = TRANSMISSION_STILLS[route], "OVRTX transmission"
+    elif route in TEXTURE_TRANSFORM_EPOCH_STEP and kind != "layout":
+        proof = {"render_epoch": epoch_fn(route, kind, render_key=digest, transformed=True), **_TEXTURE_PROOF}
+        label = "transformed USD"
+    else:
         return legacy, {}
-    current = epoch_fn(route, kind, render_key=digest, transformed=True)
+    current = proof["render_epoch"]
     for root, ready in roots:
         still = render_dir(root, route, kind, epoch=current) / "still.webp"
         if ready(still):
             if not _ready_render(still, ready, digest, route, current, kind):
-                raise ValueError(f"{digest}/{route}: invalid transformed USD receipt at epoch {current}")
-            return current, {"render_epoch": current, **_TEXTURE_PROOF}
+                raise ValueError(f"{digest}/{route}: invalid {label} receipt at epoch {current}")
+            return current, proof
     return legacy, {}
 
 
@@ -2645,10 +2659,11 @@ def _card(package, sidecar, packages, store, files, stages=None, *, public_previ
                            if _ready_render(f["still"], ready, digest, route, epoch, meta.get("kind"))),
                           (None, None))
         if hit is None and not is_layout and route == render_realization.ROUTE:
-            if still := _ovphysx_still(roots, meta.get("kind"), digest):
+            if fallback := _ovphysx_still(roots, meta.get("kind"), digest):
+                still, proof = fallback
                 hit = {"still": still}
                 route, renderer = OVPHYSX_STILL, RENDERERS[OVPHYSX_STILL]
-                realized = {"renderer": route}
+                realized = {"renderer": route, **proof}
         if hit is None:
             continue
         folder = Path(MEDIA, *pid.split("/"), meta["version"], key)
@@ -2657,7 +2672,7 @@ def _card(package, sidecar, packages, store, files, stages=None, *, public_previ
         entry = {"still": (folder / "still.webp").as_posix(), "motion": None, "render_key": digest,
                  "note": note or (_frame_note(receipt) if route in (FRAME, PREVIEW) else _lighting_note(receipt)), **realized}
         if realized.get("motion_version") != SIMULATED_MOTION_VERSION:
-            entry.update(nested_still(digest, route))
+            entry = {**nested_still(digest, route), **entry}
         if receipt.is_file():
             raw = json.loads(receipt.read_bytes())
             entry.update(_provenance(raw))
@@ -2832,6 +2847,9 @@ def _remote_identity(record, render_key, route, kind, entry):
     result = _identity(render_key, route, kind, transformed=transformed, simulated=simulated)
     if kind == "layout":
         return result
+    if not simulated and route in TRANSMISSION_STILLS and any(
+            "ovrtx_transmission" in (row or {}) for row in (record, entry)):
+        result.update(TRANSMISSION_STILLS[route], motion=False)
     if route in RERENDER_EPOCHS and record.get("rerender") and not simulated:
         result.update(render_epoch=RERENDER_EPOCHS[route], motion=False)
     if route == render_realization.ROUTE and (render_key in NATIVE_VISUAL_CORRECTIONS
@@ -2866,6 +2884,8 @@ def _simulated_media(root, route, kind, digest, ready):
 def _record(entry, route, kind=None) -> dict:
     identity = _identity(entry["render_key"], route, kind, transformed=_transformed_record(entry, route),
                          simulated=entry.get("motion_version") == SIMULATED_MOTION_VERSION)
+    if route in TRANSMISSION_STILLS and "ovrtx_transmission" in entry and entry["motion"] is None:
+        identity.update(TRANSMISSION_STILLS[route])
     if route == render_realization.ROUTE and entry.get("render_realization") == render_realization.IDENTITY:
         identity.update(render_epoch=render_realization.STILL_EPOCH, render_realization=render_realization.IDENTITY)
     if entry.get("motion_version") == SIMULATED_MOTION_VERSION and route not in (FRAME, PREVIEW, KEYFRAME, OVPHYSX_STILL):
@@ -3376,6 +3396,8 @@ def export_docs(store: Path | None, published_roots=(), docs: Path = DOCS, repo:
                                       **({"renderer": route} if route == OVPHYSX_STILL else {}),
                                       **(nested_still(card["render_key"], route)
                                          if record.get("motion_version") == MOTION_VERSION else {}),
+                                      **(TRANSMISSION_STILLS[route] if route in TRANSMISSION_STILLS
+                                         and "ovrtx_transmission" in record else {}),
                                       **({"render_epoch": record["render_epoch"], **_TEXTURE_PROOF}
                                          if _transformed_record(record, route) else {}),
                                       **(_frame_appearance(record) if route == FRAME else {}),
@@ -4009,6 +4031,8 @@ def reuse_stills_from_parent(ref, row, store, *, parent_store=None, revision=Non
     from unienv_sim_assets.publish import ovrtx
 
     parent, new, ir_hash, kind, asset, changed = _parent_proof(ref, row, routes)
+    if any(route in TRANSMISSION_STILLS for route in routes) and transmissive(asset):
+        raise ValueError(f"{ref}: OVRTX transmission requires a fresh still")
     key, previous = new.digest[7:], parent.digest[7:]
     pending = []
     with tempfile.TemporaryDirectory(dir=store) as scratch:

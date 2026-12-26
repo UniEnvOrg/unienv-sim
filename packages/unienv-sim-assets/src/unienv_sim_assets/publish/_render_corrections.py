@@ -45,3 +45,16 @@ def nested_still(key, route):
     if key in NESTED_VISUAL_CORRECTIONS and NESTED_VISUAL_CORRECTIONS[key] == route:
         return {'render_epoch': 6 if route == 'isaaclab-newton.ovrtx' else 3, 'isaac_nested_visuals': 'v1'}
     return {}
+
+
+# Static only. Epochs 6/7 already identify nested Newton stills and motion.
+TRANSMISSION_STILLS = {
+    'isaaclab-newton.ovrtx': {'render_epoch': 8, 'ovrtx_transmission': 'v1'},
+    'ovphysx.ovrtx': {'render_epoch': 4, 'ovrtx_transmission': 'v1'},
+}
+
+
+def transmissive(asset):
+    """A material on a visual, not an unused shader in the source library."""
+    return any(visual.material is not None and visual.material.transmission > 0
+               for link in getattr(getattr(asset, 'ir', None), 'links', ()) for visual in link.visuals)

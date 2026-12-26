@@ -3660,3 +3660,37 @@ def test_native_contact_opinions_need_matching_canonical_usd(tmp_path, change):
     else:
         with pytest.raises(ValueError, match='unverified native collision/contact opinion'):
             parity._require_auditable_usd_contact(source, canonical)
+
+
+@pytest.mark.parametrize(('route', 'epoch'), [(ovrtx.ROUTE, 8), (ovrtx.OVPHYSX_ROUTE, 4)])
+def test_transmissive_visual_needs_corrected_ovrtx_receipt(tmp_path, monkeypatch, route, epoch):
+    visual = SimpleNamespace(material=SimpleNamespace(transmission=1.))
+    asset = SimpleNamespace(ir=SimpleNamespace(links=[SimpleNamespace(visuals=[visual])]))
+    monkeypatch.setattr(ovrtx, '_staged_asset', lambda *_: asset)
+    key = 'a' * 64
+    if route == ovrtx.ROUTE:
+        monkeypatch.setitem(ovrtx.NESTED_VISUAL_CORRECTIONS, key, route)
+    sidecar = {'digest': 'sha256:' + key, 'parts': {}}
+    root, envelope = tmp_path / 'store', tmp_path / 'envelope'
+    (envelope / 'reports').mkdir(parents=True)
+    old = _write_ovrtx(root, key)
+    with pytest.raises(ovrtx.MissingStill):
+        ovrtx.bind(root, envelope, sidecar, None, tmp_path, asset=asset)
+    with pytest.raises(ValueError, match='full OVRTX store'):
+        ovrtx.bind_published(root, envelope, sidecar, None, tmp_path, asset=asset)
+    folder = root / key / route / f'epoch-{epoch}/env-test'
+    folder.mkdir(parents=True)
+    (folder / 'still.webp').write_bytes(old.read_bytes())
+    proof = {**store.read_json(old.with_suffix('.json')), 'renderer': route, 'physics': ovrtx.ROUTES[route],
+             'render_epoch': epoch, 'motion_version': 1, 'ovrtx_transmission': 'v1', 'render_mode': 'loaded',
+             'physics_realized': True, 'render_api': 'ovrtx'}
+    if route == ovrtx.ROUTE:
+        proof['isaac_nested_visuals'] = 'v1'
+    write(folder / 'still.json', proof)
+    inputs = ovrtx.bind(root, envelope, sidecar, None, tmp_path, asset=asset)
+    ovrtx.check(envelope, sidecar, inputs, None)
+    meta = envelope / ovrtx.METADATA
+    for bad in ({'render_epoch': 3}, {'motion_version': 2}, {'ovrtx_transmission': None}, {'physics_realized': False}):
+        write(meta, {**proof, **bad})
+        with pytest.raises(ValueError):
+            ovrtx.check(envelope, sidecar, {**inputs, ovrtx.METADATA: record(meta)}, None)

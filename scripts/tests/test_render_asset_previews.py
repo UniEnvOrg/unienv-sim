@@ -2351,3 +2351,74 @@ def test_picture_proof_expands_nested_instances(tmp_path):
     assert layer(material='red') != original
     assert layer(width=2.) == original
     assert layer(hidden=False) != layer(hidden=False, width=2.)
+
+
+@pytest.mark.parametrize(('route', 'old', 'epoch'), [(OVRTX, 3, 8), (OVRTX, 6, 8), (rap.OVPHYSX_STILL, 2, 4)])
+def test_glass_epoch_only_for_bound_transmissive_visuals(tmp_path, monkeypatch, route, old, epoch):
+    from types import SimpleNamespace as NS
+    from PIL import Image
+
+    markers = {}
+    if old == 6:  # The two laboratory bottles also need the nested-visual proof.
+        monkeypatch.setitem(rap.NESTED_VISUAL_CORRECTIONS, DIGEST, route)
+        markers['isaac_nested_visuals'] = 'v1'
+    pid, version = 'objects/demo/glass', '0.1.0'
+    package = rap.Package(f'{pid}@{version}', tmp_path, {'id': pid, 'version': version, 'kind': 'object'})
+    sidecar = {'tier': 'public', 'digest': f'sha256:{DIGEST}', 'parts': {}}
+    material = NS(transmission=0.)
+    asset = NS(ir=NS(links=[NS(visuals=[NS(material=None), NS(material=material)])]))
+    monkeypatch.setattr(rap, 'discover', lambda: [package])
+    monkeypatch.setattr(rap, '_load', lambda _: (asset, None))
+    monkeypatch.setattr(rap, 'content_hash', lambda _: DIGEST)
+    store = tmp_path / 'store'
+
+    def todo():
+        return dict(rap.plan(route, store, still_only=True))[package.ref]
+
+    def receipt(e, **extra):
+        folder = rap.render_dir(store / DIGEST, route, epoch=e)
+        folder.mkdir(parents=True)
+        image = Image.new('RGB', (2, 2))
+        image.putpixel((0, 0), (255, 255, 255))
+        image.save(folder / 'still.webp', lossless=True)
+        proof = dict(content_hash=DIGEST, renderer=route, render_epoch=e, frames=1, resolution=[2, 2],
+                     physics=rap.RENDERERS[route].physics, physics_realized=True, render_mode='loaded',
+                     render_api='ovrtx', motion_version=1, **markers, **extra)
+        (folder / 'still.json').write_text(json.dumps(proof))
+        return folder
+
+    receipt(old)
+    assert todo() == []
+    material.transmission = .01
+    assert todo() == ['still']
+    folder = receipt(epoch, ovrtx_transmission='v1')
+    assert todo() == []
+    monkeypatch.setattr(rap, '_find', lambda _: package)
+    monkeypatch.setattr(rap, '_motion_keys', lambda *_: (None, []))
+    assert rap.render_one(package.ref, route, store, None, still_only=True)['skipped'] == ['still']
+    monkeypatch.setattr(rap, '_parent_proof', lambda *_: (None, None, None, 'object', asset, None))
+    with pytest.raises(ValueError, match='requires a fresh still'):
+        rap.reuse_stills_from_parent(package.ref, {}, store, routes=(route,))
+    card = rap._card(package, sidecar, {(pid, version): (package, sidecar)}, store, {})
+    entry = card['media']['ray-traced-pbr']
+    record = rap._record(entry, route, 'object')
+    assert entry['render_epoch'] == epoch and markers.items() <= entry.items()
+    assert markers.items() <= record.items()
+    assert record['ovrtx_transmission'] == 'v1' and record['render_epoch'] == epoch
+    assert record['motion'] is False and record['motion_version'] == 1
+    assert rap._remote_identity(record, DIGEST, route, 'object', None).items() <= record.items()
+    prior = rap._identity(DIGEST, route, 'object')
+    assert prior['render_epoch'] == old and 'ovrtx_transmission' not in prior
+    assert not rap._remote_identity(prior, DIGEST, route, 'object', entry).items() <= prior.items()
+    assert rap._epoch_bump(prior, entry, route, card, DIGEST)
+    assert rap._simulated_epoch(OVRTX, 'object', render_key=DIGEST) == (7 if old == 6 else 4)
+    receipt_file = folder / 'still.json'
+    proof = json.loads(receipt_file.read_bytes())
+    if markers:
+        receipt_file.write_text(json.dumps({**proof, 'isaac_nested_visuals': None}))
+        assert todo() == ['still']
+    del proof['ovrtx_transmission']
+    receipt_file.write_text(json.dumps(proof))
+    assert todo() == ['still']
+    with pytest.raises(ValueError, match='conflicting receipt'):
+        rap._needs_current_render(folder / 'still.webp', DIGEST, route, epoch)
