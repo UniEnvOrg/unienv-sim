@@ -1,5 +1,5 @@
 id = "objects/simready/food_produce_corn_b01"
-version = "0.2.1"
+version = "0.2.2"
 kind = "object"
 
 [sources]
@@ -44,6 +44,7 @@ include = [
 [files]
 "asset.usda" = "repo:asset.usda"
 "collision.usda" = "repo:collision.usda"
+"DERIVATION.md" = "repo:DERIVATION.md"
 
 [licenses]
 "**/*.mdl" = "BSD-3-Clause"
@@ -51,7 +52,7 @@ include = [
 
 [attribution]
 modified = ["asset.usda", "collision.usda"]
-text = "food_produce_corn_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. Original USD, material bindings, MDL and textures are unchanged and referenced externally. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.65 mm, excess 1.73 mm, gap 0.00 mm. UniEnv revised link centres of mass and inertia without changing mass or geometry."
+text = "food_produce_corn_b01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, disabled the original render-mesh collider, and derived replacement convex pieces from the original mesh. UniEnv uses the original textured Preview surface at full opacity instead of OmniGlass for the husk. The external USD, MDL and textures are unchanged. Convex pieces fitted per owner to the original body-frame visual; physics bindings preserved. Residual: missing 1.65 mm, excess 1.73 mm, gap 0.00 mm. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_produce_corn_b01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/food_produce_corn_b01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
