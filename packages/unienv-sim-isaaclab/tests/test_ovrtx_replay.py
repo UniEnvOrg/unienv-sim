@@ -352,7 +352,14 @@ def test_ray_offset_requires_readback_per_product():
         set_ray_offset(renderer, ["/first", "/second"])
 
 
-@pytest.mark.parametrize("key", ["omni:rtx:geometry:rayOffset", "omni:rtx:rt:ambientLight:intensity"])
+def test_ovrtx_glass_bounces():
+    from unienv_sim_isaaclab._ovrtx import product_settings
+
+    assert product_settings()["omni:rtx:rtpt:extraSpecularAndTransmissiveBounces"] == ("UInt", 2)
+
+
+@pytest.mark.parametrize("key", ["omni:rtx:geometry:rayOffset", "omni:rtx:rt:ambientLight:intensity",
+                                 "omni:rtx:rtpt:extraSpecularAndTransmissiveBounces"])
 def test_ovrtx_requires_readback_per_product(key):
     from unienv_sim_isaaclab._ovrtx import check_products, product_settings
 
@@ -384,7 +391,8 @@ def test_ovrtx_product_settings_after_reload(isaac_backend, isaac_world):
         paths = list(renderer.query_prims(require_all=[(FilterKind.PRIM_TYPE, "RenderProduct")]))
         assert len(paths) >= 2
         for path in paths:
-            for key, expected in (("omni:rtx:geometry:rayOffset", 3e-5), ("omni:rtx:rt:ambientLight:intensity", 0.)):
+            for key, expected in (("omni:rtx:geometry:rayOffset", 3e-5), ("omni:rtx:rt:ambientLight:intensity", 0.),
+                                  ("omni:rtx:rtpt:extraSpecularAndTransmissiveBounces", 2)):
                 value = np.from_dlpack(renderer.read_attribute(key, [path]))
                 np.testing.assert_array_equal(value, np.array([expected], dtype=np.float32))
 

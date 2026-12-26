@@ -70,6 +70,7 @@ def _stage(path, ir, floor, positions, camera_pose, intrinsics, lift, resolution
     from unienv_sim.world.lighting import radiance_gain
     from unienv_sim_isaaclab._cameras import author_direct_lights, author_dome
     from unienv_sim_isaaclab._dome_texture import prepare_rtx_dome_texture
+    from unienv_sim_isaaclab._ovrtx import EXTRA_SPECULAR_AND_TRANSMISSIVE_BOUNCES
 
     stage = Usd.Stage.CreateNew(str(path))
     stage.SetDefaultPrim(UsdGeom.Xform.Define(stage, "/World").GetPrim())
@@ -116,6 +117,8 @@ def _stage(path, ir, floor, positions, camera_pose, intrinsics, lift, resolution
     prim.AddAppliedSchema("OmniRtxSettingsCommonAdvancedAPI_1")
     prim.CreateAttribute("deviceIds", Sdf.ValueTypeNames.UIntArray, custom=False).Set([0])
     prim.CreateAttribute("omni:rtx:rendermode", Sdf.ValueTypeNames.Token, custom=False).Set("RealTimePathTracing")
+    prim.CreateAttribute("omni:rtx:rtpt:extraSpecularAndTransmissiveBounces", Sdf.ValueTypeNames.UInt, custom=False).Set(
+        EXTRA_SPECULAR_AND_TRANSMISSIVE_BOUNCES)
     prim.CreateAttribute("omni:rtx:rt:ambientLight:intensity", Sdf.ValueTypeNames.Float, custom=False).Set(0.)
     prim.CreateAttribute("omni:rtx:waitForEvents", Sdf.ValueTypeNames.TokenArray, custom=False).Set(
         ["AllLoadingFinished", "OnlyOnFirstRequest"])

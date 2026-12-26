@@ -157,6 +157,7 @@ def test_detached_usd_keeps_authored_pose_and_material_without_physics(tmp_path)
     assert list(xyz) == pytest.approx([.1*np.cos(.7), .1*np.sin(.7), 0.])
     mat, _ = UsdShade.MaterialBindingAPI(mesh).ComputeBoundMaterial()
     assert mat and stage.GetPrimAtPath('/Render/Product')
+    assert stage.GetPrimAtPath('/Render/Product').GetAttribute('omni:rtx:rtpt:extraSpecularAndTransmissiveBounces').Get() == 2
 
 
 def test_leap_contact_pair_fallback_is_scoped_to_exact_recipe_and_refusal():

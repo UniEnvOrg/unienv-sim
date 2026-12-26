@@ -125,6 +125,8 @@ def partition_mesh(mesh, row):
 # Lab and detached stills both use metres (metersPerUnit = 1). This is
 # above float32 spacing at 100 m but below thin contact details.
 RAY_OFFSET = 3e-5
+# At the default three bounces OVRTX can omit objects behind two glass surfaces.
+EXTRA_SPECULAR_AND_TRANSMISSIVE_BOUNCES = 2
 
 
 def set_ray_offset(renderer, paths):
@@ -146,6 +148,7 @@ def set_ray_offset(renderer, paths):
 def product_settings():
     """CameraCfg authors these on *each* product before the detached stage loads."""
     return {"omni:rtx:geometry:rayOffset": ("Float", RAY_OFFSET),
+            "omni:rtx:rtpt:extraSpecularAndTransmissiveBounces": ("UInt", EXTRA_SPECULAR_AND_TRANSMISSIVE_BOUNCES),
             "omni:rtx:rt:ambientLight:intensity": ("Float", 0.)}
 
 

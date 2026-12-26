@@ -668,6 +668,11 @@ uses it in the same scene. The OVRTX installation extras include
 
 #### OVRTX ray offset
 
+OVRTX uses two extra specular or transmission bounces so objects inside glass
+remain visible; with two 128×128 RGB and depth cameras in each of 64 environments,
+median frame time changed by −0.6% without glass (within noise) and +5.6% with
+a filled glass jar.
+
 UniEnv authors `omni:rtx:geometry:rayOffset` (**30 µm**) and ambient intensity
 (**0**) through Lab's `CameraCfg.render_settings` and checks the values on
 every product at setup. On a batched render, the adapter also disables
