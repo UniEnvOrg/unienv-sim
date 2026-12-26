@@ -431,6 +431,31 @@ def test_urdf_reports_offset_pivot_topology_but_still_checks_fk(tmp_path, role):
     assert any(d.code == "CORPUS_PARITY_MISMATCH" and d.field == "forward kinematics position" for d in audit())
 
 
+def test_mjcf_reads_shared_atlas_once_and_keeps_uvs(textured_box, tmp_path, monkeypatch):
+    mj = pytest.importorskip("mujoco")
+    from PIL import Image
+    from unienv_sim.assets.ir import TriangleMesh
+
+    link, = textured_box.links
+    painted, = link.visuals
+    triangle = TriangleMesh(((0., 0., 0.), (1., 0., 0.), (0., 1., 0.)), ((0, 1, 2),))
+    bare = replace(painted, name="no_uv", geometry=triangle)
+    ir = replace(textured_box, links=(replace(link, visuals=(painted, bare)),))
+    original, reads = Image.open, []
+
+    def track(path, *args, **kwargs):
+        if path == tmp_path / "rgb.png":
+            reads.append(path)
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Image, "open", track)
+    result = Asset(ir).export("mjcf", tmp_path / "mjcf")
+    assert len(reads) == 1  # MJCF material, not another copy per trimesh visual.
+    model = mj.MjModel.from_xml_path(str(result.path))
+    assert model.nmesh == 2 and np.all(model.mesh_texcoordnum > 0)
+    assert [e.item for e in result.loss.entries if e.feature == "texture_coordinates"] == ["no_uv"]
+
+
 @pytest.mark.parametrize("target", ("gltf", "urdf+glb", "usd", "mjcf"))
 def test_textured_glb(target, textured_box, tmp_path):
     result = None

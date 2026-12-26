@@ -274,7 +274,7 @@ def uv_for(mesh):
     return uv
 
 
-def visuals(out, geom):
+def visuals(out, geom, *, uv_only=False):
     import trimesh as t
 
     meshes = geometry(out, geom.geometry)
@@ -283,6 +283,21 @@ def visuals(out, geom):
             mesh.visual = t.visual.ColorVisuals()
         return meshes
     if (pbr := geom.material) is not None:
+        if uv_only:
+            # MJCF binds the IR material itself. Don't bake duplicate images
+            # into a mesh/visual reference cycle for every instance. Without
+            # an override, keep the source material (including embedded maps).
+            fields = ({s.field for s in pbr.texture_samples} if pbr.texture_samples else
+                      {key for key, value in vars(pbr).items() if key.endswith("_texture") and value})
+            if pbr.alpha_mode == "opaque":
+                fields.discard("opacity_texture")
+            for mesh in meshes:
+                if getattr(mesh.visual, "uv", None) is None:
+                    if fields:
+                        out.loss("texture_coordinates", geom.name, "generated planar UVs for geometry without UVs", "approximated")
+                    mesh.visual = t.visual.TextureVisuals(uv=uv_for(mesh))
+            return meshes
+
         from PIL import Image, ImageChops
 
         samples = baked_samples(out, geom, image)

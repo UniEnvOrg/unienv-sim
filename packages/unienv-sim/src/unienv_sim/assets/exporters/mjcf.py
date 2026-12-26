@@ -798,7 +798,7 @@ def add_visual(spec, body, out, geom, pose):
         body.add_geom(name=f"visual_{_next_index(spec, out, 'geoms')}_{geom.name}", pos=pose.position, quat=pose.quat,
                       contype=0, conaffinity=0, mass=0., material=add_material(spec, out, geom, None), **fields)
         return
-    data = visuals(out, geom) if isinstance(shape, Mesh) or type(shape).__name__ == "TriangleMesh" else [None]
+    data = visuals(out, geom, uv_only=True) if isinstance(shape, Mesh) or type(shape).__name__ == "TriangleMesh" else [None]
     for mesh in data:
         if not out.proxy:
             pbr = material(mesh) if mesh is not None and geom.material is None else None
