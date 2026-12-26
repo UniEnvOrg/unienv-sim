@@ -273,14 +273,14 @@ def "RootNode" (
             prepend apiSchemas = ["PhysicsMassAPI", "PhysicsFilteredPairsAPI"]
         )
         {
-            point3f physics:centerOfMass = (0.074038036, -0.000001632038, 0.61587286)
-            float3 physics:diagonalInertia = (0.21380822, 8.260329, 8.415581)
+            point3f physics:centerOfMass = (0.05244836279, -2.3683350662e-06, 0.84808572675)
+            float3 physics:diagonalInertia = (0.20878027689, 7.2813995857, 7.4416830801)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/retainer_02_obj_00>,
                 </RootNode/Geometry/retainer_01_obj_00>,
             ]
             float physics:mass = 18
-            quatf physics:principalAxes = (0.69808227, 0.0000027100548, -0.71601754, 0.0000057984726)
+            quatf physics:principalAxes = (7.1286011282e-06, 0.7128381226, 3.5087536394e-06, -0.70132860409)
 
             over "sliderackleft_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]
@@ -429,14 +429,14 @@ def "RootNode" (
             prepend apiSchemas = ["PhysicsMassAPI", "PhysicsFilteredPairsAPI"]
         )
         {
-            point3f physics:centerOfMass = (-0.074036404, 0.0000016330252, 0.61583847)
-            float3 physics:diagonalInertia = (0.21380678, 8.260615, 8.415868)
+            point3f physics:centerOfMass = (-0.052448377016, -2.3109055494e-06, 0.84808572234)
+            float3 physics:diagonalInertia = (0.20878025254, 7.281399555, 7.4416830761)
             prepend rel physics:filteredPairs = [
                 </RootNode/Geometry/retainer_03_obj_00>,
                 </RootNode/Geometry/retainer_04_obj_00>,
             ]
             float physics:mass = 18
-            quatf physics:principalAxes = (0.71601754, -0.0000030344233, -0.6980823, -0.0000013438165)
+            quatf physics:principalAxes = (7.1633506226e-06, 0.71283811903, -3.4033837855e-06, 0.70132860771)
 
             over "sliderackright_01_mesh_00" (
                 delete apiSchemas = ["PhysicsMassAPI"]

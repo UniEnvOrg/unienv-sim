@@ -1,5 +1,5 @@
 id = "objects/simready/equipment_tools_trolley_a01"
-version = "0.1.0"
+version = "0.1.1"
 kind = "object"
 
 [sources]
@@ -42,7 +42,7 @@ include = [".metadata/LICENSE.txt", "simready_usd/Textures/t_automotive_factory_
 
 [attribution]
 modified = ["asset.usda", "collision.usda", "simready_usd/payloads/materials.usda", "textures/udim_atlas/m_opaque__metal__painted_unique_tools_trolley_a01_0_alb.png", "textures/udim_atlas/m_opaque__metal__painted_unique_tools_trolley_a01_1_nor.png", "textures/udim_atlas/m_opaque__metal__painted_unique_tools_trolley_a01_2_orm.png", "textures/udim_atlas/m_opaque__metal__painted_unique_tools_trolley_b02_1_emi.png", "textures/udim_atlas/m_opaque__metal__unique_tools_trolley_b02_0_alb.png", "textures/udim_atlas/m_opaque__metal__unique_tools_trolley_b02_1_nor.png", "textures/udim_atlas/m_opaque__metal__unique_tools_trolley_b02_2_orm.png", "textures/udim_atlas/m_opaque__plastic__unique_tools_trolley_b01_0_alb.png", "textures/udim_atlas/m_opaque__plastic__unique_tools_trolley_b01_1_nor.png", "textures/udim_atlas/m_opaque__plastic__unique_tools_trolley_b01_2_orm.png", "textures/udim_atlas/m_trans__glass__scratchedGlossy_a01_1_rou.png", "textures/udim_atlas/m_trans__glass__scratchedGlossy_tools_trolley_yellow_a01_1_rou.png", "udim.usdc"]
-text = "equipment_tools_trolley_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. materials.usda modified: UDIM paths → atlas. UDIM textures (4 tiles) packed into a single 8192×8192 atlas per channel, UVs remapped; tiles downscaled ×0.996094. UDIM textures (5 tiles) packed into a single 8190×5460 atlas per channel, UVs remapped; tiles downscaled ×0.664062. Other layers and MDL referenced externally."
+text = "equipment_tools_trolley_a01 by NVIDIA SimReady, CC BY 4.0. UniEnv authored reviewed mass properties on the rigid body, kept the original moving joints, merged fixed child parts without moving their visuals, and derived per-body replacement colliders. materials.usda modified: UDIM paths → atlas. UDIM textures (4 tiles) packed into a single 8192×8192 atlas per channel, UVs remapped; tiles downscaled ×0.996094. UDIM textures (5 tiles) packed into a single 8190×5460 atlas per channel, UVs remapped; tiles downscaled ×0.664062. Other layers and MDL referenced externally. UniEnv revised link centres of mass and inertia without changing mass or geometry."
 source = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/equipment_tools_trolley_a01"
 original = "https://huggingface.co/datasets/nvidia/simready-assets/tree/dd1221ce6cb796f5a62dc6534bf9e902c995bfb2/equipment_tools_trolley_a01"
 license_url = "https://creativecommons.org/licenses/by/4.0/"
@@ -52,7 +52,7 @@ notices = [".metadata/LICENSE.txt", "simready_usd/source_assets/OmniGlass.mdl", 
 collision_filter_basis = "Excluded 5 non-adjacent link pairs with overlapping collision solids at the rest pose (inscribed radius > 0.1 micrometre): [[\"drawer_01_obj_00\", \"drawer_02_obj_00\"], [\"drawer_02_obj_00\", \"drawer_03_obj_00\"], [\"drawer_03_obj_00\", \"drawer_04_obj_00\"], [\"drawer_04_obj_00\", \"drawer_05_obj_00\"], [\"drawer_05_obj_00\", \"drawer_06_obj_00\"]]. Filtered parts may pass through one another when moved."
 author = "UniEnv"
 mass_kg = 2618.5116134285927
-mass_basis = "Positive source masses kept. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem."
+mass_basis = "Mass unchanged. Previous basis (COM and inertia superseded on revised links): Positive source masses kept. Otherwise use a material-density estimate from convex piece volumes, or an area estimate for thin shells. Fixed groups combine masses and inertias using the parallel-axis theorem. Revised COM and inertia normalized to each original link mass: lid_01_obj_00: empty container or panel; uniform wall on visual triangles."
 collision = "Build-time CoACD on each source collider in its surviving body frame, with a shared piece budget and source physics material bindings."
 joint_policy = "Original axes, two anchor frames, and limits. Adjacent links are collision-filtered. Unless listed as an original passive return spring, source servo drives are replaced by passive damping (0.00025 N m s/rad or 0.15 N s/m) and equal static/dynamic absolute efforts (0.0001 N m or 0.01 N) using PhysxJointAxisAPI."
 [attribution.physics.generated]
