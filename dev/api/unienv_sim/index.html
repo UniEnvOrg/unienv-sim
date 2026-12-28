@@ -18388,12 +18388,12 @@ variant (<code>"genesis.nyx"</code>), a backend (<code>"genesis"</code>), a back
 consumer. Values are an option's priority or name. The most specific key wins. A pinned
 option is used even if it needs fallbacks (<code>fallback="strict"</code> still rejects it).
 Unknown keys are rejected when the world is made, against the installed backends.</p>
-<div class="language-text highlight"><pre><span></span><code>Alternatives(
-    Alternative(100, Lighting(dome=DomeLight(texture="studio.exr")), name="hdri"),
-    Alternative(50, Lighting(background=Background(texture="studio.exr"), lights=[...])),
-    Alternative(0, Lighting(lights=[...])),
-    overrides={"genesis.raster": 50, "blender": "hdri"},
-)
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a>Alternatives(
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>    Alternative(100, Lighting(dome=DomeLight(texture="studio.exr")), name="hdri"),
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a>    Alternative(50, Lighting(background=Background(texture="studio.exr"), lights=[...])),
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a>    Alternative(0, Lighting(lights=[...])),
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>    overrides={"genesis.raster": 50, "blender": "hdri"},
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a>)
 </code></pre></div>
 
 

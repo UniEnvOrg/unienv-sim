@@ -14577,8 +14577,7 @@ are converted by the pipeline. A renderer returning a NumPy array can still draw
 <p>Each renderer variant declares ordered <code>Graphics(api, devices, verified)</code> entries. A device family is <code>cpu</code>,
 <code>&lt;vendor&gt;:&lt;compute-api&gt;</code> (e.g. <code>nvidia:cuda</code>, <code>nvidia:rtx</code>, <code>amd:hip</code>, <code>intel:oneapi</code>, <code>apple:metal</code>), or
 <code>gpu:&lt;api&gt;</code> for vendor-neutral graphics (e.g. <code>gpu:opengl</code>, <code>gpu:vulkan</code>). <code>devices</code> documents supported upstream
-paths; <code>verified</code> is the subset exercised here. For example, <code>Graphics("vulkan", ("gpu:vulkan", "cpu"),
-("gpu:vulkan", "cpu"))</code> says the same API can draw using a hardware ICD or software Mesa. The <a href="../backends/support-matrix/">support matrix</a>
+paths; <code>verified</code> is the subset exercised here. For example, <code>Graphics("vulkan", ("gpu:vulkan", "cpu"), ("gpu:vulkan", "cpu"))</code> says the same API can draw using a hardware ICD or software Mesa. The <a href="../backends/support-matrix/">support matrix</a>
 marks verified paths separately.</p>
 <p><code>make_world(..., render_options={"mujoco": {"device": {"filament": "cpu"}}})</code> chooses software Vulkan for Filament.
 The <code>graphics</code> and <code>device</code> keys optionally pin an API or drawing device family and may be variant-keyed mappings.

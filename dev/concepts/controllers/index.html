@@ -12038,7 +12038,7 @@ sliding velocity but do not supply the centripetal acceleration of a rotating
 contact frame, and nothing pulls back drift that has already happened. The
 drift grows with the square of the swing speed and with the friction rows'
 time constant, and gets <em>worse</em> at smaller timesteps:</p>
-<div class="language-text highlight"><pre><span></span><code>drift ≈ (1/B − h/2) ∫ r ω² dt,   B = 2 / (max(timeconst, 2h) × solimp[1])
+<div class="language-text highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a>drift ≈ (1/B − h/2) ∫ r ω² dt,   B = 2 / (max(timeconst, 2h) × solimp[1])
 </code></pre></div>
 <p>with <code>h</code> the timestep, <code>r</code> the object's distance from the pivot and <code>ω</code> the
 swing rate. In a test with a 40 mm cube held 0.5 m from a yaw joint swinging at

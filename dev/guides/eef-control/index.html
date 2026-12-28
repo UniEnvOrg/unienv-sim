@@ -12033,8 +12033,7 @@ position, velocity, and effort limits do not create a motor. If the URDF has
 unread <code>&lt;transmission&gt;</code> or <code>&lt;ros2_control&gt;</code> declarations, <code>.omissions</code> reports
 those separately; they are not usable drives. To add a simulator drive on
 purpose, configure it on the scene entity (for example,
-<code>RobotSpec(..., overrides=AssetOverrides(actuators={"hinge":
-ActuatorOverride(kind="position", kp=20, kd=1)}))</code>), not by passing a joint name
+<code>RobotSpec(..., overrides=AssetOverrides(actuators={"hinge": ActuatorOverride(kind="position", kp=20, kd=1)}))</code>), not by passing a joint name
 to a controller. Neither <code>joints=</code> nor <code>actuators=</code> creates a servo.</p>
 <p>To select an existing drive, use its exact name with <code>ActuatorTargetNode</code> and
 inspect the compiled fields before designing the policy:</p>

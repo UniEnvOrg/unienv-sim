@@ -12567,8 +12567,7 @@ with Newton-generated contacts, disabled contacts, sleeping, deformables or
 OvPhysX. It does not measure deformation.</p>
 <h3 id="opt-in-newton-contact-generation">Opt-in Newton contact generation<a class="headerlink" href="#opt-in-newton-contact-generation" title="Permanent link">&para;</a></h3>
 <p><strong>Keep the default for drops or impacts.</strong> For resting scenes or controlled
-manipulation without drops, <code>make_world(..., physics="isaaclab-newton",
-options={"newton_contact_pipeline": "newton"})</code> selects Newton's collision
+manipulation without drops, <code>make_world(..., physics="isaaclab-newton", options={"newton_contact_pipeline": "newton"})</code> selects Newton's collision
 pipeline (<code>MJWarpSolverCfg.use_mujoco_contacts=False</code>). Both paths still
 solve with MJWarp. For thin props in scenes that include impacts, the safer
 fix is the native <code>"mujoco"</code> pipeline with <code>options={"timestep": 0.0025}</code>.</p>

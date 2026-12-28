@@ -11870,12 +11870,10 @@ revisions. Do not read another package's underscore-prefixed objects.</p>
    Before initial binding they raise <code>nodes.bindings.NotBoundError</code>.
    A snapshot does not follow a changed node or a replaced functional world;
    ask for a fresh snapshot after either change. A failed actuator-node reload
-   leaves the last complete layout intact (or leaves the node unbound). <code>physical_target(action,
-   read_state)</code> consumes a caller-supplied reader of the current state; it
+   leaves the last complete layout intact (or leaves the node unbound). <code>physical_target(action, read_state)</code> consumes a caller-supplied reader of the current state; it
    does not reach back into the original node.
    Native readers can reuse the device-bound layout via
-   <code>read_joint_observations(read_field)</code> or <code>observe_link_poses(body_poses,
-   read_base_pose)</code> without constructing a whole-world state dictionary.</li>
+   <code>read_joint_observations(read_field)</code> or <code>observe_link_poses(body_poses, read_base_pose)</code> without constructing a whole-world state dictionary.</li>
 <li><code>world.native_binding(entity, env_id=0)</code> exposes the local native model and
    <code>EntityIndex</code> without copying the model. Re-query after rebuilding; the
    backend determines whether its model is live or detached. An invalid row
@@ -11929,8 +11927,7 @@ revisions. Do not read another package's underscore-prefixed objects.</p>
   whose output buffers are disjoint across draws and never mutated. The
   pipeline still checks actual buffer ownership before adopting an image.</li>
 <li><code>scene.intrinsics.is_valid_pinhole_camera(spec)</code> tests the shared perspective
-  requirements. <code>world.timing.physics_substep(control_period, target_period,
-  rounding=...)</code> rejects invalid periods and returns an integral subdivision.
+  requirements. <code>world.timing.physics_substep(control_period, target_period, rounding=...)</code> rejects invalid periods and returns an integral subdivision.
   <code>nearest</code> uses ties-to-even; <code>ceil</code> never exceeds the requested target.
   <code>state.restitution</code> implements the underdamped oscillator math; device
   clamping and special zero cases belong to the adapters.</li>
@@ -11956,8 +11953,7 @@ for unrestricted, empty for unsupported). The old boolean constructor fields
 are removed. This does not change scene or wire document formats.</p>
 <p>Exposure mapping and slot/deformable decision tables come from capability
 declarations. This does not replace the separate verbatim asset transport registry. Backend-specific rule tables can be declared
-in <code>BackendSpec.parity_rule_tables</code>; <code>plugins.parity.parity_rule_catalog(
-*backend_names)</code> (or <code>python -m unienv_sim parity-rules --backend NAME</code>) reads
+in <code>BackendSpec.parity_rule_tables</code>; <code>plugins.parity.parity_rule_catalog( *backend_names)</code> (or <code>python -m unienv_sim parity-rules --backend NAME</code>) reads
 those tables without importing simulator engines. Conflicting definitions
 raise <code>ValueError</code>. Hooks <code>physics_adapter_decisions</code>,
 <code>deformable_build_evidence</code>, and <code>render_adapter_decisions</code> supply typed or
