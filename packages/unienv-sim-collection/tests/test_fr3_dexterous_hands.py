@@ -83,8 +83,11 @@ def test_renamed_right_hand_recipe_and_control(family):
     assert EEFS[hand].hand is not None and family not in EEFS
 
 
-@pytest.mark.parametrize("family,minor", [("wuji2", "0.3"), ("wuji2_3", "0.1")])
-@pytest.mark.parametrize("variant", ["", "cover_", "glove_"])
+@pytest.mark.parametrize("family,minor,variant", [
+    (family, minor, variant)
+    for family, minor in (("wuji2", "0.3"), ("wuji2_3", "0.1"))
+    for variant in ("", "cover_", "glove_")
+] + [("wuji2", "0.1", "fabric_"), ("wuji2", "0.1", "fabric_glove_")])
 @pytest.mark.parametrize("side", ["left", "right"])
 def test_wuji_shortcuts_and_mount(family, minor, variant, side, monkeypatch):
     from unienv_sim_collection.embodiments import EEFS, Embodiment
