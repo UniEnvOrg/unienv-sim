@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "kind": "nightly-pairings",
+  "timestamp": "2026-12-27T08:02:18+00:00",
+  "pairs": [
+    {
+      "physics": "mujoco",
+      "renderer": "blender.cycles",
+      "status": "passed",
+      "deformable": "passed"
+    },
+    {
+      "physics": "mujoco",
+      "renderer": "blender.eevee",
+      "status": "passed",
+      "deformable": "passed"
+    },
+    {
+      "physics": "mujoco",
+      "renderer": "isaaclab-newton.warp",
+      "status": "passed",
+      "deformable": "not_applicable",
+      "deformable_reason": "isaaclab-newton.warp does not support cloth surfaces on split routes"
+    },
+    {
+      "physics": "mujoco",
+      "renderer": "isaaclab-newton.optix",
+      "status": "passed",
+      "deformable": "not_applicable",
+      "deformable_reason": "isaaclab-newton.optix does not support split cloth depth, seg_visual"
+    },
+    {
+      "physics": "mujoco",
+      "renderer": "mjwarp.raytrace",
+      "status": "passed",
+      "deformable": "passed"
+    },
+    {
+      "physics": "mjx",
+      "renderer": "mujoco.gl",
+      "status": "passed",
+      "deformable": "not_applicable",
+      "deformable_reason": "mjx does not simulate cloth"
+    },
+    {
+      "physics": "genesis",
+      "renderer": "mujoco.filament",
+      "status": "passed",
+      "deformable": "passed"
+    }
+  ]
+}
