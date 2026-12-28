@@ -1,5 +1,6 @@
 // Asset Library cards: renderer tabs, lazy motion previews and snippet copy.
 (function () {
+  const hover = window.matchMedia("(hover: hover)");
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   function activeVideo(media) {
@@ -29,7 +30,7 @@
       document.getElementById(other.getAttribute("aria-controls")).hidden = !on;
     });
     pause(media);
-    if (media.dataset.visible === "1" || media.matches(":hover")) play(activeVideo(media));
+    if (media.dataset.visible === "1" || media.matches(":hover, :focus-within")) play(activeVideo(media));
   }
 
   function mountMedia(media, observer) {
@@ -54,6 +55,8 @@
     });
     media.addEventListener("mouseenter", () => play(activeVideo(media)));
     media.addEventListener("mouseleave", () => { if (media.dataset.visible !== "1" || reduced.matches) pause(media); });
+    media.addEventListener("focusin", () => play(activeVideo(media)));
+    media.addEventListener("focusout", () => { if (media.dataset.visible !== "1" && !media.matches(":hover")) pause(media); });
     observer.observe(media);
   }
 
@@ -61,15 +64,21 @@
     if (button.dataset.avMounted) return;
     button.dataset.avMounted = "1";
     button.addEventListener("click", async () => {
-      const code = button.parentElement.querySelector("code").innerText;
+      const source = button.closest("[data-av-card]").querySelector(".av-snippet code");
+      const label = button.getAttribute("aria-label"), text = button.textContent;
+      const code = source.textContent;
       try {
         await navigator.clipboard.writeText(code);
         button.classList.add("is-copied");
         button.setAttribute("aria-label", "Copied");
-        setTimeout(() => { button.classList.remove("is-copied"); button.setAttribute("aria-label", "Copy snippet"); }, 1600);
+        button.textContent = "Copied";
+        setTimeout(() => {
+          button.classList.remove("is-copied"); button.setAttribute("aria-label", label); button.textContent = text;
+        }, 1600);
       } catch (error) {
+        source.closest(".av-more").open = true;
         const range = document.createRange();
-        range.selectNodeContents(button.parentElement.querySelector("code"));
+        range.selectNodeContents(source);
         getSelection().removeAllRanges();
         getSelection().addRange(range);
       }
@@ -78,7 +87,8 @@
 
   const observer = new IntersectionObserver((entries) => entries.forEach((entry) => {
     const media = entry.target;
-    media.dataset.visible = entry.intersectionRatio >= 0.6 ? "1" : "0";
+    // A grid shows many cards at once: with a mouse, clips play on hover or focus; on touch, when in view.
+    media.dataset.visible = !hover.matches && entry.intersectionRatio >= 0.6 ? "1" : "0";
     if (media.dataset.visible === "1") play(activeVideo(media)); else pause(media);
   }), { threshold: [0, 0.6] });
   const observed = new Set();

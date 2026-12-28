@@ -9,11 +9,14 @@
   // Storage sections in schema 1, not the public collection list. The exporter
   // preserves their shard paths for old clients and incremental releases.
   const objectSections = new Set(['ycb', 'gso', 'objects']);
-  const collectionPageSize = 200;
+  const collectionPageSize = 60;
   const collectionName = id => /^objects\/([a-z0-9_]+)\//.exec(id)?.[1] || '';
   const collectionLabel = name => !name ? 'Uncategorized' :
     name.split('_').filter(Boolean).map(word => /^[a-z]{1,3}$/.test(word) ? word.toUpperCase() :
       word === 'simready' ? 'SimReady' : word[0].toUpperCase() + word.slice(1)).join(' ') || name;
+  // Pictures for the overview; a section falls back to its first asset with a render.
+  const covers = { robots: 'robots/assembled/unitree_r1_a7_d__dex3', objects: 'objects/ycb_improved/mustard_bottle',
+    scenes: 'layouts/living_room_2', hdri: 'hdri/art_studio', textures: 'material/oak_wood_planks' };
   const lexical = (a, b) => a < b ? -1 : a > b ? 1 : 0;
   const backends = { mujoco: 'MuJoCo', mjwarp: 'MJWarp', mjx: 'MJX', genesis: 'Genesis',
     'isaaclab-newton': 'Isaac Newton', ovphysx: 'OvPhysX' };
@@ -156,7 +159,6 @@
       const renderer = entry?.renderer === 'ovphysx.ovrtx' ? 'OVRTX (OvPhysX)' : klass.renderer;
       tab.title = [renderer, entry?.note].filter(Boolean).join(' · ');
       tab.append(el('span', 'av-tab-class', klass.label));
-      if (!pose) tab.append(el('span', 'av-tab-name', renderer));
       if (klass.key === 'raster-no-pbr' && i !== first && entry?.motion_version === 2 &&
           media(entry.motion) && !media(card.media[classes[first]?.key]?.motion)) {
         tab.append(el('span', 'av-tab-name', 'Simulated motion'));
@@ -168,7 +170,7 @@
         if (entry.note?.startsWith('Visual-only still:')) {
           tab.append(el('span', 'av-tab-name', 'Visual-only still'));
         }
-        frame.append(img(entry.still, `${card.title} — ${klass.label}`));
+        frame.append(img(entry.still, `${card.title} — ${klass.label}`), el('span', 'av-renderer', renderer));
         if (media(entry.motion)) {
           const video = el('video'); video.muted = true; video.loop = true; video.playsInline = true; video.preload = 'none';
           video.setAttribute('aria-hidden', 'true'); video.dataset.src = entry.motion; video.dataset.poster = entry.still;
@@ -243,6 +245,7 @@
       article.append(mediaPanel(card, classes));
     }
     const body = el('div', 'av-body'), header = el('header', 'av-head');
+    const more = details('Details', 'av-details av-more');
     header.append(el('h3', 'av-title', card.title), el('span', 'av-version', `v${card.version}`));
     body.append(header, el('code', 'av-id', card.id));
     if (card.subtitle) body.append(el('p', 'av-sub', card.subtitle));
@@ -284,22 +287,22 @@
       for (const v of refs) {
         const li = el('li'); li.append(el('code', '', fullRef(v))); names.append(li);
       }
-      other.append(names); body.append(other);
+      other.append(names); more.append(other);
     }
-    body.append(el('p', 'av-licence-line', `Licences: ${(card.licenses || []).join(', ')}`));
+    more.append(el('p', 'av-licence-line', `Licences: ${(card.licenses || []).join(', ')}`));
     if (card.license_rows?.length) {
       const backing = details('Licence files and parts', 'av-details'), table = el('table', 'av-licences');
       for (const row of card.license_rows) {
         const tr = el('tr'); tr.append(el('th', '', row.file || row.part), el('td', '', row.license || '—')); table.append(tr);
       }
-      backing.append(table); body.append(backing);
+      backing.append(table); more.append(backing);
     }
     const showcase = showcaseNotes(card);
-    if (showcase) body.append(showcase);
+    if (showcase) more.append(showcase);
     if (!nc && !compact && !layout) {
-      body.append(parity(card.parity || {}, 'Loaded parity (G7)', base, context));
+      more.append(parity(card.parity || {}, 'Loaded parity (G7)', base, context));
       const mr = card.id.startsWith('robots/assembled/') && matrixRows[card.id.split('/').at(-1)];
-      if (mr && context.matrix?.[mr]) body.append(parity(context.matrix[mr], `Collection checks · ${mr.replaceAll('_', ' ')}`, base, context));
+      if (mr && context.matrix?.[mr]) more.append(parity(context.matrix[mr], `Collection checks · ${mr.replaceAll('_', ' ')}`, base, context));
     }
     if (layout && card.layout_parts?.length) {
       const parts = details('Pinned scene assets', 'av-details'); const list = el('ul');
@@ -307,10 +310,10 @@
         if (typeof ref !== 'string') continue;
         const item = el('li'); item.append(el('code', '', ref)); list.append(item);
       }
-      parts.append(list); body.append(parts);
+      parts.append(list); more.append(parts);
     }
     const source = !nc && web(card.source?.url);
-    if (source) { const p = el('p', 'av-sub', 'Source '); p.append(link(source, source.hostname)); if (card.source.rev) p.append(el('code', '', ` @ ${card.source.rev}`)); body.append(p); }
+    if (source) { const p = el('p', 'av-sub', 'Source '); p.append(link(source, source.hostname)); if (card.source.rev) p.append(el('code', '', ` @ ${card.source.rev}`)); more.append(p); }
     if (fullRef(row)) {
       const assembly = card.kind === 'assembled';
       const snippet = el('div', 'av-snippet highlight'); const pre = el('pre');
@@ -321,10 +324,12 @@
           `${assembly ? 'robot = Embodiment.from_assembled' : 'asset = Asset.load'}(`,
           `    "hf://${row.repo}/"`, `    "${card.id}@${row.version}"`, `    "#${row.digest}")`];
       pre.append(el('code', '', lines.join('\n')));
-      const button = el('button', 'av-copy', 'Copy'); button.type = 'button'; button.dataset.avCopy = '';
-      button.setAttribute('aria-label', 'Copy exact load snippet'); snippet.append(pre, button); body.append(snippet);
+      const button = el('button', 'av-copy', 'Copy load code'); button.type = 'button'; button.dataset.avCopy = '';
+      button.setAttribute('aria-label', `Copy load code for ${card.title}`);
+      snippet.append(pre); more.append(snippet);
+      const actions = el('div', 'av-actions'); actions.append(button); body.append(actions);
     }
-    article.append(body); return article;
+    body.append(more); article.append(body); return article;
   }
   const json = async (url, signal) => {
     const r = await fetch(url, { credentials: 'omit', signal: signal || AbortSignal.timeout(15000) });
@@ -372,12 +377,20 @@
   }
   function overview(index, root, base, objects) {
     const body = root.querySelector('[data-av-content]');
-    const groups = el('ul', 'av-section-links');
+    const groups = el('ul', 'av-sections');
+    const number = n => n.toLocaleString('en-US');
     const total = Object.entries(index.sections).filter(([k]) => k !== 'tests').reduce((sum, [, v]) => sum + v.count, 0);
-    body.append(el('p', '', `${total} catalogue assets · ${index.sections.tests.count} test assets (separate count)`));
+    const tests = index.sections.tests.count;
+    const counts = el('p', 'av-muted', `${number(total)} assets, plus ${number(tests)} test ${tests === 1 ? 'asset' : 'assets'} counted separately.`);
     for (const [s, title] of Object.entries(sections)) {
       const count = s === 'objects' ? objects.locations.size : index.sections[s].count;
-      const li = el('li'); li.append(link(sectionURL(base, s), `${title} (${count})`)); groups.append(li);
+      const members = index.assets.filter(a => (s === 'objects' ? objectSections.has(a.section) : a.section === s) && media(a.still));
+      const picture = members.find(a => a.id === covers[s]) || members[0];
+      const card = link(sectionURL(base, s), '');
+      const frame = el('span', 'av-section-image');
+      if (picture) frame.append(img(picture.still, ''));
+      card.append(frame, el('strong', '', title), el('span', 'av-muted', number(count)));
+      const li = el('li'); li.append(card); groups.append(li);
     }
     const input = el('input', 'av-search'); input.type = 'search'; input.placeholder = 'Search all asset names and IDs';
     input.setAttribute('aria-label', input.placeholder);
@@ -392,13 +405,18 @@
       more.textContent = matches.length > 60 ? `Showing 60 of ${matches.length} matches; refine your search.` :
         matches.length ? `${matches.length} matches.` : 'No assets match.';
     }
-    input.addEventListener('input', search); body.append(groups, input, more, results);
+    input.addEventListener('input', search); body.append(input, more, results, counts, groups);
   }
   const searchable = entry => [entry.id, entry.title, ...entry.search].join(' ').toLowerCase();
   function pageLinks(count, current, pageURL) {
     const nav = el('nav', 'av-pagination'); nav.setAttribute('aria-label', 'Catalogue pages');
     for (let page = 1; page <= count; page++) {
+      if (page !== 1 && page !== count && Math.abs(page - current) > 2) {
+        if (nav.lastChild?.tagName !== 'SPAN') nav.append(el('span', 'av-muted', '…'));
+        continue;
+      }
       const anchor = catalogueLink(pageURL(page), String(page));
+      anchor.setAttribute('aria-label', `Page ${page}`);
       if (page === current) anchor.setAttribute('aria-current', 'page');
       nav.append(anchor);
     }
@@ -435,7 +453,7 @@
     const summary = el('p', 'av-muted'); summary.setAttribute('role', 'status');
     const pageNav = el('div');
     const grid = el('div', `av-grid${['hdri', 'textures'].includes(name) ? ' av-grid--media' : name === 'robots' ? ' av-grid--wide' : ''}`);
-    body.append(form, summary, pageNav, grid);
+    body.append(form, summary, grid, pageNav);
 
     const shards = new Map();
     let context, generation = 0, debounce;
@@ -480,7 +498,9 @@
           return cardNode(card, entry, index.classes, root, base, metadata);
         });
         grid.replaceChildren(...nodes);
-        summary.textContent = `${start + 1}–${start + visible.length} of ${matches.length} matches · ${entries.length} assets in this view`;
+        const number = n => n.toLocaleString('en-US');
+        summary.textContent = `${number(start + 1)}–${number(start + visible.length)} of ${number(matches.length)} ` +
+          (matches.length === entries.length ? 'assets' : `matches, from ${number(entries.length)} assets`);
         document.dispatchEvent(new Event('unienv:catalogue-mounted'));
         if (location.hash) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView());
       } catch (error) {
@@ -497,7 +517,10 @@
     input.addEventListener('input', () => {
       ++generation; clearTimeout(debounce); debounce = setTimeout(() => show(1, true), 180);
     });
-    await show(Number(params.get('page') || 1), false);
+    // A link to one asset opens the page that holds it, whatever page size the link was made with.
+    const linked = location.hash ? entries.findIndex(a => `#${slug(a.id)}` === location.hash) : -1;
+    const filtered = Boolean(input.value || kind.value);
+    await show(linked >= 0 && !filtered ? 1 + Math.floor(linked / collectionPageSize) : Number(params.get('page') || 1), false);
   }
   let liveIndex;
   async function mount(root) {

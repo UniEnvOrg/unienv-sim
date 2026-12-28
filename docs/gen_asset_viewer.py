@@ -32,15 +32,19 @@ def main():
     legend = "".join(f'<span class="av-chip av-chip--{css}"><span class="av-dot"></span>{text}</span>'
                      for css, text in LEGEND)
     with mkdocs_gen_files.open("asset-library/index.md", "w") as out:
-        out.write("# Asset Library\n\nBrowse the latest published assets, with exact render and package versions. "
-                  "Test assets are counted separately. Restricted packages require Hugging Face access. "
+        out.write("---\nhide:\n  - toc\n---\n\n# Asset library\n\nBrowse the latest published assets, with exact render "
+                  "and package versions. Each card has code that loads the pinned package; see "
+                  "[Hosted packages and cache](../guides/hosted-assets.md) for how loading works. "
+                  "Restricted packages require Hugging Face access. "
                   "Previews appear only where they can be shared publicly.\n\n" + _shell() + "\n")
     for section, title in SECTIONS.items():
         with mkdocs_gen_files.open(f"asset-library/{section}/index.md", "w") as out:
-            out.write(f"# {title}\n\n[← Asset Library](../index.md)\n\n"
-                      f'<div class="av-legend" aria-label="Parity legend">{legend}</div>\n\n'
-                      "Inspection coverage describes what a backend could not inspect. A passed row with inspection "
-                      "notes passed the measured checks; the listed gaps were not checked.\n\n" + _shell(section) + "\n")
+            out.write(f"---\nhide:\n  - toc\n---\n\n# {title}\n\n"
+                      "<details class=\"av-details av-help\"><summary>How to read the parity results in Details</summary>"
+                      f'<div class="av-legend" aria-label="Parity legend">{legend}</div>'
+                      "<p>Inspection coverage describes what a backend could not inspect. A passed row with inspection "
+                      "notes passed the measured checks; the listed gaps were not checked.</p></details>\n\n"
+                      + _shell(section) + "\n")
     repros = {}
     for page in sorted(REPROS.glob("*.md")):
         for candidate in REPROS.iterdir():

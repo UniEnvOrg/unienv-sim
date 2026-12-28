@@ -2,7 +2,7 @@
 .md-typeset {
   --av-stage: #aaabae;            /* the renders' background (linear .40 grey), in both themes */
   --av-ok: var(--ue-teal);
-  --av-qualified: #b7791f;
+  --av-qualified: #8a5a10;
   --av-refused: #8a6d9e;
   --av-bad: #c2413b;
   --av-radius: .7rem;
@@ -18,7 +18,7 @@
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
   align-items: start;
 }
-.md-typeset .av-grid--wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); }
+.md-typeset .av-grid--wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
 .md-typeset .av-grid[hidden], .md-typeset [data-av-card][hidden] { display: none; }
 .md-typeset .av-card {
   display: flex; flex-direction: column; overflow: hidden;
@@ -34,15 +34,16 @@
 .md-typeset .av-frame { position: absolute; inset: 0; }
 .md-typeset .av-frame[hidden] { display: none; }
 .md-typeset .av-frame img, .md-typeset .av-frame video {
-  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; margin: 0;
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; margin: 0; border-radius: 0;
 }
 .md-typeset .av-frame video { opacity: 0; transition: opacity .25s; }
 .md-typeset .av-frame video.is-playing { opacity: 1; }
-.md-typeset .av-motion-badge {
-  position: absolute; top: .5rem; right: .5rem; padding: .05rem .45rem; border-radius: 1rem;
-  font-size: .56rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
-  color: #fff; background: rgba(20, 25, 31, .55); backdrop-filter: blur(4px); pointer-events: none;
+.md-typeset .av-motion-badge, .md-typeset .av-renderer {
+  position: absolute; top: .5rem; right: .5rem; padding: .05rem .45rem; border-radius: .25rem;
+  font-size: .56rem; font-weight: 600;
+  color: #fff; background: rgba(20, 25, 31, .66); backdrop-filter: blur(4px); pointer-events: none;
 }
+.md-typeset .av-renderer { top: auto; right: auto; bottom: .4rem; left: .4rem; font-weight: 500; }
 .md-typeset .av-placeholder {
   position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .35rem;
   color: #3d4148; font-size: .66rem;
@@ -103,17 +104,15 @@
 .md-typeset .av-snippet { position: relative; margin: .15rem 0 0; }
 .md-typeset .av-snippet pre { margin: 0; }
 .md-typeset .av-snippet pre > code {
-  font-size: .6rem; line-height: 1.55; padding: .6rem 2.1rem .6rem .7rem; white-space: pre-wrap; overflow-wrap: anywhere;
+  font-size: .6rem; line-height: 1.55; padding: .6rem .7rem; white-space: pre-wrap; overflow-wrap: anywhere;
 }
 .md-typeset .av-copy {
-  position: absolute; top: .35rem; right: .35rem; width: 1.45rem; height: 1.45rem; padding: .25rem;
-  border-radius: .35rem; cursor: pointer; color: var(--ue-muted); background: var(--ue-paper); border: 1px solid var(--ue-rule);
-  opacity: .75; transition: opacity .12s, color .12s;
+  padding: .3rem .7rem; border-radius: .35rem; cursor: pointer; font-size: .64rem; font-weight: 600; line-height: 1.4;
+  color: var(--ue-blue); background: var(--ue-paper); border: 1px solid var(--ue-rule); transition: border-color .12s;
 }
-.md-typeset .av-copy svg { width: 100%; height: 100%; fill: currentColor; display: block; }
-.md-typeset .av-snippet:hover .av-copy, .md-typeset .av-copy:focus-visible { opacity: 1; }
-.md-typeset .av-copy:hover { color: var(--ue-blue); }
-.md-typeset .av-copy.is-copied { color: var(--av-ok); border-color: var(--av-ok); opacity: 1; }
+.md-typeset .av-copy:hover { border-color: var(--ue-blue); }
+.md-typeset .av-actions { display: flex; margin-top: .15rem; }
+.md-typeset .av-copy.is-copied { color: var(--ue-ink); border-color: var(--av-ok); }
 
 /* Licences and parity */
 .md-typeset .av-details { margin: .1rem 0 0; padding: 0; border: 0; background: none; font-size: .66rem; }
@@ -217,9 +216,9 @@
 .md-typeset .av-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 1.2rem 0 .6rem; }
 .md-typeset .av-search {
   flex: 1 1 12rem; max-width: 20rem; padding: .32rem .7rem; font: inherit; font-size: .68rem; color: var(--ue-ink);
-  background: var(--ue-paper); border: 1px solid var(--ue-rule); border-radius: 1.2rem;
+  background: var(--ue-paper); border: 1px solid var(--ue-rule); border-radius: .4rem;
 }
-.md-typeset .av-search:focus { outline: none; border-color: var(--ue-blue); }
+.md-typeset .av-search:focus { border-color: var(--ue-blue); }
 .md-typeset .av-legend { display: flex; flex-wrap: wrap; gap: .3rem; margin: 0 0 1rem; }
 .md-typeset h2[data-av-section][hidden], .md-typeset p[hidden] { display: none; }
 
@@ -233,7 +232,7 @@
 .md-typeset .av-grid--swatch { grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.5rem), 1fr)); }
 .md-typeset .av-thumb { position: relative; aspect-ratio: 2 / 1; background: var(--av-stage); }
 .md-typeset .av-thumb--texture { aspect-ratio: 1 / 1; }
-.md-typeset .av-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; margin: 0; }
+.md-typeset .av-thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; margin: 0; border-radius: 0; }
 .md-typeset .av-card--media .av-body { gap: .25rem; padding: .5rem .6rem .6rem; }
 .md-typeset .av-card--media h3.av-title { font-size: .78rem; }
 .md-typeset .av-card--media .av-licence-line { margin: 0; }
@@ -252,7 +251,8 @@
 .md-typeset .av-poses button[aria-selected="true"] { color: var(--ue-ink); border-color: var(--ue-blue); background: var(--ue-blue-soft); }
 
 /* Live catalogue shells and navigation. Only shards for the visible page are loaded. */
-.md-typeset .av-section-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .4rem 1.2rem; }
+.md-typeset ul.av-section-links { display: flex; flex-wrap: wrap; gap: .3rem 1.2rem; margin: 0 0 1rem; padding: 0; list-style: none; }
+.md-typeset ul.av-section-links > li { margin: 0; font-size: .72rem; }
 .md-typeset .av-section-links a[aria-current="page"] { font-weight: 700; text-decoration: underline; }
 .md-typeset .av-kind-filter, .md-typeset .av-filter-submit {
   padding: .2rem .55rem; border: 1px solid var(--ue-rule); border-radius: .35rem;
@@ -266,4 +266,34 @@
 .md-typeset .av-pagination { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0; }
 .md-typeset .av-pagination a { border: 1px solid var(--ue-rule); border-radius: .35rem; padding: .2rem .6rem; }
 .md-typeset .av-pagination a[aria-current="page"] { font-weight: 700; border-color: var(--ue-blue); }
-.md-typeset .av-copy { width: auto; min-width: 2rem; white-space: nowrap; font-size: .6rem; line-height: 1; }
+
+/* Everything beyond "what is it and how do I load it" sits behind one disclosure per card. */
+.md-typeset .av-details > summary { margin: 0; }
+.md-typeset .av-more { border-top: 1px solid var(--ue-rule); padding-top: .3rem; }
+.md-typeset .av-more[open] > :not(summary) { margin-top: .5rem; margin-bottom: 0; }
+.md-typeset .av-details ul { margin-left: .8rem; }
+.md-typeset .av-details li code { overflow-wrap: anywhere; }
+.md-typeset .av-help { margin: 0 0 .8rem; }
+.md-typeset .av-help .av-legend { margin: .3rem 0 .5rem; }
+.md-typeset .av-help p { margin: 0; }
+
+/* Overview: one picture per section. */
+.md-typeset ul.av-sections {
+  display: grid; gap: .9rem; margin: .8rem 0 2rem; padding: 0; list-style: none;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
+}
+.md-typeset ul.av-sections > li { margin: 0; }
+.md-typeset .av-sections a {
+  display: grid; grid-template-columns: 1fr auto; align-items: baseline; overflow: hidden; color: var(--ue-ink);
+  border: 1px solid var(--ue-rule); border-radius: .5rem; font-size: .74rem; text-decoration: none; transition: border-color .15s;
+}
+.md-typeset .av-sections a:hover { border-color: var(--ue-blue); }
+.md-typeset .av-section-image { grid-column: 1 / -1; aspect-ratio: 4 / 3; background: var(--av-stage); }
+.md-typeset .av-section-image img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.md-typeset .av-sections a > :is(strong, .av-muted) { padding: .5rem .7rem; font-weight: 600; }
+.md-typeset .av-sections a > .av-muted { font-weight: 400; }
+.md-typeset [data-av-content] > .av-search { display: block; width: 100%; max-width: 32rem; padding: .5rem .9rem; font-size: .74rem; }
+@media screen and (max-width: 44.9375em) {
+  .md-typeset ul.av-sections { grid-template-columns: 1fr 1fr; gap: .6rem; }
+  .md-typeset ul.av-sections a { font-size: .68rem; }
+}
