@@ -964,18 +964,15 @@ lost it after about 0.5 s on both sides. The firmer 2.2 Bare held it for
 
 #### Fabric appearance on Hand 2.2
 
-Two visual variants use the padded 2.2 Glove hand at 0.3.0, including its
-788.1284 g mass, joint drives and contact shapes. Neither models fabric mass
-or contact. Both have left and right parts and FR3 assemblies at 0.1.0.
+Use `fr3("wuji2_fabric_glove_right")` or `fr3("wuji2_fabric_glove_left")`
+for images. Rigid overlapping pieces form the glove over a knit underlayer.
+Seams show when bent, especially at the thumb and knuckles. In thumb
+opposition the palm and thumb can differ from the contact shape by up to
+13 mm.
 
-* For **large-scale training**, use `fr3("wuji2_fabric_right")` or
-  `fr3("wuji2_fabric_left")`. A knit material covers the rigid hand without
-  adding a glove mesh. Gaps between links remain visible.
-* For **images**, use `fr3("wuji2_fabric_glove_right")` or
-  `fr3("wuji2_fabric_glove_left")`. Rigid overlapping pieces form the glove
-  over a knit underlayer. Seams show when bent, especially at the thumb and
-  knuckles. In thumb opposition the palm and thumb can differ from the
-  contact shape by up to 13 mm.
+The left and right parts and FR3 assemblies at 0.1.0 retain the padded
+2.2 Glove hand’s 0.3.0 dynamics and contact shapes, including its 788.1284 g
+mass and joint drives. Fabric adds no mass or contact.
 
 The [intake notes](../../library/robots/parts/eefs/wuji2-fabric.md) cover
 SuperDex attribution, reproducible geometry and texture costs.

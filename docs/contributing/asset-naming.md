@@ -21,8 +21,8 @@ library sources under `library/`.
   `marvin_ccs_696`). A hardware revision is part of the family name, not a
   package version. For example, `wuji2` names Hand 2.2 and `wuji2_3` names
   Hand 2.3; the optional `_cover` or `_glove` precedes the side. On Hand 2.2,
-  `_fabric` and `_fabric_glove` denote visual variants of the padded hand,
-  not new hardware revisions.
+  `_fabric_glove` denotes a visual variant of the padded hand, not a new
+  hardware revision.
 - A public package ID and an NC package ID must never coincide.
 
 ## Handedness

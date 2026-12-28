@@ -47,8 +47,7 @@ def _measure(mating_assets, asset, parent, flange_mesh, flange_plane, side, hand
     for family, version in (('wuji2', '0.3.0'), ('wuji2_3', '0.1.0'))
     for variant in ('', 'cover_', 'glove_') for side in ('left', 'right')
 ] + [
-    (f'wuji2_{variant}_{side}', '0.1.0')
-    for variant in ('fabric', 'fabric_glove') for side in ('left', 'right')
+    (f'wuji2_fabric_glove_{side}', '0.1.0') for side in ('left', 'right')
 ])
 def test_fr3_wuji2_hardware_reference(mating_assets, hand, version):
     from unienv_sim import Asset

@@ -30,9 +30,8 @@ def _physics(model):
 
 
 @pytest.mark.parametrize("side", ["left", "right"])
-@pytest.mark.parametrize("variant", ["fabric", "fabric_glove"])
-def test_visual_only_wuji_variants(side, variant):
-    name, padded = f"wuji2_{variant}_{side}", f"wuji2_glove_{side}"
+def test_visual_only_wuji_fabric_glove(side):
+    name, padded = f"wuji2_fabric_glove_{side}", f"wuji2_glove_{side}"
     eefs = _ROBOTS / "parts/eefs"
     model = ET.parse(eefs / name / f"{name}.xml").getroot()
     original = ET.parse(eefs / padded / f"{padded}.xml").getroot()
@@ -47,16 +46,15 @@ def test_visual_only_wuji_variants(side, variant):
     expected["parts"]["eef_arm"] = f"{spec['id']}@{spec['version']}"
     assert actual == expected
 
-    split = variant == "fabric_glove"
     visuals = model.findall(".//body/geom[@group='2']")
     materials = [geom.get("material") for geom in visuals]
-    assert materials.count("glove") == (21 if split else 0)
-    assert materials.count("fabric") == (37 if split else 52)
+    assert materials.count("glove") == 21
+    assert materials.count("fabric") == 37
     mount, = [g for g in visuals if g.get("mesh") == "mount"]
     assert mount.attrib == original.find(".//body/geom[@mesh='mount'][@group='2']").attrib
-    assert set(materials) == ({"fabric", "mount_black", "glove"} if split else {"fabric", "mount_black"})
+    assert set(materials) == {"fabric", "mount_black", "glove"}
     textures = {t.get("name"): t.get("colorspace") for t in model.findall("asset/texture")}
-    assert len(textures) == (6 if split else 3)
+    assert len(textures) == 6
     for key in set(materials) - {"mount_black"}:
         layers = model.findall(f"asset/material[@name='{key}']/layer")
         assert {layer.get("role"): textures[layer.get("texture")] for layer in layers} == {

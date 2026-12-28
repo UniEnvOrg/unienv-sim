@@ -151,9 +151,7 @@ _AERO_SEAT = EefSeat(Pose((-.031202974439, 0, -.000528989103), (.999964080881, 0
 _WUJI2_HANDS = tuple(
     f"{family}_{variant}{side}" for family in ("wuji2", "wuji2_3")
     for variant in ("", "cover_", "glove_") for side in ("left", "right")
-) + tuple(
-    f"wuji2_{variant}_{side}" for variant in ("fabric", "fabric_glove") for side in ("left", "right")
-)
+) + ("wuji2_fabric_glove_left", "wuji2_fabric_glove_right")
 _WUJI_SEAT = EefSeat(Pose(quat=(0, .9238795325112867, .3826834323650898, 0)), ("mount",))
 EEF_SEATS: Mapping[str, EefSeat] = {
     # fr3__robotiq_2f85

@@ -564,7 +564,6 @@ _HAND_MINOR = {
     "wuji2_left": "0.4", "wuji2_right": "0.4",
     "wuji2_cover_left": "0.3", "wuji2_cover_right": "0.3",
     "wuji2_glove_left": "0.3", "wuji2_glove_right": "0.3",
-    "wuji2_fabric_left": "0.1", "wuji2_fabric_right": "0.1",
     "wuji2_fabric_glove_left": "0.1", "wuji2_fabric_glove_right": "0.1",
     "wuji2_3_left": "0.1", "wuji2_3_right": "0.1",
     "wuji2_3_cover_left": "0.1", "wuji2_3_cover_right": "0.1",

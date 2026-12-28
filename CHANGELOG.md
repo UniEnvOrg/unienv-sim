@@ -7,7 +7,7 @@ All notable changes to this repository will be documented in this file. All pack
 Nothing has been released yet; every package is at `0.0.1`. What is on `main`:
 
 - **Asset catalogue:** `--published hub` reads verified card metadata without a package mirror. Limit a refresh to exact releases with `--published-pins cards.csv`.
-- **Wuji Hand 2.2 fabric:** Add `wuji2_fabric_*` (knit on rigid links) and `wuji2_fabric_glove_*` (rigid overlapping glove pieces), with FR3 pairings for both sides. They retain the padded hand’s dynamics and contact shapes.
+- **Wuji Hand 2.2 fabric:** Add `wuji2_fabric_glove_*` (rigid overlapping glove pieces), with FR3 pairings for both sides. They retain the padded hand’s dynamics and contact shapes.
 - **Wuji Hand 2.2:** Update all six hands and their FR3 and dual Marvin pairings to the v2026.12.21 masses, inertias and armatures. Bare keeps its firmer tool-hold drives.
 - **Wuji Hand 2.3:** Add `wuji2_3_*` Bare, Cover and Glove hands and FR3 pairings for both sides. The vendor drives are softer than 2.2 Bare. In a [300 g sideways grasp test](packages/unienv-sim-collection/README.md#fr3--wuji-hand-22-and-23), 2.3 Bare slipped free while 2.2 Bare retained the cylinder.
 - **OVRTX:** Small scenes use a 5 µm ray offset so that inserts directly behind glass remain visible. Large layouts keep 30 µm.

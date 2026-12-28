@@ -1,12 +1,11 @@
 # Wuji Hand 2.2 fabric intake
 
-`wuji2_fabric_{left,right}` paints the **rigid padded hand** with a knit
-material. It has the same triangles as the vendor Glove hand. Use it for
-large-scale training. `wuji2_fabric_glove_{left,right}` adds **rigid overlapping
-pieces** of the scanned glove over that material. Use it for images. Visible
-seams open when bent, particularly over the knuckles and at the thumb. The
-palm and thumb can differ from the contact shape by up to 13 mm in thumb
-opposition. Neither variant models fabric mass, fabric contact or deformation.
+`wuji2_fabric_glove_{left,right}` adds **rigid overlapping pieces** of the
+scanned glove over a knit underlayer on the rigid padded hand. Use it for
+images. Visible seams open when bent, particularly over the knuckles and at
+the thumb. The palm and thumb can differ from the contact shape by up to
+13 mm in thumb opposition. Fabric mass, contact and deformation are not
+modeled.
 
 ## Reproduce the locked OBJ and PNG inputs
 
@@ -33,12 +32,13 @@ for side in left right; do
 done
 ```
 
-The tool checks the derived files against both recipes' locks. Stage the
-four hands and their `robots/assembled/fr3__…` counterparts with the usual
+The tool checks the derived files against each glove's lock. Stage the
+two hands and their `robots/assembled/fr3__…` counterparts with the usual
 `unienv-sim-assets stage --repo public --intake "$WORK/intake"` workflow.
-The second recipe reuses the first recipe's knit files **at intake only**;
-each installed hand is self-contained. The original GLBs and intermediate
-binary data do not belong in Git. The Wuji model and Meta skin are MIT;
+The generator writes the knit underlayer and shell to the two intake paths
+specified by each glove recipe. The knit is an internal input, not a separate
+package. The original GLBs and intermediate data do not belong in Git.
+The Wuji model and Meta skin are MIT;
 see `LICENSE`, `superdex/LICENSE`, `superdex/NOTICE` and `NOTICE` in each hand.
 
 ## What changed
@@ -64,8 +64,8 @@ see `LICENSE`, `superdex/LICENSE`, `superdex/NOTICE` and `NOTICE` in each hand.
   remain. The shell adds 35,766 triangles on the left and 35,743 on the right
   over the retained visuals. The visible totals are 152,806 and 153,004.
 * A render-role URDF export with a GLB per visual repeats embedded images:
-  52 copies of the tile set for Fabric, or 37 tile sets and 21 shell sets for
-  Fabric Glove. The source packages share one texture set per material.
+  37 tile sets and 21 shell sets. The source packages share one texture set
+  per material.
 
 ## Size per hand
 
@@ -76,7 +76,6 @@ column includes all files from `Asset.export` with `role="render"`.
 
 | Variant | Visual vertices (left / right) | RGB8 | Package ZIP | URDF+GLB |
 | --- | ---: | ---: | ---: | ---: |
-| Fabric | 114,848 / 115,193 | 2.25 | 4.88 / 4.89 | 28.78 / 28.80 |
 | Fabric Glove | 101,826 / 102,051 | 11.25 | 6.55 / 6.56 | 61.34 / 61.35 |
 
 The original padded hand has 83,390 / 83,603 visual vertices. These counts

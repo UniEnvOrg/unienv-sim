@@ -1,4 +1,4 @@
-"""Make the two Wuji Hand 2.2 fabric intakes for one side. No downloads or renderer changes.
+"""Make the Wuji Hand 2.2 fabric glove intake for one side. No downloads or renderer changes.
 
 See library/robots/parts/eefs/wuji2-fabric.md for inputs and versions. Offline tool only:
 no runtime dependency on Blender, trimesh or the SuperDex model.
@@ -7,6 +7,7 @@ no runtime dependency on Blender, trimesh or the SuperDex model.
 import argparse
 import json
 import struct
+import tomllib
 from hashlib import sha256
 from io import BytesIO
 from pathlib import Path
@@ -303,12 +304,12 @@ def save(path, v, n, u, f):
         np.savetxt(stream, np.repeat(f + 1, 3, axis=1), fmt="f %d/%d/%d %d/%d/%d %d/%d/%d")
 
 
-def fabric_meshes(m, d, T, folder):
+def fabric_meshes(m, d, T, folder, files):
     # Source positions and smooth normals from MuJoCo, not a second STL importer.
     for i in np.where(m.geom_group == 2)[0]:
         k = m.geom_dataid[i]
         name = m.mesh(k).name
-        if name == "mount":
+        if f"fabric/{name}.obj" not in files:
             continue
         start = m.mesh_vertadr[k]
         count = m.mesh_vertnum[k]
@@ -629,25 +630,21 @@ def prepare(side, tree, skin, out):
     out.parent.mkdir(exist_ok=True, parents=True)
     with TemporaryDirectory(prefix=".wuji-fabric-", dir=out.parent) as tmp:
         intake = Path(tmp) / "intake"
-        base = intake / EEF
-        fabric = base / ("wuji2_fabric_" + side) / "fabric"
-        glove = base / ("wuji2_fabric_glove_" + side) / "glove"
+        recipe = LIBRARY / EEF / ("wuji2_fabric_glove_" + side)
+        files = tomllib.loads((recipe / "package.toml").read_text())["files"]
+        locked = json.loads((recipe / "package.lock.json").read_bytes())["files"]
+        # The glove's knit underlayer and outer shell use separate intake paths.
+        inputs = {k: intake / v.removeprefix("intake:") for k, v in files.items() if v.startswith("intake:")}
+        fabric, glove = inputs["fabric/color.png"].parent, inputs["glove/color.png"].parent
         fabric.mkdir(parents=True)
         glove.mkdir(parents=True)
         swatch(maps, fabric)
-        fabric_meshes(m, d, T, fabric)
+        fabric_meshes(m, d, T, fabric, inputs)
         shell_maps(maps, glove)
         glove_meshes(m, d, ids, T, surface, bones, glove, 1 if side == "right" else -1)
-        # Both recipes use the same intake files for the knit underlayer.
-        for recipe in base.iterdir():
-            lock = LIBRARY / EEF / recipe.name / "package.lock.json"
-            if lock.exists():
-                files = json.loads(lock.read_bytes())["files"]
-                for path, digest in files.items():
-                    if path.endswith((".obj", ".png")):
-                        src = (glove.parent if path.startswith("glove/") else fabric.parent) / path
-                        if sha256(src.read_bytes()).hexdigest() != digest:
-                            raise ValueError(f"Intake differs from lock: {src}")
+        for path, src in inputs.items():
+            if sha256(src.read_bytes()).hexdigest() != locked[path]:
+                raise ValueError(f"Intake differs from lock: {src}")
         intake.rename(out)
 
 
