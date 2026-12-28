@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/wuji2_glove_left"
-version = "0.2.0"
+version = "0.3.0"
 kind = "eef"
 
 [frame]
@@ -9,7 +9,7 @@ open = "+x"
 palm = "palm_site"
 thumb = "thumb_tip"
 side = "left"
-mirror = "robots/parts/eefs/wuji2_glove_right@0.1.0"
+mirror = "robots/parts/eefs/wuji2_glove_right@0.3.0"
 
 [controllers.hand]
 joints = ["thumb_cmc_flex", "thumb_cmc_abd", "thumb_mcp", "thumb_ip", "index_mcp_flex", "index_mcp_abd", "index_pip", "index_dip", "middle_mcp_flex", "middle_mcp_abd", "middle_pip", "middle_dip", "ring_mcp_flex", "ring_mcp_abd", "ring_pip", "ring_dip", "pinky_mcp_flex", "pinky_mcp_abd", "pinky_pip", "pinky_dip"]
@@ -24,7 +24,7 @@ frames = { mount = { link = "mount" }, tcp = { link = "palm" }, mount_face = { l
 [[external]]
 name = "wuji_meshes"
 url = "github:wuji-technology/wuji-description"
-rev = "9d718e1f9cec3f2916094d2a53d4abc2240505d9"
+rev = "21af8a041ede95e8e8c9993db85a2dd7c4646e72"
 path = "hand2/hand2_2/body"
 mount = "."
 include = [
@@ -91,7 +91,7 @@ include = [
 [[external]]
 name = "wuji_license"
 url = "github:wuji-technology/wuji-description"
-rev = "9d718e1f9cec3f2916094d2a53d4abc2240505d9"
+rev = "21af8a041ede95e8e8c9993db85a2dd7c4646e72"
 path = "."
 mount = "."
 include = ["LICENSE"]
@@ -113,15 +113,15 @@ include = ["LICENSE"]
 [attribution]
 pad_contact = "UniEnv: condim 4 at the grasp pads only. Uniform circular pressure patch, torsion = 2/3 * mu * r (fingers r=6.51 mm, mu=1, torsion=0.00434 m; thumb r=8.22 mm, mu=1, torsion=0.00548 m). Estimated radius from the smallest half-span of the compiled collision mesh in its MuJoCo principal frame; not a measured pressure footprint."
 base_color_source = "UniEnv linear colour and finish estimates from the vendor Glove USD preview; no image data included."
-material_reference = "https://raw.githubusercontent.com/wuji-technology/wuji-description/9d718e1f9cec3f2916094d2a53d4abc2240505d9/assets/readme/hand2-2-usd-glove.gif"
+material_reference = "https://raw.githubusercontent.com/wuji-technology/wuji-description/21af8a041ede95e8e8c9993db85a2dd7c4646e72/assets/readme/hand2-2-usd-glove.gif"
 material_variant = "Hand 2.2 Glove: black hardware with separate silver nail caps. The official MJCF adds 21 bodies and 95.8 g to Bare."
-variant_reference = "https://github.com/wuji-technology/wuji-description/blob/9d718e1f9cec3f2916094d2a53d4abc2240505d9/README.md#choose-an-appearance"
-text = "Wuji Technology, Wuji Hand 2.2 Glove left side, MIT, from https://github.com/wuji-technology/wuji-description/tree/9d718e1f9cec3f2916094d2a53d4abc2240505d9/hand2/hand2_2/body. UniEnv normalizes wrist and palm frames, mesh paths and names, adds home and PBR estimates and keeps the IMU frame but not the native telemetry channels; the included Apache notice covers UniEnv contributions. Original link inertias, joint limits, drive gains, collision meshes, masks and excludes retained."
+variant_reference = "https://github.com/wuji-technology/wuji-description/blob/21af8a041ede95e8e8c9993db85a2dd7c4646e72/README.md#choose-an-appearance"
+text = "Wuji Technology, Wuji Hand 2.2 Glove left side, MIT, from https://github.com/wuji-technology/wuji-description/tree/21af8a041ede95e8e8c9993db85a2dd7c4646e72/hand2/hand2_2/body. UniEnv normalizes wrist and palm frames, mesh paths and names, adds home and PBR estimates and keeps the IMU frame but not the native telemetry channels; the included Apache notice covers UniEnv contributions. Original link inertias, joint limits, drive gains, collision meshes, masks and excludes retained."
 notices = ["LICENSE", "unienv/LICENSE", "NOTICE"]
 modified = ["wuji2_glove_left.xml"]
 frame_notes = "mount and tcp follow the physical wrist and palm with identity offsets. The right wrist-relative TCP basis is the left rotated 180° about z."
 upstream_model = "hand2/hand2_2/body/mjcf/left_with_glove.xml"
-upstream_model_sha256 = "7c7f015b1247b9b805df1e6eeb9932b3eb6abb2076f3b2f41e322c1b4eb08611"
+upstream_model_sha256 = "6834a5e25ec390fbd8d03c77fbb71990625c23724c9241b10844d0e4ea5733f7"
 
 [attribution.kit_sdf]
 'adductor_pollicis_cover/__mj_geom_88' = '5a0dafeb64636b26134cea6439b97a2665e49577d2ed96e935183a52b7249011'

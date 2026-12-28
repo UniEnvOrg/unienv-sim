@@ -1,5 +1,5 @@
 id = "robots/parts/eefs/wuji2_left"
-version = "0.3.0"
+version = "0.4.0"
 kind = "eef"
 
 [frame]
@@ -8,7 +8,7 @@ open = "+x"
 palm = "palm_site"
 thumb = "thumb_tip"
 side = "left"
-mirror = "robots/parts/eefs/wuji2_right@0.2.0"
+mirror = "robots/parts/eefs/wuji2_right@0.4.0"
 
 [controllers.hand]
 joints = ["thumb_cmc_flex", "thumb_cmc_abd", "thumb_mcp", "thumb_ip", "index_mcp_flex", "index_mcp_abd", "index_pip", "index_dip", "middle_mcp_flex", "middle_mcp_abd", "middle_pip", "middle_dip", "ring_mcp_flex", "ring_mcp_abd", "ring_pip", "ring_dip", "pinky_mcp_flex", "pinky_mcp_abd", "pinky_pip", "pinky_dip"]
@@ -23,7 +23,7 @@ frames = { mount = { link = "mount" }, tcp = { link = "palm" } }
 [[external]]
 name = "wuji_meshes"
 url = "github:wuji-technology/wuji-description"
-rev = "4feaeb69bac8e06325b090abfbb3d784a5a9194a"
+rev = "21af8a041ede95e8e8c9993db85a2dd7c4646e72"
 path = "hand2/hand2_2/body"
 mount = "."
 include = [
@@ -59,7 +59,7 @@ include = [
 [[external]]
 name = "wuji_license"
 url = "github:wuji-technology/wuji-description"
-rev = "4feaeb69bac8e06325b090abfbb3d784a5a9194a"
+rev = "21af8a041ede95e8e8c9993db85a2dd7c4646e72"
 path = "."
 mount = "."
 include = ["LICENSE"]
@@ -81,16 +81,17 @@ include = ["LICENSE"]
 [attribution]
 pad_contact = "UniEnv: condim 4 at the grasp pads only. Uniform circular pressure patch, torsion = 2/3 * mu * r (fingers r=6.51 mm, mu=1, torsion=0.00434 m; thumb r=8.22 mm, mu=1, torsion=0.00548 m). Estimated radius from the smallest half-span of the compiled collision mesh in its MuJoCo principal frame; not a measured pressure footprint."
 base_color_source = "UniEnv linear colour and finish estimates from the vendor Bare USD preview; no image data included."
-material_reference = "https://raw.githubusercontent.com/wuji-technology/wuji-description/9d718e1f9cec3f2916094d2a53d4abc2240505d9/assets/readme/hand2-2-usd-bare.gif"
+material_reference = "https://raw.githubusercontent.com/wuji-technology/wuji-description/21af8a041ede95e8e8c9993db85a2dd7c4646e72/assets/readme/hand2-2-usd-bare.gif"
 material_variant = "Hand 2.2 Bare (unsuffixed vendor MJCF): silver finger hardware and a black palm. The default model matches these meshes and fingertip sensor frames."
-variant_reference = "https://github.com/wuji-technology/wuji-description/blob/9d718e1f9cec3f2916094d2a53d4abc2240505d9/README.md#choose-an-appearance"
+variant_reference = "https://github.com/wuji-technology/wuji-description/blob/21af8a041ede95e8e8c9993db85a2dd7c4646e72/README.md#choose-an-appearance"
 other_appearances = "Cover adds black finger covers; Glove has black hardware and silver nail surfaces. Both have extra links and mass compared with Bare."
-text = "Wuji Technology, Wuji Hand 2.2 left side, MIT, from https://github.com/wuji-technology/wuji-description/tree/4feaeb69bac8e06325b090abfbb3d784a5a9194a/hand2/hand2_2/body. UniEnv normalizes wrist and palm frames, mesh paths and names, authors the legacy controller gains and PBR estimates; the included Apache notice covers UniEnv contributions. The vendor mount has its original 69 g inertia and active collision."
+text = "Wuji Technology, Wuji Hand 2.2 left side, MIT, from https://github.com/wuji-technology/wuji-description/tree/21af8a041ede95e8e8c9993db85a2dd7c4646e72/hand2/hand2_2/body. UniEnv normalizes wrist and palm frames, mesh paths and names, retains the legacy tool-hold gains and authors PBR estimates; the included Apache notice covers UniEnv contributions. Vendor inertias, armatures, limits and active mount collision are retained."
 notices = ["LICENSE", "unienv/LICENSE", "NOTICE"]
 modified = ["wuji2_left.xml"]
 frame_notes = "mount and tcp follow the physical wrist and palm with identity offsets. The right wrist-relative TCP basis is the left rotated 180° about z."
 upstream_model = "hand2/hand2_2/body/mjcf/left.xml"
-upstream_model_sha256 = "9276aa40127671318ffd8b381cfb21f98d0758c960734bfd3067ac8f486cb4d8"
+upstream_model_sha256 = "34c142a54906de8427faf5f381bb87344d5cd45b70c1d18af2146b8d5dd0095d"
+drive_notes = "Firmer tracking than the vendor free-space drives for tool holds, with vendor torque limits. See unienv_genesis_collection/robots/hands/wuji2.py at legacy_rev. Keep the Bare implicitfast solver settings."
 legacy_model = "unienv_genesis_collection/assets/robots/eef/wuji2_left.xml"
 legacy_rev = "e8d053069f8bcec5f7e45d248f964576d9ae85f7"
 legacy_model_sha256 = "1a570905ae38547ace8f0227c74e896b74f40b28654551ace1470b0963bee650"
