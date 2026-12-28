@@ -1,4 +1,4 @@
-# Debug Drawing and the Viewer
+# Debug drawing and the viewer
 
 This guide draws debug geometry into camera images on two backends and opens the browser viewer. The [Visualization](../concepts/visualization.md) page explains the pieces.
 

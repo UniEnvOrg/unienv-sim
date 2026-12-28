@@ -1,4 +1,4 @@
-# Improving Simulation Performance
+# Improving simulation performance
 
 Measure the work your policy actually needs. A physics **tick** (`world.step()`) is not a **control step** (`env.step(action)`), which can run several ticks and collect observations. Warm up first and wait for GPU results at the end of each timed block.
 

@@ -1,4 +1,4 @@
-# Worlds and Renderers
+# Worlds and renderers
 
 Simulating and rendering are separate **roles**. A backend provides a physics role, a render role, or both, each with its own capability table. Any physics world can be paired with any renderer.
 

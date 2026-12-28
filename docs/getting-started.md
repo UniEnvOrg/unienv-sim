@@ -1,4 +1,4 @@
-# Getting Started
+# Getting started
 
 This page installs UniEnv Sim and builds the same kind of environment twice: on the in-memory reference backend, which needs no simulator, and on MuJoCo.
 
@@ -19,44 +19,9 @@ The core needs Python 3.10 or newer (Genesis: 3.12 or newer; Genesis and MuJoCo 
 The core installs [UniEnv](https://unienvorg.github.io/UniEnv/) 1.1.0 or newer
 from PyPI, which in turn installs [XBArray](https://unienvorg.github.io/XBArray/)
 1.1.0 or newer. Use matching UniEnv Sim revisions on the client and simulator
-host. Optional extras of `unienv-sim`:
+host.
 
-| Extra | Installs | Needed for |
-| --- | --- | --- |
-| `mjcf` | `mujoco` | Importing and exporting MJCF (`Asset.load("robot.xml")`) |
-| `mesh` | `trimesh`, `pygltflib`, `pycollada`, `scipy`, `pillow` | Mesh visuals, glTF / GLB, inertia from meshes |
-| `usd` | `usd-core` | USD import and export |
-| `viz` | `viser`, `trimesh` | The browser viewer |
-| `overlay` | `warp-lang` | The debug overlay on CUDA (CPU uses NumPy) |
-| `ik` | `mink`, `mujoco`, `pyroki` (pinned Git revision) | Portable end-effector IK. Included by the simulator backend packages; install explicitly for a core-only reference world. |
-| `conformance` | `pytest`, `mujoco` | The conformance kit |
-
-A backend package's `sim` extra installs the simulator itself. Without it, the package still registers its declarations, so `python -m unienv_sim backends` can list it on machines that don't host it.
-
-Check what is installed:
-
-```bash
-python -m unienv_sim backends
-```
-
-```text
-genesis (unienv-sim-genesis 0.0.1): enabled
-  physics: PhysicsCapabilities(parallel_envs='batched', devices=('cuda', 'cpu'), seeding='global', ...)
-  components: Contact, BodyProperties
-  render: RenderCapabilities(renderers=('raster', 'batch', 'nyx'), ...)
-  contracts: {'World': '>=1,<2', 'Renderer': '>=1,<2', 'Contact': '>=1,<2', 'BodyProperties': '>=1,<2'}
-mujoco (unienv-sim-mujoco 0.0.1): enabled
-  physics: PhysicsCapabilities(parallel_envs='batched', devices=('cpu',), seeding='none', ...)
-  components: Contact, BodyProperties
-  render: RenderCapabilities(renderers=('gl', 'filament'), ...)
-  contracts: {'World': '>=1,<2', 'Renderer': '>=1,<2', 'Contact': '>=1,<2', 'BodyProperties': '>=1,<2'}
-reference (unienv-sim 0.0.1): enabled
-  ...
-reference-camera (unienv-sim 0.0.1): enabled
-  ...
-```
-
-(Lines shortened.)
+To import MJCF, mesh or USD files, or to use the browser viewer, add the matching extras. [Installation](installation.md) lists them and shows how to check which backends are installed.
 
 ## The pattern
 
@@ -133,19 +98,11 @@ Only the backend name changed between the two examples. The same scene also runs
 
 ## Where to go next
 
-- [Scene Description](concepts/scene-description.md): distributions, `resample_on`, object slots and the JSON form of a scene.
+- [Scene description](concepts/scene-description.md): distributions, `resample_on`, object slots and the JSON form of a scene.
 - [State](concepts/state.md): the nested state dictionary and moving state between backends.
-- [End-Effector Control](guides/eef-control.md): Cartesian actions instead of joint targets.
-- [Debug Drawing and the Viewer](guides/debug-drawing-and-viewer.md): look at what the simulation is doing.
+- [End-effector control](guides/eef-control.md): Cartesian actions instead of joint targets.
+- [Debug drawing and the viewer](guides/debug-drawing-and-viewer.md): look at what the simulation is doing.
 
-## Running the examples and building these docs
+## Running the examples { #running-the-examples-and-building-these-docs }
 
-Every Python example on this site is a file in the repository's `examples/` directory, included verbatim. `scripts/run_doc_examples.py` runs all of them, and `--check` compares their output with what the pages quote (it needs the MuJoCo backend, `MUJOCO_GL=egl` and `MENAGERIE_DIR`).
-
-To build the site locally:
-
-```bash
-pip install -e "packages/unienv-sim[docs]" -e packages/unienv-sim-mujoco
-scripts/fetch_docs_theme.sh          # the shared UniEnv docs theme, into .org-site/
-mkdocs serve
-```
+Every Python example on this site is a file in the repository's `examples/` directory, included verbatim. `scripts/run_doc_examples.py` runs all of them, and `--check` compares their output with what the pages quote (it needs the MuJoCo backend, `MUJOCO_GL=egl` and `MENAGERIE_DIR`). To build this site, see [Contributing to the docs](contributing/docs.md#building-locally).

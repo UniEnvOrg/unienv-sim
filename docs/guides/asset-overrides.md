@@ -1,4 +1,4 @@
-# Asset Overrides
+# Asset overrides
 
 `AssetOverrides` patches an imported asset with structured objects instead of edited files, like Genesis's surface objects. Every field left `None` keeps the imported value.
 

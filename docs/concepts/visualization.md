@@ -61,4 +61,4 @@ Native passes use the [lighting rig selected for their renderer variant](lightin
 
 The viewer shows only active slot choices and updates deformable meshes from `vertex_pos`. Runtime material or scale randomization, USD particle-field splats and an episode scrubber are not part of it yet.
 
-See [Debug Drawing and the Viewer](../guides/debug-drawing-and-viewer.md) for runnable examples of all three pieces.
+See [Debug drawing and the viewer](../guides/debug-drawing-and-viewer.md) for runnable examples of all three pieces.

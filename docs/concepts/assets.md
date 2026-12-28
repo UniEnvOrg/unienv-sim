@@ -1,4 +1,4 @@
-# Assets
+# The asset model
 
 Every robot and object format loses something: URDF has no tendons, sites or actuators; MJCF importers in other simulators drop PBR maps; USD needs extra schemas for drives. So UniEnv Sim keeps its own lightweight **asset IR** and treats files as import and export targets.
 
@@ -21,7 +21,7 @@ Every robot and object format loses something: URDF has no tendons, sites or act
 
 `ir.links` and `ir.joints` are in canonical order. That order defines the joint and body order of the entity's [state](state.md) on every backend.
 
-You can author an IR directly and wrap it with `Asset(ir)`; [Getting Started](../getting-started.md) does this for a two-link arm.
+You can author an IR directly and wrap it with `Asset(ir)`; [Getting started](../getting-started.md) does this for a two-link arm.
 
 ### Compliant contact
 
@@ -100,11 +100,11 @@ or multi-DoF springs; the importer reports the loss when leaving native MJCF.
 
 Invalid authored mass properties are kept as imported and reported. `repair_inertia(ir)` is an opt-in repair: it recomputes only invalid inertials from collision volumes at uniform density, preserving positive authored masses, and returns diagnostics for what it changed or could not.
 
-Every import returns structured diagnostics, like a compiler's: a severity, a stable code, the file, line and element path, and a hint. Recoverable problems are warnings with a stated fallback; unrecoverable ones raise `AssetError` carrying every diagnostic gathered. See [Importing Assets](../guides/importing-assets.md).
+Every import returns structured diagnostics, like a compiler's: a severity, a stable code, the file, line and element path, and a hint. Recoverable problems are warnings with a stated fallback; unrecoverable ones raise `AssetError` carrying every diagnostic gathered. See [Importing assets](../guides/importing-assets.md).
 
 ## Overrides
 
-`AssetOverrides` patches the imported IR with structured objects: link masses and materials, joint damping, actuator gains, geoms, extra frames, collision filters, a uniform scale. Targets are addressed by name or by a `re:` regular expression; a key that matches nothing is a warning. Overrides are plain data and serialize with the scene. See [Asset Overrides](../guides/asset-overrides.md).
+`AssetOverrides` patches the imported IR with structured objects: link masses and materials, joint damping, actuator gains, geoms, extra frames, collision filters, a uniform scale. Targets are addressed by name or by a `re:` regular expression; a key that matches nothing is a warning. Overrides are plain data and serialize with the scene. See [Asset overrides](../guides/asset-overrides.md).
 
 ## One file, or one per backend
 
@@ -145,8 +145,8 @@ Exports happen on first access and are cached under `$XDG_CACHE_HOME/unienv_sim/
 
 ## Exports and loss reports
 
-`asset.export(target, out_dir, role=None)` writes one of the registered targets and returns an `ExportResult` with the main `path`, every file written, a `LossReport` of what was dropped or approximated, and diagnostics. `export_scene(scene, target, out_dir, env_id=0, seed=...)` writes a whole sampled scene. See [Exporting Assets and Scenes](../guides/exporting.md) for the targets and their limits.
+`asset.export(target, out_dir, role=None)` writes one of the registered targets and returns an `ExportResult` with the main `path`, every file written, a `LossReport` of what was dropped or approximated, and diagnostics. `export_scene(scene, target, out_dir, env_id=0, seed=...)` writes a whole sampled scene. See [Exporting assets and scenes](../guides/exporting.md) for the targets and their limits.
 
 ## Robustness: the asset corpus
 
-Importers have to survive the assets people actually publish. `python -m unienv_sim.assets.corpus` runs collections of published assets through import, validation, export and re-import, each in its own process, and compares the result with a previous run. It is the regression gate for importer and exporter changes; see [Running the Asset Corpus](../guides/asset-corpus.md).
+Importers have to survive the assets people actually publish. `python -m unienv_sim.assets.corpus` runs collections of published assets through import, validation, export and re-import, each in its own process, and compares the result with a previous run. It is the regression gate for importer and exporter changes; see [Running the asset corpus](../guides/asset-corpus.md).

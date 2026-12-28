@@ -1,4 +1,4 @@
-# Writing a Backend Plugin
+# Writing a backend plugin
 
 A new simulator is added from its own package, with no change to the core. This walkthrough builds a minimal physics backend, `teleport`, registers it, uses it with the generic nodes, and runs the conformance kit on it. It follows the shape of the core's [reference backend](../backends/reference.md) (`packages/unienv-sim/src/unienv_sim/_reference/`), which is the shortest complete implementation of both roles; read it next.
 See the [Adapter API](../design/adapter-api.md) for composer inputs, binding lifetimes, and shared helpers.
@@ -127,7 +127,7 @@ SKIPPED [1] .../test_world.py:44: backend has no fused renderer
 
 The report is the to-do list. State round trips, canonical order, masks, seeding, planar and floating joints and the controller contract already pass. Object slots are not a capability a backend can decline: every physics backend must support them, so the next step is `park_slot_choice` and slot-aware `state` / `write_state`, as in the reference backend. The skips are honest: they name what `teleport` doesn't claim.
 
-When the kit passes, commit its JSON report with your release; see [Running the Conformance Kit](running-conformance.md).
+When the kit passes, commit its JSON report with your release; see [Running the conformance kit](running-conformance.md).
 
 ## Adding a renderer
 

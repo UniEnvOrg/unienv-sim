@@ -1,4 +1,4 @@
-# Lighting and Alternatives
+# Lighting and alternatives
 
 `SceneSpec.lighting` takes either one `Lighting` rig or ranked `Alternatives[Lighting]`. Lighting affects camera rendering, not physics. Every renderer variant in a world makes its own choice.
 
@@ -46,7 +46,7 @@ Edit values on `world.render_pipeline`; the next render uses the new values with
 
 For renderers with `camera_optics` (currently [Genesis Nyx](../backends/genesis.md)), use `CameraSpec(..., optics=CameraOptics(exposure_ev100=8.))` at build or `set_camera_optics(name, exposure_ev100=8.)` at runtime. A one-stop increase in EV100 halves linear brightness. Set `f_stop` and `focus_distance` (metres) together to change focus without changing exposure, or clear both with `None`. `camera_optics(name)` returns the current overrides. Unlike poses, optics are shared by all environments of one camera; there is no row mask, and partial resets preserve them.
 
-Camera edits last until the camera's `resample_on` event (reset by default); light edits last until reload. Set `runtime_control=True` on a camera, light or dome to retain its current value through both. `render_state()` and `write_render_state()` capture and restore writable values. Fields that would rebuild resources without opt-in are not part of the snapshot. See [Recording and Replay](../guides/recording.md) to store them with physics state. Runtime control works with local fused and split renderers; the composer does not yet support remote hosts.
+Camera edits last until the camera's `resample_on` event (reset by default); light edits last until reload. Set `runtime_control=True` on a camera, light or dome to retain its current value through both. `render_state()` and `write_render_state()` capture and restore writable values. Fields that would rebuild resources without opt-in are not part of the snapshot. See [Recording and replay](../guides/recording.md) to store them with physics state. Runtime control works with local fused and split renderers; the composer does not yet support remote hosts.
 
 When an edit has to rebuild renderer resources, opt in before building with `runtime_control=True`. This includes
 Madrona lights, Nyx domes, visible domes on MuJoCo GL or MJWarp, and Filament changes that replace its image light

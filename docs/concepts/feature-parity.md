@@ -1,4 +1,4 @@
-# Feature Parity
+# Feature parity
 
 A backend can execute a feature natively, convert it without loss, map it to a native parameter, precompute an artifact, approximate it, or leave out an optional appearance feature. A conversion with no matching rule is refused. Ranked asset options cannot substitute non-equivalent physics. A directly specified source may load with a supported physical approximation, but a physics consumer refuses any loss of kinematic or constraint structure. Renderer assets use canonical link and frame poses even if the graphics format has no joints. The [design](../design/index.md#feature-parity-one-ladder-for-everything-a-backend-cant-do-natively) defines the seven categories: `native`, `exact`, `mapped`, `baked`, `approximated`, `dropped`, and `refused`.
 

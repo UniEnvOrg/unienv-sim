@@ -1,4 +1,4 @@
-# Importing Assets
+# Importing assets
 
 `Asset.load(path)` is the usual entry point: it picks an importer by file type, builds the [asset IR](../concepts/assets.md) and keeps the diagnostics. This guide uses the importers directly, which return everything an import produced.
 

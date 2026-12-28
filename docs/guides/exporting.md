@@ -1,4 +1,4 @@
-# Exporting Assets and Scenes
+# Exporting assets and scenes
 
 Exporting is first-class: you can write any asset, or a whole sampled scene, as a file another tool opens directly. Backends use the same exporters, lazily, through their [asset handles](../concepts/assets.md#lazy-per-role-handles).
 

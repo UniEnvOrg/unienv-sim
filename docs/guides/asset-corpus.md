@@ -1,4 +1,4 @@
-# Running the Asset Corpus
+# Running the asset corpus
 
 Importers have to survive the assets people actually publish. The asset corpus runs collections of published assets (MuJoCo Menagerie, `robot_descriptions`, Google Scanned Objects, YCB, ...) through the asset pipeline, each asset in its own process, and reports what breaks. It is the regression gate for importer and exporter changes: a change is judged by what newly fails and newly passes on the same corpus.
 

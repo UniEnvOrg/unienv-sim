@@ -1,4 +1,4 @@
-# End-Effector Control
+# End-effector control
 
 `EEFPoseController` turns end-effector poses into joint targets every control step. The [Controllers](../concepts/controllers.md) page defines the action; this guide drives a Franka FR3 on MuJoCo.
 

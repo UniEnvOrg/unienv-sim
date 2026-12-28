@@ -1,4 +1,4 @@
-# Reference
+# Reference backend
 
 The reference backend ships with the core package (`unienv-sim`) and needs no simulator. It exists to exercise the contracts: the core's own tests, the conformance kit's fixtures, documentation examples, and task or plugin code before a simulator is available.
 
@@ -27,7 +27,7 @@ world = make_world(scene, physics="reference", num_envs=4)                      
 world = make_world(scene, physics="mujoco", render="reference-camera", num_envs=4)  # as a separate renderer
 ```
 
-[Getting Started](../getting-started.md) builds a complete environment on it. [Writing a Backend Plugin](../guides/writing-a-backend.md) uses it as the model for a new backend: its source, `packages/unienv-sim/src/unienv_sim/_reference/`, is the shortest complete implementation of both roles.
+[Getting started](../getting-started.md) builds a complete environment on it. [Writing a backend plugin](../guides/writing-a-backend.md) uses it as the model for a new backend: its source, `packages/unienv-sim/src/unienv_sim/_reference/`, is the shortest complete implementation of both roles.
 
 ## Conformance
 

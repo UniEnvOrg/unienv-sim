@@ -1,12 +1,12 @@
 # MJX
 
-For native settings, see the generated [MJX](native-options/mjx.md) option reference.
-
 `unienv-sim-mjx` runs [MuJoCo MJX](https://mujoco.readthedocs.io/en/stable/mjx.html)
 with **JAX by default**, or **MJX-Warp** by explicit opt-in
 (`options={"adapter": {"impl": "warp"}}`). It is a physics-only adapter: pair
 it with a renderer when you need cameras. It shares the MuJoCo family's
 MjSpec scene composition and MJCF asset inputs.
+
+For native settings, see the generated [MJX](native-options/mjx.md) option reference.
 
 ```bash
 pip install -e packages/unienv-sim -e packages/unienv-sim-mujoco -e 'packages/unienv-sim-mjx[sim]'

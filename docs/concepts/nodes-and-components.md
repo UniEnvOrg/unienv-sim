@@ -1,4 +1,4 @@
-# Nodes and Components
+# Nodes and components
 
 Observations, actions and tasks are UniEnv `WorldNode`s. UniEnv Sim splits them in two kinds:
 
@@ -7,7 +7,7 @@ Observations, actions and tasks are UniEnv `WorldNode`s. UniEnv Sim splits them 
 
 `make_env(world, nodes)` composes them into a UniEnv `WorldEnv` at the scene's control rate.
 
-For construction-time edits, see [Scene Composition](scene-composition.md). Sensor nodes and their native overrides are covered in [Sensor Nodes](sensors.md).
+For construction-time edits, see [Scene composition](scene-composition.md). Sensor nodes and their native overrides are covered in [Sensor nodes](sensors.md).
 
 ## Debug mode
 
@@ -59,7 +59,7 @@ class MyTask(TaskNode):
         return TaskSignals(reward=..., terminated=..., success=..., info=None)   # each (N,)
 ```
 
-`evaluate` receives the world's state dictionary after each step (and after a reset). Success is **separate from termination**: an episode can end without success, and a task may keep running after success. `success_terminates=True` (the default) makes success also terminate; `max_episode_steps` sets truncation. [Getting Started](../getting-started.md) shows a complete task on both backends.
+`evaluate` receives the world's state dictionary after each step (and after a reset). Success is **separate from termination**: an episode can end without success, and a task may keep running after success. `success_terminates=True` (the default) makes success also terminate; `max_episode_steps` sets truncation. [Getting started](../getting-started.md) shows a complete task on both backends.
 
 ## Overrides of generic nodes
 

@@ -1,4 +1,4 @@
-# Native Simulator Options
+# Native simulator options
 
 Set simulator-specific solver or renderer settings without changing a backend
 adapter. Put physics settings in `PhysicsSpec.backends` and native renderer

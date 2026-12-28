@@ -42,4 +42,4 @@ With two simulator backends (`--backend mujoco,genesis`), the kit runs the same 
 | `drift` | The drift comparisons |
 | `counts`, `exit_code`, `collection_errors` | Totals |
 
-The reports this site's support matrix reads are committed in `docs/backends/reports/`. See [Running the Conformance Kit](../guides/running-conformance.md) for how to run the kit on a backend and refresh them.
+The reports this site's support matrix reads are committed in `docs/backends/reports/`. See [Running the conformance kit](../guides/running-conformance.md) for how to run the kit on a backend and refresh them.

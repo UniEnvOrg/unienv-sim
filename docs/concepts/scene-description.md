@@ -1,4 +1,4 @@
-# Scene Description
+# Scene description
 
 A `SceneSpec` says *what* is in the world: robots, objects, object slots, deformables, cameras, lighting, Gaussian splats and physics settings. It holds no reward, task or algorithm logic (those are [nodes](nodes-and-components.md)), and it is plain data that serializes to and from JSON.
 
@@ -7,7 +7,7 @@ SceneSpec(control_dt, robots=(), objects=(), slots=(), deformables=(), cameras=(
           lighting=Lighting(), splats=(), physics=PhysicsSpec(), metadata={}, native_elements=(), owners={})
 ```
 
-Nodes may edit `world.scene` before it freezes; see [Scene Composition](scene-composition.md).
+Nodes may edit `world.scene` before it freezes; see [Scene composition](scene-composition.md).
 
 ## Conventions
 

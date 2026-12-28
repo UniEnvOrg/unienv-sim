@@ -1,4 +1,4 @@
-# Running the Conformance Kit
+# Running the conformance kit
 
 The [conformance kit](../concepts/conformance.md) is a pytest plugin installed with `unienv-sim`. Run it on any installed backend:
 

@@ -69,8 +69,8 @@ python -m unienv_sim backends
 
 lists each backend with its distribution and version, whether it is enabled (or why not), and its declared capabilities, components and contracts. From Python, `unienv_sim.plugins.backends()` returns the same as `BackendStatus` objects, and `get_backend(name)` returns an enabled backend's spec.
 
-See [Writing a Backend Plugin](../guides/writing-a-backend.md) for a complete walkthrough.
+See [Writing a backend plugin](../guides/writing-a-backend.md) for a complete walkthrough.
 
 ## What is planned
 
-Use [Remote Hosting](../guides/remote-hosting.md) to launch or attach a backend through UniEnv `RemoteServer`. Functional world support is described in the [design](../design/index.md#plugins).
+Use [Remote hosting](../guides/remote-hosting.md) to launch or attach a backend through UniEnv `RemoteServer`. Functional world support is described in the [design](../design/index.md#plugins).
