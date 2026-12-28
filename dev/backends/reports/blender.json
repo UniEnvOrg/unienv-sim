@@ -1,18 +1,15 @@
 {
-  "kind": "conformance-suite",
-  "backend": "blender",
-  "source_revision": "3f898c4815000338f03f45bc676830d81138eb69",
   "schema_version": 1,
   "core_version": "0.0.1",
   "exit_code": 0,
   "environment": {
-    "python": "3.13.18",
+    "python": "3.12.16",
     "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
-    "numpy": "2.5.5",
-    "unienv": "1.0.3",
+    "numpy": "2.3.5",
+    "unienv": "1.1.0",
     "dependencies": {
-      "OpenEXR": "3.5.5",
-      "bpy": "5.3.0"
+      "OpenEXR": "3.5.4",
+      "bpy": null
     }
   },
   "backends": {
@@ -29,6 +26,12 @@
         "render": {
           "renderer": "unienv_sim_blender.renderer:BlenderRenderer",
           "capabilities": {
+            "lens_models": [
+              "none"
+            ],
+            "camera_optics": [],
+            "cubemap_faces": false,
+            "lens_profile": null,
             "renderers": [
               "cycles",
               "eevee"
@@ -43,6 +46,7 @@
               "seg_visual"
             ],
             "batched": true,
+            "render_only": false,
             "lighting": {
               "maps_exposure": true,
               "lights": [
@@ -70,9 +74,24 @@
               ],
               "shadow_lights": null,
               "dome_background_coupled": false,
+              "native_dome_background": false,
               "texture_dome_shadows": "toggle",
               "uniform_dome_shadows": "always",
               "spot_profile": "inner_outer",
+              "light_angle_limits": [
+                [
+                  "spot",
+                  "cone_angle",
+                  0.5,
+                  90.0
+                ],
+                [
+                  "distant",
+                  "angle",
+                  0.0,
+                  180.0
+                ]
+              ],
               "shared_shadow_switch": false,
               "soft_shadow_lights": null,
               "screen_space_dome_shadows": []
@@ -81,6 +100,8 @@
             "deformable_surfaces": true,
             "deformable_outputs": {},
             "split_deformable_surfaces": true,
+            "split_deformable_kinds": null,
+            "cloth_material_routes": [],
             "particle_surfaces": true,
             "debug_draw_separate_pass": false,
             "output_devices": [
@@ -106,6 +127,12 @@
             ],
             "variants": {
               "cycles": {
+                "lens_models": [
+                  "none"
+                ],
+                "camera_optics": [],
+                "cubemap_faces": false,
+                "lens_profile": null,
                 "renderers": [
                   "cycles"
                 ],
@@ -119,6 +146,7 @@
                   "seg_visual"
                 ],
                 "batched": true,
+                "render_only": false,
                 "lighting": {
                   "maps_exposure": true,
                   "lights": [
@@ -146,9 +174,24 @@
                   ],
                   "shadow_lights": null,
                   "dome_background_coupled": false,
+                  "native_dome_background": false,
                   "texture_dome_shadows": "toggle",
                   "uniform_dome_shadows": "always",
                   "spot_profile": "inner_outer",
+                  "light_angle_limits": [
+                    [
+                      "spot",
+                      "cone_angle",
+                      0.5,
+                      90.0
+                    ],
+                    [
+                      "distant",
+                      "angle",
+                      0.0,
+                      180.0
+                    ]
+                  ],
                   "shared_shadow_switch": false,
                   "soft_shadow_lights": null,
                   "screen_space_dome_shadows": []
@@ -157,6 +200,8 @@
                 "deformable_surfaces": true,
                 "deformable_outputs": {},
                 "split_deformable_surfaces": true,
+                "split_deformable_kinds": null,
+                "cloth_material_routes": [],
                 "particle_surfaces": true,
                 "debug_draw_separate_pass": false,
                 "output_devices": [
@@ -181,16 +226,19 @@
                   }
                 ],
                 "variants": {},
+                "optional_renderer_dependencies": {},
                 "material_channels": [
                   "alpha_mode",
                   "base_color",
                   "base_color_texture",
                   "emissive",
                   "emissive_texture",
+                  "ior",
                   "metallic",
                   "metallic_roughness_texture",
                   "normal_texture",
-                  "roughness"
+                  "roughness",
+                  "transmission"
                 ],
                 "splat_outputs": [
                   "depth",
@@ -198,6 +246,7 @@
                 ],
                 "classic_material": false,
                 "classic_reflectance": true,
+                "classic_pbr_factors": false,
                 "base_color_emission": false,
                 "linear_baked_base_color": false,
                 "resolve_authored_materials": true,
@@ -220,6 +269,12 @@
                 "rigid_segmentation_with_splats": true
               },
               "eevee": {
+                "lens_models": [
+                  "none"
+                ],
+                "camera_optics": [],
+                "cubemap_faces": false,
+                "lens_profile": null,
                 "renderers": [
                   "eevee"
                 ],
@@ -233,6 +288,7 @@
                   "seg_visual"
                 ],
                 "batched": true,
+                "render_only": false,
                 "lighting": {
                   "maps_exposure": true,
                   "lights": [
@@ -260,9 +316,24 @@
                   ],
                   "shadow_lights": null,
                   "dome_background_coupled": false,
+                  "native_dome_background": false,
                   "texture_dome_shadows": "toggle",
                   "uniform_dome_shadows": "never",
                   "spot_profile": "inner_outer",
+                  "light_angle_limits": [
+                    [
+                      "spot",
+                      "cone_angle",
+                      0.5,
+                      90.0
+                    ],
+                    [
+                      "distant",
+                      "angle",
+                      0.0,
+                      180.0
+                    ]
+                  ],
                   "shared_shadow_switch": false,
                   "soft_shadow_lights": null,
                   "screen_space_dome_shadows": [
@@ -273,6 +344,8 @@
                 "deformable_surfaces": true,
                 "deformable_outputs": {},
                 "split_deformable_surfaces": true,
+                "split_deformable_kinds": null,
+                "cloth_material_routes": [],
                 "particle_surfaces": true,
                 "debug_draw_separate_pass": false,
                 "output_devices": [
@@ -292,16 +365,19 @@
                   }
                 ],
                 "variants": {},
+                "optional_renderer_dependencies": {},
                 "material_channels": [
                   "alpha_mode",
                   "base_color",
                   "base_color_texture",
                   "emissive",
                   "emissive_texture",
+                  "ior",
                   "metallic",
                   "metallic_roughness_texture",
                   "normal_texture",
-                  "roughness"
+                  "roughness",
+                  "transmission"
                 ],
                 "splat_outputs": [
                   "depth",
@@ -309,6 +385,7 @@
                 ],
                 "classic_material": false,
                 "classic_reflectance": true,
+                "classic_pbr_factors": false,
                 "base_color_emission": false,
                 "linear_baked_base_color": false,
                 "resolve_authored_materials": true,
@@ -331,16 +408,19 @@
                 "rigid_segmentation_with_splats": true
               }
             },
+            "optional_renderer_dependencies": {},
             "material_channels": [
               "alpha_mode",
               "base_color",
               "base_color_texture",
               "emissive",
               "emissive_texture",
+              "ior",
               "metallic",
               "metallic_roughness_texture",
               "normal_texture",
-              "roughness"
+              "roughness",
+              "transmission"
             ],
             "splat_outputs": [
               "depth",
@@ -348,6 +428,7 @@
             ],
             "classic_material": false,
             "classic_reflectance": true,
+            "classic_pbr_factors": false,
             "base_color_emission": false,
             "linear_baked_base_color": false,
             "resolve_authored_materials": true,
@@ -382,7 +463,8 @@
           },
           "host_nodes": {
             "studio_exposure": "unienv_sim_blender.host_nodes:StudioExposure"
-          }
+          },
+          "lighting_rules": null
         },
         "families": [],
         "hosting": {
@@ -397,7 +479,7 @@
         "purpose": "simulator",
         "prepare_assets": null,
         "verified_with": {
-          "bpy": "5.3.0",
+          "bpy": "5.3.1",
           "OpenEXR": "3.5.5"
         },
         "native_options_schema": "unienv_sim_blender:native_options_blender.json",
@@ -409,20 +491,27 @@
         "report_sections": null
       },
       "counts": {
-        "skipped": 104,
-        "passed": 22
+        "skipped": 172,
+        "passed": 38
+      },
+      "renderer_probes": {
+        "probed": [
+          "cycles",
+          "eevee"
+        ],
+        "excluded": {}
       }
     }
   },
   "counts": {
-    "skipped": 106,
-    "passed": 54
+    "skipped": 174,
+    "passed": 49
   },
   "results": [
     {
       "id": "test_actuation.py::test_velocity_target_tracks_analytic_response[blender]",
       "outcome": "skipped",
-      "seconds": 0.002127834944985807,
+      "seconds": 0.0017383680678904057,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_actuation.py', 22, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -430,7 +519,7 @@
     {
       "id": "test_actuation.py::test_l1_replay_multiple_drives_per_joint[blender]",
       "outcome": "skipped",
-      "seconds": 0.001739425992127508,
+      "seconds": 0.0013078601332381368,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_actuation.py', 34, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -438,15 +527,15 @@
     {
       "id": "test_asset_choices.py::test_ranked_sources_reach_physics_and_renderer[blender]",
       "outcome": "skipped",
-      "seconds": 0.001716722035780549,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_asset_choices.py', 12, 'Skipped: backend has no physics role')",
+      "seconds": 0.0013141200179234147,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_asset_choices.py', 13, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_asset_choices.py::test_ranked_material_reaches_the_render_role[blender]",
       "outcome": "passed",
-      "seconds": 2.606175375985913,
+      "seconds": 15.101999425911345,
       "backend": "blender",
       "material_selections": {
         "cycles": {
@@ -493,22 +582,59 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/f70e3c329a34c626c682f8d24cd36053041ea79031170eb93ba3fde5ace3eca1/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/7b61dec32d9a49dd3accda0f6b9a20c9a2edfcd0e51e98062d322e48c14e6291/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "<tmp>/pytest-3348/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "<tmp>/pytest-6/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
-              "source_path": "<tmp>/pytest-3348/test_ranked_material_reaches_t0/material.urdf",
+              "source_path": "<tmp>/pytest-6/test_ranked_material_reaches_t0/material.urdf",
               "source_format": "urdf",
               "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "decisions": [],
+            "considered": []
+          }
+        },
+        {
+          "asset": "card",
+          "role": "render",
+          "target": "gltf",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "blender.eevee",
+            "role": "render",
+            "source_key": "*",
+            "target": "gltf",
+            "path": "<cache>/unienv_sim/exports/7b61dec32d9a49dd3accda0f6b9a20c9a2edfcd0e51e98062d322e48c14e6291/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
+            "native": false,
+            "canonical": {
+              "source_path": "<tmp>/pytest-6/test_ranked_material_reaches_t0/material.urdf",
+              "source_format": "urdf",
+              "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
+              "importer": "urdf",
+              "importer_version": "8",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "<tmp>/pytest-6/test_ranked_material_reaches_t0/material.urdf",
+              "source_format": "urdf",
+              "source_hash": "080cf590d2323c4374519b1590fcfcded35e2a086545a518fb03f6ba1119a5f5",
+              "importer": "urdf",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -521,7 +647,7 @@
     {
       "id": "test_asset_choices.py::test_imported_material_channels_reach_routed_renderers[blender]",
       "outcome": "passed",
-      "seconds": 1.0130051000160165,
+      "seconds": 5.1962335699936375,
       "backend": "blender",
       "material_channels": {
         "cycles": {
@@ -634,7 +760,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/445ac52be1dd6111c81fa6e8211ca3f29e3c82910a16dbe4a150e5072fa134b3/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/b52465148ea71e76f34ac5f0c9e94da64d23ffd43eb42237e0baa26f41923f81/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": null,
             "source": null,
@@ -659,7 +785,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/b464886dc98fca5915157098dec388be8e3377c5af524f25cc7e4b203ef631b2/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/dbacaa92c0d1425da0e8e88ab4ebe148b0264cd7c5d8bad2d28ae9d28850b3dd/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": null,
             "source": null,
@@ -714,7 +840,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bc435150dfeb7c1bb6f2137e9479fa2b1f104310d8a8f0d0d8882ef679f52c75/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/46e266689696f119f9e3c73c9c8833827216f31514bd60f7976f202ab249a3d4/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": null,
             "source": null,
@@ -769,7 +895,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/6fe34e06d3c217634b97c3190740c1649866bb9706ca8c1889b4b69c4a8468a5/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/246c4138f13342082ac9c28403dfb6bf9a085f82ca1cdfb011c30e32d26e3a8b/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": null,
             "source": null,
@@ -824,7 +950,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/732aac39a6a2af2e4c1f45a3d0a57d5ec780f39881a9f030b65f7cc14b8f3712/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/e9434530e80a5e56401b3abadd203c7cc7f8211d0ec97843c8c17dfe5fd8e05b/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": null,
             "source": null,
@@ -879,7 +1005,7 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/22defb8e0033dbf993ac8fcb47efd02e8aa0107bc6badc8399de49202edd8c21/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/4032feb7f536a84ef93517607427c267ad853e3072967c04ffb827496e336b3a/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": null,
             "source": null,
@@ -923,7 +1049,7 @@
     {
       "id": "test_capabilities.py::test_tendon_and_coupling[blender]",
       "outcome": "skipped",
-      "seconds": 0.003955773951020092,
+      "seconds": 0.004695353913120925,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 15, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -931,45 +1057,45 @@
     {
       "id": "test_capabilities.py::test_declared_extensions_have_probes[blender]",
       "outcome": "passed",
-      "seconds": 0.002863041067030281,
+      "seconds": 0.0033053659135475755,
       "backend": "blender"
     },
     {
       "id": "test_capabilities.py::test_loop_closure[blender-point]",
       "outcome": "skipped",
-      "seconds": 0.001926140976138413,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 56, 'Skipped: backend has no physics role')",
+      "seconds": 0.003053777036257088,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 75, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_capabilities.py::test_loop_closure[blender-weld]",
       "outcome": "skipped",
-      "seconds": 0.0019278980325907469,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 56, 'Skipped: backend has no physics role')",
+      "seconds": 0.002577971899881959,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 75, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_capabilities.py::test_mjwarp_rigid_override_matches_generic[blender-JointState]",
       "outcome": "skipped",
-      "seconds": 0.0030687000253237784,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 76, 'Skipped: backend has no physics role')",
+      "seconds": 0.0020726319635286927,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 95, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_capabilities.py::test_mjwarp_rigid_override_matches_generic[blender-LinkPose]",
       "outcome": "skipped",
-      "seconds": 0.0019388569635339081,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 76, 'Skipped: backend has no physics role')",
+      "seconds": 0.002047211048193276,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_capabilities.py', 95, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_checkpoint.py::test_native_checkpoint_branch[blender]",
       "outcome": "skipped",
-      "seconds": 0.0019630640163086355,
+      "seconds": 0.0020318159367889166,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 24, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -977,55 +1103,55 @@
     {
       "id": "test_checkpoint.py::test_native_checkpoint_refuses_sleeping[blender]",
       "outcome": "skipped",
-      "seconds": 0.0005780570791102946,
+      "seconds": 0.0005103281000629067,
       "backend": "blender",
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 120, 'Skipped: MuJoCo-family sleeping checkpoint refusal')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 121, 'Skipped: MuJoCo-family sleeping checkpoint refusal')",
       "skip_reason": "MuJoCo-family sleeping checkpoint refusal"
     },
     {
-      "id": "test_checkpoint.py::test_native_checkpoint_validates_schema_and_indices[blender]",
+      "id": "test_checkpoint.py::test_native_checkpoint_validates_schema[blender]",
       "outcome": "skipped",
-      "seconds": 0.001901637006085366,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 129, 'Skipped: backend has no physics role')",
+      "seconds": 0.0013903840444982052,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 130, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_checkpoint.py::test_mjwarp_native_checkpoint_accepts_different_capacity_with_same_schema[blender]",
       "outcome": "skipped",
-      "seconds": 0.0005862340331077576,
+      "seconds": 0.00051859300583601,
       "backend": "blender",
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 174, 'Skipped: MJWarp capacity options')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 179, 'Skipped: MJWarp capacity options')",
       "skip_reason": "MJWarp capacity options"
     },
     {
       "id": "test_checkpoint.py::test_native_checkpoint_cross_process[blender]",
       "outcome": "skipped",
-      "seconds": 0.0019966610125266016,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 183, 'Skipped: backend has no physics role')",
+      "seconds": 0.001422615023329854,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 188, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_checkpoint.py::test_native_batch_checkpoint[blender]",
       "outcome": "skipped",
-      "seconds": 0.001902419957332313,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 196, 'Skipped: backend has no physics role')",
+      "seconds": 0.0016177190700545907,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 201, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_checkpoint.py::test_genesis_native_checkpoint_cross_process[blender]",
       "outcome": "skipped",
-      "seconds": 0.0019024799694307148,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 233, 'Skipped: backend has no physics role')",
+      "seconds": 0.00139559805393219,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_checkpoint.py', 243, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_components.py::test_contact_lifecycle_space_and_mask[blender]",
       "outcome": "skipped",
-      "seconds": 0.0019250710611231625,
+      "seconds": 0.0014540260890498757,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_components.py', 13, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -1033,205 +1159,293 @@
     {
       "id": "test_components.py::test_body_properties[blender]",
       "outcome": "skipped",
-      "seconds": 0.0019039720064029098,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_components.py', 46, 'Skipped: backend has no physics role')",
+      "seconds": 0.001349159050732851,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_components.py', 64, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_components.py::test_body_restitution_changes_bounce[blender]",
       "outcome": "skipped",
-      "seconds": 0.0019097210024483502,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_components.py', 75, 'Skipped: backend has no physics role')",
+      "seconds": 0.0013128110440447927,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_components.py', 101, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
+      "id": "test_components.py::test_contact_pairs[blender-False]",
+      "outcome": "skipped",
+      "seconds": 0.001440259045921266,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_components.py', 138, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_components.py::test_contact_pairs[blender-True]",
+      "outcome": "skipped",
+      "seconds": 0.001331549952737987,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_components.py', 138, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_components.py::test_cloth_grasp_contact_pairs[blender]",
+      "outcome": "skipped",
+      "seconds": 0.0009394469670951366,
+      "backend": "blender",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_components.py', 182, 'Skipped: requires native MuJoCo flex pairs')",
+      "skip_reason": "requires native MuJoCo flex pairs"
+    },
+    {
       "id": "test_controllers.py::test_eef_action_contract[blender]",
       "outcome": "skipped",
-      "seconds": 0.0019328329362906516,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_controllers.py', 29, 'Skipped: backend has no physics role')",
+      "seconds": 0.0013473710278049111,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_controllers.py', 22, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_controllers.py::test_eef_tracks_reference_paths[blender]",
       "outcome": "skipped",
-      "seconds": 0.002407886029686779,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_controllers.py', 37, 'Skipped: backend has no physics role')",
+      "seconds": 0.0013289321213960648,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_controllers.py', 30, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_controllers.py::test_eef_optional_l1_replay[blender]",
       "outcome": "skipped",
-      "seconds": 0.001921328075695783,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_controllers.py', 51, 'Skipped: backend has no physics role')",
+      "seconds": 0.0014819030184298754,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_controllers.py', 43, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_cubemap.py::test_alignment[blender.cycles/cycles/nvidia:cuda]",
+      "outcome": "skipped",
+      "seconds": 0.0013615050120279193,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_cubemap.py', 31, 'Skipped: cubemap renderers')",
+      "skip_reason": "cubemap renderers",
+      "backend": "blender"
+    },
+    {
+      "id": "test_cubemap.py::test_alignment[blender.cycles/cycles/nvidia:optix]",
+      "outcome": "skipped",
+      "seconds": 0.0013243319699540734,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_cubemap.py', 31, 'Skipped: cubemap renderers')",
+      "skip_reason": "cubemap renderers",
+      "backend": "blender"
+    },
+    {
+      "id": "test_cubemap.py::test_alignment[blender.cycles/cycles/cpu]",
+      "outcome": "skipped",
+      "seconds": 0.0013055568560957909,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_cubemap.py', 31, 'Skipped: cubemap renderers')",
+      "skip_reason": "cubemap renderers",
+      "backend": "blender"
+    },
+    {
+      "id": "test_cubemap.py::test_alignment[blender.eevee/eevee/gpu:vulkan]",
+      "outcome": "skipped",
+      "seconds": 0.0013501009671017528,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_cubemap.py', 31, 'Skipped: cubemap renderers')",
+      "skip_reason": "cubemap renderers",
+      "backend": "blender"
+    },
+    {
+      "id": "test_cubemap.py::test_seams[blender.cycles/cycles/nvidia:cuda]",
+      "outcome": "skipped",
+      "seconds": 0.0013465209631249309,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_cubemap.py', 49, 'Skipped: cubemap renderers')",
+      "skip_reason": "cubemap renderers",
+      "backend": "blender"
+    },
+    {
+      "id": "test_cubemap.py::test_seams[blender.cycles/cycles/nvidia:optix]",
+      "outcome": "skipped",
+      "seconds": 0.0013106850674375892,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_cubemap.py', 49, 'Skipped: cubemap renderers')",
+      "skip_reason": "cubemap renderers",
+      "backend": "blender"
+    },
+    {
+      "id": "test_cubemap.py::test_seams[blender.cycles/cycles/cpu]",
+      "outcome": "skipped",
+      "seconds": 0.001279199030250311,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_cubemap.py', 49, 'Skipped: cubemap renderers')",
+      "skip_reason": "cubemap renderers",
+      "backend": "blender"
+    },
+    {
+      "id": "test_cubemap.py::test_seams[blender.eevee/eevee/gpu:vulkan]",
+      "outcome": "skipped",
+      "seconds": 0.001315293018706143,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_cubemap.py', 49, 'Skipped: cubemap renderers')",
+      "skip_reason": "cubemap renderers",
       "backend": "blender"
     },
     {
       "id": "test_deformables.py::test_deformable_l0_round_trip[blender-rod]",
       "outcome": "skipped",
-      "seconds": 0.0019158180220983922,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 18, 'Skipped: backend has no physics role')",
+      "seconds": 0.0013243519933894277,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 19, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_deformables.py::test_deformable_l0_round_trip[blender-cloth]",
       "outcome": "skipped",
-      "seconds": 0.0019080289639532566,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 18, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012798140523955226,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 19, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_deformables.py::test_deformable_l0_round_trip[blender-volume]",
       "outcome": "skipped",
-      "seconds": 0.0019354469841346145,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 18, 'Skipped: backend has no physics role')",
+      "seconds": 0.0013179481029510498,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 19, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_deformables.py::test_deformable_l0_round_trip[blender-liquid]",
       "outcome": "skipped",
-      "seconds": 0.0019259790424257517,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 18, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012539610033854842,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 19, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_deformables.py::test_deformable_l0_round_trip[blender-granular]",
       "outcome": "skipped",
-      "seconds": 0.0018986869836226106,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 18, 'Skipped: backend has no physics role')",
+      "seconds": 0.001273607136681676,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 19, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_deformables.py::test_deformable_l0_round_trip[blender-snow]",
       "outcome": "skipped",
-      "seconds": 0.0018916259869001806,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 18, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012847339967265725,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 19, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_deformables.py::test_deformable_l0_round_trip[blender-elastoplastic]",
       "outcome": "skipped",
-      "seconds": 0.0019046040251851082,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 18, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012907000491395593,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 19, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_deformables.py::test_deformable_attachment_follows_link[blender-rod]",
       "outcome": "skipped",
-      "seconds": 0.0019038200262002647,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 77, 'Skipped: backend has no physics role')",
+      "seconds": 0.0015168319223448634,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 78, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_deformables.py::test_deformable_attachment_follows_link[blender-cloth]",
       "outcome": "skipped",
-      "seconds": 0.001885272969957441,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 77, 'Skipped: backend has no physics role')",
+      "seconds": 0.001255673123523593,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 78, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_deformables.py::test_deformable_attachment_follows_link[blender-volume]",
       "outcome": "skipped",
-      "seconds": 0.0018992110271938145,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 77, 'Skipped: backend has no physics role')",
+      "seconds": 0.0013048561522737145,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 78, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_deformables.py::test_deformable_surface_follows_state_and_labels[blender-fused]",
       "outcome": "skipped",
-      "seconds": 0.0018734890036284924,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 99, 'Skipped: backend has no physics role')",
+      "seconds": 0.001246061990968883,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 100, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_deformables.py::test_deformable_surface_follows_state_and_labels[blender-split]",
       "outcome": "skipped",
-      "seconds": 0.0022830970119684935,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 99, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012461058795452118,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 100, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_deformables.py::test_deformable_cloth_collides_with_rigid_support[blender]",
       "outcome": "skipped",
-      "seconds": 0.0019082059734500945,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 170, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012506869388744235,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 159, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_deformables.py::test_deformable_rod_cantilever_bends_without_stretching[blender]",
       "outcome": "skipped",
-      "seconds": 0.0019142950186505914,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 189, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012880540452897549,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 178, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_deformables.py::test_deformable_self_collision_separates_nearby_layers[blender-cloth-0.25]",
       "outcome": "skipped",
-      "seconds": 0.0019804160110652447,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 216, 'Skipped: backend has no physics role')",
+      "seconds": 0.0013008191017434,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 205, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_deformables.py::test_deformable_self_collision_separates_nearby_layers[blender-volume-0.25]",
       "outcome": "skipped",
-      "seconds": 0.001982185000088066,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 216, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012933749239891768,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 205, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_deformables.py::test_deformable_self_collision_separates_nearby_layers[blender-volume-0.5]",
       "outcome": "skipped",
-      "seconds": 0.0019469200051389635,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 216, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012851839419454336,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 205, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_deformables.py::test_deformable_volume_relaxes_after_compression[blender]",
       "outcome": "skipped",
-      "seconds": 0.001888593949843198,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 274, 'Skipped: backend has no physics role')",
+      "seconds": 0.0014060740359127522,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_deformables.py', 263, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_drift.py::test_report_only_drift[two_link_arm-arm_scene-1.0]",
       "outcome": "skipped",
-      "seconds": 0.002168582985177636,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_drift.py', 89, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
+      "seconds": 0.0015111529501155019,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_drift.py', 92, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
       "skip_reason": "drift requires two simulator backends (testing backends are not compared)"
     },
     {
       "id": "test_drift.py::test_report_only_drift[box_drop-drift_box_drop_scene-0.6]",
       "outcome": "skipped",
-      "seconds": 0.002059718011878431,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_drift.py', 89, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
+      "seconds": 0.001420340035110712,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_drift.py', 92, 'Skipped: drift requires two simulator backends (testing backends are not compared)')",
       "skip_reason": "drift requires two simulator backends (testing backends are not compared)"
     },
     {
       "id": "test_filament_materials.py::test_filament_texture_changes_shading[blender-base_color_texture]",
       "outcome": "skipped",
-      "seconds": 0.0024062918964773417,
+      "seconds": 0.0017074118368327618,
       "backend": "blender",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 22, 'Skipped: Filament material probe')",
       "skip_reason": "Filament material probe"
@@ -1239,7 +1453,7 @@
     {
       "id": "test_filament_materials.py::test_filament_texture_changes_shading[blender-emissive_texture]",
       "outcome": "skipped",
-      "seconds": 0.0022915199515409768,
+      "seconds": 0.0016350740334019065,
       "backend": "blender",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 22, 'Skipped: Filament material probe')",
       "skip_reason": "Filament material probe"
@@ -1247,7 +1461,7 @@
     {
       "id": "test_filament_materials.py::test_filament_texture_changes_shading[blender-normal_texture]",
       "outcome": "skipped",
-      "seconds": 0.0022758280392736197,
+      "seconds": 0.0016281390562653542,
       "backend": "blender",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 22, 'Skipped: Filament material probe')",
       "skip_reason": "Filament material probe"
@@ -1255,7 +1469,7 @@
     {
       "id": "test_filament_materials.py::test_filament_texture_changes_shading[blender-occlusion_texture]",
       "outcome": "skipped",
-      "seconds": 0.0022575120674446225,
+      "seconds": 0.0017889260780066252,
       "backend": "blender",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 22, 'Skipped: Filament material probe')",
       "skip_reason": "Filament material probe"
@@ -1263,15 +1477,23 @@
     {
       "id": "test_filament_materials.py::test_filament_texture_changes_shading[blender-metallic_roughness_texture]",
       "outcome": "skipped",
-      "seconds": 0.002758950926363468,
+      "seconds": 0.0016363549511879683,
       "backend": "blender",
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_filament_materials.py', 22, 'Skipped: Filament material probe')",
       "skip_reason": "Filament material probe"
     },
     {
+      "id": "test_free_root.py::test_free_object_world_weld[blender]",
+      "outcome": "skipped",
+      "seconds": 0.0012800690019503236,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_free_root.py', 12, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
       "id": "test_lighting.py::test_card_photometry[blender]",
       "outcome": "passed",
-      "seconds": 1.8964168280363083,
+      "seconds": 11.91922580706887,
       "backend": "blender",
       "brightness": {
         "blender.cycles": {
@@ -1296,9 +1518,9 @@
             "tolerance": 12.0
           },
           "point": {
-            "pixel": 139.33333333333334,
+            "pixel": 139.0,
             "expected": 139.2117827694832,
-            "ratio_to_expected": 1.0008731341660313,
+            "ratio_to_expected": 0.9984787008307057,
             "tolerance": 12.0
           }
         }
@@ -1340,22 +1562,22 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/b1202a4ab60e5f1af15e0be887ab66628ca669be3357288fa1157581e7c1ab09/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/8b99cdbe74e62dd97bcd1167fffa7234534107c66a89efbe7bf95064012c2161/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "<tmp>/pytest-3348/test_card_photometry_blender_0/card.urdf",
+              "source_path": "<tmp>/pytest-6/test_card_photometry_blender_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
-              "source_path": "<tmp>/pytest-3348/test_card_photometry_blender_0/card.urdf",
+              "source_path": "<tmp>/pytest-6/test_card_photometry_blender_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -1377,22 +1599,22 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/b1202a4ab60e5f1af15e0be887ab66628ca669be3357288fa1157581e7c1ab09/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/8b99cdbe74e62dd97bcd1167fffa7234534107c66a89efbe7bf95064012c2161/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "<tmp>/pytest-3348/test_card_photometry_blender_0/card.urdf",
+              "source_path": "<tmp>/pytest-6/test_card_photometry_blender_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
-              "source_path": "<tmp>/pytest-3348/test_card_photometry_blender_0/card.urdf",
+              "source_path": "<tmp>/pytest-6/test_card_photometry_blender_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -1405,7 +1627,7 @@
     {
       "id": "test_lighting.py::test_spot_axis_and_cone[blender]",
       "outcome": "passed",
-      "seconds": 1.919708879024256,
+      "seconds": 11.814314908115193,
       "backend": "blender",
       "assets": [
         {
@@ -1422,22 +1644,22 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/e2253e88522815499b2c9d3792fd3e4462b36790e6bbe8750b783e4df362b214/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/6b6d6b2f1383afea74019d9d1694414cd391521cff072ac73e8550421aac7827/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "<tmp>/pytest-3348/test_spot_axis_and_cone_blende0/spot-card.urdf",
+              "source_path": "<tmp>/pytest-6/test_spot_axis_and_cone_blende0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
-              "source_path": "<tmp>/pytest-3348/test_spot_axis_and_cone_blende0/spot-card.urdf",
+              "source_path": "<tmp>/pytest-6/test_spot_axis_and_cone_blende0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -1459,22 +1681,22 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/e2253e88522815499b2c9d3792fd3e4462b36790e6bbe8750b783e4df362b214/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/6b6d6b2f1383afea74019d9d1694414cd391521cff072ac73e8550421aac7827/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "<tmp>/pytest-3348/test_spot_axis_and_cone_blende0/spot-card.urdf",
+              "source_path": "<tmp>/pytest-6/test_spot_axis_and_cone_blende0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
-              "source_path": "<tmp>/pytest-3348/test_spot_axis_and_cone_blende0/spot-card.urdf",
+              "source_path": "<tmp>/pytest-6/test_spot_axis_and_cone_blende0/spot-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -1487,7 +1709,7 @@
     {
       "id": "test_lighting.py::test_ranked_rigs_variants_and_pins[blender]",
       "outcome": "passed",
-      "seconds": 2.3816643900354393,
+      "seconds": 8.871898145996965,
       "backend": "blender",
       "lighting": {
         "blender.cycles": {
@@ -1536,22 +1758,22 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/d78efbd103dac3f0b073d97f8ab9db2c98f6da96383c8d9aceb55e33c3960274/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/d9cfdfa0f22eaf637c7e176e72c730785f70a86449fd84e9a4e94394ac332c08/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "<tmp>/pytest-3348/test_ranked_rigs_variants_and_0/card.urdf",
+              "source_path": "<tmp>/pytest-6/test_ranked_rigs_variants_and_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
-              "source_path": "<tmp>/pytest-3348/test_ranked_rigs_variants_and_0/card.urdf",
+              "source_path": "<tmp>/pytest-6/test_ranked_rigs_variants_and_0/card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -1564,15 +1786,15 @@
     {
       "id": "test_lighting.py::test_per_env_blocking_item[blender]",
       "outcome": "skipped",
-      "seconds": 0.005662502022460103,
+      "seconds": 0.004309318959712982,
       "backend": "blender",
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 172, 'Skipped: all lighting fields can vary per environment on every variant')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 189, 'Skipped: all lighting fields can vary per environment on every variant')",
       "skip_reason": "all lighting fields can vary per environment on every variant"
     },
     {
       "id": "test_lighting.py::test_per_env_sampled_light_reaches_native_rows[blender]",
       "outcome": "passed",
-      "seconds": 0.7594101030263118,
+      "seconds": 5.960313707939349,
       "backend": "blender",
       "assets": [
         {
@@ -1589,22 +1811,22 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/13cd8467bafdb23027f26f3ec816bb9170685083f7bdf1f398f7257bba457728/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/01ab6be542e8df07dca4369f2825382510452ea2fed42a96084d7d574caa2486/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "<tmp>/pytest-3348/test_per_env_sampled_light_rea0/batched-card.urdf",
+              "source_path": "<tmp>/pytest-6/test_per_env_sampled_light_rea0/batched-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
-              "source_path": "<tmp>/pytest-3348/test_per_env_sampled_light_rea0/batched-card.urdf",
+              "source_path": "<tmp>/pytest-6/test_per_env_sampled_light_rea0/batched-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -1626,22 +1848,22 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/13cd8467bafdb23027f26f3ec816bb9170685083f7bdf1f398f7257bba457728/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/01ab6be542e8df07dca4369f2825382510452ea2fed42a96084d7d574caa2486/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "<tmp>/pytest-3348/test_per_env_sampled_light_rea0/batched-card.urdf",
+              "source_path": "<tmp>/pytest-6/test_per_env_sampled_light_rea0/batched-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
-              "source_path": "<tmp>/pytest-3348/test_per_env_sampled_light_rea0/batched-card.urdf",
+              "source_path": "<tmp>/pytest-6/test_per_env_sampled_light_rea0/batched-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -1654,23 +1876,23 @@
     {
       "id": "test_lighting.py::test_direct_shadow_on_grey_card[blender]",
       "outcome": "skipped",
-      "seconds": 0.005945384094957262,
+      "seconds": 0.007886471110396087,
       "backend": "blender",
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 202, 'Skipped: MuJoCo-family shadow paths')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 219, 'Skipped: MuJoCo-family shadow paths')",
       "skip_reason": "MuJoCo-family shadow paths"
     },
     {
       "id": "test_lighting.py::test_hdr_reduction_reports_integrated_ambient_and_key[blender]",
       "outcome": "skipped",
-      "seconds": 0.005801860999781638,
+      "seconds": 0.005485471920110285,
       "backend": "blender",
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 230, 'Skipped: MuJoCo-family HDR fallback')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_lighting.py', 247, 'Skipped: MuJoCo-family HDR fallback')",
       "skip_reason": "MuJoCo-family HDR fallback"
     },
     {
       "id": "test_overrides.py::test_sampled_mass_changes_acceleration_and_only_selected_rows[blender]",
       "outcome": "skipped",
-      "seconds": 0.0021011619246564806,
+      "seconds": 0.0024495390243828297,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 15, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -1678,7 +1900,7 @@
     {
       "id": "test_overrides.py::test_sampled_drive_and_joint_dynamics[blender]",
       "outcome": "skipped",
-      "seconds": 0.0020488439477048814,
+      "seconds": 0.0024030731292441487,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 45, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -1686,7 +1908,7 @@
     {
       "id": "test_overrides.py::test_sampled_initial_coordinate_survives_until_its_phase[blender]",
       "outcome": "skipped",
-      "seconds": 0.002023927983827889,
+      "seconds": 0.001983475056476891,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 72, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -1694,15 +1916,23 @@
     {
       "id": "test_overrides.py::test_sampled_inertia_com_and_effort_limit_change_angular_acceleration[blender]",
       "outcome": "skipped",
-      "seconds": 0.0019327300251461565,
+      "seconds": 0.0016570989973843098,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 96, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
-      "id": "test_overrides.py::test_sampled_contact_coefficients_use_link_or_geom_target[blender]",
+      "id": "test_overrides.py::test_sampled_contact_coefficients_use_link_or_geom_target[blender-reload]",
       "outcome": "skipped",
-      "seconds": 0.0019375230185687542,
+      "seconds": 0.0016407149378210306,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 124, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_overrides.py::test_sampled_contact_coefficients_use_link_or_geom_target[blender-native]",
+      "outcome": "skipped",
+      "seconds": 0.0017244439804926515,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 124, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -1710,135 +1940,507 @@
     {
       "id": "test_overrides.py::test_sampled_velocity_limit_clamps_native_drive[blender]",
       "outcome": "skipped",
-      "seconds": 0.001884486002381891,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 155, 'Skipped: backend has no physics role')",
+      "seconds": 0.001593373017385602,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 156, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_overrides.py::test_family_override_path_independently[blender-link.mass]",
       "outcome": "skipped",
-      "seconds": 0.0019115430186502635,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 181, 'Skipped: backend has no physics role')",
+      "seconds": 0.001473275013267994,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 185, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_overrides.py::test_family_override_path_independently[blender-link.com]",
       "outcome": "skipped",
-      "seconds": 0.0018968090298585594,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 181, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012854279484599829,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 185, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_overrides.py::test_family_override_path_independently[blender-link.inertia]",
       "outcome": "skipped",
-      "seconds": 0.0019030450494028628,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 181, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012788360472768545,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 185, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_overrides.py::test_family_override_path_independently[blender-link.friction]",
       "outcome": "skipped",
-      "seconds": 0.0018711639568209648,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 181, 'Skipped: backend has no physics role')",
+      "seconds": 0.00127899507060647,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 185, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_overrides.py::test_family_override_path_independently[blender-link.restitution]",
       "outcome": "skipped",
-      "seconds": 0.0019024170469492674,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 181, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012889130739495158,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 185, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_overrides.py::test_family_override_path_independently[blender-geom.friction]",
       "outcome": "skipped",
-      "seconds": 0.0019365840125828981,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 181, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012686409754678607,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 185, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_overrides.py::test_family_override_path_independently[blender-geom.restitution]",
       "outcome": "skipped",
-      "seconds": 0.0019091190188191831,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 181, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012947359355166554,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 185, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_overrides.py::test_family_override_path_independently[blender-joint.damping]",
       "outcome": "skipped",
-      "seconds": 0.0018929549842141569,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 181, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012789568863809109,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 185, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_overrides.py::test_family_override_path_independently[blender-joint.armature]",
       "outcome": "skipped",
-      "seconds": 0.0019271240453235805,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 181, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012638579355552793,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 185, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_overrides.py::test_family_override_path_independently[blender-joint.friction]",
       "outcome": "skipped",
-      "seconds": 0.001892862026579678,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 181, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012721059611067176,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 185, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_overrides.py::test_family_override_path_independently[blender-joint.default_position]",
       "outcome": "skipped",
-      "seconds": 0.00190656294580549,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 181, 'Skipped: backend has no physics role')",
+      "seconds": 0.0014296250883489847,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 185, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_overrides.py::test_family_override_path_independently[blender-actuator.kp]",
       "outcome": "skipped",
-      "seconds": 0.0018737579812295735,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 181, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012887849006801844,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 185, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_overrides.py::test_family_override_path_independently[blender-actuator.kd]",
       "outcome": "skipped",
-      "seconds": 0.0018776169745251536,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 181, 'Skipped: backend has no physics role')",
+      "seconds": 0.001273827045224607,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 185, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_overrides.py::test_family_override_path_independently[blender-actuator.effort_limit]",
       "outcome": "skipped",
-      "seconds": 0.0018671320867724717,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 181, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012746829306706786,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 185, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_overrides.py::test_family_override_path_independently[blender-actuator.ctrl_range]",
       "outcome": "skipped",
-      "seconds": 0.0019559409702196717,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 181, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012771300971508026,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_overrides.py', 185, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
+      "id": "test_pixel_centres.py::test_pinhole_pixel_centres[blender.cycles/cycles/nvidia:cuda-integer]",
+      "outcome": "passed",
+      "seconds": 3.8433826790424064,
+      "backend": "blender",
+      "assets": [
+        {
+          "asset": "chart",
+          "role": "render",
+          "target": "gltf",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "blender.cycles",
+            "role": "render",
+            "source_key": "*",
+            "target": "gltf",
+            "path": "<cache>/unienv_sim/exports/edc08a7fcaf2a8a559c26be2ac333b409f35eaa92e144fa97269aa97c23efb02/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [],
+            "decisions": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_pixel_centres.py::test_pinhole_pixel_centres[blender.cycles/cycles/nvidia:cuda-centred]",
+      "outcome": "passed",
+      "seconds": 3.834180647972971,
+      "backend": "blender",
+      "assets": [
+        {
+          "asset": "chart",
+          "role": "render",
+          "target": "gltf",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "blender.cycles",
+            "role": "render",
+            "source_key": "*",
+            "target": "gltf",
+            "path": "<cache>/unienv_sim/exports/edc08a7fcaf2a8a559c26be2ac333b409f35eaa92e144fa97269aa97c23efb02/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [],
+            "decisions": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_pixel_centres.py::test_pinhole_pixel_centres[blender.cycles/cycles/nvidia:cuda-off-axis]",
+      "outcome": "passed",
+      "seconds": 3.8346746399765834,
+      "backend": "blender",
+      "assets": [
+        {
+          "asset": "chart",
+          "role": "render",
+          "target": "gltf",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "blender.cycles",
+            "role": "render",
+            "source_key": "*",
+            "target": "gltf",
+            "path": "<cache>/unienv_sim/exports/1bdd3bd82aad2608da97c52593622250938107202177e1423ca79aae7140bbd0/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [],
+            "decisions": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_pixel_centres.py::test_pinhole_pixel_centres[blender.cycles/cycles/nvidia:optix-integer]",
+      "outcome": "passed",
+      "seconds": 4.038395438925363,
+      "backend": "blender",
+      "assets": [
+        {
+          "asset": "chart",
+          "role": "render",
+          "target": "gltf",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "blender.cycles",
+            "role": "render",
+            "source_key": "*",
+            "target": "gltf",
+            "path": "<cache>/unienv_sim/exports/edc08a7fcaf2a8a559c26be2ac333b409f35eaa92e144fa97269aa97c23efb02/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [],
+            "decisions": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_pixel_centres.py::test_pinhole_pixel_centres[blender.cycles/cycles/nvidia:optix-centred]",
+      "outcome": "passed",
+      "seconds": 3.9382764619076625,
+      "backend": "blender",
+      "assets": [
+        {
+          "asset": "chart",
+          "role": "render",
+          "target": "gltf",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "blender.cycles",
+            "role": "render",
+            "source_key": "*",
+            "target": "gltf",
+            "path": "<cache>/unienv_sim/exports/edc08a7fcaf2a8a559c26be2ac333b409f35eaa92e144fa97269aa97c23efb02/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [],
+            "decisions": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_pixel_centres.py::test_pinhole_pixel_centres[blender.cycles/cycles/nvidia:optix-off-axis]",
+      "outcome": "passed",
+      "seconds": 4.0364628590177745,
+      "backend": "blender",
+      "assets": [
+        {
+          "asset": "chart",
+          "role": "render",
+          "target": "gltf",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "blender.cycles",
+            "role": "render",
+            "source_key": "*",
+            "target": "gltf",
+            "path": "<cache>/unienv_sim/exports/1bdd3bd82aad2608da97c52593622250938107202177e1423ca79aae7140bbd0/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [],
+            "decisions": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_pixel_centres.py::test_pinhole_pixel_centres[blender.cycles/cycles/cpu-integer]",
+      "outcome": "passed",
+      "seconds": 2.641198416124098,
+      "backend": "blender",
+      "assets": [
+        {
+          "asset": "chart",
+          "role": "render",
+          "target": "gltf",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "blender.cycles",
+            "role": "render",
+            "source_key": "*",
+            "target": "gltf",
+            "path": "<cache>/unienv_sim/exports/edc08a7fcaf2a8a559c26be2ac333b409f35eaa92e144fa97269aa97c23efb02/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [],
+            "decisions": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_pixel_centres.py::test_pinhole_pixel_centres[blender.cycles/cycles/cpu-centred]",
+      "outcome": "passed",
+      "seconds": 2.694168407935649,
+      "backend": "blender",
+      "assets": [
+        {
+          "asset": "chart",
+          "role": "render",
+          "target": "gltf",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "blender.cycles",
+            "role": "render",
+            "source_key": "*",
+            "target": "gltf",
+            "path": "<cache>/unienv_sim/exports/edc08a7fcaf2a8a559c26be2ac333b409f35eaa92e144fa97269aa97c23efb02/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [],
+            "decisions": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_pixel_centres.py::test_pinhole_pixel_centres[blender.cycles/cycles/cpu-off-axis]",
+      "outcome": "passed",
+      "seconds": 2.748119742027484,
+      "backend": "blender",
+      "assets": [
+        {
+          "asset": "chart",
+          "role": "render",
+          "target": "gltf",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "blender.cycles",
+            "role": "render",
+            "source_key": "*",
+            "target": "gltf",
+            "path": "<cache>/unienv_sim/exports/1bdd3bd82aad2608da97c52593622250938107202177e1423ca79aae7140bbd0/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [],
+            "decisions": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_pixel_centres.py::test_pinhole_pixel_centres[blender.eevee/eevee/gpu:vulkan-integer]",
+      "outcome": "passed",
+      "seconds": 3.1564588921610266,
+      "backend": "blender",
+      "assets": [
+        {
+          "asset": "chart",
+          "role": "render",
+          "target": "gltf",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "blender.eevee",
+            "role": "render",
+            "source_key": "*",
+            "target": "gltf",
+            "path": "<cache>/unienv_sim/exports/edc08a7fcaf2a8a559c26be2ac333b409f35eaa92e144fa97269aa97c23efb02/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [],
+            "decisions": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_pixel_centres.py::test_pinhole_pixel_centres[blender.eevee/eevee/gpu:vulkan-centred]",
+      "outcome": "passed",
+      "seconds": 2.8332727790111676,
+      "backend": "blender",
+      "assets": [
+        {
+          "asset": "chart",
+          "role": "render",
+          "target": "gltf",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "blender.eevee",
+            "role": "render",
+            "source_key": "*",
+            "target": "gltf",
+            "path": "<cache>/unienv_sim/exports/edc08a7fcaf2a8a559c26be2ac333b409f35eaa92e144fa97269aa97c23efb02/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [],
+            "decisions": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_pixel_centres.py::test_pinhole_pixel_centres[blender.eevee/eevee/gpu:vulkan-off-axis]",
+      "outcome": "passed",
+      "seconds": 2.798439897946082,
+      "backend": "blender",
+      "assets": [
+        {
+          "asset": "chart",
+          "role": "render",
+          "target": "gltf",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "blender.eevee",
+            "role": "render",
+            "source_key": "*",
+            "target": "gltf",
+            "path": "<cache>/unienv_sim/exports/1bdd3bd82aad2608da97c52593622250938107202177e1423ca79aae7140bbd0/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
+            "native": false,
+            "canonical": null,
+            "source": null,
+            "fallback_items": [],
+            "decisions": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
       "id": "test_planning.py::test_curobo_plan_executes_without_contacts[blender]",
       "outcome": "skipped",
-      "seconds": 0.0005963220028206706,
+      "seconds": 0.0015553470002487302,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_planning.py', 49, 'Skipped: opt in to CUDA planning with --curobo')",
       "skip_reason": "opt in to CUDA planning with --curobo",
       "backend": "blender"
@@ -1846,7 +2448,7 @@
     {
       "id": "test_planning.py::test_curobo_mpc_receding_horizon[blender]",
       "outcome": "skipped",
-      "seconds": 0.0005845819832757115,
+      "seconds": 0.0012863068841397762,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_planning.py', 84, 'Skipped: opt in to CUDA planning with --curobo')",
       "skip_reason": "opt in to CUDA planning with --curobo",
       "backend": "blender"
@@ -1854,7 +2456,7 @@
     {
       "id": "test_recording.py::test_record_and_replay_task[blender]",
       "outcome": "skipped",
-      "seconds": 0.0023482770193368196,
+      "seconds": 0.00442942010704428,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_recording.py', 15, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -1862,15 +2464,47 @@
     {
       "id": "test_recording.py::test_native_node_task_is_marked_nonportable[blender]",
       "outcome": "skipped",
-      "seconds": 0.0019079720368608832,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_recording.py', 57, 'Skipped: backend has no physics role')",
+      "seconds": 0.0031619920628145337,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_recording.py', 60, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
+      "id": "test_render.py::test_pinhole_miss_sentinels[blender.cycles/cycles/nvidia:cuda]",
+      "outcome": "skipped",
+      "seconds": 0.0016192479524761438,
+      "backend": "blender",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 27, 'Skipped: MuJoCo and Newton pinhole clipping')",
+      "skip_reason": "MuJoCo and Newton pinhole clipping"
+    },
+    {
+      "id": "test_render.py::test_pinhole_miss_sentinels[blender.cycles/cycles/nvidia:optix]",
+      "outcome": "skipped",
+      "seconds": 0.0014601730508729815,
+      "backend": "blender",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 27, 'Skipped: MuJoCo and Newton pinhole clipping')",
+      "skip_reason": "MuJoCo and Newton pinhole clipping"
+    },
+    {
+      "id": "test_render.py::test_pinhole_miss_sentinels[blender.cycles/cycles/cpu]",
+      "outcome": "skipped",
+      "seconds": 0.0014320600312203169,
+      "backend": "blender",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 27, 'Skipped: MuJoCo and Newton pinhole clipping')",
+      "skip_reason": "MuJoCo and Newton pinhole clipping"
+    },
+    {
+      "id": "test_render.py::test_pinhole_miss_sentinels[blender.eevee/eevee/gpu:vulkan]",
+      "outcome": "skipped",
+      "seconds": 0.0010145750129595399,
+      "backend": "blender",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 27, 'Skipped: MuJoCo and Newton pinhole clipping')",
+      "skip_reason": "MuJoCo and Newton pinhole clipping"
+    },
+    {
       "id": "test_render.py::test_projection_metric_depth_and_labels[blender.cycles/cycles/nvidia:cuda]",
       "outcome": "passed",
-      "seconds": 0.5686564610223286,
+      "seconds": 3.3103347269352525,
       "backend": "blender",
       "graphics_path": {
         "renderer": "blender.cycles",
@@ -1884,8 +2518,8 @@
           "render_device": "nvidia:cuda",
           "render_gpu": 0,
           "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
-          "render_bpy": "5.3.0",
-          "render_bpy_build": "02f0899d78e3",
+          "render_bpy": "5.3.1",
+          "render_bpy_build": "6dba84d904e6",
           "renderer": "blender.cycles",
           "render_env_ids": [
             0,
@@ -1908,14 +2542,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
@@ -1923,7 +2557,7 @@
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -1936,7 +2570,7 @@
     {
       "id": "test_render.py::test_projection_metric_depth_and_labels[blender.cycles/cycles/nvidia:optix]",
       "outcome": "passed",
-      "seconds": 0.7641219420474954,
+      "seconds": 3.3718568549957126,
       "backend": "blender",
       "graphics_path": {
         "renderer": "blender.cycles",
@@ -1950,8 +2584,8 @@
           "render_device": "nvidia:optix",
           "render_gpu": 0,
           "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
-          "render_bpy": "5.3.0",
-          "render_bpy_build": "02f0899d78e3",
+          "render_bpy": "5.3.1",
+          "render_bpy_build": "6dba84d904e6",
           "renderer": "blender.cycles",
           "render_env_ids": [
             0,
@@ -1974,14 +2608,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
@@ -1989,7 +2623,7 @@
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -2002,7 +2636,7 @@
     {
       "id": "test_render.py::test_projection_metric_depth_and_labels[blender.cycles/cycles/cpu]",
       "outcome": "passed",
-      "seconds": 0.38241777499206364,
+      "seconds": 2.014029045123607,
       "backend": "blender",
       "graphics_path": {
         "renderer": "blender.cycles",
@@ -2015,8 +2649,8 @@
           "render_api": "cycles",
           "render_device": "cpu",
           "render_gpu": null,
-          "render_bpy": "5.3.0",
-          "render_bpy_build": "02f0899d78e3",
+          "render_bpy": "5.3.1",
+          "render_bpy_build": "6dba84d904e6",
           "renderer": "blender.cycles",
           "render_env_ids": [
             0,
@@ -2039,14 +2673,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
@@ -2054,7 +2688,7 @@
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -2067,7 +2701,7 @@
     {
       "id": "test_render.py::test_projection_metric_depth_and_labels[blender.eevee/eevee/gpu:vulkan]",
       "outcome": "passed",
-      "seconds": 0.32136763900052756,
+      "seconds": 2.911991725093685,
       "backend": "blender",
       "graphics_path": {
         "renderer": "blender.eevee",
@@ -2082,8 +2716,8 @@
           "render_gpu": null,
           "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
           "render_vendor": "NVIDIA Corporation",
-          "render_bpy": "5.3.0",
-          "render_bpy_build": "02f0899d78e3",
+          "render_bpy": "5.3.1",
+          "render_bpy_build": "6dba84d904e6",
           "renderer": "blender.eevee",
           "render_env_ids": [
             0,
@@ -2106,14 +2740,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
@@ -2121,7 +2755,7 @@
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -2134,15 +2768,15 @@
     {
       "id": "test_render.py::test_debug_pass_does_not_contaminate_rgb[blender]",
       "outcome": "skipped",
-      "seconds": 0.004527669050730765,
+      "seconds": 0.004385530133731663,
       "backend": "blender",
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 100, 'Skipped: separate debug pass not declared')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 136, 'Skipped: separate debug pass not declared')",
       "skip_reason": "separate debug pass not declared"
     },
     {
       "id": "test_render.py::test_depth_tested_debug_overlay[blender]",
       "outcome": "passed",
-      "seconds": 2.7865737249376252,
+      "seconds": 6.741607996984385,
       "backend": "blender",
       "assets": [
         {
@@ -2159,14 +2793,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
@@ -2174,7 +2808,7 @@
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -2196,14 +2830,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
@@ -2211,7 +2845,7 @@
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -2224,7 +2858,7 @@
     {
       "id": "test_render.py::test_geometric_normals[blender]",
       "outcome": "passed",
-      "seconds": 1.236000532982871,
+      "seconds": 6.210005671018735,
       "backend": "blender",
       "assets": [
         {
@@ -2241,14 +2875,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
@@ -2256,7 +2890,7 @@
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -2278,14 +2912,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
@@ -2293,7 +2927,7 @@
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -2306,7 +2940,7 @@
     {
       "id": "test_render.py::test_env_map_illuminates_geometry[blender]",
       "outcome": "passed",
-      "seconds": 3.0242702509858645,
+      "seconds": 10.417621218017302,
       "backend": "blender",
       "assets": [
         {
@@ -2323,22 +2957,22 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bab5a169ab4d28deabe46269782b4cb42a4483f132069f8b119e63d2c0cb9e39/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/cbab2423d1aa6962bdd07b832620a2f9c3b0212c4b645a1c3eba0d1cae13a0b4/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "<tmp>/pytest-3348/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_path": "<tmp>/pytest-6/test_env_map_illuminates_geome0/env-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
-              "source_path": "<tmp>/pytest-3348/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_path": "<tmp>/pytest-6/test_env_map_illuminates_geome0/env-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -2360,22 +2994,22 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bab5a169ab4d28deabe46269782b4cb42a4483f132069f8b119e63d2c0cb9e39/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/cbab2423d1aa6962bdd07b832620a2f9c3b0212c4b645a1c3eba0d1cae13a0b4/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "<tmp>/pytest-3348/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_path": "<tmp>/pytest-6/test_env_map_illuminates_geome0/env-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
-              "source_path": "<tmp>/pytest-3348/test_env_map_illuminates_geome0/env-card.urdf",
+              "source_path": "<tmp>/pytest-6/test_env_map_illuminates_geome0/env-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -2388,15 +3022,15 @@
     {
       "id": "test_render.py::test_debug_arrow_projection[blender-native]",
       "outcome": "skipped",
-      "seconds": 0.005216915102209896,
+      "seconds": 0.004550651065073907,
       "backend": "blender",
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 237, 'Skipped: no renderer supports the native debug pass')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 273, 'Skipped: no renderer supports the native debug pass')",
       "skip_reason": "no renderer supports the native debug pass"
     },
     {
       "id": "test_render.py::test_debug_arrow_projection[blender-overlay]",
       "outcome": "passed",
-      "seconds": 2.4145213100127876,
+      "seconds": 6.795569668058306,
       "backend": "blender",
       "assets": [
         {
@@ -2413,14 +3047,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
@@ -2428,7 +3062,7 @@
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -2450,14 +3084,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
@@ -2465,7 +3099,7 @@
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -2478,7 +3112,7 @@
     {
       "id": "test_render.py::test_segmentation_native_and_derived[blender-default]",
       "outcome": "passed",
-      "seconds": 11.682091011083685,
+      "seconds": 9.883829312049784,
       "backend": "blender",
       "parity": [
         {
@@ -2577,14 +3211,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/3d8214c16daaff99eb63c524d73e6d1419255f9e4a91b54682a6d30ecd5a10a9/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/825f491f07d766d439e2907a9f298247f7decbe15c3cde16be1a3a9775334fe8/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": null,
@@ -2607,14 +3241,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
@@ -2622,7 +3256,7 @@
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -2644,14 +3278,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/3d8214c16daaff99eb63c524d73e6d1419255f9e4a91b54682a6d30ecd5a10a9/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/825f491f07d766d439e2907a9f298247f7decbe15c3cde16be1a3a9775334fe8/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": null,
@@ -2674,14 +3308,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
@@ -2689,7 +3323,7 @@
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -2702,7 +3336,7 @@
     {
       "id": "test_render.py::test_segmentation_native_and_derived[blender-split]",
       "outcome": "passed",
-      "seconds": 11.77506330102915,
+      "seconds": 9.52658482210245,
       "backend": "blender",
       "parity": [
         {
@@ -2801,14 +3435,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/3d8214c16daaff99eb63c524d73e6d1419255f9e4a91b54682a6d30ecd5a10a9/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/825f491f07d766d439e2907a9f298247f7decbe15c3cde16be1a3a9775334fe8/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": null,
@@ -2831,14 +3465,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
@@ -2846,7 +3480,7 @@
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -2868,14 +3502,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/3d8214c16daaff99eb63c524d73e6d1419255f9e4a91b54682a6d30ecd5a10a9/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/825f491f07d766d439e2907a9f298247f7decbe15c3cde16be1a3a9775334fe8/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": null,
@@ -2898,14 +3532,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
@@ -2913,7 +3547,7 @@
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -2926,7 +3560,7 @@
     {
       "id": "test_render.py::test_segmentation_agrees_across_renderers",
       "outcome": "passed",
-      "seconds": 1.3367611319990829,
+      "seconds": 5.772033822140656,
       "assets": [
         {
           "asset": "known_box",
@@ -2942,14 +3576,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/3d8214c16daaff99eb63c524d73e6d1419255f9e4a91b54682a6d30ecd5a10a9/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/825f491f07d766d439e2907a9f298247f7decbe15c3cde16be1a3a9775334fe8/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": null,
@@ -2972,14 +3606,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
@@ -2987,7 +3621,7 @@
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -3009,14 +3643,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/3d8214c16daaff99eb63c524d73e6d1419255f9e4a91b54682a6d30ecd5a10a9/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/825f491f07d766d439e2907a9f298247f7decbe15c3cde16be1a3a9775334fe8/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": null,
@@ -3039,14 +3673,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
@@ -3054,7 +3688,7 @@
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -3067,57 +3701,57 @@
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[entity-bad.name]",
       "outcome": "passed",
-      "seconds": 0.006166189967188984
+      "seconds": 0.006790217012166977
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[entity-bad/name]",
       "outcome": "passed",
-      "seconds": 0.003722549939993769
+      "seconds": 0.0053864819929003716
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[slot-bad.name]",
       "outcome": "passed",
-      "seconds": 0.0032378400210291147
+      "seconds": 0.0041922410018742085
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[slot-bad/name]",
       "outcome": "passed",
-      "seconds": 0.0035505329724401236
+      "seconds": 0.0037838409189134836
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[choice-bad.name]",
       "outcome": "passed",
-      "seconds": 0.0028046120423823595
+      "seconds": 0.0030411018524318933
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[choice-bad/name]",
       "outcome": "passed",
-      "seconds": 0.0027697289478965104
+      "seconds": 0.0025248798774555326
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[camera-bad.name]",
       "outcome": "passed",
-      "seconds": 0.002620249055325985
+      "seconds": 0.0023648389615118504
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[camera-bad/name]",
       "outcome": "passed",
-      "seconds": 0.002638555015437305
+      "seconds": 0.0025131780421361327
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[output-bad.name]",
       "outcome": "passed",
-      "seconds": 0.0026219208957627416
+      "seconds": 0.002253054059110582
     },
     {
       "id": "test_render.py::test_segmentation_scene_key_validation[output-bad/name]",
       "outcome": "passed",
-      "seconds": 0.002633620984852314
+      "seconds": 0.0022321349242702127
     },
     {
       "id": "test_render.py::test_gaussian_splats[blender]",
       "outcome": "passed",
-      "seconds": 3.4268378749256954,
+      "seconds": 8.127618241938762,
       "backend": "blender",
       "parity": [
         {
@@ -3133,17 +3767,9 @@
       ]
     },
     {
-      "id": "test_runtime_render.py::test_runtime_camera_projection[blender-fused]",
-      "outcome": "skipped",
-      "seconds": 0.008938435988966376,
-      "backend": "blender",
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 34, 'Skipped: render-only backend has no fused role')",
-      "skip_reason": "render-only backend has no fused role"
-    },
-    {
-      "id": "test_runtime_render.py::test_runtime_camera_projection[blender-split]",
+      "id": "test_render.py::test_position_map_reprojects_depth[blender.cycles/cycles/nvidia:cuda]",
       "outcome": "passed",
-      "seconds": 3.7563578250119463,
+      "seconds": 3.1522870280314237,
       "backend": "blender",
       "assets": [
         {
@@ -3160,14 +3786,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/bd74cc930cd5be6dee5402df70a67f2096b5580cd508c06b72c332f268b4baac/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
@@ -3175,7 +3801,259 @@
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "decisions": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_render.py::test_position_map_reprojects_depth[blender.cycles/cycles/nvidia:optix]",
+      "outcome": "passed",
+      "seconds": 3.2431240070145577,
+      "backend": "blender",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "gltf",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "blender.cycles",
+            "role": "render",
+            "source_key": "*",
+            "target": "gltf",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
+            "native": false,
+            "canonical": {
+              "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "8",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "8",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "decisions": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_render.py::test_position_map_reprojects_depth[blender.cycles/cycles/cpu]",
+      "outcome": "passed",
+      "seconds": 1.7871367919724435,
+      "backend": "blender",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "gltf",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "blender.cycles",
+            "role": "render",
+            "source_key": "*",
+            "target": "gltf",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
+            "native": false,
+            "canonical": {
+              "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "8",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "8",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "decisions": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_render.py::test_position_map_reprojects_depth[blender.eevee/eevee/gpu:vulkan]",
+      "outcome": "passed",
+      "seconds": 2.611759747029282,
+      "backend": "blender",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "gltf",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "blender.eevee",
+            "role": "render",
+            "source_key": "*",
+            "target": "gltf",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
+            "native": false,
+            "canonical": {
+              "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "8",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "8",
+              "mesh": null
+            },
+            "fallback_items": [],
+            "decisions": [],
+            "considered": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "test_render.py::test_mounted_camera_position_only_tracks_physics[blender]",
+      "outcome": "skipped",
+      "seconds": 0.0015178079484030604,
+      "backend": "blender",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 565, 'Skipped: uses the MuJoCo GL path and its rigid fixture')",
+      "skip_reason": "uses the MuJoCo GL path and its rigid fixture"
+    },
+    {
+      "id": "test_render.py::test_optix_sibling_parity[blender]",
+      "outcome": "skipped",
+      "seconds": 0.00428714114241302,
+      "backend": "blender",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 597, 'Skipped: requires an OptiX runtime')",
+      "skip_reason": "requires an OptiX runtime"
+    },
+    {
+      "id": "test_render.py::test_native_slot_render_switch[blender-1]",
+      "outcome": "skipped",
+      "seconds": 0.002444867859594524,
+      "backend": "blender",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 630, 'Skipped: MJWarp per-world raytrace materials')",
+      "skip_reason": "MJWarp per-world raytrace materials"
+    },
+    {
+      "id": "test_render.py::test_native_slot_render_switch[blender-3]",
+      "outcome": "skipped",
+      "seconds": 0.001502186176367104,
+      "backend": "blender",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 630, 'Skipped: MJWarp per-world raytrace materials')",
+      "skip_reason": "MJWarp per-world raytrace materials"
+    },
+    {
+      "id": "test_render.py::test_park_slot_camera_centre[blender.cycles/cycles/nvidia:cuda]",
+      "outcome": "skipped",
+      "seconds": 0.0024136309511959553,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 666, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_render.py::test_park_slot_camera_centre[blender.cycles/cycles/nvidia:optix]",
+      "outcome": "skipped",
+      "seconds": 0.0026792039861902595,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 666, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_render.py::test_park_slot_camera_centre[blender.cycles/cycles/cpu]",
+      "outcome": "skipped",
+      "seconds": 0.0018863310106098652,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 666, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_render.py::test_park_slot_camera_centre[blender.eevee/eevee/gpu:vulkan]",
+      "outcome": "skipped",
+      "seconds": 0.0016282300930470228,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_render.py', 666, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_runtime_render.py::test_runtime_camera_projection[blender-fused]",
+      "outcome": "skipped",
+      "seconds": 0.0039905369048938155,
+      "backend": "blender",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 46, 'Skipped: render-only backend has no fused role')",
+      "skip_reason": "render-only backend has no fused role"
+    },
+    {
+      "id": "test_runtime_render.py::test_runtime_camera_projection[blender-split]",
+      "outcome": "passed",
+      "seconds": 6.2303015410434455,
+      "backend": "blender",
+      "assets": [
+        {
+          "asset": "known_box",
+          "role": "render",
+          "target": "gltf",
+          "source_key": null,
+          "selection": {
+            "option": 0,
+            "priority": 0,
+            "reason": "canonical source",
+            "fallbacks": [],
+            "consumer": "blender.cycles",
+            "role": "render",
+            "source_key": "*",
+            "target": "gltf",
+            "path": "<cache>/unienv_sim/exports/a35b0c0ddf21ad4eb4b3c2c4f85256e3cd6b6408be9b3987f8d7cda9b3bf68da/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
+            "native": false,
+            "canonical": {
+              "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "8",
+              "mesh": null
+            },
+            "source": {
+              "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
+              "source_format": "urdf",
+              "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
+              "importer": "urdf",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -3188,15 +4066,15 @@
     {
       "id": "test_runtime_render.py::test_runtime_light_photometry[blender-fused]",
       "outcome": "skipped",
-      "seconds": 0.007654581917449832,
+      "seconds": 0.010377196944318712,
       "backend": "blender",
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 80, 'Skipped: render-only backend has no fused role')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 92, 'Skipped: render-only backend has no fused role')",
       "skip_reason": "render-only backend has no fused role"
     },
     {
       "id": "test_runtime_render.py::test_runtime_light_photometry[blender-split]",
       "outcome": "passed",
-      "seconds": 2.9281105190166272,
+      "seconds": 5.625619831960648,
       "backend": "blender",
       "runtime_brightness": {
         "cycles": {
@@ -3245,22 +4123,22 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/13e4b5d5261c363d935da16a8e0fb6ac8797e616b6b9b13fa15865a89cf24092/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/9de2294aa803a342029433e3dc42dc5663f00e9fc19730c18a3f266d4e802820/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "<tmp>/pytest-3348/test_runtime_light_photometry_1/runtime-card.urdf",
+              "source_path": "<tmp>/pytest-6/test_runtime_light_photometry_1/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
-              "source_path": "<tmp>/pytest-3348/test_runtime_light_photometry_1/runtime-card.urdf",
+              "source_path": "<tmp>/pytest-6/test_runtime_light_photometry_1/runtime-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -3273,7 +4151,7 @@
     {
       "id": "test_runtime_render.py::test_runtime_dome_tint[blender]",
       "outcome": "passed",
-      "seconds": 1.898067532980349,
+      "seconds": 4.495189727982506,
       "backend": "blender",
       "assets": [
         {
@@ -3290,22 +4168,22 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/d271f728154addbc18fe3766a9a025e6e84f1d0677e4b754abeef9bca4115b4e/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/41dca4b9b079f7ca61debec404bac16f877bd0c00137c97859d0a0fe14e09975/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
-              "source_path": "<tmp>/pytest-3348/test_runtime_dome_tint_blender0/dome-card.urdf",
+              "source_path": "<tmp>/pytest-6/test_runtime_dome_tint_blender0/dome-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": {
-              "source_path": "<tmp>/pytest-3348/test_runtime_dome_tint_blender0/dome-card.urdf",
+              "source_path": "<tmp>/pytest-6/test_runtime_dome_tint_blender0/dome-card.urdf",
               "source_format": "urdf",
               "source_hash": "667d4d42780b5f281051db0cb651d915cca2aec2e8c13b9c907c24d8c29cc762",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "fallback_items": [],
@@ -3318,31 +4196,31 @@
     {
       "id": "test_runtime_render.py::test_runtime_material_base_color_is_row_local[blender]",
       "outcome": "skipped",
-      "seconds": 0.0035834399750456214,
+      "seconds": 0.004139469820074737,
       "backend": "blender",
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 181, 'Skipped: VisualMaterials not claimed')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 203, 'Skipped: VisualMaterials not claimed')",
       "skip_reason": "VisualMaterials not claimed"
     },
     {
       "id": "test_runtime_render.py::test_runtime_lighting_reports_applied_rows[blender]",
       "outcome": "skipped",
-      "seconds": 0.005013341025914997,
+      "seconds": 0.006492975051514804,
       "backend": "blender",
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 206, 'Skipped: MuJoCo-family lighting limits')",
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_runtime_render.py', 228, 'Skipped: MuJoCo-family lighting limits')",
       "skip_reason": "MuJoCo-family lighting limits"
     },
     {
       "id": "test_scale.py::test_uniform_object_scale_collision_and_mass[blender]",
       "outcome": "skipped",
-      "seconds": 0.002031073090620339,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_scale.py', 14, 'Skipped: backend has no physics role')",
+      "seconds": 0.002383535960689187,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_scale.py', 15, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_scale.py::test_scaled_object_rendered_size[blender]",
       "outcome": "passed",
-      "seconds": 1.5589569640578702,
+      "seconds": 5.766055470099673,
       "backend": "blender",
       "assets": [
         {
@@ -3359,14 +4237,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/f0f1117c47624b15cdd9c76ae5f6e0de64589d5e3ba6921489836e78fbc9aa71/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/23382d6dec6ee3fcd442767377b40723e7d8edc711e221e0050e7e00786ac16e/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": null,
@@ -3389,14 +4267,14 @@
             "role": "render",
             "source_key": "*",
             "target": "gltf",
-            "path": "<tmp>/mujoco-41-port/cache/unienv_sim/exports/f0f1117c47624b15cdd9c76ae5f6e0de64589d5e3ba6921489836e78fbc9aa71/p3-gltf-3-render-6f2dbba9571a6817/asset.glb",
+            "path": "<cache>/unienv_sim/exports/23382d6dec6ee3fcd442767377b40723e7d8edc711e221e0050e7e00786ac16e/p7-gltf-4-render-7bb130b16c314d1e/asset.glb",
             "native": false,
             "canonical": {
               "source_path": "packages/unienv-sim/src/unienv_sim/conformance/fixtures/box.urdf",
               "source_format": "urdf",
               "source_hash": "731fc7339e87fe6238a6006992723123102be0d41b1f9f49edfcb5e2ef29a5d8",
               "importer": "urdf",
-              "importer_version": "3",
+              "importer_version": "8",
               "mesh": null
             },
             "source": null,
@@ -3410,7 +4288,7 @@
     {
       "id": "test_sensors.py::test_sensor_analytics[blender-native-IMU]",
       "outcome": "skipped",
-      "seconds": 0.0041420969646424055,
+      "seconds": 0.004136315896175802,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 37, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -3418,7 +4296,7 @@
     {
       "id": "test_sensors.py::test_sensor_analytics[blender-native-ForceTorque]",
       "outcome": "skipped",
-      "seconds": 0.003425988950766623,
+      "seconds": 0.0038183119613677263,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 37, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -3426,7 +4304,7 @@
     {
       "id": "test_sensors.py::test_sensor_analytics[blender-native-JointTorque]",
       "outcome": "skipped",
-      "seconds": 0.0024248239933513105,
+      "seconds": 0.003019266063347459,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 37, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -3434,7 +4312,7 @@
     {
       "id": "test_sensors.py::test_sensor_analytics[blender-native-Range]",
       "outcome": "skipped",
-      "seconds": 0.0021701320656575263,
+      "seconds": 0.002396564115770161,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 37, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -3442,7 +4320,7 @@
     {
       "id": "test_sensors.py::test_sensor_analytics[blender-native-Tactile]",
       "outcome": "skipped",
-      "seconds": 0.0027813130291178823,
+      "seconds": 0.0024116639979183674,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 37, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -3450,7 +4328,7 @@
     {
       "id": "test_sensors.py::test_sensor_analytics[blender-derived-IMU]",
       "outcome": "skipped",
-      "seconds": 0.0023923400440253317,
+      "seconds": 0.002182904980145395,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 37, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -3458,7 +4336,7 @@
     {
       "id": "test_sensors.py::test_sensor_analytics[blender-derived-ForceTorque]",
       "outcome": "skipped",
-      "seconds": 0.0019089099951088428,
+      "seconds": 0.0016540810465812683,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 37, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -3466,7 +4344,7 @@
     {
       "id": "test_sensors.py::test_sensor_analytics[blender-derived-JointTorque]",
       "outcome": "skipped",
-      "seconds": 0.001879143004771322,
+      "seconds": 0.001651245984248817,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 37, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -3474,7 +4352,7 @@
     {
       "id": "test_sensors.py::test_sensor_analytics[blender-derived-Range]",
       "outcome": "skipped",
-      "seconds": 0.001856823975685984,
+      "seconds": 0.0016736609395593405,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 37, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -3482,7 +4360,7 @@
     {
       "id": "test_sensors.py::test_sensor_analytics[blender-derived-Tactile]",
       "outcome": "skipped",
-      "seconds": 0.0019215570646338165,
+      "seconds": 0.0018808429595082998,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 37, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -3490,15 +4368,327 @@
     {
       "id": "test_sensors.py::test_native_sensor_scene_recording[blender]",
       "outcome": "skipped",
-      "seconds": 0.0020707660005427897,
+      "seconds": 0.0013731521321460605,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 111, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_sensors.py::test_joint_force_gravity[blender-smooth]",
+      "outcome": "skipped",
+      "seconds": 0.001283498015254736,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 152, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_sensors.py::test_joint_force_gravity[blender-constraint]",
+      "outcome": "skipped",
+      "seconds": 0.0012804149882867932,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 152, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_sensors.py::test_joint_force_gravity[blender-projected]",
+      "outcome": "skipped",
+      "seconds": 0.0012731850147247314,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 152, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_sensors.py::test_range_slots[blender-park-False]",
+      "outcome": "skipped",
+      "seconds": 0.0012921749148517847,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 191, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_sensors.py::test_range_slots[blender-park-True]",
+      "outcome": "skipped",
+      "seconds": 0.0012940509477630258,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 191, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_sensors.py::test_range_slots[blender-native-False]",
+      "outcome": "skipped",
+      "seconds": 0.0012887539342045784,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 191, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_sensors.py::test_range_slots[blender-reload-False]",
+      "outcome": "skipped",
+      "seconds": 0.0012853469233959913,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 191, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_sensors.py::test_range_slots_explicit_native[blender]",
+      "outcome": "skipped",
+      "seconds": 0.0012765040155500174,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_sensors.py', 230, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_suction.py::test_suction_hold[blender-1]",
+      "outcome": "skipped",
+      "seconds": 0.0014140349812805653,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_suction.py', 51, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_suction.py::test_suction_hold[blender-3]",
+      "outcome": "skipped",
+      "seconds": 0.0012941360473632812,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_suction.py', 51, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_suction.py::test_suction_lift[blender-primitive]",
+      "outcome": "skipped",
+      "seconds": 0.001328899059444666,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_suction.py', 69, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_suction.py::test_suction_lift[blender-mesh]",
+      "outcome": "skipped",
+      "seconds": 0.0013096058974042535,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_suction.py', 69, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_suction.py::test_suction_lift[blender-scale]",
+      "outcome": "skipped",
+      "seconds": 0.001314234919846058,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_suction.py', 69, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_suction.py::test_suction_lift[blender-mjcf]",
+      "outcome": "skipped",
+      "seconds": 0.001301925047300756,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_suction.py', 69, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_suction.py::test_suction_seal[blender]",
+      "outcome": "skipped",
+      "seconds": 0.0012662200024351478,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_suction.py', 116, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_suction.py::test_suction_break[blender-max_pull]",
+      "outcome": "skipped",
+      "seconds": 0.0012477629352360964,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_suction.py', 138, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_suction.py::test_suction_break[blender-max_shear]",
+      "outcome": "skipped",
+      "seconds": 0.001251051900908351,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_suction.py', 138, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_suction.py::test_suction_break[blender-max_torque]",
+      "outcome": "skipped",
+      "seconds": 0.0012542110634967685,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_suction.py', 138, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_suction.py::test_suction_rows[blender-park]",
+      "outcome": "skipped",
+      "seconds": 0.0012712220195680857,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_suction.py', 155, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_suction.py::test_suction_rows[blender-native]",
+      "outcome": "skipped",
+      "seconds": 0.0012462011072784662,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_suction.py', 155, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_suction.py::test_suction_replay[blender]",
+      "outcome": "skipped",
+      "seconds": 0.0012660118518397212,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_suction.py', 180, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_suction.py::test_suction_refused[blender-fixed]",
+      "outcome": "skipped",
+      "seconds": 0.0012743580155074596,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_suction.py', 208, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_suction.py::test_suction_refused[blender-reload]",
+      "outcome": "skipped",
+      "seconds": 0.0012421660358086228,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_suction.py', 208, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_suction.py::test_suction_refused[blender-articulated]",
+      "outcome": "skipped",
+      "seconds": 0.0012685989495366812,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_suction.py', 208, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_suction.py::test_suction_single_tick_and_unrelated_write[blender]",
+      "outcome": "skipped",
+      "seconds": 0.0014987059403210878,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_suction.py', 229, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_suction.py::test_suction_newton_pipeline[blender]",
+      "outcome": "skipped",
+      "seconds": 0.0012700790539383888,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_suction.py', 253, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_suction.py::test_suction_partial_restore[blender]",
+      "outcome": "skipped",
+      "seconds": 0.0012282070238143206,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_suction.py', 264, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_suction.py::test_suction_unsupported[blender]",
+      "outcome": "skipped",
+      "seconds": 0.0012384079163894057,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_suction.py', 287, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_surface_velocity.py::test_belt[blender-pyramidal]",
+      "outcome": "skipped",
+      "seconds": 0.0012434120289981365,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_surface_velocity.py', 60, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_surface_velocity.py::test_belt[blender-elliptic]",
+      "outcome": "skipped",
+      "seconds": 0.0012454889947548509,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_surface_velocity.py', 60, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_surface_velocity.py::test_turntable_and_masked_reset[blender]",
+      "outcome": "skipped",
+      "seconds": 0.0012335879728198051,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_surface_velocity.py', 81, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_surface_velocity.py::test_zero_preserves_stationary_solution[blender]",
+      "outcome": "skipped",
+      "seconds": 0.0012316739885136485,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_surface_velocity.py', 112, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_surface_velocity.py::test_fold[blender]",
+      "outcome": "skipped",
+      "seconds": 0.0013589380541816354,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_surface_velocity.py', 126, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_surface_velocity.py::test_park[blender]",
+      "outcome": "skipped",
+      "seconds": 0.0012465150794014335,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_surface_velocity.py', 137, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_surface_velocity.py::test_refusals[blender]",
+      "outcome": "skipped",
+      "seconds": 0.0012373171048238873,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_surface_velocity.py', 149, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_surface_velocity.py::test_unsupported[blender]",
+      "outcome": "skipped",
+      "seconds": 0.0012831781059503555,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_surface_velocity.py', 167, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_surface_velocity.py::test_pose_write_and_contact[blender]",
+      "outcome": "skipped",
+      "seconds": 0.0012428880436345935,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_surface_velocity.py', 180, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_surface_velocity.py::test_multiple_colliders[blender]",
+      "outcome": "skipped",
+      "seconds": 0.001399738946929574,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_surface_velocity.py', 200, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_surface_velocity.py::test_reload_keeps_one_binding[blender]",
+      "outcome": "skipped",
+      "seconds": 0.0012472720118239522,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_surface_velocity.py', 231, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_viz.py::test_disabled_viz_does_not_touch_arguments[blender]",
       "outcome": "skipped",
-      "seconds": 0.0020947809680365026,
+      "seconds": 0.0012777820229530334,
       "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_viz.py', 6, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
@@ -3506,107 +4696,236 @@
     {
       "id": "test_world.py::test_generic_nodes[blender-fused]",
       "outcome": "skipped",
-      "seconds": 0.001936315034981817,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 41, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012858309783041477,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 42, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_world.py::test_generic_nodes[blender-split]",
       "outcome": "skipped",
-      "seconds": 0.0019080540514551103,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 41, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012594530126079917,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 42, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_world.py::test_shared_slot_write_is_a_patch[blender-park]",
+      "outcome": "skipped",
+      "seconds": 0.0012605729280039668,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 93, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_world.py::test_shared_slot_write_is_a_patch[blender-native]",
+      "outcome": "skipped",
+      "seconds": 0.0012562018819153309,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 93, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_world.py::test_park_slots[blender]",
       "outcome": "skipped",
-      "seconds": 0.0019233900238759816,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 92, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012652029981836677,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 143, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_world.py::test_canonical_order_fk_and_actuator_mask[blender]",
       "outcome": "skipped",
-      "seconds": 0.0018966500065289438,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 115, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012597959721460938,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 173, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_world.py::test_state_mapping_is_not_the_world_cache[blender]",
       "outcome": "skipped",
-      "seconds": 0.001897344016470015,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 141, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012575980508700013,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 199, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_world.py::test_state_transfer_and_reload_stages[blender]",
       "outcome": "skipped",
-      "seconds": 0.004467889026273042,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 154, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012551979161798954,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 212, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_world.py::test_masked_seed_and_determinism[blender]",
       "outcome": "skipped",
-      "seconds": 0.0019302490400150418,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 211, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012722020037472248,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 269, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_world.py::test_planar_initial_coordinates[blender]",
       "outcome": "skipped",
-      "seconds": 0.0019150620209984481,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 259, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012720879167318344,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 317, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_world.py::test_floating_root_coordinates[blender]",
       "outcome": "skipped",
-      "seconds": 0.001874733017757535,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 282, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012669709976762533,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 340, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_world.py::test_floating_internal_coordinates[blender]",
       "outcome": "skipped",
-      "seconds": 0.0018587420345284045,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 296, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012594839790835977,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 354, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_world.py::test_randomized_slot_and_choice_pose_build[blender]",
       "outcome": "skipped",
-      "seconds": 0.001886049984022975,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 314, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012963749468326569,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 372, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_world.py::test_empty_slot_refuses_reload_at_composition[blender]",
+      "outcome": "skipped",
+      "seconds": 0.0012596991145983338,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 392, 'Skipped: backend has no physics role')",
+      "skip_reason": "backend has no physics role",
+      "backend": "blender"
+    },
+    {
+      "id": "test_world.py::test_empty_slot_parks_every_choice_and_isolates_rows[blender]",
+      "outcome": "skipped",
+      "seconds": 0.0012725730193778872,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 402, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_world.py::test_reload_slot_is_batch_wide_and_immutable_until_reload[blender]",
       "outcome": "skipped",
-      "seconds": 0.001880789001006633,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 334, 'Skipped: backend has no physics role')",
+      "seconds": 0.0012633709702640772,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 443, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
     },
     {
       "id": "test_world.py::test_masked_fixed_root_writes_move_links_and_collisions[blender]",
       "outcome": "skipped",
-      "seconds": 0.002463902987074107,
-      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 357, 'Skipped: backend has no physics role')",
+      "seconds": 0.0013337180716916919,
+      "message": "('packages/unienv-sim/src/unienv_sim/conformance/test_world.py', 468, 'Skipped: backend has no physics role')",
       "skip_reason": "backend has no physics role",
       "backend": "blender"
+    }
+  ],
+  "drift": [],
+  "collection_errors": [],
+  "discovery_error": null,
+  "verification": {
+    "full_kit": true,
+    "backend_names": [
+      "blender"
+    ],
+    "collected": 223,
+    "fingerprints": {
+      "unienv-sim": "de9593b91aa9f7a5080b1382bdff8c0d65f83b0dc5d36a3fa826211940ca626d",
+      "unienv-sim-blender": "007194e246c0041fe77308ae9f26552517d909cbe71c92a77851165683ce64df"
+    }
+  },
+  "graphics_paths": [
+    {
+      "render_api": "cycles",
+      "render_device": "nvidia:cuda",
+      "render_gpu": 0,
+      "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+      "render_bpy": "5.3.1",
+      "render_bpy_build": "6dba84d904e6",
+      "renderer": "blender.cycles",
+      "render_env_ids": [
+        0,
+        1
+      ],
+      "outcome": "passed"
     },
+    {
+      "render_api": "cycles",
+      "render_device": "nvidia:optix",
+      "render_gpu": 0,
+      "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+      "render_bpy": "5.3.1",
+      "render_bpy_build": "6dba84d904e6",
+      "renderer": "blender.cycles",
+      "render_env_ids": [
+        0,
+        1
+      ],
+      "outcome": "passed"
+    },
+    {
+      "render_api": "cycles",
+      "render_device": "cpu",
+      "render_gpu": null,
+      "render_bpy": "5.3.1",
+      "render_bpy_build": "6dba84d904e6",
+      "renderer": "blender.cycles",
+      "render_env_ids": [
+        0,
+        1
+      ],
+      "outcome": "passed"
+    },
+    {
+      "render_api": "eevee",
+      "render_device": "gpu:vulkan",
+      "render_gpu": null,
+      "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+      "render_vendor": "NVIDIA Corporation",
+      "render_bpy": "5.3.1",
+      "render_bpy_build": "6dba84d904e6",
+      "renderer": "blender.eevee",
+      "render_env_ids": [
+        0,
+        1
+      ],
+      "outcome": "passed"
+    }
+  ],
+  "lighting_brightness_ratios": {
+    "blender.cycles/blender.eevee": {
+      "distant": 1.0007440476190474,
+      "point": 0.998800959232614
+    }
+  },
+  "kind": "conformance-suite",
+  "backend": "blender",
+  "nightly": {
+    "backend": "blender",
+    "timestamp": "2026-12-27T09:14:11+00:00",
+    "source_commit": "c51bc4e48fd7e8e0fd5c0e96fc63581049f5f501",
+    "status": "passed",
+    "tier": "best effort",
+    "drift": "not_applicable",
+    "checks": {
+      "asset-parity-0": "passed",
+      "asset-corpus": "passed",
+      "core-hosting": "passed",
+      "pair-mujoco+blender.cycles": "passed",
+      "pair-mujoco+blender.eevee": "passed"
+    }
+  },
+  "package_results": [
     {
       "id": "tests/test_pixels.py::test_rect_disk_flux_and_size",
       "outcome": "passed",
@@ -4006,84 +5325,6 @@
       "source_commit": "c64c19085f37a3536da41ceff9c192eb42203a8f"
     }
   ],
-  "drift": [],
-  "collection_errors": [],
-  "discovery_error": null,
-  "verification": {
-    "full_kit": true,
-    "backend_names": [
-      "blender"
-    ],
-    "collected": 139,
-    "fingerprints": {
-      "unienv-sim": "828c2a2d09a97408092dc5937f4dce7687d035fe9a3c801ca499d75f00250c38",
-      "unienv-sim-blender": "038e2ce782137da55737fab9741ec5b81223fc238c552891f5ee5921f5676aa1"
-    }
-  },
-  "graphics_paths": [
-    {
-      "render_api": "cycles",
-      "render_device": "nvidia:cuda",
-      "render_gpu": 0,
-      "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
-      "render_bpy": "5.3.0",
-      "render_bpy_build": "02f0899d78e3",
-      "renderer": "blender.cycles",
-      "render_env_ids": [
-        0,
-        1
-      ],
-      "outcome": "passed"
-    },
-    {
-      "render_api": "cycles",
-      "render_device": "nvidia:optix",
-      "render_gpu": 0,
-      "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
-      "render_bpy": "5.3.0",
-      "render_bpy_build": "02f0899d78e3",
-      "renderer": "blender.cycles",
-      "render_env_ids": [
-        0,
-        1
-      ],
-      "outcome": "passed"
-    },
-    {
-      "render_api": "cycles",
-      "render_device": "cpu",
-      "render_gpu": null,
-      "render_bpy": "5.3.0",
-      "render_bpy_build": "02f0899d78e3",
-      "renderer": "blender.cycles",
-      "render_env_ids": [
-        0,
-        1
-      ],
-      "outcome": "passed"
-    },
-    {
-      "render_api": "eevee",
-      "render_device": "gpu:vulkan",
-      "render_gpu": null,
-      "render_hardware": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
-      "render_vendor": "NVIDIA Corporation",
-      "render_bpy": "5.3.0",
-      "render_bpy_build": "02f0899d78e3",
-      "renderer": "blender.eevee",
-      "render_env_ids": [
-        0,
-        1
-      ],
-      "outcome": "passed"
-    }
-  ],
-  "lighting_brightness_ratios": {
-    "blender.cycles/blender.eevee": {
-      "distant": 1.0007440476190474,
-      "point": 0.9964114832535885
-    }
-  },
   "supplemental_probes": {
     "genesis_particle_pairings": {
       "environment": {
