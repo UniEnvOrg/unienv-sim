@@ -148,6 +148,10 @@ ARM_EEF_SEATS = {
 _SHADOW_SEAT = EefSeat(Pose((0, 0, .019523), (.707106781187, 0, 0, .707106781187)))
 _SHARPA_POSE = Pose((0, 0, .00487))
 _AERO_SEAT = EefSeat(Pose((-.031202974439, 0, -.000528989103), (.999964080881, 0, -.008475667939, 0)))
+_WUJI2_HANDS = tuple(
+    f"{family}_{variant}{side}" for family in ("wuji2", "wuji2_3")
+    for variant in ("", "cover_", "glove_") for side in ("left", "right")
+)
 _WUJI_SEAT = EefSeat(Pose(quat=(0, .9238795325112867, .3826834323650898, 0)), ("mount",))
 EEF_SEATS: Mapping[str, EefSeat] = {
     # fr3__robotiq_2f85
@@ -165,12 +169,7 @@ EEF_SEATS: Mapping[str, EefSeat] = {
     "sharpa_wave_right": EefSeat(_SHARPA_POSE),  # fr3__sharpa_wave_right
     "tetheria_aero_hand_open_left": _AERO_SEAT,  # fr3__tetheria_aero_hand_open_left
     "tetheria_aero_hand_open_right": _AERO_SEAT,  # fr3__tetheria_aero_hand_open_right
-    "wuji2_cover_left": _WUJI_SEAT,  # fr3__wuji2_cover_left
-    "wuji2_cover_right": _WUJI_SEAT,  # fr3__wuji2_cover_right
-    "wuji2_glove_left": _WUJI_SEAT,  # fr3__wuji2_glove_left
-    "wuji2_glove_right": _WUJI_SEAT,  # fr3__wuji2_glove_right
-    "wuji2_left": _WUJI_SEAT,  # fr3__wuji2_left
-    "wuji2_right": _WUJI_SEAT,  # fr3__wuji2_right
+    **dict.fromkeys(_WUJI2_HANDS, _WUJI_SEAT),
 }
 
 A50_ADAPTERS: Mapping[str, str] = {
@@ -254,12 +253,7 @@ EEFS: Mapping[str, EefControl] = {
         digits=_LEAP_V2_DIGITS,
     )),
     # Wuji2 family selects by side: same frame names, mirrored palms (right wrist-relative TCP is left rotated 180° about z).
-    "wuji2_right": _WUJI2,
-    "wuji2_left": _WUJI2,
-    "wuji2_cover_left": _WUJI2,
-    "wuji2_cover_right": _WUJI2,
-    "wuji2_glove_left": _WUJI2,
-    "wuji2_glove_right": _WUJI2,
+    **dict.fromkeys(_WUJI2_HANDS, _WUJI2),
     "aloha_gripper": EefControl(gripper=GripperProfile(
         joints=("left_finger_joint", "right_finger_joint"), scale=(-.0175, -.0175), offset=(.0195, .0195),
         width=.074, depth=.04, finger_width=.0092, finger_thickness=.0012,

@@ -9,12 +9,16 @@ from unienv_sim.assets._mujoco_material import classic_metal
 
 
 _EEFS = Path(__file__).resolve().parents[3] / "library/robots/parts/eefs"
-_WUJI2_VARIANTS = ("wuji2_cover_left", "wuji2_cover_right", "wuji2_glove_left", "wuji2_glove_right")
+_WUJI2_VARIANTS = {
+    f"{family}_{variant}{side}": (27, bare_mass) if not variant else (48, bare_mass + .0958)
+    for family, bare_mass in (("wuji2", .6923284), ("wuji2_3", .6874))
+    for variant in ("", "cover_", "glove_") for side in ("left", "right")
+}
 _HOSTED_MJCF = (
     "allegro_right", "aloha_gripper", "dex3_left", "dex3_right", "franka_hand", "leap_v1_right",
     "robotiq_2f85", "shadow_dexee", "shadow_dexee_pd", "shadow_hand_left", "shadow_hand_right",
     "sharpa_wave_left", "sharpa_wave_right", "tetheria_aero_hand_open_left",
-    "tetheria_aero_hand_open_right", "umi_gripper", "wuji2_left", "wuji2_right", *_WUJI2_VARIANTS,
+    "tetheria_aero_hand_open_right", "umi_gripper", *_WUJI2_VARIANTS,
 )
 
 
@@ -63,6 +67,9 @@ def test_wuji2_appearance_includes_vendor_bodies(name):
     # Cover and Glove are distinct physical models, not repaints of Bare.
     model = ET.parse(_EEFS / name / f"{name}.xml")
     inertials = model.findall(".//body/inertial")
-    assert len(inertials) == 48
-    assert sum(float(i.attrib["mass"]) for i in inertials) == pytest.approx(0.7836)
+    count, mass = _WUJI2_VARIANTS[name]
+    assert len(inertials) == count
+    assert sum(float(i.attrib["mass"]) for i in inertials) == pytest.approx(mass)
+    nails = model.findall(".//geom[@material='graphite_nail']")
+    assert len(nails) == (5 if name.startswith(("wuji2_3_cover_", "wuji2_3_glove_")) else 0)
     assert len(model.findall("./actuator/position")) == 20

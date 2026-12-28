@@ -676,8 +676,9 @@ rows. Success, early termination and episode-step truncation are separate.
 ### Selecting FR3 hands
 
 Pass the full hand name to `fr3()`. Right-only options are `allegro_right`,
-`dex3_right`, `leap_v1_right`, `leap_v2_adv_right` and `wuji2_right`. For `sharpa_wave`,
-`shadow_hand` and `tetheria_aero_hand_open`, append `_left` or `_right`.
+`dex3_right`, `leap_v1_right` and `leap_v2_adv_right`. For `sharpa_wave`,
+`shadow_hand`, `tetheria_aero_hand_open`, `wuji2` and `wuji2_3`, append
+`_left` or `_right`.
 For example, `fr3("sharpa_wave_right")` loads `fr3__sharpa_wave_right`.
 The symmetric `fr3("shadow_dexee")` uses `shadow_dexee_pd` rather than
 replacing the standalone PID hand. `fr3("leap_v2_adv_right")` loads the
@@ -929,20 +930,37 @@ contact-free measurements. Seed-0 rows affected by
 are incomplete, not passes. The loaded Isaac palm is checked against the
 [shared massless-link floor](../../docs/backends/isaac-lab.md#massless-fixed-links-in-physx).
 
-### FR3 × Wuji Hand 2.2
+### FR3 × Wuji Hand 2.2 and 2.3
 
-The [three official appearances](https://github.com/wuji-technology/wuji-description/blob/9d718e1f9cec3f2916094d2a53d4abc2240505d9/README.md#choose-an-appearance)
-are separate left/right packages, not colour presets:
+Use the full sided name, e.g. `fr3("wuji2_glove_left")` for Hand 2.2 or
+`fr3("wuji2_3_cover_right")` for Hand 2.3. Each row has both `_left` and
+`_right` parts and matching FR3 assemblies. The [vendor variants](https://github.com/wuji-technology/wuji-description/tree/21af8a041ede95e8e8c9993db85a2dd7c4646e72/hand2)
+are physical models, not colour presets. Masses include the mount.
 
-- **Bare** (`wuji2_left`, `wuji2_right`): exposed silver fingers and black palm.
-- **Cover** (`wuji2_cover_left`, `wuji2_cover_right`): black covers around exposed silver hardware.
-- **Glove** (`wuji2_glove_left`, `wuji2_glove_right`): black hardware with silver nail caps.
+| Appearance | Hand 2.2 stem | Mass (g) | Hand 2.3 stem | Mass (g) |
+| --- | --- | ---: | --- | ---: |
+| Bare: silver fingers, black palm | `wuji2` | 692.3284 | `wuji2_3` | 687.4 |
+| Cover: black covers over silver hardware | `wuji2_cover` | 788.1284 | `wuji2_3_cover` | 783.2 |
+| Glove: black hardware | `wuji2_glove` | 788.1284 | `wuji2_3_glove` | 783.2 |
 
-Cover and Glove each add 21 bodies and 95.8 g to Bare (783.6 g vs 687.8 g
-including the mount). Both retain 20 controls and the IMU frame, but not the
-vendor telemetry channels. Pass the part name to `fr3`, e.g.
-`fr3("wuji2_glove_left")`. The packaged FR3 rigs support both sides of Cover
-and Glove and the right side of Bare.
+Both generations have 20 controls with the same joint limits, five contact
+pads and an IMU frame, without vendor telemetry. Cover and Glove add 21
+bodies. Hand 2.3 has a revised wrist, palm-side mount and distal meshes.
+Its four radial slots still fit the same FR3 flange at the same clocking;
+the TCP follows the palm. The fingertip and IMU sites move. The contact
+patch radii increase from 6.51 to 7.74 mm (fingers) and 8.22 to 9.21 mm
+(thumb). Cover and Glove have graphite nail caps on 2.3; the 2.2 Glove
+has silver caps.
+
+The 2.2 update takes the v2026.12.21 masses, inertias and armatures but
+retains the firmer Bare tool-hold drives and torque limits. All 2.3 hands
+use the vendor drives, as do the 2.2 Cover and Glove. For example, Bare
+thumb CMC flexion has kp/kv 2/0.05 on 2.2 versus 0.408/0.0209 on 2.3.
+Check tracking and grip before transferring a policy. In a fixed-wrist
+MuJoCo test (2 ms step), both Bare hands held a 300 g, Ø50 mm cylinder
+for 2 s with fingers down. With gravity along the cylinder axis, 2.3 Bare
+lost it after about 0.5 s on both sides. The firmer 2.2 Bare held it for
+2 s but slipped about 46 mm. This is one grasp, not a payload rating.
 
 #### Legacy local Bare staging
 
@@ -1198,8 +1216,8 @@ frames `left_tcp` / `left_palm` and `right_tcp` / `right_palm`. The generic part
 TCP is still available as `left_g_tcp` / `right_g_tcp`. The frozen standard
 recipes pin the exact dual body and hand versions.
 
-**Wuji 2.2:** the gated `robots/assembled/marvin_ccs_696_dual__wuji2@0.2.0`
-recipe mounts the bare `wuji2_left` and `wuji2_right` 0.2.1 parts directly
+**Wuji 2.2:** the gated `robots/assembled/marvin_ccs_696_dual__wuji2@0.5.0`
+recipe mounts the bare `wuji2_left` and `wuji2_right` 0.4.0 parts directly
 on the aluminium flanges, with both palms down at zero arm joint angles.
 Compared with 0.1.1, the left tool rotates −90° and the right +90° about
 Link7 +Y. The mounting position stays at (0, −95, 0) mm in Link7; revisit

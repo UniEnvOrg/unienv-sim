@@ -74,3 +74,17 @@ def test_drive_mirrors(family):
         np.testing.assert_array_equal(left.actuator_gainprm[:, 0], thumb + finger * 3 + [2.76] + finger)
         assert not left.actuator_biasprm[:, 2].any()
         np.testing.assert_allclose(left.dof_damping * 7.5, left.actuator_forcerange[:, 1])
+
+
+@pytest.mark.parametrize('family,armature', [('wuji2', .00024776948539584), ('wuji2_3', .0002411760962304)])
+@pytest.mark.parametrize('variant', ['', 'cover_', 'glove_'])
+def test_wuji_armature_and_drives(family, armature, variant):
+    # Only 2.2 Bare retains the older tool-hold tuning.
+    firm = family == 'wuji2' and not variant
+    for side in ('left', 'right'):
+        m = _compile(f'{family}_{variant}{side}')
+        assert m.nu == 20
+        assert m.joint('thumb_cmc_flex').armature[0] == armature
+        assert m.actuator('THJ0').gainprm[0] == pytest.approx(2. if firm else .40844710645)
+        assert -m.actuator('THJ0').biasprm[2] == pytest.approx(.05 if firm else .02088201026)
+        np.testing.assert_array_equal(m.actuator_ctrlrange, m.jnt_range[m.actuator_trnid[:, 0]])

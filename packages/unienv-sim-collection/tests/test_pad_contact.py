@@ -42,10 +42,11 @@ for side in ("left", "right"):
         for digit in ("thumb", "index", "middle", "ring", "pinky")
     ]
     for variant in ("", "cover_", "glove_"):
-        _FINGERS[f"wuji2_{variant}{side}"] = [
-            ("mesh", f"{digit}_tip_sensor_frame", 1, 8.22 if digit == "thumb" else 6.51, 1)
-            for digit in ("thumb", "index", "middle", "ring", "pinky")
-        ]
+        for family, thumb, finger in (("wuji2", 8.22, 6.51), ("wuji2_3", 9.21, 7.74)):
+            _FINGERS[f"{family}_{variant}{side}"] = [
+                ("mesh", f"{digit}_tip_sensor_frame", 1, thumb if digit == "thumb" else finger, 1)
+                for digit in ("thumb", "index", "middle", "ring", "pinky")
+            ]
 
 
 @pytest.mark.parametrize("hand", _FINGERS)

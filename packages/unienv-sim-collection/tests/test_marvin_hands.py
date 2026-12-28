@@ -20,7 +20,7 @@ def test_marvin_authored_pairing(family):
         assert len((eef.hand or eef.gripper).joints) == _FAMILIES[family]
     path = _PACKAGE_ROOT / f"marvin_ccs_696_dual__{family}" / "package.toml"
     data = tomllib.loads(path.read_text())
-    assert data["version"] == {"dex3": "0.7.0", "sharpa_wave": "0.5.0"}.get(family, "0.4.0")
+    assert data["version"] == {"dex3": "0.7.0", "sharpa_wave": "0.5.0", "wuji2": "0.5.0"}.get(family, "0.4.0")
     if family in {"dex3", "sharpa_wave"}:
         version = "0.5.0" if family == "dex3" else "0.3.0"
         assert PARTS[family][1] == f"{family}_right@^{version}"

@@ -561,11 +561,14 @@ _HAND_MINOR = {
     "sharpa_wave_left": "0.3", "sharpa_wave_right": "0.3",
     "tetheria_aero_hand_open_left": "0.2", "tetheria_aero_hand_open_right": "0.2",
     "umi_gripper": "0.2",
-    "wuji2_left": "0.3", "wuji2_right": "0.3",
-    "wuji2_cover_left": "0.2", "wuji2_cover_right": "0.2",
-    "wuji2_glove_left": "0.2", "wuji2_glove_right": "0.2",
+    "wuji2_left": "0.4", "wuji2_right": "0.4",
+    "wuji2_cover_left": "0.3", "wuji2_cover_right": "0.3",
+    "wuji2_glove_left": "0.3", "wuji2_glove_right": "0.3",
+    "wuji2_3_left": "0.1", "wuji2_3_right": "0.1",
+    "wuji2_3_cover_left": "0.1", "wuji2_3_cover_right": "0.1",
+    "wuji2_3_glove_left": "0.1", "wuji2_3_glove_right": "0.1",
 }
-_FR3_MINOR = {**_HAND_MINOR, "wuji2_left": "0.2", "wuji2_right": "0.2"}
+_FR3_MINOR = {**_HAND_MINOR, "wuji2_left": "0.3", "wuji2_right": "0.3"}
 
 
 def r1d(left="dex3_left", right="dex3_right", *, lift_height=0., lock_lift=True, lock_wheels=True,
@@ -966,7 +969,7 @@ def marvin_ccs_696(left: str | None = "wuji2", right: str | None = "wuji2", *, n
             raise ValueError("Tianji Marvin CCS 696 requires a supported hand family name")
     if left is not None and left == right and left in _marvin.PARTS:
         try:
-            minimum = {"dex3": "0.7.0", "sharpa_wave": "0.5.0"}.get(left, "0.4.0")
+            minimum = {"dex3": "0.7.0", "sharpa_wave": "0.5.0", "wuji2": "0.5.0"}.get(left, "0.4.0")
             packed = _load_package(f"{_MARVIN_BODY}__{left}@^{minimum}", nc=True)
         except PackageNotFound:
             pass

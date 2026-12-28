@@ -17,9 +17,10 @@ library sources under `library/`.
   `gso`, `simready`, `abo`, `molmospaces`, `ours`, ...). Our own originals use
   `ours`.
 - Names follow `<vendor or family>_<model>[_<revision>]`, keeping upstream model
-  names where they are well known (`leap_v1`, `leap_v2_adv`, `wuji2`,
+  names where they are well known (`leap_v1`, `leap_v2_adv`, `wuji2`, `wuji2_3`,
   `marvin_ccs_696`). A hardware revision is part of the family name, not a
-  package version.
+  package version. For example, `wuji2` names Hand 2.2 and `wuji2_3` names
+  Hand 2.3; the optional `_cover` or `_glove` precedes the side.
 - A public package ID and an NC package ID must never coincide.
 
 ## Handedness

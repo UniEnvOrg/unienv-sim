@@ -1,4 +1,4 @@
-"""Mesh-level check (not palm FK) of the published Wuji 2.2 fixture and Marvin."""
+"""Mesh-level check (not palm FK) of the published Wuji 2.2 and 2.3 fixtures and Marvin."""
 import os
 
 import numpy as np
@@ -43,9 +43,9 @@ def _measure(mating_assets, asset, parent, flange_mesh, flange_plane, side, hand
 
 
 @pytest.mark.parametrize('hand,version', [
-    ('wuji2_right', '0.2.0'),
-    ('wuji2_cover_left', '0.2.0'), ('wuji2_cover_right', '0.2.0'),
-    ('wuji2_glove_left', '0.2.0'), ('wuji2_glove_right', '0.2.0'),
+    (f'{family}_{variant}{side}', version)
+    for family, version in (('wuji2', '0.3.0'), ('wuji2_3', '0.1.0'))
+    for variant in ('', 'cover_', 'glove_') for side in ('left', 'right')
 ])
 def test_fr3_wuji2_hardware_reference(mating_assets, hand, version):
     from unienv_sim import Asset
