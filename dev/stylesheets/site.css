@@ -1,0 +1,133 @@
+/* UniEnv Sim site styles, on top of the shared UniEnv theme (unienv/unienv.css).
+   Colours come from the shared --ue-* tokens, so light and dark both follow the theme. */
+
+/* Page frame: a little wider than Material's default, for tables and code. */
+.md-grid { max-width: 68rem; }
+
+/* The cross-project bar scrolls inside itself on a phone instead of widening every page. */
+.ue-orgbar { overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
+.ue-orgbar::-webkit-scrollbar { display: none; }
+
+/* Sidebar: quiet group labels, readable entries. */
+.md-nav { line-height: 1.35; }
+@media screen and (min-width: 76.25em) {
+  .md-nav--primary .md-nav__item--section { margin: 1.1em 0; }
+  .md-nav__item--section > .md-nav__link { color: var(--ue-ink); }
+  .md-sidebar--primary .md-nav__link { color: var(--ue-muted); }
+  .md-sidebar--primary .md-nav__link:hover,
+  .md-sidebar--primary .md-nav__link--active { color: var(--ue-blue); }
+  .md-sidebar--primary .md-nav__item--section > .md-nav__link,
+  .md-sidebar--primary .md-nav__item--section > .md-nav__link a { color: var(--ue-ink); }
+}
+.md-sidebar--secondary .md-nav__link { color: var(--ue-muted); }
+.md-sidebar--secondary .md-nav__link--active { color: var(--ue-blue); }
+
+/* Text */
+/* Material's slate palette otherwise overrides the theme's link colour. */
+body[data-md-color-scheme][data-md-color-primary] { --md-typeset-a-color: var(--ue-blue); }
+.md-typeset h1 { font-size: 1.95em; margin-bottom: .7em; }
+.md-typeset h2 { margin-top: 2em; }
+.md-typeset h4 { font-size: 1em; }
+.md-typeset :not(pre) > code { font-size: .84em; }
+.md-typeset :is(a, button, summary, input, select, [tabindex]):focus-visible,
+.md-nav__link:focus-visible, .md-tabs__link:focus-visible, .ue-orgbar a:focus-visible {
+  outline: 2px solid var(--ue-blue); outline-offset: 2px; border-radius: .15rem;
+}
+.ue-orgbar a:focus-visible { outline-color: #fff; outline-offset: -2px; }
+
+/* Tables: compact rows. Words and identifiers stay whole; a table too wide for the page scrolls. */
+.md-typeset table:not([class]) { font-size: .7rem; line-height: 1.5; }
+.md-typeset table:not([class]) :is(th, td) { padding: .55em .85em; min-width: 0; }
+.md-typeset table:not([class]) th { white-space: nowrap; border-bottom: 1px solid var(--ue-rule); }
+.md-typeset table:not([class]) code { word-break: normal; overflow-wrap: normal; }
+.md-typeset table:not([class]) td:first-child code { white-space: nowrap; }
+.md-typeset table:not([class]) tbody tr:hover { background: color-mix(in srgb, var(--ue-panel) 60%, transparent); box-shadow: none; }
+.md-typeset__table { padding: 0 .8rem .3rem; }
+.md-typeset__scrollwrap { scrollbar-width: thin; scrollbar-color: var(--ue-muted) transparent; }
+
+/* Comparison tables (six columns or more): the row label stays in view while the rest scrolls. */
+.md-typeset table:not([class]):has(th:nth-child(6)) :is(th, td):first-child {
+  position: sticky; left: 0; z-index: 1; background: var(--ue-paper);
+  border-right: 1px solid var(--ue-rule); min-width: 8rem; max-width: 13rem;
+}
+.md-typeset table:not([class]):has(th:nth-child(6)) th:first-child { background: var(--ue-panel); white-space: normal; }
+.md-typeset table:not([class]):has(th:nth-child(6)) td { min-width: 6.5rem; }
+.md-typeset table:not([class]):has(th:nth-child(6)) td:first-child code { white-space: normal; overflow-wrap: break-word; }
+.md-typeset table:not([class]):has(th:nth-child(6)) td:last-child { min-width: 11rem; }
+@media screen and (max-width: 44.9375em) {
+  .md-typeset table:not([class]):has(th:nth-child(6)) :is(th, td):first-child { min-width: 6rem; max-width: 9rem; }
+}
+
+/* Admonitions: one quiet blue for notes, the theme's own colours for warnings. */
+.md-typeset :is(.admonition, details):is(.note, .info) { border-color: var(--ue-blue); }
+.md-typeset details:is(.note, .info) > summary::after { color: var(--ue-blue); }
+.md-typeset :is(.note, .info) > :is(.admonition-title, summary) { background: var(--ue-blue-soft); }
+.md-typeset :is(.note, .info) > :is(.admonition-title, summary)::before { background-color: var(--ue-blue); }
+
+/* Pictures and diagrams. The diagrams are drawn on white; dark mode inverts lightness, keeps hue. */
+.md-typeset img { border-radius: .4rem; }
+.md-typeset img[src*="design/img/"], .md-typeset img[src^="img/"][src$=".svg"] {
+  padding: .6rem; background: #fff; border: 1px solid var(--ue-rule);
+}
+[data-md-color-scheme="slate"] .md-typeset img[src*="design/img/"],
+[data-md-color-scheme="slate"] .md-typeset img[src^="img/"][src$=".svg"] {
+  filter: invert(.91) hue-rotate(180deg); border-color: #d5d1c9;
+}
+
+/* Landing pages: linked rows that name the page and what it answers. */
+.md-typeset .us-links { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); margin: 1rem 0 1.6rem; }
+.md-typeset .us-links > a {
+  display: block; padding: .75rem .9rem; border: 1px solid var(--ue-rule); border-radius: .5rem;
+  color: var(--ue-muted); font-size: .7rem; line-height: 1.5; text-decoration: none;
+  background: color-mix(in srgb, var(--ue-panel) 45%, var(--ue-paper)); transition: border-color .15s;
+}
+.md-typeset .us-links > a:hover { border-color: var(--ue-blue); }
+.md-typeset .us-links strong { display: block; margin-bottom: .15rem; font-size: .78rem; font-weight: 600; color: var(--ue-blue); }
+
+/* A long list of section links in two columns. */
+@media screen and (min-width: 45em) {
+  .md-typeset .us-topics { columns: 2; column-gap: 2rem; }
+  .md-typeset .us-topics > p { break-after: avoid; }
+  .md-typeset .us-topics > ul { break-inside: avoid; }
+  .md-typeset .us-topics > :first-child { margin-top: 0; }
+}
+.md-typeset .us-topics li { margin-bottom: .2em; }
+
+/* Home */
+.md-typeset .us-lede { max-width: 42rem; font-size: 1.12em; line-height: 1.6; color: var(--ue-muted); }
+.md-typeset .us-home-title + p, .md-typeset .us-actions { margin-top: 0; }
+.md-typeset .us-actions { display: flex; flex-wrap: wrap; gap: .5rem 1.4rem; align-items: center; margin: 1.2rem 0 2rem; }
+.md-typeset .us-actions > p { display: contents; }
+.md-typeset .us-actions a { font-weight: 600; }
+.md-typeset .us-actions a.us-primary {
+  padding: .4rem 1rem; border-radius: .35rem; color: var(--ue-paper); background: var(--ue-blue); text-decoration: none;
+}
+.md-typeset .us-actions a.us-primary:hover { background: color-mix(in srgb, var(--ue-blue) 85%, var(--ue-ink)); }
+.md-typeset figure.us-renders { width: 100%; max-width: none; margin: 0 0 2.4rem; text-align: left; }
+.md-typeset .us-renders > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; }
+.md-typeset .us-renders p { margin: 0; font-size: .68rem; color: var(--ue-muted); }
+.md-typeset .us-renders img { display: block; width: 100%; height: auto; margin-bottom: .35rem; }
+.md-typeset .us-renders strong { color: var(--ue-ink); }
+.md-typeset .us-renders figcaption { max-width: none; margin: .7rem 0 0; font-style: normal; font-size: .68rem; color: var(--ue-muted); }
+.md-typeset .us-split { display: grid; grid-template-columns: minmax(0, 9fr) minmax(0, 15fr); gap: 0 2rem; align-items: start; }
+.md-typeset .us-split .highlight { margin-top: .4rem; }
+.md-typeset .us-split pre > code { font-size: .6rem; }
+.md-typeset .us-full .md-typeset__table { display: block; }
+.md-typeset .us-full table:not([class]) { display: table; width: 100%; }
+@media screen and (max-width: 59.9375em) {
+  .md-typeset .us-split { grid-template-columns: minmax(0, 1fr); }
+}
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .us-renders > div { grid-template-columns: 1fr 1fr; }
+  .md-typeset .us-renders > div > :first-child { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .md-typeset .us-links > a, .md-typeset .grid.cards > ul > li { transition: none; transform: none; }
+}
+
+/* Long test names in the evidence column wrap instead of squeezing the text. */
+.md-typeset table:not([class]) td:nth-child(5) > a {
+  display: inline-block;
+  width: 9rem;
+  overflow-wrap: anywhere;
+}

@@ -36,9 +36,9 @@ for source in native_option_snapshots():
     name = schema['backend']
     dest = f'backends/native-options/{name}.md'
     with mkdocs_gen_files.open(dest, 'w') as out:
-        print(f'# {name} native options\n', file=out)
+        print(f'# `{name}` native options\n', file=out)
         print('Generated from ' + ', '.join(f'`{k} {v}`' for k, v in schema['versions'].items()) + '.', file=out)
-        print('\nSee [Native Simulator Options](../../guides/native-options.md) for precedence and recording. '
+        print('\nSee [Native simulator options](../../guides/native-options.md) for precedence and recording. '
               'Defaults can be overridden by the adapter or derived from the scene; the build report gives the actual values.', file=out)
         for role in ('physics', 'render'):
             for group, fields in schema.get(role, {}).items():
