@@ -1,0 +1,13 @@
+Wuji Hand 2.2 Fabric Glove right
+
+Rigid overlapping glove pieces over a fabric-look padded hand. Seams are visible when bent. The shell adds 35,743 triangles over the retained visuals. The palm and thumb appearance can differ from the contact shape by up to 13 mm in thumb opposition. Recommended for images. Neither fabric mass nor fabric contact is modeled.
+
+Wuji Technology, Wuji Hand 2.2, Copyright (c) 2025 Wuji Technology (MIT, see LICENSE).
+Glove skin and textures by Meta Platforms, Inc. and affiliates (MIT, see
+superdex/LICENSE and superdex/NOTICE). Source: https://github.com/facebookresearch/project_superdex/tree/6ea0823f577a6e1186b16a82a4846f4b346bd6a3/assets/bots/hands/wuji_hand2_2
+right/render/skin_render.glb, SHA-256: afd313028c9f077b0ea9ed81df297ab1c6ad0d3b476af9234c156224df4b05a4
+
+UniEnv added metric UVs and a shared tile made from the glove textures, preserving the exposed mount. The glove surface was split into overlapping rigid meshes, with three web fillers and 1K textures. Some underlying visuals were hidden to prevent protrusions.
+
+UniEnv contributions: Copyright (c) 2026 Yunhao Cao and UniEnv Contributors
+Licensed under the Apache License, Version 2.0 (see unienv/LICENSE).
