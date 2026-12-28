@@ -16,8 +16,10 @@ To export from the Hub without a package mirror, run:
 
 ```sh
 python scripts/render_asset_previews.py --export-docs --dry-run --store "$STORE" \
-  --published hub --published-pins cards.csv --readback metadata --max-files-per-commit 2500
+  --published hub --published-pins cards.csv --readback metadata --max-files-per-commit 1200
 ```
+
+The 1,200-file cap keeps batches small enough to finish uploads before signed links expire under the shared request limit. After a stop between media commits, repeat the dry run with the same pins and store. Check the remaining writes before resuming: the exporter reuses committed media and publishes the live index only in the last commit.
 
 `cards.csv` has columns `id,version,digest`, one newest stable release per ID, with the full `sha256:` digest. Extra columns are ignored. Exact composition parts supply attribution and render keys, not extra cards. The plan lists and counts `stale-unselected` cards whose displayed release is older than today's default. Check these explicitly: the exporter leaves their cards and media unchanged. Without `--published-pins` the normal latest-version check applies to every card. Use exact pins separately from staging, exclusions and other refresh modes.
 
